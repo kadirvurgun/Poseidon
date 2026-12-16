@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { offlineAcceptanceId, offlineAcceptanceNumber, offlineAcceptanceSession, requireOfflineAcceptanceFixture } from './offline-acceptance-fixture.ts';
 // OFF-10 (RAD-001-AC1 gate; docs/analysis/rad-001-002-gap-20261213.md section OFF-10, sections 5-7).
@@ -16,7 +17,7 @@ import { offlineAcceptanceId, offlineAcceptanceNumber, offlineAcceptanceSession,
 // advance is therefore observed BEFORE the reload, while each tab still holds its lease; then the tabs reload offline.
 //
 // This is synthetic laboratory evidence. It is NOT ship, pilot or field acceptance (gap section 7.7).
-const english = async (page: Page) => page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption('en');
+const english = async (page: Page) => chooseLanguage(page, 'en');
 const DAY = '24:00:00';
 // A copy that is not current must never present as synchronized/green.
 const strip = (scope: Locator) => scope.getByRole('region', { name: 'Synchronization status', exact: true });

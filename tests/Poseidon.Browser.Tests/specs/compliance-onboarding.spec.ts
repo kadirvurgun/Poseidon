@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { expect, test } from '@playwright/test';
 import { complianceVessel, otherComplianceVessel } from '../../../frontend/src/product/compliance-test-fixtures.ts';
 // DEV-039 / T-S5-001 / 18.01 Backlog row40; DEV-024 redacted critical-state panel. Synthetic transport proves only
@@ -59,7 +60,7 @@ for (const width of [390, 1440])
             await route.fulfill({ status: 403, json: {} });
         });
         await page.goto(`/app/fleet/${complianceVessel}/onboarding`);
-        await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+        await chooseLanguage(page, "en");
         const wizard = page.getByRole('region', { name: 'Pilot vessel onboarding', exact: true });
         await wizard.getByLabel('Flag — Data state').selectOption('Known');
         await wizard.getByLabel('Flag', { exact: true }).fill('Retained local declaration');

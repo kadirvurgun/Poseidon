@@ -84,7 +84,7 @@ describe('DEV-044 renewal workflow panel', () => {
     const step = await screen.findByLabelText('Step'); await waitFor(() => expect(step).toBeEnabled())
     await user.selectOptions(step, 'CANCEL'); await user.click(screen.getByRole('button', { name: 'Record step' }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(/separation of duties/); expect(alert).toHaveTextContent('separation_of_duties')
+    expect(alert).toHaveTextContent(/separation of duties/); expect(alert).toHaveTextContent('A different person has to do this step')
     expect(alert).not.toHaveTextContent(/changed after it was loaded/)
     // QA N3: the same code also refuses COMPLETE when no independent verifier is recorded (CertificateRenewalWorkflow.Separated),
     // so the copy must not claim the caller recorded an earlier step.

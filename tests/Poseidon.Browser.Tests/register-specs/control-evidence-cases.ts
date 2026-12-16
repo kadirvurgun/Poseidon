@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page, type Request, type Route } from '@playwright/test';
 // Genuine signed host manifest; actual server responses forwarded, no test login or fabricated business response.
 // Coordinator must provision explicit graph/file permissions and real owned transport.
@@ -8,7 +9,7 @@ async function writer(page: Page) {
     if (!fixtureId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(fixtureId) || fixtureId === '00000000-0000-0000-0000-000000000000')
         throw new Error('no_evaluation_ship_fixture_uuid_required');
     await page.goto('/app/sources');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Controls and evidence', exact: true }).click();
     const region = page.getByRole('region', { name: 'Controls and evidence', exact: true });
     const response = await page.request.get('/api/v1/vessels?offset=0&limit=25');
@@ -59,7 +60,7 @@ async function controlledLoss(page: Page) {
     if (!vessel || vessel.length !== 36 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(vessel))
         throw new Error('control_recovery_actual_ship_fixture_required');
     await page.goto('/app/sources');
-    await page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption('en');
+    await chooseLanguage(page, 'en');
     await page.getByRole('button', { name: 'Controls and evidence', exact: true }).click();
     const region = page.getByRole('region', { name: 'Controls and evidence', exact: true });
     const fleet = await page.request.get('/api/v1/vessels?offset=0&limit=25'); expect(fleet.status()).toBe(200);

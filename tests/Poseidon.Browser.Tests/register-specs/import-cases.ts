@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 // Actual HTTPS API, EF/PostgreSQL and authenticated browser only. No lab is run by authoring.
 // Bundle operator provisions import.read/write + equipment.read/write for the disposable actor.
@@ -59,7 +60,7 @@ async function vessel(page: Page) { const response = await page.request.get('/ap
 async function uploadAndMap(page: Page, invalid: boolean) {
     const id = await vessel(page);
     await page.goto(`/app/excel-migration/${id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('combobox', { name: 'Category', exact: true }).selectOption('equipment');
     await page.getByLabel('Single-sheet XLSX source').setInputFiles({ name: 'synthetic-trial.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: workbook(['record_key', 'level'], [invalid ? 'FICTIONAL PRIVATE BAD KEY' : crypto.randomUUID(), 'Equipment']) });
     await page.getByRole('button', { name: 'Upload for mapping', exact: true }).click();
@@ -79,7 +80,7 @@ async function actualPreviewCommit(page: Page) {
     expect((await committed).status()).toBe(200);
     await expect(page.getByRole('status')).toContainText('Committed rows: 1');
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByRole('button', { name: 'Commit atomic trial import', exact: true })).toHaveCount(0);
 }
 async function privateReject(page: Page) {
@@ -101,7 +102,7 @@ async function restrictedImport(page: Page) {
     expect(response.status()).toBe(403);
     expect(await response.text()).not.toContain('items');
     await page.goto(`/app/excel-migration/${id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByText('Import access denied.', { exact: true })).toBeVisible();
     await expect(page.getByRole('table')).toHaveCount(0);
 }

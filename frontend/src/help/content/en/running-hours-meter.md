@@ -15,10 +15,10 @@ Shows the running-hours counters of the vessel, their latest readings and the re
 
 ## Before you start
 - You need equipment and maintenance read permission (`equipment.read`, `maintenance.read`). Recording a reading needs measurement write permission (`maintenance.measurement.write`).
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on the records of every vessel in your scope; for one vessel use the **Vessel** field above the list.
 
 ## Step by step
-1. Choose the vessel from the list.
+1. Find the row of the counter or measurement point. A reading is never edited or deleted; a wrong one is followed by a new reading.
 2. Press a counter code to open its reading history.
 3. For a new record choose the equipment from the **Choose equipment** list.
 4. Enter the counter, value and measuring time and press **Save reading**.

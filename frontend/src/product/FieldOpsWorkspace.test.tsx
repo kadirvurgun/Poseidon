@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FieldOpsWorkspace, fieldOpsRoute } from './FieldOpsWorkspace'
 import { decodeDrydockView, decodeExecutionView, decodeJobView, decodeLogView, emptyDrydock, emptyLog } from './field-ops-api'
+import { rowCommands } from './grid-test-helpers'
 import { changeAppLanguage } from '../i18n'
 
 // S9 WP-D DEV-089/090/111 UI. Synthetic identities and FICTIONAL data only; nothing here is a GO, a Master
@@ -40,13 +41,18 @@ const dockView = (patch: Record<string, unknown> = {}) => ({ package: { id: dock
   timeline: [{ revision: 1, state: 'DRAFT', reasonCode: 'CREATE', note: null, actorId, savedAt: T }], planBlockers: ['link_stale'], completeBlockers: ['completion_evidence_missing'],
   allowedActions: ['PLAN', 'CANCEL'], canEdit: true, canVerify: false, unreadableLinkKinds: [], external: 'SupplierBudgetExternalReferenceOnly', ...patch })
 
+const named = { vesselId: vessel, vesselCode: 'FIC-T1', vesselName: 'FICTIONAL tug' }
+const logRow = (patch: Record<string, unknown> = {}) => ({ id: logId, ...named, logDate: '2026-11-20', watch: 'OTHER', revision: 1, version: 2, state: 'DRAFT', missingCount: 1, canEdit: true, savedAt: T, ...patch })
+const dockRow = (patch: Record<string, unknown> = {}) => ({ id: dockId, ...named, revision: 2, version: 5, state: 'DRAFT', projectReference: 'FICTIONAL dock', yard: null, plannedStart: null, plannedFinish: null, actualStart: null, actualFinish: null, items: 1, canEdit: true, canCancel: true, savedAt: T, ...patch })
+const fleetOf = (items: unknown[]) => ({ items, truncated: false, canWrite: true, fleet: [{ id: vessel, code: 'FIC-T1', name: 'FICTIONAL tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] })
+
 const fetcher = vi.fn()
 let commands: { url: string; init: RequestInit }[] = []
 let bodies: Record<string, unknown> = {}, status: Record<string, number> = {}
 beforeEach(async () => {
   await changeAppLanguage('en', false)
   Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
-  commands = []; bodies = { job: jobView(), exe: executionView(), log: logView(), dock: dockView() }; status = {}
+  commands = []; bodies = { job: jobView(), exe: executionView(), log: logView(), dock: dockView(), logs: fleetOf([logRow(), logRow({ id: other, state: 'SUBMITTED', watch: '08-16', canEdit: false })]), docks: fleetOf([dockRow(), dockRow({ id: other, projectReference: 'FICTIONAL finished dock', state: 'VERIFIED', canEdit: false, canCancel: false })]) }; status = {}
   fetcher.mockReset()
   fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
@@ -55,7 +61,8 @@ beforeEach(async () => {
     if (url.includes(`towage-executions/${exe}`)) return json(bodies.exe, status.exe ?? 200)
     if (url.includes('towage-executions?')) return json(bodies.job)
     if (url.includes(`tug-daily-logs/${logId}`)) return json(bodies.log)
-    if (url.includes('tug-daily-logs?')) return json({ vesselId: vessel, items: [], canWrite: true })
+    if (url.includes('tug-daily-logs/fleet')) return json(bodies.logs)
+    if (url.includes('drydock-packages/fleet')) return json(bodies.docks)
     if (url.includes(`drydock-packages/${dockId}`)) return json(bodies.dock)
     return json({}, 404)
   })
@@ -82,21 +89,21 @@ it('rejects contracts that would show a start with blockers, a self-verification
 it('shows the start gate blockers and never offers a start without a current GO', async () => {
   history.replaceState(null, '', `/app/towage-execution?vessel=${vessel}&job=${job}`)
   render(<FieldOpsWorkspace/>)
-  expect(await screen.findByText('readiness_go_missing')).toBeInTheDocument()
+  expect(await screen.findByText('No person has recorded a GO decision')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Start operation' })).not.toBeInTheDocument()
 })
 
-it('labels the unsubmitted-job start blocker in English and Turkish while keeping the code visible', async () => {
+it('labels the unsubmitted-job start blocker in English and Turkish and keeps the code in the markup only', async () => {
   bodies.job = jobView({ tugs: [{ ...jobView().tugs[0], blockers: ['job_not_submitted', 'readiness_go_missing'] }] })
   history.replaceState(null, '', `/app/towage-execution?vessel=${vessel}&job=${job}`)
   const { unmount } = render(<FieldOpsWorkspace/>)
-  expect(await screen.findByText('job_not_submitted')).toBeInTheDocument()
-  expect(screen.getByText(/Job not submitted: only a submitted tug job can start\./)).toBeInTheDocument()
+  expect((await screen.findByText(/Job not submitted: only a submitted tug job can start\./)).closest('[data-code]')).toHaveAttribute('data-code', 'job_not_submitted')
+  expect(screen.queryByText('job_not_submitted')).toBeNull()
   unmount()
   await changeAppLanguage('tr', false)
   render(<FieldOpsWorkspace/>)
   expect(await screen.findByText(/İş gönderilmedi: yalnızca gönderilmiş bir römorkör işi başlatılabilir\./)).toBeInTheDocument()
-  expect(screen.getByText('job_not_submitted')).toBeInTheDocument()
+  expect(screen.queryByText('job_not_submitted')).toBeNull()
 })
 
 it('records a Tug Master abort with appointment and reason on the exact execution version', async () => {
@@ -104,7 +111,7 @@ it('records a Tug Master abort with appointment and reason on the exact executio
   const user = userEvent.setup()
   render(<FieldOpsWorkspace/>)
   expect(await screen.findByText('42.5 t (1)')).toBeInTheDocument()
-  expect(screen.getByText('towline_still_connected')).toBeInTheDocument()
+  expect(screen.getByText('The towline is still connected')).toBeInTheDocument()
   const form = screen.getByRole('form', { name: 'Suspend' })
   await user.selectOptions(within(form).getByLabelText('Action'), 'ABORT')
   await user.type(within(form).getByLabelText('Reason'), 'FICTIONAL girting risk, stop immediately')
@@ -116,10 +123,10 @@ it('records a Tug Master abort with appointment and reason on the exact executio
 })
 
 it('keeps a daily log save in memory while offline and replays it with the same key when the connection returns', async () => {
-  history.replaceState(null, '', `/app/tug-daily-log?vessel=${vessel}&id=${logId}`)
+  history.replaceState(null, '', `/app/tug-daily-log?vessel=${vessel}&id=${logId}&mode=edit`)
   const user = userEvent.setup()
   render(<FieldOpsWorkspace/>)
-  expect(await screen.findByText('no_meter_readings')).toBeInTheDocument()
+  expect(await screen.findByText('No meter reading is entered')).toBeInTheDocument()
   Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
   window.dispatchEvent(new Event('offline'))
   await user.click(await screen.findByRole('button', { name: 'Keep for sending when online' }))
@@ -136,7 +143,10 @@ it('marks a changed linked work order as stale and offers a re-pin instead of sh
   history.replaceState(null, '', `/app/drydock-planning?vessel=${vessel}&id=${dockId}`)
   render(<FieldOpsWorkspace/>)
   expect(await screen.findByText('A linked record changed after it was pinned. Review it and re-pin before planning.')).toBeInTheDocument()
-  expect(screen.getByText('link_stale')).toBeInTheDocument()
+  expect(screen.getByText('A linked record changed')).toBeInTheDocument()
+  // The record opens read only; its form has its own address and reads nothing again.
+  expect(screen.queryByRole('button', { name: 'Re-pin to r2' })).toBeNull()
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Edit' })); expect(location.search).toContain('mode=edit')
   expect(screen.getByRole('button', { name: 'Re-pin to r2' })).toBeInTheDocument()
   expect(screen.queryByText('Links current')).not.toBeInTheDocument()
 })
@@ -146,4 +156,40 @@ it('shows a forbidden state when the server denies the record', async () => {
   history.replaceState(null, '', `/app/towage-execution?vessel=${vessel}&id=${exe}`)
   render(<FieldOpsWorkspace/>)
   expect(await screen.findByText('You do not have access to this record.')).toBeInTheDocument()
+})
+
+it('shows a daily log and a drydock package as facts until Edit is chosen', async () => {
+  for (const address of [`/app/tug-daily-log?vessel=${vessel}&id=${logId}`, `/app/drydock-planning?vessel=${vessel}&id=${dockId}`]) {
+    history.replaceState(null, '', address); render(<FieldOpsWorkspace/>)
+    await screen.findByRole('button', { name: 'Edit' })
+    const save = () => screen.queryByRole('button', { name: 'Save' })
+    expect(save()).toBeNull(); expect(document.querySelectorAll('main input').length).toBe(0)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Edit' })); await waitFor(() => expect(document.querySelectorAll('main input').length).toBeGreaterThan(0))
+    cleanup()
+  }
+})
+
+it('opens the daily logs of every tug as records; New starts a log and a submitted log is only viewed', async () => {
+  history.replaceState(null, '', '/app/tug-daily-log')
+  render(<FieldOpsWorkspace/>); const user = userEvent.setup()
+  expect((await screen.findAllByText('FIC-T1 · FICTIONAL tug')).length).toBeGreaterThan(1)
+  expect(await rowCommands(document, 'Other')).toEqual(['View', 'Edit']); expect(await rowCommands(document, '08–16')).toEqual(['View'])
+  await user.click(screen.getByRole('button', { name: 'New' }))
+  expect(location.search).toBe(`?vessel=${vessel}&new=1&list=all`)
+  await user.click(await screen.findByRole('button', { name: 'Create daily log' }))
+  await waitFor(() => expect(commands).toHaveLength(1)); await waitFor(() => expect(location.search).toMatch(/&id=[0-9a-f-]{36}&mode=edit&list=all$/))
+})
+
+it('lists drydock packages with the lane of the chosen vessel; the cancel step has its own address and needs a reason', async () => {
+  history.replaceState(null, '', `/app/drydock-planning?vessel=${vessel}`)
+  render(<FieldOpsWorkspace/>); const user = userEvent.setup()
+  expect(await screen.findByTestId('drydock-lane')).toBeInTheDocument()
+  const grid = screen.getByRole('table')
+  expect(await rowCommands(grid, 'FICTIONAL finished dock')).toEqual(['View'])
+  expect(await rowCommands(grid, 'FICTIONAL dock')).toEqual(['View', 'Edit', 'Cancel package'])
+  cleanup(); history.replaceState(null, '', `/app/drydock-planning?vessel=${vessel}&id=${dockId}&mode=remove`); render(<FieldOpsWorkspace/>)
+  const form = await screen.findByRole('form', { name: 'Package transition' }).catch(() => screen.getByRole('button', { name: 'Cancel package' }).closest('form')!)
+  expect(within(form as HTMLElement).getByRole('button', { name: 'Cancel package' })).toBeDisabled()
+  await user.type(within(form as HTMLElement).getByRole('textbox'), 'FICTIONAL reason'); await user.click(within(form as HTMLElement).getByRole('button', { name: 'Cancel package' }))
+  await waitFor(() => expect(commands).toHaveLength(1)); expect(JSON.parse(String(commands[0].init.body))).toMatchObject({ action: 'CANCEL' })
 })

@@ -46,9 +46,12 @@ public static class VesselRegistryEndpoints
         app.MapPost("/api/v1/vessels/{id:guid}/status", (Guid id, HttpContext http, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
                 [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => ChangeStatus(http, id))
             .RequireAuthorization("DirectoryRead").WithName("ChangeVesselStatus").WithSummary("ChangeVesselStatus")
-            .WithDescription("Retire or reactivate a vessel (it is never deleted). Tenant-wide directory manager only; antiforgery, a 16–80 character Idempotency-Key and expectedVersion required; a retirement requires a reason. Stale changes return 409.")
+            .WithDescription("Retire or reactivate a vessel (a vessel with records is never deleted). Tenant-wide directory manager only; antiforgery, a 16–80 character Idempotency-Key and expectedVersion required; a retirement requires a reason. Stale changes return 409.")
             .Accepts<VesselStatusCommand>("application/json").Produces<VesselRegistryRowDto>()
             .ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).Produces(401).Produces(503);
+        IdentityCommands.RouteCommand(app.MapDelete("/api/v1/vessels/{id:guid}", Delete).Accepts<DefinitionDeleteCommand>("application/json").Produces<DeletedRecordDto>(), "DeleteVessel",
+            "Delete a vessel that no record names (entered by mistake). Tenant-wide directory manager with the vessel maintenance action; antiforgery, Idempotency-Key and expectedVersion required. " +
+            "A vessel with any profile, crew, certificate, operation, grant or other record ⇒ 409 resource_in_use: retire it instead.");
         app.MapVesselRegistryParticulars();
         app.MapVesselIdentityHistory();
     }
@@ -254,6 +257,27 @@ public static class VesselRegistryEndpoints
     private static IResult Problem(HttpContext http, int status, string code, Dictionary<string, string[]>? errors = null) =>
         Results.Problem(statusCode: status, title: code, extensions: new Dictionary<string, object?>
         { ["code"] = code, ["errors"] = errors ?? [], ["correlationId"] = http.TraceIdentifier });
+
+    // DEF-GRID-20261215: the same right and the same exact-action gate as the retire command, re-checked before commit.
+    private static Task<IResult> Delete(Guid id, HttpContext http)
+    {
+        bool Allowed(TrustedActor a) => a.HasWriteAttribution && a.CanManage && ExactActionAccess.Evaluate(a,
+            new ExactAccessRequest(ExactActionCatalog.VesselDirectoryUpdate, ExactActionCatalog.PurposeDirectoryMaintenance, a.TenantId, id)).Allowed;
+        // A vessel outside the caller's tenant or scope is not found, whatever the caller may do with it.
+        return IdentityCommands.RunAsync<DefinitionDeleteCommand>(http, "VesselDelete", "VesselDelete", a => a.CanManage, id, null, async (ctx, c) =>
+        {
+            if (c.ExpectedVersion == null) return IdentityCommands.Outcome.Invalid(new() { ["expectedVersion"] = ["required"] });
+            var vessel = await ctx.Actor.Scope(ctx.Db.Vessels).SingleOrDefaultAsync(v => v.Id == id, ctx.Ct);
+            if (vessel == null) return IdentityCommands.Outcome.Refuse(404, "resource_not_found");
+            if (!Allowed(ctx.Actor)) return IdentityCommands.Outcome.Refuse(403, "permission_denied");
+            if (!IdentityCommands.Expect(ctx.Db, vessel, c.ExpectedVersion)) return IdentityCommands.Outcome.Refuse(409, "version_conflict");
+            if (await VesselReferences.AnyAsync(ctx.Db, id, ctx.Ct)) return IdentityCommands.Outcome.Refuse(409, "resource_in_use");
+            // The right must still hold when the delete is written (the pipeline re-checks the directory right before commit).
+            if (Actor(http) is not { } live || live.Id != ctx.Actor.Id || !Allowed(live)) return IdentityCommands.Outcome.Refuse(403, "permission_denied");
+            ctx.Db.Vessels.Remove(vessel);
+            return IdentityCommands.Outcome.Done(id);
+        }, IdentityCommands.Deleted);
+    }
 
     private static async Task<IResult> ChangeStatus(HttpContext http, Guid id)
     {

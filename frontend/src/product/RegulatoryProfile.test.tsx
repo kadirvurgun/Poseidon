@@ -212,10 +212,10 @@ describe('VESSEL-PROFILE-DRAFT-01 component and transport coverage (mocked API, 
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         const fleet = await screen.findByRole('region', { name: 'Fleet' });
         expect(fleet).toBeVisible();
-        const vesselButton = await within(fleet).findByRole('button', { name: 'Synthetic Ship' });
-        expect(vesselButton).toBeVisible();
-        expect(vesselButton).toBeEnabled();
-        await user.click(vesselButton);
+        // UX-OPS-GRID: a vessel of the standard grid opens by a double click on its row.
+        const vesselRow = (await within(fleet).findByText('Synthetic Ship')).closest('tr')!;
+        expect(vesselRow).toBeVisible();
+        await user.dblClick(vesselRow);
         const details = await screen.findByRole('region', { name: 'Details' });
         expect(details).toBeVisible();
         // DESIGN-02 (Detail.dc.html): record actions sit in the title row of the vessel record page, not inside the details strip.
@@ -453,7 +453,7 @@ describe('S5-ONBOARDING-01 guided real profile commands (authored; execution def
         render(<ProductApp />);
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         const fleet = await screen.findByRole('region', { name: 'Fleet' });
-        await user.click(await within(fleet).findByRole('button', { name: vessel.name }));
+        await user.dblClick((await within(fleet).findByText(vessel.name)).closest('tr')!);
         await user.click(await screen.findByRole('button', { name: 'Pilot vessel onboarding' }));
         const form = await screen.findByRole('region', { name: 'Pilot vessel onboarding' });
         expect(window.location.pathname).toBe(`/app/fleet/${vessel.id}/onboarding`);

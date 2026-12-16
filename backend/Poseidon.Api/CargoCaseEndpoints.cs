@@ -8,13 +8,14 @@ namespace Poseidon.Api;
 
 // 13.05 screens cargo-applicability, imdg-control, bulk-cargo-readiness (62.03) and dangerous-goods-response (61.02 §17). One person
 // records what the papers say, another person reviews. A positive decision answers the approved cargo rule set of the company; without one it is refused here.
-public static class CargoCaseEndpoints
+public static partial class CargoCaseEndpoints
 {
     private const string ReadAction = "CargoCaseRead", WriteAction = "CargoCaseCommand", ResponseAction = "DangerousGoodsResponseRead";
     private const int Limit = 100, MaxContentBytes = 131072;
 
     public static void MapCargoCases(this IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/v1/cargo-cases", (HttpContext h, PoseidonDbContext db) => Fleet(h, db)).RequireAuthorization("DirectoryRead").WithName("CargoCaseFleetList").Produces<OperationFleetPage<CargoCaseFleetRow>>();
         var v = app.MapGroup("/api/v1/vessels/{vessel:guid}").RequireAuthorization("DirectoryRead");
         v.MapGet("/dangerous-goods-response", (Guid vessel, HttpContext h, PoseidonDbContext db) => Response(vessel, h, db)).WithName("DangerousGoodsResponse").Produces<DangerousGoodsResponseView>();
         var g = v.MapGroup("/cargo-cases");

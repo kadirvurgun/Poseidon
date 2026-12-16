@@ -21,13 +21,14 @@ Bu sayfa POSEIDON kurulumunun nasıl çalıştığını belirler: **çok kiracı
 1. Geçerli modu ve açıklamasını okuyun.
 2. Modu değiştirmek için yeni modu seçip onaylayın. Tek kiracılı moda geçiş yalnız tek bir etkin kiracı varken yapılabilir.
 3. Varsayılan kiracıyı seçip kaydedin.
-4. Çok kiracılı modda kod ve ad girerek yeni kiracı oluşturun ya da bir kiracının adını değiştirin.
+4. Çok kiracılı modda kiracı listesinde **Yeni** ile kod ve ad girerek kiracı oluşturun; bir kiracıyı açıp **Düzenle** ile adını veya durumunu değiştirin.
 
 ## Durumlar ne anlama gelir
 - **Çok kiracılı (SaaS):** birden çok kuruluş aynı kurulumu, birbirinden yalıtılmış olarak kullanır.
 - **Tek kiracılı (kurum içi):** kurulum tek bir kuruluşa aittir.
 
 ## Yapamazsınız / dikkat
+- Kiracı bu sayfadan silinmez; verisi ayrı bir saklama ve imha süreciyle yönetilir. Artık kullanılmayan kiracıyı devre dışı bırakın.
 - Birden fazla kiracı varken tek kiracılı moda geçilemez.
 - Kiracılar arasındaki yalıtım her iki modda da sunucu tarafından uygulanır.
 

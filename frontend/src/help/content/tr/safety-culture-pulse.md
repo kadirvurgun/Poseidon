@@ -18,7 +18,7 @@ Biten bir dönem için emniyet kültürünün üç ölçümünü ve şirketin ö
 - Ölçümler için **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde onaylı bir şirket yöntemi olmalıdır. Bir kişi girer, başka bir kişi onaylar.
 
 ## Adım adım
-1. Dönem bitince **Hesapla** düğmesine basın. Sonuç, yöntemin sürümüyle birlikte kaydedilir.
+1. Sayfa öğrenme kartları listesiyle açılır; ölçümler listenin altındadır. Dönem bitince **Hesapla** düğmesine basın. Sonuç, yöntemin sürümüyle birlikte kaydedilir.
 2. Öğrenme kartı yazın. İsim, gemi adı veya bildirimi kimin yaptığını gösteren ayrıntı yazmayın.
 3. Kartı gönderin. Başka iki kişi içeriği ve gizliliği kontrol eder.
 4. Kartı yayımlayın. Etki kontrolü planlayın ve sonucunu daha sonra kaydedin.

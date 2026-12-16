@@ -20,7 +20,7 @@ This page records and lists the **reports of service and engineer visits** on th
 - Have the equipment, work order, defect and evidence file IDs ready. The work order, defect and evidence fields are shown only if you can read those records.
 
 ## Step by step
-1. Open a report from the **Reports** list, or start a new draft with **New report**.
+1. Open a report from the list to read it, or start a new draft with **New**. **Edit** appears only on a draft or a returned report.
 2. Fill in **Report no.**, **Service provider**, **Engineer**, **Service date**, **Reason and scope** and **Work performed**.
 3. If needed, use **Add part** and **Add measurement** to enter the parts used and the measurements. If you do not know a measurement result, leave it as **Unknown**.
 4. Under **Links**, enter the **Equipment ID**, **Work order ID** and the linked defect and evidence file IDs (one per line).

@@ -27,6 +27,7 @@ public static partial class OperationalDowntimeEndpoints
     public static void MapOperationalDowntime(this IEndpointRouteBuilder app) {
         var group=app.MapGroup("/api/v1/operational-downtime").RequireAuthorization("DirectoryRead");
         group.MapGet("",(HttpContext h,PoseidonDbContext db)=>Read(null,false,false,h,db)).WithName("DowntimeList").Produces<DowntimePageDto>();
+        group.MapGet("/fleet",(HttpContext h,PoseidonDbContext db)=>Fleet(h,db)).WithName("DowntimeFleetList").Produces<OperationFleetPage<DowntimeFleetRow>>();
         group.MapGet("/capabilities",(HttpContext h,PoseidonDbContext db)=>Read(null,false,true,h,db)).WithName("DowntimeCapabilities").Produces<DowntimeCapabilitiesDto>();
         group.MapGet("/{id:guid}",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,false,false,h,db)).WithName("DowntimeRead").Produces<DowntimeRecordDto>();
         group.MapGet("/{id:guid}/history",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,true,false,h,db)).WithName("DowntimeHistory").Produces<DowntimeHistoryDto>();
@@ -103,9 +104,9 @@ public static partial class OperationalDowntimeEndpoints
             if(history) {
                 var rows=await db.DowntimeRevisions.AsNoTracking().Where(r=>r.VesselId==vessel && r.DowntimeId==id).OrderByDescending(r=>r.Revision).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 records=rows.Take(25).Select(r=>Dto(r,r.Revision==head!.Revision,false,Now(h))).ToArray();more=rows.Length>25;
-            }else if(id!=null)records=[Dto(head!,true,canWrite,Now(h))];
+            }else if(id!=null)records=[Dto(head!,true,canWrite && !await db.CancelledIds(RecordCancellationPolicy.Downtime).ContainsAsync(id.Value,h.RequestAborted),Now(h))];
             else {
-                var rows=await query.OrderByDescending(r=>r.StartedAt??r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
+                var rows=await query.Kept(db).OrderByDescending(r=>r.StartedAt??r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 records=rows.Take(25).Select(r=>Dto(r,true,canWrite,Now(h))).ToArray();more=rows.Length>25;
             }
         }

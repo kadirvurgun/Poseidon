@@ -1,3 +1,4 @@
+import { formatDay } from '../lib/datetime'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -51,7 +52,7 @@ it('shows the linked safety information beside the assessment and takes the wind
   fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.includes(`safety-records/${decisionId}`) ? json(record) : url.includes('record-references/labels') ? json({ vesselId: vessel, kind: 'SafetyRecord', items: [{ field: 'risk_assessment', token: risk, state: 'REVIEW_REQUIRED', label: 'FICTIONAL-RA-1' }] })
     : url.includes('safety-records?') ? json({ vesselId: vessel, area: 'departure', items: [record], offset: 0, hasMore: false, scenarios: [], intervalRule: null, decision: null, people: [{ id: actorId, roles: ['master'], canOwn: false }], canCreate: ['DEPARTURE_CONTEXT'], asOf: '2026-11-21T08:00:00Z' }) : base(url, init))
   open(); render(<DepartureReadinessWorkspace/>)
-  await userEvent.click(await screen.findByRole('button', { name: '2026-11-21 – 2026-11-23' })); const detail = await screen.findByTestId('safety-record')
+  await userEvent.click(await screen.findByRole('button', { name: `${formatDay('2026-11-21')} – ${formatDay('2026-11-23')}` })); const detail = await screen.findByTestId('safety-record')
   // The state of the link is visible, the permit stays unchecked text, and the assessment does not move.
   await waitFor(() => expect(detail).toHaveTextContent('FICTIONAL-RA-1 (withdrawn, cancelled or out of use)')); expect(detail).toHaveTextContent('not a valid permit'); expect(detail).toHaveTextContent('You may not read this risk assessment.')
   expect(document.querySelector('[data-readiness=REVIEW_REQUIRED]')).toBeInTheDocument()
@@ -198,4 +199,24 @@ it('shows the decision gate: unknown categories as review, blocking count, and t
   expect(panel.querySelector('input[type="radio"][value="RELEASE"]')).toBeDisabled()
   await user.click(screen.getByRole('radio', { name: 'Review required · 2' }))
   expect([...gate.querySelectorAll('.departure-categories [data-category]')].map(li => li.getAttribute('data-category'))).toEqual(['statutory', 'emergency'])
+})
+
+it('opens on the recorded decisions of every ship, shows one to read, and never an action to change it', async () => {
+  const base = fetcher.getMockImplementation()!, row = { id: decisionId, vesselId: vessel, vesselCode: 'FIC-1', vesselName: 'FICTIONAL ship', sequence: 1, decision: 'HOLD', assessedState: 'REVIEW_REQUIRED', windowFrom: '2026-11-21', windowTo: '2026-11-23', reason: 'FICTIONAL drill status unconfirmed', duty: 'Master', latest: true, recordedAt: '2026-11-21T08:00:00Z' }
+  const page = { items: [row], truncated: false, canWrite: false, fleet: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship', canWrite: false, status: 'Active' }], coverage: [] }
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.includes('/departure-decisions') && !url.includes('vessels/') ? json(page) : base(url, init))
+  history.replaceState(null, '', '/app/departure-signoff?q=drill'); render(<DepartureReadinessWorkspace/>)
+  const cell = await screen.findByText('FICTIONAL drill status unconfirmed'); expect(screen.queryByRole('button', { name: /^(Edit|Delete|Cancel)/ })).toBeNull()
+  await userEvent.dblClick(cell); expect(await screen.findByText('FICTIONAL drill status unconfirmed')).toBeInTheDocument()
+  await waitFor(() => expect(document.querySelector('[data-record]')).toHaveAttribute('data-decision', 'HOLD')); expect(window.location.search).toBe(`?decision=${decisionId}&q=drill&list=all`); expect(screen.queryByRole('form')).toBeNull(); expect(screen.queryByRole('button', { name: /^(Edit|Delete|Cancel)/ })).toBeNull()
+  await userEvent.click(screen.getByRole('link', { name: /Back to list/ })); expect(window.location.pathname + window.location.search).toBe('/app/departure-signoff?q=drill')
+  // A new assessment only reads: a reader without the Master's duty may start it, and nothing is sent.
+  await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled()); await userEvent.click(screen.getByRole('button', { name: 'New' }))
+  await waitFor(() => expect(window.location.pathname).toBe(`/app/departure-signoff/${vessel}`)); expect(new URLSearchParams(window.location.search).get('new')).toBe('1'); expect(commands).toHaveLength(0)
+})
+
+it('reads only closed departure addresses', () => {
+  const at = `/app/departure-signoff/${vessel}`
+  expect(readDepartureRoute(`${at}?new=1&list=all`)).toMatchObject({ create: true, all: true, invalid: false }); expect(readDepartureRoute(`${at}?decision=${decisionId}`)).toMatchObject({ decision: decisionId, invalid: false })
+  for (const bad of ['/app/departure-signoff?new=1', `${at}?new=2`, `${at}?decision=x`, `${at}?new=1&decision=${decisionId}`, `${at}?other=1`]) expect(readDepartureRoute(bad).invalid, bad).toBe(true)
 })

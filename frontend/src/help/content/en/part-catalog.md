@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-Define your company's part catalog: part code, name, maker, maker part number, counting unit and an optional equipment type chosen from **Definitions › Equipment types**. The catalog is tenant-wide, not tied to a vessel. Stock, orders and critical spares are kept per vessel on their own pages.
+Define your company's part catalog: part code, name, maker, maker part number, counting unit and an optional equipment type chosen from **Settings › Definitions › Equipment types**. The catalog is tenant-wide, not tied to a vessel. Stock, orders and critical spares are kept per vessel on their own pages.
 
 ## Who uses it
 - **Tenant administrator / technical superintendent:** adds, edits, deletes or deactivates parts.

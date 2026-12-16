@@ -55,8 +55,9 @@ export function CompanyRulesPanel({ language, user, offline }: { language: Local
 // MD-03 (docs/analysis/product-ux-gap-20261211.md §3): a company list (ports, suppliers, permit work types, required certificates)
 // opens as its own Definitions page. The page shows the entries of the version in use in a grid; adding, correcting and removing
 // an entry still makes a draft version that another person approves (the same server rules as the panel above).
-export type CompanyRuleKindView = { c: RuleCopy; list: CompanyRules; approved: CompanyRule | undefined; draft: CompanyRule | undefined; disabled: boolean; run: Run; edit: () => void }
-export function CompanyRuleKindPanel({ kind, language, user, offline, title, children }: { kind: RuleKind; language: Locale; user: Session | null; offline: boolean; title: string; children: (view: CompanyRuleKindView) => ReactNode }) {
+// DEF-GRID-20261215: with `versionsInPanel` the page places `versions` (versions, draft, approval) in its own side panel instead of under the grid.
+export type CompanyRuleKindView = { c: RuleCopy; list: CompanyRules; approved: CompanyRule | undefined; draft: CompanyRule | undefined; disabled: boolean; run: Run; edit: () => void; versions: ReactNode }
+export function CompanyRuleKindPanel({ kind, language, user, offline, title, versionsInPanel = false, children }: { kind: RuleKind; language: Locale; user: Session | null; offline: boolean; title: string; versionsInPanel?: boolean; children: (view: CompanyRuleKindView) => ReactNode }) {
   const c = ruleCopyOf(language), [reload, setReload] = useState(0), refresh = useCallback(() => setReload(n => n + 1), []), data = useHrData('rules:' + kind + ':' + reload, companyRuleApi.list), cmd = useHrCommand(user, offline, refresh)
   const t = { ...c.p, code_rule_incomplete: c.p.code_required_fields_missing, code_person_unavailable: c.m.personUnavailable, code_invalid_state: c.p.code_invalid_transition }
   const [open, setOpen] = useState(0), list = data.data, row = list ? kindRows(list, c).find(r => r.kind === kind) : undefined
@@ -65,8 +66,8 @@ export function CompanyRuleKindPanel({ kind, language, user, offline, title, chi
   return <section className="hr-workspace" aria-label={title} data-testid="company-list" data-kind={kind}>
     <HrNotice t={t} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {!list || !ctx || !row ? <HrState t={c.p} loading={data.loading} error={data.error} retry={refresh}/>
-      : <>{children({ c, list, approved: row.approved, draft: row.draft, disabled: ctx.disabled, run: cmd.run, edit })}
-        <section id="company-list-versions" aria-label={c.p.stateHistory}><Kind key={open} row={row} ctx={ctx}/></section></>}
+      : <>{children({ c, list, approved: row.approved, draft: row.draft, disabled: ctx.disabled, run: cmd.run, edit, versions: versionsInPanel ? <Kind row={row} ctx={ctx}/> : null })}
+        {!versionsInPanel && <section id="company-list-versions" aria-label={c.p.stateHistory}><Kind key={open} row={row} ctx={ctx}/></section>}</>}
   </section>
 }
 

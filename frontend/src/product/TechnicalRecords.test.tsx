@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
@@ -152,7 +153,19 @@ describe('DEV-103 service and engineer report', () => {
     expect(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug')).toBeInTheDocument()
     await userEvent.setup().click(screen.getByRole('button', { name: /^(Yeni|New)$/ }))
     expect(await screen.findByRole('button', { name: 'Save draft' })).toBeInTheDocument()
-    expect(window.location.pathname + window.location.search).toBe(`/app/service-engineer-report/${techVessel}?new=1`)
+    expect(window.location.pathname + window.location.search).toBe(`/app/service-engineer-report/${techVessel}?new=1&list=all`)
+  })
+  it('keeps the same grid for one vessel and offers Edit only where the server allows it', async () => {
+    const row = (id: string, reportNo: string, canEdit: boolean) => ({ id, reportNo, serviceProvider: null, serviceDate: null, state: canEdit ? 'DRAFT' : 'VERIFIED', revision: 1, assetId: null, workOrderId: null, verifiedRevision: null,
+      savedAt: '2026-11-20T08:00:00Z', provenance: 'UserDeclaredUnverified', vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', canEdit })
+    history.replaceState(null, '', `/app/service-engineer-report/${techVessel}`)
+    const fetch = transport((path, init) => path === '/api/v1/service-reports' && !init?.method ? json({ items: [row(techReport, 'FICTIONAL-SR-1', true), row(techDefect, 'FICTIONAL-SR-2', false)], offset: 0, limit: 25, hasMore: false, canWrite: true,
+      vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] }) : undefined)
+    render(<ServiceReportWorkspace/>)
+    expect(await rowActions(await gridRow('FICTIONAL-SR-2'))).toEqual(['View']); expect(await rowActions(await gridRow('FICTIONAL-SR-1'))).toEqual(['View', 'Edit'])
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('vesselId=' + techVessel))).toBe(true)
+    await rowAction(await gridRow('FICTIONAL-SR-1'), 'Edit')
+    expect(window.location.pathname + window.location.search).toBe(`/app/service-engineer-report/${techVessel}?id=${techReport}&mode=edit`)
   })
 
   beforeEach(() => history.replaceState(null, '', `/app/service-engineer-report/${techVessel}?id=${techReport}`))
@@ -160,6 +173,7 @@ describe('DEV-103 service and engineer report', () => {
     expect(readServiceRoute({ pathname: `/app/service-engineer-report/${techVessel}`, search: `?id=${techReport}` })).toEqual({ vessel: techVessel, id: techReport })
     expect(readServiceRoute({ pathname: `/app/service-engineer-report/${techVessel}`, search: '?new=1' })).toEqual({ vessel: techVessel, id: null, create: true })
     expect(readServiceRoute({ pathname: '/app/service-engineer-report', search: '?new=1' })).toEqual({ vessel: null, id: null })
+    expect(readServiceRoute({ pathname: `/app/service-engineer-report/${techVessel}`, search: `?id=${techReport}&mode=edit&list=all` })).toEqual({ vessel: techVessel, id: techReport, mode: 'edit', list: { all: true } })
   })
   it('requires a reason before a non-author records verification and keeps the canonical id after the receipt', async () => {
     const fetch = transport((path, init) => {
@@ -189,7 +203,7 @@ describe('DEV-103 service and engineer report', () => {
     const fetch = transport((path, init) => {
       if (path === '/api/v1/service-reports/capabilities') return json({ vesselId: techVessel, canRead: true, canWrite: true, canVerify: false, canLinkWorkOrder: false,
         canLinkDefect: false, canAttachEvidence: false, measurementResults: [] })
-      if (path === '/api/v1/service-reports' && !init?.method) return json({ items: [], offset: 0, limit: 25, hasMore: false, canWrite: true })
+      if (path === '/api/v1/service-reports' && !init?.method) return json({ items: [], offset: 0, limit: 25, hasMore: false, canWrite: true, vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] })
       if (path === `/api/v1/equipment-hierarchy/${techVessel}`) return json({ complete: true, canWrite: false, canReadHistory: false, items: [{ id: asset, vesselId: techVessel, parentId: null,
         code: 'SYN-ME', name: 'FICTIONAL main engine', level: 'Equipment', systemFamily: null, equipmentType: null, criticality: null, maker: null, model: null, serialNumber: null,
         location: null, commissionDate: null, responsibleRoleId: null, notes: null, version: 1, revision: 1, status: 'Active', provenance: 'SyntheticUnverified' }] })
@@ -198,7 +212,7 @@ describe('DEV-103 service and engineer report', () => {
     history.replaceState(null, '', `/app/service-engineer-report/${techVessel}`)
     render(<ServiceReportWorkspace/>)
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'New report' }))
+    await user.click(await screen.findByRole('button', { name: /^(Yeni|New)$/ }))
     expect(await screen.findByRole('option', { name: 'FICTIONAL main engine · SYN-ME' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled()
     expect(screen.getByText('Enter a report number.')).toBeVisible()
@@ -219,7 +233,7 @@ describe('UAT2 T34 defect closure', () => {
     const onStage = vi.fn()
     render(<DefectLifecyclePanel vessel={techVessel} defect={techDefect} defectRevision={1} csrf="x" language="en" onStage={onStage}/>)
     await screen.findByTestId('defect-lifecycle')
-    expect(onStage).toHaveBeenLastCalledWith(techDefect, 'CLOSED')
+    await waitFor(() => expect(onStage).toHaveBeenLastCalledWith(techDefect, 'CLOSED'))
   })
   it('names an open closure blocker without its raw code', async () => {
     transport(path => path.endsWith('/lifecycle') ? json(lifecycleFixture({ closeBlockers: ['CRITICALITY_NOT_ASSESSED'] })) : undefined)

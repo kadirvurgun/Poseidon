@@ -9,6 +9,8 @@ import { ApiError } from '../product/api'
 import { EnterpriseChrome } from '../product/EnterpriseChrome'
 import { EnterprisePageHeader } from '../product/EnterprisePatterns'
 import { navigateTo } from '../product/app-navigation'
+import { NoticePreferences } from '../product/NoticePreferences'
+import { dueNoticeCopy } from '../product/due-notice-shared'
 import { useOnline } from '../product/UatWorkspace'
 import { accountApi, accountNavigation, avatarProblem, type AccountProfile, type AccountSecurity, type AccountSession, type ExternalLogin, type SignInProvider } from './account-api'
 import { readIdentitySession, type IdentitySession } from './identity-http'
@@ -20,7 +22,7 @@ import { RecoveryCodes, TotpEnrollment } from './TotpEnrollment'
 // code, TOTP secret or recovery code outside component state. Security policy is shown, never edited here.
 export const accountCopy = localizedCopy('IdentityAccount_tsx_copy')
 type Copy = (typeof accountCopy)[Locale]
-export const accountTabs = ['profile', 'security', 'sessions', 'linked'] as const
+export const accountTabs = ['profile', 'security', 'sessions', 'linked', 'notices'] as const
 export type AccountTab = typeof accountTabs[number]
 const base = '/app/account'
 
@@ -104,7 +106,7 @@ export function AccountWorkspace() {
     history.replaceState(null, '', next === 'profile' ? base : `${base}?tab=${next}`)
     document.getElementById('account-main')?.focus()
   }
-  const tabLabel: Record<AccountTab, string> = { profile: t.tabProfile, security: t.tabSecurity, sessions: t.tabSessions, linked: t.tabLinked }
+  const tabLabel: Record<AccountTab, string> = { profile: t.tabProfile, security: t.tabSecurity, sessions: t.tabSessions, linked: t.tabLinked, notices: dueNoticeCopy(lang).preferencesTitle }
   // DESIGN-02 (no in-page tab rows): the account's parts are sub-pages with their own addresses, listed under this screen in
   // the sidebar; the open one is the last breadcrumb and the heading of the section below.
   const views = accountTabs.map(k => ({ key: k, label: tabLabel[k], href: k === 'profile' ? base : `${base}?tab=${k}`, current: tab === k }))
@@ -118,6 +120,7 @@ export function AccountWorkspace() {
         {tab === 'profile' && <ProfileTab t={t} shared={shared} language={lang} setLanguage={setLanguage}/>}
         {tab === 'security' && <SecurityTab t={t} shared={shared} language={lang}/>}
         {tab === 'sessions' && <SessionsTab t={t} shared={shared} language={lang}/>}
+        {tab === 'notices' && <NoticePreferences language={lang}/>}
         {tab === 'linked' && <LinkedTab t={t} shared={shared} language={lang} initial={linkNotice}/>}
       </section>
     </main>

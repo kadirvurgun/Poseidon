@@ -3,7 +3,7 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
 import { isGuid } from './identifiers'
@@ -63,7 +63,7 @@ function CommandCenterSurface({ vessel, invalid, language, onLanguage, onNavigat
     <EnterpriseChrome session={loaded?.user ?? null} vessel={vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="pms-main"/>
     <main id="pms-main" tabIndex={-1} data-testid="pms-command-center">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="technical-note">{t.ccNotice}</span>}
-        actions={vessel ? <Button variant="outline" disabled={offline} onClick={() => setAttempt(n => n + 1)}>{t.refresh}</Button> : undefined}/>
+        actions={vessel ? <RefreshButton disabled={offline} onClick={() => setAttempt(n => n + 1)} label={t.refresh}/> : undefined}/>
       {offline && <div className="technical-banner" role="status"><p>{t.offlineStale}</p></div>}
       {invalid ? <p role="alert">{t.invalidRoute}</p>
         : failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.forbidden : failed.status === 0 ? t.offline : problemText(failed, t.error)}</p>

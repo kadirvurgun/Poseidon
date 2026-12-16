@@ -30,13 +30,13 @@ Bu izinler başlangıçta hiçbir rolde yoktur. Hesapları yöneten kişi verir.
 
 ## Adım adım
 **Şirketin ayarlarını girin**
-1. **Çalışma takvimi ve onaylayanlar** bölümünü açın. Şirketi ve **Çalışma takvimi** seçeneğini seçin, **Yeni ayar** düğmesine basın.
+1. **Çalışma takvimi ve onaylayanlar** bölümünü açın. **Yeni** düğmesine basın, şirketi ve **Çalışma takvimi** seçeneğini seçip **Yeni ayar** ile kaydedin.
 2. **Taslağı düzenle** düğmesine basın. Adı, saat dilimini, çalışma saatlerini ve tatilleri girin. **Taslağı kaydet** düğmesine basın ve örnekleri okuyun.
 3. **İncelemeye gönder** düğmesine basın. Başka bir kişi **Ayarı onayla** düğmesine basar.
 4. Aynı işlemi kayıt türünün **Onaylayanlar** ayarı için yapın. Modülün her adımı için kişileri seçin ve süreleri girin.
 
 **İş akışını yazın ve yayımlayın**
-1. **Bugünkü onay adımları** bölümünü açın ve **Yeni iş akışı tanımı** düğmesine basın. Taslak, modülün bugünkü adımlarını içerir.
+1. **Bugünkü onay adımları** bölümünü açın ve **Yeni** düğmesine basın. Taslak, modülün bugünkü adımlarını içerir.
 2. **Taslağı düzenle** düğmesine basın. Risk düzeyini ve sorumluyu girin. Gerekiyorsa **Ek karar** ekleyin ve kişileri belirleyin.
 3. **İncelemeye gönder** düğmesine basın. Başka bir kişi **Metni onayla** düğmesine basar.
 4. Metni yazmamış bir kişi **Onaylı sürümü yayımla** düğmesine basar.

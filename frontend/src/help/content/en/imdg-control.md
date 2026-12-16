@@ -23,7 +23,7 @@ This page shows the declarations, papers, observations on board and independent 
 - For a positive result the company needs an approved **Cargo rule set** on the **Company rules** tab of **Parameters and system definitions**, and the rule must name the reviewer for the step.
 
 ## Step by step
-1. Open the page, choose a ship and open a file.
+1. Open the row of a file in the list. Use **New** for a new file and **Edit** to change a draft.
 2. Enter the UN number, the proper shipping name, the class and the packing group only if a paper states them.
 3. Add the declaration, the manifest, the stowage plan and the other papers under **Papers and references**.
 4. After the file is submitted, open one of the **Record an observation** steps: segregation, marks and labels, compatibility. Write what you saw and when.

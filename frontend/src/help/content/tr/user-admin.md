@@ -25,8 +25,8 @@ Kullanıcılar ve yetkiler sayfası, çalışma alanınızdaki **üyelikleri** y
 
 ## Adım adım
 1. **Üyeler** listesinde üyeleri görün. **Durum** (örneğin **Davet edildi**) ve **Rol paketi** ile süzüp **Uygula** düğmesine basın. Aramak için üyelik veya hesap kimliği başlangıcını ya da tam IdP subject değerini girip **Ara** düğmesine basın.
-2. Bir üyeyi **Aç** düğmesiyle açın. **Etkin yetkiler**, **Gemi kapsamı**, **Davet**, **Yetki geçmişi** ve **Vekaletler** bölümlerini inceleyin.
-3. Üye davet etmek için **Üye ekle** düğmesine basın. **IdP issuer** değerini kontrol edin, isterseniz **Beklenen IdP subject (isteğe bağlı)** girin, en az bir **Rol paketi** seçin, gerekirse **Bireysel yetkiler** ekleyin ve kapsamı belirleyin: tenant geneli ya da en az bir gemi. Ardından **Üyelik oluştur** düğmesine basın.
+2. Bir üyeyi satırına tıklayarak açın. **Etkin yetkiler**, **Gemi kapsamı**, **Davet**, **Yetki geçmişi** ve **Vekaletler** bölümlerini inceleyin.
+3. Üye davet etmek için liste başındaki **Yeni** düğmesine basın. **IdP issuer** değerini kontrol edin, isterseniz **Beklenen IdP subject (isteğe bağlı)** girin, en az bir **Rol paketi** seçin, gerekirse **Bireysel yetkiler** ekleyin ve kapsamı belirleyin: tenant geneli ya da en az bir gemi. Ardından **Üyelik oluştur** düğmesine basın.
 4. Üye **Davet edildi** durumunda ve **Davet bağlantısı** ile açılır. **Davet bağlantısını kopyala** düğmesine basıp bağlantıyı iletin. Bağlantı yalnız şimdi gösterilir; bir kez çalışır ve 24 saat sonra geçersiz olur.
 5. Bağlantı kaybolduysa ya da süresi dolduysa **Yeni davet bağlantısı oluştur** düğmesine basın; önceki bağlantı çalışmaz. Daveti geri çekmek için **Daveti iptal et** düğmesini kullanın.
 6. Davet edilen kişi bağlantıyı açar, oturum açar, davetin neler verdiğini görür ve **Daveti kabul et** düğmesine basar. Yeniden oturum açtıktan sonra sizin verdiğiniz yetkiyle çalışır; üye artık **Aktif** ve **Davet kabul edildi** görünür.
@@ -47,6 +47,7 @@ Kullanıcılar ve yetkiler sayfası, çalışma alanınızdaki **üyelikleri** y
 ## Yapamazsınız / dikkat
 - Kendinizde olmayan bir yetkiyi, gemiyi veya tenant geneli erişimi veremezsiniz.
 - Kendi üyeliğinizi değiştiremezsiniz; son aktif yönetici kaldırılamaz.
+- Üyelik silinmez; askıya alınır veya iptal edilir. Kayıtlar, onaylar ve işlem geçmişi kişiye bağlı kalır.
 - Bir hesap yalnız bir kuruluşta kabul edilmiş üyelik tutabilir. Davet, başka bir kuruluşa ait bir hesabı hiçbir zaman taşımaz; davet edilen kişi yalnız davetin kabul edilemediğini görür.
 - Davet bağlantısını bir anahtar gibi koruyun: beklenen subject girmediyseniz bağlantıyı tutan ve oturum açan herkes daveti kabul edebilir. Ortak kanallarda paylaşmayın. Bağlantıyı her zaman bütün olarak iletin: **#** işaretinden sonraki gizli kısmı yalnız tarayıcı okur, sunucuya ve kayıtlarına hiç ulaşmaz.
 - Karar, doğrulama ve onay yetkileri hiçbir pakette yoktur. Bunlar yalnız tek tek ve bu yetkiye sahip bir yönetici tarafından verilebilir. Davet edilen kişi bu yetkileri, daveti kendisi kabul ettikten sonra kullanabilir. Daveti kabul edilmemiş ya da operatör yapılandırmasında ikinci bir kaydı olan hesap karar veremez. Atamaya bağlı işlemler, örneğin römorkör veya kalkış kararları, ayrıca operatör ataması gerektirir. Bir rol paketi vermek kişiyi kaptan veya doğrulayıcı olarak atamaz.

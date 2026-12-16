@@ -11,7 +11,7 @@ namespace Poseidon.Api;
 
 public sealed record CertificateHistoryDto(CertificateDto[] Items,int Offset,int Limit,bool HasMore);
 
-public static class CertificateEndpoints
+public static partial class CertificateEndpoints
 {
     private static readonly JsonSerializerOptions Input=new(CertificateReader.Json){UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     internal static TrustedActor? Actor(HttpContext h)=>h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
@@ -28,6 +28,7 @@ public static class CertificateEndpoints
         g.MapPost("",(Guid vessel,HttpContext h,PoseidonDbContext db)=>Save(vessel,null,h,db)).WithName("VesselCertificateCreate").Accepts<CertificateSaveCommand>("application/json").Produces<CertificateDto>();
         g.MapPut("/{id:guid}",(Guid vessel,Guid id,HttpContext h,PoseidonDbContext db)=>Save(vessel,id,h,db)).WithName("VesselCertificateUpdate").Accepts<CertificateSaveCommand>("application/json").Produces<CertificateDto>();
         app.MapGet("/api/v1/certificate-command-center",Center).RequireAuthorization("DirectoryRead").WithName("CertificateCommandCenter").Produces<CertificateCenterDto>();
+        app.MapGet("/api/v1/certificate-command-center/fleet",Fleet).RequireAuthorization("DirectoryRead").WithName("CertificateFleetList").Produces<OperationFleetPage<CertificateFleetRow>>();
         app.MapGet("/api/v1/certificate-command-center/capabilities",Capabilities).RequireAuthorization("DirectoryRead").WithName("CertificateCapabilities").Produces<CertificateCapabilitiesDto>();
     }
     internal static bool Offset(HttpContext h,IReadOnlySet<string> keys,out int offset) {

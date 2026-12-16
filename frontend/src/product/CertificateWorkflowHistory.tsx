@@ -18,7 +18,7 @@ export function CertificateWorkflowHistory({ source, language, offset, disabled,
     <h2>{localizedText(en, "pairs.m_edf58271348a6c9d")}</h2>
     {!page?.items.length && <p>{localizedText(en, "pairs.m_50fbb627be069c56")}</p>}
     {source.certificateHistory?.items.map(row => <details key={row.revision}>
-      <summary>{localizedText(en, "pairs.m_7612d7752aac8b93")} {row.revision} · {row.savedAt ?? '—'}</summary>
+      <summary>{localizedText(en, "pairs.m_7612d7752aac8b93")} {row.revision} · <DateTimeText value={row.savedAt}/></summary>
       <CertificateSummary row={row} language={language}/>
     </details>)}
     {source.renewalHistory?.items.map(row => <details key={row.revision}>
@@ -27,8 +27,8 @@ export function CertificateWorkflowHistory({ source, language, offset, disabled,
       <dl className="certificate-summary-grid">
         <div><dt>{localizedText(en, "pairs.m_c0bf7fe707eb558b")}</dt><dd>{row.certificateRevision}</dd></div>
         <div><dt>{localizedText(en, "pairs.m_9c2013fa6196b1bd")}</dt><dd>{row.content.renewalType ?? (localizedText(en, "pairs.m_ee32b29512abd890"))}</dd></div>
-        <div><dt>{localizedText(en, "pairs.m_3c3526ae956f6a98")}</dt><dd>{row.content.triggerDate ?? '—'} / {row.content.applicationDate ?? '—'}</dd></div>
-        <div><dt>{localizedText(en, "pairs.m_3881f1dbd60ead0b")}</dt><dd>{row.content.newIssueDate ?? '—'} / {row.content.newExpiryDate ?? '—'}</dd></div>
+        <div><dt>{localizedText(en, "pairs.m_3c3526ae956f6a98")}</dt><dd><DateTimeText value={row.content.triggerDate}/> / <DateTimeText value={row.content.applicationDate}/></dd></div>
+        <div><dt>{localizedText(en, "pairs.m_3881f1dbd60ead0b")}</dt><dd><DateTimeText value={row.content.newIssueDate}/> / <DateTimeText value={row.content.newExpiryDate}/></dd></div>
       </dl>
       <details><summary>{localizedText(en, "pairs.m_7c4dda3009921d57")}</summary>
         <p>{localizedText(en, "pairs.m_660d69bbaaf16961")}: {row.certificateId} / {row.certificateVersion}</p>

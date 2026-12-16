@@ -22,7 +22,7 @@ Başka bir sistemin hangi alanının hangi POSEIDON alanını dolduracağını y
 - Diğer sistemin alan listesini hazır bulundurun.
 
 ## Adım adım
-1. **Yeni alan eşlemesi** düğmesine basın. Bağlantıyı, kısa kodu ve hedefi seçip **Taslağı kaydet** düğmesine basın.
+1. **Yeni** düğmesine basın. Bağlantıyı, kısa kodu ve hedefi seçip **Taslağı kaydet** düğmesine basın.
 2. **Taslağı düzenle** düğmesine basın. Her kaynak alanı yoluyla, örneğin `/vessel/name`, ve türüyle ekleyin.
 3. Kaydı tanıtan kaynak alanı işaretleyin. Önce **Değer değişmez**, sonra **Kaydı tanıtır** kutusunu seçin.
 4. **Hedef alan ekle** listesinden bir alan seçin. Kaynak alanını, dönüştürme adımlarını ve değer okunamazsa ne olacağını belirleyin.

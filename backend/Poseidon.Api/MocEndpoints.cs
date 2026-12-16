@@ -38,7 +38,7 @@ public sealed record MocDto(Guid Id, Guid VesselId, string MocNo, long Revision,
     string[] ReviewTypes, bool CanEdit, bool CanSubmit, bool CanReview, bool CanApprove, bool CanCancel, bool CanRevise, string Provenance, DateTimeOffset SavedAt, string SourceVersion,
     CompanyRuleRefDto? Method, MocImpactDto? Impact, MocImpactDto? RollbackImpact, bool CanAssessImpact, MocStepDto[] Steps, string[] StepActions);
 public sealed record MocListItemDto(Guid Id, Guid VesselId, string MocNo, string? Title, string? Type, string State, bool? Temporary, DateTimeOffset? ExpiryAt, string CurrentUse, DateTimeOffset SavedAt,
-    string VesselCode, string VesselName);
+    string VesselCode, string VesselName, bool CanEdit, bool CanCancel);
 // OP-01: Fleet names the reader's vessels with the create predicate per vessel (the all-vessel list's filter and New dialog); Coverage says when it was cut.
 public sealed record MocPageDto(MocListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite, string[] Types, MocRiskDto[] ApprovedRisks, MocVesselDto[] Vessels,
     OperationVesselDto[] Fleet, string[] Coverage);
@@ -305,9 +305,13 @@ public static class MocEndpoints
             .Select(x => new { x.Id, x.AssessmentNo, x.ContentJson, x.State, x.ApprovedRevision }).ToArrayAsync(ct) : [];
         var leads = rows.Select(r => r.VesselId).Distinct().ToArray(); var linked = rows.Select(r => Content(r.ContentJson).RiskAssessmentId).OfType<Guid>().ToArray();
         var current = (await db.RiskAssessments.AsNoTracking().Where(x => leads.Contains(x.VesselId) && linked.Contains(x.Id) && x.State == RiskPolicy.Approved).Select(x => new { x.Id, x.ApprovedRevision }).ToArrayAsync(ct)).ToDictionary(x => x.Id, x => x.ApprovedRevision);
+        // Nobody changes a change whose affected vessels they do not all see; the record page says the same (SCOPE_INCOMPLETE).
+        var listed = rows.Select(r => r.Id).ToArray(); var human = CertificateRenewalEndpoints.Human(h, a);
+        var partial = (await db.MocVessels.AsNoTracking().Where(v => listed.Contains(v.MocId) && !scope.Any(s => s.Id == v.VesselId)).Select(v => v.MocId).Distinct().ToArrayAsync(ct)).ToHashSet();
         var names = (await scope.Where(v => leads.Contains(v.Id)).Select(v => new { v.Id, v.Code, v.Name }).ToArrayAsync(ct)).ToDictionary(v => v.Id);
-        var items = rows.Take(Page).Select(r => { var c = Content(r.ContentJson); var n = names[r.VesselId]; return new MocListItemDto(r.Id, r.VesselId, r.MocNo, c.Title, c.Type, r.State, c.Temporary, c.ExpiryAt,
-            MocPolicy.CurrentUse(r.State, c, c.RiskAssessmentId is { } id && current.GetValueOrDefault(id) == r.RiskRevision && r.RiskRevision != null, now, r.RollbackFrom != null), r.SavedAt, n.Code, n.Name); }).ToArray();
+        var items = rows.Take(Page).Select(r => { var c = Content(r.ContentJson); var n = names[r.VesselId]; var write = CanWrite(a, r.VesselId) && !partial.Contains(r.Id); return new MocListItemDto(r.Id, r.VesselId, r.MocNo, c.Title, c.Type, r.State, c.Temporary, c.ExpiryAt,
+            MocPolicy.CurrentUse(r.State, c, c.RiskAssessmentId is { } id && current.GetValueOrDefault(id) == r.RiskRevision && r.RiskRevision != null, now, r.RollbackFrom != null), r.SavedAt, n.Code, n.Name,
+            write && MocPolicy.Editable(r.State), write && human && MocPolicy.Cancel(r.State, new string('x', 10)).ToState != null); }).ToArray();
         var vessels = await a.Scope(db.Vessels.AsNoTracking()).OrderBy(v => v.Code).Take(MocPolicy.MaxVessels).Select(v => new MocVesselDto(v.Id, v.Code, v.Name)).ToArrayAsync(ct);
         var (scoped, limited) = await OperationVesselList.Scoped(db, a, ct);
         var fleet = OperationVesselList.Describe(scoped, v => CanWrite(a, v));

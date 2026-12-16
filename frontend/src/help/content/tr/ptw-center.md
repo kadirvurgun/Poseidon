@@ -23,8 +23,8 @@ reviewed: false
 - Çevrimdışıyken hiçbir şey gönderilmez.
 
 ## Adım adım
-1. **Gemi**, **İş türü** ve **Aşama** filtreleriyle sicili daraltın. Bir izni seçince sağdaki panelde özeti görünür.
-2. **Yeni izin** ile başvuruyu açın; iş türünü, yeri, planlanan süreyi, ekibi ve risk değerlendirmesini girin, izolasyon ve gaz ölçümü gerekip gerekmediğini cevaplayın. **Taslağı kaydet** her zaman çalışır.
+1. Sayfa, görebildiğiniz tüm gemilerin izinlerini listeler. Listenin üstündeki **Gemi**, **İş türü** ve **Aşama** ile daraltın. Bir satır ya da **Görüntüle** izni açar.
+2. **Yeni** ile başvuruyu açın, sorulursa gemiyi seçin; iş türünü, yeri, planlanan süreyi, ekibi ve risk değerlendirmesini girin, izolasyon ve gaz ölçümü gerekip gerekmediğini cevaplayın. **Taslağı kaydet** her zaman çalışır. **Düzenle** yalnız taslakta veya geri gönderilen izinde görünür. Verilmiş, etkin veya kapalı izin kilitlidir.
 3. **Tehlike ve kontrol** adımında **Risk değerlendirmesinden al** ile tehlikeleri alın ve her zorunlu kontrolün sahada uygulanıp uygulanmadığını işaretleyin.
 4. **İzolasyon** adımında her noktayı ekleyin; bir kişi **Uygula**, başka bir kişi **Doğrula** der.
 5. **Gaz ölçümü** adımında O₂, LEL, H₂S ve CO değerlerini, ölçüm zamanını, ölçüm noktasını, cihazı ve kalibrasyon tarihini kaydedin.

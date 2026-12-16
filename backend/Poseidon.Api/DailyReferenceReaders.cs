@@ -219,11 +219,12 @@ internal sealed class DailyPortCallReferenceReader : IDailyReferenceReader
             r.Revision == pin.Revision && r.SourceVersion == ShipOperationsPolicy.SourceVersion, ct);
         var head = await c.Db.ShipOperations.AsNoTracking().Where(r => r.VesselId == c.VesselId && r.Kind == "Port" && r.Id == pin.Id).Select(r => (long?)r.Revision).SingleOrDefaultAsync(ct);
         if (!revision || head == null) return new("NotFound", null, "OWNING_RECORD_NOT_FOUND");
+        if (await ReferenceText.Cancelled(c, RecordCancellationPolicy.Port, pin.Id, ct) is { } cancelled) return new("ReviewRequired", head, cancelled);
         return head == pin.Revision ? new("Current", head, "PORT_CALL_DRAFT_UNVERIFIED_PORT_IDENTITY_UNRESOLVED")
             : new("Superseded", head, "OWNING_REVISION_SUPERSEDED");
     }
     public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) {
-        var rows = c.Db.ShipOperations.AsNoTracking().Where(r => r.VesselId == c.VesselId && r.Kind == "Port" && r.SourceVersion == ShipOperationsPolicy.SourceVersion)
+        var rows = c.Db.ShipOperations.AsNoTracking().Kept(c.Db).Where(r => r.VesselId == c.VesselId && r.Kind == "Port" && r.SourceVersion == ShipOperationsPolicy.SourceVersion)
             .OrderByDescending(r => r.OccurredAt).ThenBy(r => r.Id);
         return ReferenceText.Pick(rows, r => ReferenceText.Option(Source, r.Id, r.Revision, Text(r), "PORT_CALL_DRAFT_UNVERIFIED_PORT_IDENTITY_UNRESOLVED"), c.Search, take, ct);
     }

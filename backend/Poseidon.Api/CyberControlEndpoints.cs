@@ -7,7 +7,7 @@ namespace Poseidon.Api;
 
 // 13.05 screen cyber-control, 63.06 CYP-005 and CYP-008. One account prepares the assessment, another person decides the review.
 // APPROVED means reviewed. There is no publish step: its sources (CYP-006, CYP-009, CYP-024) do not exist in the product.
-public static class CyberControlEndpoints
+public static partial class CyberControlEndpoints
 {
     private const string ReadAction = "CyberControlRead", WriteAction = "CyberControlCommand";
 

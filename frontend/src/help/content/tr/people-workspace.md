@@ -30,7 +30,7 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - Değişiklik için sunucu bağlantısı gerekir.
 
 ## Adım adım
-1. **Kişiler** bölümünde ad veya sicil numarasıyla arayın ya da **Kişi türü**, **Kayıt durumu** ve **Şirket** ile süzün. **Uygula**'ya basın. Arama metni adres çubuğunda tutulmaz.
+1. **Kişiler** bölümünde ad veya sicil numarasıyla arayın ya da **Kişi türü**, **Kayıt durumu** ve **Şirket** ile süzün. Liste seçiminize göre hemen yenilenir. Satır menüsünde **Görüntüle**, kişiyi değiştirebiliyorsanız **Düzenle** bulunur. Arama metni adres çubuğunda tutulmaz.
 2. Kişiyi açın. Kişi kartında tür, kayıt durumu, istihdam, atamalar, mürettebat kayıtları ve geçmiş görünür.
 3. Listede olmayan birini eklemek için **Kişi ekle**'ye basın. Türü ve **Kaynak** alanını seçip **Taslağı kaydet**'e basın.
 4. Yetkili başka bir kişi kaydı kontrol eder, gerekçe yazar ve **Kişi kaydını doğrula**'ya basar.

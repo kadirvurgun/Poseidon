@@ -15,10 +15,10 @@ Lists the identity, criticality, last verified maintenance, next due and open de
 
 ## Before you start
 - You need equipment read permission (`equipment.read`). The maintenance, work order and defect columns depend on their own read permissions.
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on the records of every vessel in your scope; for one vessel use the **Vessel** field above the list.
 
 ## Step by step
-1. Choose the vessel from the list.
+1. Find the equipment in the list. A row, or **View**, opens its card.
 2. Type an equipment code, name, maker or serial number in the **Search** box.
 3. Press the equipment name; the equipment card opens.
 4. Review plans, measurement points and components on the card.

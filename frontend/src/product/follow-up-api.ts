@@ -14,7 +14,7 @@ export const steps = ['BEGIN', 'DEFER', 'RESUME', 'CLOSE', 'CANCEL', 'REOPEN'] a
 export type RecommendationState = typeof recommendationStates[number]
 export type Step = typeof steps[number]
 export type RecommendationRow = { id: string; origin: 'SERVICE_REPORT' | 'PERSON'; title: string | null; source: { kind: string; id: string; revision: number; reference: string; state: 'CURRENT' | 'STALE' } | null; domain: string; priority: string
-  state: RecommendationState; disposition: string; ownerId: string | null; dueDate: string | null; resumeOn: string | null; overdue: boolean; savedAt: string
+  state: RecommendationState; disposition: string; ownerId: string | null; dueDate: string | null; resumeOn: string | null; overdue: boolean; savedAt: string; canPlan: boolean; canCancel: boolean
   vesselId: string; vesselCode: string; vesselName: string }
 export type RecommendationEvent = { revision: number; state: RecommendationState; reasonCode: string; reason: string | null; disposition: string; priority: string; ownerId: string | null; dueDate: string | null; resumeOn: string | null; actorId: string; savedAt: string }
 export type Recommendation = { vesselId: string; row: RecommendationRow; text: string | null; version: number; revision: number; history: RecommendationEvent[]; people: Person[]; owners: Person[]; steps: Step[]; canPlan: boolean; sourceVersion: string }
@@ -32,7 +32,7 @@ const state = one(recommendationStates), outcome = one(['NONE', ...dispositions]
 const actor: Check = v => isGuid(v) || v === '00000000-0000-0000-0000-000000000000'
 // A row of a report always names its source; a text written by a person never pretends to have one. Only a closed row has a result.
 const row = all(shape({ id: guid, origin: one(['SERVICE_REPORT', 'PERSON']), title: maybe(filled), source: maybe(shape({ kind: one(['SERVICE_REPORT']), id: guid, revision, reference: filled, state: one(['CURRENT', 'STALE']) })), domain: one(domains), priority: one(priorities),
-  state, disposition: outcome, ownerId: maybe(guid), dueDate: maybe(day), resumeOn: maybe(day), overdue: flag, savedAt: timestamp, vesselId: guid, vesselCode: filled, vesselName: filled }),
+  state, disposition: outcome, ownerId: maybe(guid), dueDate: maybe(day), resumeOn: maybe(day), overdue: flag, savedAt: timestamp, vesselId: guid, vesselCode: filled, vesselName: filled, canPlan: flag, canCancel: flag }),
 rule<RecommendationRow>(r => (r.origin === 'PERSON') === (r.source === null) && (r.state === 'CLOSED') === (r.disposition !== 'NONE')))
 const event = shape({ revision, state, reasonCode: filled, reason: maybe(filled), disposition: outcome, priority: one(priorities), ownerId: maybe(guid), dueDate: maybe(day), resumeOn: maybe(day), actorId: actor, savedAt: timestamp })
 const detail = all(shape({ vesselId: guid, row, text: maybe(filled), version: whole(0), revision, history: list(event), people: list(person), owners: list(person), steps: list(one(steps)), canPlan: flag, sourceVersion: filled }),

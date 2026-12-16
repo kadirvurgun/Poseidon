@@ -18,7 +18,7 @@ Yedek parça kaydındaki parçaları kod, numara, ad, birim, kritiklik, bağlı 
 - Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla açılır; **Gemi** sütunu ve süzgeciyle daraltabilirsiniz.
 
 ## Adım adım
-1. Bir satırı çift tıklayın ya da seçip **Görüntüle**'ye basın; kayıt kendi gemisinin sayfasında açılır.
+1. Bir satırı çift tıklayın ya da seçip **Görüntüle**'ye basın; o parça yedek parça kaydında açılır.
 2. Parçayı bu sayfadaki satırlarda **Ara** kutusuyla bulun; gerekirse **Sonraki** ile ilerleyin.
 3. Ekipman kartını açmak için ekipman adına basın.
 4. Tanımı değiştirmek için **Yedek parça kaydında düzenle** düğmesine basın.

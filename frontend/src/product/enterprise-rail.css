@@ -60,11 +60,6 @@
 /* ---- Top bar: vehicle context, search pill, role view, Copilot ---- */
 .enterprise-shell .enterprise-topbar { row-gap: 0; }
 .enterprise-shell .enterprise-topbar .enterprise-search-trigger { flex: 0 1 380px; }
-.menu-v2-role { position: relative; }
-.menu-v2-role:not(:has(.workspace-role-navigation)) { display: none; }
-.menu-v2-role > summary { display: inline-flex; align-items: center; min-height: 42px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); color: var(--foreground); font-size: 13px; font-weight: 600; cursor: pointer; list-style: none; }
-.menu-v2-role > summary::-webkit-details-marker { display: none; }
-.menu-v2-role[open] > .workspace-role-navigation { position: absolute; z-index: 50; inset-inline-end: 0; top: calc(100% + 6px); min-width: 280px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-popover); }
 .enterprise-shell .menu-v2-copilot[data-slot="button"] { height: 42px; border-color: transparent; background: var(--accent); color: var(--accent-foreground); }
 
 /* ---- Location row and page views ---- */
@@ -78,10 +73,6 @@
 .enterprise-shell .menu-v2-favorite[data-slot="button"] { color: var(--muted-foreground); }
 .enterprise-shell .menu-v2-favorite[data-favorite] svg { fill: currentColor; color: var(--warning-border); }
 .menu-v2-views { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
-.menu-v2-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-block: 4px; font-size: 12px; }
-.menu-v2-chips > span { color: var(--muted-foreground); font-weight: 600; }
-.enterprise-shell .menu-v2-chips a { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--foreground); font-weight: 600; text-decoration: none; }
-.enterprise-shell .menu-v2-chips a[aria-current="page"] { border-color: var(--primary); background: var(--accent); color: var(--accent-foreground); }
 .enterprise-shell .menu-v2-actions a.menu-v2-action { border-color: var(--primary); color: var(--primary); }
 .menu-v2-more { position: relative; }
 .enterprise-shell .menu-v2-more > button:not([data-slot="button"]) { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted-foreground); font-size: 13px; font-weight: 500; }

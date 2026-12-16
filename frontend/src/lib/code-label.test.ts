@@ -19,8 +19,8 @@ describe('code dictionary', () => {
     for (const locale of locales) for (const code of reported.filter(c => !c.includes(':') && !c.includes(' '))) expect(hasPresentationText('codes.' + normalizeCode(code), locale), `${locale}/${code}`).toBe(true)
   })
   it('marks an unknown code instead of guessing', () => {
-    expect(codeText('SOME_NEW_CODE', 'tr')).toEqual({ code: 'SOME_NEW_CODE', label: 'Tanımsız kod', known: false })
-    expect(codeLabel('SOME_NEW_CODE', 'tr')).toBe('Tanımsız kod (SOME_NEW_CODE)')
+    expect(codeText('SOME_NEW_CODE', 'tr')).toEqual({ code: 'SOME_NEW_CODE', label: 'Bu kod için açıklama yok', known: false })
+    expect(codeLabel('SOME_NEW_CODE', 'tr')).toBe('Bu kod için açıklama yok (SOME_NEW_CODE)')
     expect(knownCodeOr('Free text', 'tr')).toBe('Free text')
   })
   it('recognises code-shaped text only', () => {

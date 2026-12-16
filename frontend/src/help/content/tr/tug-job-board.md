@@ -16,11 +16,11 @@ reviewed: false
 
 ## Başlamadan önce
 - Römorkör seçmeden açtığınızda sayfa, görebildiğiniz tüm römorkörlerin işlerini römorkör sütunu ve filtresiyle bir listede gösterir. Liste yalnız talepte girilen bilgileri gösterir; hazırlık ve çakışma iş kaydında değerlendirilir. **Yeni**, iş açabileceğiniz römorkörü sorar.
-- Pano görünümü için üst bağlam çubuğunda **doğru şirket ve römorkörü** seçin. Pano yalnız bu bağlamın taleplerini gösterir.
-- Panoyu görmek için okuma yetkisi gerekir. Yeni talep oluşturmak için yazma yetkisi gerekir; yetkiniz yoksa "Yeni talep" düğmesi görünmez.
+- Römorkör seçiliyken aynı liste yalnız onun işlerini gösterir. Sayfa başlığının yanındaki düğmelerle, hazırlık ve çakışmayı yalnız bu römorkör için değerlendiren **İş panosu** görünümüne geçin; önce üst çubukta **şirketi ve römorkörü** kontrol edin.
+- İşleri görmek için okuma yetkisi gerekir. Listede satır, işi okumak üzere açar; **Düzenle** taslakta, gerekçeli iptal ise durum izin verdiği sürece sunulur. Yeni talep oluşturmak için yazma yetkisi gerekir; yetkiniz yoksa **Yeni** sunulmaz.
 
 ## Adım adım
-1. Sayfanın üstündeki özetten bu sayfadaki talep sayısını, kayıtlı engeli olan işleri, hazırlık incelemesi bekleyenleri ve hazırlığı bilinmeyenleri görün. **Sayılar yalnız bu sayfayı kapsar.**
+1. **İş panosu** görünümünde, üstteki özetten bu sayfadaki talep sayısını, kayıtlı engeli olan işleri, hazırlık incelemesi bekleyenleri ve hazırlığı bilinmeyenleri görün. **Sayılar yalnız bu sayfayı kapsar.**
 2. Gerekirse **Taleplerde ara** alanına iş numarası veya hizmet verilecek gemi adını yazın; **Öncelik**, **Durum** ve **Zaman aralığı** filtrelerini seçin ve **Filtreleri uygula** düğmesine basın.
 3. Her satırda talep aralığını (UTC), taslak atamaları, gerekli römorkör sayısını, gerekli BP ile planlama kapasitesini, hazırlık ve operasyonel çakışma durumunu okuyun.
 4. Satırdaki **Neden / sonraki adım** bölümünü açarak atanan römorkör referanslarını, karşılaştırma kapsamını ve kayıtlı nedenleri görün.

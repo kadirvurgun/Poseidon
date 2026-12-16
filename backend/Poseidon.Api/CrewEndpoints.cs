@@ -39,7 +39,7 @@ public sealed record CrewProfile(CrewRow Assignment, string EmploymentState, str
     string IdentityStatus, string ContactStatus, string HealthStatus, uint? PersonVersion, CrewIdentityPolicyDto? IdentityPolicy = null, bool CanConvertIdentity = false, CrewStatusSpecification? StatusSpecification = null);
 public sealed record CrewStatusSpecification(string State = "DERIVATION_REQUIRES_SPECIFICATION", string Field = "crew-profile.status", string Source = "14.02/Data Dictionary 2316/row:1615", string Authority = "SYSTEM_DERIVED;BA_DEFINITION_PENDING");
 
-public static class CrewEndpoints
+public static partial class CrewEndpoints
 {
     public static void MapCrew(this IEndpointRouteBuilder app)
     {
@@ -70,8 +70,8 @@ public static class CrewEndpoints
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, action, "Success", resourceId: vessel);
 
     // Scope before joining or projecting personal data. There is no PII search/export endpoint.
-    private static IQueryable<CrewRow> Rows(PoseidonDbContext db, Guid vessel, bool identity, Guid? id = null, int offset = 0, int limit = 26) =>
-        from c in db.CrewAssignments.AsNoTracking().Where(x => x.VesselId == vessel && (id == null || x.Id == id))
+    private static IQueryable<CrewRow> Rows(PoseidonDbContext db, Guid vessel, bool identity, Guid? id = null, int offset = 0, int limit = 26, Guid[]? only = null) =>
+        from c in db.CrewAssignments.AsNoTracking().Where(x => x.VesselId == vessel && (id == null || x.Id == id) && (only == null || only.Contains(x.Id)))
             .OrderBy(x => x.Id).Skip(offset).Take(limit)
         join p in db.Persons.AsNoTracking() on new { c.TenantId, Id = c.PersonId } equals new { p.TenantId, p.Id }
         join pos in db.CrewPositions.AsNoTracking().Where(x => x.VesselId == vessel)

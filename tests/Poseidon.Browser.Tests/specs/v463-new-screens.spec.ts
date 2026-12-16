@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { expect, test } from '@playwright/test';
 // DEV-115 (18.01 Backlog) v46.3 competitor-delta regression smoke for the 11
 // "ADD / v46.3" screens of 11.01 sheet "v46.3 Delta" rows 2-12 (11.01 "v46.3 Özet"
@@ -45,7 +46,7 @@ for (const screen of screens) {
         const canonical = `/app/${screen.id}`;
         await page.goto(canonical);
         await expect(page.getByRole('heading', { name: screen.tr, exact: true })).toBeVisible();
-        await page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption('en');
+        await chooseLanguage(page, 'en');
         await expect(page.getByRole('heading', { name: screen.en, exact: true })).toBeVisible();
         expect(new URL(page.url()).pathname).toBe(canonical);
         await page.reload();

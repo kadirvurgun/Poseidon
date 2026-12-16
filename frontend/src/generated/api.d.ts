@@ -127,7 +127,11 @@ export interface paths {
          */
         put: operations["UpdateVessel"];
         post?: never;
-        delete?: never;
+        /**
+         * DeleteVessel
+         * @description Delete a vessel that no record names (entered by mistake). Tenant-wide directory manager with the vessel maintenance action; antiforgery, Idempotency-Key and expectedVersion required. A vessel with any profile, crew, certificate, operation, grant or other record ⇒ 409 resource_in_use: retire it instead.
+         */
+        delete: operations["DeleteVessel"];
         options?: never;
         head?: never;
         patch?: never;
@@ -144,7 +148,7 @@ export interface paths {
         put?: never;
         /**
          * ChangeVesselStatus
-         * @description Retire or reactivate a vessel (it is never deleted). Tenant-wide directory manager only; antiforgery, a 16–80 character Idempotency-Key and expectedVersion required; a retirement requires a reason. Stale changes return 409.
+         * @description Retire or reactivate a vessel (a vessel with records is never deleted). Tenant-wide directory manager only; antiforgery, a 16–80 character Idempotency-Key and expectedVersion required; a retirement requires a reason. Stale changes return 409.
          */
         post: operations["ChangeVesselStatus"];
         delete?: never;
@@ -1024,6 +1028,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/identity/providers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces a provider's settings (If-Match: "<version>"; stale ⇒ 409 version_conflict, missing ⇒ 428 version_required). Kind and code are immutable; the authority / LDAP directory cannot change while identities are linked (409 resource_in_use). An omitted secret keeps the stored one; clearSecret removes it. */
+        put: operations["UpdateIdentityProvider"];
+        post?: never;
+        /**
+         * DeleteIdentityProvider
+         * @description Deletes a provider no account is linked to, with its stored secret (identity.provider.manage, expectedVersion); with links: 409 resource_in_use, disable it instead.
+         */
+        delete: operations["DeleteIdentityProvider"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{id}/critical-states": {
         parameters: {
             query?: never;
@@ -1379,6 +1404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/certificate-command-center/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CertificateFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/certificate-command-center/capabilities": {
         parameters: {
             query?: never;
@@ -1637,6 +1678,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/watch-handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WatchHandoverFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/record-cancellations/{module}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RecordCancellationRead"];
+        put?: never;
+        post: operations["RecordCancellationCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voyages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VoyageFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/arrival-assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ArrivalAssessmentFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cyber-assets": {
         parameters: {
             query?: never;
@@ -1679,6 +1784,22 @@ export interface paths {
         };
         /** @description One row per vessel in the reader's scope: systems that need a restore test under the approved company list, and how many pass, failed, are overdue, missing, not confirmed or unknown. Without an approved list a vessel is NOT_CONFIGURED (review required). Query: vessel. */
         get: operations["CyberResilienceOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cargo-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CargoCaseFleetList"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2501,11 +2622,15 @@ export interface paths {
         get?: never;
         /**
          * JobTitleUpdate
-         * @description Renames or retires/reactivates a job title (identity.title.manage); expectedVersion required. Rows are never deleted.
+         * @description Renames or retires/reactivates a job title (identity.title.manage); expectedVersion required. A title that accounts carry is retired, not deleted.
          */
         put: operations["JobTitleUpdate"];
         post?: never;
-        delete?: never;
+        /**
+         * JobTitleDelete
+         * @description Deletes a job title no account carries (identity.title.manage, expectedVersion); a used title answers 409 resource_in_use and is retired instead.
+         */
+        delete: operations["JobTitleDelete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2662,7 +2787,11 @@ export interface paths {
          */
         put: operations["UserGroupUpdate"];
         post?: never;
-        delete?: never;
+        /**
+         * UserGroupDelete
+         * @description Deletes an empty group (identity.group.manage, expectedVersion). A group with a member, a role or a permission answers 409 resource_in_use: empty it first or retire it.
+         */
+        delete: operations["UserGroupDelete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3331,23 +3460,6 @@ export interface paths {
         put?: never;
         /** Creates a Google, Microsoft (Entra ID), generic OIDC or LDAP provider. Authority defaults per kind (Microsoft: directoryTenant or common); an https authority is required. clientSecret / ldapBindPassword are write-only and stored protected. A new code is unique in the tenant (409 code_already_used). */
         post: operations["CreateIdentityProvider"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/identity/providers/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Replaces a provider's settings (If-Match: "<version>"; stale ⇒ 409 version_conflict, missing ⇒ 428 version_required). Kind and code are immutable; the authority / LDAP directory cannot change while identities are linked (409 resource_in_use). An omitted secret keeps the stored one; clearSecret removes it. */
-        put: operations["UpdateIdentityProvider"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5841,6 +5953,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/due-notices/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DueNoticeRuleList"];
+        put?: never;
+        post: operations["DueNoticeRuleSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/due-notices/rules/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DueNoticeRuleDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/due-notices/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DueNoticeDeliveryList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notice-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NoticePreferenceRead"];
+        put?: never;
+        post: operations["NoticePreferenceSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/noon-reports": {
         parameters: {
             query?: never;
@@ -6139,6 +6315,22 @@ export interface paths {
         get: operations["CertificateRenewals"];
         put?: never;
         post: operations["CertificateRenewalCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/renewal-workflow/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CertificateRenewalFleetList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8360,6 +8552,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ship-records/{kind}/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ShipRecordFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ship-records/{kind}/{id}": {
         parameters: {
             query?: never;
@@ -9464,6 +9672,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/defects/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DefectFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/defects/capabilities": {
         parameters: {
             query?: never;
@@ -9522,6 +9746,22 @@ export interface paths {
         get: operations["WorkOrderList"];
         put?: never;
         post: operations["WorkOrderCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkOrderFleetList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9794,6 +10034,22 @@ export interface paths {
         get: operations["DowntimeList"];
         put?: never;
         post: operations["DowntimeCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operational-downtime/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DowntimeFleetList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10660,6 +10916,230 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["TugWeatherWithdrawDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsReviewList"];
+        put?: never;
+        post: operations["SmsReviewCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsReviewDue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsReviewOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsReviewDetail"];
+        put: operations["SmsReviewSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SmsReviewStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/{id}/recommendations/{recommendationId}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SmsReviewRecommendationStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appraisal-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AppraisalTemplateList"];
+        put?: never;
+        post: operations["AppraisalTemplateCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appraisal-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AppraisalTemplateDetail"];
+        put: operations["AppraisalTemplateSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appraisal-templates/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AppraisalTemplateStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewAppraisalOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewAppraisalList"];
+        put?: never;
+        post: operations["CrewAppraisalCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewAppraisalDetail"];
+        put: operations["CrewAppraisalSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals/{id}/training-needs/{needId}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewAppraisalTrainingPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewAppraisalStep"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11549,6 +12029,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pms/equipment/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EquipmentFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pms/maintenance-plans/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MaintenancePlanFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pms/running-hours/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RunningHoursFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pms/condition-points/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConditionPointFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pms/asset-reliability/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AssetReliabilityFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-roster/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewRosterFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-certificates/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewCertificateFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cyber-controls/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CyberControlFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cyber-incidents/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CyberIncidentFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/industry-assurance/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AssuranceInspectionFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/controlled-documents/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ControlledDocumentFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pms/jobs": {
         parameters: {
             query?: never;
@@ -11605,6 +12261,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["SafetyWorkRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/safety-work/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyWorkFleetRead"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13311,6 +13983,502 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchasing/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplierList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplierRead"];
+        put: operations["SupplierSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/suppliers/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/suppliers/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StockLocationList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StockLocationRead"];
+        put: operations["StockLocationSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StockBalanceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/balances/{id}/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StockBalanceRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StockMovementList"];
+        put?: never;
+        post: operations["StockMovementPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/spare-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SpareStockLinkList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/locations/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StockLocationStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/locations/{id}/levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["StockLevelSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/spare-links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SpareStockLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/choices/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplyChoiceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/requisitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseRequisitionList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/requisitions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseRequisitionRead"];
+        put: operations["PurchaseRequisitionSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/requisitions/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseRequisitionStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rfqs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseRfqList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rfqs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseRfqRead"];
+        put: operations["PurchaseRfqSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rfqs/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseRfqStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rfqs/{id}/quotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseQuotationRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rfqs/{id}/awards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseAwardRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/exchange-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExchangeRateList"];
+        put?: never;
+        post: operations["ExchangeRateRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseOrderList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseOrderRead"];
+        put: operations["PurchaseOrderSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/orders/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseOrderStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/orders/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseOrderReceive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/orders/{id}/excess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseOrderTakeOver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/approval-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseLimitList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/approval-limits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PurchaseLimitSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/approval-limits/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseLimitDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hse/risk-reviews": {
         parameters: {
             query?: never;
@@ -13807,6 +14975,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hse/safety-controls/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyControlsFleetRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hse/fleet-safety": {
         parameters: {
             query?: never;
@@ -13863,6 +15047,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["DepartureReadinessRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/departure-decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DepartureDecisionFleetList"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14847,6 +16047,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tug-daily-logs/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TugDailyLogFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tug-daily-logs/{id}": {
         parameters: {
             query?: never;
@@ -14905,6 +16121,22 @@ export interface paths {
         get: operations["DrydockList"];
         put?: never;
         post: operations["DrydockCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drydock-packages/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DrydockFleetList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17705,6 +18937,130 @@ export interface components {
             /** @default 18.01/Backlog/row:41;60.03/paragraph:154-166,575-580 */
             source: string;
         };
+        AppraisalAnswer: {
+            question: string;
+            /** Format: int32 */
+            rating: null | number;
+            remark: null | string;
+            notRatedReason: null | string;
+        };
+        AppraisalContent: {
+            answers: components["schemas"]["AppraisalAnswer"][];
+            trainingNeeds: components["schemas"]["AppraisalTrainingNeed"][];
+            summary: null | string;
+        };
+        AppraisalOverall: {
+            state: string;
+            /** Format: double */
+            value: null | number;
+        };
+        AppraisalQuestion: {
+            code: string;
+            section: string;
+            text: null | string;
+            required: boolean;
+        };
+        AppraisalScaleStep: {
+            /** Format: int32 */
+            value: number;
+            label: null | string;
+        };
+        AppraisalSection: {
+            code: string;
+            title: null | string;
+        };
+        AppraisalTemplateContent: {
+            title: null | string;
+            basis: null | string;
+            scale: components["schemas"]["AppraisalScaleStep"][];
+            sections: components["schemas"]["AppraisalSection"][];
+            questions: components["schemas"]["AppraisalQuestion"][];
+            allRanks: boolean;
+            ranks: string[];
+            overall: string;
+        };
+        AppraisalTemplateCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            content: components["schemas"]["AppraisalTemplateContent"];
+        };
+        AppraisalTemplateDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: int32 */
+            versionNo: number;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            content: components["schemas"]["AppraisalTemplateContent"];
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            history: components["schemas"]["AppraisalTemplateHistoryDto"][];
+        };
+        AppraisalTemplateHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        AppraisalTemplateListDto: {
+            items: components["schemas"]["AppraisalTemplateRowDto"][];
+            truncated: boolean;
+            canWrite: boolean;
+        };
+        AppraisalTemplateRowDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: int32 */
+            versionNo: number;
+            title: null | string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int32 */
+            questions: number;
+            allRanks: boolean;
+            ranks: string[];
+            canEdit: boolean;
+            canWithdraw: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        AppraisalTemplateSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["AppraisalTemplateContent"];
+        };
+        AppraisalTemplateStepCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
+        };
+        AppraisalTrainingNeed: {
+            /** Format: uuid */
+            id: string;
+            title: null | string;
+        };
         ArrivalAssessmentCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -17769,6 +19125,29 @@ export interface components {
             conditions: components["schemas"]["ArrivalCondition"][];
             /** Format: date-time */
             validUntil: null | string;
+        };
+        ArrivalFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            code: string;
+            state: string;
+            phase: string;
+            toPort: null | string;
+            /** Format: date-time */
+            plannedArrivalAt: null | string;
+            assessmentState: null | string;
+            assessmentCurrent: boolean;
+            /** Format: date-time */
+            assessedAt: null | string;
+            decision: null | string;
+            decisionCurrent: boolean;
+            /** Format: date-time */
+            decidedAt: null | string;
+            canAssess: boolean;
         };
         ArrivalItemView: {
             component: string;
@@ -17887,6 +19266,19 @@ export interface components {
             condition: null | string;
             verifiedBy: null | string[];
             returnToService: null | components["schemas"]["AssetReturnToService"];
+        };
+        AssetReliabilityFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            maintenanceState: string;
+            historyState: string;
+            defectState: string;
+            conditionState: string;
+            entry: components["schemas"]["AssetReliabilityEntry"];
         };
         AssetReliabilityView: {
             /** Format: uuid */
@@ -18042,6 +19434,24 @@ export interface components {
             evidence: components["schemas"]["AssuranceEvidenceDto"][];
             imports: components["schemas"]["AssuranceImportDto"][];
             notice: string;
+        };
+        AssuranceInspectionFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            referenceNo: string;
+            /** Format: date */
+            inspectionDate: string;
+            state: string;
+            applicability: string;
+            /** Format: int32 */
+            items: number;
+            /** Format: int32 */
+            openFindings: number;
+            pendingImport: boolean;
         };
         AssuranceInspectionSummaryDto: {
             /** Format: uuid */
@@ -18275,6 +19685,32 @@ export interface components {
             /** @default UnknownUser */
             actorDisplay: string;
         };
+        AwardCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            awards: components["schemas"]["AwardInput"][];
+        };
+        AwardDto: {
+            /** Format: uuid */
+            quotationId: string;
+            /** Format: uuid */
+            supplierId: string;
+            basis: string;
+            reason: null | string;
+            comparedPrice: null | string;
+            comparisonCurrency: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            awardedAt: string;
+        };
+        AwardInput: {
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: uuid */
+            quotationId: string;
+            reason: null | string;
+        };
         BarrierAssessmentRef: {
             /** Format: uuid */
             id: string;
@@ -18340,6 +19776,27 @@ export interface components {
             authoredByYou: boolean;
             observedByYou: boolean;
             canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        CargoCaseFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            code: string;
+            cargoName: string;
+            form: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            result: string;
+            /** Format: int32 */
+            missingCount: number;
+            canEdit: boolean;
+            canRetract: boolean;
             /** Format: date-time */
             savedAt: string;
         };
@@ -18748,6 +20205,37 @@ export interface components {
             revision: number;
             checksum: string;
         };
+        CertificateFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            typeReference: null | string;
+            certificateNumber: null | string;
+            documentName: null | string;
+            issuer: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            temporalState: string;
+            /** Format: int32 */
+            daysToExpiry: null | number;
+            state: string;
+            blockers: string[];
+            verification: null | string;
+            verificationCurrent: boolean;
+            canEdit: boolean;
+            canRenew: boolean;
+            /** Format: date-time */
+            savedAt: null | string;
+        };
         CertificateMetadata: {
             declaration: components["schemas"]["CredentialDeclaration"];
             issuingCountryNumeric?: null | string;
@@ -18861,6 +20349,34 @@ export interface components {
             transition?: null | string;
             decision?: null | components["schemas"]["CertificateRenewalDecision"];
             allowedTransitions?: null | string[];
+        };
+        CertificateRenewalFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            certificateId: string;
+            typeReference: null | string;
+            certificateNumber: null | string;
+            /** Format: date */
+            certificateExpiry: null | string;
+            renewalType: null | string;
+            /** Format: date */
+            dueDate: null | string;
+            state: string;
+            /** Format: int32 */
+            blockerCount: number;
+            canEdit: boolean;
+            canCancel: boolean;
+            /** Format: date-time */
+            savedAt: string;
         };
         CertificateRenewalOfflineContextDto: {
             /** Format: uuid */
@@ -19806,6 +21322,24 @@ export interface components {
             contentPolicy?: null | components["schemas"]["ControlledDocumentContentPolicyDto"];
             acknowledgements?: null | components["schemas"]["ControlledDocumentAcknowledgementDto"][];
         };
+        ControlledDocumentFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            code: string;
+            title: string;
+            classification: string;
+            /** Format: int64 */
+            currentRevision: null | number;
+            /** Format: int64 */
+            latestRevision: number;
+            holdActive: boolean;
+            retentionState: string;
+            disposalState: string;
+        };
         ControlledDocumentHoldCommand: {
             authorityRef: null | string;
             reason: null | string;
@@ -20147,6 +21681,182 @@ export interface components {
         CredentialStatusCommand: {
             status: null | string;
         };
+        CrewAppraisalAcknowledgementDto: {
+            kind: string;
+            byAnother: boolean;
+            /** Format: uuid */
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            witness: null | string;
+            /** Format: date */
+            signedOn: null | string;
+            comment: null | string;
+        };
+        CrewAppraisalCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            /** Format: uuid */
+            templateId: string;
+            reason: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+        };
+        CrewAppraisalDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            own: boolean;
+            rank: null | string;
+            /** Format: uuid */
+            templateId: string;
+            templateCode: string;
+            /** Format: int32 */
+            templateVersion: number;
+            template: components["schemas"]["AppraisalTemplateContent"];
+            reason: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            appraiserId: string;
+            content: null | components["schemas"]["AppraisalContent"];
+            overall: null | components["schemas"]["AppraisalOverall"];
+            acknowledgement: null | components["schemas"]["CrewAppraisalAcknowledgementDto"];
+            /** Format: uuid */
+            reviewerId: null | string;
+            /** Format: date-time */
+            closedAt: null | string;
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            canPlan: boolean;
+            plans: components["schemas"]["CrewAppraisalPlanDto"][];
+            history: components["schemas"]["CrewAppraisalHistoryDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            statements: components["schemas"]["CrewAppraisalStatementDto"][];
+            paper: null | components["schemas"]["CrewAppraisalPaperDto"];
+            appraisers: string[];
+        };
+        CrewAppraisalHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            comment: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        CrewAppraisalOptionsDto: {
+            people: components["schemas"]["CrewAppraisalPersonDto"][];
+            templates: components["schemas"]["CrewAppraisalTemplateOptionDto"][];
+            truncated: boolean;
+        };
+        CrewAppraisalPaperDto: {
+            /** Format: date */
+            sharedOn: string;
+            hasAccount: boolean;
+            witnesses: components["schemas"]["HrPersonLabelDto"][];
+        };
+        CrewAppraisalPersonDto: {
+            person: components["schemas"]["HrPersonLabelDto"];
+            rank: null | string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: null | string;
+        };
+        CrewAppraisalPlanDto: {
+            /** Format: uuid */
+            needId: string;
+            /** Format: uuid */
+            itemId: string;
+        };
+        CrewAppraisalRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            own: boolean;
+            rank: null | string;
+            template: null | string;
+            reason: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            acknowledgement: null | string;
+            canEdit: boolean;
+            canWithdraw: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        CrewAppraisalSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["AppraisalContent"];
+        };
+        CrewAppraisalStatementDto: {
+            /** Format: date-time */
+            at: string;
+            afterClosure: boolean;
+            comment: null | string;
+        };
+        CrewAppraisalStepCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
+            comment: null | string;
+            outcome: null | string;
+            witness: null | string;
+            /** Format: date */
+            signedOn: null | string;
+            /** Format: uuid */
+            witnessPersonId?: null | string;
+            /** Format: uuid */
+            appraiserId?: null | string;
+        };
+        CrewAppraisalTemplateOptionDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: int32 */
+            versionNo: number;
+            title: string;
+            allRanks: boolean;
+            ranks: string[];
+        };
+        CrewAppraisalTrainingCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: date */
+            dueDate: null | string;
+        };
         CrewAssignmentSuitabilityView: {
             /** Format: uuid */
             vesselId: string;
@@ -20182,6 +21892,33 @@ export interface components {
             state: string;
             reason: string;
             content?: null | components["schemas"]["CrewPositionPolicy"];
+        };
+        CrewCertificateFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uuid */
+            assignmentId: string;
+            displayName: null | string;
+            nameState: string;
+            positionCode: null | string;
+            rank: null | string;
+            certificateTypeReference: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            endorsementRequired: null | boolean;
+            /** Format: date */
+            endorsementExpiry: null | string;
+            status: string;
+            assertionDuty: null | string;
+            /** Format: date-time */
+            assertionAt: null | string;
+            syncState: string;
         };
         CrewCertificateOfflineItem: {
             /** Format: uuid */
@@ -20798,6 +22535,28 @@ export interface components {
             /** Format: uuid */
             position: null | string;
         };
+        CrewRosterFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            fullName: null | string;
+            privacyScope: string;
+            rank: null | string;
+            capacity: null | string;
+            department: null | string;
+            nationality: null | string;
+            nationalityState: string;
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+            presenceState: string;
+            profileStatus: string;
+            canEdit: boolean;
+        };
         CrewRow: {
             /** Format: uuid */
             id: string;
@@ -21343,6 +23102,26 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
         };
+        CyberControlFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            code: string;
+            title: string;
+            responsibleRole: null | string;
+            implementationState: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            canEdit: boolean;
+            canRevise: boolean;
+            canRetire: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         CyberControlList: {
             /** Format: uuid */
             vesselId: string;
@@ -21508,6 +23287,25 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
             severityRule: null | components["schemas"]["CompanyRuleRefDto"];
+        };
+        CyberIncidentFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            caseNo: string;
+            summary: string;
+            severity: string;
+            /** Format: date-time */
+            observedAt: null | string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
         };
         CyberIncidentList: {
             /** Format: uuid */
@@ -21849,6 +23647,9 @@ export interface components {
             provenance: string;
             /** Format: date-time */
             savedAt: string;
+            cancelled: boolean;
+            canEdit: boolean;
+            canCancel: boolean;
         };
         DailyFleetPageDto: {
             items: components["schemas"]["DailyFleetItemDto"][];
@@ -22291,6 +24092,28 @@ export interface components {
             sourceLocator: string;
             requiredWhen?: null | string;
         };
+        DefectFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uint32 */
+            version: number;
+            number: components["schemas"]["DefectFact"];
+            consequence: components["schemas"]["DefectFact"];
+            criticality: components["schemas"]["DefectFact"];
+            recordedAt: components["schemas"]["DefectFact"];
+            assessedCriticality: null | string;
+            stage: null | string;
+            temporaryMeasure: string;
+            cancelled: boolean;
+            canEdit: boolean;
+            canCancel: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         DefectHistoryDto: {
             items: components["schemas"]["DefectRecordDto"][];
             /** Format: int32 */
@@ -22445,6 +24268,10 @@ export interface components {
             decision: string;
             reason: string;
         };
+        DefinitionDeleteCommand: {
+            /** Format: int64 */
+            expectedVersion: null | number;
+        };
         DefinitionEventDto: {
             /** Format: int64 */
             revision: number;
@@ -22540,6 +24367,10 @@ export interface components {
             /** @default false */
             canEdit: boolean;
         };
+        DeletedRecordDto: {
+            /** Format: uuid */
+            id: string;
+        };
         DepartureAuthorityDto: {
             /** Format: uuid */
             id: string;
@@ -22598,6 +24429,27 @@ export interface components {
             validity: string;
             /** @default false */
             replayed: boolean;
+        };
+        DepartureDecisionFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: int64 */
+            sequence: number;
+            decision: string;
+            assessedState: string;
+            /** Format: date */
+            windowFrom: string;
+            /** Format: date */
+            windowTo: string;
+            reason: string;
+            duty: string;
+            latest: boolean;
+            /** Format: date-time */
+            recordedAt: string;
         };
         DepartureReadinessView: {
             /** Format: uuid */
@@ -22724,6 +24576,26 @@ export interface components {
             sourceRow: number;
             unit?: null | string;
             requiredWhen?: null | string;
+        };
+        DowntimeFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uint32 */
+            version: number;
+            type: components["schemas"]["DowntimeFact"];
+            startAt: components["schemas"]["DowntimeFact"];
+            endAt: components["schemas"]["DowntimeFact"];
+            cause: components["schemas"]["DowntimeFact"];
+            closureState: string;
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
+            cancelled: boolean;
+            canCancel: boolean;
         };
         DowntimeHistoryDto: {
             items: components["schemas"]["DowntimeRecordDto"][];
@@ -22946,6 +24818,35 @@ export interface components {
             vendor: null | string;
             budgetReference: null | string;
         };
+        DrydockFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            projectReference: null | string;
+            yard: null | string;
+            /** Format: date */
+            plannedStart: null | string;
+            /** Format: date */
+            plannedFinish: null | string;
+            /** Format: date-time */
+            actualStart: null | string;
+            /** Format: date-time */
+            actualFinish: null | string;
+            /** Format: int32 */
+            items: number;
+            canEdit: boolean;
+            canCancel: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         DrydockItemStatus: {
             /** Format: uuid */
             itemId: string;
@@ -23095,6 +24996,125 @@ export interface components {
             external: string;
             /** @default 18.01:row112;11.01:2316/rows1542-1559;13.03:p85;59.04:p1038,p2378-2400 */
             sourceVersion: string;
+        };
+        DueNoticeCheckDto: {
+            /** Format: date-time */
+            at: string;
+            failedSources: string[];
+            /** Format: int32 */
+            failed: number;
+        };
+        DueNoticeEmissionDto: {
+            /** Format: uuid */
+            id: string;
+            ruleName: null | string;
+            /** Format: int64 */
+            ruleRevision: number;
+            source: string;
+            detail: null | string;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselName: null | string;
+            /** Format: date */
+            dueDate: null | string;
+            step: null | string;
+            level: string;
+            state: string;
+            mandatory: boolean;
+            /** Format: date-time */
+            raisedAt: string;
+            deliveries: components["schemas"]["NoticeDeliveryDto"][];
+            withheld: boolean;
+        };
+        DueNoticeEmissionPageDto: {
+            items: components["schemas"]["DueNoticeEmissionDto"][];
+            vessels: components["schemas"]["DueNoticeVesselDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+            emailState: string;
+        };
+        DueNoticeRuleCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleKey: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            content: components["schemas"]["DueNoticeRuleContent"];
+        };
+        DueNoticeRuleContent: {
+            name: null | string;
+            source: null | string;
+            thresholdDays: number[];
+            notifyOverdue: null | boolean;
+            recipientRole: null | string;
+            escalationRole: null | string;
+            /** Format: int32 */
+            escalateAfterDays: null | number;
+            channels: string[];
+            mandatory: null | boolean;
+            active: null | boolean;
+        };
+        DueNoticeRuleDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            decision: string;
+            reason: string;
+        };
+        DueNoticeRuleDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleKey: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            content: components["schemas"]["DueNoticeRuleContent"];
+            hash: string;
+            missing: string[];
+            /** Format: uuid */
+            actorId: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            provenance: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            approvalReason: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            endReason: null | string;
+            canEdit: boolean;
+            canApprove: boolean;
+            canWithdraw: boolean;
+            unreadable: boolean;
+        };
+        DueNoticeRuleListDto: {
+            items: components["schemas"]["DueNoticeRuleDto"][];
+            sources: string[];
+            roles: string[];
+            channels: string[];
+            suggestedThresholds: number[];
+            canDraft: boolean;
+            canApprove: boolean;
+            emailState: string;
+            checkRunning: boolean;
+            calendarZone: string;
+            calendarBasis: string;
+            lastCheck: null | components["schemas"]["DueNoticeCheckDto"];
+        };
+        DueNoticeVesselDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         DutyLedgerCommand: {
             /** Format: uuid */
@@ -23496,6 +25516,27 @@ export interface components {
             /** Format: uuid */
             equipmentTypeId?: null | string;
         };
+        EquipmentFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uint32 */
+            version: number;
+            code: null | string;
+            name: null | string;
+            level: string;
+            systemFamily: null | string;
+            equipmentType: null | string;
+            criticality: string;
+            maker: null | string;
+            model: null | string;
+            serialNumber: null | string;
+            status: string;
+            canEdit: boolean;
+        };
         EquipmentHistoryRow: {
             /** Format: int64 */
             revision: number;
@@ -23649,6 +25690,50 @@ export interface components {
             /** Format: date-time */
             withdrawnAt: string;
             reason: string;
+        };
+        ExchangeRateCommand: {
+            /** Format: uuid */
+            id: string;
+            fromCurrency: string;
+            toCurrency: string;
+            rate: string;
+            /** Format: date */
+            rateOn: string;
+            source: string;
+            /** Format: uuid */
+            replacesId?: null | string;
+            reason?: null | string;
+        };
+        ExchangeRateDto: {
+            /** Format: uuid */
+            id: string;
+            fromCurrency: string;
+            toCurrency: string;
+            rate: string;
+            /** Format: date */
+            rateOn: string;
+            source: string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            recordedAt: string;
+            /** Format: uuid */
+            replacesId: null | string;
+            reason: null | string;
+            /** Format: uuid */
+            replacedById: null | string;
+        };
+        ExchangeRatesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["ExchangeRateDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            currencies: string[];
+            canWrite: boolean;
         };
         ExecutiveDashboardDto: {
             contractVersion: string;
@@ -26668,6 +28753,9 @@ export interface components {
             recordState: null | string;
             href: null | string;
             masked: boolean;
+            /** Format: date */
+            dueDate: null | string;
+            mandatory: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -27353,6 +29441,33 @@ export interface components {
             expectedVersion: number;
             reason: string;
         };
+        MaintenancePlanFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            assetId: string;
+            assetCode: null | string;
+            assetName: null | string;
+            jobCode: null | string;
+            jobTitle: null | string;
+            planType: null | string;
+            triggerType: null | string;
+            dueState: string;
+            dueReason: string;
+            nextDueDate: null | string;
+            nextDueMeter: null | string;
+            postponement: null | string;
+            assetCriticality: string;
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         MaintenancePostponementDecisionCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -27843,6 +29958,18 @@ export interface components {
             freshnessMinutes: null | number;
             freshness: string;
         };
+        MeasurementPointFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            assetCode: null | string;
+            assetName: null | string;
+            parentCode: null | string;
+            point: components["schemas"]["MeasurementPointDto"];
+        };
         MeasurementPointOutcome: {
             point: components["schemas"]["MeasurementPointDto"];
         };
@@ -28283,6 +30410,8 @@ export interface components {
             savedAt: string;
             vesselCode: string;
             vesselName: string;
+            canEdit: boolean;
+            canCancel: boolean;
         };
         MocPageDto: {
             items: components["schemas"]["MocListItemDto"][];
@@ -28489,6 +30618,38 @@ export interface components {
             emissionsBasis: string;
             sourceVersion: string;
         };
+        NoticeDeliveryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            recipientId: string;
+            roles: string[];
+            channel: string;
+            state: string;
+            /** Format: int32 */
+            attempts: number;
+            /** Format: date-time */
+            nextAttemptAt: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            errorCode: null | string;
+        };
+        NoticePreferenceCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            mutedInApp: string[];
+            mutedEmail: string[];
+        };
+        NoticePreferenceDto: {
+            /** Format: uint32 */
+            version: null | number;
+            mutedInApp: string[];
+            mutedEmail: string[];
+            sources: string[];
+            mandatorySources: string[];
+            emailState: string;
+            emailAddressConfirmed: boolean;
+        };
         NotificationAckCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -28606,6 +30767,22 @@ export interface components {
             ruleState: string;
             unavailableFields: string[];
             qualifications: string[];
+        };
+        OfferDto: {
+            /** Format: uuid */
+            quotationId: string;
+            /** Format: uuid */
+            supplierId: string;
+            price: string;
+            currency: string;
+            /** Format: int32 */
+            leadTimeDays: null | number;
+            remarks: null | string;
+            state: string;
+            comparedPrice: null | string;
+            /** Format: uuid */
+            rateId: null | string;
+            lowest: boolean;
         };
         OfflineAuthorityDto: {
             grants: string[];
@@ -28871,6 +31048,188 @@ export interface components {
             critical: boolean;
             complete: boolean;
         };
+        OperationFleetPageOfArrivalFleetRow: {
+            items: components["schemas"]["ArrivalFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfAssetReliabilityFleetRow: {
+            items: components["schemas"]["AssetReliabilityFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfAssuranceInspectionFleetRow: {
+            items: components["schemas"]["AssuranceInspectionFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCargoCaseFleetRow: {
+            items: components["schemas"]["CargoCaseFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCertificateFleetRow: {
+            items: components["schemas"]["CertificateFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCertificateRenewalFleetRow: {
+            items: components["schemas"]["CertificateRenewalFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfControlledDocumentFleetRow: {
+            items: components["schemas"]["ControlledDocumentFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCrewAppraisalRow: {
+            items: components["schemas"]["CrewAppraisalRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCrewCertificateFleetRow: {
+            items: components["schemas"]["CrewCertificateFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCrewRosterFleetRow: {
+            items: components["schemas"]["CrewRosterFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCyberControlFleetRow: {
+            items: components["schemas"]["CyberControlFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCyberIncidentFleetRow: {
+            items: components["schemas"]["CyberIncidentFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfDefectFleetRow: {
+            items: components["schemas"]["DefectFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfDepartureDecisionFleetRow: {
+            items: components["schemas"]["DepartureDecisionFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfDowntimeFleetRow: {
+            items: components["schemas"]["DowntimeFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfDrydockFleetRow: {
+            items: components["schemas"]["DrydockFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfEquipmentFleetRow: {
+            items: components["schemas"]["EquipmentFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfMaintenancePlanFleetRow: {
+            items: components["schemas"]["MaintenancePlanFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfMeasurementPointFleetRow: {
+            items: components["schemas"]["MeasurementPointFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfShipRecordFleetRow: {
+            items: components["schemas"]["ShipRecordFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfSmsReviewDueRow: {
+            items: components["schemas"]["SmsReviewDueRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfSmsReviewFleetRow: {
+            items: components["schemas"]["SmsReviewFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfTugDailyLogFleetRow: {
+            items: components["schemas"]["TugDailyLogFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfVoyageFleetRow: {
+            items: components["schemas"]["VoyageFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfWatchHandoverFleetRow: {
+            items: components["schemas"]["WatchHandoverFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfWorkOrderFleetRow: {
+            items: components["schemas"]["WorkOrderFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         OperationReference: {
             /** Format: uuid */
             jobId?: null | string;
@@ -28896,6 +31255,127 @@ export interface components {
             kind: string;
             canWrite: boolean;
             status: string;
+        };
+        OrderDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            number: string;
+            /** Format: int32 */
+            orderRevision: number;
+            state: string;
+            /** Format: uuid */
+            rfqId: string;
+            rfqNumber: string;
+            /** Format: uuid */
+            requisitionId: string;
+            requisitionNumber: string;
+            supplier: components["schemas"]["SupplierRefDto"];
+            currency: string;
+            total: null | string;
+            pricesWithheld: boolean;
+            sum: null | components["schemas"]["OrderSumDto"];
+            related: null | components["schemas"]["RelatedOrdersDto"];
+            deliveryPlace: null | string;
+            /** Format: date */
+            deliveryOn: null | string;
+            terms: null | string;
+            lines: components["schemas"]["OrderLineDto"][];
+            receipts: components["schemas"]["ReceiptDto"][];
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: uuid */
+            limitSetId: null | string;
+            /** Format: date-time */
+            issuedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            receiveRefusal: null | string;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["PurchaseEventDto"][];
+        };
+        OrderLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: uuid */
+            itemId: null | string;
+            description: string;
+            unit: string;
+            quantity: string;
+            unitPrice: null | string;
+            total: null | string;
+            accepted: string;
+            damaged: string;
+            excess: string;
+            takeOver: string;
+            outstanding: string;
+            acceptedValue: null | string;
+            requiresMaterialDeclaration: boolean;
+            requiresConformityDeclaration: boolean;
+            /** Format: uuid */
+            quotationId: null | string;
+            quotationReference: null | string;
+        };
+        OrderLineInput: {
+            /** Format: int32 */
+            lineNo: number;
+            quantity: string;
+            requiresMaterialDeclaration: boolean;
+            requiresConformityDeclaration: boolean;
+        };
+        OrderSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            rfqId: string;
+            /** Format: uuid */
+            supplierId: string;
+            deliveryPlace: null | string;
+            /** Format: date */
+            deliveryOn: null | string;
+            terms: null | string;
+            lines: components["schemas"]["OrderLineInput"][];
+        };
+        OrdersDto: {
+            schemaVersion: string;
+            items: components["schemas"]["OrderDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            discrepancyReasons: string[];
+            limitsApproved: boolean;
+            receiptTolerancePercent: string;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OrderShareDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            state: string;
+            currency: string;
+            total: string;
+            converted: null | string;
+        };
+        OrderSumDto: {
+            currency: string;
+            amount: null | string;
+            orders: components["schemas"]["OrderShareDto"][];
         };
         OwnerRoleName: {
             /** Format: uuid */
@@ -29572,6 +32052,8 @@ export interface components {
             /** Format: int32 */
             simopsConflicts: number;
             simopsState: string;
+            canEdit: boolean;
+            canCancel: boolean;
         };
         PermitOptionsDto: {
             /** Format: uuid */
@@ -29790,6 +32272,7 @@ export interface components {
             code: string;
             name: string;
             canWrite: boolean;
+            status: string;
         };
         PermitWorkTypeDto: {
             code: string;
@@ -30840,6 +33323,84 @@ export interface components {
             effectiveTo: null | string;
             reason: null | string;
         };
+        PurchaseEventDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            reason: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        PurchaseLimit: {
+            role: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            currency: string;
+            maximumAmount: string;
+        };
+        PurchaseLimitContent: {
+            title: string;
+            basis: string;
+            limits: components["schemas"]["PurchaseLimit"][];
+            receiptTolerancePercent?: null | string;
+        };
+        PurchaseLimitDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+        };
+        PurchaseLimitSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["PurchaseLimitContent"];
+        };
+        PurchaseLimitsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PurchaseLimitSetDto"][];
+            roles: string[];
+            currencies: string[];
+            vessels: components["schemas"]["IdeaVesselDto"][];
+            canDraft: boolean;
+            canApprove: boolean;
+        };
+        PurchaseLimitSetDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            content: components["schemas"]["PurchaseLimitContent"];
+            provenance: string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            approvalReason: null | string;
+            /** Format: uuid */
+            endedBy: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            endReason: null | string;
+            /** Format: uint32 */
+            version: number;
+            canEdit: boolean;
+            approveRefusal: null | string;
+            withdrawRefusal: null | string;
+        };
+        PurchaseStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            action: string;
+            reason: null | string;
+        };
         QualificationCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -30945,12 +33506,98 @@ export interface components {
             sourceLocator: null | string;
             requireCredential?: null | boolean;
         };
+        QuotationCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            supplierId: string;
+            reference: string;
+            currency: string;
+            /** Format: date */
+            validUntil: string;
+            remarks: null | string;
+            lines: components["schemas"]["QuotationLineInput"][];
+        };
+        QuotationDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            supplierId: string;
+            /** Format: int32 */
+            sequence: number;
+            current: boolean;
+            reference: string;
+            currency: string;
+            /** Format: date */
+            validUntil: string;
+            remarks: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        QuotationLineInput: {
+            /** Format: int32 */
+            lineNo: number;
+            unitPrice: string;
+            /** Format: int32 */
+            leadTimeDays: null | number;
+            remarks: null | string;
+        };
         Raw: {
             /** Format: int32 */
             part: null | number;
             /** Format: int32 */
             total: null | number;
             samples: null | number[];
+        };
+        ReceiptCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            locationId: null | string;
+            deliveryNote: null | string;
+            /** Format: date-time */
+            receivedAt: string;
+            lines: components["schemas"]["ReceiptLineInput"][];
+        };
+        ReceiptDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            sequence: number;
+            /** Format: int32 */
+            orderRevision: number;
+            /** Format: uuid */
+            locationId: null | string;
+            location: null | string;
+            deliveryNote: null | string;
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            recordedAt: string;
+            lines: components["schemas"]["ReceiptLineDto"][];
+        };
+        ReceiptLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            received: string;
+            damaged: string;
+            accepted: string;
+            excess: string;
+            reasonCode: null | string;
+            note: null | string;
+            stocked: boolean;
+        };
+        ReceiptLineInput: {
+            /** Format: int32 */
+            lineNo: number;
+            received: string;
+            damaged: null | string;
+            reasonCode: null | string;
+            note: null | string;
         };
         RecognitionDecisionCommand: {
             /** Format: uint32 */
@@ -31182,6 +33829,8 @@ export interface components {
             vesselId: string;
             vesselCode: string;
             vesselName: string;
+            canPlan: boolean;
+            canCancel: boolean;
         };
         RecommendationSourceDto: {
             kind: string;
@@ -31374,6 +34023,33 @@ export interface components {
         RecordAttributeValue: {
             type: string;
             value: null | string;
+        };
+        RecordCancellationCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        RecordCancellationDto: {
+            /** Format: int64 */
+            recordRevision: number;
+            reason: string;
+            /** Format: uuid */
+            actorId: string;
+            byCurrentActor: boolean;
+            /** Format: date-time */
+            cancelledAt: string;
+        };
+        RecordCancellationView: {
+            /** Format: uuid */
+            recordId: string;
+            /** Format: uuid */
+            vesselId: string;
+            module: string;
+            /** Format: uint32 */
+            version: number;
+            canCancel: boolean;
+            refusal: null | string;
+            cancellation: null | components["schemas"]["RecordCancellationDto"];
         };
         RecordedDecision: {
             content: components["schemas"]["DecisionRecording"];
@@ -31923,6 +34599,26 @@ export interface components {
             applicability: null | components["schemas"]["RegulatoryCountDto"][];
             binding: null | components["schemas"]["RegulatoryCountDto"][];
         };
+        RelatedOrderDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            state: string;
+            supplier: string;
+            sameSupplier: boolean;
+            sameItems: string[];
+            currency: string;
+            total: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        RelatedOrdersDto: {
+            /** Format: int32 */
+            days: number;
+            /** Format: int32 */
+            total: number;
+            items: components["schemas"]["RelatedOrderDto"][];
+        };
         ReliabilityAnalyticsRow: {
             assetCode: null | string;
             assetName: null | string;
@@ -32190,6 +34886,98 @@ export interface components {
             current: boolean;
             /** Format: date-time */
             savedAt: string;
+        };
+        RequisitionContent: {
+            title: string;
+            notes: null | string;
+            lines: components["schemas"]["RequisitionLineInput"][];
+        };
+        RequisitionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            number: string;
+            title: string;
+            notes: null | string;
+            state: string;
+            origin: string;
+            /** Format: uuid */
+            originId: null | string;
+            lines: components["schemas"]["RequisitionLineDto"][];
+            missing: string[];
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            canQuote: boolean;
+            history: components["schemas"]["PurchaseEventDto"][];
+        };
+        RequisitionLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: uuid */
+            itemId: null | string;
+            itemCode: null | string;
+            itemName: null | string;
+            description: null | string;
+            quantity: null | string;
+            unit: null | string;
+            /** Format: date */
+            neededBy: null | string;
+            urgency: null | string;
+            costCentre: null | string;
+            notes: null | string;
+            ordered: string;
+            accepted: string;
+        };
+        RequisitionLineInput: {
+            /** Format: uuid */
+            itemId: null | string;
+            description: null | string;
+            quantity: null | string;
+            unit: null | string;
+            /** Format: date */
+            neededBy: null | string;
+            urgency: null | string;
+            costCentre: null | string;
+            notes: null | string;
+        };
+        RequisitionOrigin: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+        };
+        RequisitionSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["RequisitionContent"];
+            origin: null | components["schemas"]["RequisitionOrigin"];
+        };
+        RequisitionsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["RequisitionDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            urgencies: string[];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         ResetPasswordCommand: {
             token: null | string;
@@ -32767,6 +35555,81 @@ export interface components {
             usePolicy: string;
             truncated: boolean;
         };
+        RfqDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            number: string;
+            /** Format: uuid */
+            requisitionId: string;
+            requisitionNumber: string;
+            state: string;
+            /** Format: date */
+            dueOn: null | string;
+            comparisonCurrency: null | string;
+            notes: null | string;
+            suppliers: components["schemas"]["SupplierRefDto"][];
+            lines: components["schemas"]["RfqLineDto"][];
+            pricesWithheld: boolean;
+            quotations: components["schemas"]["QuotationDto"][];
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            canQuote: boolean;
+            canAward: boolean;
+            canOrder: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["PurchaseEventDto"][];
+        };
+        RfqLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: uuid */
+            itemId: null | string;
+            description: string;
+            quantity: string;
+            unit: string;
+            /** Format: date */
+            neededBy: null | string;
+            comparisonCurrency: null | string;
+            complete: boolean;
+            offers: components["schemas"]["OfferDto"][];
+            award: null | components["schemas"]["AwardDto"];
+        };
+        RfqSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            requisitionId: string;
+            lines: number[];
+            suppliers: string[];
+            /** Format: date */
+            dueOn: null | string;
+            comparisonCurrency: null | string;
+            notes: null | string;
+        };
+        RfqsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["RfqDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            currencies: string[];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         RiskAcknowledgementDto: {
             /** Format: uuid */
             actorId: string;
@@ -32884,6 +35747,7 @@ export interface components {
             vesselId: string;
             vesselCode: string;
             vesselName: string;
+            canEdit: boolean;
         };
         RiskAssessmentOfflineConflictDto: {
             /** Format: uuid */
@@ -33914,6 +36778,19 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
         };
+        SafetyControlsFleetView: {
+            /** Format: date-time */
+            asOf: string;
+            riskState: string;
+            eventState: string;
+            defectState: string;
+            barriers: components["schemas"]["SafetyFleetBarrier"][];
+            unlinked: components["schemas"]["SafetyFleetObservation"][];
+            effectiveness: components["schemas"]["SafetyFleetEffectiveness"][];
+            notRecorded: string[];
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         SafetyControlsView: {
             /** Format: uuid */
             vesselId: string;
@@ -34154,6 +37031,8 @@ export interface components {
             vesselId: string;
             vesselCode: string;
             vesselName: string;
+            canEdit: boolean;
+            canWithdraw: boolean;
         };
         SafetyEventMessageCommand: {
             /** Format: uuid */
@@ -34292,6 +37171,27 @@ export interface components {
             code: string;
             missing: string[];
             correlationId: string;
+        };
+        SafetyFleetBarrier: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            barrier: components["schemas"]["BarrierRow"];
+        };
+        SafetyFleetEffectiveness: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            record: components["schemas"]["EffectivenessRow"];
+        };
+        SafetyFleetObservation: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            observation: components["schemas"]["BarrierObservation"];
         };
         SafetyImpactView: {
             /** Format: date-time */
@@ -34539,6 +37439,14 @@ export interface components {
             /** Format: date */
             drillDue: null | string;
         };
+        SafetyWorkFleetView: {
+            /** Format: date-time */
+            asOf: string;
+            sources: components["schemas"]["SafetyWorkSource"][];
+            items: components["schemas"]["SafetyWorkRow"][];
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         SafetyWorkRow: {
             owner: string;
             /** Format: uuid */
@@ -34748,6 +37656,7 @@ export interface components {
             vesselId: string;
             vesselCode: string;
             vesselName: string;
+            canEdit: boolean;
         };
         ServiceReportPageDto: {
             items: components["schemas"]["ServiceReportListItemDto"][];
@@ -35000,6 +37909,10 @@ export interface components {
             currentRevision: boolean;
             canEdit: boolean;
             origin?: null | components["schemas"]["ShipOperationOriginPin"];
+            /** @default false */
+            cancelled: boolean;
+            /** @default false */
+            canCancel: boolean;
         };
         ShipRecordContent: {
             fields: {
@@ -35068,6 +37981,28 @@ export interface components {
             max?: null | number;
             whenField?: null | string;
             whenValues?: null | string[];
+        };
+        ShipRecordFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            kind: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            category: null | string;
+            /** Format: date-time */
+            occurredAt: null | string;
+            /** Format: int32 */
+            missingCount: number;
+            canEdit: boolean;
+            canWithdraw: boolean;
+            canRetract: boolean;
+            /** Format: date-time */
+            savedAt: string;
         };
         ShipRecordHistoryDto: {
             /** Format: int64 */
@@ -35228,6 +38163,239 @@ export interface components {
             expectedVersion: number;
             content: components["schemas"]["SimopsReviewContent"];
         };
+        SmsReviewActionDto: {
+            /** Format: uuid */
+            id: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            ownerId: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            overdue: boolean;
+            steps: string[];
+            history: components["schemas"]["SmsReviewActionStepDto"][];
+        };
+        SmsReviewActionStepDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: uuid */
+            ownerId: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            reason: null | string;
+            /** Format: uuid */
+            documentId: null | string;
+            evidence: null | components["schemas"]["SmsReviewEvidenceDto"];
+            /** Format: date-time */
+            savedAt: string;
+        };
+        SmsReviewContent: {
+            /** Format: date */
+            periodFrom: null | string;
+            /** Format: date */
+            periodTo: null | string;
+            sections: components["schemas"]["SmsReviewSection"][];
+            findings: components["schemas"]["SmsReviewFinding"][];
+            recommendations: components["schemas"]["SmsReviewRecommendation"][];
+            evidence: components["schemas"]["SmsReviewEvidence"][];
+            conclusion: null | string;
+        };
+        SmsReviewCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            content: components["schemas"]["SmsReviewContent"];
+        };
+        SmsReviewDocumentDto: {
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            title: null | string;
+            href: null | string;
+        };
+        SmsReviewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int32 */
+            edition: number;
+            hash: null | string;
+            content: components["schemas"]["SmsReviewContent"];
+            /** Format: date */
+            reviewedOn: null | string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            evidence: components["schemas"]["SmsReviewEvidenceDto"][];
+            documents: components["schemas"]["SmsReviewDocumentDto"][];
+            actions: components["schemas"]["SmsReviewActionDto"][];
+            editions: components["schemas"]["SmsReviewEditionDto"][];
+            history: components["schemas"]["SmsReviewHistoryDto"][];
+            contentHidden: boolean;
+        };
+        SmsReviewDueRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            dueState: string;
+            /** Format: date */
+            lastReviewedOn: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: int32 */
+            intervalDays: null | number;
+            /** Format: int64 */
+            ruleRevision: null | number;
+        };
+        SmsReviewEditionDto: {
+            /** Format: int32 */
+            edition: number;
+            /** Format: uuid */
+            submittedBy: string;
+            /** Format: date-time */
+            submittedAt: string;
+            hash: string;
+            content: components["schemas"]["SmsReviewContent"];
+        };
+        SmsReviewEvidence: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            section: null | string;
+            /** Format: int64 */
+            revision: null | number;
+        };
+        SmsReviewEvidenceDto: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            state: string;
+            /** Format: int64 */
+            revision: null | number;
+            href: null | string;
+        };
+        SmsReviewFinding: {
+            /** Format: uuid */
+            id: string;
+            section: string;
+            text: null | string;
+        };
+        SmsReviewFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int32 */
+            edition: number;
+            /** Format: date */
+            periodFrom: null | string;
+            /** Format: date */
+            periodTo: null | string;
+            /** Format: date */
+            reviewedOn: null | string;
+            /** Format: int32 */
+            deficiencies: null | number;
+            /** Format: int32 */
+            recommendations: null | number;
+            /** Format: int32 */
+            awaitingAnswer: number;
+            /** Format: int32 */
+            openActions: number;
+            /** Format: int32 */
+            overdueActions: number;
+            canEdit: boolean;
+            canWithdraw: boolean;
+            /** Format: date-time */
+            savedAt: string;
+            contentHidden: boolean;
+        };
+        SmsReviewHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int32 */
+            edition: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        SmsReviewOptionsDto: {
+            evidence: components["schemas"]["SmsReviewEvidenceDto"][];
+            documents: components["schemas"]["SmsReviewDocumentDto"][];
+            truncated: boolean;
+            people: components["schemas"]["SafetyPersonDto"][];
+        };
+        SmsReviewRecommendation: {
+            /** Format: uuid */
+            id: string;
+            section: string;
+            text: null | string;
+            /** Format: uuid */
+            findingId: null | string;
+            /** Format: uuid */
+            documentId: null | string;
+        };
+        SmsReviewRecommendationCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+            /** Format: uuid */
+            ownerId: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: uuid */
+            documentId: null | string;
+            evidenceKind?: null | string;
+            /** Format: uuid */
+            evidenceId?: null | string;
+        };
+        SmsReviewSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["SmsReviewContent"];
+        };
+        SmsReviewSection: {
+            code: string;
+            result: null | string;
+            companyReference: null | string;
+            remarks: null | string;
+        };
+        SmsReviewStepCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
+        };
         Source: {
             code: string;
             state: string;
@@ -35238,6 +38406,35 @@ export interface components {
             ruleId: string;
             qualificationHash: string;
             sourceHash: string;
+        };
+        SpareStockLinkCommand: {
+            /** Format: uuid */
+            itemId: string;
+        };
+        SpareStockLinkDto: {
+            /** Format: uuid */
+            spareId: string;
+            /** Format: uuid */
+            vesselId: string;
+            partNumber: string;
+            name: string;
+            unit: string;
+            /** Format: uuid */
+            linkedItemId: null | string;
+            /** Format: date-time */
+            linkedAt: null | string;
+            balance: null | string;
+            canLink: boolean;
+        };
+        SpareStockLinksDto: {
+            schemaVersion: string;
+            items: components["schemas"]["SpareStockLinkDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
         };
         SpareStockProjection: {
             state: string;
@@ -35335,6 +38532,259 @@ export interface components {
             sourceId: string;
             cells: string[];
             withheld: string[];
+        };
+        StockBalanceDto: {
+            /** Format: uuid */
+            locationId: string;
+            locationCode: string;
+            locationName: string;
+            locationActive: boolean;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            vesselName: null | string;
+            /** Format: uuid */
+            itemId: string;
+            item: components["schemas"]["SupplyItemDto"];
+            balance: null | string;
+            /** Format: int64 */
+            sequence: number;
+            minimum: null | string;
+            maximum: null | string;
+            /** Format: uint32 */
+            levelVersion: number;
+            state: string;
+            canWrite: boolean;
+        };
+        StockBalancesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["StockBalanceDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            canWriteShore: boolean;
+            showsShore: boolean;
+            coverage: string[];
+        };
+        StockLevelSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            itemId: string;
+            minimum: null | string;
+            maximum: null | string;
+        };
+        StockLocationDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            vesselName: null | string;
+            /** Format: uuid */
+            parentId: null | string;
+            parent: null | string;
+            code: string;
+            name: string;
+            status: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            canWrite: boolean;
+            deactivateRefusal: null | string;
+        };
+        StockLocationSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            code: string;
+            name: string;
+            /** Format: uuid */
+            parentId: null | string;
+        };
+        StockLocationsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["StockLocationDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            canWriteShore: boolean;
+            showsShore: boolean;
+            coverage: string[];
+        };
+        StockMovementCommand: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: uuid */
+            locationId: string;
+            /** Format: uuid */
+            itemId: string;
+            quantity: string;
+            /** Format: int64 */
+            expectedSequence: number;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: uuid */
+            toLocationId: null | string;
+            reason: null | string;
+            /** Format: uuid */
+            workOrderId: null | string;
+        };
+        StockMovementDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            /** Format: uuid */
+            locationId: string;
+            /** Format: uuid */
+            itemId: string;
+            /** Format: int64 */
+            sequence: number;
+            kind: string;
+            quantity: string;
+            balanceAfter: string;
+            unit: string;
+            reason: null | string;
+            /** Format: uuid */
+            groupId: string;
+            /** Format: uuid */
+            workOrderId: null | string;
+            /** Format: uuid */
+            receiptId: null | string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: date-time */
+            recordedAt: string;
+            /** Format: uuid */
+            actorId: string;
+        };
+        StockMovementsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["StockMovementDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        SupplierContact: {
+            name: string;
+            role: null | string;
+            email: null | string;
+            phone: null | string;
+        };
+        SupplierContent: {
+            code: string;
+            name: string;
+            currency: null | string;
+            categories: string[];
+            contacts: components["schemas"]["SupplierContact"][];
+            notes: null | string;
+        };
+        SupplierDto: {
+            /** Format: uuid */
+            id: string;
+            content: components["schemas"]["SupplierContent"];
+            status: string;
+            statusReason: null | string;
+            /** Format: date-time */
+            statusChangedAt: null | string;
+            fromList: boolean;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+        };
+        SupplierImportCommand: {
+            /** Format: uuid */
+            listId: string;
+        };
+        SupplierListStateDto: {
+            /** Format: uuid */
+            listId: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int32 */
+            pending: number;
+            /** Format: int32 */
+            known: number;
+            refused: string[];
+        };
+        SupplierRefDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            status: string;
+            currency: null | string;
+        };
+        SupplierSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["SupplierContent"];
+        };
+        SuppliersDto: {
+            schemaVersion: string;
+            items: components["schemas"]["SupplierDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            list: null | components["schemas"]["SupplierListStateDto"];
+            currencies: string[];
+            canWrite: boolean;
+        };
+        SupplyChoiceDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            unit: null | string;
+            quantity: null | string;
+            /** Format: uuid */
+            itemId: null | string;
+            /** Format: uuid */
+            supplierId: null | string;
+        };
+        SupplyChoicesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["SupplyChoiceDto"][];
+            /** Format: int32 */
+            total: number;
+        };
+        SupplyItemDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            unit: string;
+            active: boolean;
+        };
+        SupplyStatusCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            status: string;
+            reason: null | string;
+        };
+        SupplyStepDto: {
+            action: string;
+            refusal: null | string;
         };
         SupportContent: {
             subject: null | string;
@@ -35597,6 +39047,12 @@ export interface components {
         SystemStatus: {
             service: string;
             status: string;
+        };
+        TakeOverCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            locationId: null | string;
         };
         TechnicalRecordFailure: {
             code: string;
@@ -37081,6 +40537,27 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
         };
+        TugDailyLogFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: date */
+            logDate: string;
+            watch: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            /** Format: int32 */
+            missingCount: number;
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         TugDailyLogListView: {
             /** Format: uuid */
             vesselId: string;
@@ -37242,6 +40719,10 @@ export interface components {
             missingCount: number;
             /** Format: date-time */
             savedAt: string;
+            planState: null | string;
+            briefingState: null | string;
+            canEdit: boolean;
+            canCancel: boolean;
         };
         TugFleetJobPageDto: {
             items: components["schemas"]["TugFleetJobDto"][];
@@ -38760,6 +42241,7 @@ export interface components {
             vesselId: string;
             vesselCode: string;
             vesselName: string;
+            canEdit: boolean;
         };
         VoiceDraftMetricsDto: {
             /** Format: uuid */
@@ -38917,6 +42399,35 @@ export interface components {
             /** Format: int64 */
             closedRevision: null | number;
         };
+        VoyageFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            code: string;
+            state: string;
+            phase: string;
+            /** Format: uint32 */
+            version: number;
+            fromPort: null | string;
+            toPort: null | string;
+            /** Format: date-time */
+            plannedDepartureAt: null | string;
+            /** Format: date-time */
+            plannedArrivalAt: null | string;
+            /** Format: date-time */
+            actualDepartureAt: null | string;
+            /** Format: date-time */
+            actualArrivalAt: null | string;
+            /** Format: int32 */
+            missingCount: number;
+            canEdit: boolean;
+            canCancel: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         VoyageList: {
             /** Format: uuid */
             vesselId: string;
@@ -39033,6 +42544,30 @@ export interface components {
             preparedByYou: boolean;
             /** Format: date-time */
             savedAt: string;
+        };
+        WatchHandoverFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            department: string;
+            /** Format: date-time */
+            watchStart: null | string;
+            /** Format: date-time */
+            watchEnd: null | string;
+            navigationState: null | string;
+            /** Format: int32 */
+            missingCount: number;
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
+            cancelled: boolean;
+            canCancel: boolean;
         };
         WatchHandoverList: {
             /** Format: uuid */
@@ -39858,6 +43393,27 @@ export interface components {
             /** @default false */
             knownUnavailable: boolean;
         };
+        WorkOrderFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uint32 */
+            version: number;
+            number: components["schemas"]["WorkOrderFact"];
+            description: components["schemas"]["WorkOrderFact"];
+            type: components["schemas"]["WorkOrderFact"];
+            priority: components["schemas"]["WorkOrderFact"];
+            dueDate: components["schemas"]["WorkOrderFact"];
+            state: string;
+            cancelled: boolean;
+            canEdit: boolean;
+            canCancel: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         WorkOrderHistoryDto: {
             items: components["schemas"]["WorkOrderRecordDto"][];
             /** Format: int32 */
@@ -40672,6 +44228,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VesselDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteVessel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionDeleteCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedRecordDto"];
                 };
             };
             /** @description Bad Request */
@@ -44704,6 +48336,170 @@ export interface operations {
             };
         };
     };
+    UpdateIdentityProvider: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-TOKEN"?: string;
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityProviderCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityProviderDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteIdentityProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionDeleteCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedRecordDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     GetCriticalStates: {
         parameters: {
             query?: {
@@ -45363,6 +49159,26 @@ export interface operations {
             };
         };
     };
+    CertificateFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCertificateFleetRow"];
+                };
+            };
+        };
+    };
     CertificateCapabilities: {
         parameters: {
             query?: never;
@@ -45796,6 +49612,118 @@ export interface operations {
             };
         };
     };
+    WatchHandoverFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfWatchHandoverFleetRow"];
+                };
+            };
+        };
+    };
+    RecordCancellationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                module: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordCancellationView"];
+                };
+            };
+        };
+    };
+    RecordCancellationCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                module: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordCancellationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    VoyageFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfVoyageFleetRow"];
+                };
+            };
+        };
+    };
+    ArrivalAssessmentFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfArrivalFleetRow"];
+                };
+            };
+        };
+    };
     CyberFleetAssetList: {
         parameters: {
             query?: never;
@@ -45852,6 +49780,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CyberResilienceOverview"];
+                };
+            };
+        };
+    };
+    CargoCaseFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCargoCaseFleetRow"];
                 };
             };
         };
@@ -48985,6 +52933,82 @@ export interface operations {
             };
         };
     };
+    JobTitleDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionDeleteCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedRecordDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     GetIdentityAccountProfile: {
         parameters: {
             query?: never;
@@ -49551,6 +53575,82 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UserGroupDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionDeleteCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedRecordDto"];
+                };
+            };
             /** @description Bad Request */
             400: {
                 headers: {
@@ -52088,94 +56188,6 @@ export interface operations {
             };
         };
     };
-    UpdateIdentityProvider: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-CSRF-TOKEN"?: string;
-                "If-Match"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IdentityProviderCommand"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdentityProviderDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Precondition Required */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     TestIdentityProvider: {
         parameters: {
             query?: never;
@@ -54127,6 +58139,149 @@ export interface operations {
             };
         };
     };
+    DueNoticeRuleList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueNoticeRuleListDto"];
+                };
+            };
+        };
+    };
+    DueNoticeRuleSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DueNoticeRuleCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueNoticeRuleDto"];
+                };
+            };
+        };
+    };
+    DueNoticeRuleDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DueNoticeRuleDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueNoticeRuleDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    DueNoticeDeliveryList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueNoticeEmissionPageDto"];
+                };
+            };
+        };
+    };
+    NoticePreferenceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticePreferenceDto"];
+                };
+            };
+        };
+    };
+    NoticePreferenceSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticePreferenceCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticePreferenceDto"];
+                };
+            };
+        };
+    };
     NoonDailyList: {
         parameters: {
             query?: never;
@@ -54745,6 +58900,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CertificateRenewalFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCertificateRenewalFleetRow"];
+                };
             };
         };
     };
@@ -58816,6 +62991,28 @@ export interface operations {
             };
         };
     };
+    ShipRecordFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfShipRecordFleetRow"];
+                };
+            };
+        };
+    };
     ShipRecordRead: {
         parameters: {
             query?: never;
@@ -60908,6 +65105,26 @@ export interface operations {
             };
         };
     };
+    DefectFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfDefectFleetRow"];
+                };
+            };
+        };
+    };
     DefectCapabilities: {
         parameters: {
             query?: never;
@@ -61038,6 +65255,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkOrderRecordDto"];
+                };
+            };
+        };
+    };
+    WorkOrderFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfWorkOrderFleetRow"];
                 };
             };
         };
@@ -61559,6 +65796,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DowntimeRecordDto"];
+                };
+            };
+        };
+    };
+    DowntimeFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfDowntimeFleetRow"];
                 };
             };
         };
@@ -63313,6 +67570,528 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+        };
+    };
+    SmsReviewList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfSmsReviewFleetRow"];
+                };
+            };
+        };
+    };
+    SmsReviewCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsReviewCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SmsReviewDue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfSmsReviewDueRow"];
+                };
+            };
+        };
+    };
+    SmsReviewOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewOptionsDto"];
+                };
+            };
+        };
+    };
+    SmsReviewDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+        };
+    };
+    SmsReviewSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsReviewSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SmsReviewStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsReviewStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SmsReviewRecommendationStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                recommendationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsReviewRecommendationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateListDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppraisalTemplateCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppraisalTemplateSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppraisalTemplateStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    CrewAppraisalOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalOptionsDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCrewAppraisalRow"];
+                };
+            };
+        };
+    };
+    CrewAppraisalCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewAppraisalCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewAppraisalSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalTrainingPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                needId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewAppraisalTrainingCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewAppraisalStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
                 };
             };
         };
@@ -65078,6 +69857,226 @@ export interface operations {
             };
         };
     };
+    EquipmentFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfEquipmentFleetRow"];
+                };
+            };
+        };
+    };
+    MaintenancePlanFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfMaintenancePlanFleetRow"];
+                };
+            };
+        };
+    };
+    RunningHoursFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfMeasurementPointFleetRow"];
+                };
+            };
+        };
+    };
+    ConditionPointFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfMeasurementPointFleetRow"];
+                };
+            };
+        };
+    };
+    AssetReliabilityFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfAssetReliabilityFleetRow"];
+                };
+            };
+        };
+    };
+    CrewRosterFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCrewRosterFleetRow"];
+                };
+            };
+        };
+    };
+    CrewCertificateFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCrewCertificateFleetRow"];
+                };
+            };
+        };
+    };
+    CyberControlFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCyberControlFleetRow"];
+                };
+            };
+        };
+    };
+    CyberIncidentFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCyberIncidentFleetRow"];
+                };
+            };
+        };
+    };
+    AssuranceInspectionFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfAssuranceInspectionFleetRow"];
+                };
+            };
+        };
+    };
+    ControlledDocumentFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfControlledDocumentFleetRow"];
+                };
+            };
+        };
+    };
     MaintenanceJobPool: {
         parameters: {
             query?: never;
@@ -65204,6 +70203,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SafetyWorkView"];
+                };
+            };
+        };
+    };
+    SafetyWorkFleetRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyWorkFleetView"];
                 };
             };
         };
@@ -68457,6 +73476,991 @@ export interface operations {
             };
         };
     };
+    SupplierList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuppliersDto"];
+                };
+            };
+        };
+    };
+    SupplierRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDto"];
+                };
+            };
+        };
+    };
+    SupplierSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDto"];
+                };
+            };
+        };
+    };
+    SupplierStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyStatusCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDto"];
+                };
+            };
+        };
+    };
+    SupplierImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierImportCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierListStateDto"];
+                };
+            };
+        };
+    };
+    StockLocationList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationsDto"];
+                };
+            };
+        };
+    };
+    StockLocationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationDto"];
+                };
+            };
+        };
+    };
+    StockLocationSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockLocationSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationDto"];
+                };
+            };
+        };
+    };
+    StockBalanceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBalancesDto"];
+                };
+            };
+        };
+    };
+    StockBalanceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBalanceDto"];
+                };
+            };
+        };
+    };
+    StockMovementList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementsDto"];
+                };
+            };
+        };
+    };
+    StockMovementPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockMovementCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementDto"];
+                };
+            };
+        };
+    };
+    SpareStockLinkList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpareStockLinksDto"];
+                };
+            };
+        };
+    };
+    StockLocationStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyStatusCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationDto"];
+                };
+            };
+        };
+    };
+    StockLevelSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockLevelSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBalanceDto"];
+                };
+            };
+        };
+    };
+    SpareStockLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpareStockLinkCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpareStockLinkDto"];
+                };
+            };
+        };
+    };
+    SupplyChoiceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyChoicesDto"];
+                };
+            };
+        };
+    };
+    PurchaseRequisitionList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisitionsDto"];
+                };
+            };
+        };
+    };
+    PurchaseRequisitionRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisitionDto"];
+                };
+            };
+        };
+    };
+    PurchaseRequisitionSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequisitionSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisitionDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseRequisitionStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisitionDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseRfqList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqsDto"];
+                };
+            };
+        };
+    };
+    PurchaseRfqRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqDto"];
+                };
+            };
+        };
+    };
+    PurchaseRfqSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfqSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseRfqStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseQuotationRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseAwardRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AwardCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    ExchangeRateList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRatesDto"];
+                };
+            };
+        };
+    };
+    ExchangeRateRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExchangeRateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrderList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrdersDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrderRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrderSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseOrderStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseOrderReceive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseOrderTakeOver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeOverCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseLimitList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseLimitsDto"];
+                };
+            };
+        };
+    };
+    PurchaseLimitSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseLimitSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseLimitSetDto"];
+                };
+            };
+        };
+    };
+    PurchaseLimitDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseLimitDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseLimitSetDto"];
+                };
+            };
+        };
+    };
     RiskReviewList: {
         parameters: {
             query?: never;
@@ -69334,6 +75338,26 @@ export interface operations {
             };
         };
     };
+    SafetyControlsFleetRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyControlsFleetView"];
+                };
+            };
+        };
+    };
     FleetSafetyRead: {
         parameters: {
             query?: never;
@@ -69410,6 +75434,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DepartureReadinessView"];
+                };
+            };
+        };
+    };
+    DepartureDecisionFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfDepartureDecisionFleetRow"];
                 };
             };
         };
@@ -71242,6 +77286,26 @@ export interface operations {
             };
         };
     };
+    TugDailyLogFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfTugDailyLogFleetRow"];
+                };
+            };
+        };
+    };
     TugDailyLogRead: {
         parameters: {
             query?: never;
@@ -71391,6 +77455,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DrydockView"];
+                };
+            };
+        };
+    };
+    DrydockFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfDrydockFleetRow"];
                 };
             };
         };

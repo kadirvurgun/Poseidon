@@ -7,12 +7,12 @@ import { loginHref } from './workspace-location';
 import { dueReason, dueState } from './maintenance-copy';
 import { todayTugCopy } from './today-tug-copy';
 import { TodayTugExplanation } from './TodayTugExplanation';
-import { Anchor, ArrowLeft, ArrowUpRight, CircleHelp, Info, RefreshCw, Ship, TriangleAlert } from 'lucide-react';
+import { Anchor, ArrowLeft, ArrowUpRight, CircleHelp, Info, Ship, TriangleAlert } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Card } from '../components/ui/card';
 import { TodayOverview } from './TodayOverview';
-import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns';
+import { EnterpriseActions, EnterprisePagination, RefreshButton } from './EnterprisePatterns';
 import { DateTimeText } from '../components/DateTimeText';
 import { presentTitle } from '../lib/synthetic-text';
 import { cardsCopy } from '../components/cards/cards-copy';
@@ -130,13 +130,13 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
       </Card>;
     })}</div>
     <EnterpriseActions align="between" className="enterprise-vessel-pagination">
-      <Button variant="ghost" disabled={offline} onClick={refresh}><RefreshCw aria-hidden="true"/>{t.refresh}</Button>
+      <RefreshButton variant="ghost" disabled={offline} onClick={refresh} label={t.refresh}/>
       <EnterprisePagination label={t.select} previous={t.previous} next={t.next} previousDisabled={!offset || offline} nextDisabled={!vessels.data.hasMore || offline || offset >= 100000} onPrevious={() => { setVessels({ state: 'loading' }); setOffset(v => Math.max(0, v - 25)); }} onNext={() => { setVessels({ state: 'loading' }); setOffset(v => v + 25); }}/>
     </EnterpriseActions></>}</section>;
     // DESIGN-02 (Main.dc.html): one muted context line under the title (vehicle · code · name · server read time, the compact
     // composition notice) with the page actions (Refresh, Switch vehicle) as small buttons at its end. The staleness hint stays
     // for assistive technology and on the Refresh button; offline speaks visibly.
-    const toolbar = <EnterpriseActions align="end" className="today-card-toolbar" aria-label={localizedText(language, "pairs.m_76ee6d9d280d1972")}><Button variant="outline" size="sm" title={t.stale} disabled={offline || data.state === 'loading'} onClick={refresh}><RefreshCw aria-hidden="true"/>{t.refresh}</Button><Button variant="ghost" size="sm" onClick={() => onNavigate('/app/today')}><ArrowLeft data-inline-navigation-icon aria-hidden="true"/>{t.switch}</Button></EnterpriseActions>;
+    const toolbar = <EnterpriseActions align="end" className="today-card-toolbar" aria-label={localizedText(language, "pairs.m_76ee6d9d280d1972")}><RefreshButton size="sm" title={t.stale} disabled={offline || data.state === 'loading'} onClick={refresh} label={t.refresh}/><Button variant="ghost" size="sm" onClick={() => onNavigate('/app/today')}><ArrowLeft data-inline-navigation-icon aria-hidden="true"/>{t.switch}</Button></EnterpriseActions>;
     return <section aria-label={localizedText(language, "pairs.m_14d5741b2e6e2585")} aria-busy={!offline && data.state === 'loading'} data-today-state={offline ? 'offline' : data.state}>
     {data.state === 'loading' ? <><div className="today-context-line">{toolbar}</div><p role="status">{offline ? t.offlineEmpty : t.loading}</p></> : data.state === 'error' ? <><div className="today-context-line">{toolbar}</div><TodayError code={data.status} contract={data.contract} retry={refresh} offline={offline} t={t}/></> : <>
       <div className="today-context-line">
@@ -252,7 +252,7 @@ function TodayExplanation({ why, language, t }: {
       <p>{t.lineage}: {why.maintenance.planRevision} / {why.maintenance.assetRevision}</p><p>{t.currentAsset}: {why.maintenance.currentAssetRevision ?? t.unknown}</p>
       <p>{t.planReference}: {why.maintenance.planId}</p><p>{t.assetReference}: {why.maintenance.assetId}</p>
       <p>{t.algorithm}: {why.maintenance.calculation.algorithm}</p><p>{t.observationAssessment}: {why.maintenance.observationState === 'NotRequested' ? t.noObservation : dueReason(why.maintenance.observationState, language === 'en')}</p>
-      <p>{t.boundary}: {why.maintenance.calculation.nextDueDate ?? t.unknown} / {why.maintenance.calculation.nextDueMeter ?? t.unknown}</p></>}
+      <p>{t.boundary}: <DateTimeText value={why.maintenance.calculation.nextDueDate} language={language} empty={t.unknown}/> / {why.maintenance.calculation.nextDueMeter ?? t.unknown}</p></>}
     <p>{t.provenance}: {why.provenance}</p><p>{t.saved}: {why.savedAt ?? t.unknown}</p><p>{t.observed}: {why.sourceObservedAt ?? t.unknown}</p><p>{t.freshness}</p>
     <p>{t.blockers}</p><ul>{why.blockers.map(b => <li key={b}>{t[b as keyof typeof t]}</li>)}</ul></>;
 }

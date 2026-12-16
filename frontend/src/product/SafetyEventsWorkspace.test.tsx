@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { blockerDisplayState, eventSteps, SafetyEventsWorkspace, safetyRoute } from './SafetyEventsWorkspace'
+import { blockerDisplayState, eventSteps, safetyCopy, SafetyEventsWorkspace, safetyRoute } from './SafetyEventsWorkspace'
 import { decodeEvent, emptyDraft, missingFields } from './safety-events-api'
 import { changeAppLanguage } from '../i18n'
+import { rowCommands } from './grid-test-helpers'
 
 // S9 WP-B DEV-060/061 UI. Synthetic identities and FICTIONAL content only; no fixture is presented as a real incident,
 // an approved investigation by a real person or a verified/effective action.
@@ -19,14 +20,14 @@ const event = (patch: Record<string, unknown> = {}) => ({ id: eventId, vesselId:
   can: can({ edit: true, withdraw: true }), followUpSecret: null, provenance: 'UserDeclaredUnverified', sourceVersion: 'synthetic', ...patch })
 const page = (patch: Record<string, unknown> = {}) => ({ items: [{ id: eventId, eventNo: 'SE-20261120-22222222', state: 'SUBMITTED', reportingMode: 'CONFIDENTIAL', category: 'NEAR_MISS',
   summary: 'FICTIONAL line parted', occurrencePrecision: 'EXACT', occurredAt: '2026-11-20T06:00:00+00:00', occurrenceDate: null, severity: 'HIGH', mine: false, origin: 'ONLINE',
-  savedAt: '2026-11-20T08:00:00+00:00' }], offset: 0, limit: 25, hasMore: false,
+  savedAt: '2026-11-20T08:00:00+00:00', vesselId: vessel, vesselCode: 'FICTIONAL-T1', vesselName: 'Synthetic Tug', canEdit: false, canWithdraw: false }], offset: 0, limit: 25, hasMore: false,
   blockers: { vesselId: vessel, state: 'BLOCKERS_PRESENT', items: [{ eventId, eventNo: 'SE-20261120-22222222', category: 'NEAR_MISS', severity: 'HIGH', state: 'TRIAGED', reason: 'HIGH_SEVERITY_OPEN', blocking: true }],
     coverage: ['SeverityPolicyUnconfigured'], evaluatedAt: '2026-11-20T08:00:00+00:00' },
   capabilities: { vesselId: vessel, canRead: true, canReport: true, canTriage: false, canInvestigate: false, canReview: false, canWriteActions: false, canVerifyActions: false,
     canReviewEffectiveness: false, canReadIdentity: false, anonymousChannel: 'UNAVAILABLE_GATEWAY_UNCONFIGURED', offline: { available: false, state: 'UNAVAILABLE_POLICY' } }, ...patch })
 
 // OP-01: the list without a vessel names the vessels and has no per-vessel blockers or capabilities.
-const fleetPage = () => ({ ...page(), items: page().items.map(i => ({ ...i, vesselId: vessel, vesselCode: 'FICTIONAL-T1', vesselName: 'Synthetic Tug' })), blockers: null, capabilities: null,
+const fleetPage = () => ({ ...page(), items: page().items, blockers: null, capabilities: null,
   vessels: [{ id: vessel, code: 'FICTIONAL-T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] })
 const fetcher = vi.fn()
 let commands: { url: string; init: RequestInit }[] = []
@@ -104,7 +105,8 @@ it('shows the Turkish honest unconfigured-policy message', async () => {
   withBlockers(emptyBlockers(['SeverityPolicyUnconfigured']))
   history.replaceState(null, '', `/app/safety-events?vessel=${vessel}`)
   render(<SafetyEventsWorkspace/>)
-  expect(await screen.findByText('Şiddet politikası yapılandırılmadı – inceleme gerekli')).toBeTruthy()
+  // The short state above the grid and the blocker summary below it.
+  expect(await screen.findAllByText('Şiddet politikası yapılandırılmadı – inceleme gerekli')).toHaveLength(2)
   expect(screen.queryByText('Açık yüksek şiddetli olay yok')).toBeNull()
 })
 
@@ -186,17 +188,30 @@ it('shows closure and effectiveness as separate records with closure blockers', 
 })
 
 // DESIGN-D2-20261206: list in the shared DataTable, new report in the RecordForm frame, record flow as StepProgress.
-it('lists events in the record table with a removable register filter and a decorative type tile', async () => {
+it('shows the standard grid for the chosen vessel with the register chips and the row actions the server allows', async () => {
+  const base = fetcher.getMockImplementation()!, draft = { ...page().items[0], id: actorId, eventNo: 'SE-DRAFT', state: 'DRAFT', mine: true, canEdit: true, canWithdraw: true }
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.includes('safety-events?') && !init?.method ? json(page({ items: [...page().items, draft] })) : base(url, init))
   history.replaceState(null, '', `/app/safety-events?vessel=${vessel}&group=NEAR_MISS`)
-  render(<SafetyEventsWorkspace/>)
-  const region = await screen.findByRole('region', { name: 'Events (scrollable table)' })
-  expect(region.firstElementChild?.tagName).toBe('TABLE')
-  expect(within(region).getByRole('link', { name: 'SE-20261120-22222222' }).closest('td')?.querySelector('.record-type-tile[data-kind="nearMiss"]')).toHaveAttribute('aria-hidden', 'true')
-  const user = userEvent.setup()
-  await user.click(within(screen.getByRole('list', { name: 'Active filters' })).getByRole('button', { name: /^Remove filter/ }))
+  const { container } = render(<SafetyEventsWorkspace/>), table = await screen.findByRole('table')
+  expect(table.querySelector('.record-type-tile[data-kind="nearMiss"]')).toHaveAttribute('aria-hidden', 'true')
+  expect(await rowCommands(container, 'SE-20261120-22222222')).toEqual(['View'])
+  expect(await rowCommands(container, 'SE-DRAFT')).toEqual(['View', 'Edit', 'Withdraw draft'])
+  const chips = screen.getByRole('group', { name: safetyCopy.en.registerTabs })
+  expect(within(chips).getByRole('button', { pressed: true })).toHaveAttribute('data-group', 'NEAR_MISS')
+  await userEvent.click(within(chips).getAllByRole('button')[0])
   await waitFor(() => expect(window.location.search).not.toContain('group='))
-  await user.click(screen.getByRole('button', { name: 'Undo' }))
-  await waitFor(() => expect(window.location.search).toContain('group=NEAR_MISS'))
+})
+it('opens a draft read only, keeps its form and its withdrawal at their own address and returns to the list with its query', async () => {
+  history.replaceState(null, '', `/app/safety-events?vessel=${vessel}&event=${eventId}&group=NEAR_MISS&q=line&list=all`)
+  render(<SafetyEventsWorkspace/>)
+  const user = userEvent.setup(); await screen.findByRole('article', { name: 'SE-20261120-22222222' })
+  expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull(); expect(document.getElementById('se-withdraw')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Edit' })); expect(location.search).toContain('mode=edit')
+  expect(await screen.findByRole('button', { name: 'Save draft' })).toBeEnabled()
+  await user.click(screen.getByRole('button', { name: 'Withdraw draft' })); expect(location.search).toContain('mode=remove')
+  await screen.findByRole('region', { name: 'Withdraw draft' }); expect(document.getElementById('se-withdraw')).not.toBeNull(); expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull()
+  await user.click(screen.getByRole('link', { name: /Back to list/ }))
+  await waitFor(() => expect(location.search).toBe('?group=NEAR_MISS&q=line'))
 })
 
 it('frames the new report as a draft form: the draft is savable with gaps and the missing count is named', async () => {
@@ -258,7 +273,7 @@ it('opens on the events of all vessels with a vessel column and no all-clear; a 
   expect(within(grid).getByText('FICTIONAL line parted')).toBeInTheDocument()
   expect(screen.queryByText(/no open high-severity/i)).toBeNull()
   await userEvent.setup().dblClick(within(grid).getByText('SE-20261120-22222222'))
-  await waitFor(() => expect(location.search).toBe(`?vessel=${vessel}&event=${eventId}`))
+  await waitFor(() => expect(location.search).toBe(`?vessel=${vessel}&event=${eventId}&list=all`))
 })
 it('refuses an all-vessel row of a vessel the page does not name', async () => {
   const { decodeFleetPage } = await import('./safety-events-api')

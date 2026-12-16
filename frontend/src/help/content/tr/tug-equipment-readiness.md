@@ -21,11 +21,11 @@ Bu sayfa, seçili römorkörün **çekme ekipmanı beyanlarını** (çekme vinci
 
 ## Adım adım
 1. **Değerlendirme** satırında genel durum rozetini okuyun.
-2. Her ekipman kartında sonuç rozetini, gerekçe kodunu, **SWL (t)**, **Sonraki test tarihi**, **Durum** ve **Kritik** bilgisini kontrol edin.
+2. Listede her ekipmanın sonuç rozetini, gerekçesini, **SWL (t)**, **Sonraki test tarihi**, **Durum** ve **Kritik** bilgisini kontrol edin.
 3. Yeni beyan için **Ekipman ekle** düğmesine basın; **Ekipman türü**, **Etiket**, **SWL (t)**, **Son test**, **Sonraki test tarihi**, **Durum**, **Kritik**, **Ekipman** ve **Sertifika** (adıyla seçilir) ve **Notlar** alanlarını doldurup **Beyanı kaydet** düğmesine basın.
-4. Mevcut bir beyanı değiştirmek için kartta **Düzenle** düğmesini kullanın.
-5. Başmühendis olarak **Görevlendirme** seçin, gerekçe yazın ve **Doğrulandı** ya da **Doğrulanmadı** düğmesiyle **Doğrulamayı kaydet** işlemini yapın. "Doğrulanmadı" için gerekçe zorunludur.
-6. **Başmühendis doğrulamaları** listesinde revizyon ve zamanıyla doğrulama geçmişini, en altta **Kaynak kontrolleri** tablosunu görün.
+4. Mevcut bir beyanı değiştirmek için satırın **Düzenle** komutunu kullanın.
+5. Başmühendis olarak satırı açıp **Görevlendirme** seçin, gerekçe yazın ve **Doğrulandı** ya da **Doğrulanmadı** düğmesiyle **Doğrulamayı kaydet** işlemini yapın. "Doğrulanmadı" için gerekçe zorunludur.
+6. Açılan kayıttaki **Başmühendis doğrulamaları** listesinde revizyon ve zamanıyla doğrulama geçmişini, en altta **Kaynak kontrolleri** tablosunu görün.
 
 ## Durumlar ne anlama gelir
 - **Hazır / Koşullu / Hazır değil / İnceleme gerekli:** tavsiye niteliğindeki değerlendirme. Hazır bir GO kararı değildir.

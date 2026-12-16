@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { BookOpen, Building2, ChevronDown, LogOut, UserCog } from 'lucide-react';
 import { localizedCopy, localizedText } from '../i18n/messages';
 import type { Locale as AppLocale } from '../i18n';
@@ -34,10 +34,14 @@ export function signedInName(session: Session): string | null {
  * A disclosure, not an ARIA menu: Tab moves through it, Escape closes it.
  * Presentation only: it grants nothing and hides no page.
  */
-export function UserMenu({ session, language, onNavigate, helpHref, guardSignOut }: {
+export function UserMenu({ session, language, onNavigate, helpHref, guardSignOut, workView, tools }: {
   session: Session; language: AppLocale; onNavigate: (href: string) => void; helpHref?: string
   /** The page's unsaved-draft guard; sign-out runs only after it allows leaving. */
   guardSignOut?: (signOut: () => void) => void
+  /** DESIGN-04: the role view (menu lens) selector, formerly at the top of the sidebar; it renders nothing for one choice. */
+  workView?: ReactNode
+  /** Phones only: the page tools that have no room in the one-row top bar (page guide, Copilot, language). `close` closes the menu. */
+  tools?: (close: () => void) => ReactNode
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -78,6 +82,8 @@ export function UserMenu({ session, language, onNavigate, helpHref, guardSignOut
       <a className="user-menu__item enterprise-account-link" href="/app/account" data-testid="enterprise-account-link" onClick={go('/app/account')}>
         <UserCog aria-hidden="true"/>{localizedText(language, 'pairs.m_1d0c1a0000000001')}</a>
       {helpHref && <a className="user-menu__item" href={helpHref} onClick={go(helpHref)}><BookOpen aria-hidden="true"/>{helpCenterCopy[language].title}</a>}
+      {tools?.(() => setOpen(false))}
+      {workView}
       <div className="user-menu__section"><AppearanceControls language={language}/></div>
       <div className="user-menu__separator" role="presentation"/>
       <button type="button" className="user-menu__item enterprise-signout" onClick={() => { const signOut = () => { if (!submitSignOut(session.csrfToken)) setFailed(true); }; if (guardSignOut) guardSignOut(signOut); else signOut(); }}>

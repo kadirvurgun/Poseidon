@@ -1,3 +1,5 @@
+import { DateTimeText } from '../components/DateTimeText'
+import { formatDay } from '../lib/datetime'
 import { AssistantPanel } from '../components/manage'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
@@ -9,9 +11,12 @@ import { fill } from './AnalyticsShell'
 import type { RuleKind } from './company-rule-api'
 import { ruleCopyOf, RuleLine, rulesHref, ruleWord } from './CompanyRuleParts'
 import { planningCopy, RecordState, say, showInstant } from './crew-planning-shared'
-import { EnterpriseField } from './EnterprisePatterns'
+import { EnterpriseField, RefreshButton } from './EnterprisePatterns'
 import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, type Field, type HrCmd } from './hr-shared'
 import { effects, knowledgeApi, knowledgeCommand, phases, unitOf, type Card, type CopilotAnswer, type CustomerValue, type Measurement, type Replacement, type Snapshot } from './knowledge-api'
+import { HrRecordList } from './HrRecordList'
+import { ContextLine, type PageContext } from './ContextLine'
+import { occurring } from './ListGrid'
 import { useOnline } from './UatWorkspace'
 import './hr.css'
 
@@ -28,25 +33,25 @@ const copyOf = (language: Locale) => {
     code_invalid_state: p.code_invalid_transition }
 }
 type Copy = ReturnType<typeof copyOf>
-type Panel = { v: Copy; language: Locale; go: (href: string) => void; reload: number; refresh: () => void; cmd: HrCmd; disabled: boolean }
+type Panel = { v: Copy; language: Locale; go: (href: string) => void; reload: number; refresh: () => void; cmd: HrCmd; disabled: boolean; page?: PageContext }
 
 // One account reads and writes; another account on the same browser is refused by the command runner.
-function Shell({ language, onNavigate, title, testId, children }: { language: Locale; onNavigate: (href: string) => void; title: (v: Copy) => string; testId: string; children: (p: Panel) => ReactNode }) {
+function Shell({ language, onNavigate, title, testId, children, page }: { /** Set for the list that the page is about: the page has its title and Refresh. */ page?: PageContext; language: Locale; onNavigate: (href: string) => void; title: (v: Copy) => string; testId: string; children: (p: Panel) => ReactNode }) {
   const v = useMemo(() => copyOf(language), [language]), offline = useOnline(), [reload, setReload] = useState(0), refresh = useCallback(() => setReload(x => x + 1), [setReload])
   const head = useHrData(`session:${reload}`, readSession), cmd = useHrCommand(head.data, offline, refresh)
   return <div className="hr-workspace" data-testid={testId}>
     <HrNotice t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>{head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
-    <section className="technical-panel" aria-label={title(v)}><h2>{title(v)}</h2><p><Button type="button" variant="outline" size="sm" onClick={refresh}>{v.refresh}</Button></p>
-      {children({ v, language, go: onNavigate, reload, refresh, cmd, disabled: cmd.busy || offline || head.data === null || cmd.notice === 'uncertain' })}</section></div>
+    <section className={page ? undefined : 'technical-panel'} aria-label={title(v)}>{!page && <><h2>{title(v)}</h2><p><RefreshButton size="sm" onClick={refresh} label={v.refresh}/></p></>}
+      {children({ v, page, language, go: onNavigate, reload, refresh, cmd, disabled: cmd.busy || offline || head.data === null || cmd.notice === 'uncertain' })}</section></div>
 }
 const Method = ({ p, kind, rule }: { p: Panel; kind: RuleKind; rule: Parameters<typeof RuleLine>[0]['rule'] }) => <RuleLine rule={rule} kind={kind} language={p.language} go={p.go}/>
 // The end of a period is the first day after it; people read the last day.
-const span = (start: string, end: string) => `${start} – ${new Date(Date.parse(end + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10)}`
+const span = (language: string, start: string, end: string) => `${formatDay(start, { locale: language })} – ${formatDay(new Date(Date.parse(end + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10), { locale: language })}`
 const reason = (v: Copy): Field => ({ ...reasonField(v), kind: 'area', max: 1000, hint: v.reasonMin })
 
-export function SafetyCulturePanel({ language, onNavigate }: { language: Locale; onNavigate: (href: string) => void }) {
-  return <><Shell language={language} onNavigate={onNavigate} testId="culture-measures" title={v => v.measures}>{p => <Pulse p={p}/>}</Shell>
-    <Shell language={language} onNavigate={onNavigate} testId="learning-cards" title={v => v.cards}>{p => <Cards p={p}/>}</Shell></>
+export function SafetyCulturePanel({ language, onNavigate, page = { line: null, full: null } }: { page?: PageContext; language: Locale; onNavigate: (href: string) => void }) {
+  return <><Shell language={language} onNavigate={onNavigate} testId="learning-cards" title={v => v.cards} page={page}>{p => <Cards p={p}/>}</Shell>
+    <Shell language={language} onNavigate={onNavigate} testId="culture-measures" title={v => v.measures}>{p => <Pulse p={p}/>}</Shell></>
 }
 function Pulse({ p }: { p: Panel }) {
   const { v, language } = p, data = useHrData(`pulse:${p.reload}`, knowledgeApi.pulse), x = data.data
@@ -55,24 +60,28 @@ function Pulse({ p }: { p: Panel }) {
   return <><p className="technical-note">{v.cultureNote}</p><Method p={p} kind="SAFETY_CULTURE_METHOD" rule={x.method?.rule ?? null}/>
     {x.method && <><p className="technical-note">{v.rules.minimumGroup}: {x.method.minimumReporters}</p><ul>{x.method.rule.items.map(i => <li key={i.key}><strong>{label(i.area ?? '')}</strong>: <bdi>{i.text}</bdi></li>)}</ul></>}
     {x.canRefresh && x.method && x.nextStart && x.nextEnd ? <p><Button type="button" disabled={p.disabled} onClick={() => void p.cmd.run(knowledgeCommand('safety-culture-pulse/refresh', { id: crypto.randomUUID(), ruleId: x.method!.rule.id }))}>
-      {fill(v.calculate, { period: span(x.nextStart, x.nextEnd) })}</Button></p> : x.blocker === 'period_already_published' && <p className="technical-note">{v.noNext}</p>}
+      {fill(v.calculate, { period: span(p.language, x.nextStart, x.nextEnd) })}</Button></p> : x.blocker === 'period_already_published' && <p className="technical-note">{v.noNext}</p>}
     {x.snapshots.length === 0 ? <p role="status" data-state="empty">{v.empty}</p> : <div className="technical-table"><table className="pms-table"><caption>{v.hiddenValues}</caption><thead><tr><th scope="col">{v.period}</th>
       {['ORDINARY_OBSERVATION_SUBMISSIONS', 'PUBLISHED_LEARNING_CARDS', 'VERIFIED_LEARNING_FOLLOWUP_RATIO'].map(m => <th key={m} scope="col">{label(m)}</th>)}<th scope="col">{v.method}</th></tr></thead>
-      <tbody>{x.snapshots.map(s => <tr key={s.id} data-state={s.state}><th scope="row">{span(s.periodStart, s.periodEnd)}</th><td>{shown(s, s.submissions)}</td><td>{shown(s, s.published)}</td><td>{shown(s, s.followUpPercent, ' %')}</td>
+      <tbody>{x.snapshots.map(s => <tr key={s.id} data-state={s.state}><th scope="row">{span(p.language, s.periodStart, s.periodEnd)}</th><td>{shown(s, s.submissions)}</td><td>{shown(s, s.published)}</td><td>{shown(s, s.followUpPercent, ' %')}</td>
         <td><bdi>{s.ruleTitle}</bdi> · {s.ruleRevision}</td></tr>)}</tbody></table></div>}</>
 }
 function CardForm({ p, card }: { p: Panel; card?: Card }) {
   const { v } = p, [id] = useState(() => card?.id ?? crypto.randomUUID()), c = card?.content
-  return <HrForm t={v} id={'card-' + id} label={card ? v.edit : v.newCard} submit={v.save} disabled={p.disabled} fields={[{ name: 'title', required: true, max: 200, initial: c?.title }, { name: 'lesson', kind: 'area', required: true, max: 4000, initial: c?.lesson, hint: v.cardHint },
+  return <HrForm t={v} id={'card-' + id} open={!card} label={card ? v.edit : v.newCard} submit={v.save} disabled={p.disabled} fields={[{ name: 'title', required: true, max: 200, initial: c?.title }, { name: 'lesson', kind: 'area', required: true, max: 4000, initial: c?.lesson, hint: v.cardHint },
     { name: 'change', kind: 'area', max: 4000, initial: c?.change ?? '' }]} onSubmit={s => void p.cmd.run(knowledgeCommand('learning-cards', { id, expectedVersion: card?.version ?? null, content: { title: s.title, lesson: s.lesson, change: s.change } }))}/>
 }
 function Cards({ p }: { p: Panel }) {
-  const { v } = p, data = useHrData(`cards:${p.reload}`, knowledgeApi.cards), x = data.data, [open, setOpen] = useState<string | null>(null)
+  const { v } = p, data = useHrData(`cards:${p.reload}`, knowledgeApi.cards), x = data.data
   if (!x) return <HrState t={v} loading={data.loading} error={data.error} retry={p.refresh}/>
-  return <><p className="technical-note">{v.cardsNote}</p>{x.truncated && <p className="technical-note">{v.truncated}</p>}
-    {x.items.length === 0 ? <p role="status" data-state="empty">{v.empty}</p> : <ul className="hr-list">{x.items.map(c => <li key={c.id} data-record={c.id}>
-      <Button type="button" variant="link" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}><bdi>{c.content.title}</bdi></Button> <RecordState t={v} state={c.state}/>{open === c.id && <OneCard key={c.revision} p={p} card={c} writer={x.canWrite}/>}</li>)}</ul>}
-    {x.canWrite && <CardForm key={'new' + p.reload} p={p}/>}</>
+  return <><ContextLine language={p.language} details={<>{p.page?.full}<p>{v.cardsNote}</p></>}>{p.page?.line}{x.truncated && <span role="note">{v.truncated}</span>}</ContextLine>
+    {/* A submitted or published card is locked; only the steps that the server lists for the card are offered. */}
+    <HrRecordList id="learning-cards" label={v.cards} language={p.language} rows={x.items} reload={p.reload} emptyText={v.empty} rowLabel={c => c.content.title}
+      columns={[{ key: 'title', header: v.f_title, value: c => c.content.title, sortable: true }, { key: 'state', header: v.status, value: c => c.state, cell: c => <RecordState t={v} state={c.state}/>, sortable: true, filter: occurring(x.items, c => c.state, s => say(v, 'st_' + s)) },
+        { key: 'publishedAt', header: v.st_PUBLISHED, value: c => c.publishedAt, cell: c => c.publishedAt ? showInstant(p.language, c.publishedAt, v) : '—', sortable: true }, { key: 'due', header: v.checkOn, value: c => c.followUpDue, cell: c => c.followUpDue ?? '—', sortable: true }]}
+      detail={c => <OneCard key={c.revision} p={p} card={c} writer={x.canWrite}/>} create={x.canWrite && { label: v.newCard, form: <CardForm key={'new' + p.reload} p={p}/> }}
+      steps={[{ key: 'edit', kind: 'edit', hidden: c => !x.canWrite || !['DRAFT', 'RETURNED'].includes(c.state), form: c => 'card-' + c.id },
+        { key: 'withdraw', kind: 'retire', label: say(v, 'a_WITHDRAW'), hidden: c => !c.steps.includes('WITHDRAW'), form: c => 'WITHDRAW-' + c.id }]}/></>
 }
 function OneCard({ p, card: c, writer }: { p: Panel; card: Card; writer: boolean }) {
   const { v, language } = p, step = (action: string, why: string | null, followUpDue: string | null = null, result: string | null = null) => void p.cmd.run(knowledgeCommand(`learning-cards/${c.id}/steps`, { expectedVersion: c.version, action, reason: why, followUpDue, result }))
@@ -84,7 +93,7 @@ function OneCard({ p, card: c, writer }: { p: Panel; card: Card; writer: boolean
     {writer && ['DRAFT', 'RETURNED'].includes(c.state) && <CardForm p={p} card={c}/>}
     {c.steps.filter(a => a !== 'SAVE').map(a => a === 'SUBMIT' ? <p key={a}><Button type="button" disabled={p.disabled} onClick={() => step(a, null)}>{v.a_SUBMIT}</Button></p>
       : <HrForm key={a} t={v} id={`${a}-${c.id}`} label={say(v, 'a_' + a)} submit={say(v, 'a_' + a)} disabled={p.disabled} fields={fields(a)} onSubmit={s => step(a, s.reason, s.followUpDue ?? null, s.result ?? null)}/>)}
-    {c.history.length > 0 && <details><summary>{v.history}</summary><ol className="hr-list">{c.history.map(h => <li key={h.revision}>{say(v, 'a_' + h.action)} · {showInstant(language, h.savedAt, v)} · {h.actorIsYou ? v.you : v.otherPerson}{h.followUpDue && <> · {v.checkOn} {h.followUpDue}</>}{h.result && <> · {say(v, 'e_' + h.result)}</>}
+    {c.history.length > 0 && <details><summary>{v.history}</summary><ol className="hr-list">{c.history.map(h => <li key={h.revision}>{say(v, 'a_' + h.action)} · {showInstant(language, h.savedAt, v)} · {h.actorIsYou ? v.you : v.otherPerson}{h.followUpDue && <> · {v.checkOn} <DateTimeText value={h.followUpDue} language={language}/></>}{h.result && <> · {say(v, 'e_' + h.result)}</>}
       {h.reason && <><br/><bdi>{h.reason}</bdi></>}</li>)}</ol></details>}</div>
 }
 
@@ -96,7 +105,7 @@ function Value({ p }: { p: Panel }) {
   if (!x) return <HrState t={v} loading={data.loading} error={data.error} retry={p.refresh}/>
   const number = (n: number | null, unit: string) => n === null ? <span data-state="missing">{v.notRecorded}</span> : `${n.toLocaleString(language)} ${unit === 'PERCENT' ? '%' : unit === 'SECONDS' ? parameter[language].unit_SECOND : ''}`.trim()
   const side = (n: number | null, sample: number | null, unit: string, old: Replacement | null) => <>{number(n, unit)}{sample !== null && <><br/><small>{fill(v.cases, { n: sample })}</small></>}
-    {old && <><br/><small data-replaced={old.id}>{v.st_REPLACED}: {number(old.value, unit)} · {fill(v.cases, { n: old.sample })} · {span(old.periodStart, old.periodEnd)} · {showInstant(language, old.replacedAt, v)}<br/><bdi>{old.reason}</bdi></small></>}</>
+    {old && <><br/><small data-replaced={old.id}>{v.st_REPLACED}: {number(old.value, unit)} · {fill(v.cases, { n: old.sample })} · {span(language, old.periodStart, old.periodEnd)} · {showInstant(language, old.replacedAt, v)}<br/><bdi>{old.reason}</bdi></small></>}</>
   return <><p className="technical-note">{v.valueNote}</p><Method p={p} kind="CUSTOMER_VALUE_METHOD" rule={x.method?.rule ?? null}/>
     {x.results.length > 0 && <div className="technical-table"><table className="pms-table"><thead><tr>{[v.measure, v.f_mode, v.ph_BASELINE, v.ph_CURRENT, v.difference, v.status].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{x.results.map(r => <tr key={r.measure + r.mode} data-measure={r.measure} data-state={r.state}>
       <th scope="row">{ruleWord(v.rules, 'ar_' + r.measure)}<br/><small><bdi>{r.definition}</bdi></small></th><td>{say(v, 'md_' + r.mode)}</td><td>{side(r.baseline, r.baselineSample, r.unit, r.baselineReplaced)}</td><td>{side(r.current, r.currentSample, r.unit, r.currentReplaced)}</td>
@@ -108,7 +117,7 @@ function Value({ p }: { p: Panel }) {
 }
 function OneMeasurement({ p, m, show }: { p: Panel; m: Measurement; show: ReactNode }) {
   const { v, language } = p, raw = m.raw.samples ? m.raw.samples.join(', ') : `${m.raw.part} / ${m.raw.total}`
-  return <><strong>{ruleWord(v.rules, 'ar_' + m.measure)}</strong> · {say(v, 'ph_' + m.phase)} · {say(v, 'md_' + m.mode)} · {span(m.periodStart, m.periodEnd)} <RecordState t={v} state={m.state}/>
+  return <><strong>{ruleWord(v.rules, 'ar_' + m.measure)}</strong> · {say(v, 'ph_' + m.phase)} · {say(v, 'md_' + m.mode)} · {span(p.language, m.periodStart, m.periodEnd)} <RecordState t={v} state={m.state}/>
     <Facts items={[[v.value, m.value === null ? v.noValue : show], [v.rawNumbers, <bdi key="r">{raw}</bdi>], [v.f_reference, <bdi key="b">{m.reference}</bdi>], ...(m.note ? [[v.f_note, <bdi key="n">{m.note}</bdi>] as [string, ReactNode]] : []),
       [v.method, `${m.ruleRevision}${m.currentRule ? '' : ` · ${v.rules.st_SUPERSEDED}`}`], [v.savedAt, `${showInstant(language, m.savedAt, v)} · ${m.actorIsYou ? v.you : v.otherPerson}`], ...(m.reviewReason ? [[v.f_reason, <bdi key="w">{m.reviewReason}</bdi>] as [string, ReactNode]] : []),
       ...(m.replaceReason ? [[v.f_replaceReason, <bdi key="o">{m.replaceReason}</bdi>] as [string, ReactNode]] : [])]}/>

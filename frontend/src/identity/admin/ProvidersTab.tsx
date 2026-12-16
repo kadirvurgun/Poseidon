@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { Badge } from '../../components/ui/badge'
+import { DefinitionFacts, DefinitionGrid, DefinitionPanel, DeleteRecord } from '../../components/patterns/DefinitionGrid'
+import type { GridCommand } from '../../components/patterns/EntityGrid'
+import { usePatternText } from '../../components/patterns/text'
 import type { Locale } from '../../i18n'
 import { defaultAuthority, identityAdminApi, providerKinds, type Provider, type ProviderCommand, type ProviderKind } from '../identity-admin-api'
 import { copyText, identitySharedCopy, word } from '../identity-ui'
@@ -8,14 +11,15 @@ import { CommandNotice, ReadState, identityAdminCopy, useCommand, useRead, type 
 
 // IDENTITY-LOCAL-01 IDN-07 "Giriş sağlayıcıları": Google, Microsoft Entra, generic OIDC and LDAP directories of this tenant.
 // The client secret / bind password is write-only: never read back (the server only says whether one is stored), sent only
-// when typed, removed only with the explicit "clear" choice. An edit resends every field with the row version (If-Match).
+// when typed, removed only with the explicit "clear" choice. DEF-GRID-20261215: the standard definition grid; a provider that an
+// account is linked to cannot be deleted (the server refuses), it is switched off in Edit. An edit resends every field with the row version (If-Match).
 export const callbackUrl = () => `${window.location.origin}/api/v1/auth/external/callback`
 const microsoftTenant = (authority: string | null) => /^https:\/\/login\.microsoftonline\.com\/([^/]+)\/v2\.0\/?$/.exec(authority ?? '')?.[1] ?? ''
 
 export function ProvidersTab({ language }: { language: Locale }) {
-  const t = identityAdminCopy[language], shared = identitySharedCopy[language]
+  const t = identityAdminCopy[language], shared = identitySharedCopy[language], pt = usePatternText(language)
   const list = useRead(signal => identityAdminApi.providers(signal), [])
-  const [editing, setEditing] = useState<Provider | 'new' | null>(null)
+  const [editing, setEditing] = useState<Provider | 'new' | null>(null), [selected, setSelected] = useState<string | null>(null)
   const cmd = useCommand()
   const [tests, setTests] = useState<Record<string, string>>({})
   const [copied, setCopied] = useState<'' | 'ok' | 'failed'>('')
@@ -23,7 +27,38 @@ export function ProvidersTab({ language }: { language: Locale }) {
     const result = await cmd.run(signal => identityAdminApi.testProvider(p.id, signal), 'tested')
     if (result !== undefined) setTests(x => ({ ...x, [p.id]: result }))
   }
-  return <div className="identity-section" data-testid="identity-providers">
+  const remove = async (p: Provider) => {
+    if (await cmd.run(signal => identityAdminApi.deleteProvider(p.id, p.version, signal), 'deleted', pt('entity.deleted', { name: p.displayName })) !== undefined) { setSelected(null); setEditing(null); list.reload() }
+  }
+  const named = (p: Provider | undefined) => ({ name: p ? `${p.displayName} (${p.code})` : '' })
+  const used = (p: Provider) => p.linkCount > 0 ? pt('entity.inUse') : null
+  const edit = (p: Provider) => { cmd.clear(); setSelected(p.id); setEditing(p) }
+  const commands: GridCommand<Provider>[] = [
+    { key: 'new', kind: 'new', run: () => { cmd.clear(); setSelected(null); setEditing('new') } },
+    { key: 'edit', kind: 'edit', run: rows => edit(rows[0]) },
+    { key: 'test', kind: 'custom', label: t.test, selection: 'one', run: rows => { setEditing(null); setSelected(rows[0].id); return test(rows[0]) } },
+    { key: 'delete', kind: 'delete', selection: 'one', disabledReason: rows => rows[0] ? used(rows[0]) : null, confirm: rows => pt('entity.deleteConfirm', named(rows[0])), run: rows => remove(rows[0]) },
+  ]
+  const row = list.value?.find(p => p.id === selected) ?? null
+  const status = (p: Provider) => <Badge tone={p.enabled ? 'success' : 'neutral'}>{p.enabled ? t.enabled : t.disabled}</Badge>
+  const fact = (key: string, label: string, value: string | number | null) => value === null || value === '' ? [] : [{ key, label, value }]
+  const panel = editing !== null
+    ? <DefinitionPanel key="form" title={editing === 'new' ? t.providerCreate : editing.displayName} eyebrow={t.tab_providers} code={editing === 'new' ? undefined : editing.code} language={language} onClose={() => setEditing(null)}>
+      <ProviderForm key={editing === 'new' ? 'new' : `${editing.id}-${editing.version}`} provider={editing === 'new' ? null : editing} t={t} language={language}
+        onClose={() => setEditing(null)} onSaved={() => { setEditing(null); list.reload() }}/></DefinitionPanel>
+    : row ? <DefinitionPanel key={row.id} title={row.displayName} eyebrow={t.tab_providers} code={row.code} language={language} onClose={() => setSelected(null)} testId="provider-detail"
+        actions={<>
+          <Button type="button" variant="outline" onClick={() => edit(row)}>{pt('entity.command.edit')}</Button>
+          <Button type="button" variant="outline" disabled={cmd.busy} onClick={() => void test(row)}>{t.test}</Button>
+          <DeleteRecord confirm={pt('entity.deleteConfirm', named(row))} blocked={used(row)} busy={cmd.busy} onDelete={() => void remove(row)} language={language}/></>}>
+        {tests[row.id] && <p role="status" data-test-result={tests[row.id]}>{word(t, 'test_' + tests[row.id]) ?? tests[row.id]}</p>}
+        <DefinitionFacts items={[{ key: 'kind', label: t.providerKind, value: word(t, 'kind_' + row.kind) ?? row.kind }, { key: 'status', label: t.status, value: status(row) }, { key: 'links', label: t.providerLinks, value: row.linkCount },
+          ...fact('authority', t.authority, row.authority), ...fact('client', t.clientId, row.clientId), ...fact('scopes', t.scopes, row.scopes), ...fact('host', t.ldapHost, row.ldapHost),
+          ...fact('port', t.ldapPort, row.ldapHost ? row.ldapPort : null), ...fact('base', t.ldapBaseDn, row.ldapBaseDn), ...fact('domains', t.allowedDomains, row.allowedDomains)]}/>
+        <p className="identity-hint">{row.secretSet ? t.secretStored : t.secretNone}</p>
+      </DefinitionPanel>
+    : undefined
+  return <div className="identity-section identity-section--grid" data-testid="identity-providers">
     <p>{t.providersIntro}</p>
     <div className="identity-note">
       <p><strong>{t.redirectUri}</strong></p>
@@ -34,23 +69,10 @@ export function ProvidersTab({ language }: { language: Locale }) {
     </div>
     <CommandNotice state={cmd} language={language} t={t} onReload={list.reload}/>
     <ReadState loading={list.loading} error={list.error} language={language} onRetry={list.reload}/>
-    {list.value && <>
-      {list.value.length === 0 ? <p data-state="empty">{t.providersEmpty}</p> : <table className="identity-table">
-        <thead><tr><th scope="col">{t.name}</th><th scope="col">{t.providerKind}</th><th scope="col">{t.status}</th><th scope="col">{t.providerLinks}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></tr></thead>
-        <tbody>{list.value.map(p => <tr key={p.id} data-provider={p.id}>
-          <th scope="row">{p.displayName} <code>{p.code}</code></th>
-          <td>{word(t, 'kind_' + p.kind) ?? p.kind}</td>
-          <td><Badge tone={p.enabled ? 'success' : 'neutral'}>{p.enabled ? t.enabled : t.disabled}</Badge></td>
-          <td>{p.linkCount}</td>
-          <td><span className="identity-actions">
-            <Button type="button" size="sm" variant="outline" onClick={() => setEditing(p)}>{t.edit}</Button>
-            <Button type="button" size="sm" variant="outline" disabled={cmd.busy} onClick={() => void test(p)}>{t.test}</Button>
-            {tests[p.id] && <span role="status" data-test-result={tests[p.id]}>{word(t, 'test_' + tests[p.id]) ?? tests[p.id]}</span>}</span></td>
-        </tr>)}</tbody></table>}
-      {editing === null && <Button type="button" onClick={() => setEditing('new')}>{t.providerCreate}</Button>}
-    </>}
-    {editing !== null && <ProviderForm key={editing === 'new' ? 'new' : `${editing.id}-${editing.version}`} provider={editing === 'new' ? null : editing} t={t} language={language}
-      onClose={() => setEditing(null)} onSaved={() => { setEditing(null); list.reload() }}/>}
+    {list.value && <DefinitionGrid id="identity-providers" label={t.tab_providers} language={language} rows={list.value} rowKey={p => p.id} rowTitle={p => p.displayName} rowMeta={p => p.code} titleHeader={t.name}
+      columns={[{ key: 'kind', header: t.providerKind, value: p => p.kind, cell: p => word(t, 'kind_' + p.kind) ?? p.kind, filter: { kind: 'select', options: providerKinds.map(k => ({ value: k, label: word(t, 'kind_' + k) ?? k })) } },
+        { key: 'status', header: t.status, value: p => p.enabled, cell: status }, { key: 'links', header: t.providerLinks, value: p => p.linkCount, cell: p => p.linkCount, align: 'end' }]}
+      selected={selected} onSelect={id => { cmd.clear(); setEditing(null); setSelected(id) }} commands={commands} empty={t.providersEmpty} exportName="giris-saglayicilari" panel={panel}/>}
   </div>
 }
 
@@ -93,7 +115,6 @@ export function ProviderForm({ provider, t, language, onClose, onSaved }: { prov
     <div className="identity-field"><label htmlFor={id}>{label}</label><input id={id} value={value} onChange={e => set(e.target.value)} aria-describedby={hint ? `${id}-hint` : undefined} {...extra}/>
       {hint && <small id={`${id}-hint`} className="identity-hint">{hint}</small>}</div>
   return <form className="identity-form identity-section" aria-label={provider ? t.providerEdit : t.providerCreate} data-testid="provider-form" onSubmit={e => { e.preventDefault(); void submit() }}>
-    <h3>{provider ? t.providerEdit : t.providerCreate}</h3>
     <CommandNotice state={cmd} language={language} t={t}/>
     <div className="identity-field"><label htmlFor="prov-kind">{t.providerKind}</label>
       <select id="prov-kind" value={kind} disabled={!!provider} onChange={e => changeKind(e.target.value as ProviderKind)} aria-describedby="prov-kind-hint">

@@ -80,29 +80,48 @@ describe('contract', () => {
   })
 })
 
+/** DEF-GRID-20261215: the screen opens on the grid; a row opens its read-only view, "Edit" the editor. */
+const openRow = async (key: string, edit = false) => {
+  const row = await waitFor(() => { const found = document.querySelector(`tr[data-row-key="${key}"]`); if (!found) throw new Error('row not yet rendered'); return found as HTMLElement })
+  await userEvent.click(row.querySelector('button.definition-grid__open') as HTMLElement)
+  if (edit) await userEvent.click(within(await screen.findByTestId('definition-editor')).getByRole('button', { name: 'Edit' }))
+  return row
+}
+
 describe('system-lookups', () => {
   it('shows the list in force, keeps a used code from removal and reads the product lists as read-only', async () => {
     history.replaceState(null, '', '/app/system-lookups')
     const draft = definition({ id: report, revision: 2, version: 9, state: 'DRAFT', inForce: false, approvedAt: null, effectiveFrom: null, canEdit: true, canPublish: false, missing: [] })
     replies = { 'tenant-definitions': () => json(lists([definition(), draft])) }
     render(<TenantDefinitionsWorkspace/>)
+    // UAT2-DEFS: one grid row per list (name + mono code); nothing is open until a row is chosen.
+    await screen.findByRole('button', { name: 'New' })
+    expect(screen.queryByTestId('definition-editor')).toBeNull()
+    const row = await openRow('FIC_PRIORITY')
     expect(await screen.findByRole('heading', { name: 'FICTIONAL priority' })).toBeInTheDocument()
-    // UAT2-DEFS: one grid row per list (name + mono code), the side panel holds the editor.
-    const row = document.querySelector('tr[data-row-key="FIC_PRIORITY"]') as HTMLElement
+    // The view shows the values and no input.
+    expect(within(screen.getByTestId('definition-view')).getByText('HIGH')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull()
     expect(within(row).getByText('In force · version 1')).toBeInTheDocument()
     expect(within(row).getByText('Draft open')).toBeInTheDocument()
     expect(within(row).getByText('FIC_PRIORITY')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Draft open/ })).toHaveAttribute('aria-pressed', 'false')
+    // The author of the draft sees why there is no publish button.
+    expect(screen.getByRole('note')).toHaveTextContent('You prepared this draft; another authorised person must publish it.')
+    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull()
+    await userEvent.click(within(screen.getByTestId('definition-editor')).getByRole('button', { name: 'Edit' }))
     // HIGH is used: no remove button on its row, only the in-use mark.
     const high = document.querySelector('tr[data-code="HIGH"]') as HTMLElement
     expect(within(high).queryByRole('button', { name: 'Remove' })).toBeNull()
     expect(within(high).getByText('In use')).toBeInTheDocument()
     expect(within(document.querySelector('tr[data-code="LOW"]') as HTMLElement).getByRole('button', { name: 'Remove' })).toBeInTheDocument()
-    // The author of the draft sees why there is no publish button.
-    expect(screen.getByRole('note')).toHaveTextContent('You prepared this draft; another authorised person must publish it.')
-    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull()
-    expect(screen.getByText('Change types')).toBeInTheDocument()
-    expect(screen.getByText('Equipment · Software')).toBeInTheDocument()
+    // A list that comes with the product is a read-only row of the same grid.
+    const system = await openRow('SYS_MOC_TYPES')
+    expect(within(system).getByText('Read only')).toBeInTheDocument()
+    expect(within(system).getByText('Change types')).toBeInTheDocument()
+    const view = screen.getByTestId('definition-system')
+    expect(within(view).getAllByRole('listitem').map(i => i.textContent)).toEqual(['Equipment', 'Software'])
+    expect(within(view).queryByRole('button', { name: 'Edit' })).toBeNull()
     expect(document.body.textContent).not.toContain('SYS_MOC_TYPES')
   })
 
@@ -111,6 +130,7 @@ describe('system-lookups', () => {
     const draft = definition({ state: 'DRAFT', inForce: false, approvedAt: null, effectiveFrom: null, canEdit: true, inUse: [] })
     replies = { 'tenant-definitions': init => init?.method === 'POST' ? json({ code: 'validation_failed', errors: { 'items[0].label': ['invalid_text'] } }, 400) : json(lists([draft])) }
     render(<TenantDefinitionsWorkspace/>)
+    await openRow('FIC_PRIORITY', true)
     await userEvent.click(await screen.findByRole('button', { name: 'Save draft' }))
     expect(await screen.findByText('Text is empty or too long')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Display name 1' })).toHaveAttribute('aria-invalid', 'true')
@@ -120,7 +140,7 @@ describe('system-lookups', () => {
     history.replaceState(null, '', '/app/system-lookups')
     replies = { 'tenant-definitions': () => json(lists([definition()])) }
     render(<TenantDefinitionsWorkspace/>)
-    await userEvent.click(await screen.findByRole('button', { name: 'New list' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'New' }))
     const input = screen.getByRole('textbox', { name: /List code/ })
     await userEvent.type(input, 'fic_priority')
     expect(input).toHaveAttribute('aria-invalid', 'true')
@@ -136,6 +156,7 @@ describe('system-lookups', () => {
     let posted = 0
     replies = { 'tenant-definitions': init => { if (init?.method === 'POST') { posted++; return json(definition()) } return json(lists([definition(), draft])) } }
     render(<TenantDefinitionsWorkspace/>)
+    await openRow('FIC_PRIORITY')
     await userEvent.type(await screen.findByLabelText('Reason (required, at least 10 characters)'), 'FICTIONAL reviewed list')
     await userEvent.click(screen.getByRole('button', { name: 'Publish' }))
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
@@ -169,7 +190,7 @@ describe('system-lookups', () => {
       await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Publish' }))
     }
     render(<TenantDefinitionsWorkspace/>)
-    await screen.findByTestId('definition-editor')
+    await openRow('FIC_ALPHA')
     await userEvent.click(document.querySelector('tr[data-row-key="FIC_BRAVO"] button') as HTMLElement)
     expect(await screen.findByRole('heading', { name: 'FICTIONAL bravo' })).toBeInTheDocument()
     await publish()
@@ -258,6 +279,7 @@ describe('dynamic-fields condition builder', () => {
       'tenant-definitions?kind=FIELD_SET': () => json(lists([fieldSet], { kind: 'FIELD_SET' })),
       'tenant-definitions': init => { sent = JSON.parse(String(init?.body)); return json(fieldSet) } }
     render(<TenantDefinitionsWorkspace/>)
+    await openRow('MOC', true)
     const row = await waitFor(() => { const found = document.querySelector('tr[data-key="fic_reason"]'); if (!found) throw new Error('row not yet rendered'); return found as HTMLElement })
     await userEvent.click(within(row).getByRole('button', { name: 'Conditions' }))
     const editor = screen.getByTestId('conditions-1')
@@ -285,6 +307,7 @@ describe('dynamic-fields condition builder', () => {
       'tenant-definitions?kind=FIELD_SET': () => json(lists([fieldSet], { kind: 'FIELD_SET' })),
       'tenant-definitions': () => json({ code: 'validation_failed', errors: { 'fields[1].visibleWhen.clauses[0].values': ['invalid_count'] } }, 400) }
     render(<TenantDefinitionsWorkspace/>)
+    await openRow('MOC', true)
     await userEvent.click(await screen.findByRole('button', { name: 'Save draft' }))
     expect(await screen.findByText('Wrong number of values for this comparison')).toBeInTheDocument()
   })
@@ -316,6 +339,21 @@ describe('report center', () => {
     await waitFor(() => expect(produced).toBe(true))
   })
 })
+
+describe('DEF-GRID-20261215 saved reports and schedules', () => {
+  it('lists saved reports in the grid and sets the schedule up in the side panel', async () => {
+    history.replaceState(null, '', '/app/scheduled-reports')
+    replies = { 'reporting/definitions': () => json(center()), 'reporting/inbox': () => json({ items: [], dueRuns: 0, delivery: 'IN_APP_ONLY' }) }
+    render(<ReportCenterWorkspace/>)
+    await openGridRow(report)
+    const panel = screen.getByTestId('report-schedule')
+    expect(within(panel).queryByRole('combobox')).toBeNull()
+    await userEvent.click(within(panel).getByRole('button', { name: 'Edit' }))
+    expect(within(screen.getByTestId('report-schedule')).getByRole('form')).toBeInTheDocument()
+  })
+})
+const openGridRow = async (key: string) => { const row = await waitFor(() => { const found = document.querySelector(`tr[data-row-key="${key}"]`); if (!found) throw new Error('row not yet rendered'); return found })
+  await userEvent.click(row.querySelector('button.definition-grid__open') as HTMLElement) }
 
 describe('UAT2 T20 ready reports', () => {
   it('says where a stored report appears and opens the ready reports list', async () => {
@@ -365,6 +403,7 @@ describe('UAT4 record attributes, severity policy and XLSX headers', () => {
       'tenant-definitions?kind=FIELD_SET': () => json(lists([fieldSet], { kind: 'FIELD_SET', recordAttributes: mocAttributes })),
       'tenant-definitions': init => { sent = JSON.parse(String(init?.body)); return json(fieldSet) } }
     render(<TenantDefinitionsWorkspace/>)
+    await openRow('MOC', true)
     const row = await waitFor(() => { const found = document.querySelector('tr[data-key="fic_version"]'); if (!found) throw new Error('row not yet rendered'); return found as HTMLElement })
     await userEvent.click(within(row).getByRole('button', { name: 'Conditions' }))
     const editor = screen.getByTestId('conditions-0')
@@ -406,10 +445,12 @@ describe('UAT4 record attributes, severity policy and XLSX headers', () => {
       'tenant-definitions': init => { sent = JSON.parse(String(init?.body)); return json({}, 500) } }
     render(<TenantDefinitionsWorkspace/>)
     const panel = await screen.findByTestId('severity-policy')
-    expect(within(panel).getByRole('status')).toHaveTextContent('Nothing is treated as low by default.')
+    expect(panel.querySelector('[data-state="UNCONFIGURED"]')).toHaveTextContent('Nothing is treated as low by default.')
     expect(panel.querySelector('[data-state="UNCONFIGURED"]')).not.toBeNull()
     // UAT5: the levels are a definition grid; a level opens the editor of the whole draft in the side panel.
     await userEvent.click(within(panel).getByRole('button', { name: 'Low' }))
+    expect(within(panel).queryByRole('combobox', { name: /Outcome/ })).toBeNull()
+    await userEvent.click(within(within(panel).getByTestId('severity-policy-view')).getByRole('button', { name: 'Edit' }))
     expect(within(panel).getByTestId('severity-policy-editor')).toBeInTheDocument()
     for (const [label, outcome] of [['Low', 'NOT_BLOCKING'], ['Medium', 'REVIEW_REQUIRED'], ['High', 'BLOCKING'], ['Critical', 'BLOCKING']] as const)
       await userEvent.selectOptions(within(panel).getByRole('combobox', { name: `Outcome: ${label}` }), outcome)
@@ -433,6 +474,8 @@ describe('UAT4 record attributes, severity policy and XLSX headers', () => {
     expect(within(panel).getByText('FICTIONAL', { exact: false })).toBeInTheDocument()
     expect(panel.querySelector('[data-row-key="HIGH"]')).toHaveTextContent('Blocks')
     await userEvent.click(within(panel).getByRole('button', { name: 'High' }))
+    expect(within(panel).getByTestId('severity-policy-view')).toHaveTextContent('Blocks')
+    await userEvent.click(within(within(panel).getByTestId('severity-policy-view')).getByRole('button', { name: 'Edit' }))
     expect(within(panel).getByRole('combobox', { name: 'Outcome: High' })).toHaveValue('BLOCKING')
     await userEvent.click(within(panel).getByRole('button', { name: 'Save draft' }))
     expect(await within(panel).findByText('A higher severity cannot have a weaker outcome than a lower one.')).toBeInTheDocument()

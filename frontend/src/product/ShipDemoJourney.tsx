@@ -49,7 +49,7 @@ function ReuseSummary({ vessel, language }: { vessel: string; language: Locale }
   useEffect(() => {
     const c = new AbortController(); let active = true
     Promise.all([shipOperationsApi.list('Fuel', vessel, 0, c.signal), shipOperationsApi.list('Port', vessel, 0, c.signal)])
-      .then(([fuel, port]) => { if (active) setReuse({ state: 'ready', fuel: originReuse(fuel.items), port: originReuse(port.items) }) })
+      .then(([fuel, port]) => { if (active) setReuse({ state: 'ready', fuel: originReuse(fuel.items.filter(r => !r.cancelled)), port: originReuse(port.items.filter(r => !r.cancelled)) }) })
       .catch(error => { if (active) setReuse({ state: error instanceof api.ApiError && (error.status === 403 || error.status === 404) ? 'forbidden' : 'error' }) })
     return () => { active = false; c.abort() }
   }, [vessel])

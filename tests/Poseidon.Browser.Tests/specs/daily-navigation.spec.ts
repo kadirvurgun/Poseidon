@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { dailyActor, dailyCapsFixture, dailyPageFixture, dailyVessel } from '../../../frontend/src/product/daily-test-fixtures.ts';
 // DEV-097 / T-OPS2-001 / Backlog row98. Synthetic transport: browser history,
@@ -43,7 +44,7 @@ async function openDraft(page: Page) {
         await route.fulfill({ status: 403, json: {} });
     });
     await page.goto('/app/noon-report');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     // OP-05 all-vessel list: New opens a draft on the only writable vessel.
     await page.getByRole('toolbar', { name: 'Record commands' }).getByRole('button', { name: 'New', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/app/noon-report/${dailyVessel}\\?`));

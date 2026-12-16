@@ -1,9 +1,10 @@
+import { DateTimeText } from '../components/DateTimeText'
 import { useEffect, useMemo, useState } from 'react'
+import { RefreshButton } from './EnterprisePatterns'
 import { localizedCopy } from '../i18n/messages'
 import type { Locale as AppLocale } from '../i18n'
 import { formatInstant } from '../lib/datetime'
 import { Badge, type BadgeTone } from '../components/ui/badge'
-import { Button } from '../components/ui/button'
 import { SystemValue } from '../components/CodeLabel'
 import { StateMessage } from '../components/ui/state-message'
 import { ApiError } from './api'
@@ -49,7 +50,7 @@ export function CrewSuitabilityPanel({ vessel, assignment, language, refresh = 0
     <p>{w.intro}</p>
     {!view && !failure && <p role="status">{w.loading}</p>}
     {failure && <p role="alert">{failure === 'denied' ? w.denied : w.error}</p>}
-    <Button type="button" variant="outline" onClick={() => reload(x => x + 1)}>{w.refresh}</Button>
+    <RefreshButton onClick={() => reload(x => x + 1)} label={w.refresh}/>
     {view && <>
       <p><span>{w.result}: </span><Badge tone={resultTone[view.result]} data-testid="crew-suitability-result">{w['result_' + view.result as keyof Words]}</Badge></p>
       {/* ADVISORY: this tenant's gate only warns, so "cannot be completed" would be untrue; the warning says so instead. */}
@@ -58,7 +59,7 @@ export function CrewSuitabilityPanel({ vessel, assignment, language, refresh = 0
         : view.result !== 'ELIGIBLE' && <p role="status">{w.blocked}</p>}
       <p><strong>{w.decisionNote}</strong></p>
       <dl className="crew-suitability-context">
-        <div><dt>{w.window}</dt><dd>{view.window ? `${view.window.from} – ${view.window.to}` : w.notRecorded}</dd></div>
+        <div><dt>{w.window}</dt><dd>{view.window ? <><DateTimeText value={view.window.from} language={language}/> – <DateTimeText value={view.window.to} language={language}/></> : w.notRecorded}</dd></div>
         <div><dt>{w.vesselType}</dt><dd>{view.vesselTypeCode ? <bdi dir="ltr">{view.vesselTypeCode}</bdi> : w.notRecorded}</dd></div>
         <div><dt>{w.asOf}</dt><dd>{formatInstant(view.evaluatedAt, { locale: language })}</dd></div>
       </dl>

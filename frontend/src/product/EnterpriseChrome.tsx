@@ -6,7 +6,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PoseidonMark } from './PoseidonMark';
-import { Sparkles, Anchor, ArrowLeft, BookOpen, Building2, CircleHelp, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
+import { Sparkles, Anchor, ArrowLeft, BookOpen, Building2, CircleHelp, Bell, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import type { Session } from './directory-contract';
@@ -17,9 +17,10 @@ import { WorkspaceSearch } from './WorkspaceSearch';
 import { NoticeBell } from './NoticeBell';
 import { takeRootEntry, useEnterpriseNavigation } from './enterprise-navigation';
 import { enterpriseFocusTargets } from './enterprise-focus';
-import { EnterpriseSidebarNav, MenuPageBar, type LocalView } from './EnterpriseSidebarNav';
+import { useNarrowScreen, EnterpriseSidebarNav, MenuPageBar, type LocalView } from './EnterpriseSidebarNav';
 import { menuGroup, menuPlace, menuViews, screenMenuKey, visibleMenu, type MenuPlacement, type VesselKind } from './menu-v2';
-import { menuOwner, readFavorites, readLensChoice, rememberRecentPage, toggleFavorite } from './menu-prefs';
+import { menuOwner, readFavorites, readHomeChoice, rememberRecentPage, toggleFavorite } from './menu-prefs';
+import { PageViews } from './PageViews';
 import { useWorkspaceBadges } from './workspace-badges';
 import { menuSynonyms } from './route-aliases';
 import type { PaletteScreen } from './WorkspaceSearch';
@@ -95,6 +96,9 @@ const labels: Record<string, {
     'applicability': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3008"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3008"), icon: ShieldCheck, group: 'assurance' },
     // RAD-012: emission regulation applicability (candidate regimes on the shared engine).
     'emission-applicability': { tr: sourceText("tr", "pairs.m_e1a5000000000001"), en: sourceText("en", "pairs.m_e1a5000000000001"), icon: ShieldCheck, group: 'assurance' },
+    'master-sms-review': { tr: sourceText("tr", "pairs.m_11a0000000000001"), en: sourceText("en", "pairs.m_11a0000000000001"), icon: ShieldCheck, group: 'assurance' },
+    'crew-appraisals': { tr: sourceText("tr", "pairs.m_11b0000000000001"), en: sourceText("en", "pairs.m_11b0000000000001"), icon: Users, group: 'operations' },
+    'appraisal-templates': { tr: sourceText("tr", "pairs.m_11b0000000000002"), en: sourceText("en", "pairs.m_11b0000000000002"), icon: ClipboardList, group: 'operations' },
     'regulatory-source-governance': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3009"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3009"), icon: ShieldCheck, group: 'assurance' },
     'ism-requirements': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300a"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300a"), icon: BookOpen, group: 'assurance' },
     'ism-atomic': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300b"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300b"), icon: BookOpen, group: 'assurance' },
@@ -252,8 +256,17 @@ const labels: Record<string, {
     'vessel-types': { tr: sourceText("tr", "pairs.m_d3f1000000000005"), en: sourceText("en", "pairs.m_d3f1000000000005"), icon: Ship, group: 'workspace' },
     'part-catalog': { tr: sourceText("tr", "pairs.m_d3f100000000000a"), en: sourceText("en", "pairs.m_d3f100000000000a"), icon: ClipboardList, group: 'workspace' },
     'training-types': { tr: sourceText("tr", "pairs.m_d3f100000000000c"), en: sourceText("en", "pairs.m_d3f100000000000c"), icon: ClipboardList, group: 'workspace' },
+    'due-notices': { tr: sourceText("tr", "pairs.m_d3f10000000000f3"), en: sourceText("en", "pairs.m_d3f10000000000f3"), icon: Bell, group: 'workspace' },
     'equipment-types': { tr: sourceText("tr", "pairs.m_d3f10000000000e7"), en: sourceText("en", "pairs.m_d3f10000000000e7"), icon: ClipboardList, group: 'workspace' },
     'setup-checklist': { tr: sourceText("tr", "pairs.m_d3f100000000000b"), en: sourceText("en", "pairs.m_d3f100000000000b"), icon: ClipboardList, group: 'workspace' },
+    // NP-12: suppliers, stock and purchasing.
+    'supplier-master': { tr: sourceText("tr", "pairs.m_a120000000000001"), en: sourceText("en", "pairs.m_a120000000000001"), icon: ClipboardList, group: 'workspace' },
+    'stock-ledger': { tr: sourceText("tr", "pairs.m_a120000000000002"), en: sourceText("en", "pairs.m_a120000000000002"), icon: ClipboardList, group: 'operations' },
+    'stock-locations': { tr: sourceText("tr", "pairs.m_a120000000000003"), en: sourceText("en", "pairs.m_a120000000000003"), icon: ClipboardList, group: 'workspace' },
+    'purchase-requisitions': { tr: sourceText("tr", "pairs.m_a120000000000004"), en: sourceText("en", "pairs.m_a120000000000004"), icon: ClipboardList, group: 'operations' },
+    'purchase-rfqs': { tr: sourceText("tr", "pairs.m_a120000000000005"), en: sourceText("en", "pairs.m_a120000000000005"), icon: ClipboardList, group: 'operations' },
+    'purchase-orders': { tr: sourceText("tr", "pairs.m_a120000000000006"), en: sourceText("en", "pairs.m_a120000000000006"), icon: ClipboardList, group: 'operations' },
+    'purchase-approval-limits': { tr: sourceText("tr", "pairs.m_a120000000000007"), en: sourceText("en", "pairs.m_a120000000000007"), icon: ClipboardList, group: 'workspace' },
     // MD-03: company lists.
     'ports': { tr: sourceText("tr", "pairs.m_d3f1000000000006"), en: sourceText("en", "pairs.m_d3f1000000000006"), icon: Anchor, group: 'workspace' },
     'suppliers': { tr: sourceText("tr", "pairs.m_d3f1000000000007"), en: sourceText("en", "pairs.m_d3f1000000000007"), icon: Building2, group: 'workspace' },
@@ -355,16 +368,18 @@ type Props = {
     localViews?: readonly LocalView[];
 };
 let rememberedNavScroll = 0;
+/** When a page was last opened from the drawer (0: the last one was not); see the focus effect of EnterpriseChrome. */
+let leftDrawerAt = 0;
 export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false, guardSignOut, record = null, localViews }: Props) {
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
     const owner = menuOwner(session?.authenticated ? session : null);
-    // UAT5 role landing (PO menu v2: "kişi kendi panosuna doğrudan iner"): a page load at the bare /app address opens the
-    // server's role default page once, unless the user saved a role-view choice. Presentation only: the page still authorizes.
-    const landing = navigation.landing;
-    useEffect(() => {
-        if (landing && readLensChoice(owner) === null && takeRootEntry()) onNavigate(landing);
-    }, [landing, owner, onNavigate]);
+    // DESIGN-04: /app is Bugün, or the dashboard this person last chose in its tab row while the server still projects it. The
+    // server's role default page (UAT5 landing) no longer redirects: that dashboard stands first in the row after Bugün.
+    const chosenHome = readHomeChoice(owner), chosenPlace = menuPlace(chosenHome);
+    const home = chosenHome !== 'today' && chosenPlace?.page.id === 'today' ? navigation.destinations.find(item => item.key === chosenHome)?.href ?? null : null;
+    const settled = !navigation.loading && !navigation.failed && navigation.destinations.length > 0;
+    useEffect(() => { if (settled && takeRootEntry() && home) onNavigate(home); }, [settled, home, onNavigate]);
     // UAT2 menu v2: kind of the verified selected vehicle (reported by the context bar) and the user's favorite pages.
     const [vehicle, setVehicle] = useState<{ vessel: string | null; kind: VesselKind }>({ vessel: null, kind: null });
     const vesselKind: VesselKind = vessel && vehicle.vessel === vessel ? vehicle.kind : null;
@@ -395,6 +410,9 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     // selecting a role lens never grants it or hides it from an assigned operator.
     const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'offline-policy-settings', 'user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'system-lookups', 'system-branding', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
     const menuButton = useRef<HTMLButtonElement>(null);
+    // A phone has one 48-56 px bar: language, page guide and Copilot are then entries of the signed-in person's menu. Each exists
+    // once per width; without a signed-in person they stay in the bar.
+    const inUserMenu = useNarrowScreen(640) && session?.authenticated === true;
     // USER-GUIDE-01 UG-1: page guide panel. Opening it issues no API request, command or AI call.
     const helpButton = useRef<HTMLButtonElement>(null);
     const [helpOpen, setHelpOpen] = useState(false);
@@ -404,7 +422,10 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const branding = useTenantBranding();
     useEffect(() => {
         if (helpOpen) { helpWasOpen.current = true; return; }
-        if (helpWasOpen.current) { helpWasOpen.current = false; helpButton.current?.focus(); }
+        if (helpWasOpen.current) { helpWasOpen.current = false;
+            // On a phone the guide opens from the user menu, which is closed by now: its button takes the focus.
+            const opener = helpButton.current;
+            (opener?.closest('[hidden]') ? document.querySelector<HTMLElement>('.app-topbar .user-menu__trigger') : opener)?.focus(); }
     }, [helpOpen]);
     useEffect(() => {
         const key = (event: KeyboardEvent) => {
@@ -436,7 +457,12 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const drawer = controlledDrawer ?? localDrawer;
     const setDrawer = (open: boolean) => { setLocalDrawer(open); onDrawerChange?.(open); };
     const searchOpen = searchOwner !== null && searchOwner.owner === session && !!session?.authenticated && session.canRead;
-    const move = (href: string, committed?: () => void) => { setDrawer(false); onNavigate(href, () => { setSearchOwner(null); committed?.(); }); };
+    // Many screens bring their own instance of this shell: a page opened from the drawer then mounts a new menu button. It takes
+    // the focus the closed drawer would have returned, unless the new page already placed the focus itself.
+    useEffect(() => {
+        if (Date.now() - leftDrawerAt < 10_000 && (document.activeElement === null || document.activeElement === document.body)) menuButton.current?.focus();
+    }, []);
+    const move = (href: string, committed?: () => void) => { leftDrawerAt = drawer ? Date.now() : 0; setDrawer(false); onNavigate(href, () => { setSearchOwner(null); committed?.(); }); };
     useEffect(() => {
         if (!drawer)
             return;
@@ -520,7 +546,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const openSearch = navigation.canSearch && session ? () => { setDrawer(false); setSearchOwner({ owner: session }); } : undefined;
     const v2 = v2Copy[language];
     const helpTrigger = <Button ref={helpButton} variant="ghost" size="icon-sm" className="help-trigger" aria-label={helpCopy[language].open} aria-keyshortcuts="Shift+?" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => setHelpOpen(true)}><CircleHelp aria-hidden="true"/></Button>;
-    const brand = <a className="enterprise-brand app-topbar__brand" href="/app" onClick={event => { event.preventDefault(); move('/app'); }}><span className="enterprise-brand-mark"><PoseidonMark/></span><span className="app-topbar__brand-text">POSEIDON{' '}<small>{presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>}</a>;
+    const brand = <a className="enterprise-brand app-topbar__brand" href="/app" onClick={event => { event.preventDefault(); move(home ?? '/app'); }}><span className="enterprise-brand-mark"><PoseidonMark/></span><span className="app-topbar__brand-text">POSEIDON{' '}<small>{presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>}</a>;
     // DESIGN-02 (PO 14.12.2026): one 48 px top bar over the full width (brand · search · scope · notices · help · user menu),
     // the sidebar beneath it holds ALL navigation (pages and the views of the open page), and a single breadcrumb line opens
     // the content. There is no page-tab bar any more.
@@ -536,17 +562,25 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       <div className="enterprise-topbar-actions">
         {vessel && <Button variant="ghost" size="icon-sm" className="menu-v2-back" asChild><a href={`/app/fleet/${vessel}`} aria-label={localizedText(en, "pairs.m_09d51047be4de855")} onClick={event => { event.preventDefault(); move(`/app/fleet/${vessel}`); }}><ArrowLeft aria-hidden="true"/></a></Button>}
         <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move} onVesselKind={reportKind}/>
-        {copilot && <Button variant="ghost" size="icon-sm" title={v2.copilot} className="menu-v2-copilot" asChild><a href={copilot.href} onClick={event => { event.preventDefault(); move(copilot.href); }}><Sparkles aria-hidden="true"/><span className="sr-only">{v2.copilot}</span></a></Button>}
+        {copilot && !inUserMenu && <Button variant="ghost" size="icon-sm" title={v2.copilot} className="menu-v2-copilot" asChild><a href={copilot.href} onClick={event => { event.preventDefault(); move(copilot.href); }}><Sparkles aria-hidden="true"/><span className="sr-only">{v2.copilot}</span></a></Button>}
         <NoticeBell session={session} language={language} onNavigate={href => move(href)}/>
-        {helpTrigger}
-        <LanguageSelector locale={language} onChange={onLanguageChange} className="app-topbar__language" />
-        {session?.authenticated ? <UserMenu session={session} language={language} onNavigate={href => move(href)} helpHref={session.canRead ? '/app/help' : undefined} guardSignOut={guardSignOut}/> : <AppearanceControls language={language} />}
+        {!inUserMenu && helpTrigger}
+        {!inUserMenu && <LanguageSelector locale={language} onChange={onLanguageChange} className="app-topbar__language" />}
+        {session?.authenticated ? <UserMenu session={session} language={language} onNavigate={href => move(href)} helpHref={session.canRead ? '/app/help' : undefined} guardSignOut={guardSignOut}
+          tools={inUserMenu ? close => <>
+            <button ref={helpButton} type="button" className="user-menu__item" aria-keyshortcuts="Shift+?" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => { close(); setHelpOpen(true); }}><CircleHelp aria-hidden="true"/>{helpCopy[language].open}</button>
+            {copilot && <a className="user-menu__item" href={copilot.href} onClick={event => { event.preventDefault(); close(); move(copilot.href); }}><Sparkles aria-hidden="true"/>{v2.copilot}</a>}
+            <div className="user-menu__section user-menu__language"><LanguageSelector locale={language} onChange={onLanguageChange}/></div>
+          </> : undefined}
+          // DESIGN-04: the role view (menu lens) selector; it chooses which menu the sidebar shows and is absent for a single choice.
+          workView={<WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary title={localizedText(en, "pairs.m_10b48db6980a8159")} scopeEpoch={navigation.epoch} onProjection={projectLens} allowAll={allowAll} choiceOwner={owner}/>}/> : <AppearanceControls language={language} />}
       </div>
       </div>
     </header>
     <div className="app-location">
       <MenuPageBar items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} title={title} record={record}
         favorite={!!currentPage && favorites.includes(currentPage)} onToggleFavorite={owner ? page => setFavoriteState({ owner, pages: toggleFavorite(owner, page) }) : undefined}/>
+      <PageViews items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} roleHome={navigation.roleHome} owner={owner} badges={badges}/>
     </div>
     {drawer && <button type="button" className="enterprise-nav-overlay" aria-label={localizedText(en, "pairs.m_7cf3ab76311a388d")} onClick={() => setDrawer(false)}/>}
     <nav id="workspace-navigation" className={`product-nav enterprise-sidebar ${drawer ? 'is-open' : ''}`} aria-label="POSEIDON" role={drawer ? 'dialog' : undefined} aria-modal={drawer ? true : undefined}>
@@ -555,8 +589,6 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         <EnterpriseSidebarNav key={`${session?.tenantId}:${session?.actorId}:${vessel}`} items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)}
           vesselKind={vesselKind} favorites={favorites} owner={owner} onSearch={openSearch} badges={badges} labelOf={labelOf} localViews={localViews} localTitle={title}
           iconOf={screenIcon} searchLabel={localizedText(en, "pairs.m_a959c1a640f4b9b6")}
-          // The role view (menu lens) chooses which menu the sidebar shows, so it sits at the top of the sidebar.
-          panelStart={<details className="enterprise-role-settings menu-v2-role"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens} allowAll={allowAll} choiceOwner={owner}/></details>}
           // HELP-CENTER-01: the help center is not a server navigation destination; it grants nothing and lists only granted pages' guides; shown to a signed-in reader.
           railEnd={session?.authenticated && session.canRead ? <a className="enterprise-rail-item enterprise-help-center-link" href="/app/help" aria-current={/^\/app\/help\/?$/.test(path) ? 'page' : undefined} onClick={event => { event.preventDefault(); move('/app/help'); }}><BookOpen aria-hidden="true"/><span className="enterprise-rail-label">{helpCenterCopy[language].title}</span></a> : undefined}
           panelEnd={<>

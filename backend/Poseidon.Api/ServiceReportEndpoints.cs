@@ -21,7 +21,7 @@ public sealed record ServiceReportRevisionDto(Guid ReportId, Guid VesselId, long
     ServiceReportLinkPin? Equipment, ServiceReportLinkPin? WorkOrder, ServiceReportLinkPin[] Defects, ServiceReportEvidencePin[] Evidence, string Hash,
     Guid ActorId, DateTimeOffset SavedAt, string Provenance);
 public sealed record ServiceReportListItemDto(Guid Id, string ReportNo, string? ServiceProvider, string? ServiceDate, string State, long Revision,
-    Guid? AssetId, Guid? WorkOrderId, long? VerifiedRevision, DateTimeOffset SavedAt, string Provenance, Guid VesselId, string VesselCode, string VesselName);
+    Guid? AssetId, Guid? WorkOrderId, long? VerifiedRevision, DateTimeOffset SavedAt, string Provenance, Guid VesselId, string VesselCode, string VesselName, bool CanEdit);
 // OP-02: without a vessel filter the page holds the reports of every vessel in scope. CanWrite is then "on some vessel"; Vessels carries the create
 // predicate per vessel. Coverage says when the vessels were cut. Capabilities stay a read of one vessel (/capabilities?vesselId=).
 public sealed record ServiceReportPageDto(ServiceReportListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite, OperationVesselDto[] Vessels, string[] Coverage);
@@ -124,7 +124,7 @@ public static class ServiceReportEndpoints
             else
             {
                 if (!WorkOrderEndpoints.CanRead(actor)) return false;
-                var revision = await db.WorkOrders.AsNoTracking().Where(w => w.VesselId == vessel && w.Id == links.WorkOrderId).Select(w => (long?)w.Revision).SingleOrDefaultAsync(ct);
+                var revision = await db.WorkOrders.AsNoTracking().Kept(db).Where(w => w.VesselId == vessel && w.Id == links.WorkOrderId).Select(w => (long?)w.Revision).SingleOrDefaultAsync(ct);
                 if (revision is not > 0) return false;
                 row.WorkOrderId = links.WorkOrderId; row.WorkOrderRevision = revision;
             }
@@ -135,7 +135,7 @@ public static class ServiceReportEndpoints
             var kept = existingDefects.SingleOrDefault(p => p.Id == id);
             if (kept != null) { defects.Add(kept); continue; }
             if (!DefectEndpoints.CanRead(actor)) return false;
-            var revision = await db.Defects.AsNoTracking().Where(d => d.VesselId == vessel && d.Id == id).Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct);
+            var revision = await db.Defects.AsNoTracking().Kept(db).Where(d => d.VesselId == vessel && d.Id == id).Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct);
             if (revision is not > 0) return false;
             defects.Add(new(id, revision.Value));
         }
@@ -250,8 +250,8 @@ public static class ServiceReportEndpoints
             long? head = kind switch
             {
                 "Equipment" => await db.Assets.AsNoTracking().Where(a => a.VesselId == vessel && a.Id == target).Select(a => (long?)a.Revision).SingleOrDefaultAsync(ct),
-                "WorkOrder" => WorkOrderEndpoints.CanRead(actor) ? await db.WorkOrders.AsNoTracking().Where(w => w.VesselId == vessel && w.Id == target).Select(w => (long?)w.Revision).SingleOrDefaultAsync(ct) : null,
-                _ => DefectEndpoints.CanRead(actor) ? await db.Defects.AsNoTracking().Where(d => d.VesselId == vessel && d.Id == target).Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct) : null
+                "WorkOrder" => WorkOrderEndpoints.CanRead(actor) ? await db.WorkOrders.AsNoTracking().Kept(db).Where(w => w.VesselId == vessel && w.Id == target).Select(w => (long?)w.Revision).SingleOrDefaultAsync(ct) : null,
+                _ => DefectEndpoints.CanRead(actor) ? await db.Defects.AsNoTracking().Kept(db).Where(d => d.VesselId == vessel && d.Id == target).Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct) : null
             };
             return head == null ? "UNAVAILABLE" : head == revision ? "CURRENT" : "STALE";
         }
@@ -294,7 +294,7 @@ public static class ServiceReportEndpoints
         var rows = await db.ServiceReports.AsNoTracking().Where(r => ids.Contains(r.VesselId) && (asset == null || r.AssetId == asset) && (workOrder == null || r.WorkOrderId == workOrder))
             .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
         var items = rows.Take(25).Select(r => { var content = Content(r.ContentJson); return new ServiceReportListItemDto(r.Id, r.ReportNo, content.ServiceProvider,
-            content.ServiceDate, r.State, r.Revision, r.AssetId, r.WorkOrderId, r.VerifiedRevision, r.SavedAt, r.Provenance, r.VesselId, reach.Named(r.VesselId).Code, reach.Named(r.VesselId).Name); }).ToArray();
+            content.ServiceDate, r.State, r.Revision, r.AssetId, r.WorkOrderId, r.VerifiedRevision, r.SavedAt, r.Provenance, r.VesselId, reach.Named(r.VesselId).Code, reach.Named(r.VesselId).Name, ServiceReportPolicy.CanEdit(r.State) && CanWrite(actor, r.VesselId)); }).ToArray();
         var vessels = OperationVesselList.Describe(reach.Scoped, v => CanWrite(actor, v));
         await TechnicalRecordCommands.Audit(h, ReadAction, "Success", reach.Filter);
         return Results.Json(new ServiceReportPageDto(items, offset, 25, rows.Length > 25, reach.Filter is { } f ? CanWrite(actor, f) : vessels.Any(v => v.CanWrite), vessels, reach.Coverage), Json);

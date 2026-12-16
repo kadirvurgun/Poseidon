@@ -16,10 +16,10 @@ Shows the pressure, temperature, vibration and speed measurement points with lat
 ## Before you start
 - You need equipment and maintenance read permission (`equipment.read`, `maintenance.read`).
 - Bands are calculated only from the threshold policy defined for the tenant.
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on the records of every vessel in your scope; for one vessel use the **Vessel** field above the list.
 
 ## Step by step
-1. Choose the vessel from the list.
+1. Find the row of the counter or measurement point. A reading is never edited or deleted; a wrong one is followed by a new reading.
 2. Read the band and freshness of the measurement point.
 3. Press the code to open the reading history.
 4. For a new reading choose the equipment and record the reading.

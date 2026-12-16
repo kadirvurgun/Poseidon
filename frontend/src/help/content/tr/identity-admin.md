@@ -21,8 +21,8 @@ Kimlik yönetimi, POSEIDON'un kendi kimlik sistemini yönetir: kullanıcı giri�
 
 ## Adım adım
 1. **Kullanıcılar** sekmesinden **Kullanıcılar ve yetkiler** sayfasını açın; bir üyeyi açtığınızda giriş durumu, oturumlar, profil, erişim kaynakları ve bağlı hesaplar görünür.
-2. **Gruplar** sekmesinde grup oluşturun, üye, rol ve yetki ekleyin. Yetki seçici arama yapar; karar yetkileri gruplara verilemez.
-3. **Ünvanlar** sekmesinde kurum ünvanlarını tanımlayın.
+2. **Gruplar** sekmesinde grup oluşturun, üye, rol ve yetki ekleyin. Yetki seçici arama yapar; karar yetkileri gruplara verilemez. Satırı açınca kayıt salt okunur görünür; **Düzenle**, **Pasifleştir** veya **Sil** ile işlem yapın.
+3. **Ünvanlar** sekmesinde **Yeni** ile kurum ünvanlarını tanımlayın.
 4. **Kimlik politikası** sekmesinde ayarları değiştirip gerekçeyle taslak olarak kaydedin. Taslağı başka bir yetkili onaylar.
 5. **Giriş sağlayıcıları** sekmesinde sağlayıcı ekleyin, gösterilen yönlendirme adresini sağlayıcıya kaydedin ve **Test et** ile bağlantıyı deneyin.
 
@@ -34,6 +34,7 @@ Kimlik yönetimi, POSEIDON'un kendi kimlik sistemini yönetir: kullanıcı giri�
 ## Yapamazsınız / dikkat
 - Kendi hazırladığınız politika taslağını onaylayamazsınız (dört göz ilkesi). Tek istisna: politika açıkça izin veriyorsa Sistem yöneticisi profili olan kişi; bu öz onay ayrıca kaydedilir. Bu ayar varsayılan olarak kapalıdır ve gemi/römorkör emniyet kararlarını, izinleri, insan onaylarını ve uzman kararlarını hiçbir zaman kapsamaz.
 - Kendinizde olmayan bir yetkiyi gruba veremez, kendi yetkinizi grup yoluyla yükseltemezsiniz.
+- Kullanılan kayıt silinemez: bir hesabın taşıdığı ünvan, üyesi, rolü veya yetkisi olan grup ve bağlı hesabı olan giriş sağlayıcısı. Bunları pasifleştirin.
 - Başka bir kullanıcı olarak görüntüleme varsayılan olarak kapalıdır; açıksa gerekçe ve süre ister, salt okunurdur ve kaydedilir.
 
 ## Sorun olursa

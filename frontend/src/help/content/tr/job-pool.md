@@ -18,10 +18,10 @@ Geminin bakım işlerini gösterir: işin ne olduğu, ne zaman tekrarlandığı,
 - Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla açılır; **Gemi** sütunu ve süzgeciyle daraltabilirsiniz.
 
 ## Adım adım
-1. Bir satırı çift tıklayın ya da seçip **Görüntüle**'ye basın; kayıt kendi gemisinin sayfasında açılır.
+1. Bir satırı çift tıklayın ya da seçip **Görüntüle**'ye basın; o iş açılır. **Düzenle** içeriğini açar.
 2. İşi koduyla veya başlığıyla arayın.
 3. **Bakım planları** sütunundaki plana basarak planı açın.
-4. Yeni iş için **Kod** ve **Başlık** yazın, bildiklerinizi doldurun ve **İş ekle** düğmesine basın. Taslak eksik olabilir.
+4. Yeni iş için **Yeni** düğmesine basın, **Kod** ve **Başlık** yazın, bildiklerinizi doldurun ve **İş ekle** düğmesine basın. Taslak eksik olabilir.
 5. Ekipman, görev, yeterlilik, yedek ve kontrol listesini adıyla seçin. Süreyi saat olarak girin.
 6. Bir işi değiştirmek için açın ve **İş içeriğini düzenle** düğmesine basın. Yayımlanmış işteki değişiklik yeni bir taslaktır. Başka bir kişi taslağı yayımlayana kadar yayımlanan içerik geçerli kalır ve **Geçerli** olarak gösterilir.
 7. İşi yazmamış bir kişi işi açar, okur, gerekçe yazar ve **Yayımla** veya **Kullanımdan kaldır** düğmesine basar.

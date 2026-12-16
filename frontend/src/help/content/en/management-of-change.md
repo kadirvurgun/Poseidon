@@ -25,7 +25,7 @@ Use it to take a change from the first draft to the end: equipment, procedure, r
 - Every affected vessel must be in your scope.
 
 ## Step by step
-1. Press **New change** and enter a change number.
+1. Press a row to read a change. The row commands offer **Edit** and cancelling, with a reason, only while the state allows them. For a new one press **New**, choose the lead vessel and enter a change number.
 2. Fill in the fields. You can leave an unknown field empty and use **Save draft**.
 3. Press **Record the impact assessment** and answer every question of the company method. An unknown answer is allowed, but the assessment then stays incomplete.
 4. Complete the blocking items and press **Submit for review**. Three reviewers decide first, then another person gives the **Final approval**.

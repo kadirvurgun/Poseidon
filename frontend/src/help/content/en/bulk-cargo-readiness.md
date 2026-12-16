@@ -23,7 +23,7 @@ This page shows the declarations, sampling and laboratory papers, the loading pl
 - For a positive result the company needs an approved **Cargo rule set** on the **Company rules** tab of **Parameters and system definitions**, and the rule must name the reviewer for the step.
 
 ## Step by step
-1. Open the page, choose a ship and open **New cargo file**. The form of the cargo starts as **Solid bulk**.
+1. Press **New** and choose the ship if asked; for a recorded file open its row. The form of the cargo starts as **Solid bulk** in a new file.
 2. Enter the bulk cargo schedule or the grain details as the paper states them.
 3. Use **Add a row** for the papers: shipper's declaration, sampling paper, laboratory result, moisture content, transportable moisture limit, grain authorization, stability result, loading plan.
 4. Write the lot, the method, the sampling time and the value on the paper with its unit.

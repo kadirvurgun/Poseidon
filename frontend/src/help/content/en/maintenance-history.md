@@ -18,7 +18,7 @@ Lists independently verified or closed work orders with the work done, findings,
 - The page opens on the records of every vessel in your scope; narrow it with the **Vessel** column and filter.
 
 ## Step by step
-1. Double-click a row, or select it and press **View**; the record opens on its own vessel's page.
+1. Double-click a row, or select it and press **View**; the exact work order of the job opens.
 2. Narrow the period with **From** and **To**.
 3. Use the **Search** box for a work order, equipment, job or finding.
 4. Press the work order link for the work order record.

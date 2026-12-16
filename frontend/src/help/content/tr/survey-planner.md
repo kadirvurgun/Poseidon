@@ -22,7 +22,7 @@ Sörvey planlayıcı, beyan edilmiş sörvey pencerelerini sefer ve liman uygunl
 ## Adım adım
 1. **Takvim aralığı** bölümünde **Başlangıç** ve **Bitiş** tarihlerini seçip **Göster** düğmesine basın.
 2. Özet satırında açık, yaklaşan, gecikmiş ve bilinmiyor sayılarını okuyun.
-3. Her satırda **Sertifika**, **Düzenleyen**, **Beyan edilen bayrak**, **Mevzuat dayanağı**, **Beyan edilen bitiş**, **Sörvey penceresi** ve **Sefer/liman uygunluğu** alanlarını inceleyin.
+3. Her satırda **Sertifika**, **Düzenleyen**, **Beyan edilen bayrak**, **Mevzuat dayanağı**, **Beyan edilen bitiş**, **Sörvey penceresi** ve **Sefer/liman uygunluğu** alanlarını inceleyin. Sayfa takvim olarak açılır; başlığın yanındaki düğmelerle aynı satırları sıralanıp süzülebilen tek bir listede de görebilirsiniz.
 4. Sertifikayı görmek için **Sertifikayı aç** düğmesine basın.
 5. Hazırlık listesi varsa **Kontrol listesini aç**, yoksa **Kontrol listesi başlat** düğmesiyle [Sörvey öncesi kontrol listesi](/app/pre-survey-checklist) sayfasına geçin.
 

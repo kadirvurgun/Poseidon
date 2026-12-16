@@ -142,8 +142,8 @@ public static class MaintenancePostponementEndpoints
         var plan = await Plan(db, c.Vessel, planId, c.Http, c.Now, c.Ct);
         if (plan == null) return PmsOutcome.Fail(404, "resource_not_found");
         // Read-only id references owned by other modules (WP: work orders, defects, risk); same vessel only.
-        if (cmd.WorkOrderId is { } wo && !await db.WorkOrders.AsNoTracking().AnyAsync(w => w.VesselId == c.Vessel && w.Id == wo, c.Ct) ||
-            defects.Length > 0 && await db.Defects.AsNoTracking().CountAsync(d => d.VesselId == c.Vessel && defects.Contains(d.Id), c.Ct) != defects.Length ||
+        if (cmd.WorkOrderId is { } wo && !await db.WorkOrders.AsNoTracking().Kept(db).AnyAsync(w => w.VesselId == c.Vessel && w.Id == wo, c.Ct) ||
+            defects.Length > 0 && await db.Defects.AsNoTracking().Kept(db).CountAsync(d => d.VesselId == c.Vessel && defects.Contains(d.Id), c.Ct) != defects.Length ||
             cmd.RiskAssessmentId is { } risk && !await db.RiskAssessments.AsNoTracking().AnyAsync(r => r.VesselId == c.Vessel && r.Id == risk, c.Ct))
             return PmsOutcome.Fail(400, "linked_resource_unavailable");
         if (await db.MaintenancePostponements.AnyAsync(x => x.VesselId == c.Vessel && x.PlanId == planId && x.State == MaintenancePostponementPolicy.Requested, c.Ct))

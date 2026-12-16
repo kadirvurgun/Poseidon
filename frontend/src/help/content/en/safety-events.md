@@ -22,7 +22,7 @@ The Safety events & near misses page lets you report a safety event on a vessel 
 - Time is entered in UTC.
 
 ## Step by step
-1. See the vessel's events in the **Events** list. Use **Only my reports** to see just your own.
+1. See the events in the list; with a vessel selected it shows only that vessel. Press a row to read the event. The row commands offer **Edit** and withdrawal only on a draft or returned report that you may still change. Use **Only my reports** to see just your own.
 2. For a new record press **Report an event**. Choose **Named** or **Confidential** as the **Reporting mode**. For a confidential report that needs follow-up, choose **Give me a private follow-up code**.
 3. Fill in **Event type**, **When did it happen?**, **Operation**, **Location on board**, **Summary**, **What happened**, **Was immediate action taken?** and optionally **Your severity estimate**. If the time is not known choose **Unknown** and fill in **Why is the time unknown?**.
 4. You can **Save draft** while it is incomplete. When **Still needed before submission** is empty press **Submit report**. An unsubmitted draft can be withdrawn with **Withdraw draft** and a reason.

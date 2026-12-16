@@ -19,7 +19,7 @@ reviewed: false
 - Sertifika ve yetkinlik referanslarını her satıra bir tane yazın.
 
 ## Adım adım
-1. **Yeni pozisyon** düğmesine basın.
+1. Liste başındaki **Yeni** düğmesine basın.
 2. Kodu, başlığı ve varsa departman ile seviyeyi girin.
 3. Gerekli sertifika ve yetkinlik referanslarını yazın ve **Kaydet** düğmesine basın.
 4. Listeden pozisyonu seçip gemi pozisyonlarından ilgili olanları **Bu pozisyona bağla** ile bağlayın.

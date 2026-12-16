@@ -6,7 +6,7 @@ import { CrewEnterpriseRoster, crewPresenceLabel } from './CrewEnterpriseRoster'
 import { CrewEnterpriseProfileFields } from './CrewEnterpriseProfile';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { Plus, Settings2 } from 'lucide-react';
+import { Settings2 } from 'lucide-react';
 import './crew-enterprise.css';
 import { CrewIdentityHistory } from './CrewIdentityHistory';
 import { CrewAssignmentHistory } from './CrewAssignmentHistory';
@@ -27,6 +27,8 @@ import { EntityCard } from '../components/cards/entity-card';
 import { monogram } from '../components/cards/cards-copy';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { navigateTo } from './app-navigation';
+import { PageActions } from './ContextLine';
+import { formWanted } from './form-target';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 const words = localizedCopy("CrewWorkspace_tsx_words");
 type Editor = {
@@ -172,6 +174,15 @@ export function CrewWorkspace({ vessel, assignment }: {
                 identityPolicyVersion: (detail?.identityPolicy ?? page?.identityPolicy)?.version ?? null, identityPurpose: (detail?.identityPolicy ?? page?.identityPolicy)?.purpose ?? null, positionPolicyVersion: positionVersion,
             } });
     };
+    // The list of every vessel opens New and Edit here; the address asks once, and the server's answer decides whether the form exists.
+    const starter = useRef(start);
+    useEffect(() => { starter.current = start; });
+    useEffect(() => {
+        const shown = detail?.assignment, fresh = !assignment && formWanted('new-assignment'), edit = !!shown && formWanted('edit-assignment');
+        if (!page || !fresh && !edit) return;
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+        if (page.canWrite && (edit || page.canWriteIdentity)) starter.current(edit ? shown : undefined);
+    }, [page, detail, assignment]);
     const change = (field: keyof crew.CrewCommand, value: string) => setEditor(old => old ? { ...old, command: { ...old.command, [field]: value || null } } : null);
     const save = async () => {
         if (!editor || !user || inFlight.current || !online)
@@ -221,10 +232,11 @@ export function CrewWorkspace({ vessel, assignment }: {
     return <div className="product-shell enterprise-shell crew-shell">
     <EnterpriseChrome session={user} vessel={vessel} language={language} onLanguageChange={setLanguage} onNavigate={navigate} title={assignment ? t.profile : t.title} mainId="crew-main"/>
     <main id="crew-main" tabIndex={-1}>
-      <nav className="crew-enterprise-breadcrumbs" aria-label={localizedText(language, "pairs.m_a5d85ef31a6442bb")}><a href={`/app/fleet/${vessel}`} onClick={e => { e.preventDefault(); navigate(`/app/fleet/${vessel}`); }}>{t.fleet}</a>{assignment && <a href={rosterHref} onClick={e => { e.preventDefault(); navigate(rosterHref); }}>{t.roster}</a>}</nav>
-      <EnterprisePageHeader eyebrow={localizedText(language, "pairs.m_21d7f247d100e66a")} title={assignment ? t.profile : t.title} description={<>{t.privacy}<span className="enterprise-heading-badge"><Badge tone="warning">{t.unverified}</Badge></span></>} actionsLabel={localizedText(language, "pairs.m_18eedcbac7ec94d9")} actions={page && online && !paused && !assignment && <Button disabled={!page.canWrite || !page.canWriteIdentity || !page.identityPolicy || !!editor || childDirty} onClick={() => start()}><Plus size={16} aria-hidden="true"/>{t.create}</Button>}/>
+      {assignment && <nav className="crew-enterprise-breadcrumbs" aria-label={localizedText(language, "pairs.m_a5d85ef31a6442bb")}><a href={`/app/fleet/${vessel}`} onClick={e => { e.preventDefault(); navigate(`/app/fleet/${vessel}`); }}>{t.fleet}</a>{assignment && <a href={rosterHref} onClick={e => { e.preventDefault(); navigate(rosterHref); }}>{t.roster}</a>}</nav>}
+      <EnterprisePageHeader eyebrow={localizedText(language, "pairs.m_21d7f247d100e66a")} title={assignment ? t.profile : t.title} description={<>{t.privacy}<span className="enterprise-heading-badge"><Badge tone="warning">{t.unverified}</Badge></span></>}
+        actions={assignment ? undefined : <PageActions language={language} onAll={() => navigate('/app/crew-roster')} onRefresh={() => setGeneration(v => v + 1)} disabled={loading || !online || !!editor || childDirty}>
+          {page && user && !paused && !editor && <Button variant="outline" disabled={catalogDirty} aria-expanded={catalogOpen} aria-controls="crew-position-governance" onClick={() => setCatalogOpen(v => !v)}><Settings2 size={15} aria-hidden="true"/>{localizedText(language, "pairs.m_2f23ca7b95b2cfde")}</Button>}</PageActions>}/>
       {!assignment && page && user && !paused && !editor && <>
-        <div className="crew-enterprise-tools"><Button variant="outline" disabled={catalogDirty} aria-expanded={catalogOpen} aria-controls="crew-position-governance" onClick={() => setCatalogOpen(v => !v)}><Settings2 size={15} aria-hidden="true"/>{localizedText(language, "pairs.m_2f23ca7b95b2cfde")}</Button></div>
         {catalogOpen && <div id="crew-position-governance"><CrewCatalog key={`catalog:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}`} vessel={vessel} language={language} csrf={user.csrfToken} onDirty={setCatalogDirty} onChanged={() => setGeneration(v => v + 1)}/></div>}
       </>}
       {assignment && <OfflineApplicationPanel key={`offline:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language} onDirty={setOfflineDirty}/>}
@@ -232,7 +244,7 @@ export function CrewWorkspace({ vessel, assignment }: {
       {loading && <p role="status">{t.loading}</p>}
       {error > 0 && <div role="alert"><p>{error === 401 ? t.expired : error === 403 || error === 404 ? t.denied : t.error}</p><button onClick={() => setGeneration(v => v + 1)}>{t.retry}</button>{error === 401 && <a href={signInPath(window.location.pathname)}>{t.expired}</a>}</div>}
       {result !== 'idle' && <p role={result === 'saved' ? 'status' : 'alert'}>{result === 'business' ? businessProblemMessage(refusal, language) : t[result]}</p>}
-      {page && online && !paused && !assignment && <CrewEnterpriseRoster key={`${vessel}:${user?.tenantId}:${user?.actorId}:${generation}:${offset}`} page={page} language={language} locked={!!editor || childDirty} rosterHref={rosterHref} onNavigate={navigate} onPage={setOffset} filter={rosterFilter} onFilter={value => { setOffset(0); setRosterFilter(value); setGeneration(v => v + 1); }}/>}
+      {page && online && !paused && !assignment && <CrewEnterpriseRoster key={`${vessel}:${user?.tenantId}:${user?.actorId}:${generation}:${offset}`} page={page} language={language} locked={!!editor || childDirty} rosterHref={rosterHref} onNavigate={navigate} onPage={setOffset} onEdit={start} create={page.canWrite ? { label: t.create, run: () => start(), blocked: editor || childDirty ? t.dirty : !page.canWriteIdentity || !page.identityPolicy ? t.denied : null } : null} filter={rosterFilter} onFilter={value => { setOffset(0); setRosterFilter(value); setGeneration(v => v + 1); }}/>}
       {current && !paused && <section aria-label={localizedText(language, "pairs.m_0f4369dd1009441f")}><h2>{localizedText(language, "pairs.m_0f4369dd1009441f")}</h2><p>{current.state === 'ConfiguredEffectiveDeclaration' ? (localizedText(language, "pairs.m_66f7d6ac21cc4bba")) : current.state === 'PolicyUnavailable' ? (localizedText(language, "pairs.m_f2ecfae2aa6ca3d3")) : current.state === 'PolicyStale' ? (localizedText(language, "pairs.m_dd561645c38feea1")) : current.state === 'Ambiguous' ? (localizedText(language, "pairs.m_ae6748989fdd2ee8")) : (localizedText(language, "pairs.m_f16b2cd47e0621fc"))}</p>{current.assignmentId && <><p>{current.position?.rank ?? t.unknown} · {current.position?.department ?? t.unknown}</p><a href={`/app/crew-roster/${current.vesselId}/crew-profile/${current.assignmentId}`} onClick={e => { e.preventDefault(); navigate(`/app/crew-roster/${current.vesselId}/crew-profile/${current.assignmentId}`); }}>{localizedText(language, "pairs.m_0134cdcac5756c3c")}</a></>}</section>}
       {page && online && !paused && row && <EntityCard className="crew-enterprise-profile" monogram={monogram(row.fullName)} title={row.fullName ?? t.withheld} meta={[row.rank, row.department].filter(Boolean).join(' · ') || undefined}
         badges={<Badge tone="warning">{t.unverified}</Badge>}>{detail?.statusSpecification && <p role="status">{localizedText(language, "pairs.m_3582031b40650352")}</p>}{row.privacyScope === 'LegacyUnavailable' && <p role="status">{localizedText(language, "pairs.m_6f26031196b3a14e")}</p>}{row.privacyScope === 'Unavailable' && <p role="alert">{localizedText(language, "pairs.m_a942d354c0beca36")}</p>}<p role="status">{presence(row)}</p><p>{row.positionState === 'Stale' ? (localizedText(language, "pairs.m_2f10accb7ba7a7ee")) : null}</p><CrewEnterpriseProfileFields row={row} language={language}/><EnterpriseActions align="start" className="crew-enterprise-profile-actions" aria-label={localizedText(language, "pairs.m_612ca5a34407a7b9")}><Button variant="outline" disabled={!page.canWrite || !!editor || childDirty || !online} onClick={() => start(row)}>{t.edit}</Button>{page.canWrite && page.canWriteIdentity && detail?.personVersion && <><Button variant="outline" disabled={!!editor || childDirty || !online || row.privacyScope !== 'IdentityPermitted'} onClick={() => start(row, true)}>{t.editPerson}</Button>{row.privacyScope === 'LegacyUnavailable' && detail?.canConvertIdentity && <Button variant="outline" disabled={!!editor || childDirty || !online} onClick={() => start(row, true, true)}>{localizedText(language, "pairs.m_197ca3348ce60847")}</Button>}</>}</EnterpriseActions></EntityCard>}

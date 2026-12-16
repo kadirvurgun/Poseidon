@@ -13,8 +13,12 @@
 // The 199 `sheetRows` are the Eşleme sheet row by row (key, new page, placement, former Turkish menu name). The `extraRows`
 // are destinations added after the PO's export (ideas, risk register, reward, HR pages, vessel-only lens items); the tests
 // prove every sheet key is placed exactly once and every server destination key has a place.
+//
+// DESIGN-04 (PO 15.12.2026, "sol menü hâlâ çok karışık"): the sidebar lists PAGES only, plus a few views of the open page. Views
+// that belong together (viewGroups below) take one sidebar row at most; their siblings are chosen inside the page: the dashboards
+// of Bugün as one tab row, the others as toggle chips. Tanımlamalar and Altyapı are one section, Ayarlar.
 
-export type MenuSectionKey = 'today' | 'fleet' | 'operations' | 'tug' | 'safety' | 'technical' | 'people' | 'compliance' | 'analysis' | 'definitions' | 'settings'
+export type MenuSectionKey = 'today' | 'fleet' | 'operations' | 'tug' | 'safety' | 'technical' | 'people' | 'compliance' | 'analysis' | 'settings'
 /** Vehicle type a page needs ("Görünürlük"): shown for that kind or while no vehicle is selected; hidden for the other kind. */
 export type MenuVessel = 'ship' | 'cargo' | 'tug'
 /** Audience of the "Görünürlük" column. Documentation only: the server projection decides who sees a page, never this field. */
@@ -35,15 +39,12 @@ const sectionRows: [MenuSectionKey, string][] = [
   ['people', 'pairs.m_a2e0000000000007'], // Personel
   ['compliance', 'pairs.m_a2e0000000000008'], // Uyum
   ['analysis', 'pairs.m_a2e0000000000009'], // Raporlar (RPT-01: former Analiz; the four areas of docs/analysis/product-ux-gap-20261211.md §2.1)
-  // MD-01 / UX-03 (docs/analysis/product-ux-gap-20261211.md §2.1): the customer's own master data.
-  ['definitions', 'pairs.m_d3f1000000000002'], // Tanımlamalar
-  // UX-03: the former Ayarlar holds infrastructure: users and access, parameters, integrations, workflow, system status.
-  ['settings', 'pairs.m_d3f1000000000003'], // Altyapı
+  // DESIGN-04: one section again: the customer's own master data (Tanımlar), organization and system settings.
+  ['settings', 'pairs.m_a2e000000000000a'], // Ayarlar
 ]
 const groupRows: [string, MenuSectionKey, string][] = [
-  ['voyage', 'operations', 'pairs.m_a2e0001000000001'], // Sefer
+  ['voyage', 'operations', 'pairs.m_d4e0000000000001'], // Sefer ve yük (a group holds at least two pages)
   ['records', 'operations', 'pairs.m_a2e0001000000002'], // Kayıtlar
-  ['cargo', 'operations', 'pairs.m_a2e0001000000003'], // Yük
   ['permits-risk', 'safety', 'pairs.m_a2e0001000000004'], // İş izni ve risk
   ['culture', 'safety', 'pairs.m_a2e0001000000005'], // Kültür ve hazırlık
   ['maintenance', 'technical', 'pairs.m_a2e0001000000006'], // Bakım
@@ -52,9 +53,9 @@ const groupRows: [string, MenuSectionKey, string][] = [
   ['certs-surveys', 'compliance', 'pairs.m_a2e0001000000009'], // Sertifika ve sörvey
   ['regulation', 'compliance', 'pairs.m_a2e000100000000a'], // Mevzuat
   ['audit', 'compliance', 'pairs.m_a2e000100000000b'], // Denetim
+  ['definitions', 'settings', 'pairs.m_d3f1000000000002'], // Tanımlar
   ['organization', 'settings', 'pairs.m_a2e000100000000c'], // Organizasyon
   ['system', 'settings', 'pairs.m_a2e000100000000d'], // Sistem
-  ['project', 'settings', 'pairs.m_a2e000100000000e'], // Proje
 ]
 const pageRows: [id: string, section: MenuSectionKey, group: string | null, label: string, vessel: MenuVessel | null, audience: MenuAudience][] = [
   ['today', 'today', null, 'pairs.m_a2e0002000000001', null, 'everyone'], // Bugün
@@ -64,11 +65,11 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['vessel-workspace', 'fleet', null, 'pairs.m_a2e0002000000005', null, 'everyone'], // Gemi çalışma alanı
   ['voyage-center', 'operations', 'voyage', 'pairs.m_a2e0002000000006', 'ship', 'everyone'], // Sefer merkezi
   ['arrival-departure', 'operations', 'voyage', 'pairs.m_a2e0002000000007', 'ship', 'everyone'], // Varış, kalkış ve liman
+  ['cargo-readiness', 'operations', 'voyage', 'pairs.m_a2e000200000000c', 'cargo', 'everyone'], // Yük hazırlığı
   ['ship-logs', 'operations', 'records', 'pairs.m_a2e0002000000008', 'ship', 'everyone'], // Gemi günlükleri
   ['noon', 'operations', 'records', 'pairs.m_a2e0002000000009', 'ship', 'everyone'], // Öğle raporu
   ['fuel-rob', 'operations', 'records', 'pairs.m_a2e000200000000a', 'ship', 'everyone'], // Yakıt ve ROB
   ['environment-downtime', 'operations', 'records', 'pairs.m_a2e000200000000b', 'ship', 'everyone'], // Çevre ve duruşlar
-  ['cargo-readiness', 'operations', 'cargo', 'pairs.m_a2e000200000000c', 'cargo', 'everyone'], // Yük hazırlığı
   ['tug-center', 'tug', null, 'pairs.m_a2e000200000000d', 'tug', 'everyone'], // Römorkör merkezi
   ['tug-jobs', 'tug', null, 'pairs.m_a2e000200000000e', 'tug', 'everyone'], // İşler
   ['tug-prep', 'tug', null, 'pairs.m_a2e000200000000f', 'tug', 'everyone'], // Hazırlık
@@ -101,9 +102,6 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['regulatory-center', 'compliance', 'regulation', 'pairs.m_a2e000200000002a', null, 'compliance'], // Mevzuat merkezi
   ['requirements-controls', 'compliance', 'regulation', 'pairs.m_a2e000200000002b', null, 'compliance'], // Gereksinimler ve kontroller
   ['applicability-page', 'compliance', 'regulation', 'pairs.m_a2e000200000002c', null, 'compliance'], // Uygulanabilirlik
-  ['regulatory-changes', 'compliance', 'regulation', 'pairs.m_a2e000200000002d', null, 'compliance'], // Mevzuat değişiklikleri
-  // RAD-012: emission regulation applicability (vessel x regime grid; ships and tugs).
-  ['emission-applicability-page', 'compliance', 'regulation', 'pairs.m_e1a5000000000001', null, 'compliance'], // Emisyon uygulanabilirliği
   ['audit-evidence', 'compliance', 'audit', 'pairs.m_a2e000200000002e', null, 'everyone'], // Denetim ve kanıt
   ['controlled-documents', 'compliance', 'audit', 'pairs.m_a2e000200000002f', null, 'everyone'], // Kontrollü dokümanlar
   ['cyber', 'compliance', 'audit', 'pairs.m_a2e0002000000030', null, 'everyone'], // Siber güvenlik
@@ -111,33 +109,38 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['fleet-safety-analysis', 'analysis', null, 'pairs.m_a2e0002000000032', null, 'office'], // Filo emniyet analizi
   ['reports', 'analysis', null, 'pairs.m_a2e0002000000033', null, 'everyone'], // Rapor kütüphanesi (standard reports and the dashboard catalog)
   ['metrics', 'analysis', null, 'pairs.m_a2e0002000000034', null, 'office'], // Gösterge kataloğu
-  // SET-01: the first-time setup checklist opens the Altyapı area (docs/analysis/product-ux-gap-20261211.md §2.1).
+  ['vessels-tugs', 'settings', 'definitions', 'pairs.m_d3f1000000000001', null, 'admin'], // Gemiler ve römorkörler
+  // UX-03: master data opens as its own list page instead of a tab of a settings page.
+  // MD-02: fleet groups and the tenant's vessel type catalog.
+  ['fleet-groups-page', 'settings', 'definitions', 'pairs.m_d3f1000000000004', null, 'admin'], // Filo grupları
+  ['vessel-types-page', 'settings', 'definitions', 'pairs.m_d3f1000000000005', null, 'admin'], // Gemi tipleri
+  // MD-04: the tenant part catalog.
+  ['part-catalog-page', 'settings', 'definitions', 'pairs.m_d3f100000000000a', null, 'admin'], // Parça kataloğu
+  // MD-03: the tenant training type catalog.
+  ['training-types-page', 'settings', 'definitions', 'pairs.m_d3f100000000000c', null, 'admin'], // Eğitim tipleri
+  // MD-03: the tenant equipment type catalog.
+  ['equipment-types-page', 'settings', 'definitions', 'pairs.m_d3f10000000000e7', null, 'admin'], // Ekipman tipleri
+  // MD-03: the company lists that other screens offer as a choice (versioned, approved by another person).
+  ['ports-page', 'settings', 'definitions', 'pairs.m_d3f1000000000006', null, 'admin'], // Limanlar
+  ['suppliers-page', 'settings', 'definitions', 'pairs.m_d3f1000000000007', null, 'admin'], // Tedarikçiler
+  // NP-12: master data of purchasing and stock.
+  ['stock-locations-page', 'settings', 'definitions', 'pairs.m_a120000000000003', null, 'technical-office'], // Stok yerleri
+  ['purchase-approval-limits-page', 'settings', 'definitions', 'pairs.m_a120000000000007', null, 'technical-office'], // Sipariş onay limitleri
+  // NP-11: the company's appraisal templates.
+  ['appraisal-templates-page', 'settings', 'definitions', 'pairs.m_11b0000000000002', null, 'people-office'], // Değerlendirme şablonları
+  ['ptw-work-types-page', 'settings', 'definitions', 'pairs.m_d3f1000000000008', null, 'admin'], // İş izni iş türleri
+  ['required-certificates-page', 'settings', 'definitions', 'pairs.m_d3f1000000000009', null, 'admin'], // Zorunlu sertifikalar
+  ['companies-page', 'settings', 'definitions', 'pairs.m_3ff4996c5348b429', null, 'admin'], // Şirketler
+  ['code-lists', 'settings', 'definitions', 'pairs.m_c0f1a2b3c4d5e601', null, 'admin'], // Kod listeleri ve ek alanlar
+  // SET-01: the first-time setup checklist opens the Organizasyon group.
   ['setup-checklist-page', 'settings', 'organization', 'pairs.m_d3f100000000000b', null, 'admin'], // İlk kurulum
-  ['companies-users', 'settings', 'organization', 'pairs.m_7c3d9a1e5b2f4a68', null, 'admin'], // Kullanıcılar ve yetkiler (UX-03: Şirketler moved to Tanımlamalar)
+  ['companies-users', 'settings', 'organization', 'pairs.m_7c3d9a1e5b2f4a68', null, 'admin'], // Kullanıcılar ve yetkiler (UX-03: Şirketler moved to Tanımlar)
   ['system-definitions', 'settings', 'system', 'pairs.m_54010c24e7a1b301', null, 'admin'], // Parametreler ve sistem tanımları
   ['integrations', 'settings', 'system', 'pairs.m_a2e0002000000037', null, 'admin'], // Entegrasyonlar
   ['workflow-notifications', 'settings', 'system', 'pairs.m_a2e0002000000038', null, 'admin'], // İş akışı ve bildirimler
   ['system-status', 'settings', 'system', 'pairs.m_a2e0002000000039', null, 'admin'], // Sistem durumu
   ['regulatory-admin', 'settings', 'system', 'pairs.m_a2e000200000003a', null, 'admin-compliance'], // Mevzuat yönetimi
-  ['project-pilot', 'settings', 'project', 'pairs.m_a2e000200000003b', null, 'project'], // Proje ve pilot
-  ['vessels-tugs', 'definitions', null, 'pairs.m_d3f1000000000001', null, 'admin'], // Gemiler ve römorkörler
-  // UX-03: master data opens as its own list page instead of a tab of a settings page.
-  // MD-02: fleet groups and the tenant's vessel type catalog.
-  ['fleet-groups-page', 'definitions', null, 'pairs.m_d3f1000000000004', null, 'admin'], // Filo grupları
-  ['vessel-types-page', 'definitions', null, 'pairs.m_d3f1000000000005', null, 'admin'], // Gemi tipleri
-  // MD-04: the tenant part catalog.
-  ['part-catalog-page', 'definitions', null, 'pairs.m_d3f100000000000a', null, 'admin'], // Parça kataloğu
-  // MD-03: the tenant training type catalog.
-  ['training-types-page', 'definitions', null, 'pairs.m_d3f100000000000c', null, 'admin'], // Eğitim tipleri
-  // MD-03: the tenant equipment type catalog.
-  ['equipment-types-page', 'definitions', null, 'pairs.m_d3f10000000000e7', null, 'admin'], // Ekipman tipleri
-  // MD-03: the company lists that other screens offer as a choice (versioned, approved by another person).
-  ['ports-page', 'definitions', null, 'pairs.m_d3f1000000000006', null, 'admin'], // Limanlar
-  ['suppliers-page', 'definitions', null, 'pairs.m_d3f1000000000007', null, 'admin'], // Tedarikçiler
-  ['ptw-work-types-page', 'definitions', null, 'pairs.m_d3f1000000000008', null, 'admin'], // İş izni iş türleri
-  ['required-certificates-page', 'definitions', null, 'pairs.m_d3f1000000000009', null, 'admin'], // Zorunlu sertifikalar
-  ['companies-page', 'definitions', null, 'pairs.m_3ff4996c5348b429', null, 'admin'], // Şirketler
-  ['code-lists', 'definitions', null, 'pairs.m_c0f1a2b3c4d5e601', null, 'admin'], // Kod listeleri ve ek alanlar
+  ['project-pilot', 'settings', 'system', 'pairs.m_a2e000200000003b', null, 'project'], // Proje ve pilot
 ]
 // Eşleme sheet: [route key, new page, placement, former menu name (TR)], in sheet order.
 const sheetRows: [key: string, page: string, placement: MenuPlacement, formerName: string][] = [
@@ -189,6 +192,7 @@ const sheetRows: [key: string, page: string, placement: MenuPlacement, formerNam
   ['tug-readiness', 'tug-prep', 'page', "Römorkör hazırlık kapısı"],
   ['tug-equipment-readiness', 'tug-prep', 'tab', "Çekme ekipmanı hazırlığı"],
   ['tug-crew-readiness', 'tug-prep', 'tab', "Römorkör mürettebat yetkinliği"],
+  ['tug-weather', 'tug-prep', 'tab', "Römorkaj hava kayıtları"],
   ['towage-plan', 'towage', 'tab', "Römorkaj operasyon planı"],
   ['towage-risk-briefing', 'towage', 'tab', "Römorkaj risk ve brifing"],
   ['towage-execution', 'towage', 'tab', "Römorkaj operasyon yürütme"],
@@ -263,7 +267,7 @@ const sheetRows: [key: string, page: string, placement: MenuPlacement, formerNam
   ['requirements', 'requirements-controls', 'page', "Gereksinimler"],
   ['regulatory-review', 'regulatory-admin', 'tab', "Regülasyon uzman incelemesi"],
   ['regulatory-source-governance', 'regulatory-admin', 'page', "Mevzuat kaynak yönetişimi"],
-  ['future-regulation-sandbox', 'regulatory-changes', 'tab', "Gelecekteki kural denemesi"],
+  ['future-regulation-sandbox', 'regulatory-center', 'tab', "Gelecekteki kural denemesi"],
   ['applicability', 'applicability-page', 'page', "Uygulanabilirlik"],
   ['why-engine', 'applicability-page', 'tab', "Uygulanabilirlik gerekçeleri"],
   ['verification-gates', 'applicability-page', 'tab', "Doğrulama adımları"],
@@ -280,10 +284,10 @@ const sheetRows: [key: string, page: string, placement: MenuPlacement, formerNam
   ['mlc-control', 'requirements-controls', 'filter', "MLC kontrol kütüphanesi"],
   ['marpol-control', 'requirements-controls', 'filter', "MARPOL kontrol kütüphanesi"],
   ['regulatory-corpus', 'regulatory-center', 'tab', "Denizcilik mevzuat külliyatı"],
-  ['regulatory-change-register', 'regulatory-changes', 'page', "Mevzuat değişiklik sicili"],
-  ['regulatory-versioning', 'regulatory-changes', 'tab', "Mevzuat versiyonları"],
-  ['regulatory-impact', 'regulatory-changes', 'tab', "Mevzuat değişiklik etkisi"],
-  ['regulatory-change-radar', 'regulatory-changes', 'tab', "Mevzuat değişiklik radarı"],
+  ['regulatory-change-register', 'regulatory-center', 'tab', "Mevzuat değişiklik sicili"],
+  ['regulatory-versioning', 'regulatory-center', 'tab', "Mevzuat versiyonları"],
+  ['regulatory-impact', 'regulatory-center', 'tab', "Mevzuat değişiklik etkisi"],
+  ['regulatory-change-radar', 'regulatory-center', 'tab', "Mevzuat değişiklik radarı"],
   ['audit-ready', 'audit-evidence', 'page', "Denetime hazır iz"],
   ['inspection-memory', 'audit-evidence', 'tab', "Denetim geçmişi"],
   ['assurance-review', 'audit-evidence', 'tab', "Denetim ve bulgu inceleme"],
@@ -357,17 +361,29 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   // IDENTITY-LOCAL-01: built-in identity administration, tenancy/platform and the user's own account.
   // MD-01: vessel and tug definitions.
   ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'], ['part-catalog', 'part-catalog-page', 'page'], ['training-types', 'training-types-page', 'page'], ['equipment-types', 'equipment-types-page', 'page'], ['setup-checklist', 'setup-checklist-page', 'page'],
-  // OFF-09: offline policies (customer setting) are a tab of the system definitions page (Altyapı).
+  // OFF-09: offline policies (customer setting) are a tab of the system definitions page.
   ['offline-policy-settings', 'system-definitions', 'tab'],
+  // NP-03: due-date reminder rules sit beside the workflow and its notifications.
+  ['due-notices', 'workflow-notifications', 'tab'],
+  // NP-11: the Master's review beside the management review; appraisals beside the training plan.
+  ['master-sms-review', 'management-review-page', 'tab'], ['crew-appraisals', 'competence', 'tab'], ['appraisal-templates', 'appraisal-templates-page', 'page'],
+  // NP-12 purchasing and stock.
+  ['purchase-requisitions', 'purchasing', 'tab'], ['purchase-rfqs', 'purchasing', 'tab'], ['purchase-orders', 'purchasing', 'tab'], ['stock-ledger', 'spares-stock', 'tab'],
+  ['supplier-master', 'suppliers-page', 'tab'], ['stock-locations', 'stock-locations-page', 'page'], ['purchase-approval-limits', 'purchase-approval-limits-page', 'page'],
   // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.
   ['digital-assets', 'cyber', 'tab'],
   // RAD-003-B: the fleet cyber resilience center (restore tests of every vessel) is a view of the cyber security page.
   ['cyber-resilience', 'cyber', 'tab'],
   // RAD-012: emission regulation applicability.
-  ['emission-applicability', 'emission-applicability-page', 'page'],
+  ['emission-applicability', 'applicability-page', 'tab'],
   ['ports', 'ports-page', 'page'], ['suppliers', 'suppliers-page', 'page'], ['ptw-work-types', 'ptw-work-types-page', 'page'], ['required-certificates', 'required-certificates-page', 'page'],
   ['identity-admin', 'companies-users', 'tab'], ['platform-admin', 'companies-users', 'tab'], ['account', 'companies-users', 'tab'],
 ]
+
+// PO 16.12.2026: a view that carries the name of its page IS the page. It is what the page row opens (whenever the caller may open it) and is
+// not listed a second time under that row.
+export const pageNamedViews: ReadonlySet<string> = new Set(['fleet-dashboard', 'voyage-live', 'tug-command', 'ptw-center', 'risk-assessment', 'emergency-readiness', 'crew',
+  'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration', 'suppliers'])
 
 const placementOrder: Record<MenuPlacement, number> = { page: 0, tab: 1, filter: 2, role: 3, action: 4, topbar: 5, mobile: 6 }
 /** Every view, sheet rows first, then the extra destinations. */
@@ -381,13 +397,40 @@ export const sheetKeys: readonly string[] = Object.freeze(sheetRows.map(row => r
 export const menuGroups: readonly MenuGroup[] = Object.freeze(groupRows.map(([key, section, label]) => Object.freeze({ key, section, label })))
 export const menuPages: readonly MenuPage[] = Object.freeze(pageRows.map(([id, section, group, label, vessel, audience]) => Object.freeze({
   id, section, group, label, vessel, audience,
-  // Landing views first, then tabs, filters, role views and actions; sheet order inside each kind.
+  // The view named like the page first, then landing views, tabs, filters, role views and actions; sheet order inside each kind.
   views: Object.freeze(menuViews.filter(view => view.page === id).map((view, index) => ({ view, index }))
-    .sort((a, b) => placementOrder[a.view.placement] - placementOrder[b.view.placement] || a.index - b.index).map(item => item.view)),
+    .sort((a, b) => Number(pageNamedViews.has(b.view.key)) - Number(pageNamedViews.has(a.view.key)) || placementOrder[a.view.placement] - placementOrder[b.view.placement] || a.index - b.index).map(item => item.view)),
 })))
 export const menuSections: readonly MenuSection[] = Object.freeze(sectionRows.map(([key, label]) => Object.freeze({ key, label, pages: Object.freeze(menuPages.filter(page => page.section === key)) })))
-/** Sections pinned to the foot of the rail: Ayarlar (it also holds Proje ve pilot). */
-export const footerSectionKeys: readonly MenuSectionKey[] = Object.freeze(['definitions', 'settings'])
+/** Sections pinned to the foot of the rail. */
+export const footerSectionKeys: readonly MenuSectionKey[] = Object.freeze(['settings'])
+
+// DESIGN-04: views that are one thing to the reader. The first authorized view of a group is its only sidebar row (none when the
+// page has no other view); the others are opened inside the page:
+//   tabs  – the dashboard row of Bugün (EnterpriseChrome, PageViews.tsx),
+//   chips – toggle chips under the page path,
+//   local – the screen itself already lists these views as its sub-pages under the row (localViews).
+export type MenuViewGroupKind = 'tabs' | 'chips' | 'local'
+export type MenuViewGroup = Readonly<{ page: string; kind: MenuViewGroupKind; keys: readonly string[] }>
+const viewGroupRows: [page: string, kind: MenuViewGroupKind, keys: string[]][] = [
+  ['today', 'tabs', menuViews.filter(view => view.page === 'today' && ['page', 'tab', 'role'].includes(view.placement)).map(view => view.key)],
+  ['inbox', 'chips', ['mobile-task-center', 'safety-inbox', 'my-safety-impact', 'recommendation-inbox']],
+  ['vessel-workspace', 'chips', ['vessel-type-hub', 'tanker-workspace', 'oil-tanker-workspace', 'chemical-tanker-workspace', 'gas-tanker-workspace', 'bulk-workspace', 'container-workspace', 'special-ship-profile']],
+  // Two views of one page: the page row and one lone row under it said the same thing twice, so both stand in the page.
+  ['voyage-center', 'chips', ['voyage-live', 'operations-workspace']],
+  ['tug-center', 'chips', ['tug-command', 'tug-workspace']],
+  ['permits', 'chips', ['ptw-center', 'high-risk-work']],
+  ['fitness', 'chips', ['crew-eligibility', 'safe-manning']],
+  ['watch-rest', 'chips', ['watchkeeping', 'fatigue-intelligence']],
+  ['management-review-page', 'chips', ['management-review', 'management-governance', 'master-sms-review']],
+  ['certificates', 'chips', ['certificate-command-center', 'statutory-readiness', 'ism-certification', 'mlc-certification', 'isps-security']],
+  ['regulatory-center', 'chips', ['regulatory-library', 'compliance-workspace', 'regulatory-control', 'unified-regulatory', 'regulatory-coverage-matrix']],
+  ['regulatory-center', 'chips', ['regulatory-change-register', 'regulatory-versioning', 'regulatory-impact', 'regulatory-change-radar', 'future-regulation-sandbox']],
+  ['requirements-controls', 'chips', ['requirement-master', 'ism-requirements', 'ism-atomic', 'ism-complete-map', 'solas-control', 'solas-chapters', 'stcw-control', 'mlc-control', 'marpol-control']],
+  ['risk', 'local', ['risk-register', 'risk-periodic-review', 'risk-control-matrix']],
+  ['barriers-culture', 'local', ['idea-inbox', 'idea-new', 'idea-evaluation', 'idea-benefit', 'idea-history']],
+]
+export const menuViewGroups: readonly MenuViewGroup[] = Object.freeze(viewGroupRows.map(([page, kind, keys]) => Object.freeze({ page, kind, keys: Object.freeze(keys) })))
 
 const viewByKey = new Map(menuViews.map(view => [view.key, view]))
 const pageById = new Map(menuPages.map(page => [page.id, page]))
@@ -442,4 +485,23 @@ export function visibleMenu(items: readonly AuthorizedItem[], kind: VesselKind):
     const landing = views.find(item => item.view.placement !== 'action')
     return landing ? [{ page, href: landing.href, landing, views }] : []
   }) })).filter(section => section.pages.length > 0)
+}
+
+/** The authorized views of the group that holds this route key, in group order; null when the key belongs to no group. */
+export function visibleViewGroup(page: VisiblePage, key: string | null | undefined): { kind: MenuViewGroupKind; views: readonly VisibleView[] } | null {
+  const group = menuViewGroups.find(entry => entry.page === page.page.id && !!key && entry.keys.includes(key))
+  return group ? { kind: group.kind, views: group.keys.flatMap(member => page.views.find(view => view.view.key === member) ?? []) } : null
+}
+/** Sidebar rows of an open page: its ungrouped views and the first authorized view of every group, each with the keys it stands for. */
+export function sidebarViews(page: VisiblePage): { view: VisibleView; keys: readonly string[] }[] {
+  return page.views.flatMap(view => {
+    const group = visibleViewGroup(page, view.view.key)
+    if (!group) return [{ view, keys: [view.view.key] }]
+    return group.views[0] === view ? [{ view, keys: group.views.map(member => member.view.key) }] : []
+  })
+}
+/** Rows listed under the open page: none when the page has a single row, and never the view that the page row itself is (pageNamedViews). */
+export function sidebarChildren(page: VisiblePage): { view: VisibleView; keys: readonly string[] }[] {
+  const rows = sidebarViews(page)
+  return rows.length < 2 ? [] : rows.filter(row => row.view !== page.landing || !pageNamedViews.has(row.view.view.key))
 }

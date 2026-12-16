@@ -19,7 +19,7 @@ It manages the choice lists your company uses in forms (code lists) and the fiel
 - The person who prepared a draft cannot publish the same draft.
 
 ## Step by step
-1. On **Code lists**, enter a list code with **New list** or select an existing list.
+1. On **Code lists**, enter a list code with **New**, or open an existing list and press **Edit**. An opened row is read-only first.
 2. Enter the list name and the values (code, display name, order, active) and press **Save draft**.
 3. Another authorised person writes a reason and presses **Publish**, optionally choosing when it takes effect.
 4. On **Added fields**, add fields to the form: type (text, number, date, choice, yes/no), required, order and the list of a choice.
@@ -34,6 +34,7 @@ It manages the choice lists your company uses in forms (code lists) and the fiel
 
 ## What you cannot do / caution
 - A code that records use is never deleted, only made inactive; older records keep showing their old name.
+- The list itself is not deleted: records refer to the version they used. An unpublished draft is withdrawn with a reason.
 - The code, type and list of a published field never change.
 - These lists are company settings; they are not a regulatory catalogue or an expert approval.
 

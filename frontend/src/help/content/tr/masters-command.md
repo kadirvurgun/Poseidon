@@ -14,13 +14,13 @@ Gemide yapılacak açık emniyet adımlarını ve kayıtlı kalkış kararların
 - **Kaptan:** gemideki açık adımları görüp ilgili karar sayfasına geçmek için.
 
 ## Başlamadan önce
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla, **Gemi** sütunlu bir listede açılır. Tek gemi için listenin üstündeki **Gemi** kutusunu kullanın.
 - Her kayıt türü kendi okuma yetkisine bağlıdır. Yetkiniz olmayan kaynak **Erişim gerekli** yazar.
 
 ## Adım adım
-1. Gemiyi seçin.
+1. Kalkış kararlarını ve kaptan atamanızı görmek için gemiyi seçin.
 2. Kaptan atamanızın kayıtlı olup olmadığını sayfanın üstünden okuyun.
-3. Açık adımı bulup referansa basın.
+3. Açık adımı bulup satırı açın.
 4. Kalkış kararı için **Kalkış hazırlığı ve Kaptan kararı** sayfasını açın.
 
 ## Durumlar ne anlama gelir

@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { assertOriginalFoundationShip, requiredFoundationConsumerPlan } from './foundation-policy-context.ts';
 // OA-BROWSER01..05: actual signed host, PostgreSQL, ordinary commands, product UI,
@@ -35,7 +36,7 @@ async function setup(page: Page, medical = false) {
     }
     const url = `/app/crew-roster/${vessel}/crew-profile/${assignment}`;
     await page.goto(url);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const region = page.getByRole('region', { name: 'Durable offline drafts', exact: true });
     const enrolled = page.waitForResponse(r => r.url().endsWith(`/crew/${assignment}/offline`) && r.request().method() === 'POST');
     await region.getByRole('button', { name: 'Authorize / renew / recover', exact: true }).click();
@@ -68,7 +69,7 @@ async function restartAndDuplicate(page: Page) {
     await offlineCapture(page);
     // Genuine disconnected app bootstrap from static shell; all data APIs remain uncached.
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByText('Stored drafts are locked. Connect and explicitly authorize recovery.', { exact: true })).toBeVisible();
     expect(new URL(page.url()).pathname === url).toBe(true);
     await page.context().setOffline(false);
@@ -123,7 +124,7 @@ async function materialConflict(page: Page, medical = false) {
         await assertDevicePrivacy(page, context, 1);
         // Restart requires genuine current authorization before decrypting again.
         await page.goto(url);
-        await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+        await chooseLanguage(page, "en");
         await recover(page, context.id);
         await assertDevicePrivacy(page, context, 1);
     }
@@ -264,7 +265,7 @@ async function reloginRightsWithdrawal(page: Page) {
     await page.context().clearCookies();
     await login(page, 'lab-restricted', '/app/today');
     await page.goto(url);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const region = page.getByRole('region', { name: 'Durable offline drafts', exact: true });
     await region.getByRole('button', { name: 'Find retained contexts', exact: true }).click();
     await expect(region.getByText('Current access denied. Local encrypted data retained.', { exact: true })).toBeVisible();
@@ -273,7 +274,7 @@ async function reloginRightsWithdrawal(page: Page) {
     await page.context().clearCookies();
     await login(page, 'lab-manager', '/app/today');
     await page.goto(url);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await recover(page, context.id);
     await expect(region.getByRole('list', { name: 'Stored capture status' })).toContainText('Unsent / outcome unknown');
 }
@@ -293,7 +294,7 @@ async function lostKeyRetainsUntilDiscard(page: Page) {
         };
     }));
     await page.goto(url);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await region.getByRole('button', { name: 'Find retained contexts', exact: true }).click();
     await region.getByRole('option', { name: 'Retained context 1', exact: true }).waitFor({ state: 'attached' });
     await region.getByRole('combobox', { name: 'Offline context', exact: true }).selectOption(context.id);

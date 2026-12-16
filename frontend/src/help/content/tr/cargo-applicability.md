@@ -23,8 +23,8 @@ Bu sayfa bir geminin bütün **yük dosyalarını** gösterir. Her dosya bir yü
 - Olumlu sonuç için şirketin, **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde onaylı bir **Yük kural seti** olmalıdır. Kural, inceleyen kişiyi o adım için belirtmelidir.
 
 ## Adım adım
-1. Sayfayı açıp bir gemi seçin. Üstte geminin kayıtlı türü ve IMO numarası görünür.
-2. **Yeni yük dosyası** bölümünü açın. Kod, yükün adı, yükün biçimi ve beyan edeni yazın.
+1. Sayfa, görebildiğiniz tüm gemilerin yük dosyalarını listeler; tek gemi için listenin üstündeki **Gemi** alanını kullanın. Bir satır dosyayı okunur hâlde açar. Gemi seçilince geminin kayıtlı türü ve IMO numarası görünür.
+2. **Yeni** düğmesine basın ve sorulursa gemiyi seçin. Kod, yükün adı, yükün biçimi ve beyan edeni yazın.
 3. Bildiğiniz diğer alanları belgeden aynen geçirin. Sıcaklık, miktar, ambalaj, yük birimi ve belge için **Satır ekle** düğmesini kullanın.
 4. **Kaydet** düğmesine basın. Eksik alanlar ve kayıtlı olmayan belgeler dosyada listelenir.
 5. Beyan hazır olunca **Onaya gönder** düğmesine basın. Dosya eksik olsa da gönderilir, ama eksikler görünür kalır.

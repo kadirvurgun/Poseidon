@@ -3,6 +3,7 @@ import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { ListHeader } from './ListHeader';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
@@ -10,7 +11,10 @@ import { highRiskTypes, towageApi, type HighRiskPage, type HighRiskRow } from '.
 import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
-import { DataTable, RecordTypeTile, patternText, type FilterChip } from '../components/patterns';
+import { codeLabel } from '../lib/code-label';
+import { RecordTypeTile, type GridColumn } from '../components/patterns';
+import { ListGrid, occurring } from './ListGrid';
+import { isGridKey, withGridQuery } from './operation-record-route';
 import { navigateTo } from './app-navigation';
 
 const copy = localizedCopy('HighRiskWork_tsx_copy');
@@ -21,7 +25,7 @@ export function highRiskRoute(href: string) {
   const url = new URL(href, 'http://local'), p = url.searchParams;
   const value = (k: string) => p.get(k) ?? '';
   const offset = Number(value('offset') || '0');
-  const invalid = !/^\/app\/high-risk-work\/?$/.test(url.pathname) || [...p.keys()].some(k => !['companyId', 'vesselId', 'workType', 'offset'].includes(k) || p.getAll(k).length !== 1) ||
+  const invalid = !/^\/app\/high-risk-work\/?$/.test(url.pathname) || [...p.keys()].some(k => !['companyId', 'vesselId', 'workType', 'offset'].includes(k) && !isGridKey(k) || p.getAll(k).length !== 1) ||
     ['companyId', 'vesselId'].some(k => value(k) !== '' && !isGuid(value(k))) || value('workType') !== '' && !(highRiskTypes as readonly string[]).includes(value('workType')) ||
     !Number.isSafeInteger(offset) || offset < 0;
   return { companyId: value('companyId'), vesselId: value('vesselId'), workType: value('workType'), offset: invalid ? 0 : offset, invalid };
@@ -63,63 +67,50 @@ export function HighRiskWorkWorkspace() {
     return () => c.abort();
   }, [route, reload]);
   const go = (next: Partial<Omit<Route, 'invalid'>>) => {
-    const target = href({ ...route, offset: 0, ...next }); history.pushState(null, '', target); setRoute(highRiskRoute(window.location.href)); setOpen('');
+    const target = withGridQuery(href({ ...route, offset: 0, ...next })); history.pushState(null, '', target); setRoute(highRiskRoute(window.location.href)); setOpen('');
   };
   const vessels = page?.vessels.filter(v => !route.companyId || v.companyId === route.companyId) ?? [];
-  // Active filters as removable chips; removing one is a local route change, so "Undo" restores the previous filter.
-  const chips: FilterChip[] = [
-    ...(route.companyId ? [{ key: 'fleet', label: `${t.fleet}: ${page?.fleets.find(f => f.id === route.companyId)?.name ?? t.all}`, onRemove: () => go({ companyId: '', vesselId: '' }), onRestore: () => go({ companyId: route.companyId, vesselId: route.vesselId }) }] : []),
-    ...(route.vesselId ? [{ key: 'vessel', label: `${t.vessel}: ${page?.vessels.find(v => v.id === route.vesselId)?.code ?? t.all}`, onRemove: () => go({ vesselId: '' }), onRestore: () => go({ vesselId: route.vesselId }) }] : []),
-    ...(route.workType ? [{ key: 'type', label: `${t.workType}: ${label(t, 'type_' + route.workType)}`, onRemove: () => go({ workType: '' }), onRestore: () => go({ workType: route.workType }) }] : []),
+  const why = page?.items.find(r => r.workId === open), states = (read: (r: HighRiskRow) => string) => occurring(page?.items ?? [], read, v => label(t, 'st_' + v));
+  const state = (key: string, header: string, read: (r: HighRiskRow) => string): GridColumn<HighRiskRow> => ({ key, header, value: read, cell: r => <StateCell state={read(r)} t={t}/>, sortable: true, filter: states(read) });
+  const columns: GridColumn<HighRiskRow>[] = [
+    { key: 'work', header: t.colWork, value: r => r.workRef, sortable: true, cell: r => <span className="record-cell" data-critical={r.criticalBlockers > 0} data-work-kind={r.workKind}><RecordTypeTile kind="highRisk"/><span>{r.workRef}</span></span> },
+    { key: 'critical', keep: true, header: t.critical, value: r => r.criticalBlockers, sortable: true, cell: r => r.criticalBlockers > 0 ? <Badge tone="danger">{r.criticalBlockers}</Badge> : r.criticalBlockers },
+    { key: 'review', header: t.review, value: r => r.reviewItems, sortable: true, cell: r => r.reviewItems > 0 ? <Badge tone="warning">{r.reviewItems}</Badge> : r.reviewItems },
+    { key: 'vessel', header: t.colVessel, value: r => r.vesselCode, sortable: true },
+    { key: 'type', header: t.colType, value: r => r.workType, cell: r => label(t, 'type_' + r.workType), sortable: true },
+    { key: 'start', header: t.colStart, value: r => r.plannedStart ?? '', cell: r => r.plannedStart ? <DateTimeText value={r.plannedStart}/> : t.notPlanned, sortable: true },
+    state('risk', t.colRisk, r => r.riskState), state('permit', t.colPermit, r => r.permitState), state('barrier', t.colBarrier, r => r.criticalBarrierState), state('crew', t.colCrew, r => r.crewReadiness), state('equipment', t.colEquipment, r => r.equipmentReadiness),
+    { key: 'next', header: t.colNext, value: r => [label(t, 'next_' + r.nextAction.kind), r.nextAction.reason && codeLabel(r.nextAction.reason, lang)].filter(Boolean).join(' · '), cell: r => <span data-next={r.nextAction.kind}>{label(t, 'next_' + r.nextAction.kind)}{r.nextAction.reason && <> · <SystemValue value={r.nextAction.reason}/></>}</span> },
+    { key: 'owner', header: t.colOwner, value: r => r.ownerDue.dueAt ?? '', cell: r => <>{r.ownerDue.ownerRole ? label(t, 'owner_' + r.ownerDue.ownerRole) : '—'} · {r.ownerDue.dueAt ? <DateTimeText value={r.ownerDue.dueAt}/> : t.dueUnresolved}</> },
   ];
-  const view = new URLSearchParams(Object.entries({ companyId: route.companyId, vesselId: route.vesselId, workType: route.workType }).filter(([, v]) => v)).toString();
-  const applyView = (value: string) => { const v = highRiskRoute('/app/high-risk-work?' + value); if (!v.invalid) go({ companyId: v.companyId, vesselId: v.vesselId, workType: v.workType }); };
+  const filters = <div role="group" className="grid-filters" aria-label={t.title}>
+    <label>{t.fleet}<select aria-label={t.fleet} value={route.companyId} disabled={loading} onChange={e => go({ companyId: e.target.value, vesselId: '' })}>
+      <option value="">{t.all}</option>{page?.fleets.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+    <label>{t.workType}<select aria-label={t.workType} value={route.workType} disabled={loading} onChange={e => go({ workType: e.target.value })}>
+      <option value="">{t.all}</option>{highRiskTypes.map(x => <option key={x} value={x}>{label(t, 'type_' + x)}</option>)}</select></label>
+  </div>;
+  // The vessel stays visible on phones; the other filters sit behind the Filter button.
+  const vesselChoice = <div className="grid-filters">
+    <label>{t.vessel}<select aria-label={t.vessel} value={route.vesselId} disabled={loading} onChange={e => go({ vesselId: e.target.value })}>
+      <option value="">{t.all}</option>{vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></label>
+  </div>;
   return <div className="product-shell enterprise-shell tug-workspace">
     <EnterpriseChrome session={user} vessel={route.vesselId || null} language={lang} onLanguageChange={language} onNavigate={h => navigateTo(h)} title={t.title} mainId="high-risk-main"/>
     <main id="high-risk-main" tabIndex={-1} aria-busy={loading}>
-      <div className="enterprise-page-heading"><div><h1>{t.title}</h1></div></div>
-      <p className="tug-planning-boundary">{t.boundary}</p>
+      <ListHeader language={lang} title={t.title} description={t.boundary} note="highRisk" onRefresh={() => setReload(n => n + 1)} refreshDisabled={loading || offline}/>
       {offline && <p role="alert">{t.offline} <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button></p>}
-      <form aria-label={t.title} className="high-risk-filters" onSubmit={e => e.preventDefault()}>
-        <label htmlFor="hrw-fleet">{t.fleet}</label><select id="hrw-fleet" value={route.companyId} disabled={loading} onChange={e => go({ companyId: e.target.value, vesselId: '' })}>
-          <option value="">{t.all}</option>{page?.fleets.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
-        <label htmlFor="hrw-vessel">{t.vessel}</label><select id="hrw-vessel" value={route.vesselId} disabled={loading} onChange={e => go({ vesselId: e.target.value })}>
-          <option value="">{t.all}</option>{vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select>
-        <label htmlFor="hrw-type">{t.workType}</label><select id="hrw-type" value={route.workType} disabled={loading} onChange={e => go({ workType: e.target.value })}>
-          <option value="">{t.all}</option>{highRiskTypes.map(x => <option key={x} value={x}>{label(t, 'type_' + x)}</option>)}</select>
-      </form>
-      {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[401, 403].includes(error) ? t.denied : t.unavailable}</p><Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
-      {!loading && !error && page && <>
-        <p><small>{t.evaluatedAt}: <DateTimeText value={page.evaluatedAt}/> · {t.coverage}: {page.coverage.map(c => <code key={c}>{c} </code>)}</small></p>
-        {page.items.length === 0 ? <p role="status">{t.empty}</p> :
-          <DataTable id="high-risk-work" label={t.title} chips={chips} savedView={{ current: view, apply: applyView }} footer={patternText('rowCount', { count: page.items.length })}>
-          <table className="high-risk-table"><thead><tr>{[t.colWork, t.colVessel, t.colType, t.colStart, t.colRisk, t.colPermit, t.colBarrier, t.colCrew, t.colEquipment, t.colNext, t.colOwner, t.why]
-            .map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-            <tbody>{page.items.map(r => <Row key={`${r.workKind}:${r.workId}`} row={r} t={t} open={open === r.workId} toggle={() => setOpen(open === r.workId ? '' : r.workId)}/>)}</tbody></table>
-          </DataTable>}
-        <nav aria-label={t.title}>
+      {!error && <>
+        <ListGrid id="high-risk-work" label={t.title} language={lang} rows={page?.items ?? []} loading={loading} toolbar={filters} scope={vesselChoice} columns={columns} rowKey={r => `${r.workKind}:${r.workId}`} rowLabel={r => r.workRef} url activeKey={why ? `${why.workKind}:${why.workId}` : null}
+          onOpen={r => navigateTo(r.link)} emptyText={t.empty} commands={[{ key: 'why', kind: 'custom', selection: 'one', label: t.why, run: ([r]) => setOpen(r.workId) }]}/>
+        {why && <section aria-label={`${t.why} ${why.workRef}`} className="high-risk-why"><h2>{t.why} · {why.workRef}</h2>
+          <table aria-label={`${t.why} ${why.workRef}`}><thead><tr><th scope="col">{t.dimension}</th><th scope="col">{t.stateLabel}</th><th scope="col">{t.reasonLabel}</th></tr></thead>
+            <tbody>{why.why.map((d, i) => <tr key={`${d.dimension}-${d.reason}-${i}`}><td>{label(t, 'dim_' + d.dimension)}</td><td><StateCell state={d.state} t={t}/></td><td><SystemValue value={d.reason}/></td></tr>)}</tbody></table>
+          <p><Button type="button" variant="outline" onClick={() => setOpen('')}>{t.hideWhy}</Button> <Button type="button" onClick={() => navigateTo(why.link)}>{t.open}</Button></p></section>}
+        {page && (route.offset > 0 || page.hasMore) && <nav aria-label={t.title}>
           <Button type="button" variant="outline" disabled={route.offset === 0} onClick={() => go({ offset: Math.max(0, route.offset - page.limit) })}>{t.previous}</Button>
           <Button type="button" variant="outline" disabled={!page.hasMore} onClick={() => go({ offset: route.offset + page.limit })}>{t.next}</Button>
-        </nav></>}
+        </nav>}
+        {page && <p><small>{t.evaluatedAt}: <DateTimeText value={page.evaluatedAt}/> · {t.coverage}: {page.coverage.map((c, i) => <span key={c}>{i > 0 && ' · '}<SystemValue value={c}/></span>)}</small></p>}</>}
     </main></div>;
-}
-
-function Row({ row, t, open, toggle }: { row: HighRiskRow; t: Copy; open: boolean; toggle: () => void }) {
-  return <>
-    <tr data-critical={row.criticalBlockers > 0} data-work-kind={row.workKind} data-selected={open || undefined}>
-      <td><span className="record-cell"><RecordTypeTile kind="highRisk"/><span><a href={row.link}>{row.workRef}</a>{row.criticalBlockers > 0 && <> <Badge tone="danger">{t.critical}: {row.criticalBlockers}</Badge></>}
-        {row.reviewItems > 0 && <> <Badge tone="warning">{t.review}: {row.reviewItems}</Badge></>}</span></span></td>
-      <td>{row.vesselCode}</td><td>{label(t, 'type_' + row.workType)}</td>
-      <td>{row.plannedStart ? <DateTimeText value={row.plannedStart}/> : t.notPlanned}</td>
-      <td><StateCell state={row.riskState} t={t}/></td><td><StateCell state={row.permitState} t={t}/></td><td><StateCell state={row.criticalBarrierState} t={t}/></td>
-      <td><StateCell state={row.crewReadiness} t={t}/></td><td><StateCell state={row.equipmentReadiness} t={t}/></td>
-      <td data-next={row.nextAction.kind}>{label(t, 'next_' + row.nextAction.kind)}{row.nextAction.reason && <> <SystemValue value={row.nextAction.reason}/></>}</td>
-      <td>{row.ownerDue.ownerRole ? label(t, 'owner_' + row.ownerDue.ownerRole) : '—'} · {row.ownerDue.dueAt ? <DateTimeText value={row.ownerDue.dueAt}/> : t.dueUnresolved}</td>
-      <td><Button type="button" variant="outline" aria-expanded={open} onClick={toggle}>{open ? t.hideWhy : t.why}</Button></td>
-    </tr>
-    {open && <tr><td colSpan={12}><table aria-label={`${t.why} ${row.workRef}`}><thead><tr><th scope="col">{t.dimension}</th><th scope="col">{t.stateLabel}</th><th scope="col">{t.reasonLabel}</th></tr></thead>
-      <tbody>{row.why.map((d, i) => <tr key={`${d.dimension}-${d.reason}-${i}`}><td>{label(t, 'dim_' + d.dimension)}</td><td><StateCell state={d.state} t={t}/></td><td><SystemValue value={d.reason}/></td></tr>)}</tbody></table>
-      <p><a href={row.link}>{t.open}</a></p></td></tr>}
-  </>;
 }

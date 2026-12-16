@@ -624,8 +624,8 @@ public static class LocalIdentityStorage
                     if (entry.State == EntityState.Deleted || !TenancyModes.Contains(ps.TenancyMode) || !ps.Singleton)
                         throw new InvalidOperationException("The platform setting is a single closed row.");
                     break;
-                case JobTitle or UserGroup when entry.State == EntityState.Deleted:
-                    throw new InvalidOperationException("Catalog rows are retired, never deleted.");
+                // DEF-GRID-20261215: an unused job title, group or sign-in provider may be deleted (JobTitleDelete, UserGroupDelete,
+                // DeleteIdentityProvider). A used one is retired or disabled: the RESTRICT foreign keys refuse its removal here too.
                 case UserGroupPermission gp when entry.State == EntityState.Added && MembershipRoleBundles.IsDecisionAuthority(gp.Permission):
                     throw new InvalidOperationException("Decision authority is assigned individually, never through a group.");
                 case IdentityMail m:

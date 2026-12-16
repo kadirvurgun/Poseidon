@@ -29,7 +29,7 @@ vi.mock('./CertificateAssertionPanel', () => ({ CertificateAssertionPanel: funct
     } }));
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 beforeEach(() => {
-    history.replaceState(null, '', '/app/certificate-command-center/' + certificateVessel + '?id=' + certificateId);
+    history.replaceState(null, '', '/app/certificate-command-center/' + certificateVessel + '?id=' + certificateId + '&mode=edit');
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
         if (url.endsWith('/auth/session'))
@@ -67,7 +67,10 @@ describe('T-S6-001/003 child assistance ownership and independent guard', () => 
     it('retains an independent navigation lock for an uncertain human command', async () => {
         const user = await open();
         await user.click(screen.getByRole('button', { name: 'Retain uncertain assertion' }));
-        expect(screen.getByRole('button', { name: 'Back to records' })).toBeDisabled();
+        const here = window.location.href;
+        await user.click(screen.getByRole('link', { name: /Back to list/ }));
+        expect(window.location.href).toBe(here);
+        expect(screen.queryByRole('button', { name: 'Keep editing' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Save unverified draft' })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'Retain document suggestions' })).toBeDisabled();
         const unload = new Event('beforeunload', { cancelable: true });

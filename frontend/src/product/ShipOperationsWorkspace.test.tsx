@@ -54,8 +54,8 @@ function transport(kind: ShipOpsKind = 'Fuel') {
 const writes = (fetch: ReturnType<typeof transport>['fetch']) => fetch.mock.calls.filter(([, init]) => init?.method === 'POST' || init?.method === 'PUT');
 beforeEach(() => { history.replaceState(null, '', '/app/fuel-bunker-log/' + shipOpsVessel); vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
-async function open() { render(<ShipOperationsWorkspace />); const user = userEvent.setup(); await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); await screen.findByRole('button', { name: 'New draft record' }); return user; }
-async function newFuel(user: ReturnType<typeof userEvent.setup>) { await user.click(screen.getByRole('button', { name: 'New draft record' })); await user.selectOptions(screen.getByLabelText('BDN number value state'), 'Known'); await user.type(screen.getByLabelText('BDN number'), 'PRIVATE declared BDN'); }
+async function open() { render(<ShipOperationsWorkspace />); const user = userEvent.setup(); await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled()); return user; }
+async function newFuel(user: ReturnType<typeof userEvent.setup>) { await user.click(screen.getByRole('button', { name: 'New' })); await user.selectOptions(await screen.findByLabelText('BDN number value state'), 'Known'); await user.type(screen.getByLabelText('BDN number'), 'PRIVATE declared BDN'); }
 describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
     it('saves an incomplete declaration with exact values then reads current source before another edit', async () => {
         const { fetch } = transport(), user = await open();
@@ -69,8 +69,11 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         const request = writes(fetch)[0], body = JSON.parse(request[1]!.body as string);
         expect(body).toMatchObject({ expectedVersion: 0, origin: null, fields: { quantity_received_mt: { state: 'Known', value: '9007199254740993.123456789' }, supplier: { state: 'Missing', value: null } } });
         expect(body.fields.compliance_state).toBeUndefined();
-        await waitFor(() => expect(screen.getByLabelText('Quantity received (mt)')).not.toBeDisabled());
         expect(window.location.search).toBe('?id=' + body.id);
+        // The saved record is shown to read; its form opens with Edit.
+        await user.click(await screen.findByRole('button', { name: 'Edit' }));
+        await waitFor(() => expect(screen.getByLabelText('Quantity received (mt)')).not.toBeDisabled());
+        expect(window.location.search).toBe('?id=' + body.id + '&edit=1');
         expect(fetch.mock.calls.some(([url, init]) => url.includes('/fuel-bunker-logs/' + body.id + '?') && !init?.method)).toBe(true);
     });
     it('pins a confirmed origin-created id before failed readback and reopens it without another create', async () => {
@@ -94,8 +97,9 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         expect(writes(fetch)).toHaveLength(1);
         state.readStatus = 200;
         await user.click(screen.getByRole('button', { name: 'Retry source read' }));
+        await user.click(await screen.findByRole('button', { name: 'Edit' }));
         await waitFor(() => expect(screen.getByLabelText('BDN number value state')).toBeEnabled());
-        expect(window.location.search).toBe('?id=' + body.id);
+        expect(window.location.search).toBe('?id=' + body.id + '&edit=1');
         expect(writes(fetch)).toHaveLength(1);
     });
     it('keeps and explicitly discards local form edits through the shared guard without auto saving', async () => {
@@ -109,7 +113,8 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         expect(unload.defaultPrevented).toBe(true);
         await user.click(screen.getByRole('button', { name: 'Back to records' }));
         await user.click(screen.getByRole('button', { name: 'Discard draft' }));
-        await screen.findByRole('heading', { name: 'Fuel and ROB records' });
+        await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled());
+        expect(screen.queryByLabelText('BDN number')).not.toBeInTheDocument();
         expect(writes(fetch)).toHaveLength(0);
     });
     it('withdraws retained private inputs after identity change and never transfers an unknown command', async () => {
@@ -210,9 +215,10 @@ describe('OP-05 all-vessel fuel/bunker and port activity grid', () => {
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         await screen.findAllByText('SYN-OPS · Synthetic operations vessel');
         await user.click(screen.getByRole('button', { name: /^New/ }));
-        await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/app/fuel-bunker-log/' + shipOpsVessel + '?new=1'));
+        await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/app/fuel-bunker-log/' + shipOpsVessel + '?new=1&list=all'));
         expect(await screen.findByRole('button', { name: 'Save unverified draft' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Back to the list of all vessels' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Back to records' }));
+        await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/app/fuel-bunker-log'));
     });
     it('a reader without write rights gets no New action on any ship', async () => {
         const { state } = transport();

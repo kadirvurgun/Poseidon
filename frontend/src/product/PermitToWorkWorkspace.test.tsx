@@ -26,8 +26,8 @@ const options = { vesselId: techVessel, canWrite: true, canApprove: true, canVer
   equipment: [{ id: id(90), code: 'FICTIONAL-PUMP-2', name: 'FICTIONAL pump 2', level: 'Equipment', available: true }], equipmentReadable: true, simopsRights: [] }
 const page = { items: [{ id: permitId, vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Ship', permitNo: 'FICTIONAL-PTW-1', title: 'FICTIONAL welding', workType: 'HOT_WORK',
   location: 'FICTIONAL engine room', plannedFrom: at, plannedTo: at, state: 'SUBMITTED', stage: 'APPROVAL', authorization: 'UNCONFIRMED', expired: false, savedAt: at,
-  simopsConflicts: 0, simopsState: 'OK' }],
-  offset: 0, limit: 25, hasMore: false, stages: ['APPLICATION', 'APPROVAL'], workTypes: [{ code: 'HOT_WORK', label: 'FICTIONAL hot work' }], vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Ship', canWrite: true }],
+  simopsConflicts: 0, simopsState: 'OK', canEdit: true, canCancel: true }],
+  offset: 0, limit: 25, hasMore: false, stages: ['APPLICATION', 'APPROVAL'], workTypes: [{ code: 'HOT_WORK', label: 'FICTIONAL hot work' }], vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Ship', canWrite: true, status: 'Active' }],
   coverage: ['GasLimitsRuleNotApproved'], evaluatedAt: at }
 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
@@ -77,7 +77,8 @@ describe('contract and helpers', () => {
 describe('screens', () => {
   it('register lists permits with stage and authorization, and names the missing company rule', async () => {
     open('/app/ptw-center', permit())
-    expect(await screen.findByRole('button', { name: 'FICTIONAL-PTW-1' })).toBeInTheDocument()
+    expect(await screen.findByText('FICTIONAL-PTW-1')).toBeInTheDocument()
+    expect(screen.getByText('FICTIONAL-V1 · Synthetic Ship', { selector: 'td *, td' })).toBeInTheDocument()
     expect(screen.getByText('The company has not approved gas limits yet.')).toBeInTheDocument()
     expect(document.querySelector('[data-authorization="UNCONFIRMED"]')).toHaveTextContent('Not in force')
   })
@@ -139,16 +140,36 @@ describe('screens', () => {
 
 // DESIGN-D2-20261206: register in the shared DataTable; step progress keeps the open screen and the server stage apart.
 describe('design patterns (D2)', () => {
-  it('shows the register in the record table with filter chips and the permit tile', async () => {
-    open(`/app/ptw-center?vessel=${techVessel}&stage=APPROVAL`, permit())
-    const region = await screen.findByRole('region', { name: 'Permit register (scrollable table)' })
-    expect(region.firstElementChild?.tagName).toBe('TABLE')
-    expect(within(region).getByRole('button', { name: 'FICTIONAL-PTW-1' }).closest('td')?.querySelector('.record-type-tile')).toHaveAttribute('aria-hidden', 'true')
-    const chips = screen.getByRole('list', { name: 'Active filters' })
-    expect(within(chips).getByRole('button', { name: /Remove filter Stage/ })).toBeInTheDocument()
-    // DESIGN-02: one fixed dense density, no row-size switch.
-    expect(region.closest('[data-slot="data-table"]')).toHaveAttribute('data-density', 'compact')
-    expect(screen.queryByRole('radiogroup', { name: 'Row density' })).not.toBeInTheDocument()
+  // UX-OPS-GRID: the register is the standard grid of every vessel; a row opens the record page, edit and cancel have their own address.
+  it('opens a permit from the grid to read, with edit and cancel in the title row, and goes back to the same list', async () => {
+    const writes = open('/app/ptw-center?stage=APPLICATION&sort=permitNo&dir=asc', permit({ state: 'DRAFT', stage: 'APPLICATION', canEdit: true, actions: ['CANCEL'] })), user = userEvent.setup()
+    await user.dblClick(await screen.findByText('FICTIONAL-PTW-1'))
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeEnabled()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(window.location.search).toContain(`permit=${permitId}`)
+    await user.click(screen.getByRole('button', { name: 'Cancel the permit' }))
+    const cancel = within(screen.getByRole('region', { name: 'Cancel the permit' })).getByRole('button', { name: 'Cancel the permit' })
+    expect(cancel).toBeDisabled()
+    await user.type(screen.getByLabelText('Reason and measures *'), 'FICTIONAL entered twice'); await user.click(cancel)
+    expect(writes()[0].body).toEqual({ expectedVersion: 9, contentHash: hash, action: 'CANCEL', reason: 'FICTIONAL entered twice', handback: null })
+  })
+  it('goes from the record back to the list it was opened from', async () => {
+    open('/app/ptw-center?stage=APPROVAL&sort=permitNo&dir=asc', permit()); const user = userEvent.setup()
+    await user.dblClick(await screen.findByText('FICTIONAL-PTW-1'))
+    await user.click(await screen.findByRole('link', { name: /Back to list/ }))
+    expect(await screen.findByRole('button', { name: 'New' })).toBeEnabled()
+    expect(window.location.search).toBe('?stage=APPROVAL&sort=permitNo&dir=asc')
+  })
+  it.each(['ISSUED', 'ACTIVE', 'CLOSED'])('locks a permit in state %s on its record page, even when a step could end it', async state => {
+    open(`/app/ptw-center?vessel=${techVessel}&permit=${permitId}`, permit({ state, stage: state === 'ISSUED' ? 'ISSUED' : state, actions: ['CANCEL', 'SUSPEND'] }))
+    expect(await screen.findByRole('button', { name: 'Open the current step' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cancel the permit' })).toBeNull()
+  })
+  it('lists the permits in the same grid on a step screen without a permit', async () => {
+    open(`/app/ptw-gas-check?vessel=${techVessel}`, permit()); const user = userEvent.setup()
+    await user.dblClick(await screen.findByText('FICTIONAL-PTW-1'))
+    expect(window.location.pathname + window.location.search).toBe(`/app/ptw-gas-check?vessel=${techVessel}&permit=${permitId}`)
   })
   it('marks the record stage as the current step and the open screen as the page, never a later step as done', async () => {
     open(`/app/ptw-gas-check?vessel=${techVessel}&permit=${permitId}`, permit())
@@ -264,16 +285,17 @@ describe('overlapping permits and the work type lookup (UAT3)', () => {
     await user.selectOptions(select, id(90))
     expect(within(screen.getByTestId('equipment-refs')).getByText('FICTIONAL-PUMP-2 · FICTIONAL pump 2')).toBeInTheDocument()
   })
-  it('marks overlaps in the register row and the side panel', async () => {
+  it('marks overlaps in the register row and on the record page', async () => {
     const register = { ...page, items: [{ ...page.items[0], simopsConflicts: 2, simopsState: 'UNKNOWN' }] }
-    open(`/app/ptw-center?vessel=${techVessel}&permit=${permitId}`, permit(), undefined, register)
-    await screen.findByRole('button', { name: 'FICTIONAL-PTW-1' })
+    open(`/app/ptw-center?vessel=${techVessel}`, permit({ simops: { ...noSimops, conflicts: [{ permitId: id(3), permitNo: 'FICTIONAL-PTW-3', title: null, workType: 'HOT_WORK', location: null, plannedFrom: at, plannedTo: at, state: 'ACTIVE', matches: ['SAME_LOCATION'] }] } }), undefined, register); const user = userEvent.setup()
+    const row = await screen.findByText('FICTIONAL-PTW-1')
     expect(document.querySelector('[data-simops="UNKNOWN"]')).toHaveTextContent('2 overlapping permit(s) on this vessel')
-    expect(screen.getByRole('button', { name: 'Review overlaps' })).toBeInTheDocument()
+    await user.dblClick(row)
+    expect(await screen.findByRole('button', { name: 'Review overlaps' })).toBeInTheDocument()
   })
   it('shows no overlap mark for a permit without overlaps', async () => {
     open('/app/ptw-center', permit())
-    await screen.findByRole('button', { name: 'FICTIONAL-PTW-1' })
+    await screen.findByText('FICTIONAL-PTW-1')
     expect(document.querySelector('[data-simops]')).toBeNull()
   })
   it('names a work type refused by the lookup on its field and shows a stored invalid code as invalid', async () => {

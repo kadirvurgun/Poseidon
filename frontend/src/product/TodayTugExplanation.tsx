@@ -1,3 +1,4 @@
+import { DateTimeText } from '../components/DateTimeText';
 import { localizedCopy } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import type { TodayTugEvidence } from './today-api';
@@ -14,7 +15,7 @@ export function TodayTugExplanation({ detail, language }: {
     <p>{t.job}: {detail.jobId}</p>
     <p>{t.lineage}: {detail.requestRevision} / {detail.planRevision ?? t.unknown} / {detail.plannedRequestRevision ?? t.unknown}</p>
     {detail.planRevision === null ? <p>{t.missing}</p> : <>
-      <p>{t.window}: {detail.plannedStart ?? t.unknown} / {detail.plannedEnd ?? t.unknown}</p>
+      <p>{t.window}: <DateTimeText value={detail.plannedStart} language={language} empty={t.unknown}/> / <DateTimeText value={detail.plannedEnd} language={language} empty={t.unknown}/></p>
       <p>{t.assignments}</p>{detail.assignedTugs.length === 0 ? <p>{t.empty}</p> : <ul>{detail.assignedTugs.map(id => <li key={id}>{id}</li>)}</ul>}
       {detail.evidence && <>
         {detail.evidence.crew && <TugCrewCoverage items={detail.evidence.crew} language={language}/>}

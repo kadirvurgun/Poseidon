@@ -110,11 +110,11 @@ describe('connector definitions', () => {
     open('connector-catalog', connector({ securityFields: 'ACCESS_REQUIRED' }, { state: 'IN_REVIEW', missing: [], canEdit: false }), { canWrite: false })
     expect(await screen.findByText('You do not have permission to see the address and the name of the secret store entry.')).toBeInTheDocument(); expect(screen.queryByText('Allowed address')).toBeNull()
     expect(screen.getByText('A person who wrote any version cannot decide.')).toBeInTheDocument()
-    for (const label of ['Edit draft', 'New connector definition', 'Approve the text', 'Retire', 'Submit for review']) expect(screen.queryByRole('button', { name: label })).toBeNull()
+    for (const label of ['Edit draft', 'New', 'Approve the text', 'Retire', 'Submit for review']) expect(screen.queryByRole('button', { name: label })).toBeNull()
   })
   it('creates an empty draft', async () => {
     const writes = open('connector-catalog', connector()), user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'New connector definition' })); const save = screen.getByRole('button', { name: 'Save draft' }); await user.type(screen.getByLabelText(/^Short code/), 'fictional'); expect(save).toBeDisabled()
+    await user.click(await screen.findByRole('button', { name: 'New' })); const save = screen.getByRole('button', { name: 'Save draft' }); await user.type(screen.getByLabelText(/^Short code/), 'fictional'); expect(save).toBeDisabled()
     // UAT5: the form opens in the side panel next to the list instead of replacing the page body.
     expect(screen.getByTestId('definition-form')).toContainElement(save); expect(document.querySelector('[data-grid-id="definitions-connector-catalog"]')).not.toBeNull()
     await user.clear(screen.getByLabelText(/^Short code/)); await user.type(screen.getByLabelText(/^Short code/), 'FICTIONAL-2'); await user.click(save)

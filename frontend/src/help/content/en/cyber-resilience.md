@@ -18,7 +18,7 @@ You follow the backup restore tests of every vessel you can see in one place. Th
 ## Before you start
 - You need the cyber asset read and cyber control read rights. The number of open cyber cases is shown only with the cyber case read right.
 - The recovery time target, the data loss target and the test period are a company rule (**Required cyber controls and recovery targets**, Parameters and system definitions › Company rules tab). One person enters the list and another person approves it. Without an approved list no target or period is assumed.
-- Tests are not recorded on this page; they are recorded on the vessel's cyber control screen and checked by another person.
+- Tests are not recorded on this page; they are recorded on the vessel's cyber control screen and checked by another person. **New** in **Restore tests** asks for the vessel and opens that form.
 
 ## Step by step
 1. Start with the **Vessel overview**; use the status, review and vessel filters.
@@ -38,7 +38,7 @@ You follow the backup restore tests of every vessel you can see in one place. Th
 
 ## What you cannot do / caution
 - POSEIDON does not run backups or restores; tests are declarations by people.
-- This page is read-only; recording and checking tests happen on the vessel's cyber control screen.
+- Records on this page are read-only and a recorded test is never edited or deleted; recording and checking tests happen on the vessel's cyber control screen.
 - Without the right to see open cases the column says "Not visible to you"; that is not zero.
 - At most 500 tests are shown; the page says so when there are more.
 

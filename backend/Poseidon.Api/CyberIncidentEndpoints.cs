@@ -9,7 +9,7 @@ namespace Poseidon.Api;
 
 // 13.05 screen cyber-incident, 63.06 CYP-010..012. A case coordinates people; it changes no system. The safety event keeps its own
 // narrative, actions and closure, and a confidential safety report can neither be linked nor seen from here.
-public static class CyberIncidentEndpoints
+public static partial class CyberIncidentEndpoints
 {
     private const string ReadAction = "CyberIncidentRead", WriteAction = "CyberIncidentCommand";
 

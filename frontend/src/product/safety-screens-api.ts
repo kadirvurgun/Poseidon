@@ -1,6 +1,8 @@
 import { ApiError, request } from './api'
 import { calendar, timestamp } from './date-validation'
 import { isGuid } from './identifiers'
+import type { OperationVessel } from './OperationGrid'
+import { fleetVessel } from './operation-records-api'
 
 // Strict client contract for the read-only 13.05 "Emniyet, Risk ve Acil Durum" projections under /api/v1/hse.
 // An unexpected shape is an error, never a partly rendered list: a missing row here would look like a safe ship.
@@ -24,6 +26,12 @@ export type EffectivenessRow = { owner: 'SAFETY_ACTION' | 'DEFECT'; key: string;
   effectiveness: 'PENDING' | 'EFFECTIVE' | 'NOT_EFFECTIVE' | 'INCONCLUSIVE' | 'UNKNOWN'; reviewedAt: string | null; followedUp: boolean }
 export type SafetyControls = { vesselId: string; asOf: string; riskState: SourceState; eventState: SourceState; defectState: SourceState; barriers: BarrierRow[]; unlinked: Observation[]
   effectiveness: EffectivenessRow[]; notRecorded: string[] }
+
+// UX-SAFETY-GRID: the same rows for every vessel of the reader (or for one of them). A source that could not be read whole is UNKNOWN.
+export type SafetyWorkFleet = { asOf: string; sources: WorkSource[]; items: WorkRow[]; fleet: OperationVessel[]; coverage: string[] }
+export type OnVessel<T> = T & { vesselId: string; vesselCode: string; vesselName: string }
+export type SafetyControlsFleet = { asOf: string; riskState: SourceState; eventState: SourceState; defectState: SourceState; barriers: OnVessel<{ barrier: BarrierRow }>[]; unlinked: OnVessel<{ observation: Observation }>[]
+  effectiveness: OnVessel<{ record: EffectivenessRow }>[]; notRecorded: string[]; fleet: OperationVessel[]; coverage: string[] }
 
 export type FleetEvent = { vesselId: string; vesselCode: string; vesselName: string; eventId: string; eventNo: string; category: string | null; summary: string | null; operationContext: string | null; state: string
   severity: string | null; submittedAt: string; closedAt: string | null; investigationApproved: boolean; causes: { statement: string; verification: string }[]; uncertainties: string[]
@@ -57,12 +65,14 @@ const moment = (v: unknown) => v === null || timestamp(v)
 const sources = ['AVAILABLE', 'UNKNOWN', 'ACCESS_REQUIRED']
 function fail(): never { throw new ApiError(502, 'invalid_safety_contract') }
 
+const workRow = (r: unknown) => exact(r, ['owner', 'key', 'id', 'vesselId', 'reference', 'title', 'state', 'severity', 'dueDate', 'overdue', 'nextAction', 'mine', 'recordedAt', 'ownerRoles', 'verifierRoles', 'requirement', 'hasEvidence']) && roles(r.ownerRoles) && roles(r.verifierRoles) && text(r.requirement) && (r.hasEvidence === null || flag(r.hasEvidence)) && one(r.owner, workOwners) && isGuid(r.key) && isGuid(r.id) && isGuid(r.vesselId) &&
+      text(r.reference) && text(r.title) && filled(r.state) && text(r.severity) && (r.dueDate === null || day(r.dueDate)) && flag(r.overdue) && one(r.nextAction, workSteps) && flag(r.mine) && !(r.mine && r.nextAction === 'AWAIT_IMPACT') && timestamp(r.recordedAt)
+const named = (v: Record<string, unknown>) => isGuid(v.vesselId) && filled(v.vesselCode) && filled(v.vesselName)
 export function decodeSafetyWork(v: unknown, vessel: string): SafetyWork {
   if (!exact(v, ['vesselId', 'vesselCode', 'vesselName', 'asOf', 'sources', 'items', 'masterDuty', 'masterDecisions', 'notRecorded']) || v.vesselId !== vessel || !filled(v.vesselCode) || !filled(v.vesselName) ||
     !timestamp(v.asOf) || !one(v.masterDuty, ['CONFIRMED', 'UNCONFIRMED']) || !list(v.notRecorded, code) ||
     !list(v.sources, s => exact(s, ['owner', 'state', 'reason']) && one(s.owner, [...workOwners, 'DEPARTURE_DECISION']) && one(s.state, sources) && text(s.reason)) ||
-    !list(v.items, r => exact(r, ['owner', 'key', 'id', 'vesselId', 'reference', 'title', 'state', 'severity', 'dueDate', 'overdue', 'nextAction', 'mine', 'recordedAt', 'ownerRoles', 'verifierRoles', 'requirement', 'hasEvidence']) && roles(r.ownerRoles) && roles(r.verifierRoles) && text(r.requirement) && (r.hasEvidence === null || flag(r.hasEvidence)) && one(r.owner, workOwners) && isGuid(r.key) && isGuid(r.id) && isGuid(r.vesselId) && (r.owner === 'CHANGE' || r.vesselId === vessel) &&
-      text(r.reference) && text(r.title) && filled(r.state) && text(r.severity) && (r.dueDate === null || day(r.dueDate)) && flag(r.overdue) && one(r.nextAction, workSteps) && flag(r.mine) && !(r.mine && r.nextAction === 'AWAIT_IMPACT') && timestamp(r.recordedAt)) ||
+    !list(v.items, r => workRow(r) && ((r as WorkRow).owner === 'CHANGE' || (r as WorkRow).vesselId === vessel)) ||
     !list(v.masterDecisions, d => exact(d, ['id', 'decision', 'assessedState', 'windowFrom', 'windowTo', 'recordedAt']) && isGuid(d.id) && one(d.decision, ['RELEASE', 'HOLD', 'DENY']) && filled(d.assessedState) &&
       day(d.windowFrom) && day(d.windowTo) && timestamp(d.recordedAt))) fail()
   const work = v as unknown as SafetyWork, state = new Map(work.sources.map(s => [s.owner, s.state]))
@@ -72,19 +82,37 @@ export function decodeSafetyWork(v: unknown, vessel: string): SafetyWork {
   return work
 }
 
+export function decodeSafetyWorkFleet(v: unknown, only: string | null): SafetyWorkFleet {
+  if (!exact(v, ['asOf', 'sources', 'items', 'fleet', 'coverage']) || !timestamp(v.asOf) || !list(v.fleet, fleetVessel) || !list(v.coverage, filled) || !list(v.items, workRow) ||
+    !list(v.sources, s => exact(s, ['owner', 'state', 'reason']) && one(s.owner, workOwners) && one(s.state, sources) && text(s.reason))) fail()
+  const work = v as unknown as SafetyWorkFleet, state = new Map(work.sources.map(s => [s.owner, s.state])), vessels = new Set(work.fleet.map(x => x.id))
+  if (state.size !== work.sources.length || state.size !== workOwners.length || work.items.some(r => state.get(r.owner) !== 'AVAILABLE' || !vessels.has(r.vesselId)) ||
+    only !== null && work.items.some(r => r.vesselId !== only && r.owner !== 'CHANGE') || new Set(work.items.map(r => r.owner + r.key)).size !== work.items.length) fail()
+  return work
+}
+
 const observation = (o: unknown) => exact(o, ['eventId', 'eventNo', 'name', 'function', 'performance', 'approvedAt']) && isGuid(o.eventId) && filled(o.eventNo) && filled(o.name) && filled(o.function) && filled(o.performance) && timestamp(o.approvedAt)
+// No barrier assurance record exists: a claimed condition is a contract violation.
+const barrier = (b: unknown) => exact(b, ['reference', 'condition', 'assessments', 'controls', 'observations']) && filled(b.reference) && b.condition === 'UNKNOWN' && list(b.observations, observation) &&
+      list(b.assessments, a => exact(a, ['id', 'assessmentNo', 'title', 'state']) && isGuid(a.id) && filled(a.assessmentNo) && text(a.title) && filled(a.state)) &&
+      list(b.controls, c => exact(c, ['description', 'kind', 'owner', 'required']) && typeof c.description === 'string' && filled(c.kind) && text(c.owner) && flag(c.required))
+const effectiveness = (e: unknown) => exact(e, ['owner', 'key', 'id', 'reference', 'title', 'state', 'effectiveness', 'reviewedAt', 'followedUp']) && one(e.owner, ['SAFETY_ACTION', 'DEFECT']) && isGuid(e.key) && isGuid(e.id) &&
+      text(e.reference) && text(e.title) && filled(e.state) && one(e.effectiveness, ['PENDING', 'EFFECTIVE', 'NOT_EFFECTIVE', 'INCONCLUSIVE', 'UNKNOWN']) && (e.reviewedAt === null || timestamp(e.reviewedAt)) && flag(e.followedUp) &&
+      // "Effective" is always a dated human review.
+      (e.effectiveness !== 'EFFECTIVE' || e.reviewedAt !== null)
 export function decodeSafetyControls(v: unknown, vessel: string): SafetyControls {
   if (!exact(v, ['vesselId', 'asOf', 'riskState', 'eventState', 'defectState', 'barriers', 'unlinked', 'effectiveness', 'notRecorded']) || v.vesselId !== vessel || !timestamp(v.asOf) ||
     ![v.riskState, v.eventState, v.defectState].every(s => one(s, sources)) || !list(v.notRecorded, code) || !list(v.unlinked, observation) ||
-    // No barrier assurance record exists: a claimed condition is a contract violation.
-    !list(v.barriers, b => exact(b, ['reference', 'condition', 'assessments', 'controls', 'observations']) && filled(b.reference) && b.condition === 'UNKNOWN' && list(b.observations, observation) &&
-      list(b.assessments, a => exact(a, ['id', 'assessmentNo', 'title', 'state']) && isGuid(a.id) && filled(a.assessmentNo) && text(a.title) && filled(a.state)) &&
-      list(b.controls, c => exact(c, ['description', 'kind', 'owner', 'required']) && typeof c.description === 'string' && filled(c.kind) && text(c.owner) && flag(c.required))) ||
-    !list(v.effectiveness, e => exact(e, ['owner', 'key', 'id', 'reference', 'title', 'state', 'effectiveness', 'reviewedAt', 'followedUp']) && one(e.owner, ['SAFETY_ACTION', 'DEFECT']) && isGuid(e.key) && isGuid(e.id) &&
-      text(e.reference) && text(e.title) && filled(e.state) && one(e.effectiveness, ['PENDING', 'EFFECTIVE', 'NOT_EFFECTIVE', 'INCONCLUSIVE', 'UNKNOWN']) && (e.reviewedAt === null || timestamp(e.reviewedAt)) && flag(e.followedUp) &&
-      // "Effective" is always a dated human review.
-      (e.effectiveness !== 'EFFECTIVE' || e.reviewedAt !== null))) fail()
+    !list(v.barriers, barrier) ||
+    !list(v.effectiveness, effectiveness)) fail()
   return v as unknown as SafetyControls
+}
+
+export function decodeSafetyControlsFleet(v: unknown, only: string | null): SafetyControlsFleet {
+  const at = (key: string, valid: (x: unknown) => boolean) => (r: unknown) => exact(r, ['vesselId', 'vesselCode', 'vesselName', key]) && named(r) && (only === null || r.vesselId === only) && valid(r[key])
+  if (!exact(v, ['asOf', 'riskState', 'eventState', 'defectState', 'barriers', 'unlinked', 'effectiveness', 'notRecorded', 'fleet', 'coverage']) || !timestamp(v.asOf) || ![v.riskState, v.eventState, v.defectState].every(s => one(s, sources)) ||
+    !list(v.notRecorded, code) || !list(v.fleet, fleetVessel) || !list(v.coverage, filled) || !list(v.barriers, at('barrier', barrier)) || !list(v.unlinked, at('observation', observation)) || !list(v.effectiveness, at('record', effectiveness))) fail()
+  return v as unknown as SafetyControlsFleet
 }
 
 export function decodeFleetSafety(v: unknown): FleetSafety {
@@ -123,6 +151,8 @@ const scope = (vessel: string) => { if (!isGuid(vessel)) throw new ApiError(400,
 const period = (from: string, to: string) => `periodFrom=${encodeURIComponent(`${from}T00:00:00Z`)}&periodTo=${encodeURIComponent(`${to}T00:00:00Z`)}`
 export const safetyScreensApi = {
   work: async (vessel: string, signal: AbortSignal) => decodeSafetyWork(await request<unknown>(`hse/safety-work?${scope(vessel)}`, signal), vessel),
+  workFleet: async (vessel: string | null, signal: AbortSignal) => decodeSafetyWorkFleet(await request<unknown>(`hse/safety-work/fleet${vessel === null ? '' : '?' + scope(vessel)}`, signal), vessel),
+  controlsFleet: async (vessel: string | null, signal: AbortSignal) => decodeSafetyControlsFleet(await request<unknown>(`hse/safety-controls/fleet${vessel === null ? '' : '?' + scope(vessel)}`, signal), vessel),
   controls: async (vessel: string, signal: AbortSignal) => decodeSafetyControls(await request<unknown>(`hse/safety-controls?${scope(vessel)}`, signal), vessel),
   fleet: async (from: string, to: string, signal: AbortSignal) => decodeFleetSafety(await request<unknown>(`hse/fleet-safety?${period(from, to)}`, signal)),
   status: async (vessel: string | null, offset: number, signal: AbortSignal) => decodeControlStatus(await request<unknown>(`hse/control-status?${vessel === null ? '' : scope(vessel) + '&'}offset=${Math.max(0, Math.trunc(offset))}`, signal), vessel),

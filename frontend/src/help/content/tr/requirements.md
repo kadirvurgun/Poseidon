@@ -21,7 +21,7 @@ Gereksinim taslakları sayfası, bir kaynak sürümünden çıkan **gereksinimle
 - Kaydetme canlı sunucu bağlantısı gerektirir; çevrimdışıyken düzenlemeler sekmede korunur.
 
 ## Adım adım
-1. Listede gereksinim taslaklarını görün; **Taslaklarda ara** ve **Ara** ile arayın.
+1. Listede gereksinim taslaklarını görün; **Taslaklarda ara** kutusuyla arayın. Kayıtlı taslak okumak için açılır; değiştirmek için **Düzenle** düğmesine basın.
 2. Yeni gereksinim için **Yeni taslak** düğmesine basın.
 3. **Taslak alanları** bölümünde her alan için **Durum** seçin (**Eksik**, **Bilinmiyor**, **Bilinen (beyan)**) ve bilinen değerleri girin: **Düzenleme**, **Sürüm / değişiklik beyanı**, **Beyan edilen yürürlük tarihi**, **Beyan / köken**, **Kaynak gözlem zamanı (UTC farkı ile)**.
 4. **Değişmez kaynak atfı** bölümünde **Kaynak bul** alanına yazıp **Kaynaklarda ara** düğmesine basın. **Kaynak taslağı** listesinden kaynağı, ardından **Kesin sürüm** listesinden tam sürümü seçin. **Seçili değişmez kaynak içeriği** ile seçtiğiniz sürümün içeriğini kontrol edin.

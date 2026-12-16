@@ -128,6 +128,8 @@ public static class ExternalIdentityAdministrationEndpoints
             .WithName("UpdateIdentityProvider")
             .WithSummary("Replaces a provider's settings (If-Match: \"<version>\"; stale ⇒ 409 version_conflict, missing ⇒ 428 version_required). Kind and code are immutable; the authority / LDAP directory cannot change while identities are linked (409 resource_in_use). An omitted secret keeps the stored one; clearSecret removes it.")
             .Accepts<IdentityProviderCommand>("application/json").Produces<IdentityProviderDto>().ProducesProblem(400).Produces(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(428).Produces(503);
+        IdentityCommands.RouteCommand(app.MapDelete("/api/v1/identity/providers/{id:guid}", Delete).Accepts<DefinitionDeleteCommand>("application/json").Produces<DeletedRecordDto>(), "DeleteIdentityProvider",
+            "Deletes a provider no account is linked to, with its stored secret (identity.provider.manage, expectedVersion); with links: 409 resource_in_use, disable it instead.");
         g.MapPost("/providers/{id:guid}/test", (Guid id, HttpContext h, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => Test(h, id)).WithName("TestIdentityProvider")
             .WithSummary("Connectivity test: OIDC discovery (ok | discovery_failed | issuer_mismatch | signing_keys_missing | secret_unreadable) or LDAP connect and service bind (ok | connect_failed | bind_failed | secret_unreadable).")
             .Produces<IdentityProviderTestDto>().Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503);
@@ -228,6 +230,19 @@ public static class ExternalIdentityAdministrationEndpoints
         h.Response.Headers.ETag = $"\"{dto.Version}\"";
         return Results.Ok(dto);
     }
+
+    // DEF-GRID-20261215: an unused row is really deleted; a used one answers 409 resource_in_use and is disabled instead.
+    private static Task<IResult> Delete(Guid id, HttpContext h) =>
+        IdentityCommands.RunAsync<DefinitionDeleteCommand>(h, Action, "IdentityProviderDelete", CanManageProviders, id, null, async (ctx, c) =>
+        {
+            if (c.ExpectedVersion == null) return IdentityCommands.Outcome.Invalid(new() { ["expectedVersion"] = ["required"] });
+            var row = await ctx.Db.IdentityProviders.SingleOrDefaultAsync(x => x.Id == id, ctx.Ct);
+            if (row == null) return IdentityCommands.Outcome.Refuse(404, "resource_not_found");
+            if (!IdentityCommands.Expect(ctx.Db, row, c.ExpectedVersion)) return IdentityCommands.Outcome.Refuse(409, "version_conflict");
+            if (await ctx.Db.ExternalLogins.AnyAsync(l => l.ProviderId == id, ctx.Ct)) return IdentityCommands.Outcome.Refuse(409, "resource_in_use");
+            ctx.Db.IdentityProviders.Remove(row);
+            return IdentityCommands.Outcome.Done(id);
+        }, IdentityCommands.Deleted);
 
     private static async Task<IResult> Test(HttpContext h, Guid id)
     {

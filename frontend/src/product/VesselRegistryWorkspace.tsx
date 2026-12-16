@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { defaultGridQuery, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { defaultGridQuery, DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import * as api from './api'
 import { DirectoryEditor } from './DirectoryEditor'
-import { EntityBackLink, EntityWorkspace, failureKind, useCommandKey, useRecord, useServerList } from './EntityWorkspace'
+import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import { VesselIdentityHistorySection } from './VesselIdentityHistorySection'
 import { listClassification, type ClassificationResource, type ClassificationRow } from './classification-api'
-import { listRegistry, particularsDraft, readParticulars, registryRow, setRegistryParticulars, setVesselClassification, setVesselStatus,
+import { deleteVessel, listRegistry, particularsDraft, readParticulars, registryRow, setRegistryParticulars, setVesselClassification, setVesselStatus,
   type ParticularsDraft, type ParticularsField, type RegistryRef, type RegistryRow } from './vessel-registry-api'
 
 // MD-01 (docs/analysis/product-ux-gap-20261211.md): "Tanımlamalar › Gemiler ve römorkörler".
@@ -18,7 +18,7 @@ import { listRegistry, particularsDraft, readParticulars, registryRow, setRegist
 // digit, MMSI, call sign, tonnages, build year, port of registry, tug bollard pull) are the company's declared master data on
 // the definition; the regulatory profile keeps the particulars applicability uses, with their source and verification state,
 // and a disagreement between the two IMO numbers is shown, never silently reconciled. Every command is re-checked by the
-// server; a retired vessel is never deleted. The page frame and address rule are the UX-02 shell.
+// server; a vessel that any record names is retired, never deleted (only one entered by mistake can be deleted). The page frame and address rule are the UX-02 shell.
 const registryCopy = localizedCopy('VesselRegistryWorkspace_tsx_copy')
 const base = '/app/vessel-registry'
 // MD-02 field codes of POST /vessels/{id}/classification (FleetClassificationPolicy): say what is wrong with the choice.
@@ -29,6 +29,8 @@ export const classificationFailure = (c: typeof registryCopy['tr'], error: api.A
 }
 const failureText = (c: typeof registryCopy['tr'], error: api.ApiError | null) =>
   ({ conflict: c.versionConflict, forbidden: c.forbidden, notFound: c.notFound, error: c.loadError })[failureKind(error)]
+
+const commandFailure = (c: typeof registryCopy['tr'], inUse: string, error: api.ApiError | null) => error?.code === 'resource_in_use' ? inUse : failureText(c, error)
 
 export function VesselRegistryWorkspace() {
   const [language] = useAppLanguage()
@@ -82,9 +84,19 @@ function BackLink({ go }: { go: (href: string) => void }) {
 }
 
 function RegistryList({ session, go }: { session: api.Session | null; go: (href: string) => void }) {
-  const [language] = useAppLanguage(), c = registryCopy[language]
+  const [language] = useAppLanguage(), c = registryCopy[language], pt = usePatternText(language)
   const [query, setQuery] = useGridQueryState({ initial: { sort: 'code' } })
   const list = useServerList(query, listRegistry)
+  const [notice, setNotice] = useListNotice(), command = useCommandKey()
+  const send = async (done: string, run: () => Promise<unknown>) => {
+    setNotice(null)
+    try { await run(); command.done(); setNotice({ tone: 'status', text: done }); list.retry() }
+    catch (error) {
+      const failure = error instanceof api.ApiError ? error : null
+      setNotice({ tone: 'alert', text: commandFailure(c, pt('entity.inUse'), failure) })
+      if (failure?.status === 409) list.retry()
+    }
+  }
   const groups = useClassificationOptions('fleet-groups').rows, types = useClassificationOptions('vessel-types').rows
   const kindLabel = useCallback((kind: RegistryRow['kind']) => kind === 'Ship' ? c.kindShip : c.kindTug, [c])
   const statusLabel = useCallback((status: RegistryRow['status']) => status === 'Active' ? c.statusActive : c.statusRetired, [c])
@@ -113,15 +125,23 @@ function RegistryList({ session, go }: { session: api.Session | null; go: (href:
     ...(session?.canCreate ? [{ key: 'new', kind: 'new' as const, run: () => go(`${base}/new`) }] : []),
     { key: 'view', kind: 'view', run: rows => go(`${base}/${rows[0].id}`) },
     { key: 'edit', kind: 'edit', disabledReason: rows => rows[0]?.canEdit ? null : c.forbidden, run: rows => go(`${base}/${rows[0].id}/edit`) },
-    { key: 'retire', kind: 'retire', selection: 'one', disabledReason: rows => !rows[0]?.canManage ? c.forbidden : rows[0].status === 'Retired' ? c.statusRetired : null,
+    { key: 'retire', kind: 'retire', selection: 'one', hidden: row => row.status === 'Retired', disabledReason: rows => rows[0]?.canManage ? null : c.forbidden,
       run: rows => go(`${base}/${rows[0].id}?action=retire`) },
+    { key: 'activate', kind: 'activate', hidden: row => row.status === 'Active', disabledReason: rows => rows[0]?.canManage ? null : c.forbidden,
+      confirm: rows => c.reactivateConfirm.replace('{{name}}', rows[0]?.name ?? ''),
+      run: async rows => { const row = rows[0], body = { status: 'Active' as const, reason: null, expectedVersion: row.version }
+        if (session) await send(c.statusSaved, () => setVesselStatus(row.id, body, session.csrfToken, command.keyFor(row.id + JSON.stringify(body)), new AbortController().signal)) } },
+    { key: 'delete', kind: 'delete', selection: 'one', disabledReason: rows => rows[0]?.canManage ? null : c.forbidden,
+      confirm: rows => pt('entity.deleteConfirm', { name: `${rows[0]?.code} · ${rows[0]?.name}` }),
+      run: async rows => { const row = rows[0]
+        if (session) await send(pt('entity.deleted', { name: row.code }), () => deleteVessel(row.id, row.version, session.csrfToken, command.keyFor(`delete:${row.id}:${row.version}`), new AbortController().signal)) } },
   ]
   const data = list.data
-  return <EntityGrid id="vessel-registry" label={c.listLabel} mode="server" columns={columns} rows={data?.items ?? []} total={data?.total ?? 0}
+  return <>{notice && <p role={notice.tone}>{notice.text}</p>}<EntityGrid id="vessel-registry" label={c.listLabel} mode="server" columns={columns} rows={data?.items ?? []} total={data?.total ?? 0}
     rowKey={r => r.id} rowLabel={r => `${r.code} ${r.name}`} query={query} onQueryChange={setQuery} commands={commands} selection="single"
     onOpen={r => go(`${base}/${r.id}`)} loading={list.loading} exportName="gemiler-romorkorler"
     error={list.failed ? failureText(c, list.error) : null} onRetry={list.retry}
-    emptyText={c.empty} language={language}/>
+    emptyText={c.empty} language={language}/></>
 }
 
 function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string; edit: boolean; retire: boolean; session: api.Session | null; go: (href: string) => void; onDirty: (dirty: boolean) => void }) {
@@ -173,6 +193,15 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
     } finally { setStatusBusy(false) }
   }
 
+  const remove = async (current: RegistryRow) => {
+    if (!session) return
+    setStatusBusy(true); setStatusError(null); setStatusNote(null)
+    try {
+      await deleteVessel(current.id, current.version, session.csrfToken, command.keyFor(`delete:${current.id}:${current.version}`), new AbortController().signal)
+      command.done(); onDirty(false); leaveNotice({ tone: 'status', text: pt('entity.deleted', { name: current.code }) }); go(base)
+    } catch (error) { setStatusError(commandFailure(c, pt('entity.inUse'), error instanceof api.ApiError ? error : null)); setStatusBusy(false) }
+  }
+
   if (row.state === 'loading') return <><BackLink go={go}/><p role="status">…</p></>
   if (row.state === 'error') return <><BackLink go={go}/><div role="alert"><p>{failureText(c, row.error)}</p>
     <Button variant="outline" size="sm" onClick={reload}>{pt('entity.retry')}</Button></div></>
@@ -191,7 +220,9 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
       {r.status === 'Active' ? c.statusActive : c.statusRetired}{r.statusChangedAt ? ' · ' + c.statusSince.replace('{{date}}', new Date(r.statusChangedAt).toLocaleDateString(language)) : ''}</span>}
       actions={<>
         {r.canEdit && <Button variant="outline" onClick={() => go(`${base}/${r.id}/edit`)}>{pt('entity.command.edit')}</Button>}
+        {r.canManage && r.status === 'Active' && !retire && <Button variant="outline" disabled={statusBusy} onClick={() => go(`${base}/${r.id}?action=retire`)}>{pt('entity.command.retire')}</Button>}
         {r.canManage && r.status === 'Retired' && <Button variant="outline" disabled={statusBusy} onClick={() => setConfirmReactivate(true)}>{c.reactivate}</Button>}
+        {r.canManage && <DeleteRecord confirm={pt('entity.deleteConfirm', { name: `${r.code} · ${r.name}` })} blocked={null} busy={statusBusy} onDelete={() => void remove(r)} language={language}/>}
       </>}/>
     <BackLink go={go}/>
     {statusNote && <p role="status">{statusNote}</p>}
@@ -220,7 +251,7 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
         {fact(c.colImo, r.imo)}{fact(c.colFlag, r.flag)}{fact(c.colType, r.shipType)}{fact(c.colClass, r.classSociety)}{fact(c.colGt, r.grossTonnage)}
       </dl>
       <p className="vessel-registry__hint">{c.profileHint}</p>
-      <p><a href={`/app/fleet/${r.id}/profile`} onClick={e => { e.preventDefault(); go(`/app/fleet/${r.id}/profile`) }}>{c.profileLink}</a></p>
+      <p className="entity-workspace__link"><a href={`/app/fleet/${r.id}/profile`} onClick={e => { e.preventDefault(); go(`/app/fleet/${r.id}/profile`) }}>{c.profileLink}</a></p>
     </section>
     {r.canManage && r.status === 'Active' && retire && <section className="vessel-registry__section" aria-labelledby="vr-retire">
       <h2 id="vr-retire">{c.retireTitle}</h2>
@@ -313,7 +344,7 @@ function RegistryParticularsView({ row, go }: { row: RegistryRow; go: (href: str
     </dl>
     {differs && <p role="note" data-tone="warning">{c.imoDiffers.replace('{{value}}', row.imo!)}</p>}
     <p className="vessel-registry__hint">{c.registryHint}</p>
-    {row.canEdit && <p><a href={`${base}/${row.id}/edit`} onClick={e => { e.preventDefault(); go(`${base}/${row.id}/edit`) }}>{c.registryEdit}</a></p>}
+    {row.canEdit && <p className="entity-workspace__link"><a href={`${base}/${row.id}/edit`} onClick={e => { e.preventDefault(); go(`${base}/${row.id}/edit`) }}>{c.registryEdit}</a></p>}
   </section>
 }
 

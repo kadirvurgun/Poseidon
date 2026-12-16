@@ -37,7 +37,8 @@ it('retains the exact offline conflict across a locale change and requires an ex
   await changeAppLanguage('it', false)
   rerender(<TugOfflinePanel job={job} vessel={vessel} language="it" />)
   expect(screen.getByText('Server attuale')).toBeVisible()
-  expect(screen.getByText('2026-11-11T12:00:00Z / 2026-11-11T13:00:00Z')).toBeVisible()
+  // The exact instants stay in the markup; the text is the reader's own date format.
+  expect([...document.querySelectorAll('.offline-window-comparison time')].map(e => e.getAttribute('datetime'))).toEqual(expect.arrayContaining(['2026-11-11T12:00:00Z', '2026-11-11T13:00:00Z']))
   expect(app.close).not.toHaveBeenCalled()
   expect(app.capture).not.toHaveBeenCalled()
   expect(app.replay).not.toHaveBeenCalled()

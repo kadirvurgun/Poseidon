@@ -20,7 +20,7 @@ Shows the corrective and preventive actions of safety events across your vessels
 ## Step by step
 1. Narrow to one vessel if needed.
 2. Use the state filter.
-3. Open the action's event with its event number.
+3. Press a row or **View** to open the event of the action.
 
 ## What the states mean
 - **Open / Completed / Verified:** the step of the action.

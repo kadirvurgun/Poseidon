@@ -19,8 +19,8 @@ Lists employees' improvement ideas by state and topic. Choosing an idea shows it
 - One of the idea rights is needed to see ideas.
 
 ## Step by step
-1. Choose a state or a topic in the filters.
-2. Choose an idea in the list.
+1. Choose a state or a topic in the column filters.
+2. Open a row to see the idea beside the list. The row menu also offers **Edit** for your own draft and **Withdraw the idea** while it may still be withdrawn. A decided idea is only viewed.
 3. Use the buttons in the side panel to open its evaluation, benefit or history.
 
 ## What the states mean

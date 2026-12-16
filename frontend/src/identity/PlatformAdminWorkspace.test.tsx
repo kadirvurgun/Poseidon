@@ -83,3 +83,15 @@ it('shows the forbidden state without a retry', async () => {
   expect(await screen.findByText('This page needs platform administrator permission.')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
 })
+
+it('lists the tenants in the standard grid: the record opens read-only and has no delete', async () => {
+  const user = userEvent.setup()
+  render(<PlatformAdminWorkspace/>)
+  const line = within((await screen.findByRole('button', { name: 'FICTIONAL Fleet B' })).closest('tr')!)
+  await user.click(line.getByRole('button', { name: /Actions for/ }))
+  const commands = line.getAllByRole('listitem').map(i => i.querySelector('button')!.dataset.command)
+  expect(commands.slice(0, 2)).toEqual(['view', 'edit'])
+  expect(commands).not.toContain('delete')
+  expect(screen.getByRole('button', { name: 'New' })).toBeEnabled()
+  expect(screen.queryByRole('textbox', { name: /name/i })).toBeNull()
+})

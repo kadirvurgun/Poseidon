@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { TodayWorkspace } from './TodayWorkspace'
 import { decodeToday, decodeWhy, decodeTodayVessels, today, todayVessels, why as loadWhy } from './today-api'
 import { ProductApp } from './ProductApp'
-import { navigationTestWorkspace, openNavigationTestWorkView } from './workspace-navigation.test-fixture'
+import { navigationTestWorkspace } from './workspace-navigation.test-fixture'
 import { changeAppLanguage } from '../i18n'
 
 const id = '10000000-0000-0000-0000-000000000001'
@@ -221,8 +221,7 @@ it('guards navigation from an unsaved directory draft into Today', async () => {
   const user = userEvent.setup(); render(<ProductApp />)
   await user.click(await screen.findByRole('button', { name: /^Düzenle$/ }))
   await user.type(screen.getByLabelText('Ad *'), ' retained')
-  await openNavigationTestWorkView(user)
-  await user.selectOptions(await screen.findByLabelText('Menü merceği'), id)
+  // The single role view is applied without a selector (DESIGN-04).
   // DESIGN-02: Bugün is a flat first sidebar item (no area to open).
   await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: /^Bugün$/ }))
   expect(await screen.findByRole('dialog')).toBeVisible()

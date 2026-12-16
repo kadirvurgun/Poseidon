@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { assertOriginalFoundationShip, requiredFoundationConsumerPlan } from './foundation-policy-context.ts';
@@ -21,7 +22,7 @@ async function personFiles(page: Page) {
     const revision = before.next.Passport;
     expect(Number.isSafeInteger(revision)).toBe(true);
     await page.goto(`/app/crew-roster/${vessel}/crew-profile/${assignment}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const region = page.getByRole('region', { name: 'Private person files', exact: true });
     await region.getByRole('combobox', { name: 'Private file kind', exact: true }).selectOption('Passport');
     await region.getByLabel('Declared expiry date (unknown if blank)', { exact: true }).fill('2030-01-02');
@@ -39,7 +40,7 @@ async function personFiles(page: Page) {
     await expect(region.getByRole('button', { name: `Passport scan · ${revision}`, exact: true })).toBeVisible();
     // Actual page reload tests server persistence and reauthorization, not an in-memory UI snapshot.
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await region.getByRole('button', { name: `Passport scan · ${revision}`, exact: true }).click();
     await transport.getByRole('button', { name: 'document.png', exact: true }).click();
     await expect(transport.getByRole('article', { name: 'File details', exact: true })).toBeVisible();
@@ -95,7 +96,7 @@ async function explicitPhotoSelection(page: Page) {
     expect(initialResponse.status()).toBe(200);
     const initial = await initialResponse.json();
     await page.goto(`/app/crew-roster/${vessel}/crew-profile/${assignment}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const region = page.getByRole('region', { name: 'Private person files', exact: true });
     await region.getByRole('combobox', { name: 'Private file kind', exact: true }).selectOption('Photo');
     await region.getByRole('button', { name: 'Start new private version', exact: true }).click();
@@ -113,7 +114,7 @@ async function explicitPhotoSelection(page: Page) {
     expect((await committed).status()).toBe(200);
     await expect(photo.getByRole('button', { name: `Review selected photo · ${revision}`, exact: true })).toBeVisible();
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await photo.getByRole('button', { name: `Review selected photo · ${revision}`, exact: true }).click();
     await transport.getByRole('button', { name: 'photo.png', exact: true }).click();
     await expect(transport.getByRole('article', { name: 'File details', exact: true })).toBeVisible();

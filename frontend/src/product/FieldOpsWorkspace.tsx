@@ -3,25 +3,34 @@ import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { ListHeader } from './ListHeader';
+import { operationCopy } from './OperationGrid';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { EnterpriseActions } from './EnterprisePatterns';
 import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
-import { tugApi, type TugBoard } from './tug-api';
 import { send, type Command } from './tug-readiness-api';
 import { categories, commsStates, emptyDrydock, emptyLog, evidencePurposes, fieldOpsApi, fuelUnits, linkKinds, loadUnits, priorities, releaseResults, watches, winchStates,
-  type Authority, type DrydockContent, type DrydockList, type DrydockView, type EventInput, type ExecutionView, type JobView, type LogContent, type LogList, type LogView,
+  type Authority, type DrydockContent, type DrydockView, type EventInput, type ExecutionView, type JobView, type LogContent, type LogView,
   type ScopeItem } from './field-ops-api';
-import { RefusedFields, TugChoiceList, TugChoicePicker, TugNamesProvider, tugRecordCopy, useTugNames } from './tug-names';
+import { RefusedFields, TugChoiceList, TugChoiceName, TugChoicePicker, TugNamesProvider, tugRecordCopy, useTugNames } from './tug-names';
 import { TugFactsPanel } from './TugFactsPanel';
 import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
-import { ShiftHeader, Timeline } from '../components/cards/timeline';
+import { ShiftHeader } from '../components/cards/timeline';
 import { SystemValue } from '../components/CodeLabel';
+import { Facts } from './hr-shared';
 import { TimeLane, insightsCopy, type LaneTone } from '../components/insights';
+import { EntityBackLink } from './EntityWorkspace';
+import { presentationText } from '../i18n/presentation';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
-import { TugJobGrid, TugVesselGrid } from './TugFleet';
+import { TugJobGrid } from './TugFleet';
+import { DailyLogGrid, DrydockGrid } from './TugRecordGrids';
+import { RecordHead } from './OperationRecordView';
+import { safetyTugFleetApi, type DrydockRow, type LogRow } from './safety-tug-fleet-api';
+import type { Fleet } from './operation-records-api';
+import { listStateNow, pathRecordKey, readPathRecord, vesselListHref, withRecordState, type RecordMode } from './operation-record-route';
 
 const base = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), pack = localizedCopy('AuditPack_tsx_copy');
 const copyOf = (language: AppLocale) => ({ ...base[language], recordNo: tugRecordCopy(language).recordNo, equipment: readiness[language].cat_equipment, defectIds: base[language].link_DEFECT, targetId: pack[language].resource });
@@ -39,27 +48,31 @@ export function fieldOpsRoute(href: string) {
   // PO-UAT U-16: an address in another form keeps its own screen heading (it is refused as invalid, never shown as another screen).
   const named = /^\/app\/(towage-execution|tug-daily-log|drydock-planning)(?:\/|$)/.exec(url.pathname);
   const value = (k: string) => params.get(k) ?? '';
-  const allowed = match?.[1] === 'towage-execution' ? ['vessel', 'job', 'id'] : ['vessel', 'id'];
-  const invalid = !match || [...params.keys()].some(k => !allowed.includes(k) || params.getAll(k).length !== 1) || allowed.some(k => value(k) !== '' && !isGuid(value(k)));
-  return { screen: (match?.[1] ?? named?.[1] ?? 'towage-execution') as Screen, vessel: value('vessel'), job: value('job'), id: value('id'), invalid };
+  const execution = match?.[1] === 'towage-execution', ids = execution ? ['vessel', 'job', 'id'] : ['vessel', 'id'], created = params.get('new');
+  const { bad, mode, list } = readPathRecord(params, value('id') || value('job') || null);
+  const invalid = !match || bad || [...params.keys()].some(k => !ids.includes(k) && !pathRecordKey(k) && (execution || k !== 'new') || params.getAll(k).length !== 1) || ids.some(k => value(k) !== '' && !isGuid(value(k))) ||
+    created !== null && (created !== '1' || !value('vessel') || value('id') !== '') || mode !== undefined && (execution || mode === 'remove' && match?.[1] !== 'drydock-planning');
+  return { screen: (match?.[1] ?? named?.[1] ?? 'towage-execution') as Screen, vessel: value('vessel'), job: value('job'), id: value('id'), invalid, ...(created ? { create: true } : {}), ...(mode ? { mode } : {}), ...(list ? { list } : {}) };
 }
 export const fieldOpsHref = (screen: Screen, vessel: string, extra: Record<string, string> = {}) =>
   `/app/${screen}?vessel=${vessel}${Object.entries(extra).filter(([, v]) => v).map(([k, v]) => `&${k}=${v}`).join('')}`;
 
+// One label with its control, so that a form grid never parts the two.
+const Pair = ({ children }: { children: ReactNode }) => <div className="tug-pair">{children}</div>;
 function Field({ id, text, value, onChange, disabled, long, max = 200 }: { id: string; text: string; value: string | null; onChange: (v: string | null) => void; disabled: boolean; long?: boolean; max?: number }) {
-  return <><label htmlFor={id}>{text}</label>{long
+  return <Pair><label htmlFor={id}>{text}</label>{long
     ? <textarea id={id} maxLength={max} disabled={disabled} value={value ?? ''} onChange={e => onChange(blank(e.target.value))}/>
-    : <input id={id} maxLength={max} disabled={disabled} value={value ?? ''} onChange={e => onChange(blank(e.target.value))}/>}</>;
+    : <input id={id} maxLength={max} disabled={disabled} value={value ?? ''} onChange={e => onChange(blank(e.target.value))}/>}</Pair>;
 }
 function AuthorityPicker({ id, authorities, value, onChange, t, disabled }: { id: string; authorities: Authority[]; value: string; onChange: (v: string) => void; t: Copy; disabled: boolean }) {
   return <><label htmlFor={id}>{t.authority}</label>
     <select id={id} required value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
       <option value="">—</option>{authorities.map(a => <option key={a.id} value={a.id}>{label(t, 'duty_' + a.duty)}</option>)}</select></>;
 }
-// Codes stay visible verbatim; a code with a localized label (prefix + code in the copy) also shows that label.
+// A reason in business words: the screen's own label (prefix + code), else the shared code dictionary. The code stays in data-code.
 function Codes({ items, empty, t, prefix }: { items: string[]; empty: string; t?: Copy; prefix?: string }) {
   const text = (b: string) => t && prefix ? (t as Record<string, string>)[prefix + b] : undefined;
-  return items.length === 0 ? <p>{empty}</p> : <ul>{items.map(b => <li key={b} data-code={b}><SystemValue value={b}/>{text(b) && <> · {text(b)}</>}</li>)}</ul>;
+  return items.length === 0 ? <p>{empty}</p> : <ul>{items.map(b => <li key={b} data-code={b}>{text(b) ?? <SystemValue value={b}/>}</li>)}</ul>;
 }
 // Verified/reviewed states are informational, never a green "safe" tone; open or unknown states warn.
 function StateBadge({ state, t }: { state: string; t: Copy }) {
@@ -81,9 +94,9 @@ export function FieldOpsWorkspace() {
   const [route, setRoute] = useState(() => fieldOpsRoute(window.location.href));
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine);
-  const [board, setBoard] = useState<TugBoard | null>(null), [job, setJob] = useState<JobView | null>(null), [execution, setExecution] = useState<ExecutionView | null>(null);
-  const [logs, setLogs] = useState<LogList | null>(null), [log, setLog] = useState<LogView | null>(null);
-  const [docks, setDocks] = useState<DrydockList | null>(null), [dock, setDock] = useState<DrydockView | null>(null);
+  const [job, setJob] = useState<JobView | null>(null), [execution, setExecution] = useState<ExecutionView | null>(null);
+  const [logs, setLogs] = useState<Fleet<LogRow> | null>(null), [log, setLog] = useState<LogView | null>(null);
+  const [docks, setDocks] = useState<Fleet<DrydockRow> | null>(null), [dock, setDock] = useState<DrydockView | null>(null);
   const [notice, setNotice] = useState<Notice>(''), [refusal, setRefusal] = useState<string | null>(null), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null);
   // Daily log offline outbox: in memory only (durable tug capture is not registered); the exact key/body is kept.
   const [outbox, setOutbox] = useState<Command | null>(null), [sync, setSync] = useState<Sync>('SYNCED');
@@ -98,26 +111,29 @@ export function FieldOpsWorkspace() {
     addEventListener('online', on); addEventListener('offline', off); addEventListener('popstate', pop);
     return () => { removeEventListener('online', on); removeEventListener('offline', off); removeEventListener('popstate', pop); };
   }, []);
+  // The forms of a record have their own address; a saved one returns to the read-only record.
+  const go = (href: string, replace = false) => { if (replace) history.replaceState(null, '', href); else history.pushState(null, '', href); setRoute(fieldOpsRoute(window.location.href)); };
+  const here = (mode?: RecordMode) => withRecordState(fieldOpsHref(route.screen, route.vessel, { id: route.id }), { mode, list: route.list });
   const move = (href: string) => { if (retained || busy || outbox) return; history.pushState(null, '', href); setRoute(fieldOpsRoute(window.location.href)); setNotice(''); setReload(n => n + 1); };
   useEffect(() => {
     const c = new AbortController();
     (async () => {
       await Promise.resolve();
       if (c.signal.aborted) return;
-      setLoading(true); setError(0); setBoard(null); setJob(null); setExecution(null); setLogs(null); setLog(null); setDocks(null); setDock(null);
+      setLoading(true); setError(0); setJob(null); setExecution(null); setLogs(null); setLog(null); setDocks(null); setDock(null);
       if (route.invalid) throw new ApiError(400, 'invalid_route');
       setUser(await session(c.signal));
-      if (!route.vessel) return;
       if (route.screen === 'towage-execution') {
+        if (!route.vessel) return;
         if (route.id) setExecution(await fieldOpsApi.execution(route.vessel, route.id, c.signal));
         else if (route.job) setJob(await fieldOpsApi.job(route.vessel, route.job, c.signal));
-        else setBoard(await tugApi.board(route.vessel, '', '', 0, c.signal, 'Submitted'));
       } else if (route.screen === 'tug-daily-log') {
-        if (route.id) setLog(await fieldOpsApi.log(route.vessel, route.id, c.signal)); else setLogs(await fieldOpsApi.logs(route.vessel, c.signal));
-      } else if (route.id) setDock(await fieldOpsApi.drydock(route.vessel, route.id, c.signal)); else setDocks(await fieldOpsApi.drydocks(route.vessel, c.signal));
+        if (route.id) setLog(await fieldOpsApi.log(route.vessel, route.id, c.signal)); else setLogs(await safetyTugFleetApi.dailyLogs(route.vessel || null, c.signal));
+      } else if (route.id) setDock(await fieldOpsApi.drydock(route.vessel, route.id, c.signal)); else setDocks(await safetyTugFleetApi.drydock(route.vessel || null, c.signal));
     })().then(() => { if (!c.signal.aborted) setLoading(false); }).catch(e => { if (c.signal.aborted) return; setError(e instanceof ApiError ? e.status : 500); setLoading(false); });
     return () => c.abort();
-  }, [route, reload]);
+  // Opening or leaving a form of the same record reads nothing again (a daily log is also written without a connection).
+  }, [route.invalid, route.screen, route.vessel, route.job, route.id, reload]);
 
   // One command at a time; an uncertain outcome keeps the exact key/body for an identical retry. After a
   // confirmed receipt the canonical resource id moves into the URL before any optional re-read.
@@ -138,6 +154,7 @@ export function FieldOpsWorkspace() {
       if (!mounted.current) return false;
       setRetained(null); setOutbox(null); setSync('SYNCED'); setNotice('done');
       if (then) { history.replaceState(null, '', fieldOpsHref(then.screen, route.vessel, then.extra)); setRoute(fieldOpsRoute(window.location.href)); }
+      else if (route.mode) go(here(), true);
       setReload(n => n + 1); return true;
     } catch (e) {
       if (!mounted.current) return false;
@@ -157,39 +174,51 @@ export function FieldOpsWorkspace() {
   const disabled = busy || !!retained && notice !== 'uncertain';
   const titles: Record<Screen, string> = { 'towage-execution': t.screenExecution, 'tug-daily-log': t.screenDailyLog, 'drydock-planning': t.screenDrydock };
   const message = notice === 'business' ? businessProblemMessage(refusal, lang) : notice ? label(t, 'notice_' + notice) : '';
-  const props = { vessel: route.vessel, t, disabled, offline, run };
+  const back = vesselListHref(`/app/${route.screen}`, route.vessel, route.list);
+  const props = { vessel: route.vessel, t, disabled, offline, run, language: lang, nav: { back, go: move }, mode: route.mode, open: (mode: RecordMode) => { setNotice(''); go(here(mode)); } };
+  const created = (id: string) => ({ id, mode: 'edit', ...(route.list?.all ? { list: 'all' } : {}) });
+  // A record opens from the grid read only. New on the listed tug needs no further read, so that a daily log can be started without a connection.
+  const openRow = (r: { id: string; vesselId: string }, mode?: RecordMode) => move(withRecordState(fieldOpsHref(route.screen, r.vesselId, { id: r.id }), { mode, list: listStateNow(route.vessel || null) }));
+  const startNew = (v: string) => { const href = withRecordState(fieldOpsHref(route.screen, v, { new: '1' }), { list: listStateNow(route.vessel || null) }); if (v === route.vessel) go(href); else move(href); };
+  const onVessel = route.vessel ? undefined : (v: string) => move(fieldOpsHref(route.screen, v));
+  const listing = !route.job && !route.id && !route.create;
+  const syncLine = <p>{t.syncState}: <StateBadge state={sync} t={t}/></p>;
+  const mayCreate = (logs ?? docks)?.fleet.some(v => v.id === route.vessel && v.canWrite) ?? false;
   return <TugNamesProvider vessel={user && route.screen !== 'drydock-planning' ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy && !outbox) navigateTo(href); }}
       title={titles[route.screen]} mainId="field-ops-main"/>
     <main id="field-ops-main" tabIndex={-1} aria-busy={loading || busy}>
-      <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{titles[route.screen]}</h1></div></div>
-      <p className="tug-planning-boundary">{label(t, 'boundary_' + route.screen)}</p>
+      <ListHeader language={lang} title={titles[route.screen]} description={label(t, 'boundary_' + route.screen)} note={route.screen === 'tug-daily-log' ? 'log' : route.screen === 'drydock-planning' ? 'drydock' : 'towage'}
+        onRefresh={listing ? () => setReload(n => n + 1) : undefined} refreshDisabled={loading || busy || offline}
+        context={route.vessel && listing && <Button type="button" variant="link" onClick={() => move(fieldOpsHref(route.screen, ''))}>{operationCopy(lang).backToAll}</Button>}/>
       {offline && <p role="alert">{route.screen === 'tug-daily-log' ? t.offlineLog : t.offline}</p>}
-      {route.screen === 'tug-daily-log' && <p>{t.syncState}: <StateBadge state={sync} t={t}/></p>}
+      {route.screen === 'tug-daily-log' && !listing && syncLine}
       {message && <div role={notice === 'done' ? 'status' : 'alert'}><p>{message}</p><RefusedFields fields={refused}/>
         {notice === 'uncertain' && retained && <Button type="button" disabled={busy || offline} onClick={() => void run(retained, undefined, route.screen === 'tug-daily-log')}>{t.retry}</Button>}
         {notice === 'conflict' && <Button type="button" variant="outline" onClick={() => { setNotice(''); setOutbox(null); setSync('SYNCED'); setReload(n => n + 1); }}>{t.reload}</Button>}</div>}
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[401, 403].includes(error) ? t.denied : error === 404 || error === 400 ? t.notFound : t.unavailable}</p>
         <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
-      {/* OP-05: without a tug, execution lists the submitted jobs of every tug in scope; the daily log and drydock list the tugs. */}
-      {!loading && !error && !route.vessel && (route.screen === 'towage-execution'
-        ? <TugJobGrid id={route.screen} language={lang} state="Submitted" onOpen={r => move(fieldOpsHref('towage-execution', r.vesselId, { job: r.id }))}/>
-        : <TugVesselGrid id={route.screen} language={lang} onOpen={v => move(fieldOpsHref(route.screen, v))}/>)}
-      {!loading && !error && board && <section aria-label={t.selectJob}><h2>{t.selectJob}</h2>{board.items.length === 0 ? <p>{t.noJobs}</p> :
-        <ul>{board.items.map(row => <li key={row.request.id}><a href={fieldOpsHref('towage-execution', route.vessel, { job: row.request.id })}
-          onClick={e => { e.preventDefault(); move(fieldOpsHref('towage-execution', route.vessel, { job: row.request.id })); }}>{row.request.jobNumber}</a></li>)}</ul>}</section>}
-      {!loading && !error && job && <JobPanel data={job} {...props} open={id => move(fieldOpsHref('towage-execution', route.vessel, { id }))}/>}
+      {/* Every list is the same grid: of all tugs in scope, or filtered to the chosen one. */}
+      {!loading && !error && route.screen === 'towage-execution' && !route.job && !route.id && <TugJobGrid key={`${route.vessel}:${reload}`} id={route.screen} language={lang} state="Submitted" vessel={route.vessel || undefined} onVessel={onVessel}
+        onOpen={r => move(withRecordState(fieldOpsHref('towage-execution', r.vesselId, { job: r.id }), { list: listStateNow(route.vessel || null) }))}/>}
+      {!loading && !error && (job || execution) && <EntityBackLink href={back} label={presentationText('address.backToList', undefined, lang)} go={move}/>}
+      {!loading && !error && job && <JobPanel data={job} {...props} open={id => move(withRecordState(fieldOpsHref('towage-execution', route.vessel, { id }), { list: route.list }))}/>}
       {!loading && !error && execution && <ExecutionPanel key={`${execution.execution.id}:${execution.execution.version}`} data={execution} {...props}/>}
-      {!loading && !error && logs && <LogListPanel data={logs} {...props} open={id => move(fieldOpsHref('tug-daily-log', route.vessel, { id }))}/>}
-      {!loading && !error && log && <LogPanel key={`${log.log.id}:${log.log.version}`} data={log} {...props}/>}
-      {!loading && !error && docks && <DrydockListPanel data={docks} {...props} open={id => move(fieldOpsHref('drydock-planning', route.vessel, { id }))}/>}
-      {!loading && !error && dock && <DrydockPanel key={`${dock.package.id}:${dock.package.version}`} data={dock} {...props}/>}
+      {!loading && !error && logs && !route.create && <><DailyLogGrid page={logs} language={lang} open={openRow} onNew={startNew} onVessel={onVessel}/>{syncLine}</>}
+      {!loading && !error && logs && route.create && <NewLog {...props} canWrite={mayCreate} created={created}/>}
+      {!loading && !error && log && <LogPanel key={`${log.log.id}:${log.log.version}:${route.mode ?? 'view'}`} data={log} {...props}/>}
+      {!loading && !error && docks && !route.create && <><DrydockGrid page={docks} language={lang} open={openRow} onNew={startNew} onVessel={onVessel}/>
+        {route.vessel && docks.items.length > 0 && <DrydockLane items={docks.items} t={t} open={openRow}/>}</>}
+      {!loading && !error && docks && route.create && <NewPackage {...props} canWrite={mayCreate} created={created}/>}
+      {!loading && !error && dock && <DrydockPanel key={`${dock.package.id}:${dock.package.version}:${route.mode ?? 'view'}`} data={dock} {...props}/>}
     </main></div></TugNamesProvider>;
 }
 
 type Run = (c: Command, then?: { screen: Screen; extra: Record<string, string> }, queueOffline?: boolean) => Promise<boolean>;
 type PanelProps = { vessel: string; t: Copy; disabled: boolean; offline: boolean; run: Run };
+type RecordProps = PanelProps & { language: AppLocale; nav: { back: string; go: (href: string) => void }; mode?: 'edit' | 'remove'; open: (mode: RecordMode) => void };
+type NewProps = PanelProps & { language: AppLocale; nav: RecordProps['nav']; canWrite: boolean; created: (id: string) => Record<string, string> };
 
 // ---- DEV-089 towage execution ----
 function JobPanel({ data, vessel, t, disabled, offline, run, open }: PanelProps & { data: JobView; open: (id: string) => void }) {
@@ -293,15 +322,12 @@ function ExecutionPanel({ data, vessel, t, disabled, offline, run }: PanelProps 
 }
 
 // ---- DEV-090 tug daily log ----
-function LogListPanel({ data, vessel, t, disabled, offline, run, open }: PanelProps & { data: LogList; open: (id: string) => void }) {
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10)), [watch, setWatch] = useState<string>('OTHER');
+function NewLog({ vessel, t, disabled, offline, run, language, nav, canWrite, created }: NewProps) {
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10)), [watch, setWatch] = useState<string>('OTHER'), names = useTugNames();
   const [id] = useState(() => crypto.randomUUID());
-  return <section aria-label={t.screenDailyLog}>
-    {/* DESIGN-WAVE3-20261206 (GunlukKayit.dc.html): the logs as a time line; each row keeps its link and its two states. */}
-    {data.items.length === 0 ? <p role="status">{t.noLogs}</p> : <Timeline label={t.screenDailyLog} items={data.items.map(i => ({ id: i.id, time: label(t, 'watch_' + i.watch),
-      title: <a href={fieldOpsHref('tug-daily-log', vessel, { id: i.id })} onClick={e => { e.preventDefault(); open(i.id); }}><DateTimeText value={i.logDate}/> · {i.watch}</a>,
-      badges: <><StateBadge state={i.state} t={t}/> <StateBadge state={i.masterReview} t={t}/></> }))}/>}
-    {data.canWrite && <form aria-label={t.createLog} onSubmit={e => { e.preventDefault(); void run(fieldOpsApi.createLog(vessel, id, date, watch, emptyLog()), { screen: 'tug-daily-log', extra: { id } }, true); }}>
+  return <section aria-label={t.createLog}>
+    <RecordHead language={language} nav={nav} title={`${t.createLog} · ${names.tug(vessel)}`}/>
+    {!canWrite ? <p role="alert">{t.denied}</p> : <form aria-label={t.createLog} onSubmit={e => { e.preventDefault(); void run(fieldOpsApi.createLog(vessel, id, date, watch, emptyLog()), { screen: 'tug-daily-log', extra: created(id) }, true); }}>
       <label htmlFor="log-date">{t.logDate}</label><input id="log-date" type="date" required value={date} disabled={disabled} onChange={e => setDate(e.target.value)}/>
       <label htmlFor="log-watch">{t.watch}</label><select id="log-watch" value={watch} disabled={disabled} onChange={e => setWatch(e.target.value)}>
         {watches.map(w => <option key={w} value={w}>{label(t, 'watch_' + w)}</option>)}</select>
@@ -309,7 +335,9 @@ function LogListPanel({ data, vessel, t, disabled, offline, run, open }: PanelPr
   </section>;
 }
 const numberOk = (v: string | null) => v === null || /^\d{1,9}(?:\.\d{1,2})?$/.test(v);
-function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { data: LogView }) {
+function LogPanel({ data: read, vessel, t, disabled, offline, run, language, nav, mode, open }: RecordProps & { data: LogView }) {
+  // Read only until its form is opened; the server decides who may open it.
+  const data = { ...read, canEdit: read.canEdit && mode === 'edit' };
   const l = data.log, r = data.reconciliation, names = useTugNames();
   const [form, setForm] = useState<LogContent>(() => l.content), edit = !data.canEdit || disabled;
   const [authority, setAuthority] = useState(data.authorities.length === 1 ? data.authorities[0].id : '');
@@ -317,16 +345,18 @@ function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { da
   const valid = form.meters.every(m => m.meter.trim() !== '' && numberOk(m.opening) && numberOk(m.closing)) && numberOk(form.fuel.quantity) &&
     new Set(form.meters.map(m => m.meter.trim())).size === form.meters.length;
   return <section aria-label={t.screenDailyLog}>
+    <RecordHead language={language} nav={nav} title={<>{names.tug(l.vesselId)} · <DateTimeText value={l.logDate}/> · {label(t, 'watch_' + l.watch)}</>} edit={read.canEdit && mode !== 'edit' && !disabled ? () => open('edit') : null}
+      actions={data.canSubmit && mode !== 'edit' && <Button type="button" size="sm" variant="outline" disabled={disabled || offline} onClick={() => void run(fieldOpsApi.submitLog(vessel, l), undefined, true)}>{t.submit}</Button>}/>
     <ShiftHeader title={names.tug(l.vesselId)} context={<>{t.recordNo} <SystemValue value={l.id.slice(0, 8)}/></>} shiftLabel={t.watch} shift={label(t, 'watch_' + l.watch)}
       badges={<><StateBadge state={l.state} t={t}/> <StateBadge state={data.masterReview} t={t}/></>}/>
-    <p><DateTimeText value={l.logDate}/> · {label(t, 'watch_' + l.watch)} · {t.state}: <StateBadge state={l.state} t={t}/> · {t.masterReview}: <StateBadge state={data.masterReview} t={t}/> · r{l.revision}</p>
+    <p>{t.state}: <StateBadge state={l.state} t={t}/> · {t.masterReview}: <StateBadge state={data.masterReview} t={t}/> · r{l.revision}</p>
     <p>{t.capturedAt}: {l.capturedAt ? <DateTimeText value={l.capturedAt}/> : t.notRecorded} · {t.syncedAt}: <DateTimeText value={l.syncedAt}/></p>
     <h2>{t.reconciliation}</h2>
     <p><StateBadge state={r.state} t={t}/> · {t.jobsCompleted}: {r.jobsCompleted} · {t.operatingHours}: {r.operatingHours ?? t.unknownValue}{r.openInterval && ` (${t.openInterval})`}
       {' '}· {t.meterHours}: {r.meterHours ?? t.unknownValue} · {t.defectsReported}: {data.defectsReported} · {t.safetyEvents}: <Badge tone="warning">{t.unknownValue}</Badge></p>
     {r.reasons.length > 0 && <ul>{r.reasons.map((x, i) => <li key={i} data-reason={x.code}><SystemValue value={x.code}/>{x.subject && <> · {x.subject}</>}</li>)}</ul>}
     {l.state === 'DRAFT' && <><h3>{t.blockers}</h3><Codes items={data.submitBlockers} empty={t.noBlockers}/></>}
-    <form aria-label={t.screenDailyLog} onSubmit={e => { e.preventDefault(); if (valid) void run(fieldOpsApi.updateLog(vessel, l, form), undefined, true); }}>
+    {mode !== 'edit' ? <LogFacts content={l.content} data={data} vessel={l.vesselId} t={t}/> : <form aria-label={t.screenDailyLog} onSubmit={e => { e.preventDefault(); if (valid) void run(fieldOpsApi.updateLog(vessel, l, form), undefined, true); }}>
       <Field id="log-tz" text={t.timeZone} value={form.timeZone} onChange={v => set({ timeZone: v })} disabled={edit} max={64}/>
       <fieldset><legend>{t.meters}</legend>
         {form.meters.map((m, i) => { const up = (patch: Partial<typeof m>) => set({ meters: form.meters.map(y => y.id === m.id ? { ...y, ...patch } : y) });
@@ -339,18 +369,17 @@ function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { da
       </fieldset>
       <fieldset><legend>{t.fuel}</legend>
         <Field id="log-fuel" text={t.value} value={form.fuel.quantity} onChange={v => set({ fuel: { ...form.fuel, quantity: v } })} disabled={edit} max={14}/>
-        <label htmlFor="log-fuel-unit">{t.unit}</label><select id="log-fuel-unit" disabled={edit} value={form.fuel.unit ?? ''} onChange={e => set({ fuel: { ...form.fuel, unit: e.target.value || null } })}>
-          <option value="">{t.unknownOption}</option>{fuelUnits.map(u => <option key={u} value={u}>{u}</option>)}</select>
+        <Pair><label htmlFor="log-fuel-unit">{t.unit}</label><select id="log-fuel-unit" disabled={edit} value={form.fuel.unit ?? ''} onChange={e => set({ fuel: { ...form.fuel, unit: e.target.value || null } })}>
+          <option value="">{t.unknownOption}</option>{fuelUnits.map(u => <option key={u} value={u}>{u}</option>)}</select></Pair>
         <Field id="log-fuel-src" text={t.fuelSource} value={form.fuel.sourceRef} onChange={v => set({ fuel: { ...form.fuel, sourceRef: v } })} disabled={edit} max={400}/>
       </fieldset>
       <fieldset><legend>{t.executions}</legend>{data.executions.length === 0 ? <p>{t.noExecutions}</p> : data.executions.map(x => <label key={x.id}>
         <input type="checkbox" disabled={edit} checked={form.executionIds.includes(x.id)} onChange={e => set({ executionIds: e.target.checked ? [...form.executionIds, x.id] : form.executionIds.filter(y => y !== x.id) })}/>
-        {x.startedAt.slice(0, 16)} · {label(t, 'state_' + x.state)}</label>)}</fieldset>
+        <DateTimeText value={x.startedAt}/> · {label(t, 'state_' + x.state)}</label>)}</fieldset>
       <TugChoiceList id="log-defects" label={t.defectIds} field="DEFECT" vessel={l.vesselId} disabled={edit} max={100} value={form.defectIds} onChange={defectIds => set({ defectIds })}/>
       <Field id="log-summary" text={t.dailySummary} long value={form.dailySummary} onChange={v => set({ dailySummary: v })} disabled={edit} max={8000}/>
       {data.canEdit && <EnterpriseActions layout="form" aria-label={t.save}><Button type="submit" disabled={edit || !valid}>{offline ? t.queueOffline : t.save}</Button></EnterpriseActions>}
-    </form>
-    {data.canSubmit && <EnterpriseActions layout="form" aria-label={t.submit}><Button type="button" disabled={disabled || offline} onClick={() => void run(fieldOpsApi.submitLog(vessel, l), undefined, true)}>{t.submit}</Button></EnterpriseActions>}
+    </form>}
     {data.canReview && <ReasonForm id="log-review-reason" text={t.masterVerify} t={t} disabled={disabled || offline || !authority} onSubmit={x => void run(fieldOpsApi.reviewLog(vessel, l, 'VERIFY', x, authority))}>
       <AuthorityPicker id="log-review-authority" authorities={data.authorities} value={authority} onChange={setAuthority} t={t} disabled={disabled}/></ReasonForm>}
     {data.canReview && <ReasonForm id="log-return-reason" text={t.masterReturn} t={t} disabled={disabled || offline || !authority} onSubmit={x => void run(fieldOpsApi.reviewLog(vessel, l, 'RETURN', x, authority))}/>}
@@ -360,41 +389,69 @@ function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { da
   </section>;
 }
 
+// The entered facts of a log. A fact that nobody entered is named as not recorded.
+function LogFacts({ content: c, data, vessel, t }: { content: LogContent; data: LogView; vessel: string; t: Copy }) {
+  const none = t.notRecorded, linked = data.executions.filter(x => c.executionIds.includes(x.id));
+  return <><Facts items={[[t.timeZone, c.timeZone ?? none], [t.fuel, c.fuel.quantity === null ? none : `${c.fuel.quantity} ${c.fuel.unit ?? t.unknownValue}`], [t.fuelSource, c.fuel.sourceRef === null ? none : <bdi>{c.fuel.sourceRef}</bdi>],
+    [t.executions, linked.length === 0 ? none : <ul>{linked.map(x => <li key={x.id}><DateTimeText value={x.startedAt}/> · {label(t, 'state_' + x.state)}</li>)}</ul>],
+    [t.defectIds, c.defectIds.length === 0 ? none : <ul>{c.defectIds.map(x => <li key={x}><TugChoiceName id={x} field="DEFECT" vessel={vessel}/></li>)}</ul>]]}/>
+    <h3>{t.meters}</h3>{c.meters.length === 0 ? <p>{none}</p> : <ul>{c.meters.map(m => <li key={m.id}><bdi>{m.meter}</bdi> · {t.opening}: {m.opening ?? t.unknownValue} · {t.closing}: {m.closing ?? t.unknownValue}{m.resetEvidenceRef && <> · {t.resetEvidence}: <bdi>{m.resetEvidenceRef}</bdi></>}</li>)}</ul>}
+    <h3>{t.dailySummary}</h3><p className="safety-narrative">{c.dailySummary ?? none}</p></>;
+}
+
 // ---- DEV-111 drydock planning ----
-function DrydockListPanel({ data, vessel, t, disabled, offline, run, open }: PanelProps & { data: DrydockList; open: (id: string) => void }) {
+function NewPackage({ vessel, t, disabled, offline, run, language, nav, canWrite, created }: NewProps) {
   const [id] = useState(() => crypto.randomUUID());
-  return <section aria-label={t.screenDrydock}>
-    {data.items.length > 0 && <DrydockLane data={data} t={t} open={open}/>}
-    {data.items.length === 0 ? <p role="status">{t.noPackages}</p> : <ul>{data.items.map(i => <li key={i.id}>
-      <a href={fieldOpsHref('drydock-planning', vessel, { id: i.id })} onClick={e => { e.preventDefault(); open(i.id); }}>{i.projectReference ?? t.unnamed}</a>
-      {' '}<StateBadge state={i.state} t={t}/> · {i.yard ?? t.unknownValue} · {i.plannedStart ?? '—'} → {i.plannedFinish ?? '—'} · {i.items}</li>)}</ul>}
-    {data.canWrite && <EnterpriseActions layout="form" aria-label={t.createPackage}><Button type="button" disabled={disabled || offline}
-      onClick={() => void run(fieldOpsApi.saveDrydock(vessel, id, null, emptyDrydock()), { screen: 'drydock-planning', extra: { id } })}>{t.createPackage}</Button></EnterpriseActions>}
+  return <section aria-label={t.createPackage}><RecordHead language={language} nav={nav} title={t.createPackage}/>
+    {!canWrite ? <p role="alert">{t.denied}</p> : <EnterpriseActions layout="form" aria-label={t.createPackage}><Button type="button" disabled={disabled || offline}
+      onClick={() => void run(fieldOpsApi.saveDrydock(vessel, id, null, emptyDrydock()), { screen: 'drydock-planning', extra: created(id) })}>{t.createPackage}</Button></EnterpriseActions>}
   </section>;
 }
 // DESIGN-D5-20261206 (Takvim.dc.html "Havuzlama"): the packages on one time axis from their planned dates. A package without a
 // planned start is "date unknown"; one without a planned finish is open-ended. The range spans the recorded dates only.
 const laneTone = (state: string): LaneTone => state === 'CANCELLED' ? 'neutral' : ['COMPLETED', 'VERIFIED'].includes(state) ? 'info' : state === 'DRAFT' ? 'neutral' : 'accent';
-function DrydockLane({ data, t, open }: { data: DrydockList; t: Copy; open: (id: string) => void }) {
+function DrydockLane({ items, t, open }: { items: readonly DrydockRow[]; t: Copy; open: (row: DrydockRow) => void }) {
   const [lang] = useAppLanguage(), k = insightsCopy[lang], [today] = useState(() => new Date().toISOString().slice(0, 10));
-  const days = data.items.flatMap(i => [i.plannedStart, i.plannedFinish]).filter((d): d is string => !!d).sort();
+  const days = items.flatMap(i => [i.plannedStart, i.plannedFinish]).filter((d): d is string => !!d).sort();
   const shift = (day: string, n: number) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
   const from = shift(days[0] ?? today, -14), to = shift(days.at(-1) ?? shift(today, 180), 14);
   const format = (day: string) => new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'));
   return <TimeLane data-testid="drydock-lane" label={k.laneDrydock} rowHeader={k.rowPackage} from={from} to={to} formatDay={format}
-    rows={data.items.map(i => ({ id: i.id, label: i.projectReference ?? t.unnamed, sub: i.yard ?? t.unknownValue,
-      bars: [{ id: 'plan', start: i.plannedStart, end: i.plannedFinish, label: label(t, 'state_' + i.state), tone: laneTone(i.state), onOpen: () => open(i.id) }] }))}/>;
+    rows={items.map(i => ({ id: i.id, label: i.projectReference ?? t.unnamed, sub: i.yard ?? t.unknownValue,
+      bars: [{ id: 'plan', start: i.plannedStart, end: i.plannedFinish, label: label(t, 'state_' + i.state), tone: laneTone(i.state), onOpen: () => open(i) }] }))}/>;
 }
-function DrydockPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { data: DrydockView }) {
+function DrydockFacts({ data, vessel, t }: { data: DrydockView; vessel: string; t: Copy }) {
+  const c = data.package.content, x = c.external, none = t.notRecorded, text = (v: string | null) => v === null ? none : <bdi>{v}</bdi>;
+  return <><Facts items={[[t.yard, text(c.yard)], [t.plannedStart, <DateTimeText key="s" value={c.plannedStart} empty={none}/>], [t.plannedFinish, <DateTimeText key="f" value={c.plannedFinish} empty={none}/>],
+    [t.estimatedCost, x.estimatedCost === null ? none : `${x.estimatedCost} ${x.currency ?? ''}`], [t.vendor, text(x.vendor)], [t.budgetReference, text(x.budgetReference)]]}/><p><small>{t.externalBoundary}</small></p>
+    <h3>{t.scopeItems}</h3>{c.items.length === 0 ? <p>{none}</p> : <ul className="field-ops-scope">{c.items.map(i => { const s = data.readiness.items.find(y => y.itemId === i.id);
+      return <li key={i.id} data-item-state={s?.state ?? 'UNKNOWN'} className="field-ops-scope-item"><h4>{i.title} {s && <StateBadge state={s.state} t={t}/>}</h4>
+        <Facts items={[[t.category, label(t, 'cat_' + i.category)], [t.priority, i.priority ? label(t, 'prio_' + i.priority) : none], [t.equipment, i.equipmentId ? <TugChoiceName key="e" id={i.equipmentId} field="ASSET" vessel={vessel} drydock/> : none],
+          [t.workPackage, text(i.workPackage)], [t.classRequirement, text(i.classRequirement)], [t.statutoryRequirement, text(i.statutoryRequirement)]]}/>
+        {i.links.length > 0 && <><h5>{t.links}</h5><ul>{i.links.map(l => { const ls = s?.links.find(y => y.kind === l.kind && y.targetId === l.targetId);
+          return <li key={l.kind + l.targetId} data-link-state={ls?.state ?? 'UNKNOWN'}>{label(t, 'link_' + l.kind)}: <TugChoiceName id={l.targetId} field={l.kind} vessel={vessel} drydock/> · r{l.pinnedRevision}{ls && <> · <StateBadge state={ls.state} t={t}/> <SystemValue value={ls.reason}/></>}</li>; })}</ul></>}</li>; })}</ul>}
+    {c.completionEvidence.length > 0 && <><h3>{t.completionEvidence}</h3><ul>{c.completionEvidence.map(e => <li key={e.id}><bdi>{e.reference}</bdi>{e.note && <> · {e.note}</>}</li>)}</ul></>}</>;
+}
+function DrydockPanel({ data: read, vessel, t, disabled, offline, run, language, nav, mode, open }: RecordProps & { data: DrydockView }) {
+  // Read only until its form is opened; the cancel step has its own address. The server decides who may take either.
+  const data = { ...read, canEdit: read.canEdit && mode === 'edit' }, steps = read.allowedActions.filter(a => (a === 'CANCEL') === (mode === 'remove'));
   const p = data.package, r = data.readiness, off = disabled || offline;
   const [form, setForm] = useState<DrydockContent>(() => p.content), edit = !data.canEdit || off;
-  const [action, setAction] = useState(data.allowedActions[0] ?? ''), [note, setNote] = useState<string | null>(null);
+  const [action, setAction] = useState<string>(steps[0] ?? ''), [note, setNote] = useState<string | null>(null);
   const set = (patch: Partial<DrydockContent>) => setForm(f => ({ ...f, ...patch }));
   const status = (item: string) => r.items.find(i => i.itemId === item);
   const valid = form.items.every(i => i.title.trim() !== '' && i.links.every(l => isGuid(l.targetId) && l.pinnedRevision >= 1)) && form.completionEvidence.every(e => e.reference.trim() !== '') &&
     (form.external.currency === null || /^[A-Z]{3}$/.test(form.external.currency)) && (form.external.estimatedCost === null || /^\d{1,12}(?:\.\d{1,2})?$/.test(form.external.estimatedCost));
   const upItem = (id: string, patch: Partial<ScopeItem>) => set({ items: form.items.map(i => i.id === id ? { ...i, ...patch } : i) });
+  const stepForm = steps.length > 0 && mode !== 'edit' && <form aria-label={t.transition} onSubmit={e => { e.preventDefault(); if (action && (action !== 'CANCEL' || note)) void run(fieldOpsApi.transitionDrydock(vessel, p, action, note)); }}>
+      <Pair><label htmlFor="dd-action">{t.action}</label><select id="dd-action" disabled={off} value={action} onChange={e => setAction(e.target.value)}>
+        {steps.map(a => <option key={a} value={a}>{label(t, 'ddaction_' + a)}</option>)}</select></Pair>
+      <Field id="dd-note" text={t.note} long value={note} onChange={setNote} disabled={off} max={1000}/>
+      <EnterpriseActions layout="form" aria-label={t.transition}><Button type="submit" disabled={off || !action || action === 'CANCEL' && !note}>{label(t, 'ddaction_' + action)}</Button></EnterpriseActions></form>;
   return <section aria-label={t.screenDrydock}>
+    <RecordHead language={language} nav={nav} title={p.content.projectReference ?? t.unnamed} edit={read.canEdit && mode !== 'edit' && !off ? () => open('edit') : null}
+      remove={read.allowedActions.includes('CANCEL') && mode !== 'remove' ? { label: label(t, 'ddaction_CANCEL'), run: () => open('remove') } : null}/>
+    {mode === 'remove' && stepForm}
     <p>{t.state}: <StateBadge state={p.state} t={t}/> · r{p.revision} · {t.readiness}: <StateBadge state={r.state} t={t}/></p>
     <p className="tug-planning-boundary">{t.readinessMeaning}</p>
     <p>{t.unlinked}: {r.unlinked} · {t.overdue}: {r.overdue} · {t.stale}: {r.stale} · {t.unavailableLinks}: {r.unavailable}</p>
@@ -402,11 +459,11 @@ function DrydockPanel({ data, vessel, t, disabled, offline, run }: PanelProps & 
     {data.unreadableLinkKinds.length > 0 && <p role="alert">{t.unreadableLinks}: {data.unreadableLinkKinds.map(k => label(t, 'link_' + k)).join(', ')}</p>}
     {p.state === 'DRAFT' && <><h3>{t.planBlockers}</h3><Codes items={data.planBlockers} empty={t.noBlockers}/></>}
     {p.state === 'IN_PROGRESS' && <><h3>{t.completeBlockers}</h3><Codes items={data.completeBlockers} empty={t.noBlockers}/></>}
-    <form aria-label={t.screenDrydock} onSubmit={e => { e.preventDefault(); if (valid) void run(fieldOpsApi.saveDrydock(vessel, p.id, p, form)); }}>
+    {mode !== 'edit' ? <DrydockFacts data={data} vessel={vessel} t={t}/> : <form aria-label={t.screenDrydock} onSubmit={e => { e.preventDefault(); if (valid) void run(fieldOpsApi.saveDrydock(vessel, p.id, p, form)); }}>
       <Field id="dd-project" text={t.projectReference} value={form.projectReference} onChange={v => set({ projectReference: v })} disabled={edit}/>
       <Field id="dd-yard" text={t.yard} value={form.yard} onChange={v => set({ yard: v })} disabled={edit}/>
-      <label htmlFor="dd-start">{t.plannedStart}</label><input id="dd-start" type="date" disabled={edit} value={form.plannedStart ?? ''} onChange={e => set({ plannedStart: e.target.value || null })}/>
-      <label htmlFor="dd-finish">{t.plannedFinish}</label><input id="dd-finish" type="date" disabled={edit} value={form.plannedFinish ?? ''} onChange={e => set({ plannedFinish: e.target.value || null })}/>
+      <Pair><label htmlFor="dd-start">{t.plannedStart}</label><input id="dd-start" type="date" disabled={edit} value={form.plannedStart ?? ''} onChange={e => set({ plannedStart: e.target.value || null })}/></Pair>
+      <Pair><label htmlFor="dd-finish">{t.plannedFinish}</label><input id="dd-finish" type="date" disabled={edit} value={form.plannedFinish ?? ''} onChange={e => set({ plannedFinish: e.target.value || null })}/></Pair>
       <fieldset><legend>{t.external}</legend><p>{t.externalBoundary}</p>
         <Field id="dd-cost" text={t.estimatedCost} value={form.external.estimatedCost} onChange={v => set({ external: { ...form.external, estimatedCost: v } })} disabled={edit} max={15}/>
         <Field id="dd-currency" text={t.currency} value={form.external.currency} onChange={v => set({ external: { ...form.external, currency: v?.toUpperCase() ?? null } })} disabled={edit} max={3}/>
@@ -417,22 +474,22 @@ function DrydockPanel({ data, vessel, t, disabled, offline, run }: PanelProps & 
         {form.items.map((i, n) => { const s = status(i.id);
           return <div key={i.id} data-item-state={s?.state ?? 'UNSAVED'} className="field-ops-scope-item">
             <p>{s ? <StateBadge state={s.state} t={t}/> : <Badge tone="warning">{t.unsaved}</Badge>}</p>
-            <label htmlFor={`dd-cat-${n}`}>{t.category}</label><select id={`dd-cat-${n}`} disabled={edit} value={i.category} onChange={e => upItem(i.id, { category: e.target.value as ScopeItem['category'] })}>
-              {categories.map(c => <option key={c} value={c}>{label(t, 'cat_' + c)}</option>)}</select>
+            <Pair><label htmlFor={`dd-cat-${n}`}>{t.category}</label><select id={`dd-cat-${n}`} disabled={edit} value={i.category} onChange={e => upItem(i.id, { category: e.target.value as ScopeItem['category'] })}>
+              {categories.map(c => <option key={c} value={c}>{label(t, 'cat_' + c)}</option>)}</select></Pair>
             <Field id={`dd-title-${n}`} text={t.itemTitle} value={i.title} onChange={v => upItem(i.id, { title: v ?? '' })} disabled={edit}/>
-            <TugChoicePicker drydock id={`dd-eq-${n}`} label={t.equipment} field="ASSET" vessel={vessel} disabled={edit} value={i.equipmentId} onChange={equipmentId => upItem(i.id, { equipmentId })}/>
+            <Pair><TugChoicePicker drydock id={`dd-eq-${n}`} label={t.equipment} field="ASSET" vessel={vessel} disabled={edit} value={i.equipmentId} onChange={equipmentId => upItem(i.id, { equipmentId })}/></Pair>
             <Field id={`dd-wp-${n}`} text={t.workPackage} value={i.workPackage} onChange={v => upItem(i.id, { workPackage: v })} disabled={edit}/>
             <Field id={`dd-class-${n}`} text={t.classRequirement} value={i.classRequirement} onChange={v => upItem(i.id, { classRequirement: v })} disabled={edit} max={1000}/>
             <Field id={`dd-stat-${n}`} text={t.statutoryRequirement} value={i.statutoryRequirement} onChange={v => upItem(i.id, { statutoryRequirement: v })} disabled={edit} max={1000}/>
-            <label htmlFor={`dd-prio-${n}`}>{t.priority}</label><select id={`dd-prio-${n}`} disabled={edit} value={i.priority ?? ''} onChange={e => upItem(i.id, { priority: (e.target.value || null) as ScopeItem['priority'] })}>
-              <option value="">{t.unknownOption}</option>{priorities.map(c => <option key={c} value={c}>{label(t, 'prio_' + c)}</option>)}</select>
+            <Pair><label htmlFor={`dd-prio-${n}`}>{t.priority}</label><select id={`dd-prio-${n}`} disabled={edit} value={i.priority ?? ''} onChange={e => upItem(i.id, { priority: (e.target.value || null) as ScopeItem['priority'] })}>
+              <option value="">{t.unknownOption}</option>{priorities.map(c => <option key={c} value={c}>{label(t, 'prio_' + c)}</option>)}</select></Pair>
             <fieldset><legend>{t.links}</legend>
               {i.links.map((l, k) => { const ls = s?.links.find(x => x.kind === l.kind && x.targetId === l.targetId);
                 const upLink = (patch: Partial<typeof l>) => upItem(i.id, { links: i.links.map((y, j) => j === k ? { ...y, ...patch } : y) });
                 return <div key={k} data-link-state={ls?.state ?? 'UNSAVED'}>
-                  <label htmlFor={`dd-lk-${n}-${k}`}>{t.linkKind}</label><select id={`dd-lk-${n}-${k}`} disabled={edit} value={l.kind} onChange={e => upLink({ kind: e.target.value as typeof l.kind, targetId: '', pinnedRevision: 1 })}>
-                    {linkKinds.map(c => <option key={c} value={c}>{label(t, 'link_' + c)}</option>)}</select>
-                  <TugChoicePicker key={l.kind} drydock id={`dd-lt-${n}-${k}`} label={t.targetId} field={l.kind} vessel={vessel} disabled={edit} value={l.targetId || null} onChange={(v, pinnedRevision) => upLink({ targetId: v ?? '', pinnedRevision })}/>
+                  <Pair><label htmlFor={`dd-lk-${n}-${k}`}>{t.linkKind}</label><select id={`dd-lk-${n}-${k}`} disabled={edit} value={l.kind} onChange={e => upLink({ kind: e.target.value as typeof l.kind, targetId: '', pinnedRevision: 1 })}>
+                    {linkKinds.map(c => <option key={c} value={c}>{label(t, 'link_' + c)}</option>)}</select></Pair>
+                  <Pair><TugChoicePicker key={l.kind} drydock id={`dd-lt-${n}-${k}`} label={t.targetId} field={l.kind} vessel={vessel} disabled={edit} value={l.targetId || null} onChange={(v, pinnedRevision) => upLink({ targetId: v ?? '', pinnedRevision })}/></Pair>
                   <small>{t.pinnedRevision}: {l.pinnedRevision}</small>
                   {ls && <> <StateBadge state={ls.state} t={t}/> <SystemValue value={ls.reason}/>{ls.state === 'STALE' && ls.currentRevision !== null && !edit &&
                     <Button type="button" variant="outline" onClick={() => upLink({ pinnedRevision: ls.currentRevision! })}>{t.repin} r{ls.currentRevision}</Button>}</>}
@@ -450,17 +507,13 @@ function DrydockPanel({ data, vessel, t, disabled, offline, run }: PanelProps & 
         <Button type="button" variant="outline" disabled={edit || form.completionEvidence.length >= 50} onClick={() => set({ completionEvidence: [...form.completionEvidence, { id: crypto.randomUUID(), reference: '', note: null }] })}>{t.add}</Button>
       </fieldset>
       {data.canEdit && <EnterpriseActions layout="form" aria-label={t.save}><Button type="submit" disabled={edit || !valid}>{t.save}</Button></EnterpriseActions>}
-    </form>
-    {data.allowedActions.length > 0 && <form aria-label={t.transition} onSubmit={e => { e.preventDefault(); if (action && (action !== 'CANCEL' || note)) void run(fieldOpsApi.transitionDrydock(vessel, p, action, note)); }}>
-      <label htmlFor="dd-action">{t.action}</label><select id="dd-action" disabled={off} value={action} onChange={e => setAction(e.target.value)}>
-        {data.allowedActions.map(a => <option key={a} value={a}>{label(t, 'ddaction_' + a)}</option>)}</select>
-      <Field id="dd-note" text={t.note} long value={note} onChange={setNote} disabled={off} max={1000}/>
-      <EnterpriseActions layout="form" aria-label={t.transition}><Button type="submit" disabled={off || !action || action === 'CANCEL' && !note}>{label(t, 'ddaction_' + action)}</Button></EnterpriseActions></form>}
+    </form>}
+    {mode !== 'remove' && stepForm}
     {data.canVerify && <ReasonForm id="dd-verify" text={t.verify} t={t} disabled={off} onSubmit={x => void run(fieldOpsApi.verifyDrydock(vessel, p, 'VERIFY', x))}/>}
     {data.canVerify && <ReasonForm id="dd-reject" text={t.rejectVerification} t={t} disabled={off} onSubmit={x => void run(fieldOpsApi.verifyDrydock(vessel, p, 'REJECT', x))}/>}
     <h2>{t.timeline}</h2>
     <ol className="field-ops-timeline">
-      <li>{t.plannedWindow}: {p.content.plannedStart ?? '—'} → {p.content.plannedFinish ?? '—'}</li>
+      <li>{t.plannedWindow}: <DateTimeText value={p.content.plannedStart}/> → <DateTimeText value={p.content.plannedFinish}/></li>
       {p.actualStart && <li>{t.actualStart}: <DateTimeText value={p.actualStart}/></li>}
       {p.actualFinish && <li>{t.actualFinish}: <DateTimeText value={p.actualFinish}/></li>}
       {data.timeline.map(e => <li key={e.revision} data-reason={e.reasonCode}>r{e.revision} · <SystemValue value={e.reasonCode}/> · {label(t, 'state_' + e.state)}{e.note && <> · {e.note}</>} · <DateTimeText value={e.savedAt}/></li>)}

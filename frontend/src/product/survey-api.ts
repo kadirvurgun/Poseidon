@@ -171,7 +171,7 @@ export const surveyApi = {
   capabilities: async (vessel: string, signal: AbortSignal) => decodeCapabilities(await request<unknown>(`pre-survey-checklists/capabilities?${vesselQuery(vessel)}`, signal), vessel),
   list: async (vessel: string, offset: number, signal: AbortSignal) => decodeListPage(await request<unknown>(`pre-survey-checklists?${vesselQuery(vessel)}&offset=${offset}`, signal), vessel, offset),
   // OP-04: the checklists of every vessel in the reader's scope.
-  listAll: async (offset: number, signal: AbortSignal) => decodeListPage(await request<unknown>(`pre-survey-checklists?offset=${Math.max(0, Math.trunc(offset))}`, signal), null, Math.max(0, Math.trunc(offset))),
+  listAll: async (offset: number, signal: AbortSignal, vessel: string | null = null) => decodeListPage(await request<unknown>(`pre-survey-checklists?${vessel ? `${vesselQuery(vessel)}&` : ''}offset=${Math.max(0, Math.trunc(offset))}`, signal), vessel, Math.max(0, Math.trunc(offset))),
   read: async (vessel: string, id: string, signal: AbortSignal) => { if (!isGuid(id)) throw new ApiError(400, 'invalid_context'); return decodeChecklist(await request<unknown>(`pre-survey-checklists/${id}?${vesselQuery(vessel)}`, signal), vessel, id) },
   history: async (vessel: string, id: string, offset: number, signal: AbortSignal) => { if (!isGuid(id)) throw new ApiError(400, 'invalid_context'); return decodePage(await request<unknown>(`pre-survey-checklists/${id}/history?${vesselQuery(vessel)}&offset=${offset}`, signal), vessel, offset, id) },
   portCalls: async (vessel: string, signal: AbortSignal) => decodePortCalls(await request<unknown>(`pre-survey-checklists/port-calls?${vesselQuery(vessel)}`, signal)),

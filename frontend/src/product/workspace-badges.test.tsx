@@ -45,7 +45,7 @@ describe('rail and panel badges', () => {
     render(<EnterpriseSidebarNav items={items} currentKey="defects" language="en" onNavigate={vi.fn()} badges={badges([['offline-conflict-center', known(3)], ['workflow-engine', { state: 'UNKNOWN' }]])}/>)
     // DESIGN-02: Today leads the sidebar as flat page links, so its count shows on the page itself without opening an area.
     expect(screen.queryByRole('button', { name: /^Today area/ })).toBeNull()
-    const settings = screen.getByRole('button', { name: 'Infrastructure area, Number of open items could not be read' })
+    const settings = screen.getByRole('button', { name: 'Settings area, Number of open items could not be read' })
     expect(settings.querySelector('.enterprise-count-badge')).toHaveAttribute('data-state', 'UNKNOWN')
     expect(settings.querySelector('.enterprise-count-badge')?.textContent).toBe('?')
     expect(screen.getByRole('button', { name: 'Technical area' }).querySelector('.enterprise-count-badge')).toBeNull()

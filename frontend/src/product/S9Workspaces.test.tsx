@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
@@ -86,12 +86,12 @@ describe('OP-06 voice event drafts of every vessel', () => {
     history.replaceState(null, '', '/app/voice-event-draft')
     const fetch = transport((path, init) => path.endsWith('/voice-event-drafts') && !init?.method ? json(fleetPage()) : undefined)
     render(<VoiceEventDraftWorkspace/>)
-    expect(await screen.findByText('FIC-S9-2 · FICTIONAL S9 tug')).toBeVisible(); expect(screen.getByText('FIC-S9 · FICTIONAL S9 ship')).toBeVisible()
+    expect(await screen.findByRole('cell', { name: /FIC-S9-2 · FICTIONAL S9 tug/ })).toBeVisible(); expect(screen.getByRole('cell', { name: /FIC-S9 · FICTIONAL S9 ship/ })).toBeVisible()
     expect(screen.getByRole('columnheader', { name: /Vessel/ })).toBeVisible()
     expect(fetch.mock.calls.some(([url]) => String(url).includes('/capabilities') || String(url).includes('/metrics') || String(url).includes('/vessels'))).toBe(false)
     expect(fetch.mock.calls.some(([url]) => String(url).includes('vesselId='))).toBe(false)
-    await userEvent.setup().dblClick(screen.getAllByText('FIC-S9-2 · FICTIONAL S9 tug')[0])
-    await waitFor(() => expect(location.pathname + location.search).toBe(`/app/voice-event-draft/${otherVessel}?id=00000000-0000-4000-8000-000000000967`))
+    await userEvent.setup().dblClick(screen.getByRole('cell', { name: /FIC-S9-2 · FICTIONAL S9 tug/ }))
+    await waitFor(() => expect(location.pathname + location.search).toBe(`/app/voice-event-draft/${otherVessel}?id=00000000-0000-4000-8000-000000000967&list=all`))
   })
 })
 
@@ -111,8 +111,11 @@ describe('DEV-062 voice event draft workspace', () => {
     expect(within(detail).getByRole('status')).toHaveTextContent('When it happened')
     // Nothing missing may be confirmed.
     expect(within(detail).getByRole('button', { name: 'Confirm draft' })).toBeDisabled()
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'New voice or typed note' }))
-    expect(screen.getByTestId('speech-unavailable')).toHaveTextContent('no local engine is configured')
+    // The record opens read only; its form and its rejection have their own address.
+    expect(within(detail).queryByRole('button', { name: 'Save' })).toBeNull(); expect(within(detail).getByLabelText('What happened')).toBeDisabled()
+    await userEvent.click(within(detail).getByRole('button', { name: 'Edit' })); expect(location.search).toContain('mode=edit'); expect(await screen.findByLabelText('What happened')).toBeEnabled()
+    history.replaceState(null, '', `/app/voice-event-draft/${s9Vessel}?new=1`); cleanup(); render(<VoiceEventDraftWorkspace/>)
+    expect(await screen.findByTestId('speech-unavailable')).toHaveTextContent('no local engine is configured')
     expect(screen.queryByRole('button', { name: 'Record with local engine' })).toBeNull()
   })
 

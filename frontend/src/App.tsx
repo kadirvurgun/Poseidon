@@ -16,6 +16,7 @@ import { DataTrustCenterWorkspace } from './product/DataTrustCenterWorkspace';
 import { IndustryAssuranceWorkspace } from './product/IndustryAssuranceWorkspace';
 import { TechnicalWorkspace } from './product/TechnicalWorkspace';
 import { CrewWorkspace } from './product/CrewWorkspace';
+import { CrewFleetWorkspace } from './product/CrewFleetWorkspace';
 import { CrewComplianceWorkspace } from './product/CrewComplianceWorkspace';
 import { Fragment, useEffect, useState } from 'react';
 import { useAppLocation } from './product/app-navigation';
@@ -95,12 +96,23 @@ import { IdentityAdminWorkspace } from './identity/IdentityAdminWorkspace';
 import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { ClassificationWorkspace } from './product/ClassificationWorkspace';
 import { PartCatalogWorkspace } from './product/PartCatalogWorkspace';
+import { SupplierMasterWorkspace } from './product/SupplierMasterWorkspace';
+import { PurchaseRequisitionWorkspace } from './product/PurchaseRequisitionWorkspace';
+import { PurchaseRfqWorkspace } from './product/PurchaseRfqWorkspace';
+import { PurchaseOrderWorkspace } from './product/PurchaseOrderWorkspace';
+import { PurchaseLimitWorkspace } from './product/PurchaseLimitWorkspace';
+import { StockLedgerWorkspace, StockLocationsWorkspace } from './product/StockWorkspace';
 import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
 import { TugWeatherWorkspace } from './product/TugWeatherWorkspace';
+import { DueNoticeWorkspace } from './product/DueNoticeWorkspace';
+import { DueNoticeDeliveries } from './product/DueNoticeDeliveries';
 import { EquipmentTypeWorkspace } from './product/EquipmentTypeWorkspace';
 import { DigitalAssetsWorkspace } from './product/DigitalAssetsWorkspace';
 import { CyberResilienceWorkspace } from './product/CyberResilienceWorkspace';
 import { EmissionApplicabilityWorkspace } from './product/EmissionApplicabilityWorkspace';
+import { AppraisalTemplatesWorkspace } from './product/AppraisalTemplatesWorkspace';
+import { CrewAppraisalsWorkspace } from './product/CrewAppraisalsWorkspace';
+import { MasterSmsReviewWorkspace } from './product/MasterSmsReviewWorkspace';
 import { SetupChecklistWorkspace } from './product/SetupChecklistWorkspace';
 import { CompanyListWorkspace } from './product/CompanyListWorkspace';
 import { CompaniesWorkspace } from './product/CompaniesWorkspace';
@@ -121,6 +133,7 @@ export function App() {
 type AppRouteRule = readonly [name: string, matches: (path: string) => boolean, render: (path: string) => JSX.Element];
 const planningKey = (path: string) => crewPlanningKeys.find(key => path === `/app/${key}` || path.startsWith(`/app/${key}/`));
 const crewPattern = /^\/app\/crew-roster\/([0-9a-fA-F-]{36})(?:\/crew-profile\/([0-9a-fA-F-]{36}))?\/?$/;
+const crewFleetPattern = /^\/app\/(crew-roster|crew-certificates)\/?$/;
 const compliancePattern = /^\/app\/(crew-certificates|training-position-matrix|safe-manning)\/([0-9a-fA-F-]{36})\/?$/;
 // PO-UAT U-16/U-09: one ordered table of /app pages (first match wins). An address no rule matches is "not found",
 // never "no access"; route-registry.ts rewrites other address forms to the one these rules and the pages read.
@@ -177,6 +190,9 @@ const appRoutes: readonly AppRouteRule[] = [
     ['RuleTrialWorkspace', path => /^\/app\/future-regulation-sandbox(?:\/|$)/.test(path), () => <RuleTrialWorkspace />],
     // RAD-012: emission regulation applicability (Uyum › Mevzuat).
     ['EmissionApplicabilityWorkspace', path => /^\/app\/emission-applicability(?:\/|$)/.test(path), () => <EmissionApplicabilityWorkspace />],
+    ['MasterSmsReviewWorkspace', path => /^\/app\/master-sms-review(?:\/|$)/.test(path), () => <MasterSmsReviewWorkspace />],
+    ['CrewAppraisalsWorkspace', path => /^\/app\/crew-appraisals(?:\/|$)/.test(path), () => <CrewAppraisalsWorkspace />],
+    ['AppraisalTemplatesWorkspace', path => /^\/app\/appraisal-templates(?:\/|$)/.test(path), () => <AppraisalTemplatesWorkspace />],
     ['RecognitionWorkspace', path => /^\/app\/recognition-review(?:\/|$)/.test(path), () => <RecognitionWorkspace />],
     // IDEAS-RISK (PO UAT 05.12.2026 U-01)
     ['IdeasWorkspace', path => /^\/app\/idea-(inbox|new|evaluation|benefit|history)(?:\/|$)/.test(path), () => <IdeasWorkspace />],
@@ -189,7 +205,7 @@ const appRoutes: readonly AppRouteRule[] = [
     ['WorkflowWorkspace', path => /^\/app\/workflow-engine(?:\/|$)/.test(path), () => <WorkflowWorkspace />],
     ['ManagementOfChangeWorkspace', path => /^\/app\/management-of-change(?:\/|$)/.test(path), () => <ManagementOfChangeWorkspace />],
     ['PermitToWorkWorkspace', path => /^\/app\/ptw-(?:center|application|hazard-controls|isolation|gas-check|approval|closeout)\/?$/.test(path), () => <PermitToWorkWorkspace />],
-    ['TechnicalScreensWorkspace', path => /^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile|qr-asset-scan)(?:\/|$)/.test(path), () => <TechnicalScreensWorkspace />],
+    ['TechnicalScreensWorkspace', path => /^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile|qr-asset-scan)(?:\/|$)|^\/app\/(equipment-hierarchy|maintenance-plan)\/?$/.test(path), () => <TechnicalScreensWorkspace />],
     ['PmsCommandCenterWorkspace', path => /^\/app\/pms-command-center(?:\/|$)/.test(path), () => <PmsCommandCenterWorkspace />],
     ['ServiceReportWorkspace', path => /^\/app\/service-engineer-report(?:\/|$)/.test(path), () => <ServiceReportWorkspace />],
     ['VoiceEventDraftWorkspace', path => /^\/app\/voice-event-draft(?:\/|$)/.test(path), () => <VoiceEventDraftWorkspace />],
@@ -209,9 +225,20 @@ const appRoutes: readonly AppRouteRule[] = [
     ['VesselTypesWorkspace', path => /^\/app\/vessel-types(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="vessel-types" />],
     // MD-04: the tenant part catalog (Tanımlamalar).
     ['PartCatalogWorkspace', path => /^\/app\/part-catalog(?:\/|$)/.test(path), () => <PartCatalogWorkspace />],
+    // NP-12: suppliers, stock and purchasing.
+    ['SupplierMasterWorkspace', path => /^\/app\/supplier-master(?:\/|$)/.test(path), () => <SupplierMasterWorkspace />],
+    ['StockLedgerWorkspace', path => /^\/app\/stock-ledger(?:\/|$)/.test(path), () => <StockLedgerWorkspace />],
+    ['StockLocationsWorkspace', path => /^\/app\/stock-locations(?:\/|$)/.test(path), () => <StockLocationsWorkspace />],
+    ['PurchaseRequisitionWorkspace', path => /^\/app\/purchase-requisitions(?:\/|$)/.test(path), () => <PurchaseRequisitionWorkspace />],
+    ['PurchaseRfqWorkspace', path => /^\/app\/purchase-rfqs(?:\/|$)/.test(path), () => <PurchaseRfqWorkspace />],
+    ['PurchaseOrderWorkspace', path => /^\/app\/purchase-orders(?:\/|$)/.test(path), () => <PurchaseOrderWorkspace />],
+    ['PurchaseLimitWorkspace', path => /^\/app\/purchase-approval-limits(?:\/|$)/.test(path), () => <PurchaseLimitWorkspace />],
     // MD-03: the tenant training type catalog (Tanımlamalar).
     ['TugWeatherWorkspace', path => /^\/app\/tug-weather(?:\/|$)/.test(path), () => <TugWeatherWorkspace />],
     ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
+    // NP-03: due date reminder rules and what became of every reminder.
+    ['DueNoticeDeliveries', path => /^\/app\/due-notices\/deliveries\/?$/.test(path), () => <DueNoticeDeliveries />],
+    ['DueNoticeWorkspace', path => /^\/app\/due-notices(?:\/|$)/.test(path), () => <DueNoticeWorkspace />],
     // MD-03: the tenant equipment type catalog (Tanımlamalar).
     ['EquipmentTypeWorkspace', path => /^\/app\/equipment-types(?:\/|$)/.test(path), () => <EquipmentTypeWorkspace />],
     // RAD-005: the fleet digital infrastructure inventory (list, new, record, edit).
@@ -244,6 +271,8 @@ const appRoutes: readonly AppRouteRule[] = [
     ['ImportWorkspace', path => /^\/app\/excel-migration\/([0-9a-fA-F-]{36})\/?$/.test(path), path => { const vessel = /^\/app\/excel-migration\/([0-9a-fA-F-]{36})/.exec(path)![1]; return <ImportWorkspace key={vessel} vessel={vessel}/>; }],
     // SCREENS-CREW: the crew and competence screens of 13.05 at their own Screen ID routes.
     ['CrewPlanningWorkspace', path => !!planningKey(path), path => <CrewPlanningWorkspace screen={planningKey(path)!} />],
+    // UX-PEOPLE-GRID: without a vessel these two pages list the records of every vessel the reader may see.
+    ['CrewFleetWorkspace', path => crewFleetPattern.test(path), path => <CrewFleetWorkspace view={crewFleetPattern.exec(path)![1] === 'crew-roster' ? 'roster' : 'certificates'}/>],
     ['CrewWorkspace', path => crewPattern.test(path), path => { const crew = crewPattern.exec(path)!; return <CrewWorkspace key={`${crew[1]}:${crew[2] ?? ''}`} vessel={crew[1]} assignment={crew[2]}/>; }],
     // S7 WP-A: crew certificates (DEV-048), training-position matrix (DEV-049), Safe Manning (DEV-050).
     ['CrewComplianceWorkspace', path => compliancePattern.test(path), path => { const compliance = compliancePattern.exec(path)!; return <CrewComplianceWorkspace key={`${compliance[1]}:${compliance[2]}`} view={compliance[1] === 'crew-certificates' ? 'certificates' : compliance[1] === 'training-position-matrix' ? 'matrix' : 'safe-manning'} vessel={compliance[2]}/>; }],

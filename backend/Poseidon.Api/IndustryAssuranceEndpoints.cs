@@ -61,7 +61,7 @@ internal static class AssuranceAccess
 // staged with a field-level diff; only a different human accepts it, deciding every changed item (no blind overwrite).
 // Findings stay OPEN/UNVERIFIED: the import never closes or verifies them. Offline photo evidence is a clean SecureFile
 // pin replayed with its Idempotency-Key as the offline command id. Tanker-only: a non-tanker vessel is refused.
-public static class IndustryAssuranceEndpoints
+public static partial class IndustryAssuranceEndpoints
 {
     public const string Notice = "Sentetik SIRE 2.0 şeması; OCIMF lisanslı biçimi değildir. İçe aktarma bulgu kapatmaz/doğrulamaz. / Synthetic SIRE 2.0 schema; not the licensed OCIMF format. Import never closes or verifies findings.";
     private static readonly string[] PhotoMimes = ["image/png", "image/jpeg"];

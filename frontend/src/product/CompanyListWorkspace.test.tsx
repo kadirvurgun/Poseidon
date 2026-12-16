@@ -32,9 +32,11 @@ beforeEach(async () => {
 })
 afterEach(() => { vi.unstubAllGlobals(); history.replaceState(null, '', '/') })
 
+const openMenu = async (grid: HTMLElement, row: RegExp) => userEvent.click(within(within(grid).getByRole('row', { name: row })).getByRole('button', { name: /işlem|İşlem/ }))
+
 describe('company list pages', () => {
   it('sit under Definitions as their own pages', () => {
-    for (const key of ['ports', 'suppliers', 'ptw-work-types', 'required-certificates']) expect(menuPlace(key)?.section.key).toBe('definitions')
+    for (const key of ['ports', 'suppliers', 'ptw-work-types', 'required-certificates']) expect(menuPlace(key)?.page).toMatchObject({ section: 'settings', group: 'definitions' })
   })
 
   it('opens on a grid of the entries in use and says that changes need another person', async () => {
@@ -53,8 +55,9 @@ describe('company list pages', () => {
     history.replaceState(null, '', '/app/ports')
     render(<CompanyListWorkspace page="ports"/>)
     const grid = await screen.findByRole('table')
-    await user.click(within(grid).getByRole('radio', { name: /FIC-NORTH/ }))
+    await openMenu(grid, /FICTIONAL North/)
     await user.click(screen.getByRole('button', { name: 'Sil' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('FIC-NORTH')
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Onayla' }))
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0].path).toBe('company-rules')
@@ -63,14 +66,49 @@ describe('company list pages', () => {
   })
 
   it("does not change another person's waiting draft", async () => {
-    const user = userEvent.setup()
     items = [rule({}), rule({ id: '66666666-6666-4666-8666-666666666666', revision: 3, version: 2, state: 'DRAFT', approvedBy: null, approvedAt: null, approvalReason: null, actorId: approver, canEdit: false })]
     history.replaceState(null, '', '/app/ports')
     render(<CompanyListWorkspace page="ports"/>)
     const grid = await screen.findByRole('table')
     expect(document.querySelector('[data-state="draft-waiting"]')).not.toBeNull()
-    await user.click(within(grid).getByRole('radio', { name: /FIC-NORTH/ }))
+    await openMenu(grid, /FICTIONAL North/)
     expect(screen.getByRole('button', { name: 'Sil' })).toBeDisabled()
+  })
+
+  it('views an entry first, then edits it in the side panel; the code stays fixed and the draft keeps the other entries', async () => {
+    const user = userEvent.setup()
+    history.replaceState(null, '', '/app/ports')
+    render(<CompanyListWorkspace page="ports"/>)
+    await user.click(await screen.findByRole('button', { name: 'FICTIONAL North Harbour' }))
+    const view = screen.getByTestId('company-entry')
+    expect(view).toHaveTextContent('FIC-NORTH'); expect(within(view).queryByRole('textbox')).toBeNull()
+    await user.click(within(view).getByRole('button', { name: 'Düzenle' }))
+    const form = within(screen.getByTestId('company-entry-form')), name = form.getByRole('textbox')
+    expect(name).toHaveValue('FICTIONAL North Harbour')
+    await user.clear(name); await user.type(name, 'FICTIONAL North Port'); await user.click(form.getByRole('button', { name: 'Taslağı kaydet' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0].body).toMatchObject({ kind: 'PORT_LIST', content: { title: 'FICTIONAL list', items: [{ key: 'FIC-NORTH', text: 'FICTIONAL North Port' }, { key: 'FIC-SOUTH' }] } })
+  })
+
+  it('shows what the open draft adds, changes and removes next to the entries in use', async () => {
+    items = [rule({}), rule({ id: '66666666-6666-4666-8666-666666666666', revision: 3, version: 2, state: 'DRAFT', approvedBy: null, approvedAt: null, approvalReason: null, canEdit: true,
+      content: content([{ key: 'FIC-NORTH', text: 'FICTIONAL changed' }, { key: 'FIC-WEST', text: 'FICTIONAL West Harbour' }]) })]
+    history.replaceState(null, '', '/app/ports')
+    render(<CompanyListWorkspace page="ports"/>)
+    await screen.findByRole('table')
+    expect(Object.fromEntries([...document.querySelectorAll('tr[data-row-key]')].map(r => [r.getAttribute('data-row-key'), r.querySelector('[data-entry-state]')?.getAttribute('data-entry-state')])))
+      .toEqual({ 'FIC-NORTH': 'changed', 'FIC-WEST': 'DRAFT', 'FIC-SOUTH': 'removed' })
+  })
+
+  it('keeps the versions and the approval in a side panel instead of under the list', async () => {
+    const user = userEvent.setup()
+    history.replaceState(null, '', '/app/ports')
+    render(<CompanyListWorkspace page="ports"/>)
+    await screen.findByRole('table')
+    expect(document.querySelector('[data-rule-state]')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Sürümler ve onay' }))
+    expect(within(screen.getByTestId('company-list-versions')).getByText('Yeni sürüm gir', { selector: 'summary' })).toBeInTheDocument()
+    expect(document.querySelector('[data-rule-state="APPROVED"]')).not.toBeNull()
   })
 
   it('shows no command to a reader and names a missing approved version', async () => {

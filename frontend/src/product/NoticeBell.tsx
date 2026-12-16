@@ -4,7 +4,8 @@ import { Button } from '../components/ui/button'
 import { localizedCopy } from '../i18n/messages'
 import type { Locale } from '../i18n'
 import type { Session } from './directory-contract'
-import { noticeApi, type InboxNotice, type InboxNoticePage, type NoticeKind, type NoticeTopic } from './notice-api'
+import { noticeApi, type InboxNotice, type InboxNoticePage } from './notice-api'
+import { day, dueNoticeCopy, fill, word } from './due-notice-shared'
 import './notice-bell.css'
 
 // UAT4-NOTIFY (58.01 Rev3 PL-S08, PL-037, PL-045): top-bar bell with the unread count and the caller's own notices. Opening a
@@ -13,6 +14,10 @@ const copy = localizedCopy('NoticeInbox_tsx_copy')
 const REFRESH_MS = 60_000
 
 type Load = { owner: string; page?: InboxNoticePage; failed?: boolean }
+
+// NP-03: the reminder words come with the reminder pages; everything else is the bell's own.
+const topicName = (language: Locale, topic: string) => copy[language].topics[topic as keyof typeof copy['tr']['topics']] ?? word(dueNoticeCopy(language), 'topic_' + topic)
+const kindName = (language: Locale, kind: string) => copy[language].kinds[kind as keyof typeof copy['tr']['kinds']] ?? word(dueNoticeCopy(language), 'src_' + kind)
 
 export function NoticeBell({ session, language, onNavigate }: { session: Session | null; language: Locale; onNavigate: (href: string) => void }) {
   const t = copy[language]
@@ -78,14 +83,16 @@ export function NoticeBell({ session, language, onNavigate }: { session: Session
       {current?.page && current.page.items.length > 0 && <ul className="notice-bell-list">
         {current.page.items.map(n => <li key={n.id} data-notice={n.id} data-read={n.readAt !== null} data-masked={n.masked}>
           <button type="button" className="notice-bell-item" disabled={n.masked && n.readAt !== null} onClick={() => void choose(n)}>
-            <span className="notice-bell-topic">{t.topics[n.topic as NoticeTopic]}</span>
-            <span className="notice-bell-kind">{t.kinds[n.recordKind as NoticeKind]}</span>
+            <span className="notice-bell-topic">{topicName(language, n.topic)}</span>
+            <span className="notice-bell-kind">{kindName(language, n.recordKind)}</span>
+            {n.dueDate && <span className="notice-bell-kind" data-due={n.dueDate}>{fill(dueNoticeCopy(language).due, { date: day(n.dueDate, language) })}</span>}
             {n.masked ? <span className="notice-bell-masked">{t.masked}</span> : null}
             <span className="notice-bell-meta"><time dateTime={n.createdAt}>{when(n.createdAt)}</time> · {n.readAt === null ? t.unread : t.read}</span>
           </button>
         </li>)}
       </ul>}
       <p className="notice-bell-note">{t.inAppOnly}</p>
+      <p className="notice-bell-note"><a href="/app/account?tab=notices" onClick={e => { e.preventDefault(); setOpen(false); onNavigate('/app/account?tab=notices') }}>{dueNoticeCopy(language).choosePreferences}</a></p>
     </div>}
   </div>
 }

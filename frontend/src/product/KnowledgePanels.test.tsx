@@ -1,3 +1,4 @@
+import { gridRow } from './list-grid.test-helper'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
@@ -46,9 +47,9 @@ it('names the missing method and never shows a number that the server does not g
 
 it('shows the three culture values together or not at all and calculates the last period with the pinned method', async () => {
   replies = { 'safety-culture-pulse': pulse({ snapshots: [snapshot(), snapshot({ id: actor, periodStart: '2026-10-01', periodEnd: '2026-11-01', state: 'UNAVAILABLE', submissions: null, published: null, followUpPercent: null })] }), 'learning-cards': { items: [], truncated: false, canWrite: false } }
-  const shown = render(<SafetyCulturePanel language="en" onNavigate={go}/>); await waitFor(() => expect(shown.container.querySelector('tr[data-state=AVAILABLE]')).toHaveTextContent('2026-11-01 – 2026-11-30142'))
+  const shown = render(<SafetyCulturePanel language="en" onNavigate={go}/>); await waitFor(() => expect(shown.container.querySelector('tr[data-state=AVAILABLE]')).toHaveTextContent('11/01/2026 – 11/30/2026142'))
   const hidden = shown.container.querySelector('tr[data-state=UNAVAILABLE]')!; expect(hidden.querySelectorAll('[data-state=unavailable]')).toHaveLength(3)
-  const run = screen.getByRole('button', { name: 'Calculate 2026-11-01 – 2026-11-30' }); await waitFor(() => expect(run).toBeEnabled()); fireEvent.click(run)
+  const run = screen.getByRole('button', { name: 'Calculate 11/01/2026 – 11/30/2026' }); await waitFor(() => expect(run).toBeEnabled()); fireEvent.click(run)
   await waitFor(() => expect(sent[0]).toMatchObject({ path: 'safety-culture-pulse/refresh', body: { ruleId } }))
 })
 
@@ -59,7 +60,7 @@ it('refuses a part of the three culture values as a broken contract', async () =
 
 it('offers only the card steps the server allows and sends the version that was read', async () => {
   replies = { 'safety-culture-pulse': pulse(), 'learning-cards': { items: [card()], truncated: false, canWrite: true } }; render(<SafetyCulturePanel language="en" onNavigate={go}/>)
-  fireEvent.click(await screen.findByRole('button', { name: 'FICTIONAL card' })); expect(screen.queryByRole('form', { name: 'Publish', hidden: true })).toBeNull(); expect(screen.queryByRole('form', { name: 'Approve the content', hidden: true })).toBeNull()
+  fireEvent.click(await gridRow('FICTIONAL card')); expect(screen.queryByRole('form', { name: 'Publish', hidden: true })).toBeNull(); expect(screen.queryByRole('form', { name: 'Approve the content', hidden: true })).toBeNull()
   const privacy = await form('Confirm that nobody can be recognised'); put(privacy, /^Reason/, 'FICTIONAL recorded reason'); await submit(privacy)
   await waitFor(() => expect(sent[0]).toEqual({ path: `learning-cards/${record}/steps`, body: { expectedVersion: 5, action: 'APPROVE_PRIVACY', reason: 'FICTIONAL recorded reason', followUpDue: null, result: null } }))
 })
@@ -67,7 +68,7 @@ it('offers only the card steps the server allows and sends the version that was 
 it('keeps the planned day of every check in the history of a card', async () => {
   const past = { revision: 5, action: 'PLAN_FOLLOW_UP', state: 'PUBLISHED', reason: 'FICTIONAL check', followUpDue: '2026-11-10', result: null, actorId: actor, actorIsYou: false, savedAt: at }
   replies = { 'safety-culture-pulse': pulse(), 'learning-cards': { items: [card({ state: 'PUBLISHED', steps: [], history: [past] })], truncated: false, canWrite: true } }; render(<SafetyCulturePanel language="en" onNavigate={go}/>)
-  fireEvent.click(await screen.findByRole('button', { name: 'FICTIONAL card' })); expect(screen.getByText(/Check on 2026-11-10/)).toBeInTheDocument()
+  fireEvent.click(await gridRow('FICTIONAL card')); expect(screen.getByText('11/10/2026', { selector: 'time' }).closest('li')).toHaveTextContent('Check on 11/10/2026')
 })
 
 it('shows a missing starting value as missing, without a difference, and records raw numbers', async () => {

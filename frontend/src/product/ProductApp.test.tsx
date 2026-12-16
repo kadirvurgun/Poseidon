@@ -4,6 +4,7 @@ vi.mock('./workspace-lens-api', async (original) => ({ ...await original<typeof 
 vi.mock('./workspace-context-api', async (original) => ({ ...await original<typeof import('./workspace-context-api')>(),
     loadWorkspaceContext: (await import('./workspace-navigation.test-fixture')).navigationTestContext }));
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { gridRow } from './list-grid.test-helper';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductApp } from './ProductApp';
@@ -105,10 +106,12 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         await user.selectOptions(await screen.findByLabelText('Menü merceği'), navigationTestRole);
         await openNavigationTestOverview(user);
         await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: 'Filo genel bakış' }));
-        await user.selectOptions(screen.getByLabelText('Araç türü'), 'Tug');
-        expect(await screen.findByRole('button', { name: 'Synthetic Tug' })).toBeVisible();
+        await gridRow('Synthetic Tug');
+        await user.click(screen.getByRole('button', { name: /^Filtre/ }));
+        await user.selectOptions(document.querySelector('.entity-grid__filters select')!, 'Tug');
+        await gridRow('Synthetic Tug');
         await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/vessels?offset=0&limit=25&kind=Tug', expect.objectContaining({ credentials: 'same-origin' })));
-        expect(screen.getByRole('cell', { name: 'Römorkör' })).toBeVisible();
+        expect(within(await gridRow('Synthetic Tug')).getByRole('cell', { name: 'Römorkör' })).toBeVisible();
     });
     it.each([
         { tab: 'Şirketler', rowName: 'Synthetic Company', detailUrl: '/api/v1/companies/company-one', listUrl: '/api/v1/companies?offset=0&limit=25', item: { id: 'company-one', code: 'C1', name: 'Synthetic Company', version: 1, canEdit: false } },
@@ -135,11 +138,12 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
             await openNavigationTestOverview(user);
             await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: 'Filo genel bakış' }));
         }
-        const row = await screen.findByRole('button', { name: rowName });
-        await user.click(row);
+        // UX-OPS-GRID: a vessel opens by a double click on its row; a company opens beside the list on one click.
+        const row = tab === 'Filo' ? await gridRow(rowName) : await screen.findByRole('button', { name: rowName });
+        if (tab === 'Filo') await user.dblClick(row); else await user.click(row);
         const detail = tab === 'Şirketler' ? await screen.findByTestId('company-panel') : await screen.findByRole('region', { name: 'Ayrıntılar' });
         expect(detail).toHaveTextContent(rowName);
-        await user.click(row);
+        if (tab !== 'Filo') await user.click(row);
         expect(detail).toHaveTextContent(rowName);
         expect(detail).not.toHaveTextContent('Yükleniyor');
     });

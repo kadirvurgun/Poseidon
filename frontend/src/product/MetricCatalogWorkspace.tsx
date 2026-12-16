@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { AnalyticsShell, metricText, useAnalyticsLocation, word, type AnalyticsCopy } from './AnalyticsShell'
 import { metricCatalog, metricScalar, type MetricDefinition, type MetricScalar } from './metrics-api'
 import { SystemValue } from '../components/CodeLabel'
-import { ReportCard, ReportCardGrid } from '../components/insights'
+import { DefinitionFacts, DefinitionGrid, DefinitionPanel } from '../components/patterns'
+import { useAppLanguage } from '../i18n'
 import { TechnicalDetails } from '../components/TechnicalDetails'
 
 // PO navigation test 06.12 finding 2: the card showed the raw key, the analysis document/class name as owner and paragraph
@@ -33,24 +35,38 @@ export function MetricCatalogWorkspace() {
   const [href, navigate] = useAnalyticsLocation('/app/metric-catalog')
   return <AnalyticsShell titleKey="pairs.m_7e51a0c3d9b84f12" description={t => t.catalogDescription} invalid={!/^\/app\/metric-catalog\/?$/.test(href)} load={loadCatalog} vessel={null} onNavigate={navigate}>
     {(rows, t) => !rows.length ? <p role="status">{t.noIndicators}</p> : <>
-      <p className="technical-note">{t.basis}</p>
-      {/* DESIGN-D5-20261206 (Raporlar.dc.html card grid): one card per registered definition, live computability on the card. */}
-      <ReportCardGrid label={t.indicators}>{rows.map(row => <ReportCard key={row.definition.id} data-report={row.definition.id} state={row.scalar === 'READ_FAILED' || typeof row.scalar !== 'string' && row.scalar.state !== 'VALUE' ? 'unknown' : undefined}
-        title={word(t, 'metric_', row.definition.id)}
-        meta={<><dl><dt>{t.unit}</dt><dd>{word(t, 'unit_', row.definition.unitCode)}</dd><dt>{t.owner}</dt><dd>{metricArea(t, row.definition.id).owner}</dd>
-          <dt>{t.source}</dt><dd>{metricArea(t, row.definition.id).record}</dd></dl>
-          <TechnicalDetails><code>{row.definition.id} · v{row.definition.version}</code><br/><SystemValue value={row.definition.ownerModule}/><br/><SystemValue value={row.definition.source}/></TechnicalDetails>
-          <div className="metric-computability"><span className="sr-only">{t.computability}: </span><Computability scalar={row.scalar} t={t} onNavigate={navigate}/></div></>}/>)}
-      </ReportCardGrid></>}
+      <p className="technical-note">{t.basis}</p><MetricGrid rows={rows} t={t} onNavigate={navigate}/></>}
   </AnalyticsShell>
+}
+
+// DEF-GRID-20261215: one grid row per registered definition; a row opens its read-only view. A definition is part of the product
+// (code-reviewed contract), so there is no New, Edit or Delete here.
+function MetricGrid({ rows, t, onNavigate }: { rows: Row[]; t: AnalyticsCopy; onNavigate: (href: string) => void }) {
+  const [language] = useAppLanguage(), [selected, setSelected] = useState<string | null>(null), open = rows.find(r => r.definition.id === selected) ?? null
+  const title = (r: Row) => word(t, 'metric_', r.definition.id), unit = (r: Row) => word(t, 'unit_', r.definition.unitCode), area = (r: Row) => metricArea(t, r.definition.id)
+  return <DefinitionGrid id="metric-catalog" label={t.indicators} language={language} rows={rows} rowKey={r => r.definition.id} rowTitle={title} titleHeader={t.indicators} selected={selected} onSelect={setSelected} exportName="gosterge-katalogu"
+    columns={[{ key: 'unit', header: t.unit, cell: unit }, { key: 'owner', header: t.owner, cell: r => area(r).owner }, { key: 'source', header: t.source, cell: r => area(r).record },
+      { key: 'state', header: t.computability, value: r => computabilityText(r.scalar, t), cell: r => <ComputabilityBadge scalar={r.scalar} t={t}/> }]}
+    panel={open && <DefinitionPanel title={title(open)} eyebrow={t.indicators} onClose={() => setSelected(null)} language={language} testId="metric-detail">
+      <DefinitionFacts items={[{ key: 'unit', label: t.unit, value: unit(open) }, { key: 'owner', label: t.owner, value: area(open).owner }, { key: 'source', label: t.source, value: area(open).record }]}/>
+      <div className="metric-computability"><span className="sr-only">{t.computability}: </span><Computability scalar={open.scalar} t={t} onNavigate={onNavigate}/></div>
+      <TechnicalDetails><code>{open.definition.id} · v{open.definition.version}</code><br/><SystemValue value={open.definition.ownerModule}/><br/><SystemValue value={open.definition.source}/></TechnicalDetails>
+    </DefinitionPanel>}/>
+}
+
+const complete = (scalar: MetricScalar) => scalar.state === 'VALUE' && scalar.quality === 'COMPLETE'
+const computabilityText = (scalar: Row['scalar'], t: AnalyticsCopy) => scalar === 'PILOT_WINDOW' ? t.pilotWindow : scalar === 'READ_FAILED' ? t.statusReadFailed
+  : complete(scalar) ? t.computable : scalar.state === 'VALUE' ? t.partial : scalar.state === 'SUPPRESSED' ? t.suppressed : t.notComputable
+function ComputabilityBadge({ scalar, t }: { scalar: Row['scalar']; t: AnalyticsCopy }) {
+  if (scalar === 'PILOT_WINDOW') return <>{t.pilotWindow}</>
+  return <Badge tone={scalar === 'READ_FAILED' ? 'warning' : complete(scalar) ? 'neutral' : scalar.state === 'UNKNOWN' || scalar.state === 'UNAVAILABLE' ? 'unknown' : 'warning'}
+    data-state={scalar === 'READ_FAILED' ? undefined : scalar.state}>{computabilityText(scalar, t)}</Badge>
 }
 
 function Computability({ scalar, t, onNavigate }: { scalar: Row['scalar']; t: AnalyticsCopy; onNavigate: (href: string) => void }) {
   if (scalar === 'PILOT_WINDOW') return <>{t.pilotWindow} <Button variant="link" onClick={() => onNavigate('/app/pilot-program')}>{t.openSource}</Button></>
-  if (scalar === 'READ_FAILED') return <Badge tone="warning">{t.statusReadFailed}</Badge>
-  const complete = scalar.state === 'VALUE' && scalar.quality === 'COMPLETE'
-  return <><Badge tone={complete ? 'neutral' : scalar.state === 'UNKNOWN' || scalar.state === 'UNAVAILABLE' ? 'unknown' : 'warning'} data-state={scalar.state}>
-      {complete ? t.computable : scalar.state === 'VALUE' ? t.partial : scalar.state === 'SUPPRESSED' ? t.suppressed : t.notComputable}</Badge>
+  if (scalar === 'READ_FAILED') return <ComputabilityBadge scalar={scalar} t={t}/>
+  return <><ComputabilityBadge scalar={scalar} t={t}/>
     <p>{t.currentValue}: {metricText(t, scalar)}</p>
     {scalar.reasons.length > 0 && <ul className="technical-note">{scalar.reasons.map(r => <li key={r}>{word(t, 'reason_', r)}</li>)}</ul>}</>
 }

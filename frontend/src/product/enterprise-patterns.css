@@ -20,7 +20,9 @@
 .enterprise-shell .enterprise-toolbar label:has(> input[type="checkbox"], > input[type="radio"]) { padding-inline-end:10px; }
 .enterprise-shell .enterprise-toolbar label:focus-within { border-color:var(--focus-ring); box-shadow:0 0 0 2px color-mix(in srgb, var(--focus-ring) 30%, transparent); }
 .enterprise-shell .enterprise-toolbar label > :is(input:not([type="checkbox"]):not([type="radio"]), select) { display:block; width:auto; min-width:0; max-width:240px; margin:0; height:28px; min-height:28px; padding:0 6px; border:0; background:transparent; box-shadow:none; font-size:13px; color:var(--foreground); outline:none; }
+@media (width <= 48rem) { .enterprise-shell .enterprise-toolbar label > :is(input:not([type="checkbox"]):not([type="radio"]), select) { height:44px; min-height:44px; } }
 .enterprise-shell .enterprise-toolbar > :is(input, select) { height:30px; min-height:30px; font-size:13px; }
+@media (width <= 48rem) { .enterprise-shell .enterprise-toolbar > :is(input, select) { height:44px; min-height:44px; } }
 .enterprise-shell .enterprise-toolbar [data-slot="button"] { flex-shrink:0; --button-height:30px; min-height:30px; font-size:12px; }
 .enterprise-shell .enterprise-toolbar .enterprise-search-field { flex:0 1 300px; border-radius:6px; padding-inline:8px 4px; }
 .enterprise-shell .enterprise-toolbar .enterprise-search-field > svg { flex:none; width:14px; height:14px; color:var(--muted-foreground); }
@@ -70,3 +72,12 @@
 }
 
 @media(max-width:650px) { .enterprise-shell .enterprise-toolbar input,.enterprise-shell .enterprise-toolbar select,.enterprise-shell .enterprise-form-grid input,.enterprise-shell .enterprise-form-grid select { min-height:44px; } }
+/* Refresh (RefreshButton): icon and word; on a phone the icon alone, the word kept for screen readers. */
+.refresh-button svg { width: 16px; height: 16px; }
+@media (max-width: 650px) {
+  .refresh-button__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .enterprise-shell .refresh-button[data-slot="button"] { position: relative; flex: 0 0 auto; min-width: 44px; padding-inline: 10px; }
+}
+/* Refresh alone stays on the line of the title at every width; other actions take the next line on a phone as before. */
+.enterprise-shell .enterprise-page-header:has(> .enterprise-heading-actions > .refresh-button:only-child) { flex-wrap: nowrap; }
+.enterprise-shell .enterprise-page-header > .enterprise-heading-actions:has(> .refresh-button:only-child) { flex: 0 0 auto; width: auto; margin-inline-start: auto; }

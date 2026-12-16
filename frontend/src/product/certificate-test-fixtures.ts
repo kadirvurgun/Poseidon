@@ -30,3 +30,5 @@ export const renewalFixture = (): RenewalDto => ({
   savedAt: '2026-11-05T04:00:00Z', state: 'DRAFT', qualification: 'REVIEW_REQUIRED', canEdit: true, canComplete: false, blockers: ['HUMAN_VERIFICATION_REQUIRED'], currentRevision: true,
   transition: null, decision: null, allowedTransitions: ['CANCEL', 'OPEN'],
 })
+export const certificateRowFixture = () => ({ id: certificateId, vesselId: certificateVessel, vesselCode: 'SYN-1', vesselName: 'Synthetic vessel', revision: 1, version: 19, typeReference: null, certificateNumber: null, documentName: 'Synthetic certificate declaration', issuer: null,
+  issueDate: null, expiryDate: null, temporalState: 'REVIEW_REQUIRED', daysToExpiry: null, state: 'DRAFT', blockers: ['SOURCE_QUALIFICATION_REQUIRED'], verification: null, verificationCurrent: false, canEdit: true, canRenew: true, savedAt: '2026-11-05T03:00:00Z' })

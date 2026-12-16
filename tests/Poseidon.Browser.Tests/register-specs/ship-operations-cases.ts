@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { requiredShipOpsFixture, requireShipOpsCaps, requireShipOpsSession, shipOpsLane, shipOpsSignedId } from './ship-operations-fixture.ts';
 // Source-only disposable-host journeys. The principal and declared Noon origin
@@ -15,8 +16,8 @@ async function fuelExactReceipt(page: Page) {
     expect(initial.status()).toBe(200);
     const original = await initial.json();
     expect(original.currentRevision === false && original.canEdit === false && original.state === 'DRAFT').toBe(true);
-    await page.goto('/app/fuel-bunker-log/' + fixture.vesselId + '?id=' + id);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await page.goto('/app/fuel-bunker-log/' + fixture.vesselId + '?id=' + id + '&edit=1');
+    await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Fuel draft form', exact: true });
     await expect(form).toBeVisible();
     await expect(form.getByLabel('BDN / evidence reference value state', { exact: true }).locator('option[value="Known"]')).toBeDisabled();
@@ -55,6 +56,9 @@ async function fuelExactReceipt(page: Page) {
     expect(saved.fields.quantity_received_mt).toEqual({ state: 'Known', value: '9007199254740993.123456789' });
     expect(saved.fields.compliance_state).toEqual({ state: 'Known', value: 'REVIEW_REQUIRED' });
     expect(saved.fields.verification_state).toEqual({ state: 'Known', value: 'PENDING' });
+    // A saved record opens to read; its form opens with Edit.
+    await expect(form).toHaveCount(0);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(form.getByLabel('Quantity received (mt)', { exact: true })).toBeEnabled();
     const current = await page.request.get(root + '/' + id + query);
     expect(current.status()).toBe(200);
@@ -74,7 +78,7 @@ async function portDeclaredTimeline(page: Page) {
     expect(context.pin).toEqual(fixture.origin);
     expect(context.current === true && context.state === 'DRAFT' && context.qualification === 'REVIEW_REQUIRED').toBe(true);
     await page.goto('/app/port-activity-sof/' + fixture.vesselId + '?originKind=Noon&originId=' + fixture.origin.id + '&originRevision=' + fixture.origin.revision);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Port activity draft form', exact: true });
     await expect(form).toBeVisible();
     await expect(form.getByLabel('Port reference value state', { exact: true }).locator('option[value="Known"]')).toBeDisabled();
@@ -109,6 +113,9 @@ async function portDeclaredTimeline(page: Page) {
     expect(saved.fields.sof_state).toEqual({ state: 'Known', value: 'DRAFT' });
     expect(saved.currentRevision === false && saved.canEdit === false && saved.state === 'DRAFT').toBe(true);
     await expect(page).toHaveURL(new RegExp('/app/port-activity-sof/' + fixture.vesselId + '\\?id=' + saved.id + '$'));
+    // A saved record opens to read; its form opens with Edit.
+    await expect(form).toHaveCount(0);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(form.getByLabel('Activity remarks', { exact: true })).toBeEnabled();
     expect(writes).toBe(1);
     const history = await page.request.get(root + '/' + saved.id + '/history?vesselId=' + fixture.vesselId);

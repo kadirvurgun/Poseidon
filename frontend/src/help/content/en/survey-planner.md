@@ -22,7 +22,7 @@ The Survey planner shows declared survey windows on a fleet calendar together wi
 ## Step by step
 1. In **Calendar range** choose **From** and **To** and press **Show**.
 2. Read the open, upcoming, overdue and unknown counts in the summary line.
-3. On each row review **Certificate**, **Issuer**, **Declared flag**, **Regulatory basis**, **Declared expiry**, **Survey window** and **Voyage/port fit**.
+3. On each row review **Certificate**, **Issuer**, **Declared flag**, **Regulatory basis**, **Declared expiry**, **Survey window** and **Voyage/port fit**. The page opens as a calendar; the buttons beside the page title also show the same rows as one list that you can sort and filter.
 4. Press **Open certificate** to see the certificate.
 5. Use **Open checklist** if a preparation list exists, or **Start checklist** if not, to go to the [Pre-survey checklist](/app/pre-survey-checklist).
 

@@ -19,7 +19,7 @@ Bu sayfa gemilerinizin kontrollü dokümanlarını listeler. Hangi revizyonun y�
 - Sayfa yalnız, sahibi olan modülde zaten okuyabildiğiniz kayıtları gösterir.
 
 ## Adım adım
-1. Sayfayı açın. Bir gemi seçin veya tüm gemilerde bırakın.
+1. Sayfayı açın. **Kontrollü dokümanlar** listesi, gemisiyle birlikte her dokümanı gösterir. Bir gemi seçin veya tüm gemilerde bırakın; satırı açınca doküman revizyon ekranı açılır.
 2. **Yayımlanmamış revizyonlar** bölümünde her satırın durumuna bakın.
 3. **Yürürlükteki dokümanlar** bölümünde dokümanı kodu ve revizyon numarasıyla bulun.
 4. Bir kaydın adına basıp sahibi olan ekranı açın; işi orada yapın.

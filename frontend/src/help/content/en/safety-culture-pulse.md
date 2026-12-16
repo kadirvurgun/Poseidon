@@ -18,7 +18,7 @@ It shows three measures of safety culture for a finished period, and the learnin
 - For the measures, a company method must be approved on the **Company rules** tab of **Parameters and system definitions**. One person enters it and another person approves it.
 
 ## Step by step
-1. Press **Calculate** when a period has ended. The result is saved together with the version of the method.
+1. The page opens with the list of learning cards; the measures are below it. Press **Calculate** when a period has ended. The result is saved together with the version of the method.
 2. Write a learning card. Do not write names, ships or details that show who reported something.
 3. Submit the card. Two other people check the content and the privacy.
 4. Publish the card. Plan a check of the effect and record its result later.

@@ -21,7 +21,6 @@
 .product-shell.enterprise-shell .enterprise-nav-filter-field > svg,
 .product-shell.enterprise-shell .enterprise-nav-filter-hint,
 .product-shell.enterprise-shell .enterprise-sidebar .enterprise-nav-loading,
-.product-shell.enterprise-shell .enterprise-role-settings .workspace-role-navigation p,
 .product-shell.enterprise-shell .enterprise-sidebar-footer > div > span,
 .product-shell.enterprise-shell .enterprise-sidebar-footer > svg { color: var(--sidebar-muted-foreground); }
 .product-shell.enterprise-shell .enterprise-nav-filter-field input::placeholder { color: var(--sidebar-muted-foreground); }

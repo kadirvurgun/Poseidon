@@ -1,9 +1,10 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 // Deferred real private HTTPS/signed-provider/PostgreSQL journeys. No fulfilled routes,
 // fabricated authorization, skipped missing grants or authenticated DOM/trace artifacts.
 async function openSearch(page: Page) {
     await page.goto('/app/fleet');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: /Search workspace/ }).click();
     return page.getByRole('dialog', { name: 'Search workspace', exact: true });
 }
@@ -62,7 +63,7 @@ async function actualDraftGuard(page: Page) {
     }) => value.canEdit === true);
     expect(vessel).toBeTruthy();
     await page.goto(`/app/fleet/${vessel.id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const draftName = 'SYNTHETIC-UNSAVED-' + crypto.randomUUID();
     await page.getByLabel('Name *', { exact: true }).fill(draftName);

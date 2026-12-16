@@ -52,8 +52,11 @@ const screens: Record<string, RouteEntry> = {
   'competency-management': p, 'crew-competence': p, watchkeeping: p, 'emergency-role-readiness': p, 'crew-eligibility': p,
   'crew-rotation-planner': p, 'ocimf-crew-matrix': p, 'fatigue-intelligence': p,
   // U-17: these pages exist only for one vessel; without it the vessel picker opens instead of an access error.
-  'crew-roster': req, 'crew-certificates': req, 'training-position-matrix': req, 'safe-manning': req,
-  'equipment-hierarchy': req, 'maintenance-plan': req, 'excel-migration': req,
+  'training-position-matrix': req, 'safe-manning': req,
+  'excel-migration': req,
+  // UX-OPS-GRID, UX-PEOPLE-GRID: without a vessel these open the list of every vessel.
+  'crew-roster': p, 'crew-certificates': p,
+  'equipment-hierarchy': p, 'maintenance-plan': p,
   // Pages that read their whole scope or own their address.
   'safety-performance': fixed, 'fleet-control-tower': fixed, 'fleet-risk-clusters': fixed, 'fleet-learning': fixed, 'my-safety-impact': fixed,
   'survey-planner': fixed, 'risk-template-library': fixed, 'analytics-reports': none, 'metric-catalog': fixed,
@@ -66,7 +69,9 @@ const screens: Record<string, RouteEntry> = {
   'fleet-groups': none,
   'vessel-types': none,
   'part-catalog': none,
-  'training-types': none,
+  'training-types': none, 'due-notices': none,
+  // NP-12: every purchasing and stock page owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
+  'supplier-master': none, 'stock-ledger': none, 'stock-locations': none, 'purchase-requisitions': none, 'purchase-rfqs': none, 'purchase-orders': none, 'purchase-approval-limits': none,
   'equipment-types': none,
   // RAD-005: the digital infrastructure inventory owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
   'digital-assets': none,
@@ -74,6 +79,12 @@ const screens: Record<string, RouteEntry> = {
   'cyber-resilience': none,
   // RAD-012: the emission applicability page owns its address (grid query, /<vessel>).
   'emission-applicability': none,
+  // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
+  'appraisal-templates': none,
+  // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
+  'crew-appraisals': none,
+  // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
+  'master-sms-review': none,
   'setup-checklist': none,
   // MD-03: company lists (ports, suppliers, permit work types, required certificates) as Definitions pages.
   ports: none, suppliers: none, 'ptw-work-types': none, 'required-certificates': none,

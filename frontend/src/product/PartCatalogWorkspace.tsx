@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
-import { EntityBackLink, EntityWorkspace, failureKind, useCommandKey, useRecord, useServerList } from './EntityWorkspace'
+import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import { EquipmentTypeSelect, equipmentTypeSelectCopy, useEquipmentTypeOptions } from './EquipmentTypeSelect'
 import type { EquipmentTypeRow } from './equipment-types-api'
@@ -61,7 +61,7 @@ function PartList({ session, go }: { session: api.Session | null; go: (href: str
   const [query, setQuery] = useGridQueryState({ initial: { sort: 'code' } })
   const load = useCallback((q: typeof query, signal: AbortSignal) => listParts(q, signal), [])
   const list = useServerList(query, load)
-  const [notice, setNotice] = useState<{ tone: 'status' | 'alert'; text: string } | null>(null)
+  const [notice, setNotice] = useListNotice()
   const command = useCommandKey()
   const columns = useMemo<GridColumn<PartRow>[]>(() => [
     { key: 'code', header: c.colCode, value: r => r.code, sortable: true, cell: r => <a href={`${base}/${r.id}`} onClick={e => { e.preventDefault(); go(`${base}/${r.id}`) }}>{r.code}</a> },
@@ -73,13 +73,30 @@ function PartList({ session, go }: { session: api.Session | null; go: (href: str
     { key: 'status', header: c.colStatus, value: r => r.status, sortable: true, cell: r => statusBadge(c, r),
       filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Inactive', label: c.statusInactive }] } },
   ], [c, go])
+  const activate = async (row: PartRow) => {
+    if (!session) return
+    const body = { status: 'Active' as const, reason: null, expectedVersion: row.version }
+    setNotice(null)
+    try {
+      await setPartStatus(row.id, body, session.csrfToken, command.keyFor(row.id + JSON.stringify(body)), new AbortController().signal)
+      command.done(); setNotice({ tone: 'status', text: c.statusSaved }); list.retry()
+    } catch (error) {
+      const failure = error instanceof api.ApiError ? error : null
+      setNotice({ tone: 'alert', text: partFailureText(c, failure) })
+      if (failure?.status === 409) list.retry()
+    }
+  }
   const remove = async (row: PartRow) => {
     if (!session) return
     setNotice(null)
     try {
       await deletePart(row.id, row.version, session.csrfToken, command.keyFor(`${row.id}:${row.version}`), new AbortController().signal)
       command.done(); setNotice({ tone: 'status', text: c.deleted.replace('{{code}}', row.code) }); list.retry()
-    } catch (error) { setNotice({ tone: 'alert', text: partFailureText(c, error instanceof api.ApiError ? error : null) }) }
+    } catch (error) {
+      const failure = error instanceof api.ApiError ? error : null
+      setNotice({ tone: 'alert', text: partFailureText(c, failure) })
+      if (failure?.status === 409) list.retry()
+    }
   }
   const canCreate = session?.canCreate ?? false
   const commands: GridCommand<PartRow>[] = [
@@ -89,10 +106,13 @@ function PartList({ session, go }: { session: api.Session | null; go: (href: str
       { key: 'edit', kind: 'edit' as const, disabledReason: (rows: readonly PartRow[]) => rows[0]?.canManage ? null : c.forbidden, run: (rows: readonly PartRow[]) => go(`${base}/${rows[0].id}/edit`) },
       { key: 'delete', kind: 'delete' as const, selection: 'one' as const,
         disabledReason: (rows: readonly PartRow[]) => !rows[0]?.canManage ? c.forbidden : rows[0].canDelete ? null : c.inUse,
-        confirm: (rows: readonly PartRow[]) => c.deleteConfirm.replace('{{code}}', rows[0]?.code ?? ''), run: (rows: readonly PartRow[]) => remove(rows[0]) },
-      { key: 'retire', kind: 'retire' as const, selection: 'one' as const,
-        disabledReason: (rows: readonly PartRow[]) => !rows[0]?.canManage ? c.forbidden : rows[0].status === 'Inactive' ? c.statusInactive : null,
+        confirm: (rows: readonly PartRow[]) => c.deleteConfirm.replace('{{code}}', rows[0] ? `${rows[0].code} · ${rows[0].name}` : ''), run: (rows: readonly PartRow[]) => remove(rows[0]) },
+      { key: 'retire', kind: 'retire' as const, selection: 'one' as const, hidden: (row: PartRow) => row.status === 'Inactive',
+        disabledReason: (rows: readonly PartRow[]) => rows[0]?.canManage ? null : c.forbidden,
         run: (rows: readonly PartRow[]) => go(`${base}/${rows[0].id}?action=retire`) },
+      { key: 'activate', kind: 'activate' as const, hidden: (row: PartRow) => row.status === 'Active',
+        disabledReason: (rows: readonly PartRow[]) => rows[0]?.canManage ? null : c.forbidden,
+        confirm: (rows: readonly PartRow[]) => c.reactivateConfirm.replace('{{name}}', rows[0]?.name ?? ''), run: (rows: readonly PartRow[]) => activate(rows[0]) },
     ] : []),
   ]
   return <>
@@ -202,6 +222,19 @@ function PartRecord({ id, edit, action, session, go, onDirty }: {
     } catch (error) { setFailure(partFailureText(c, error instanceof api.ApiError ? error : null)) } finally { setBusy(false) }
   }
 
+  const remove = async (current: PartRow) => {
+    if (!session) return
+    setBusy(true); setFailure(null); setNote(null)
+    try {
+      await deletePart(current.id, current.version, session.csrfToken, command.keyFor(`delete:${current.id}:${current.version}`), new AbortController().signal)
+      command.done(); onDirty(false); leaveNotice({ tone: 'status', text: c.deleted.replace('{{code}}', current.code) }); go(base)
+    } catch (error) {
+      const failed = error instanceof api.ApiError ? error : null
+      setFailure(partFailureText(c, failed)); setBusy(false)
+      if (failed?.status === 409) reload()
+    }
+  }
+
   if (record.state === 'loading') return <>{back}<p role="status">…</p></>
   if (record.state === 'error') return <>{back}<div role="alert"><p>{partFailureText(c, record.error)}</p>
     <Button variant="outline" size="sm" onClick={reload}>{pt('entity.retry')}</Button></div></>
@@ -219,6 +252,7 @@ function PartRecord({ id, edit, action, session, go, onDirty }: {
         <Button variant="outline" onClick={() => go(`${base}/${r.id}/edit`)}>{pt('entity.command.edit')}</Button>
         {r.status === 'Active' && <Button variant="outline" onClick={() => go(`${base}/${r.id}?action=retire`)}>{c.deactivate}</Button>}
         {r.status === 'Inactive' && <Button variant="outline" disabled={busy} onClick={() => setConfirmReactivate(true)}>{c.reactivate}</Button>}
+        <DeleteRecord confirm={c.deleteConfirm.replace('{{code}}', `${r.code} · ${r.name}`)} blocked={r.canDelete ? null : c.inUse} busy={busy} onDelete={() => void remove(r)} language={language}/>
       </> : undefined}/>
     {back}
     {note && <p role="status">{note}</p>}
@@ -241,6 +275,7 @@ function PartRecord({ id, edit, action, session, go, onDirty }: {
         {r.status === 'Inactive' && r.statusReason && <div><dt>{c.reason}</dt><dd>{r.statusReason}</dd></div>}
       </dl>
       <p className="vessel-registry__hint">{c.boundary}</p>
+      {r.canManage && !r.canDelete && <p className="vessel-registry__hint">{c.inUse}</p>}
     </section>
     {r.canManage && r.status === 'Active' && action === 'retire' && <section className="vessel-registry__section" aria-labelledby="pc-deactivate">
       <h2 id="pc-deactivate">{c.deactivate}</h2>

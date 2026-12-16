@@ -65,8 +65,8 @@ describe('classification contract', () => {
     expect(params({ fleetGroup: 'x; drop' })).not.toHaveProperty('fleetGroup')
   })
   it('has menu places under Tanımlamalar', () => {
-    expect(menuPlace('fleet-groups')?.section.key).toBe('definitions')
-    expect(menuPlace('vessel-types')?.section.key).toBe('definitions')
+    expect(menuPlace('fleet-groups')?.page).toMatchObject({ section: 'settings', group: 'definitions' })
+    expect(menuPlace('vessel-types')?.page).toMatchObject({ section: 'settings', group: 'definitions' })
   })
 })
 

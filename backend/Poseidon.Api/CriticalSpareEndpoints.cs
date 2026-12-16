@@ -47,8 +47,8 @@ internal sealed class SpareGapReader:ISpareGapSource
         if(!CriticalSpareEndpoints.CanRead(actor) || db.TenantId!=actor.TenantId || !await actor.Scope(db.Vessels.AsNoTracking()).AnyAsync(v=>v.Id==vessel,ct))return [];
         var rows=await CriticalSpareEndpoints.CurrentRevisions(db,vessel).OrderBy(r=>r.SpareId).Take(500).ToArrayAsync(ct);
         var consumption=await CriticalSpareEndpoints.Consumption(db,vessel,ct);
-        var open=await db.TechnicalRequisitions.AsNoTracking().Where(r=>r.VesselId==vessel && r.State=="PROPOSED").Select(r=>r.SpareId).ToArrayAsync(ct);
-        return rows.Select(r=>{var c=CriticalSpareEndpoints.Content(r);var p=CriticalSparePolicy.Project(c,consumption==null?null:consumption.GetValueOrDefault(r.SpareId)??[]);
+        var open=await db.TechnicalRequisitions.AsNoTracking().Where(r=>r.VesselId==vessel && r.State=="PROPOSED").Select(r=>r.SpareId).ToArrayAsync(ct);var ledger=await SpareLedger.Read(db,vessel,ct);
+        return rows.Select(r=>{var c=CriticalSpareEndpoints.Content(r);var p=SpareLedger.Project(c,consumption==null?null:consumption.GetValueOrDefault(r.SpareId)??[],ledger.GetValueOrDefault(r.SpareId));
             return new SpareGapFact(r.SpareId,r.Revision,c.Definition.PartNumber,c.Definition.Name,c.Definition.Criticality,p.State,p.Projected,p.Minimum,open.Contains(r.SpareId));})
             .Where(f=>f.StockState!="ABOVE_MINIMUM").ToArray();
     }
@@ -125,10 +125,11 @@ public static class CriticalSpareEndpoints
         var consumption=await Consumption(db,vessel,ct);var demand=await Demand(db,vessel,ct);
         var ids=rows.Select(r=>r.SpareId).Distinct().ToArray();
         var open=await db.TechnicalRequisitions.AsNoTracking().Where(r=>r.VesselId==vessel && r.State=="PROPOSED" && ids.Contains(r.SpareId)).ToDictionaryAsync(r=>r.SpareId,r=>r.Id,ct);
-        var named=await Named(db,vessel,ct);
+        var named=await Named(db,vessel,ct);var ledger=await SpareLedger.Read(db,vessel,ct);
         var result=new List<CriticalSpareDto>();
         foreach(var row in rows) {
-            var c=Content(row);var stock=CriticalSparePolicy.Project(c,consumption==null?null:consumption.GetValueOrDefault(row.SpareId)??[]);
+            // A linked spare shows the stock of the ledger in the place of a declared count.
+            var (c,use)=SpareLedger.Apply(Content(row),consumption==null?null:consumption.GetValueOrDefault(row.SpareId)??[],ledger.GetValueOrDefault(row.SpareId));var stock=CriticalSparePolicy.Project(c,use);
             result.Add(new(row.SpareId,row.VesselId,row.Revision,checked((uint)row.RecordVersion),c.Definition,c.Count,stock,await EquipmentCriticality(db,vessel,c.Definition.AssetId,ct),
                 demand.GetValueOrDefault(row.SpareId),open.TryGetValue(row.SpareId,out var o)?o:null,row.Transition,row.SourceVersion,row.Hash,row.SavedAt,row.Provenance,
                 current(row),current(row) && CanWrite(a,vessel),named.Code,named.Name));
@@ -319,6 +320,13 @@ public static class CriticalSpareEndpoints
                 (await DailyOperationsEndpoints.References(h).Describe(new(db,e.Actor,e.Vessel,"Spare",now),"preferred_supplier",new("Known",supplier),h.RequestAborted)).State!="Current")return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable","preferredSupplier"));
             if(command.Definition.ResponsibleRoleId is {} role && role!=before?.Definition.ResponsibleRoleId && !TechnicalEndpoints.EligibleOwners(h,e.Vessel).Contains(role))return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable","responsibleRoleId"));
             var consumption=await Consumption(db,e.Vessel,h.RequestAborted);var count=CriticalSparePolicy.Counted(command.Count,before,consumption==null?null:consumption.GetValueOrDefault(command.Id)??[]);
+            if(head!=null && (await SpareLedger.Read(db,e.Vessel,h.RequestAborted)).GetValueOrDefault(head.Id) is {} ledger) {
+                // The form sends back the stock it was shown; any other count belongs into the stock ledger, and so does the unit of the linked part.
+                var shown=SpareLedger.Apply(before!,null,ledger).Content.Count;
+                var changed=command.Count is {} sent && !(sent.Quantity==shown?.Quantity && sent.CountedAt==shown.CountedAt)?"count":command.Definition.Unit!=before!.Definition.Unit?"unit":null;
+                if(changed!=null)return (null,0,0,null,await Fail(h,e.AuditAction,409,"stock_in_ledger",changed));
+                count=before!.Count;
+            }
             if(head==null){head=new(){TenantId=e.Actor.TenantId,VesselId=e.Vessel,Id=command.Id};db.CriticalSpares.Add(head);}else head.Revision++;
             await db.SaveChangesAsync(h.RequestAborted);
             var json=JsonSerializer.Serialize(new CriticalSpareContent(command.Definition,count),Json);var transition=routeId==null?"CREATE":"UPDATE";
@@ -345,7 +353,7 @@ public static class CriticalSpareEndpoints
             if(await db.TechnicalRequisitions.AnyAsync(x=>x.VesselId==e.Vessel && x.SpareId==command.SpareId && x.State=="PROPOSED",h.RequestAborted))
                 return (null,0,0,null,await Fail(h,e.AuditAction,409,"requisition_already_open"));
             var content=Content(spare);var consumption=await Consumption(db,e.Vessel,h.RequestAborted);
-            var projection=CriticalSparePolicy.Project(content,consumption==null?null:consumption.GetValueOrDefault(command.SpareId)??[]);
+            var projection=SpareLedger.Project(content,consumption==null?null:consumption.GetValueOrDefault(command.SpareId)??[],(await SpareLedger.Read(db,e.Vessel,h.RequestAborted)).GetValueOrDefault(command.SpareId));
             var (proposal,problem)=CriticalSparePolicy.Propose(command.SpareId,spare.Revision,content,projection,await EquipmentCriticality(db,e.Vessel,content.Definition.AssetId,h.RequestAborted),
                 (await Demand(db,e.Vessel,h.RequestAborted)).GetValueOrDefault(command.SpareId),e.Actor.Id,now);
             if(problem!=null)return (null,0,0,null,await Fail(h,e.AuditAction,422,problem));

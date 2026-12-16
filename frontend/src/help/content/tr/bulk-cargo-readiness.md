@@ -23,7 +23,7 @@ Bu sayfa **katı dökme yük ve tahıl** için beyanları, numune ve laboratuvar
 - Olumlu sonuç için şirketin, **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde onaylı bir **Yük kural seti** olmalıdır. Kural, inceleyen kişiyi o adım için belirtmelidir.
 
 ## Adım adım
-1. Sayfayı açıp bir gemi seçin ve **Yeni yük dosyası** bölümünü açın. Yükün biçimi **Katı dökme** olarak gelir.
+1. **Yeni** düğmesine basın ve sorulursa gemiyi seçin; kayıtlı bir dosya için satırını açın. Yeni dosyada yükün biçimi **Katı dökme** olarak gelir.
 2. Dökme yük çizelgesini veya tahıl bilgisini belgede yazdığı gibi girin.
 3. Belgeler için **Satır ekle** düğmesini kullanın: yükleyici beyanı, numune alma belgesi, laboratuvar sonucu, nem içeriği, taşınabilir nem sınırı, tahıl izni, stabilite sonucu, yükleme planı.
 4. Parti, yöntem, numune zamanı ve belgedeki değeri birimiyle yazın.

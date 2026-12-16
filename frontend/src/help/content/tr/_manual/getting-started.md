@@ -36,7 +36,7 @@ Bağlam yanlışsa önce onu değiştirin. Yanlış bağlamda kaydedilen kayıt,
 4. Üst çubuğun altındaki **Konum** satırı bölüm › grup › sayfa yolunu gösterir. Yanında sayfanın sekmeleri yer alır; en çok beşi görünür, kalanlar **Daha fazla** altındadır. Bazı sayfalar filtre, rol görünümü ve işlem düğmeleri de gösterir.
 5. Konumun yanındaki yıldız sayfayı şeritteki **Favoriler**e ekler. Favoriler ve son açılan sayfalar yalnız bu cihazda, kullanıcınıza özel saklanır.
 6. Şeritte bölümler arasında yukarı/aşağı ok tuşlarıyla, `Home` ve `End` ile geçebilirsiniz.
-7. Üst çubuktaki **Çalışma görünümü** düğmesi menünün rol görünümünü seçer. Yalnız zaten açabildiğiniz sayfaları düzenler; hiçbir sayfaya yetki vermez.
+7. Kullanıcı menünüzdeki (üst çubukta adınız) **Çalışma görünümü** menünün rol görünümünü seçer; yalnız birden çok görünümünüz varsa gösterilir. Yalnız zaten açabildiğiniz sayfaları düzenler; hiçbir sayfaya yetki vermez.
 8. Sayfaları, sekmeleri ve eski ekran adlarını bulmak ve okuyabildiğiniz kayıtları aramak için **Çalışma alanında ara** (veya `Ctrl K`) kullanın. Eski bir ekran adı, ekranın yeni yerini gösterir. **Tümü**, **Ekranlar** ve **Gemi ve römorkörler** düğmeleri sonuçları türe göre daraltır. Arama kutusu boşken **Son kullanılanlar** bu cihazda son açtığınız ekranları gösterir; yalnız ekran saklanır, kayıt veya kişi bilgisi saklanmaz. **Listeyi temizle** listeyi siler.
 
 ## Sayfa yardımını açma

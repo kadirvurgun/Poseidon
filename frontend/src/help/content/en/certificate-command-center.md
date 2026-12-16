@@ -17,17 +17,17 @@ The Certificate command center lists the certificate **declarations** of the sel
 
 ## Before you start
 - Viewing needs certificate read. Entering drafts needs certificate write and edit scope on that vessel; extracting document suggestions needs file read and extraction; recording a human assertion needs directory write, the verification-record permission and a current **Auditor** appointment for this vessel and certificate. Protected crew declarations also need crew read, crew certificate read, crew identity read and file read.
-- Choose the right vessel first: press it in the **Select a vessel** list (13.03 §1).
+- The page opens on the certificate declarations of every vessel in your scope, with a **Vessel** column. Choose a vessel in the **Vessel** field of the list, or at the top, to see only its records in the same list. Check the vessel before you act (13.03 §1).
 - The page needs a live online read. Offline you see "Current certificate sources unavailable offline or hidden." and no offline grant is inferred.
 
 ## Step by step
-1. Open the vessel from the **Select a vessel** list.
-2. Use **Certificate scope** to choose **Vessel certificates** or, if you hold the permission, **Protected crew declarations**. Narrow the list with **Declared calendar filter**.
-3. Open a record by pressing its row. Rows carry the label **Unverified certificate declaration**.
-4. For a new record press **New certificate draft**. Fill **Document name**, **Declared regulatory basis**, **Declared flag**, the survey window and **Declared availability** from the source document, then press **Save unverified draft**.
+1. See the declarations in the list with their type, number, issuer, expiry, calendar state and record state. Sort or filter with the column headers.
+2. If you hold the permission, **Certificate scope** also offers **Protected crew declarations**; that view is read for one vessel and has its own **Declared calendar filter**.
+3. Press a row or **View** to read the record. **Edit** opens the form; a superseded revision can only be viewed.
+4. For a new record press **New** and choose the vessel. Fill **Document name**, **Declared regulatory basis**, **Declared flag**, the survey window and **Declared availability** from the source document, then press **Save unverified draft**.
 5. To get suggestions from the linked document press **Extract from linked document** in **Review document facts**. Compare each suggestion with the source, tick **I checked this fact against the source** and **I checked that this document belongs to this vessel and certificate**, then press **Confirm selected facts and save draft**.
 6. As an assigned Auditor, in **Human assertion record** fill **Select actual assignment** and **Select recorded claim** and enter the reason, then press **Record unassessed assertion**.
-7. To start a renewal use **Prepare renewal** under **Certificate related work** on the record. This takes you to the [Certificate renewal](/app/renewal-workflow) flow.
+7. To start a renewal use **Prepare renewal** on the row or on the record. This takes you to the [Certificate renewal](/app/renewal-workflow) flow.
 
 ## What the states mean
 - **Declared expiry <90 days / <60 days / <30 days / Declared expiry passed:** a calendar observation from the declared expiry date. It is not a decision on validity.

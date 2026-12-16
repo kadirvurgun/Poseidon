@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedText } from '../i18n/messages'
 import { Button } from '../components/ui/button'
-import { EnterprisePageHeader } from './EnterprisePatterns'
+import { ListHeader } from './ListHeader';
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
 import { isGuid } from './identifiers'
+import { operationCopy } from './OperationGrid'
+import { isGridKey } from './operation-record-route'
 import { BarrierScreen, ControlStatusScreen, EffectivenessScreen, FleetSafetyScreen, MyImpactScreen } from './SafetyInsightScreens'
-import { EmergencyReadinessScreen, SafetyWorkScreen } from './SafetyWorkScreens'
+import { EmergencyReadinessScreen, SafetyInboxScreen, SafetyWorkFleetScreen, SafetyWorkScreen } from './SafetyWorkScreens'
 import { safetyCopyOf } from './safety-screens-view'
 import { word, type Go } from './technical-screens-view'
 import { problemText } from './request-problem'
@@ -22,13 +24,17 @@ const titles = { 'safety-inbox': 'pairs.m_1305000000000101', 'safety-workspace':
 export type SafetyScreen = keyof typeof titles
 // These read the reader's whole server-side scope; a vessel in their address is refused instead of being ignored.
 const fleetWide: readonly SafetyScreen[] = ['safety-performance', 'fleet-control-tower', 'fleet-risk-clusters', 'fleet-learning', 'my-safety-impact']
+// These keep the query of their grid in the address; every other parameter is refused.
+const gridScreens: readonly SafetyScreen[] = ['safety-inbox', 'safety-barrier-health', 'safety-intelligence', 'fleet-control-tower', 'my-safety-impact', 'safety-command', 'dpa-bridge', 'masters-command', 'control-effectiveness']
+// These open on every vessel of the reader; a vessel in the address opens the same page for that vessel.
+const everyVessel: readonly SafetyScreen[] = ['safety-inbox', 'safety-barrier-health', 'safety-intelligence', 'safety-command', 'dpa-bridge', 'masters-command', 'control-effectiveness']
 export type SafetyScreenRoute = { screen: SafetyScreen; vessel: string | null; invalid: boolean }
 const pattern = /^\/app\/([a-z-]+)(?:\/([^/]+))?\/?$/
 export function readSafetyScreenRoute(pathname: string, search = ''): SafetyScreenRoute | null {
   const match = pattern.exec(pathname)
   if (!match || !Object.hasOwn(titles, match[1])) return null
   const screen = match[1] as SafetyScreen, vessel = match[2]?.toLowerCase() ?? null
-  const invalid = vessel !== null && (!isGuid(vessel) || fleetWide.includes(screen)) || search.length > 1
+  const invalid = vessel !== null && (!isGuid(vessel) || fleetWide.includes(screen)) || [...new URLSearchParams(search).keys()].some(k => !isGridKey(k) || !gridScreens.includes(screen))
   return { screen, vessel: invalid ? null : vessel, invalid }
 }
 const here = (): SafetyScreenRoute => readSafetyScreenRoute(window.location.pathname, window.location.search) ?? { screen: 'safety-inbox', vessel: null, invalid: true }
@@ -46,7 +52,7 @@ export function SafetyScreensWorkspace() {
 }
 
 function Surface({ route, language, onLanguage, go }: { route: SafetyScreenRoute; language: Locale; onLanguage: (value: Locale) => void; go: Go }) {
-  const { screen, vessel, invalid } = route, x = safetyCopyOf(language), title = localizedText(language, titles[screen]), fleet = fleetWide.includes(screen) || screen === 'safety-intelligence'
+  const { screen, vessel, invalid } = route, x = safetyCopyOf(language), title = localizedText(language, titles[screen]), fleet = fleetWide.includes(screen) || everyVessel.includes(screen)
   const [loaded, setLoaded] = useState<{ user: Session; vessels?: Vessel[] } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
   const [offline, setOffline] = useState(() => navigator.onLine === false)
   useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
@@ -67,19 +73,24 @@ function Surface({ route, language, onLanguage, go }: { route: SafetyScreenRoute
     if (screen === 'safety-performance' || screen === 'fleet-risk-clusters' || screen === 'fleet-learning') return <FleetSafetyScreen screen={screen} x={x} go={go}/>
     // OP-01 (docs/analysis/product-ux-gap-20261211.md §2.2): the control status opens on all vessels in scope; a vessel in the address filters it.
     if (screen === 'safety-intelligence' && !vessel) return <ControlStatusScreen vessel={null} x={x} go={go}/>
+    if (screen === 'safety-inbox') return <SafetyInboxScreen vessel={vessel} x={x} go={go}/>
+    if (screen === 'safety-barrier-health') return <BarrierScreen vessel={vessel} x={x} go={go}/>
+    if (screen === 'control-effectiveness') return <EffectivenessScreen vessel={vessel} x={x} go={go}/>
+    if (!vessel && (screen === 'safety-command' || screen === 'dpa-bridge' || screen === 'masters-command')) return <SafetyWorkFleetScreen screen={screen} x={x} go={go}/>
     if (!vessel) return <section className="technical-panel"><p>{x.t.chooseVessel}</p>{!loaded?.vessels?.length ? <p role="status">{x.t.noVessels}</p> :
       <ul className="technical-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => go(`/app/${screen}/${v.id}`)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
     if (screen === 'emergency-readiness') return <EmergencyReadinessScreen vessel={vessel} x={x} go={go}/>
-    if (screen === 'safety-barrier-health') return <BarrierScreen vessel={vessel} x={x} go={go}/>
-    if (screen === 'control-effectiveness') return <EffectivenessScreen vessel={vessel} x={x} go={go}/>
     if (screen === 'safety-intelligence') return <ControlStatusScreen vessel={vessel} x={x} go={go}/>
     return <SafetyWorkScreen vessel={vessel} screen={screen} x={x} go={go}/>
   }
+  const confidential = everyVessel.includes(screen) && screen !== 'safety-intelligence'
+  const controls = screen === 'safety-intelligence' || screen === 'fleet-control-tower'
   return <div className="product-shell enterprise-shell technical-workspace">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={vessel} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="safety-screen-main"/>
     <main id="safety-screen-main" tabIndex={-1} data-testid={screen}>
-      <EnterprisePageHeader eyebrow={x.r.eyebrow} title={title} description={<span className="technical-note">{word(x.o, 'notice_', screen)}</span>}
-        actions={vessel || fleet ? <Button variant="outline" disabled={offline} onClick={() => setAttempt(n => n + 1)}>{x.t.refresh}</Button> : undefined}/>
+      <ListHeader language={language} title={title} description={<span className="technical-note">{word(x.o, 'notice_', screen)}{controls && <> {x.o.noRating}</>}{confidential ? <> {x.o.confidentialNote}</> : null}</span>}
+        note={controls ? 'controls' : confidential ? 'confidential' : undefined} context={screen === 'my-safety-impact' ? <span role="note">{x.o.ownConfidentialNote}</span> : vessel && everyVessel.includes(screen) ? <Button variant="link" onClick={() => go(`/app/${screen}`)}>{operationCopy(language).backToAll}</Button> : undefined}
+        onRefresh={vessel || fleet ? () => setAttempt(n => n + 1) : undefined} refreshDisabled={offline}/>
       {offline && <div className="technical-banner" role="status"><p>{x.t.offlineStale}</p></div>}
       {invalid ? <p role="alert">{x.t.invalidRoute}</p>
         : failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? x.t.offline : problemText(failed, x.t.error)}</p>

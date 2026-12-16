@@ -21,7 +21,7 @@ The critical spares and requisitions page shows the selected vessel's **declared
 ## Step by step
 1. The page opens on the spares of every vessel in your scope; double-click a row or choose a vessel to open its **Critical spares** view. Read the **Low stock** and **Review required** counts at the top.
 2. On each table row, read **Spare criticality**, **Equipment criticality**, **Stock state**, **Projected**, **Min / max** and **Open work orders**.
-3. Press **New critical spare** for a new spare or **Edit** for an existing one. Enter **Part number**, **Name**, **Unit**, **Minimum stock**, **Maximum stock** and **Reorder point**. Leave thresholds empty when not decided. Choose the equipment, the preferred supplier and the responsible role by name.
+3. Press **New** for a new spare or **Edit** for an existing one. Enter **Part number**, **Name**, **Unit**, **Minimum stock**, **Maximum stock** and **Reorder point**. Leave thresholds empty when not decided. Choose the equipment, the preferred supplier and the responsible role by name.
 4. To enter a count, tick **Record a new stock count**, fill in **Counted quantity** and, if they are written on the part, batch and expiry. Press **Save**. The server keeps the quantity it expected at that moment.
    If the last count holds a typing error, tick **Correct this count** instead. The time of the count and the quantity expected then do not change.
 5. On a **Low stock** row with no open requisition, press **Propose requisition**. The server computes the proposed quantity (maximum minus projected stock). If no maximum is set, no quantity is proposed and the approver must enter **Approved quantity**.

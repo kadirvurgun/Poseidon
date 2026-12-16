@@ -67,6 +67,6 @@ describe('DEV-104 pre-survey checklist panel', () => {
     await waitFor(() => expect(verify).toHaveBeenCalledTimes(1))
     expect(JSON.parse(verify.mock.calls[0][0].body).decisions).toEqual([{ itemId: other.itemId, expectedItemHash: other.itemHash, decision: 'VERIFIED', reasonCode: null }])
     expect(await screen.findByText('Items not recorded')).toBeVisible()
-    expect(screen.getByText('evidence_required')).toBeVisible()
+    expect(screen.getByText('Missing: evidence')).toBeVisible()
   })
 })

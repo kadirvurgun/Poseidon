@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
 import { cargoSection, CargoRecordsPanel, cargoWord } from './CargoRecordsPanel'
+import { ScreenGrid } from './OperationRecordGrids'
+import type { RecordNav } from './operation-record-route'
 import { checkAnswers } from './company-rule-api'
 import { bulkPurposes, causes, controlKinds, forms, outcomes, packingGroups, purposes, qualities, temperatureKinds } from './cargo-records-api'
 import { rowStateText } from './CommandDashboardWorkspace'
@@ -43,9 +45,11 @@ beforeEach(async () => {
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 const base = `vessels/${ship}/`, go = vi.fn()
-const show = (id: string) => render(<CargoRecordsPanel screen={id} vessel={ship} language="en" onNavigate={go}/>)
+// The panel shows one file by its address; the list of the files is the grid of the page.
+const nav = (id: string, mode: RecordNav['mode'] = 'view'): RecordNav => ({ record: id, mode, back: '/app/back', go, href: (next, as) => `/app/x?record=${next}${as ? '&mode=' + as : ''}` })
+const show = (id: string, at = record, mode: RecordNav['mode'] = 'view') => render(id === 'dangerous-goods-response' ? <CargoRecordsPanel screen={id} vessel={ship} language="en" onNavigate={go}/> : <CargoRecordsPanel screen={id} vessel={ship} language="en" onNavigate={go} nav={nav(at, mode)}/>)
 const serve = (head: object = item(), patch: object = {}, listPatch: object = {}) => { replies[base + 'cargo-cases'] = list([head], listPatch); replies[`${base}cargo-cases/${record}`] = view(head, patch) }
-const open = async () => fireEvent.click(await screen.findByRole('button', { name: /FICTIONAL-C1/ }))
+const open = () => waitFor(() => expect(document.querySelector('[data-record]')).not.toBeNull())
 const form = (name: string | RegExp) => screen.findByRole('form', { name, hidden: true })
 const put = (root: HTMLElement, label: RegExp, value: string) => fireEvent.change(within(root).getByLabelText(label), { target: { value } })
 const ready = (root: HTMLElement) => waitFor(() => expect(root.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(false))
@@ -77,7 +81,7 @@ it('says that parts are withheld instead of showing them empty', async () => {
 })
 
 it('sends a new file with empty cells as unknown and without zero', async () => {
-  replies[base + 'cargo-cases'] = list([]); show('bulk-cargo-readiness'); const root = await form('New cargo file'); await ready(root); expect(screen.getByText(/This does not prove that there is nothing on board/)).toBeTruthy()
+  replies[base + 'cargo-cases'] = list([]); show('bulk-cargo-readiness', 'new'); const root = await form('New cargo file'); await ready(root)
   put(root, /^Code/, 'FICTIONAL-B1'); put(root, /Name of the cargo/, 'FICTIONAL ore'); put(root, /Declared by/, 'FICTIONAL shipper')
   fireEvent.click(within(root).getByRole('button', { name: 'Add a row: Packages', hidden: true })); put(root, /^Type/, 'FICTIONAL bag')
   fireEvent.click(within(root).getByRole('button', { name: 'Add a row: Papers and references', hidden: true })); const line = root.querySelector<HTMLElement>('[data-lines^=papers] fieldset')!
@@ -93,7 +97,7 @@ it('sends a new file with empty cells as unknown and without zero', async () => 
 it('keeps every recorded value and link when a draft is saved again', async () => {
   const hiddenVoyage = '77777777-7777-4777-8777-777777777777', stored = content({ logistics: { voyageId: hiddenVoyage, reportedStowage: 'FICTIONAL hold 1', units: [{ identifierKind: 'OTHER', identifier: 'FICTIONAL-U', seal: null, position: null }] },
     details: details({ documents: [paper({ purpose: 'SAMPLING', sampledAt: '2026-12-01T10:30:15+00:00', documentId: hiddenVoyage })] }) })
-  serve(item({ state: 'DRAFT', content: stored })); show('imdg-control'); await open(); const root = await form('Edit'); await ready(root); fireEvent.submit(root)
+  serve(item({ state: 'DRAFT', content: stored })); show('imdg-control', record, 'edit'); const root = await form('Edit'); await ready(root); fireEvent.submit(root)
   await waitFor(() => expect(sent).toEqual([{ path: base + 'cargo-cases', body: { id: record, expectedVersion: 7, content: stored } }]))
 })
 
@@ -101,13 +105,13 @@ it('records an observation and asks for a withdrawal with a cause', async () => 
   serve(item(), { observations: [] }); show('imdg-control'); await open(); const root = await form('Record an observation: Segregation'); await ready(root)
   put(root, /Outcome/, 'ATTENTION'); put(root, /Observed at/, '2026-12-04T07:00'); put(root, /Description/, 'FICTIONAL description'); fireEvent.submit(root)
   await waitFor(() => expect(sent[0]?.body).toMatchObject({ expectedVersion: 7, kind: 'SEGREGATION', outcome: 'ATTENTION', description: 'FICTIONAL description', supersedes: null }))
-  expect(sent[0].path).toBe(`${base}cargo-cases/${record}/observations`); const draw = await form('Request withdrawal'); await ready(draw); put(draw, /Reason for withdrawal/, 'DUPLICATE'); put(draw, /^Reason(?! for)/, 'FICTIONAL duplicate'); fireEvent.submit(draw)
+  expect(sent[0].path).toBe(`${base}cargo-cases/${record}/observations`); cleanup(); show('imdg-control', record, 'remove'); const draw = await form('Request withdrawal'); await ready(draw); put(draw, /Reason for withdrawal/, 'DUPLICATE'); put(draw, /^Reason(?! for)/, 'FICTIONAL duplicate'); fireEvent.submit(draw)
   await waitFor(() => expect(sent[1]).toEqual({ path: `${base}cargo-cases/${record}/state`, body: { expectedVersion: 7, action: 'REQUEST_RETRACTION', cause: 'DUPLICATE', reason: 'FICTIONAL duplicate' } }))
 })
 
 it('shows recorded emergency papers only, with the missing texts and no form', async () => {
   replies[base + 'dangerous-goods-response'] = response([item()]); const shown = show('dangerous-goods-response')
-  expect(screen.getByTestId('cargo-emergency').textContent).toMatch(/it gives no advice, and people decide/); expect(await screen.findByText('The product holds no EmS texts')).toBeTruthy(); await open()
+  expect(screen.getByTestId('cargo-emergency').textContent).toMatch(/it gives no advice, and people decide/); expect(await screen.findByText('The product holds no EmS texts')).toBeTruthy(); fireEvent.click(await screen.findByRole('button', { name: /FICTIONAL-C1/ }))
   expect([...shown.container.querySelectorAll('[data-state=missing-papers] [data-field]')].map(x => x.getAttribute('data-field'))).toEqual(['EMS', 'MFAG', 'RESPONSE_PLAN']); expect(shown.container.querySelector('form')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: /FICTIONAL-D1/ })); expect(go).toHaveBeenCalledWith(`/app/document-compare/${ship}?document=${file}`); shown.unmount()
   replies[base + 'dangerous-goods-response'] = response([], { documents: [], documentAccess: false }); show('dangerous-goods-response'); expect(await screen.findByText(/A linked voyage or document may exist/)).toBeTruthy()
@@ -135,7 +139,7 @@ it('shows a ready file with its end of validity and without a release', async ()
 })
 
 it('says that a paper has no end date only when a person chose it, and never together with an end date', async () => {
-  serve(item({ state: 'DRAFT', content: content({ details: details({ documents: [paper({ noExpiry: true }), paper({ purpose: 'MANIFEST', validUntil: '2027-01-01' })] }) }) })); show('imdg-control'); await open(); expect((await screen.findAllByText(/Has no end date/)).length).toBeGreaterThan(0)
+  serve(item({ state: 'DRAFT', content: content({ details: details({ documents: [paper({ noExpiry: true }), paper({ purpose: 'MANIFEST', validUntil: '2027-01-01' })] }) }) })); show('imdg-control'); await open(); expect((await screen.findAllByText(/Has no end date/)).length).toBeGreaterThan(0); cleanup(); show('imdg-control', record, 'edit')
   const root = await form('Edit'); await ready(root); const lines = root.querySelectorAll<HTMLElement>('[data-lines^=papers] fieldset'); expect(within(lines[1]).queryByLabelText(/Has no end date/)).toBeNull(); put(lines[0], /Valid until|Validity/, '2027-02-01'); expect(within(lines[0]).queryByLabelText(/Has no end date/)).toBeNull()
   fireEvent.submit(root); await waitFor(() => expect((sent[0].body.content as ReturnType<typeof content>).details.documents).toMatchObject([{ validUntil: '2027-02-01', noExpiry: null }, { validUntil: '2027-01-01', noExpiry: null }]))
 })
@@ -153,7 +157,7 @@ it.each([['a ready result with a reason', { result: 'READY', validUntil: at, cla
 })
 it('refuses an answer for another ship and a passed review without a rule', async () => {
   replies[base + 'cargo-cases'] = { ...list([item()]), vesselId: actor }; const shown = show('imdg-control'); await waitFor(() => expect(shown.container.querySelector('[role=alert]')).toBeTruthy()); shown.unmount()
-  serve(item(), { observations: [observation({ review: { versionNo: 1, result: 'PASS', reason: 'FICTIONAL reason', actorId: actor, actorIsYou: false, savedAt: at, rule: null, answers: null } })] }); const next = show('imdg-control'); await open()
+  serve(item(), { observations: [observation({ review: { versionNo: 1, result: 'PASS', reason: 'FICTIONAL reason', actorId: actor, actorIsYou: false, savedAt: at, rule: null, answers: null } })] }); const next = show('imdg-control')
   await waitFor(() => expect(next.container.querySelector('[role=alert]')).toBeTruthy()); expect(screen.queryByText(/FICTIONAL observation/)).toBeNull()
 })
 
@@ -167,6 +171,11 @@ it('has a word for every code and lists each form on its own screen', async () =
   expect(keys.filter(k => !cargoWord('en', k) || !cargoWord('tr', k))).toEqual([]); expect(bulkPurposes.every(p => purposes.includes(p))).toBe(true)
   expect(['cargo-applicability', 'imdg-control', 'bulk-cargo-readiness', 'dangerous-goods-response', 'fleet'].map(cargoSection)).toEqual(['cargo_cases', 'cargo_packaged', 'cargo_bulk', 'cargo_response', undefined])
   expect(rowStateText('en', { kind: 'CargoCase', state: 'RETRACTION_REQUESTED' } as CommandRow)).toBe('Withdrawal requested')
-  replies[base + 'cargo-cases'] = list([item(), item({ id: seen, content: content({ code: 'FICTIONAL-B2', form: 'SOLID_BULK' }) }), item({ id: file, content: content({ code: 'FICTIONAL-U3', form: 'UNKNOWN' }) })])
-  show('bulk-cargo-readiness'); expect(await screen.findByText(/FICTIONAL-B2/)).toBeTruthy(); expect(screen.getByText(/FICTIONAL-U3/)).toBeTruthy(); expect(screen.queryByText(/FICTIONAL-C1/)).toBeNull()
+  // The grid of a form lists its own files and those of unknown form; a file that this reader may not edit gets no Edit.
+  const row = (id: string, code: string, form: string, canEdit = true) => ({ id, vesselId: ship, vesselCode: 'FIC-1', vesselName: 'FICTIONAL ship', code, cargoName: 'FICTIONAL cargo', form, state: 'DRAFT', version: 1, result: 'UNKNOWN', missingCount: 2, canEdit, canRetract: canEdit, savedAt: at })
+  replies['cargo-cases'] = { items: [row(record, 'FICTIONAL-C1', 'PACKAGED'), row(seen, 'FICTIONAL-B2', 'SOLID_BULK'), row(file, 'FICTIONAL-U3', 'UNKNOWN', false)], truncated: false, canWrite: true, fleet: [{ id: ship, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship', canWrite: true, status: 'Active' }], coverage: [] }
+  replies[`cargo-cases?vesselId=${ship}`] = { ...(replies['cargo-cases'] as object), items: [] }
+  const empty = render(<ScreenGrid kind={null} screen="imdg-control" path="/app/imdg-control" vessel={ship} language="en" go={go}/>)
+  expect(await screen.findByText(/This does not prove that there is nothing on board/)).toBeTruthy(); empty.unmount()
+  render(<ScreenGrid kind={null} screen="bulk-cargo-readiness" path="/app/bulk-cargo-readiness" vessel={null} language="en" go={go}/>); expect(await screen.findByText(/FICTIONAL-B2/)).toBeTruthy(); expect(screen.getByText(/FICTIONAL-U3/)).toBeTruthy(); expect(screen.queryByText(/FICTIONAL-C1/)).toBeNull()
 })

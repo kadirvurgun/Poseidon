@@ -23,7 +23,7 @@ Uyum merkezi, kayıtlı bütün gereksinimleri tek listede toplar. Her satırda 
 1. Sayfayı açın. Üstte verinin okunduğu zaman yazar.
 2. **Düzenleme grubu** ile listeyi tek bir koda daraltın veya **Ara** alanına bir kelime yazıp **Uygula** düğmesine basın.
 3. **Gemi** alanından bir gemi seçin. Uygulanabilirlik ve kontroller yalnız seçili gemi için okunur.
-4. Bir gereksinimde **Tüm izi göster** bölümünü açın; kaynak, sürüm, uygulanabilirlik ve bağlı kontroller burada yazar.
+4. Listede bir gereksinimi açın; yandaki panelde **Tüm izi göster** bölümünü açın; kaynak, sürüm, uygulanabilirlik ve bağlı kontroller burada yazar.
 5. Eksik bir alanı tamamlamak için gereksinimin adına basın; düzenleme gereksinim taslağı ekranında yapılır.
 
 ## Durumlar ne anlama gelir

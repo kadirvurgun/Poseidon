@@ -4,20 +4,24 @@ import { localizedCopy } from '../i18n/messages'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseActions } from './EnterprisePatterns'
+import { ListHeader } from './ListHeader'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { businessProblemMessage } from './request-problem'
-import { answers, emptyControl, emptyHazard, emptyPermit, emptySimopsReview, exactSimopsMatches, hazardsFromRisk, parseReading, permitApi, permitFieldErrors, permitPath, permitScreens, reasonSteps, simopsPath, teamRoles,
-  decodePermit, type Permit, type PermitCheck, type PermitContent, type PermitEquipment, type PermitOptions, type PermitPage, type PermitScreen, type PermitStep, type SimopsReview,
+import { answers, emptyControl, emptyHazard, emptyPermit, emptySimopsReview, exactSimopsMatches, hazardsFromRisk, parseReading, permitApi, permitFieldErrors, permitPath, permitScreens, permitStates, reasonSteps, simopsPath, teamRoles,
+  decodePermit, type Permit, type PermitListItem, type PermitCheck, type PermitContent, type PermitEquipment, type PermitOptions, type PermitPage, type PermitScreen, type PermitStep, type SimopsReview,
   type SimopsReviewContent } from './permit-api'
 import { failureKind, freezeRiskCommand, sendAssessmentCommand } from './risk-api'
 import './risk-workspace.css'
 import './permit-to-work.css'
 import { RangeMeter, ReadingState, readingState } from '../components/manage'
-import { DataTable, RecordForm, RecordFormActions, RecordSummaryPanel, RecordTypeTile, StepProgress, fieldErrorItems, patternText, type FilterChip } from '../components/patterns'
+import { RecordForm, RecordFormActions, RecordSummaryPanel, StepProgress, fieldErrorItems, patternText, type GridColumn } from '../components/patterns'
 import { navigateTo } from './app-navigation';
+import { OperationGrid, operationCopy, type OperationVessel } from './OperationGrid'
+import { isListKey, listStateNow, readListState, writeListState, type ListState } from './operation-record-route'
+import { RecordHead } from './OperationRecordView'
 import { PermitToWorkOfflinePanel, permitOfflineCopy, permitOfflineFailure } from './PermitToWorkOfflinePanel'
 import { permitQueuedDraft, type PermitToWorkOfflineApplication, type PermitPending } from './permit-to-work-offline'
 
@@ -30,22 +34,24 @@ type Copy = (typeof copy)[Locale]
 const sid = (screen: string) => screen.replace(/-/g, '_')
 const say = (t: Copy, key: string, fallback?: string): string => (t as Record<string, string>)[key] ?? fallback ?? (t as Record<string, string>).unknownCode
 
-export type PermitRoute = { screen: PermitScreen; vessel: string | null; permit: string | null; workType: string | null; stage: string | null; invalid: boolean }
+export type PermitRoute = { screen: PermitScreen; vessel: string | null; permit: string | null; workType: string | null; stage: string | null; invalid: boolean; remove?: boolean } & ListState
 export function readPermitRoute(location: { pathname: string; search: string }): PermitRoute {
   const match = /^\/app\/(ptw-[a-z-]+)\/?$/.exec(location.pathname), params = new URLSearchParams(location.search)
   const screen = (match && (permitScreens as readonly string[]).includes(match[1]) ? match[1] : 'ptw-center') as PermitScreen
-  const allowed = screen === 'ptw-center' ? ['vessel', 'workType', 'stage', 'permit'] : ['vessel', 'permit']
+  const allowed = screen === 'ptw-center' ? ['vessel', 'workType', 'stage', 'permit', 'remove'] : ['vessel', 'permit']
   const vessel = params.get('vessel')?.toLowerCase() ?? null, permit = params.get('permit')?.toLowerCase() ?? null
-  const workType = params.get('workType'), stage = params.get('stage')
-  const invalid = !match || [...params.keys()].some(k => !allowed.includes(k) || params.getAll(k).length > 1) || vessel !== null && !isGuid(vessel) || permit !== null && (!isGuid(permit) || vessel === null) ||
-    workType !== null && !/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(workType) || stage !== null && !/^[A-Z_]{1,20}$/.test(stage)
-  return invalid ? { screen, vessel: null, permit: null, workType: null, stage: null, invalid } : { screen, vessel, permit, workType, stage, invalid }
+  const workType = params.get('workType'), stage = params.get('stage'), remove = params.get('remove'), list = params.get('list')
+  const invalid = !match || [...params.keys()].some(k => !allowed.includes(k) && !isListKey(k) || params.getAll(k).length > 1) || vessel !== null && !isGuid(vessel) || permit !== null && (!isGuid(permit) || vessel === null) ||
+    workType !== null && !/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(workType) || stage !== null && !/^[A-Z_]{1,20}$/.test(stage) ||
+    remove !== null && (remove !== '1' || permit === null) || list !== null && (list !== 'all' || permit === null)
+  return invalid ? { screen, vessel: null, permit: null, workType: null, stage: null, invalid } : { screen, vessel, permit, workType, stage, invalid, ...(remove ? { remove: true } : {}), ...readListState(params) }
 }
-export const permitHref = (screen: PermitScreen, vessel: string | null, permit?: string | null, extra: Record<string, string | null> = {}) => {
+export const permitHref = (screen: PermitScreen, vessel: string | null, permit?: string | null, extra: Record<string, string | null> = {}, list: ListState = {}) => {
   const q = new URLSearchParams()
   if (vessel) q.set('vessel', vessel)
   if (permit) q.set('permit', permit)
   for (const [k, v] of Object.entries(extra)) if (v) q.set(k, v)
+  writeListState(q, list)
   const s = q.toString(); return `/app/${screen}${s ? `?${s}` : ''}`
 }
 
@@ -75,7 +81,7 @@ export function PermitToWorkWorkspace() {
 function Surface({ route, language, onLanguage, go }: { route: PermitRoute; language: Locale; onLanguage: (l: Locale) => void; go: (href: string) => void }) {
   const t = copy[language], { screen, vessel, permit, invalid } = route
   const title = say(t, 'screen_' + sid(screen))
-  const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [offset, setOffset] = useState(0)
+  const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
   const [issue, setIssue] = useState<Issue>(noIssue), [busy, setBusy] = useState(false), [offline, setOffline] = useState(() => navigator.onLine === false)
   useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
@@ -85,15 +91,15 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
     const controller = new AbortController(), signal = controller.signal
     ;(async (): Promise<Loaded> => {
       const user = await readSession(signal)
-      // The register lists every vessel in scope; a record screen without a permit lists the permits of the vessel to choose from.
-      const page = screen === 'ptw-center' || !permit ? await permitApi.list({ vesselId: vessel, workType: route.workType, stage: route.stage, offset }, signal) : undefined
-      const options = vessel && screen !== 'ptw-center' ? await permitApi.options(vessel, signal) : undefined
+      // The register lists every vessel in scope; a record screen without a permit lists the permits to choose from, a permit on the register is its record page.
+      const page = !permit ? await permitApi.list({ vesselId: vessel, workType: route.workType, stage: route.stage }, signal) : undefined
+      const options = vessel && (screen !== 'ptw-center' || permit) ? await permitApi.options(vessel, signal) : undefined
       const record = vessel && permit ? await permitApi.read(vessel, permit, signal) : undefined
       return { user, page, options, permit: record }
     })().then(v => { if (!signal.aborted) { setFailed(null); setLoaded(v) } })
       .catch(e => { if (!signal.aborted) setFailed(e instanceof ApiError ? e : new ApiError(0, 'network')) })
     return () => controller.abort()
-  }, [screen, vessel, permit, route.workType, route.stage, offset, attempt, invalid])
+  }, [screen, vessel, permit, route.workType, route.stage, attempt, invalid])
   const reload = () => { setFailed(null); setIssue(noIssue); setAttempt(n => n + 1) }
   // OFF-05 (RAD-001-AC2): a device prepared online keeps an encrypted queue of draft captures for this vessel.
   const [offlineApp, setOfflineApp] = useState<PermitToWorkOfflineApplication | null>(null), [offlineRows, setOfflineRows] = useState<PermitPending[]>([])
@@ -149,9 +155,7 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={vessel} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="ptw-main"/>
     <main id="ptw-main" tabIndex={-1} className="risk-workspace ptw-workspace" data-testid="permit-to-work" data-screen={screen}>
-      <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="risk-gate-notice">{t.notice}</span>}
-        actions={screen === 'ptw-center' && vessel && loaded?.page?.vessels.some(v => v.id === vessel && v.canWrite) && !offline
-          ? <Button onClick={() => go(permitHref('ptw-application', vessel))}>{t.newPermit}</Button> : undefined}/>
+      <ListHeader language={language} title={title} description={<span className="risk-gate-notice">{t.notice}</span>} onRefresh={!permit ? reload : undefined} refreshDisabled={disabled}/>
       {(screen !== 'ptw-center' || permit) && <StepNav t={t} screen={screen} vessel={vessel} permit={permit} record={record} go={go}/>}
       {offline && <StateMessage kind="offline" title={t.offline}>{capture ? t.offlineDraftText : t.offlineText}</StateMessage>}
       {offlineNotice && <StateMessage kind="info" title={offlineNotice} data-testid="ptw-offline-notice"/>}
@@ -162,12 +166,11 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
         : failed ? <StateMessage kind={failed.status === 403 ? 'denied' : failed.status === 0 ? 'offline' : 'error'} title={failed.status === 403 ? t.forbidden : failed.status === 404 ? t.notFound : t.error}
             actions={<Button variant="outline" onClick={reload}>{t.retry}</Button>} supportCode={failed.code}/>
         : !loaded ? <StateMessage kind="loading" title={t.loading}/>
-        : screen === 'ptw-center' ? <Register t={t} language={language} route={route} page={loaded.page!} selected={permit} go={go} offset={offset} setOffset={setOffset}/>
-        : !vessel ? <VesselPick t={t} page={loaded.page!} screen={screen} go={go}/>
-        : !permit ? screen === 'ptw-application' && loaded.options
-            ? <ApplicationForm key="new" t={t} options={loaded.options} record={null} disabled={disabled || !loaded.options.canWrite} draftDisabled={draftDisabled || !loaded.options.canWrite} offline={offline} issue={issue} send={send}/>
-            : <PermitPick t={t} language={language} page={loaded.page!} screen={screen} vessel={vessel} go={go} canWrite={!!loaded.options?.canWrite}/>
+        : !permit && !(screen === 'ptw-application' && vessel) ? !loaded.page ? <StateMessage kind="loading" title={t.loading}/> : <Register t={t} language={language} route={route} page={loaded.page} go={go} offline={offline}/>
+        : !permit ? !loaded.options ? <StateMessage kind="loading" title={t.loading}/>
+            : <ApplicationForm key="new" t={t} options={loaded.options} record={null} disabled={disabled || !loaded.options.canWrite} draftDisabled={draftDisabled || !loaded.options.canWrite} offline={offline} issue={issue} send={send}/>
         : !shown || !loaded.options ? <StateMessage kind="loading" title={t.loading}/>
+        : screen === 'ptw-center' ? <PermitRecordView t={t} language={language} route={route} record={shown} options={loaded.options} disabled={disabled} send={send} go={go}/>
         : <PermitScreenView key={queued?.commandId ?? 'server'} t={t} language={language} screen={screen} record={shown} options={loaded.options} disabled={disabled} draftDisabled={draftDisabled} offline={offline} issue={issue} send={send} go={go}/>}
       {vessel && !invalid && screen !== 'ptw-center' && loaded?.options && (loaded.options.offlineDraft === 'CONFIGURED_UNVERIFIED' || vesselApp) &&
         <PermitToWorkOfflinePanel vessel={vessel} language={language} online={!offline} app={vesselApp} rows={vesselRows} onApp={setOfflineApp} onRows={setOfflineRows}
@@ -202,10 +205,10 @@ function StepNav({ t, screen, vessel, permit, record, go }: { t: Copy; screen: P
   </div>
 }
 
-function StateBadges({ t, state, stage, authorization, expired }: { t: Copy; state: string; stage: string; authorization: string; expired: boolean }) {
+function StateBadges({ t, state, stage, authorization, expired }: { t: Copy; state: string; stage?: string; authorization: string; expired: boolean }) {
   return <span className="ptw-badges">
     <Badge tone="neutral" data-state={state}>{say(t, 'st_' + state)}</Badge>
-    <Badge tone="info" data-stage={stage}>{say(t, 'sg_' + stage)}</Badge>
+    {stage && <Badge tone="info" data-stage={stage}>{say(t, 'sg_' + stage)}</Badge>}
     <Badge tone={authorizationTone(authorization)} data-authorization={authorization}>{say(t, 'au_' + authorization)}</Badge>
     {expired && <Badge tone="danger">{t.expired}</Badge>}
   </span>
@@ -213,67 +216,77 @@ function StateBadges({ t, state, stage, authorization, expired }: { t: Copy; sta
 const when = (language: Locale, iso: string | null | undefined, t: Copy) => iso ? new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : t.notSet
 
 // ---- ptw-center: register (KayitListe) -------------------------------------------------------------
-function Register({ t, language, route, page, selected, go, offset, setOffset }: { t: Copy; language: Locale; route: PermitRoute; page: PermitPage; selected: string | null; go: (h: string) => void; offset: number; setOffset: (n: number) => void }) {
-  const filter = (patch: Record<string, string | null>) => { setOffset(0); go(permitHref('ptw-center', patch.vessel !== undefined ? patch.vessel : route.vessel, null,
-    { workType: patch.workType !== undefined ? patch.workType : route.workType, stage: patch.stage !== undefined ? patch.stage : route.stage })) }
-  const current = page.items.find(i => i.id === selected)
-  const workTypeName = (code: string | null) => code === null ? t.notSet : page.workTypes.find(w => w.code === code)?.label ?? code
-  // Active register filters as chips; removing one is a local route change and can be undone for 6 seconds.
-  const chips: FilterChip[] = [
-    ...(route.vessel ? [{ key: 'vessel', label: `${t.vessel}: ${page.vessels.find(v => v.id === route.vessel)?.code ?? t.notSet}`, onRemove: () => filter({ vessel: null }), onRestore: () => filter({ vessel: route.vessel }) }] : []),
-    ...(route.workType ? [{ key: 'workType', label: `${t.workType}: ${workTypeName(route.workType)}`, onRemove: () => filter({ workType: null }), onRestore: () => filter({ workType: route.workType }) }] : []),
-    ...(route.stage ? [{ key: 'stage', label: `${t.stage}: ${say(t, 'sg_' + route.stage)}`, onRemove: () => filter({ stage: null }), onRestore: () => filter({ stage: route.stage }) }] : []),
-  ]
-  return <>
-    {page.coverage.includes('WorkTypeRuleNotApproved') && <StateMessage kind="unknown" title={t.workTypeRuleMissing}>{t.ruleHint}</StateMessage>}
-    {page.coverage.includes('GasLimitsRuleNotApproved') && <StateMessage kind="unknown" title={t.gasRuleMissing}>{t.ruleHint}</StateMessage>}
-    {page.coverage.includes('PermitSourceLimitExceeded') && <StateMessage kind="warning" title={t.limitExceeded}/>}
-    <div className="ptw-filters" role="group" aria-label={t.filters}>
-      <label>{t.vessel}<select value={route.vessel ?? ''} onChange={e => filter({ vessel: e.target.value || null })}><option value="">{t.allVessels}</option>
-        {page.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></label>
+// UX-OPS-GRID: the permits of every vessel in scope, or of the chosen one, in the standard grid. A row opens its record page on the register, or
+// the chosen step on a step screen. Edit and cancel are offered only where the server says so: an approved, active or ended permit is locked.
+function Register({ t, language, route, page, go, offline }: { t: Copy; language: Locale; route: PermitRoute; page: PermitPage; go: (h: string) => void; offline: boolean }) {
+  const { screen, vessel } = route, center = screen === 'ptw-center', picked = { workType: route.workType, stage: route.stage }
+  const filter = (patch: Record<string, string | null>) => go(permitHref(screen, vessel, null, { ...picked, ...patch }))
+  const openRecord = (row: PermitListItem, remove = false) => go(permitHref(center || remove ? 'ptw-center' : screen, row.vesselId, row.id, center ? { ...picked, remove: remove ? '1' : null } : remove ? { remove: '1' } : {}, center ? listStateNow(vessel) : {}))
+  const columns = useMemo<GridColumn<PermitListItem>[]>(() => {
+    const workTypeName = (code: string | null) => code === null ? t.notSet : page.workTypes.find(w => w.code === code)?.label ?? code
+    const words = (prefix: string, values: readonly string[]) => values.map(value => ({ value, label: say(t, prefix + value) }))
+    return [
+      { key: 'permitNo', keep: true, header: t.colPermit, value: r => r.permitNo, cell: r => <bdi>{r.permitNo}</bdi>, sortable: true },
+      { key: 'title', keep: true, header: t.title, value: r => r.title ?? '', cell: r => r.title ?? t.notSet, sortable: true },
+      { key: 'workType', header: t.workType, value: r => workTypeName(r.workType), sortable: true, filter: { kind: 'text' } },
+      { key: 'plannedFrom', header: t.plannedFrom, value: r => r.plannedFrom ?? '', cell: r => when(language, r.plannedFrom, t), sortable: true },
+      { key: 'plannedTo', header: t.plannedTo, value: r => r.plannedTo ?? '', cell: r => when(language, r.plannedTo, t), sortable: true },
+      { key: 'stage', keep: true, header: t.stage, value: r => r.stage, cell: r => <Badge tone="info" data-stage={r.stage}>{say(t, 'sg_' + r.stage)}</Badge>, sortable: true },
+      { key: 'state', keep: true, header: t.colStatus, value: r => r.state, sortable: true, filter: { kind: 'select', options: words('st_', permitStates) },
+        cell: r => <><StateBadges t={t} state={r.state} authorization={r.authorization} expired={r.expired}/><SimopsBadge t={t} count={r.simopsConflicts} state={r.simopsState}/></> }]
+  }, [t, language, page.workTypes])
+  const vessels: OperationVessel[] = page.vessels.filter(v => vessel === null || v.id === vessel)
+  // A company rule that is not approved makes the gate unknown: it is said in one line above the list, never left out.
+  const rules = [...page.coverage.includes('WorkTypeRuleNotApproved') ? [t.workTypeRuleMissing] : [], ...page.coverage.includes('GasLimitsRuleNotApproved') ? [t.gasRuleMissing] : []]
+  const toAll = <Button variant="link" onClick={() => go(permitHref(screen, null, null, center ? picked : {}))}>{operationCopy(language).backToAll}</Button>
+  const filters = center && <div className="grid-filters" role="group" aria-label={t.filters}>
       <label>{t.workType}<select value={route.workType ?? ''} onChange={e => filter({ workType: e.target.value || null })}><option value="">{t.all}</option>
         {page.workTypes.map(w => <option key={w.code} value={w.code}>{w.label}</option>)}</select></label>
       <label>{t.stage}<select value={route.stage ?? ''} onChange={e => filter({ stage: e.target.value || null })}><option value="">{t.all}</option>
         {page.stages.map(s => <option key={s} value={s}>{say(t, 'sg_' + s)}</option>)}</select></label>
     </div>
-    <div className="ptw-register">
-      <section className="risk-panel" aria-label={t.register}>
-        {page.items.length === 0 ? <StateMessage kind="empty" title={t.empty}>{route.vessel ? t.emptyHint : t.chooseVesselHint}</StateMessage> :
-          <DataTable id="ptw-center" label={t.register} chips={chips} footer={patternText('rowCount', { count: page.items.length })}>
-          <table className="ptw-table"><thead><tr><th>{t.colPermit}</th><th>{t.vessel}</th><th>{t.workType}</th><th>{t.window}</th><th>{t.colStatus}</th></tr></thead>
-            <tbody>{page.items.map(i => <tr key={i.id} aria-selected={i.id === selected} data-permit={i.id}>
-              <td><span className="record-cell"><RecordTypeTile kind="permit"/><span className="record-cell__text"><Button variant="link" onClick={() => go(permitHref('ptw-center', i.vesselId, i.id, { workType: route.workType, stage: route.stage }))}>{i.permitNo}</Button><span className="risk-note">{i.title ?? t.notSet}</span></span></span></td>
-              <td>{i.vesselCode}</td><td>{workTypeName(i.workType)}</td><td>{when(language, i.plannedFrom, t)} – {when(language, i.plannedTo, t)}</td>
-              <td><StateBadges t={t} state={i.state} stage={i.stage} authorization={i.authorization} expired={i.expired}/><SimopsBadge t={t} count={i.simopsConflicts} state={i.simopsState}/></td></tr>)}</tbody></table>
-          </DataTable>}
-        {(offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - page.limit))}>{t.previous}</Button>
-          <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(offset + page.limit)}>{t.next}</Button></EnterpriseActions>}
-      </section>
-      {current && <aside className="risk-panel ptw-side" aria-label={current.permitNo}>
-        <h2>{current.permitNo}</h2><p>{current.title ?? t.notSet}</p>
-        <StateBadges t={t} state={current.state} stage={current.stage} authorization={current.authorization} expired={current.expired}/>
-        <dl className="risk-facts"><dt>{t.vessel}</dt><dd>{current.vesselCode} · {current.vesselName}</dd><dt>{t.location}</dt><dd>{current.location ?? t.notSet}</dd>
-          <dt>{t.window}</dt><dd>{when(language, current.plannedFrom, t)} – {when(language, current.plannedTo, t)}</dd></dl>
-        {current.simopsConflicts > 0 && <StateMessage kind="warning" title={t.simopsWarning.replace('{{count}}', String(current.simopsConflicts))}
-          actions={<Button variant="outline" onClick={() => go(permitHref('ptw-approval', current.vesselId, current.id))}>{t.simopsOpen}</Button>}>{t.simopsHint}</StateMessage>}
-        <EnterpriseActions align="start"><Button onClick={() => go(permitHref(stageScreen[current.stage] ?? 'ptw-application', current.vesselId, current.id))}>{t.openStage}</Button>
-          <Button variant="outline" onClick={() => go(permitHref('ptw-application', current.vesselId, current.id))}>{t.tab_ptw_application}</Button></EnterpriseActions>
-      </aside>}
-    </div>
+  return <>
+    {(rules.length > 0 || vessel) && <div className="list-header__context">{rules.length > 0 && <p role="note" data-state="unknown">{rules.map(rule => <span key={rule}><strong>{rule}</strong> </span>)}<span>{t.ruleHint}</span></p>}{vessel && toAll}</div>}
+    {page.coverage.includes('PermitSourceLimitExceeded') && <StateMessage kind="warning" title={t.limitExceeded}/>}
+    {!center && <p>{t.choosePermit}</p>}
+    <section aria-label={t.register} data-record-grid="permits">
+      <OperationGrid key={vessel} id="ptw-center" label={t.register} language={language} rows={page.items} vessels={vessels} columns={columns} rowLabel={r => `${r.permitNo} · ${r.vesselCode}`} truncated={page.hasMore} emptyText={t.empty} toolbar={filters || undefined}
+        onOpen={r => openRecord(r)} onNew={offline ? null : v => go(permitHref('ptw-application', v))} onVessel={vessel === null ? v => go(permitHref(screen, v, null, center ? picked : {})) : undefined}
+        extraCommands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => go(permitHref('ptw-application', r.vesselId, r.id)) },
+          { key: 'cancel', kind: 'delete', selection: 'one', label: t.s_CANCEL, hidden: r => !r.canCancel, run: ([r]) => openRecord(r, true) }]}/>
+    </section>
   </>
 }
 
-function VesselPick({ t, page, screen, go }: { t: Copy; page: PermitPage; screen: PermitScreen; go: (h: string) => void }) {
-  return <section className="risk-panel"><p>{t.chooseVessel}</p>{page.vessels.length === 0 ? <StateMessage kind="empty" title={t.noVessels}/> :
-    <ul className="risk-list">{page.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => go(permitHref(screen, v.id))}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+// The record page of a permit: what was entered, to read, with its state and history. The steps stay on their own screens.
+function PermitRecordView({ t, language, route, record, options, disabled, send, go }: { t: Copy; language: Locale; route: PermitRoute; record: Permit; options: PermitOptions; disabled: boolean; send: Send; go: (h: string) => void }) {
+  const [reason, setReason] = useState(''), c = record.content, picked = { workType: route.workType, stage: route.stage }
+  const back = permitHref('ptw-center', route.all ? null : record.vesselId, null, picked, { grid: route.grid }), self = (remove: boolean) => permitHref('ptw-center', record.vesselId, record.id, { ...picked, remove: remove ? '1' : null }, { grid: route.grid, all: route.all })
+  const canCancel = record.actions.includes('CANCEL') && openStates.includes(record.state), text = (v: string | null) => v ?? t.notSet, answer = (v: string | null) => v ? say(t, 'a_' + v) : t.notAnswered
+  const risk = record.risk, team = teamRoles.map(role => [role, c.team.filter(x => x.role === role)] as const).filter(([, rows]) => rows.length > 0)
+  const facts: [string, ReactNode][] = [[t.workType, c.workType === null ? t.notSet : options.workTypes.find(w => w.code === c.workType)?.label ?? c.workType], [t.location, text(c.location)], [t.equipment, text(c.equipment)],
+    [t.workScope, <span className="risk-text">{text(c.workScope)}</span>], [t.plannedFrom, when(language, c.plannedFrom, t)], [t.plannedTo, when(language, c.plannedTo, t)],
+    [t.riskAssessment, risk ? `${risk.assessmentNo} · ${risk.title ?? t.notSet}` : c.riskAssessmentId ? t.riskNotReadable : t.notSet], [t.isolationRequired, answer(c.isolationRequired)], [t.gasRequired, answer(c.gasTestRequired)],
+    ...team.map(([role, rows]): [string, ReactNode] => [say(t, 'tr_' + role), rows.length])]
+  return <div className="ptw-record" data-record={record.id}>
+    <RecordHead language={language} nav={{ back, go }} title={<><bdi>{record.permitNo}</bdi> · {c.title ?? t.notSet}</>} badges={<StateBadges t={t} state={record.state} stage={record.stage} authorization={record.authorization} expired={record.expired}/>}
+      edit={record.canEdit ? () => go(permitHref('ptw-application', record.vesselId, record.id)) : null} remove={canCancel && !route.remove ? { label: t.s_CANCEL, run: () => go(self(true)) } : null}
+      actions={<Button type="button" size="sm" variant="outline" onClick={() => go(permitHref(stageScreen[record.stage] ?? 'ptw-application', record.vesselId, record.id))}>{t.openStage}</Button>}/>
+    {route.remove && canCancel && <section className="risk-panel" aria-label={t.s_CANCEL}><StepButton t={t} record={record} step="CANCEL" reason={reason} setReason={setReason} disabled={disabled} send={send} next="ptw-center"/></section>}
+    <section className="risk-panel" aria-label={t.tab_ptw_application}>
+      {record.authorizationReasons.length > 0 && <p className="risk-note">{t.authorizationWhy}: {record.authorizationReasons.map(r => say(t, 'r_' + r)).join(' · ')}</p>}
+      <p className="risk-note">{record.vesselCode} · {record.vesselName} · {t.revision} {record.revision} · {when(language, record.savedAt, t)}{record.provenance === 'SyntheticUnverified' && <> · {t.fictional}</>}</p>
+      {record.simops.conflicts.length > 0 && !record.simops.reviewed && <StateMessage kind="warning" data-testid="simops-head" title={record.simops.stale ? t.simopsStale : t.simopsWarning.replace('{{count}}', String(record.simops.conflicts.length))}
+        actions={<Button variant="outline" onClick={() => go(permitHref('ptw-approval', record.vesselId, record.id))}>{t.simopsOpen}</Button>}>{t.simopsHint}</StateMessage>}
+      <dl className="risk-facts">{facts.map(([name, value]) => <div key={name} className="ptw-fact"><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+    </section>
+    <section className="risk-panel" aria-label={t.tab_ptw_hazard_controls}><h3>{t.tab_ptw_hazard_controls}</h3>{c.hazards.length === 0 ? <p>{t.noHazards}</p>
+      : <ul className="risk-list">{c.hazards.map(h => <li key={h.id}>{h.description}{h.controls.length > 0 && <ul>{h.controls.map(k => <li key={k.id}>{k.description} · {answer(k.confirmation)}</li>)}</ul>}</li>)}</ul>}</section>
+    <History t={t} language={language} record={record}/>
+  </div>
 }
-function PermitPick({ t, language, page, screen, vessel, go, canWrite }: { t: Copy; language: Locale; page: PermitPage; screen: PermitScreen; vessel: string; go: (h: string) => void; canWrite: boolean }) {
-  return <section className="risk-panel"><p>{t.choosePermit}</p>
-    {page.items.length === 0 ? <StateMessage kind="empty" title={t.empty} actions={canWrite ? <Button onClick={() => go(permitHref('ptw-application', vessel))}>{t.newPermit}</Button> : undefined}/> :
-      <ul className="risk-list">{page.items.map(i => <li key={i.id}><Button variant="link" onClick={() => go(permitHref(screen, vessel, i.id))}>{i.permitNo} · {i.title ?? t.notSet}</Button>{' '}
-        <StateBadges t={t} state={i.state} stage={i.stage} authorization={i.authorization} expired={i.expired}/> <span className="risk-note">{when(language, i.plannedFrom, t)}</span></li>)}</ul>}
-  </section>
-}
+// Open before its approval; from the approval on a permit leaves force only in its own steps.
+const openStates: readonly string[] = ['DRAFT', 'RETURNED', 'SUBMITTED']
 
 type Send = (method: 'POST' | 'PUT', suffix: string, body: unknown, next?: PermitScreen, resource?: 'permit' | 'simops') => Promise<void>
 // disabled: workflow steps (never offline); draftDisabled: draft fields, gas reading and a new isolation point (offline on a prepared device).

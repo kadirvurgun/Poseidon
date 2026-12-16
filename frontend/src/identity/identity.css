@@ -36,6 +36,9 @@
 .identity-tabs [role="tab"][aria-selected="true"] { color: var(--foreground); border-bottom-color: var(--primary); font-weight: 600; }
 .identity-tabs [role="tab"]:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .identity-section { display: grid; gap: 12px; max-width: 52rem; margin-block-end: 24px; }
+/* A section that holds a record grid uses the whole page width; its sentences keep a readable measure. */
+.identity-section--grid { max-width: none; }
+.identity-section--grid > p { max-width: 72ch; margin: 0; }
 .identity-section h2 { font-size: 18px; margin: 0; }
 .identity-section h3 { font-size: 15px; margin: 0; }
 .identity-table { inline-size: 100%; border-collapse: collapse; font-size: 14px; }

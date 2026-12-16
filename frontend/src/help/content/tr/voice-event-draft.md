@@ -21,7 +21,7 @@ Sesli olay taslağı sayfası, kısa bir sesli veya yazılı notu emniyet olayı
 - Çevrim dışıyken hiçbir komut gönderilmez.
 
 ## Adım adım
-1. **Yeni sesli veya yazılı not** düğmesine basın.
+1. **Yeni** düğmesine basıp gemiyi seçin. Listedeki bir taslak okunmak üzere açılır; **Düzenle** formunu, ret komutu ret adımını açar. Onaylanmış veya reddedilmiş taslak yalnız görüntülenir.
 2. Yerel motor yapılandırılmışsa **Yerel motorla kaydet**, bitince **Durdur ve yazıya dök** düğmesine basın. Aksi halde **Not metni** alanına kısa notunuzu yazın: ne, nerede, ne zaman, ne yaptınız.
 3. **Notun tarihi** alanını kontrol edin. Bu tarih yalnızca "bugün", "dün" gibi ifadeleri çözmek için kullanılır.
 4. **Taslak önerileri oluştur** düğmesine basın.

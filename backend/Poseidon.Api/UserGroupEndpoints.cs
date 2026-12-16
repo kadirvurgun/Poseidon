@@ -48,6 +48,8 @@ public static class UserGroupEndpoints
             "Creates an empty Active group (identity.group.manage). code ^[A-Z][A-Z0-9_-]{1,39}$ unique and immutable (409 duplicate_code); name 1-120; description <=500.");
         IdentityCommands.RouteCommand(app.MapPut("/api/v1/identity/groups/{id:guid}", Update), "UserGroupUpdate",
             "Renames, describes, retires or reactivates a group (expectedVersion). A retired group grants nothing; reactivating needs the editor to hold everything the group grants (403 exceeds_grantor_authority).");
+        IdentityCommands.RouteCommand(app.MapDelete("/api/v1/identity/groups/{id:guid}", Delete).Accepts<DefinitionDeleteCommand>("application/json").Produces<DeletedRecordDto>(), "UserGroupDelete",
+            "Deletes an empty group (identity.group.manage, expectedVersion). A group with a member, a role or a permission answers 409 resource_in_use: empty it first or retire it.");
         IdentityCommands.RouteCommand(app.MapPost("/api/v1/identity/groups/{id:guid}/members", AddMember), "UserGroupMemberAdd",
             "Adds an admin-provisioned membership of the tenant (configuration memberships: 409 configuration_managed). The editor must hold everything the group grants (403 exceeds_grantor_authority; own membership: 403 self_elevation). Effective on the member's next request.");
         IdentityCommands.RouteCommand(app.MapPost("/api/v1/identity/groups/{id:guid}/members/{membershipId:guid}/remove", RemoveMember), "UserGroupMemberRemove",
@@ -154,6 +156,20 @@ public static class UserGroupEndpoints
             group.Name = c.Name!; group.Description = c.Description; group.Status = c.Status!;
             return IdentityCommands.Outcome.Done(id);
         }, Represent);
+
+    // DEF-GRID-20261215: only an empty group is deleted, so no access is ever removed as a side effect; any other is emptied first or retired.
+    private static Task<IResult> Delete(Guid id, HttpContext h) =>
+        IdentityCommands.RunAsync<DefinitionDeleteCommand>(h, Audit, "UserGroupDelete", CanManageGroups, id, null, async (ctx, c) =>
+        {
+            if (c.ExpectedVersion == null) return IdentityCommands.Outcome.Invalid(new() { ["expectedVersion"] = ["required"] });
+            var row = await ctx.Db.UserGroups.SingleOrDefaultAsync(x => x.Id == id, ctx.Ct);
+            if (row == null) return IdentityCommands.Outcome.Refuse(404, "resource_not_found");
+            if (!IdentityCommands.Expect(ctx.Db, row, c.ExpectedVersion)) return IdentityCommands.Outcome.Refuse(409, "version_conflict");
+            if (await ctx.Db.UserGroupMembers.AnyAsync(x => x.GroupId == id, ctx.Ct) || await ctx.Db.UserGroupRoles.AnyAsync(x => x.GroupId == id, ctx.Ct) ||
+                await ctx.Db.UserGroupPermissions.AnyAsync(x => x.GroupId == id, ctx.Ct)) return IdentityCommands.Outcome.Refuse(409, "resource_in_use");
+            ctx.Db.UserGroups.Remove(row);
+            return IdentityCommands.Outcome.Done(id);
+        }, IdentityCommands.Deleted);
 
     private static async Task<UserGroup?> Group(IdentityCommands.Ctx ctx, Guid id) => await ctx.Db.UserGroups.AsNoTracking().SingleOrDefaultAsync(g => g.Id == id, ctx.Ct);
 

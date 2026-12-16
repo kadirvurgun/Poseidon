@@ -14,7 +14,8 @@ import { reasonValid, RiskState, riskCopy } from './RiskWorkspaceParts'
 import { riskApi } from './risk-api'
 import { attendances, criticalities, drillOutcomes, drillResults, equipmentResults, needsReason, operationTypes, partOf, performances, safetyRecordsApi, type RecordCommand, type RecordKind, type RecordPart, type SafetyDecision, type SafetyRecord, type SafetyRecordPage } from './safety-records-api'
 import { personText } from './SafetyEventEvidence'
-import { formatInstant } from '../lib/datetime'
+import { formatDay, formatInstant } from '../lib/datetime'
+import { DateTimeText } from '../components/DateTimeText'
 import { businessProblemMessage, isVersionConflict } from './request-problem'
 
 // FIELDS-SAFETY: muster lists, drills, shore support, DPA acknowledgement and the safety context of a departure. People declare, another person
@@ -67,6 +68,8 @@ const fieldLabels: Words = { scenario: 'scenario', effective_from: 'effectiveFro
   findings_complete: 'findingsComplete', finding_disposition: 'disposition', window: 'windowFrom' }
 const missingText = (field: string, t: Words) => Object.hasOwn(t, 'mi_' + field) ? t['mi_' + field] : say(t, fieldLabels[field] ?? field)
 // U-04: the reader's local time with the zone written out, never a raw ISO/Z string.
+// A day stays a day and a moment a moment, both in the reader's own form.
+const moment = (value: string) => value.length > 10 ? formatInstant(value) : formatDay(value)
 const instant = (value: string | null) => value === null ? null : formatInstant(value)
 
 type Ctx = { t: Words; r: Words; language: Locale; vessel: string; id: string; points: readonly RecordPart[] }
@@ -184,15 +187,15 @@ function Detail({ record, page, disabled, run, edit, copy }: { record: SafetyRec
 const RecordBadge = ({ state, t }: { state: string; t: Words }) => <Badge tone={['OVERDUE', 'ATTENTION'].includes(state) ? 'danger' : ['APPROVED', 'REVIEWED', 'COMPLETED', 'CONFIRMED', 'EFFECTIVE', 'NOT_DUE', 'ACKNOWLEDGED'].includes(state) ? 'info' : ['SUPERSEDED', 'WITHDRAWN', 'CANCELLED'].includes(state) ? 'neutral' : 'warning'} data-status={state}>{t['st_' + state]}</Badge>
 const summary = (record: SafetyRecord, language: Locale) => {
   const part = partOf(record.kind, record.content)!, when = record.kind === 'DRILL' ? part.startedAt ?? part.plannedFrom : record.kind === 'SUPPORT' ? part.neededBy : record.kind === 'MUSTER' ? part.effectiveFrom : null
-  const title = record.kind === 'SUPPORT' ? part.subject : record.kind === 'DEPARTURE_CONTEXT' ? [part.windowFrom, part.windowTo].filter(Boolean).join(' – ') : record.scenario && say(ruleCopy[language], 'ar_' + record.scenario)
-  return [title || recordCopy[language].notEntered, typeof when === 'string' ? when.length > 10 ? instant(when) : when : null].filter(Boolean).join(' · ')
+  const title = record.kind === 'SUPPORT' ? part.subject : record.kind === 'DEPARTURE_CONTEXT' ? [part.windowFrom, part.windowTo].filter(v => typeof v === 'string' && v !== '').map(v => moment(v as string)).join(' – ') : record.scenario && say(ruleCopy[language], 'ar_' + record.scenario)
+  return [title || recordCopy[language].notEntered, typeof when === 'string' ? moment(when) : null].filter(Boolean).join(' · ')
 }
 
 // 61.03 §37: the DPA confirms having seen the latest decision of the Master. It approves nothing.
 export function DecisionSeen({ decision, page, disabled, acknowledge }: { decision: SafetyDecision | null; page: SafetyRecordPage; disabled: boolean; acknowledge?: (id: string) => void }) {
   const [language] = useAppLanguage(), t: Words = recordCopy[language], d: Words = departureCopy[language]
   return <section className="technical-panel" aria-label={t.kind_DPA_ACK} data-testid="dpa-acknowledgement"><h2>{t.kind_DPA_ACK}</h2>{!decision ? <p role="status">{t.noDecision}</p> : <>
-    <p>{d['decision_' + decision.decision]} · {decision.windowFrom} – {decision.windowTo} · {instant(decision.recordedAt)}</p>
+    <p>{d['decision_' + decision.decision]} · {decision.windowFrom ? moment(decision.windowFrom) : '—'} – {decision.windowTo ? moment(decision.windowTo) : '—'} · {instant(decision.recordedAt)}</p>
     <p data-state={decision.acknowledgedAt ? 'ACKNOWLEDGED' : 'OPEN'}>{decision.acknowledgedAt ? `${t.st_ACKNOWLEDGED}: ${personText(decision.acknowledgedBy, page.people, language)} · ${instant(decision.acknowledgedAt)}` : t.notAcknowledged}</p>
     <p><small>{t.acknowledgeNote}</small></p>{decision.canAcknowledge && acknowledge && <Button type="button" disabled={disabled} onClick={() => acknowledge(decision.id)}>{t.acknowledge}</Button>}</>}</section>
 }
@@ -220,8 +223,8 @@ export function SafetyRecords({ vessel, area: part, window: days }: { vessel: st
       <p data-state={page.intervalRule === null ? 'RULE_MISSING' : 'RULE'}>{page.intervalRule === null ? <>{t.noIntervalRule} <a href="/app/tenant-configuration/rules">{t.openRules}</a></> : `${say(ruleCopy[language], 'kind_DRILL_INTERVAL_RULE')} · ${t.versionNo} ${page.intervalRule}`}</p>
       <div className="technical-table"><table className="pms-table" aria-label={t.overview}><thead><tr>{[t.scenario, t.status, t.musterList, t.lastDrill, t.lastResult, t.nextDrill].map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
         <tbody>{page.scenarios.map(s => <tr key={s.scenario} data-scenario={s.scenario}><th scope="row">{say(ruleCopy[language], 'ar_' + s.scenario)}</th><td><RecordBadge state={s.status} t={t}/></td>
-          <td>{s.musterId ? <Button type="button" variant="link" onClick={() => { setForm(null); setOpen(s.musterId) }}>{t.versionNo} {s.musterVersion}</Button> : t.noList}</td><td>{s.lastDrill ?? t.noDrill}</td><td>{s.lastResult ? t['rs_' + s.lastResult] : '—'}</td>
-          <td>{s.drillDue ?? ''} <RecordBadge state={s.dueState} t={t}/></td></tr>)}</tbody></table></div></section>
+          <td>{s.musterId ? <Button type="button" variant="link" onClick={() => { setForm(null); setOpen(s.musterId) }}>{t.versionNo} {s.musterVersion}</Button> : t.noList}</td><td>{s.lastDrill ? <DateTimeText value={s.lastDrill}/> : t.noDrill}</td><td>{s.lastResult ? t['rs_' + s.lastResult] : '—'}</td>
+          <td>{s.drillDue && <DateTimeText value={s.drillDue}/>} <RecordBadge state={s.dueState} t={t}/></td></tr>)}</tbody></table></div></section>
       <DecisionSeen decision={page.decision} page={page} disabled={disabled} acknowledge={id => void cmd.run(safetyRecordsApi.create(vessel, 'DPA_ACK', {}, id))}/></>}
     {kinds.map(kind => { const rows = page.items.filter(i => i.kind === kind)
       return <section key={kind} className="technical-panel" aria-label={t['kind_' + kind]}><h2>{t['kind_' + kind]}</h2><p><small>{t['note_' + kind]}</small></p>{rows.length === 0 ? <p role="status" data-state="empty">{t.none}</p> :

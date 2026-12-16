@@ -21,11 +21,11 @@ The Source drafts page keeps the regulatory and rule sources your organisation r
 - Saving needs a live server connection. Offline, your edits are kept in the tab but not saved.
 
 ## Step by step
-1. See the recorded source drafts in the list. To search, type in **Search drafts** and press **Search**. Move between pages with **Previous** and **Next**.
+1. See the recorded source drafts in the list. To search, type in the **Search drafts** box; the list follows after a moment. Move between pages with **Previous** and **Next**.
 2. For a new source press **New draft**.
 3. In **Draft fields** choose a **State** for each field first: **Missing**, **Unknown** or **Known (declared)**. You can enter a value only after choosing **Known (declared)**. The fields are **Title**, **Declared authority**, **Source reference (text only)**, **Version / amendment declaration**, **Declared effective date**, **Declaration / provenance** and **Source observed at (with UTC offset)**.
 4. Press **Save draft**. On success you see "Draft saved. Unverified."; open the record with **Open saved draft and history**.
-5. Open an existing draft from the list, change it and save again. Each save creates a new **Revision**; older revisions stay in **Immutable history** with their content and **Integrity hash (not authority)**.
+5. Open an existing draft from the list. It opens for reading. Press **Edit**, or choose **Edit** in the row menu, change it and save again. Each save creates a new **Revision**; older revisions stay in **Immutable history** with their content and **Integrity hash (not authority)**.
 6. To move to applicability rules or the control-evidence chain use **Lifecycle and applicability** or **Controls and evidence** above the list. Press **Back to register** to return.
 
 ## What the states mean

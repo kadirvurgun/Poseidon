@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
+import { rowCommands } from './grid-test-helpers'
 import { TugJobGrid, TugVesselGrid } from './TugFleet'
 import { TowageWorkspace } from './TowageWorkspace'
 import { decodeTugFleetPage } from './tug-api'
@@ -14,14 +15,14 @@ const actorId = '55555555-5555-4555-8555-555555555555', tenantId = '66666666-666
 const T = '2026-11-20T08:00:00+00:00'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const job = (patch: Record<string, unknown> = {}) => ({ id: jobA, vesselId: tugA, vesselCode: 'FICT-TUG-A', vesselName: 'FICTIONAL TUG A', jobNumber: 'TUG-0001', state: 'Submitted',
-  priority: 'High', jobType: 'Escort', assistedVessel: 'FICTIONAL MV ONE', requestedStart: T, requestedEnd: null, missingCount: 2, savedAt: T, ...patch })
+  priority: 'High', jobType: 'Escort', assistedVessel: 'FICTIONAL MV ONE', requestedStart: T, requestedEnd: null, missingCount: 2, savedAt: T, planState: null, briefingState: 'ISSUED', canEdit: false, canCancel: true, ...patch })
 const fleet = (canWriteB = false) => [{ id: tugA, code: 'FICT-TUG-A', name: 'FICTIONAL TUG A', kind: 'Tug', status: 'Active', canWrite: true },
   { id: tugB, code: 'FICT-TUG-B', name: 'FICTIONAL TUG B', kind: 'Tug', status: 'Active', canWrite: canWriteB }]
 const page = (items: unknown[], patch: Record<string, unknown> = {}) => ({ items, truncated: false, canWrite: true, fleet: fleet(), coverage: [], ...patch })
 
 const fetcher = vi.fn()
 let requests: string[] = []
-const twoJobs = () => page([job(), job({ id: jobB, vesselId: tugB, vesselCode: 'FICT-TUG-B', vesselName: 'FICTIONAL TUG B', jobNumber: 'TUG-0002', state: 'Draft', priority: null, assistedVessel: null, requestedStart: null })])
+const twoJobs = () => page([job(), job({ id: jobB, vesselId: tugB, vesselCode: 'FICT-TUG-B', vesselName: 'FICTIONAL TUG B', jobNumber: 'TUG-0002', state: 'Draft', canEdit: true, priority: null, assistedVessel: null, requestedStart: null })])
 let body: unknown = twoJobs()
 beforeEach(async () => {
   await changeAppLanguage('en', false)
@@ -55,7 +56,6 @@ it('lists the jobs of every tug with the tug column, entered facts and no ready 
   expect(within(grid).getByText('FICT-TUG-B · FICTIONAL TUG B')).toBeTruthy()
   expect(within(grid).getByText('FICTIONAL MV ONE')).toBeTruthy()
   expect(within(grid).getAllByText('Not entered').length).toBeGreaterThan(0)
-  expect(screen.getByRole('note').textContent).toMatch(/never shows a job as ready/)
   expect(grid.textContent).not.toMatch(/\bReady\b/)
   expect(requests.some(u => u.endsWith('/api/v1/tug-jobs'))).toBe(true)
   await userEvent.dblClick(within(grid).getByText('TUG-0002'))
@@ -99,5 +99,20 @@ it('towage planning without a tug opens on the submitted jobs of every tug and a
   const cell = await screen.findByText('TUG-0001')
   expect(requests.some(u => u.endsWith('/api/v1/tug-jobs?state=Submitted'))).toBe(true)
   await userEvent.dblClick(cell)
-  await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/towage-plan?vessel=${tugA}&job=${jobA}`))
+  await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/towage-plan?vessel=${tugA}&job=${jobA}&list=all`))
+})
+
+it('shows the state of the plan on the towage plan list, as a word and never as missing when it is not readable', async () => {
+  body = page([job({ planState: 'IN_REVIEW' }), job({ id: jobB, jobNumber: 'TUG-0003' })])
+  render(<TugJobGrid id="towage-plan" language="en" state="Submitted" show="plan" onOpen={vi.fn()}/>)
+  expect(await screen.findByText('In review')).toBeTruthy(); expect(screen.getByRole('columnheader', { name: /Plan state/ })).toBeTruthy()
+})
+
+it('keeps the same grid for one tug and offers edit and cancel only where the server allows them', async () => {
+  body = page([job({ canCancel: false, state: 'Cancelled' }), job({ id: jobB, jobNumber: 'TUG-0002', state: 'Draft', canEdit: true })], { fleet: fleet().slice(0, 1) })
+  const run = vi.fn()
+  render(<TugJobGrid id="tug-jobs" language="en" vessel={tugA} onOpen={vi.fn()} extraCommands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run },
+    { key: 'cancel', kind: 'delete', selection: 'one', label: 'Cancel job', hidden: r => !r.canCancel, run }]}/>)
+  await screen.findByText('TUG-0001'); expect(requests.some(u => u.endsWith(`/api/v1/tug-jobs?vesselId=${tugA}`))).toBe(true)
+  expect(await rowCommands(document, 'TUG-0001')).toEqual(['View']); expect(await rowCommands(document, 'TUG-0002')).toEqual(['View', 'Edit', 'Cancel job'])
 })

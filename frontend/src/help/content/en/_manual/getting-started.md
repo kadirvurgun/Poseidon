@@ -36,7 +36,7 @@ If the context is wrong, change it first. A record saved in the wrong context is
 4. Under the top bar, the **Location** row shows section › group › page. Next to it the page's tabs are shown; at most five are visible and the rest are under **More**. Some pages also show filter, role view and action buttons.
 5. The star next to the location adds the page to **Favorites** in the rail. Favorites and recently opened pages are kept on this device only, for your user.
 6. Move between sections in the rail with the up/down arrow keys, `Home` and `End`.
-7. The **Work view** button in the top bar chooses the role view of the menu. It only rearranges the pages you may already open; it never grants a page.
+7. **Work view** in your user menu (your name in the top bar) chooses the role view of the menu; it is shown only when you have more than one. It only rearranges the pages you may already open; it never grants a page.
 8. Use **Search workspace** (or `Ctrl K`) to find pages, tabs and former screen names, and to search records you may read. A former screen name shows where it is now. The **All**, **Screens** and **Ships and tugs** buttons narrow the results by kind. While the search box is empty, **Recently used** shows the screens you opened last on this device; only the screen is stored, never a record or a person. **Clear list** removes the list.
 
 ## Open the help of a page

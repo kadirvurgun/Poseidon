@@ -20,6 +20,8 @@ internal static class ReferenceText
     // "Unusable" says why the linked record must not be used any more, whichever of its revisions is linked.
     internal static DailyReferenceCheck Check(long? head, long revision, string qualification, string? unusable = null) => head == null || revision > head ? new("NotFound", null, "OWNING_RECORD_NOT_FOUND") :
         unusable != null ? new("ReviewRequired", head, unusable) : revision == head ? new("Current", head, qualification) : new("Superseded", head, "OWNING_REVISION_SUPERSEDED");
+    // A cancelled record is found and named, but nothing new is linked to it.
+    internal static async Task<string?> Cancelled(DailyReferenceContext c, string module, Guid id, CancellationToken ct) => await c.Db.CancelledIds(module).ContainsAsync(id, ct) ? "RECORD_CANCELLED" : null;
     internal static DailyReferenceOptionDto Option(string source, Guid id, long revision, string label, string qualification) => new(new DailyReferencePin(source, id, revision).Token, source, id, revision, Name(label, revision), qualification);
     // A refusal names the field it is about, so the form can say which link has to be chosen again.
     internal static object Refusal(string code, string? field) => field == null ? new { code } : new { code, errors = new Dictionary<string, string[]> { [field] = [code] } };
@@ -185,9 +187,9 @@ internal sealed class WorkOrderReferenceReader : IDailyReferenceReader
         return ReferenceText.Join(f["work_order_no"].Value ?? "?", ReferenceText.Short(f["description"].Value), ReferenceText.Day(saved));
     }
     public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => ReferenceText.Check(
-        await c.Db.WorkOrders.AsNoTracking().Where(w => w.VesselId == c.VesselId && w.Id == pin.Id).Select(w => (long?)w.Revision).SingleOrDefaultAsync(ct), pin.Revision, Qualification);
+        await c.Db.WorkOrders.AsNoTracking().Where(w => w.VesselId == c.VesselId && w.Id == pin.Id).Select(w => (long?)w.Revision).SingleOrDefaultAsync(ct), pin.Revision, Qualification, await ReferenceText.Cancelled(c, RecordCancellationPolicy.WorkOrder, pin.Id, ct));
     public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(
-        c.Db.WorkOrders.AsNoTracking().Where(w => w.VesselId == c.VesselId && w.SourceVersion == WorkOrderPolicy.SourceVersion).OrderByDescending(w => w.SavedAt).ThenBy(w => w.Id),
+        c.Db.WorkOrders.AsNoTracking().Kept(c.Db).Where(w => w.VesselId == c.VesselId && w.SourceVersion == WorkOrderPolicy.SourceVersion).OrderByDescending(w => w.SavedAt).ThenBy(w => w.Id),
         w => ReferenceText.Option(Source, w.Id, w.Revision, Text(w.FieldsJson, w.SavedAt), Qualification), c.Search, take, ct);
     public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
         await c.Db.WorkOrders.AsNoTracking().SingleOrDefaultAsync(w => w.VesselId == c.VesselId && w.Id == pin.Id, ct) is { } row ? Text(row.FieldsJson, row.SavedAt) : null;
@@ -205,9 +207,9 @@ internal sealed class DefectReferenceReader : IDailyReferenceReader
         return ReferenceText.Join(f.GetValueOrDefault("defect_no")?.Value ?? "?", ReferenceText.Short(f.GetValueOrDefault("failure_consequence")?.Value), ReferenceText.Day(saved));
     }
     public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => ReferenceText.Check(
-        await c.Db.Defects.AsNoTracking().Where(d => d.VesselId == c.VesselId && d.Id == pin.Id).Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct), pin.Revision, Qualification);
+        await c.Db.Defects.AsNoTracking().Where(d => d.VesselId == c.VesselId && d.Id == pin.Id).Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct), pin.Revision, Qualification, await ReferenceText.Cancelled(c, RecordCancellationPolicy.Defect, pin.Id, ct));
     public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(
-        c.Db.Defects.AsNoTracking().Where(d => d.VesselId == c.VesselId && d.SourceVersion == DefectPolicy.SourceVersion).OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id),
+        c.Db.Defects.AsNoTracking().Kept(c.Db).Where(d => d.VesselId == c.VesselId && d.SourceVersion == DefectPolicy.SourceVersion).OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id),
         d => ReferenceText.Option(Source, d.Id, d.Revision, Text(d.FieldsJson, d.SavedAt), Qualification), c.Search, take, ct);
     public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
         await c.Db.Defects.AsNoTracking().SingleOrDefaultAsync(d => d.VesselId == c.VesselId && d.Id == pin.Id, ct) is { } row ? Text(row.FieldsJson, row.SavedAt) : null;

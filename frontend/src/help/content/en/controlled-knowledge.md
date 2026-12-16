@@ -19,7 +19,7 @@ This page lists the controlled documents of your vessels. It shows which revisio
 - The page shows only records that you may already read in the module that owns them.
 
 ## Step by step
-1. Open the page. Choose a vessel, or leave the list on all vessels.
+1. Open the page. The **Controlled documents** list shows each document with its vessel. Choose a vessel, or leave the list on all vessels; a row opens the document revision screen.
 2. In **Revisions that are not published**, look at the status of each row.
 3. In **Effective documents**, find the document by its code and revision number.
 4. Press the name of a record to open the screen that owns it, and do the work there.

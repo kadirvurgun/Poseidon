@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 // Deferred actual private HTTPS/signed-provider/PostgreSQL journeys. The bundle
 // operator must configure the disposable actor's real local role labels/capabilities;
@@ -29,7 +30,7 @@ async function authorizedHeaders(page: Page) {
         expect(context.roleContext.state).toBe('Configured');
         expect(context.roleContext.roles.length).toBeGreaterThan(0);
         await page.goto(route.url);
-        await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+        await chooseLanguage(page, "en");
         const bar = page.getByRole('region', { name: 'Current workspace context', exact: true });
         await expect(bar).toContainText(context.vessel.code);
         await expect(bar).toContainText(context.vessel.name);
@@ -55,7 +56,7 @@ async function restrictedVessel(page: Page) {
     expect(denied.status()).toBe(404);
     expect(await denied.text()).not.toContain('roleContext');
     await page.goto(`/app/fleet/${unknown}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const bar = page.getByRole('region', { name: 'Current workspace context', exact: true });
     await expect(bar).toContainText('The selected vessel is not in your current authorized scope. No other vessel was selected automatically.');
     await expect(bar.getByRole('button', { name: 'Choose another vessel', exact: true })).toBeVisible();

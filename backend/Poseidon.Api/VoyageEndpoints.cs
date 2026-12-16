@@ -8,12 +8,13 @@ namespace Poseidon.Api;
 
 // 13.05 screen 129 voyage-live, 60.01 paragraph:248-302. A manually entered voyage record. Planned and actual times are separate;
 // no AIS or sensor source exists, so the live position is not configured and never derived from the plan or from a log.
-public static class VoyageEndpoints
+public static partial class VoyageEndpoints
 {
     private const string ReadAction = "VoyageRead", WriteAction = "VoyageCommand";
 
     public static void MapVoyages(this IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/v1/voyages", (HttpContext h, PoseidonDbContext db) => Fleet(h, db)).RequireAuthorization("DirectoryRead").WithName("VoyageFleetList").Produces<OperationFleetPage<VoyageFleetRow>>();
         var g = app.MapGroup("/api/v1/vessels/{vessel:guid}/voyages").RequireAuthorization("DirectoryRead");
         g.MapGet("", (Guid vessel, HttpContext h, PoseidonDbContext db) => Overview(vessel, h, db)).WithName("VoyageOverview").Produces<VoyageList>();
         g.MapPost("", (Guid vessel, HttpContext h, PoseidonDbContext db) => Save(vessel, h, db))

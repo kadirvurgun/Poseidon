@@ -1,3 +1,5 @@
+import { formatDay } from '../lib/datetime'
+import { DateTimeText } from '../components/DateTimeText'
 import { localizedCopy } from '../i18n/messages'
 import { type Locale as AppLocale } from '../i18n'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -20,7 +22,9 @@ export type SurveyCopy = (typeof surveyCopy)['en']
 const identity = (user?: Session | null) => user?.authenticated && user.canRead && isGuid(user.tenantId) && isGuid(user.actorId) ? user.tenantId + '/' + user.actorId : null
 type Attempt = { owner: string; key: string; kind: 'update' | 'verify'; body: string }
 type Decision = { decision: 'VERIFIED' | 'REJECTED' | ''; reason: RejectReason | '' }
-type Props = { vessel: string; record: PreSurveyChecklist; capabilities: PreSurveyCapabilities; language: AppLocale; onDirty: (value: boolean) => void; onApplied: (record: PreSurveyChecklist) => void; onReload: () => void }
+type Props = { vessel: string; record: PreSurveyChecklist; capabilities: PreSurveyCapabilities; language: AppLocale; onDirty: (value: boolean) => void; onApplied: (record: PreSurveyChecklist) => void; onReload: () => void
+  /** The read-only record: the plan and the answers are shown as they are; only the independent verification stays open. */
+  viewing?: boolean }
 
 export function ReadinessBadge({ state, t }: { state: PreSurveyChecklist['readiness']['state']; t: SurveyCopy }) {
   // Never a success tone: the best state is still "pending human confirmation".
@@ -44,7 +48,7 @@ function useOnline() {
   return online
 }
 
-export function PreSurveyChecklistPanel({ vessel, record, capabilities, language, onDirty, onApplied, onReload }: Props) {
+export function PreSurveyChecklistPanel({ vessel, record, capabilities, language, onDirty, onApplied, onReload, viewing = false }: Props) {
   const t = surveyCopy[language], id = useId(), online = useOnline()
   const [owner, setOwner] = useState<string | null>(null)
   const [plan, setPlan] = useState<PreSurveyPlan>(record.plan), [items, setItems] = useState<ItemInput[]>(() => record.items.map(toInput))
@@ -74,7 +78,7 @@ export function PreSurveyChecklistPanel({ vessel, record, capabilities, language
   const stale = !record.currentRevision, conflict = failure?.status === 409 && isVersionConflict(409, failure.code) && !pending
   const business = failure?.status === 409 && !conflict && !pending
   const may = online && !!owner && !stale && !busy && !pending && !conflict
-  const canEdit = record.canEdit && capabilities.canWrite, canVerify = record.canVerify && capabilities.canVerify
+  const canEdit = !viewing && record.canEdit && capabilities.canWrite, canVerify = record.canVerify && capabilities.canVerify
   const patch = (itemId: string, value: Partial<ItemInput>) => { if (may && canEdit) setItems(previous => previous.map(i => i.itemId === itemId ? { ...i, ...value } : i)) }
 
   async function send(kind: 'update' | 'verify') {
@@ -113,17 +117,17 @@ export function PreSurveyChecklistPanel({ vessel, record, capabilities, language
     <p className="certificate-field-hint">{t.qualification}</p>
     <dl className="survey-summary">
       <div><dt>{t.readiness}</dt><dd><ReadinessBadge state={record.readiness.state} t={t}/> · {record.readiness.verified}/{record.readiness.total}</dd></div>
-      <div><dt>{t.window}</dt><dd><WindowBadge state={record.window.state} t={t}/> {record.window.start ?? '—'} → {record.window.end ?? '—'}</dd></div>
+      <div><dt>{t.window}</dt><dd><WindowBadge state={record.window.state} t={t}/> <DateTimeText value={record.window.start}/> → <DateTimeText value={record.window.end}/></dd></div>
       <div><dt>{t.fit}</dt><dd><FitBadge state={record.voyageFit.state} t={t}/><Codes codes={record.voyageFit.reasons}/></dd></div>
-      <div><dt>{t.template}</dt><dd><SystemValue value={record.templateCode}/> r{record.templateRevision} · {t.templateStatus}</dd></div>
+      <div><dt>{t.template}</dt><dd><SystemValue language={language} value={record.templateCode}/> r{record.templateRevision} · {t.templateStatus}</dd></div>
     </dl>
     {record.readiness.blockers.length > 0 && <details><summary>{t.blockers}</summary><Codes codes={record.readiness.blockers}/></details>}
     {!online && <p role="status" data-state="offline">{t.offline}</p>}
     {stale && <p role="alert">{t.stale}</p>}
-    {!canEdit && !canVerify && <p role="note">{t.readOnly}</p>}
+    {!viewing && !canEdit && !canVerify && <p role="note">{t.readOnly}</p>}
     {recorded && !failure && <p role="status">{t.saved}</p>}
-    {failure && <p role="alert">{pending ? t.unknownOutcome : conflict ? t.conflict : business ? businessProblemMessage(failure.code, language) : t.failed}{failure.code && !business && <> · <SystemValue value={failure.code}/></>}</p>}
-    {itemErrors.length > 0 && <div role="alert"><p>{t.itemErrors}</p><ul>{itemErrors.map(e => <li key={e.itemId}><code>{record.items.find(i => i.itemId === e.itemId)?.itemCode}</code> · <SystemValue value={e.code}/></li>)}</ul></div>}
+    {failure && <p role="alert">{pending ? t.unknownOutcome : conflict ? t.conflict : business ? businessProblemMessage(failure.code, language) : t.failed}{failure.code && !business && <> · <SystemValue language={language} value={failure.code}/></>}</p>}
+    {itemErrors.length > 0 && <div role="alert"><p>{t.itemErrors}</p><ul>{itemErrors.map(e => <li key={e.itemId}><SystemValue language={language} value={record.items.find(i => i.itemId === e.itemId)?.itemCode ?? '—'}/> · <SystemValue language={language} value={e.code}/></li>)}</ul></div>}
     <form noValidate aria-label={t.plan} onSubmit={event => { event.preventDefault(); void send('update') }}>
       <EnterpriseFormGrid disabled={!may || !canEdit}><legend>{t.plan}</legend>
         <EnterpriseField htmlFor={`${id}-start`} label={t.plannedStart}><input id={`${id}-start`} type="date" value={plan.plannedStart ?? ''} onChange={e => may && canEdit && setPlan(p => ({ ...p, plannedStart: e.target.value || null }))}/></EnterpriseField>
@@ -134,18 +138,18 @@ export function PreSurveyChecklistPanel({ vessel, record, capabilities, language
             onChange={e => { if (!may || !canEdit) return; const [pid, rev] = e.target.value.split('@'); setPlan(p => ({ ...p, portCallId: pid || null, portCallRevision: pid ? Number(rev) : null })) }}>
             <option value="">{t.noPortCall}</option>
             {plan.portCallId && !ports?.some(o => o.id === plan.portCallId && o.revision === plan.portCallRevision) && <option value={`${plan.portCallId}@${plan.portCallRevision}`}>{plan.portCallId.slice(0, 8)} r{plan.portCallRevision}</option>}
-            {ports?.map(o => <option key={`${o.id}@${o.revision}`} value={`${o.id}@${o.revision}`}>{o.label} · {o.from ?? '—'} → {o.to ?? '—'}</option>)}
+            {ports?.map(o => <option key={`${o.id}@${o.revision}`} value={`${o.id}@${o.revision}`}>{o.label} · {formatDay(o.from, { locale: language })} → {formatDay(o.to, { locale: language })}</option>)}
           </select>
         </EnterpriseField>
       </EnterpriseFormGrid>
-      <p className="certificate-field-hint">{t.voyage}{record.portCall && <> · <SystemValue value={record.portCall.reference}/></>}</p>
+      <p className="certificate-field-hint">{t.voyage}{record.portCall && <> · <SystemValue language={language} value={record.portCall.reference}/></>}</p>
       <table className="survey-items"><caption>{t.items}</caption>
         <thead><tr><th scope="col">{t.item}</th><th scope="col">{t.owner}</th><th scope="col">{t.due}</th><th scope="col">{t.answer}</th><th scope="col">{t.evidence}</th><th scope="col">{t.finding}</th><th scope="col">{t.verification}</th></tr></thead>
         <tbody>{record.items.map(item => {
           const input = items.find(i => i.itemId === item.itemId)!, decision = decisions[item.itemId] ?? { decision: '', reason: '' }
           const options = answers.filter(a => a !== 'NOT_APPLICABLE' || item.allowNotApplicable)
           return <tr key={item.itemId} data-item={item.itemCode}>
-            <th scope="row"><SystemValue value={item.itemCode}/><br/>{item.critical ? <Badge tone="danger">{t.critical}</Badge> : item.required ? <Badge tone="warning">{t.required}</Badge> : <Badge>{t.optional}</Badge>}<Codes codes={item.blockers}/></th>
+            <th scope="row"><SystemValue language={language} value={item.itemCode}/><br/>{item.critical ? <Badge tone="danger">{t.critical}</Badge> : item.required ? <Badge tone="warning">{t.required}</Badge> : <Badge>{t.optional}</Badge>}<Codes codes={item.blockers}/></th>
             <td><select aria-label={`${t.owner} ${item.itemCode}`} value={input.ownerRoleId ?? ''} disabled={!may || !canEdit} onChange={e => patch(item.itemId, { ownerRoleId: e.target.value || null })}>
               <option value="">{t.unassigned}</option>
               {input.ownerRoleId && !capabilities.ownerOptions.some(o => o.roleId === input.ownerRoleId) && <option value={input.ownerRoleId}>{ownerLabel(input.ownerRoleId)}</option>}

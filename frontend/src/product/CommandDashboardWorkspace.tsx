@@ -14,7 +14,12 @@ import { CopilotPanel, CustomerValuePanel, SafetyCulturePanel } from './Knowledg
 import { cargoSection, CargoRecordsPanel, cargoWord } from './CargoRecordsPanel'
 import { ruleCopyOf, RuleLine, rulesHref } from './CompanyRuleParts'
 import { CyberRecordsPanel, cyberSections, cyberWord } from './CyberRecordsPanel'
-import { shipSections, ShipRecordsPanel, shipWord } from './ShipRecordsPanel'
+import { shipSections, ShipRecordsPanel, shipWord, ShipBookPanel, ShipRecordPanel, screenKinds } from './ShipRecordsPanel'
+import { isBook } from './ship-records-api'
+import { ScreenGrid, VoyageGrid } from './OperationRecordGrids'
+import { ContextLine, shortNotice, VesselFilter, type PageContext } from './ContextLine'
+import { CyberCaseFleet, CyberControlFleet, DocumentFleet } from './PeopleFleetGrids'
+import { isRecordScreen, recordHref, recordListHref, type RecordNav, type RecordRoute } from './operation-record-route'
 import { dailyFields, type DailyKind } from './daily-report-fields'
 import { dailyOptionLabel } from './DailyReportFields'
 import { downtimeCodeLabel, downtimeFieldInfo } from './downtime-fields'
@@ -168,14 +173,16 @@ export function CommandDashboardWorkspace() {
   const load = useCallback((signal: AbortSignal) => readCommandDashboard(screen, signal, vessel ?? undefined), [screen, vessel])
   return <AnalyticsShell titleKey={commandTitles[screen]} description={() => pick(commandCopy[language], 'desc_' + screen.replaceAll('-', '_')) ?? commandCopy[language].desc_type_workspace} invalid={route.invalid || route.screen !== screen}
     load={load} vessel={vessel} onNavigate={navigate}>
-    {(data, t) => <CommandScreen key={data.asOf} data={data} t={t} c={commandCopy[language]} language={language} onNavigate={navigate}/>}
+    {(data, t) => <CommandScreen key={data.asOf} record={route.record} data={data} t={t} c={commandCopy[language]} language={language} onNavigate={navigate}/>}
   </AnalyticsShell>
 }
 
 // Same screens as CommandScreen.Queue on the server.
 const queueScreens: readonly CommandScreenId[] = ['command-center', 'production-home', 'tug-workspace', 'operations-workspace', 'decision-center', 'mobile-task-center']
+// The pages about one list: that list comes first, summaries and related lists after it.
+const linedScreens: readonly CommandScreenId[] = ['cyber-control', 'cyber-incident', 'cyber-readiness-dashboard', 'safety-culture-pulse', 'controlled-knowledge']
 type ViewProps = { data: CommandDashboard; t: AnalyticsCopy; c: CommandCopy; language: Locale; onNavigate: (href: string) => void }
-function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
+function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps & { record?: RecordRoute }) {
   const path = '/app/' + data.screenId, scope = commandScopes[data.screenId], queued = queueScreens.includes(data.screenId)
   // The record screens write their own record in the panel; the caller's read right decides whether that section exists.
   const own = data.sections.some(s => s.key === ownSection(data.screenId)) ? data.screenId as RecordScreen : null
@@ -183,44 +190,74 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
   const cargo = data.sections.some(s => s.key === cargoSection(data.screenId)) ? cargoSection(data.screenId) : undefined
   const shipOwn = shipSections(data.screenId, data.vesselId, data.sections.map(s => s.key))
   // DESIGN-WAVE3-20261206 (Bugun.dc.html "Filom"): the vessel choice is the caller's fleet list; the server returned these vessels.
-  if (scope === 'VESSEL_REQUIRED' && !data.vesselId) return <section className="technical-panel"><p>{c.chooseVessel}</p>
+  const vesselChoice = <section className="technical-panel"><p>{c.chooseVessel}</p>
     {!data.vessels.length ? <p role="status">{t.noVessels}</p> : <FleetList title={cardsCopy[language].fleetTitle} items={data.vessels.map(v =>
       ({ id: v.id, kind: v.kind, name: `${v.code} · ${v.name}`, onOpen: () => onNavigate(`${path}?vessel=${v.id}`) }))}/>}</section>
+  // UX-OPS-GRID: an operation page opens on its records; without the right to read them on every vessel it asks for one vessel.
+  const recordPage = isRecordScreen(data.screenId), readable = !!own || !!cargo || shipOwn.length > 0
+  const grid = recordPage && <ScreenGrid screen={data.screenId} path={path} vessel={data.vesselId} kind={record?.kind ?? null} language={language} go={onNavigate} fallback={data.vesselId ? undefined : vesselChoice}
+    onVessel={id => onNavigate(`${path}?vessel=${id}${record?.kind ? `&kind=${record.kind}` : ''}`)}/>
+  // UX-PEOPLE-GRID: on these pages the list comes first. Above it stands one line with the calculation time and the short form of the limits.
+  const lined = linedScreens.includes(data.screenId)
+  const Fleet = data.vesselId ? null : data.screenId === 'cyber-control' ? CyberControlFleet : data.screenId === 'cyber-incident' ? CyberCaseFleet : null, declared = cyber.length > 0 || Fleet !== null
+  const page: PageContext = { line: <><span>{t.asOf}: <DateTimeText value={data.asOf}/></span><span>{shortNotice(declared ? 'declared' : 'readOnly', language)}</span></>, full: <p>{declared ? voyageCopy[language].notice : c.notice} {t.basis}.</p>,
+    filter: scope !== 'TENANT' && <VesselFilter id="command-vessel" language={language} vessels={data.vessels} value={data.vesselId} onChange={id => onNavigate(id ? `${path}?vessel=${id}` : path)}/> }
+  const fleet = Fleet && <><ContextLine language={language} details={page.full}>{page.line}</ContextLine><Fleet language={language} go={onNavigate} fallback={vesselChoice}/></>
+  if (scope === 'VESSEL_REQUIRED' && !data.vesselId) return fleet || grid || vesselChoice
+  if (recordPage && readable && data.vesselId && record?.record) {
+    const vessel = data.vesselId, kinds = shipOwn.length > 0 ? screenKinds(data.screenId) : [], kind = kinds.find(k => k === record.kind) ?? kinds[0]
+    const nav: RecordNav = { record: record.record, mode: record.mode, go: onNavigate, href: (id, mode) => recordHref(path, window.location.search, vessel, id, mode), back: recordListHref(path, window.location.search) }
+    return <>
+      <p className="technical-note"><strong>{data.vessels[0]?.code} · {data.vessels[0]?.name}</strong></p>
+      <p className="technical-banner">{voyageCopy[language].notice}</p>
+      {own ? <VoyageRecordsPanel screen={own} vessel={vessel} language={language} nav={nav}/> : cargo ? <CargoRecordsPanel screen={data.screenId} vessel={vessel} language={language} onNavigate={onNavigate} nav={nav}/>
+        : <ShipRecordPanel key={kind} kind={kind} vessel={vessel} language={language} nav={nav}/>}
+    </>
+  }
   const contextFacts = data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
       <dd>{f.value !== null && f.value !== undefined ? presentText(f.value, language) : (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>
   const card = !!data.vesselId && vesselCardScreens.includes(data.screenId) && !own && !cyber.length && !cargo && !shipOwn.length
-  const groups = (only: string) => sectionGroups.filter(group => !only || group === only).map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && s.key !== cargo && !shipOwn.includes(s.key)); return sections.length > 0 &&
+  const groups = (only: string) => sectionGroups.filter(group => !only || group === only).map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && !(fleet && s.key === 'cyber_case') && s.key !== cargo && !shipOwn.includes(s.key)); return sections.length > 0 &&
       <section key={group} aria-labelledby={'command-' + group} data-group={group}><h2 id={'command-' + group}>{pick(c, 'group_' + group)}</h2>
         {sections.map(s => <SectionPanel key={s.key} section={s} folded={queued} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>)}</section> })
   if (card) return <VesselCard data={data} t={t} c={c} language={language} onNavigate={onNavigate} context={contextFacts} groups={groups} path={path}/>
+  const links = data.links.length > 0 && <nav className="technical-panel" aria-label={c.related}><h2>{c.related}</h2><ul className="command-links">{data.links.map(l =>
+      <li key={l.key}><Button variant="link" onClick={() => onNavigate(l.href)}>{linkText(language, l.key)}</Button></li>)}</ul></nav>
+  if (lined) return <>
+    {fleet || (cyber.length > 0 ? <CyberRecordsPanel key={data.screenId + data.vesselId} sections={cyber} vessel={data.vesselId} language={language} onNavigate={onNavigate} page={page}/>
+      : data.screenId === 'safety-culture-pulse' ? <SafetyCulturePanel language={language} onNavigate={onNavigate} page={page}/>
+      : <><ContextLine language={language} details={page.full}>{page.line}{(data.vesselId || data.screenId !== 'controlled-knowledge') && page.filter}</ContextLine>
+        {data.screenId === 'controlled-knowledge' && <DocumentFleet key={data.vesselId} language={language} go={onNavigate} vessel={data.vesselId} onVessel={id => onNavigate(`${path}?vessel=${id}`)}/>}</>)}
+    {contextFacts}{data.indicators.length > 0 && <Indicators data={data} t={t} c={c} onNavigate={onNavigate}/>}{groups('')}{links}
+  </>
   return <>
     {data.vesselId ? <div className="technical-actions"><strong>{data.vessels[0]?.code} · {data.vessels[0]?.name}</strong>
         <Button variant="outline" size="sm" onClick={() => onNavigate(path)}>{scope === 'VESSEL_REQUIRED' ? c.changeVessel : t.allVessels}</Button></div>
       : scope === 'VESSEL_OPTIONAL' && <EnterpriseField label={t.vessel} htmlFor="command-vessel"><select id="command-vessel" value="" onChange={e => onNavigate(`${path}?vessel=${e.target.value}`)}>
           <option value="">{t.allVessels}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>}
     <p className="technical-note">{t.asOf}: <DateTimeText value={data.asOf}/> · {t.basis}</p>
-    <p className="technical-banner">{own || cyber.length > 0 || cargo || shipOwn.length > 0 ? voyageCopy[language].notice : c.notice}</p>
+    <p className="technical-banner">{own || cargo || shipOwn.length > 0 || data.screenId === 'operations-workspace' ? voyageCopy[language].notice : c.notice}</p>
     {contextFacts}
     {dashboardScreens.includes(data.screenId) && <KpiStrip data-testid="dashboard-kpis" label={insightsCopy[language].keyFigures} items={dashboardFigures(data, t, c, language)}/>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
     {data.screenId === 'admin-dashboard' && <SettingsHub language={language} onNavigate={onNavigate}/>}
     {(data.screenId === 'poseidon-copilot' || data.screenId === 'regulatory-ai-governance') && <><MachineBoundaries f={followUp[language]}/>
       <CopilotPanel key={data.screenId + data.vesselId} ask={data.screenId === 'poseidon-copilot'} vessel={data.vesselId} language={language} onNavigate={onNavigate}/></>}
-    {data.screenId === 'safety-culture-pulse' && <SafetyCulturePanel language={language} onNavigate={onNavigate}/>}
     {data.screenId === 'customer-value' && <CustomerValuePanel language={language} onNavigate={onNavigate}/>}
+    {/* Sefer merkezi: the voyages of every ship, or of the chosen one, come first; the work list and the sections follow. */}
+    {data.screenId === 'operations-workspace' && <VoyageGrid key={data.vesselId} path="/app/voyage-live" vessel={data.vesselId} language={language} go={onNavigate} fallback={null}/>}
     {queued && <p className="command-open" data-testid="command-open-tasks">{c.openTasks}: <strong>{data.openTasks.value === null ? t.unknown
       : data.openTasks.partial ? fill(t.atLeast, { value: data.openTasks.value }) : data.openTasks.value}</strong></p>}
     {data.indicators.length > 0 && <Indicators data={data} t={t} c={c} onNavigate={onNavigate}/>}
     {queued && <section className="technical-panel" aria-labelledby="command-queue" data-testid="command-queue"><h2 id="command-queue">{c.queueTitle}</h2><p className="technical-note">{c.queueNote}</p>
       {data.screenId === 'production-home' && data.queue.length ? <QueueBoard data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>
         : data.queue.length ? <RowTable rows={data.queue} data={data} t={t} c={c} language={language} onNavigate={onNavigate} withSection/> : <p role="status">{c.emptyList}</p>}</section>}
-    {own && data.vesselId && <VoyageRecordsPanel key={own + data.vesselId} screen={own} vessel={data.vesselId} language={language}/>}
-    {cyber.length > 0 && <CyberRecordsPanel key={data.screenId + data.vesselId} sections={cyber} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
-    {cargo && data.vesselId && <CargoRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
-    {shipOwn.length > 0 && data.vesselId && <ShipRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} sections={shipOwn} vessel={data.vesselId} language={language}/>}
+    {readable && data.vesselId && grid}
+    {recordPage && shipOwn.length > 0 && data.vesselId && screenKinds(data.screenId).filter(k => isBook(k) && k === (record?.kind ?? screenKinds(data.screenId)[0])).map(k => <ShipBookPanel key={k} kind={k} vessel={data.vesselId!} language={language}/>)}
+    {cargo && !recordPage && data.vesselId && <CargoRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
+    {shipOwn.length > 0 && !recordPage && data.vesselId && <ShipRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} sections={shipOwn} vessel={data.vesselId} language={language}/>}
     {groups('')}
-    {data.links.length > 0 && <nav className="technical-panel" aria-label={c.related}><h2>{c.related}</h2><ul className="command-links">{data.links.map(l =>
-      <li key={l.key}><Button variant="link" onClick={() => onNavigate(l.href)}>{linkText(language, l.key)}</Button></li>)}</ul></nav>}
+    {links}
   </>
 }
 

@@ -30,7 +30,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 - Pages can be changed only with a live server connection.
 
 ## Step by step
-1. In **People**, search by name or employee number, or filter by **Person type**, **Record status** and **Company**. Press **Apply**. The search text is not kept in the address bar.
+1. In **People**, search by name or employee number, or filter by **Person type**, **Record status** and **Company**. The list follows your choice at once. The row menu offers **View** and, if you may change the person, **Edit**. The search text is not kept in the address bar.
 2. Open a person to see the person card: type, record status, employment, assignments, crew records and history.
 3. To add someone who is not listed, press **Add person**. Choose the type and the **Source**, then press **Save draft**.
 4. Another authorized person checks the record and presses **Verify person record** with a reason.

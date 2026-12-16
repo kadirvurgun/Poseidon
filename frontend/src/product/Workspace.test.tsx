@@ -5,6 +5,7 @@ vi.mock('./workspace-lens-api', async (original) => ({ ...await original<typeof 
 vi.mock('./workspace-context-api', async (original) => ({ ...await original<typeof import('./workspace-context-api')>(),
     loadWorkspaceContext: (await import('./workspace-navigation.test-fixture')).navigationTestContext }));
 import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { gridRow } from './list-grid.test-helper';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductApp } from './ProductApp';
@@ -94,7 +95,7 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         const fetch = mock({ canReadCompanies: false, canCreate: false });
         const user = userEvent.setup();
         render(<ProductApp />);
-        expect(await screen.findByRole('button', { name: vessel.name })).toBeVisible();
+        expect(await gridRow(vessel.name)).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Şirketler' })).not.toBeInTheDocument();
         await user.keyboard('{Control>}k{/Control}');
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -108,7 +109,7 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         await user.selectOptions(await screen.findByLabelText('Menü merceği'), navigationTestRole);
         await openNavigationTestOverview(user);
         await user.click(await within(screen.getByRole('navigation', { name: 'POSEIDON' })).findByRole('button', { name: 'Filo genel bakış' }));
-        await user.click(await screen.findByRole('button', { name: vessel.name }));
+        await user.dblClick(await gridRow(vessel.name));
         await user.click(await screen.findByRole('button', { name: 'Mevzuat profili' }));
         await user.selectOptions(await screen.findByLabelText('GT — Bilgi durumu'), 'Known');
         await user.type(screen.getByLabelText('GT'), '123.4567890123456789');
@@ -193,8 +194,8 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         const drawer = screen.getByRole('dialog', { name: 'POSEIDON' });
         const url = window.location.pathname;
         expect(within(drawer).getByRole('link', { name: /^POSEIDON\b/ })).toHaveFocus();
-        // DESIGN-02: the sidebar is the only navigation, so the role view selector sits in the drawer, collapsed by default.
-        expect(within(drawer).getByText('Çalışma görünümü', { selector: 'summary' }).closest('details')).not.toHaveAttribute('open');
+        // DESIGN-04: the role view selector is in the user menu of the top bar, never in the drawer.
+        expect(within(drawer).queryByText('Çalışma görünümü')).not.toBeInTheDocument();
         within(drawer).getByRole('link', { name: /^POSEIDON\b/ }).focus();
         await user.tab({ shift: true });
         // HELP-CENTER-01: the static Help center link follows the granted destinations

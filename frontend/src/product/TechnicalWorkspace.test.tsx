@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TechnicalWorkspace } from './TechnicalWorkspace';
+import { gridRow, gridRows, rowAction, rowActions } from './list-grid.test-helper';
 const vessel = '11111111-1111-1111-1111-111111111111', id = '22222222-2222-2222-2222-222222222222';
 const child = '33333333-3333-3333-3333-333333333333';
 const asset = { id, vesselId: vessel, parentId: null, name: 'FICTIONAL engine', code: 'SYNTHETIC', level: 'System', version: 7, revision: 1,
@@ -35,7 +36,7 @@ beforeEach(() => {
     vi.stubGlobal('fetch', fetcher);
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); fetcher.mockReset(); });
-async function english() { await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); await screen.findByRole('button', { name: 'Add draft' }); }
+async function english() { await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); await screen.findByRole('button', { name: /^(Add draft|New)$/ }); }
 const posts = () => fetcher.mock.calls.filter(([, init]) => init?.method === 'POST');
 function deferred<T>() {
     let resolve!: (value: T) => void;
@@ -43,7 +44,7 @@ function deferred<T>() {
     return { promise, resolve };
 }
 async function addEquipment(name = 'FICTIONAL private draft') {
-    await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+    await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
     await userEvent.type(screen.getByLabelText('Equipment name'), name);
 }
 async function reauthorize() {
@@ -84,18 +85,35 @@ describe('DEV-052/053 authored product behavior (mock UI only; execution deferre
         await userEvent.click(screen.getByRole('treeitem', { name: 'FICTIONAL engine' }));
         expect(location.search).toBe(`?id=${id}`);
     });
-    it('keeps the complete forest when filtering and selects matching records', async () => {
+    it('opens on the grid, opens the exact record from a row and keeps the complete forest beside it and as a second view', async () => {
         render(<TechnicalWorkspace />);
         await english();
-        await userEvent.type(screen.getByLabelText('Filter list by name or code'), 'pump');
-        await userEvent.click(screen.getByRole('button', { name: 'FICTIONAL pump' }));
-        expect(screen.getByRole('treeitem', { name: 'FICTIONAL engine' })).toBeVisible();
-        expect(location.search).toBe(`?id=${child}`);
+        await userEvent.type(screen.getByRole('searchbox'), 'pump');
+        await waitFor(() => expect(gridRows()).toHaveLength(1));
+        expect(await rowActions(gridRows()[0])).toEqual(['View', 'Edit']);
+        await rowAction(gridRows()[0], 'View');
+        expect(await screen.findByRole('treeitem', { name: 'FICTIONAL engine' })).toBeVisible();
+        expect(location.search).toBe(`?id=${child}&q=pump`);
+        // Back keeps the search of the list.
+        await userEvent.click(screen.getByRole('link', { name: /Back to list/ }));
+        expect(location.search).toBe('?q=pump'); expect(gridRows()).toHaveLength(1);
+        await userEvent.click(screen.getByRole('radio', { name: 'Tree' }));
+        expect(screen.getByRole('treeitem', { name: 'FICTIONAL engine' })).toBeVisible(); expect(gridRows()).toHaveLength(0);
+    });
+    it('opens the form of a record and of a new one at their own addresses and leaves them without a save', async () => {
+        window.history.replaceState({}, '', `/app/equipment-hierarchy/${vessel}?id=${child}&mode=edit`);
+        render(<TechnicalWorkspace />); await userEvent.selectOptions(screen.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }), 'en');
+        expect(await screen.findByLabelText('Equipment name')).toHaveValue('FICTIONAL pump');
+        await userEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+        await screen.findByRole('button', { name: 'Edit draft' }); expect(location.search).toBe(`?id=${child}`); expect(screen.queryByLabelText('Equipment name')).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Edit draft' })); await screen.findByLabelText('Equipment name'); expect(location.search).toBe(`?id=${child}&mode=edit`);
+        cleanup(); window.history.replaceState({}, '', `/app/equipment-hierarchy/${vessel}?new=1`); render(<TechnicalWorkspace />);
+        expect(await screen.findByLabelText('Equipment name')).toHaveValue(''); expect(posts()).toHaveLength(0);
     });
     it('preserves dirty drafts when navigation is declined', async () => {
         render(<TechnicalWorkspace />);
         await english();
-        await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+        await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
         await userEvent.type(screen.getByLabelText('Equipment name'), 'FICTIONAL retained');
         await userEvent.click(screen.getByRole('link', { name: 'Plans' }));
         await userEvent.click(screen.getByRole('button', { name: 'Stay' }));
@@ -104,7 +122,7 @@ describe('DEV-052/053 authored product behavior (mock UI only; execution deferre
     it('closes the mobile chrome before presenting the dirty dialog and retains the draft when the user stays', async () => {
         render(<TechnicalWorkspace />);
         await english();
-        await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+        await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
         await userEvent.type(screen.getByLabelText('Equipment name'), 'FICTIONAL mobile retained');
         await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
         const navigation = screen.getByRole('dialog', { name: 'POSEIDON' });
@@ -121,7 +139,7 @@ describe('DEV-052/053 authored product behavior (mock UI only; execution deferre
             throw new TypeError('synthetic transport loss'); return json({ id: JSON.parse(init.body as string).id, version: 8, revision: 2, replayed: true }); };
         render(<TechnicalWorkspace />);
         await english();
-        await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+        await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
         await userEvent.type(screen.getByLabelText('Equipment name'), 'FICTIONAL new');
         await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText('Result uncertain. Retry the same attempt before editing.');
@@ -137,7 +155,7 @@ describe('DEV-052/053 authored product behavior (mock UI only; execution deferre
         mutate = async () => json({ code: 'version_conflict' }, 409);
         render(<TechnicalWorkspace />);
         await english();
-        await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+        await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
         await userEvent.type(screen.getByLabelText('Equipment name'), 'FICTIONAL conflict');
         await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText('The record changed. Reload and resolve your changes.');
@@ -154,7 +172,7 @@ describe('DEV-052/053 authored product behavior (mock UI only; execution deferre
         window.history.replaceState({}, '', `/app/maintenance-plan/${vessel}`);
         render(<TechnicalWorkspace />);
         await english();
-        await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+        await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
         await userEvent.selectOptions(screen.getByLabelText('Trigger', { exact: true }), 'Meter');
         await userEvent.type(screen.getByLabelText('Interval value (exact decimal)'), '0.100000000000000002');
         await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
@@ -232,7 +250,7 @@ describe('TECHNICAL-COMMAND-OWNER-RECOVERY-01 (authored UI cases; execution defe
             return json({ id: JSON.parse(init.body as string).id, revision: 1, version: 9, replayed: true });
         };
         render(<TechnicalWorkspace />); await english();
-        await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+        await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
         await userEvent.type(screen.getByLabelText('Interval value (exact decimal)'), '0.100000000000000002');
         await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText('Result uncertain. Retry the same attempt before editing.');
@@ -290,7 +308,7 @@ describe('TECHNICAL-COMMAND-OWNER-RECOVERY-01 (authored UI cases; execution defe
         expect(location.search).toBe(`?id=${savedId}`);
         expect(screen.getByText(savedId)).toBeVisible();
         expect(screen.getByText('Draft saved.')).toBeVisible();
-        expect(screen.queryByRole('button', { name: 'Add draft' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^(Add draft|New)$/ })).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Equipment name')).not.toBeInTheDocument();
         blocked = false; await reauthorize();
         await screen.findByRole('button', { name: 'Edit draft' });
@@ -479,7 +497,7 @@ describe('owning observation recovery inside the actual technical workspace', ()
         await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Discard' }));
         await screen.findByRole('heading', { name: 'Maintenance plan' });
         await userEvent.click(screen.getByRole('link', { name: 'Equipment' }));
-        await userEvent.click(await screen.findByRole('treeitem', { name: 'FICTIONAL engine' }));
+        await userEvent.dblClick(await gridRow('FICTIONAL engine'));
         expect(await screen.findByLabelText('Observed value (exact declaration)')).toHaveValue('');
         expect(screen.getByLabelText('Source revision')).toHaveValue('');
         expect(posts()).toHaveLength(0);
@@ -492,7 +510,7 @@ describe('owning observation recovery inside the actual technical workspace', ()
         await userEvent.click(screen.getByRole('button', { name: 'Record observation' }));
         await waitFor(() => expect(posts()).toHaveLength(1));
         expect(screen.getByRole('link', { name: 'Plans' })).toHaveAttribute('aria-disabled', 'true');
-        expect(screen.getByRole('button', { name: 'Add draft' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /^(Add draft|New)$/ })).toBeDisabled();
         await userEvent.click(screen.getByRole('link', { name: 'Plans' }));
         expect(location.pathname).toBe(`/app/equipment-hierarchy/${vessel}`);
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

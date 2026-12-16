@@ -68,3 +68,22 @@
 .access-roles__menu { display: grid; gap: .5rem; padding: .75rem 1rem; border-radius: var(--radius-tile); background: var(--muted); }
 .access-roles__menu h3 { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); }
 .access-roles__menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+
+/* DEF-GRID-20261215: a record opens in the side panel, which is narrow at every width: the rows of an editor stack (label above its
+   control, two to a line) instead of scrolling sideways. The column headings stay for assistive technology. */
+.config-values { list-style: none; margin: 0; padding: 0; display: grid; }
+.config-values > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .5rem; padding: .5rem 0; border-block-end: 1px solid var(--border); overflow-wrap: anywhere; }
+.config-values > li:last-child { border-block-end: 0; }
+.config-values .config-secondary { display: inline; }
+.detail-drawer .config-rows { display: block; }
+.detail-drawer .config-rows > tbody { display: grid; gap: .5rem; }
+.detail-drawer .config-rows > thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.detail-drawer .config-rows > tbody > tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: .75rem; border: 1px solid var(--border); border-radius: var(--radius-tile); }
+.detail-drawer .config-rows > tbody > tr > :is(td, th) { display: grid; gap: .25rem; align-content: start; justify-items: start; padding: 0; border: 0; min-inline-size: 0; }
+.detail-drawer .config-rows > tbody > tr > td[data-label]::before { content: attr(data-label) / ""; color: var(--muted-foreground); font-size: .75rem; }
+.detail-drawer .config-rows > tbody > tr > td:last-child { align-content: end; }
+.detail-drawer .config-rows > tbody > tr.config-condition-row { display: block; }
+.detail-drawer .config-rows :is(input:not([type="checkbox"]), select) { inline-size: 100%; min-inline-size: 0; }
+.config-rows td > .config-check { margin: 0; }
+.detail-drawer .config-rows input[type="checkbox"] { inline-size: 22px; block-size: 22px; min-height: 0; }
+@media (max-width: 640px) { .config-legend { grid-auto-flow: row; gap: .5rem; } .config-legend > li { display: flex; align-items: baseline; gap: .5rem; } }

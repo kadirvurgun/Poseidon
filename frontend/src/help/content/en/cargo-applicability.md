@@ -23,8 +23,8 @@ This page shows all **cargo files** of one ship. Each file keeps the declaration
 - For a positive result the company needs an approved **Cargo rule set** on the **Company rules** tab of **Parameters and system definitions**, and the rule must name the reviewer for the step.
 
 ## Step by step
-1. Open the page and choose a ship. The recorded type and the IMO number of the ship are shown above.
-2. Open **New cargo file**. Write the code, the name of the cargo, the form of the cargo and who declared it.
+1. The page lists the cargo files of every ship you can see; for one ship use the **Vessel** field above the list. A row opens the file to read. With a ship chosen, its recorded type and IMO number are shown.
+2. Press **New** and choose the ship if asked. Write the code, the name of the cargo, the form of the cargo and who declared it.
 3. Copy the other values you know from the papers. Use **Add a row** for temperatures, amounts, packages, cargo units and papers.
 4. Press **Save**. The file lists missing fields and papers that are not recorded.
 5. When the declaration is complete, press **Submit**. An incomplete file can be submitted too, but what is missing stays visible.

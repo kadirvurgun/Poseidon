@@ -11,7 +11,7 @@ using Poseidon.Persistence;
 namespace Poseidon.Api;
 
 public sealed record ShipOpsRecordDto(Guid Id,Guid VesselId,string Kind,long Revision,uint Version,SortedDictionary<string,ShipOpsFact> Fields,
-    string State,string Provenance,DateTimeOffset SavedAt,string Hash,string SourceVersion,string[] Blockers,bool CurrentRevision,bool CanEdit,ShipOperationOriginPin? Origin=null);
+    string State,string Provenance,DateTimeOffset SavedAt,string Hash,string SourceVersion,string[] Blockers,bool CurrentRevision,bool CanEdit,ShipOperationOriginPin? Origin=null,bool Cancelled=false,bool CanCancel=false);
 public sealed record ShipOpsOfflineDto(bool Supported,string State,string Operation);
 public sealed record ShipOpsCapabilitiesDto(Guid VesselId,string Kind,bool CanRead,bool CanWrite,bool CanReview,bool CanSubmit,
     ShipOpsFieldDefinition[] Schema,string SourceVersion,ShipOpsOfflineDto Offline);
@@ -125,15 +125,20 @@ public static partial class ShipOperationsEndpoints
             if(history) {
                 var rows=await db.ShipOperationRevisions.AsNoTracking().Where(r=>r.VesselId==vessel && r.Kind==kind && r.RecordId==id).OrderByDescending(r=>r.Revision).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 records=rows.Take(25).Select(r=>Dto(r,r.Revision==head!.Revision,canWrite)).ToArray();result=new ShipOpsHistoryDto(records,offset,25,rows.Length>25);
-            }else if(id!=null){records=[Dto(head!,true,canWrite)];result=records[0];}
+            }else if(id!=null){records=await Steps(h,db,actor!,kind,[Dto(head!,true,canWrite)]);result=records[0];}
             else {
                 var rows=await heads.OrderByDescending(r=>r.OccurredAt??r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
-                records=rows.Take(25).Select(r=>Dto(r,true,canWrite)).ToArray();var (ships,_)=await Ships(db,actor!,h.RequestAborted);
+                records=await Steps(h,db,actor!,kind,rows.Take(25).Select(r=>Dto(r,true,canWrite)).ToArray());var (ships,_)=await Ships(db,actor!,h.RequestAborted);
                 result=new ShipOpsPageDto(records,offset,25,rows.Length>25,canWrite,ShipOperationsPolicy.SourceVersion,Offline,OperationVesselList.Describe(ships,v=>CanWrite(actor,kind,v)),[]);
             }
         }
         if(!await Current(h,kind,vessel,rights,records))return await Fail(h,403,"permission_denied");await Audit(h,"Success",id??vessel);
         if(!await Current(h,kind,vessel,rights,records))return await Fail(h,403,"permission_denied");return Results.Ok(result);
+    }
+    // UX-OPS-REMOVE: a cancelled record stays in the list and is read only.
+    private static async Task<ShipOpsRecordDto[]> Steps(HttpContext h,PoseidonDbContext db,TrustedActor actor,string kind,ShipOpsRecordDto[] records) {
+        var steps=await RecordCancellationEndpoints.Rows(h,db,actor,kind,records.Select(r=>r.Id).ToArray(),h.RequestAborted);
+        return records.Select(r=>{var step=steps(r.Id,r.VesselId);return r with{Cancelled=step.Cancelled,CanCancel=step.CanCancel,CanEdit=r.CanEdit && !step.Cancelled};}).ToArray();
     }
     internal const string RowsWithheld="ShipOperationsWithheld";
     // The reader's Ships, by code; Limited says that more exist than were read.
@@ -154,7 +159,7 @@ public static partial class ShipOperationsEndpoints
         var (ships,limited)=await Ships(db,actor!,ct);var ids=ships.Select(v=>v.Id).ToArray();
         var rows=await db.ShipOperations.AsNoTracking().Where(r=>ids.Contains(r.VesselId) && r.Kind==kind).OrderByDescending(r=>r.OccurredAt??r.SavedAt).ThenBy(r=>r.Id)
             .Skip(offset).Take(26).ToArrayAsync(ct);
-        var records=rows.Take(25).Select(r=>Dto(r,true,CanWrite(actor,kind,r.VesselId))).ToArray();var kept=new HashSet<Guid>();
+        var records=await Steps(h,db,actor!,kind,rows.Take(25).Select(r=>Dto(r,true,CanWrite(actor,kind,r.VesselId))).ToArray());var kept=new HashSet<Guid>();
         foreach(var group in records.GroupBy(r=>r.VesselId))if(await Current(h,kind,group.Key,rights,[..group]))kept.Add(group.Key);
         if(!await SameRights(h,kind,rights))return await Fail(h,403,"permission_denied");
         var withheld=records.Any(r=>!kept.Contains(r.VesselId));records=[..records.Where(r=>kept.Contains(r.VesselId))];
@@ -178,7 +183,8 @@ public static partial class ShipOperationsEndpoints
         // Newest window first, then chronological assessment inside it. One extra
         // row proves older history exists: the boundary link is then reported as
         // HISTORY_TRUNCATED / UNKNOWN, never as continuous and never as a gap.
-        var rows=await db.ShipOperations.AsNoTracking().Where(r=>r.VesselId==vessel && r.Kind==kind).OrderByDescending(r=>r.OccurredAt??r.SavedAt).ThenBy(r=>r.Id)
+        // A cancelled entry is out of the chain.
+        var rows=await db.ShipOperations.AsNoTracking().Kept(db).Where(r=>r.VesselId==vessel && r.Kind==kind).OrderByDescending(r=>r.OccurredAt??r.SavedAt).ThenBy(r=>r.Id)
             .Take(LedgerWindow+1).ToArrayAsync(h.RequestAborted);
         var records=rows.Take(LedgerWindow).Select(r=>Dto(r,true,canWrite)).ToArray();var truncated=rows.Length>LedgerWindow;
         var inputs=records.Select(r=>new LedgerInput(r.Id,r.Fields)).ToArray();var byId=records.ToDictionary(r=>r.Id);object result;

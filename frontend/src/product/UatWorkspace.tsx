@@ -4,7 +4,7 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseActions, EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { send, type Command } from './tug-readiness-api'
@@ -128,7 +128,7 @@ export function UatWorkspace() {
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="uat-main"/>
     <main id="uat-main" tabIndex={-1} aria-busy={loading || cmd.busy} data-testid="role-uat">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.uatBoundary}</span>}
-        actions={<Button variant="outline" disabled={offline || cmd.busy} onClick={refresh}>{t.refresh}</Button>}/>
+        actions={<RefreshButton disabled={offline || cmd.busy} onClick={refresh} label={t.refresh}/>}/>
       <nav aria-label={t.scope}><EnterpriseActions align="start">{uatScopes.map(s =>
         <Button key={s} variant={s === route.scope ? 'default' : 'outline'} aria-current={s === route.scope ? 'page' : undefined} onClick={() => move(uatHref(s))}>{pilotWord(t, 'scope_' + s)}</Button>)}
       </EnterpriseActions></nav>

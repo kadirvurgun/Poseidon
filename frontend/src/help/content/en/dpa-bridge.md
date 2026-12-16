@@ -15,14 +15,14 @@ Shows the safety steps that need an independent person or a decision ashore, wit
 
 ## Before you start
 - The safety event read permission (`hse.safety_event.read`) is needed.
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on the records of every vessel in your scope, with a **Vessel** column. Use the **Vessel** box above the list to see one vessel.
 - Every record type needs its own read permission. A source you may not read shows **Access required**.
 
 ## Step by step
-1. Choose the vessel.
-2. Find the record by its next step and open the reference.
+1. Choose a vessel if you want to see only that one.
+2. Find the record by its next step and open the row.
 3. Complete the step on the page of the record.
-4. Read the departure decisions in **Master decisions**.
+4. With one vessel chosen, read the departure decisions in **Master decisions** below the list.
 
 ## What the states mean
 - **Master decisions:** the decision that the Master recorded. It is not a DPA decision or approval.

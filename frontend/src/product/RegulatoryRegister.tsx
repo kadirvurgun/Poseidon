@@ -2,7 +2,12 @@ import { presentationLabel } from '../i18n/labels';
 import { sourceText, localizedTuple, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { Button } from '../components/ui/button';
-import { EnterpriseActions, EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns';
+import { patternText } from '../components/patterns';
+import { ListGrid } from './ListGrid';
+import { ContextLine } from './ContextLine';
+import { formHref, formWanted } from './form-target';
+import { Badge } from '../components/ui/badge';
+import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns';
 import './regulatory-enterprise.css';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from './api';
@@ -94,12 +99,21 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
     const [offset, setOffset] = useState(0);
     const [query, setQuery] = useState('');
     const [search, setSearch] = useState('');
+    // The grid searches on the server over every page, after a short pause in typing.
+    useEffect(() => {
+        if (query.trim() === search) return;
+        const timer = setTimeout(() => { setRows(null); setError(null); setSearch(query.trim()); setOffset(0); }, 400);
+        return () => clearTimeout(timer);
+    }, [query, search]);
     const [attempt, setAttempt] = useState(0);
     const [creating, setCreating] = useState(false);
     const [conflict, setConflict] = useState(false);
     // DEV-026: server-derived lifecycle; a failed read shows Unavailable, never an assumed Draft.
     const [requirement, setRequirement] = useState<Requirement | 'unavailable' | null>(null);
     const editor = !!id || creating;
+    // A record opens read-only; Edit on the page or in the row menu (`#edit`) opens its fields. A new draft is open at once.
+    const [editing, setEditing] = useState(() => !id || formWanted('edit'));
+    useEffect(() => { if (id && formWanted('edit')) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); }, [id]);
     const retained = useRef(false);
     useEffect(() => { retained.current = dirty || !!frozen; }, [dirty, frozen]);
     const editable = canWrite && (!draft || draft.canEdit);
@@ -194,9 +208,9 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
         IN_FORCE: 'pairs.m_a4f326ab525f2a2f', SUPERSEDED: 'pairs.m_61ecb1880ed2d354', UNAVAILABLE: 'pairs.m_49138f2831bf4262' } as const)[value]);
     // Reconnection refreshes list/history only; dirty editor values and frozen commands stay in memory.
     const denied = error === 401 || error === 403 || error === 404;
-    const locked = saving || !!frozen || conflict || denied || !editable;
+    const locked = saving || !!frozen || conflict || denied || !editable || !editing;
     const save = async () => {
-        if (!editable || saving || offline || conflict || denied)
+        if (!editable || !editing || saving || offline || conflict || denied)
             return;
         if (!service.validContent(content) || (sourceId !== null && sourceRevision === null)) {
             setError(400);
@@ -236,21 +250,27 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
         }
     };
     const title = (d: Draft) => d.current.content[kind === 'sources' ? 'title' : 'instrument'].value ?? d.current.id;
+    const open = (d: Draft) => `/app/${kind}/${d.current.id}`;
+    const said = (f: service.Field) => f.state === 'Known' ? f.value : localizedText(language, f.state === 'Unknown' ? 'pairs.m_a5a7675bd7000dbd' : 'pairs.m_a5bd35d90de7c160');
     const pageButtons = (page: {
         hasMore: boolean;
     } | null, value: number, next: (n: number) => void) => <EnterprisePagination label={localizedText(language, "pairs.m_8b6433d45192da49")} previous={localizedText(language, "pairs.m_2f7d24c724255a10")} next={localizedText(language, "pairs.m_93a493ffda9a1959")} previousDisabled={!value || saving} nextDisabled={!page?.hasMore || saving} onPrevious={() => next(Math.max(0, value - 25))} onNext={() => next(value + 25)}/>;
     return <section className="regulatory-workspace" aria-label={presentationLabel(language, 'registerTitle')}>
-    <p>{presentationLabel(language, 'registerDisclaimer')}</p>
+    {editor ? <p>{presentationLabel(language, 'registerDisclaimer')}</p> : <ContextLine language={language}><span>{presentationLabel(language, 'registerDisclaimer')}</span></ContextLine>}
     {error !== null && <div role="alert"><p>{error === 401 ? presentationLabel(language, 'registerSignInRetain') : error === 403 ? presentationLabel(language, 'registerDenied') : error === 409 ? (isVersionConflict(409, errorCode) ? presentationLabel(language, 'registerConflict') : businessProblemMessage(errorCode, language)) : error === 400 ? presentationLabel(language, 'registerCheckFields') : presentationLabel(language, 'registerServiceRetain')}</p>{error === 401 && <a href={loginHref()}>{localizedText(language, "pairs.m_16505c0ee5e527ad")}</a>}{!editor && <Button onClick={() => { setError(null); setAttempt(v => v + 1); }}>{localizedText(language, "pairs.m_044bf27da41fda96")}</Button>}</div>}
     {notice && <p role="status">{presentationLabel(language, 'registerSaved')}</p>}
     {error !== null && id && !draft && <Button onClick={() => { setError(null); setAttempt(v => v + 1); }}>{presentationLabel(language, 'registerRetryDraft')}</Button>}
     {draft && !id && <Button onClick={() => onNavigate(`/app/${kind}/${draft.current.id}`)}>{presentationLabel(language, 'registerOpenSaved')}</Button>}
     {conflict && id && <Button onClick={() => onNavigate(`/app/${kind}/${id}`)}>{presentationLabel(language, 'registerReloadSaved')}</Button>}
     {!editor ? <>
-      {canWrite && <Button onClick={() => { setCreating(true); setDirty(false); setError(null); }}>{localizedText(language, "pairs.m_ced646267c9def5d")}</Button>}
-      <form className="regulatory-search-form" onSubmit={e => { e.preventDefault(); setRows(null); setError(null); setSearch(query.trim()); setOffset(0); setAttempt(v => v + 1); }}><EnterpriseToolbar><label>{presentationLabel(language, 'registerSearchDrafts')}<input type="search" maxLength={100} value={query} onChange={e => setQuery(e.target.value)}/></label><Button type="submit" variant="outline">{localizedText(language, "pairs.m_f9903f43e53b0bd3")}</Button></EnterpriseToolbar></form>
-      {!rows && error === null && <p role="status">{localizedText(language, "pairs.m_c9914bd9caad7a7f")}</p>}
-      {rows && <><ul className="regulatory-register-list">{rows.items.map(d => <li key={d.current.id}><a href={`/app/${kind}/${d.current.id}`} onClick={e => { e.preventDefault(); onNavigate(`/app/${kind}/${d.current.id}`); }}>{title(d)} · {localizedText(language, "pairs.m_5cf7feeda047e695")} {d.current.revision} · DRAFT</a></li>)}</ul>{!rows.items.length && <p>{presentationLabel(language, 'registerNoDrafts')}</p>}{pageButtons(rows, offset, n => { setRows(null); setOffset(n); })}</>}
+      {(rows || error === null) && <ListGrid id={`register-${kind}`} label={presentationLabel(language, 'registerTitle')} language={language} rows={rows?.items ?? []} loading={!rows} rowKey={d => d.current.id} rowLabel={title} mode="server" query={{ q: query, sort: null, dir: 'asc', page: 1, pageSize: 25, filters: {} }} onQueryChange={q => setQuery(q.q.slice(0, 100))} searchPlaceholder={presentationLabel(language, 'registerSearchDrafts')} emptyText={presentationLabel(language, 'registerNoDrafts')}
+        onOpen={d => onNavigate(open(d))} create={canWrite && { label: localizedText(language, "pairs.m_ced646267c9def5d"), run: () => { setCreating(true); setEditing(true); setDirty(false); setError(null); } }}
+        columns={[{ key: 'title', header: localizedTuple(labels[kind === 'sources' ? 'title' : 'instrument'], language, 0), value: title, cell: d => <a href={open(d)} onClick={e => { e.preventDefault(); onNavigate(open(d)); }}>{title(d)}</a> },
+          ...(kind === 'sources' ? ['authority', 'locator'] as const : ['amendment', 'effectiveDate'] as const).map(key => ({ key, header: localizedTuple(labels[key], language, 0), value: (d: Draft) => said(d.current.content[key]) })),
+          { key: 'revision', header: localizedText(language, "pairs.m_5cf7feeda047e695"), value: d => d.current.revision, align: 'end' }, { key: 'state', header: patternText('status', undefined, language), value: d => d.current.lifecycle, cell: () => <Badge tone="warning">{lifecycleLabel('DRAFT')}</Badge> },
+          { key: 'savedAt', header: localizedText(language, "pairs.m_99bf579926929ccb"), value: d => d.current.savedAt, cell: d => <DateTimeText value={d.current.savedAt}/> }]}
+        commands={canWrite ? [{ key: 'edit', kind: 'edit', hidden: d => !d.canEdit, run: ([d]) => onNavigate(formHref(open(d), 'edit')) }] : []}
+        footer={pageButtons(rows, offset, n => { setRows(null); setOffset(n); })}/>}
     </> : <>
       {id && !draft ? error === null && <p role="status">{localizedText(language, "pairs.m_c9914bd9caad7a7f")}</p> : <form onSubmit={e => { e.preventDefault(); void save(); }}>
         {draft && <p>{draft.current.id} · DRAFT · {localizedText(language, "pairs.m_5cf7feeda047e695")} {draft.current.revision} · {localizedText(language, "pairs.m_99bf579926929ccb")}: <DateTimeText value={draft.current.savedAt}/></p>}
@@ -278,7 +298,8 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
         {sourceError && <div role="alert">{presentationLabel(language, 'registerSourceUnavailable')}<Button type="button" onClick={() => { setSourceError(false); setSourceAttempt(v => v + 1); }}>{presentationLabel(language, 'registerRetrySources')}</Button></div>}
         {(dirty || frozen || conflict) && <p role="status">{presentationLabel(language, 'registerRetainedDraft')}</p>}
         <EnterpriseActions aria-label={presentationLabel(language, 'registerActions')}><Button variant="outline" type="button" disabled={saving} onClick={() => onNavigate(`/app/${kind}`)}>{presentationLabel(language, 'registerBack')}</Button>
-        {editable && <Button disabled={saving || offline || conflict || denied} type="submit">{saving ? localizedText(language, "pairs.m_5b598bccc6931d54") : frozen ? presentationLabel(language, 'registerRetryCommand') : localizedText(language, "pairs.m_7e0cdba2e467dbec")}</Button>}</EnterpriseActions>
+        {editable && !editing && draft && <Button key="edit" type="button" disabled={offline || denied} onClick={e => { e.preventDefault(); setEditing(true); }}>{patternText('entity.command.edit', undefined, language)}</Button>}
+        {editable && editing && <Button key="save" disabled={saving || offline || conflict || denied} type="submit">{saving ? localizedText(language, "pairs.m_5b598bccc6931d54") : frozen ? presentationLabel(language, 'registerRetryCommand') : localizedText(language, "pairs.m_7e0cdba2e467dbec")}</Button>}</EnterpriseActions>
       </form>}
       {id && <section aria-label={localizedText(language, "pairs.m_d21b2e2163abcf4b")}><h2>{localizedText(language, "pairs.m_d21b2e2163abcf4b")}</h2>{historyError ? <div role="alert">{presentationLabel(language, 'registerHistoryUnavailable')}<Button onClick={() => { setHistoryError(false); setHistoryAttempt(v => v + 1); }}>{presentationLabel(language, 'registerRetryHistory')}</Button></div> : !history ? <p role="status">{localizedText(language, "pairs.m_9e04b8b6eafff876")}</p> : <>{history.items.map(r => <details key={r.revision}><summary>{localizedText(language, "pairs.m_5cf7feeda047e695")} {r.revision} · <DateTimeText value={r.savedAt}/> · {r.provenance}</summary><dl>{Object.entries(r.content).map(([key, f]) => <div key={key}><dt>{localizedTuple(labels[key as FieldKey], language, 0)}</dt><dd>{f.state === 'Known' ? f.value : f.state === 'Unknown' ? localizedText(language, "pairs.m_a5a7675bd7000dbd") : localizedText(language, "pairs.m_a5bd35d90de7c160")}</dd></div>)}<dt>{localizedText(language, "pairs.m_291f25245b3342d1")}</dt><dd>{r.sourceId ?? '—'} / {r.sourceRevision ?? '—'}</dd><dt>{localizedText(language, "pairs.m_be0dd17f19ef1dd5")}</dt><dd className="register-hash">{r.hash}</dd></dl></details>)}{pageButtons(history, historyOffset, n => { setHistory(null); setHistoryOffset(n); })}</>}</section>}
     </>}

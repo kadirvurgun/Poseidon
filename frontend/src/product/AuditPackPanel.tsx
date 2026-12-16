@@ -1,8 +1,9 @@
+import { formatDay } from '../lib/datetime';
 import { useEffect, useState } from 'react';
 import { localizedCopy } from '../i18n/messages';
 import type { Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
-import { Button } from '../components/ui/button';
+import { ListGrid } from './ListGrid';
 import { ApiError } from './api';
 import { assuranceApi, decodePack, sendCommand, type Pack, type PackList } from './assurance-api';
 import { DateTimeText } from '../components/DateTimeText';
@@ -45,10 +46,11 @@ export function AuditPackPanel({ vessel, csrf, online, language }: { vessel: str
     {error > 0 && <p role="alert">{error === 403 ? t.denied : t.loadError}</p>}
     {failure && <p role="alert" data-code={failure}>{failure === 'pack_scope_empty' ? t.scopeEmpty : t.failed} <SystemValue value={failure}/></p>}
     {list && <>
-      {list.canCompile && <Button type="button" disabled={busy || !online || !csrf} onClick={() => void compile()}>{busy ? t.compiling : t.compile}</Button>}
-      {list.items.length === 0 ? <p role="status" data-state="empty">{t.empty}</p> :
-        <ul aria-label={t.packs}>{list.items.map(p => <li key={p.id}><Button type="button" variant={pack?.id === p.id ? 'default' : 'outline'} onClick={() => void open(p.id)}>
-          {t.asOf} <DateTimeText value={p.asOf}/> · {p.itemCount} {t.items}{p.createdByMe ? ` · ${t.mine}` : ''}</Button></li>)}</ul>}
+      {/* A compiled pack is fixed: a new compilation is a new pack, so a row is only viewed. */}
+      <ListGrid id="audit-packs" label={t.packs} language={language} rows={list.items} rowKey={p => p.id} rowLabel={p => `${t.pack} ${formatDay(p.asOf, { locale: language })}`} activeKey={pack?.id ?? null} emptyText={<span data-state="empty">{t.empty}</span>}
+        onOpen={p => void open(p.id)} openOnClick create={list.canCompile && { label: busy ? t.compiling : t.compile, blocked: busy ? t.compiling : !online || !csrf ? t.offline : null, run: () => void compile() }}
+        columns={[{ key: 'asOf', header: t.asOf, value: p => p.asOf, cell: p => <DateTimeText value={p.asOf}/>, sortable: true }, { key: 'items', header: t.items, value: p => p.itemCount, sortable: true, align: 'end' },
+          { key: 'mine', header: t.mine, value: p => p.createdByMe ? t.mine : null }]}/>
       {list.hasMore && <p role="note">{t.more}</p>}
     </>}
     {pack && <PackView pack={pack} vessel={vessel} t={t}/>}

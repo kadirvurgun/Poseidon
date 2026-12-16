@@ -1,10 +1,11 @@
 import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CertificateWorkspace } from './CertificateWorkspace'
-import { certificateActor, certificateAssignment, certificateCapsFixture, certificateFixture, certificatePageFixture, certificateVessel, renewalCapsFixture } from './certificate-test-fixtures'
+import { certificateActor, certificateAssignment, certificateCapsFixture, certificateFixture, certificatePageFixture, certificateRowFixture, certificateVessel, renewalCapsFixture } from './certificate-test-fixtures'
 import type { CertificateDto } from './certificates-api'
+import { rowCommands } from './grid-test-helpers'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
 function transport() {
   const state = { actor: certificateActor, writable: true, writeStatus: 200, crew: false, readBarrier: null as Promise<void> | null, loseReceiptSession: false, sessionDenied: false, renewal: false }
@@ -20,6 +21,8 @@ function transport() {
     }
     if (url.includes('renewal-workflow/capabilities?')) return state.renewal ? json(renewalCapsFixture()) : json({}, 403)
     if (url.includes('/certificate-command-center/capabilities?')) return json({ ...certificateCapsFixture(), canWriteVessel: state.writable, canReadCrew: state.crew, crewPurpose: state.crew ? 'synthetic-certificate-purpose' : null, scopes: state.crew ? ['Vessel', 'Crew', 'All'] : ['Vessel'] })
+    if (url.includes('/certificate-command-center/fleet')) return json({ items: [certificateRowFixture(), { ...certificateRowFixture(), id: certificateAssignment, documentName: 'Replaced declaration', state: 'SUPERSEDED', canEdit: false, canRenew: false }], truncated: false, canWrite: state.writable, coverage: [],
+      fleet: [{ id: certificateVessel, code: 'SYN-1', name: 'Synthetic vessel', kind: 'Ship', canWrite: state.writable, status: 'Active' }] })
     if (url.includes('/certificate-command-center?')) {
       const query = new URL(url, 'https://synthetic.invalid').searchParams
       if (query.get('scope') === 'Crew') {
@@ -44,7 +47,7 @@ async function english() { await userEvent.setup().selectOptions(screen.getByRol
 describe('T-S6-001 source-owned center interactions (authored; not executed)', () => {
   it('saves an incomplete owning declaration with exact planning text and rereads current head after immutable receipt', async () => {
     const { fetch } = transport(), user = userEvent.setup(); render(<CertificateWorkspace />); await english()
-    await user.click(await screen.findByRole('button', { name: 'New certificate draft' }))
+    await user.click(await screen.findByRole('button', { name: 'New' }))
     await user.type(screen.getByLabelText('Declared issuer'), 'Synthetic unverified issuer')
     await user.type(screen.getByLabelText('Declared renewal lead days'), '9007199254740993.123456789')
     expect(fetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(0)
@@ -58,11 +61,12 @@ describe('T-S6-001 source-owned center interactions (authored; not executed)', (
   it('keeps an ordinary command protected when its receipt arrives before session access is denied', async () => {
     const { state, fetch } = transport(); state.loseReceiptSession = true
     const user = userEvent.setup(); render(<CertificateWorkspace />); await english()
-    await user.click(await screen.findByRole('button', { name: 'New certificate draft' }))
+    await user.click(await screen.findByRole('button', { name: 'New' }))
     await user.type(screen.getByLabelText('Certificate number'), 'PRIVATE confirmed transport')
     await user.click(screen.getByRole('button', { name: 'Save unverified draft' }))
     await screen.findByText(/Certificate source or access unavailable/)
-    expect(screen.getByRole('button', { name: 'Back to records' })).toBeDisabled()
+    // A command whose outcome is unknown is never left: the way back stays closed until the same command is answered.
+    expect(screen.queryByRole('link', { name: /Back to list/ })).not.toBeInTheDocument()
     const unload = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(unload)
     expect(unload.defaultPrevented).toBe(true)
     const first = fetch.mock.calls.find(([, init]) => init?.method === 'POST')![1]!
@@ -76,9 +80,9 @@ describe('T-S6-001 source-owned center interactions (authored; not executed)', (
   })
   it('protects dirty cancel/keep navigation and beforeunload without clearing a declaration', async () => {
     transport(); const user = userEvent.setup(); render(<CertificateWorkspace />); await english()
-    await user.click(await screen.findByRole('button', { name: 'New certificate draft' }))
+    await user.click(await screen.findByRole('button', { name: 'New' }))
     await user.type(screen.getByLabelText('Certificate number'), 'PRIVATE local declaration')
-    await user.click(screen.getByRole('button', { name: 'Back to records' }))
+    await user.click(screen.getByRole('link', { name: /Back to list/ }))
     await user.click(screen.getByRole('button', { name: 'Keep editing' }))
     expect(screen.getByLabelText('Certificate number')).toHaveValue('PRIVATE local declaration')
     const unload = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(unload); expect(unload.defaultPrevented).toBe(true)
@@ -86,7 +90,7 @@ describe('T-S6-001 source-owned center interactions (authored; not executed)', (
   it('hides private retained fields and prevents unknown command transfer after a live identity change', async () => {
     const { state, fetch } = transport(); state.writeStatus = 503
     const user = userEvent.setup(); render(<CertificateWorkspace />); await english()
-    await user.click(await screen.findByRole('button', { name: 'New certificate draft' }))
+    await user.click(await screen.findByRole('button', { name: 'New' }))
     await user.type(screen.getByLabelText('Certificate number'), 'PRIVATE retained unknown body')
     await user.click(screen.getByRole('button', { name: 'Save unverified draft' }))
     await screen.findByText(/Outcome unknown/)
@@ -98,7 +102,7 @@ describe('T-S6-001 source-owned center interactions (authored; not executed)', (
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1)
   })
   it('rejects a delayed source response when the identity changes before the projection is published', async () => {
-    history.replaceState(null, '', '/app/certificate-command-center/' + certificateVessel + '?id=' + certificateFixture().id)
+    history.replaceState(null, '', '/app/certificate-command-center/' + certificateVessel + '?id=' + certificateFixture().id + '&mode=edit')
     const { state, fetch } = transport()
     let release = () => {}
     state.readBarrier = new Promise<void>(resolve => { release = resolve })
@@ -114,10 +118,27 @@ describe('T-S6-001 source-owned center interactions (authored; not executed)', (
     const { state, fetch } = transport(); state.crew = true
     const user = userEvent.setup(); render(<CertificateWorkspace />); await english()
     await user.selectOptions(await screen.findByLabelText('Certificate scope'), 'Crew')
-    expect(await screen.findByRole('button', { name: 'SYN-CREW-DECL' })).toBeVisible()
+    expect((await screen.findAllByText('SYN-CREW-DECL'))[0]).toBeVisible()
     expect(fetch.mock.calls.some(([url]) => url.includes('scope=Crew') && url.includes('purpose=synthetic-certificate-purpose'))).toBe(true)
     expect(fetch.mock.calls.some(([url]) => /\/people|\/persons|personId=/.test(url))).toBe(false)
     expect(screen.queryByText('10000000-0000-4000-8000-000000000077')).not.toBeInTheDocument()
+  })
+  it('opens on the standard grid, keeps a superseded certificate read only and shows a record without its form', async () => {
+    const { fetch } = transport(), user = userEvent.setup(); history.replaceState(null, '', '/app/certificate-command-center'); render(<CertificateWorkspace />); await english()
+    const grid = await screen.findByRole('region', { name: 'Certificate command center' })
+    expect((await within(grid).findAllByText('SYN-1 · Synthetic vessel')).length).toBeGreaterThan(0)
+    expect(fetch.mock.calls.some(([url]) => url.endsWith('/certificate-command-center/fleet'))).toBe(true)
+    expect(await rowCommands(grid, 'Replaced declaration · SYN-1')).toEqual(['View'])
+    expect(await rowCommands(grid, 'Synthetic certificate declaration · SYN-1')).toEqual(['View', 'Edit', 'Prepare renewal'])
+    await user.dblClick(within(grid).getAllByText('Synthetic certificate declaration')[0])
+    await waitFor(() => expect(window.location.search).toBe(`?id=${certificateFixture().id}&list=all`))
+    await screen.findByRole('heading', { name: 'Synthetic certificate declaration' })
+    expect(screen.queryByLabelText('Certificate number')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await waitFor(() => expect(window.location.search).toBe(`?id=${certificateFixture().id}&mode=edit&list=all`))
+    expect(await screen.findByLabelText('Certificate number')).toBeEnabled()
+    await user.click(screen.getByRole('link', { name: /Back to list/ }))
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/app/certificate-command-center'))
   })
   // UAT2 T19: "Prepare renewal" opens a renewal draft for the certificate (regression guard; the UAT report was not reproduced here).
   it('opens a renewal draft from the certificate with Prepare renewal', async () => {

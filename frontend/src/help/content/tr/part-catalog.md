@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Şirketinizin parça kataloğunu tanımlarsınız: parça kodu, adı, üreticisi, üretici parça numarası, sayım birimi ve **Tanımlamalar › Ekipman tipleri** listesinden seçilen isteğe bağlı ekipman tipi. Katalog kiracı geneldir; gemiye bağlı değildir. Stok, sipariş ve kritik yedek parça kayıtları gemi bazında ayrı sayfalarda tutulur.
+Şirketinizin parça kataloğunu tanımlarsınız: parça kodu, adı, üreticisi, üretici parça numarası, sayım birimi ve **Ayarlar › Tanımlar › Ekipman tipleri** listesinden seçilen isteğe bağlı ekipman tipi. Katalog kiracı geneldir; gemiye bağlı değildir. Stok, sipariş ve kritik yedek parça kayıtları gemi bazında ayrı sayfalarda tutulur.
 
 ## Kim kullanır
 - **Kiracı yöneticisi / teknik süperintendent:** parça ekler, düzenler, siler veya pasife alır.

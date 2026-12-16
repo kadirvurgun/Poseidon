@@ -38,11 +38,12 @@ public sealed record SafetyImpactView(DateTimeOffset PeriodFrom, DateTimeOffset 
 // fleet-control-tower (64.01 Rev3), safety-intelligence (60.03) and my-safety-impact (61.01 Rev3 §42).
 // Read-only projections of human records. There is no score, ranking, trend, rate or count: 64.01 allows metric disclosure only with a
 // published privacy policy, and this product has none. Confidential reports are excluded through SafetyWorkEndpoints.SharedEvents.
-public static class SafetyInsightEndpoints
+public static partial class SafetyInsightEndpoints
 {
     private const string ControlsRead = "SafetyControlsRead", FleetRead = "FleetSafetyRead", StatusRead = "ControlStatusRead", ImpactRead = "SafetyImpactRead";
     private const string Available = "AVAILABLE", Unknown = "UNKNOWN", AccessRequired = "ACCESS_REQUIRED";
-    private const int Limit = 500, Page = 25, MaxPeriodDays = 366;
+    private static readonly string[] ControlsNotRecorded = ["BARRIER_INSTANCE", "PERFORMANCE_STANDARD", "BARRIER_TEST", "BARRIER_IMPAIRMENT"];
+    private const int Limit = 500, FleetLimit = 2000, Page = 25, MaxPeriodDays = 366;
 
     internal static bool CanReadControls(TrustedActor? a) => RiskAssessmentEndpoints.CanRead(a) || SafetyEventAccess.Reader(a) || DefectEndpoints.CanRead(a);
     internal static bool CanReadFleet(TrustedActor? a) => SafetyEventAccess.Reader(a);
@@ -53,6 +54,7 @@ public static class SafetyInsightEndpoints
     {
         var g = app.MapGroup("/api/v1/hse").RequireAuthorization("DirectoryRead");
         g.MapGet("/safety-controls", (HttpContext h, PoseidonDbContext db) => Controls(h, db)).WithName("SafetyControlsRead").Produces<SafetyControlsView>();
+        g.MapGet("/safety-controls/fleet", ControlsFleet).WithName("SafetyControlsFleetRead").Produces<SafetyControlsFleetView>();
         g.MapGet("/fleet-safety", (HttpContext h, PoseidonDbContext db) => Fleet(h, db)).WithName("FleetSafetyRead").Produces<FleetSafetyView>();
         g.MapGet("/control-status", (HttpContext h, PoseidonDbContext db) => Status(h, db)).WithName("ControlStatusRead").Produces<ControlStatusView>();
         g.MapGet("/my-safety-impact", (HttpContext h, PoseidonDbContext db) => Impact(h, db)).WithName("SafetyImpactRead").Produces<SafetyImpactView>();
@@ -88,74 +90,83 @@ public static class SafetyInsightEndpoints
     private static async Task<IResult> Controls(HttpContext h, PoseidonDbContext db)
     {
         var (found, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, ControlsRead, CanReadControls); if (failure != null) return failure;
-        var a = found!; var ct = h.RequestAborted;
-        var barriers = new SortedDictionary<string, (List<BarrierAssessmentRef> Assessments, List<BarrierControlRef> Controls, List<BarrierObservation> Observations)>(StringComparer.Ordinal);
-        (List<BarrierAssessmentRef> Assessments, List<BarrierControlRef> Controls, List<BarrierObservation> Observations) Barrier(string reference)
+        var c = await Collect(db, found!, [vessel], h.RequestAborted);
+        await TechnicalRecordCommands.Audit(h, ControlsRead, "Success", vessel);
+        return Results.Json(new SafetyControlsView(vessel, TechnicalRecordCommands.Now(h), c.RiskState, c.EventState, c.DefectState, [.. c.Barriers.Select(b => b.Row)], [.. c.Unlinked.Select(b => b.Row)],
+            [.. c.Effectiveness.Select(b => b.Row)], ControlsNotRecorded), TechnicalRecordCommands.Json);
+    }
+
+    private sealed record ControlFacts(string RiskState, string EventState, string DefectState, (Guid Vessel, BarrierRow Row)[] Barriers, (Guid Vessel, BarrierObservation Row)[] Unlinked, (Guid Vessel, EffectivenessRow Row)[] Effectiveness);
+
+    // The barrier references and the effectiveness records of the given vessels, all of them in the reader's scope. One reference on two vessels is two rows.
+    private static async Task<ControlFacts> Collect(PoseidonDbContext db, TrustedActor a, Guid[] vessels, CancellationToken ct)
+    {
+        var limit = vessels.Length == 1 ? Limit : FleetLimit;
+        var barriers = new Dictionary<(Guid Vessel, string Reference), (List<BarrierAssessmentRef> Assessments, List<BarrierControlRef> Controls, List<BarrierObservation> Observations)>();
+        (List<BarrierAssessmentRef> Assessments, List<BarrierControlRef> Controls, List<BarrierObservation> Observations) Barrier(Guid vessel, string reference)
         {
-            if (!barriers.TryGetValue(reference, out var row)) barriers[reference] = row = ([], [], []);
+            if (!barriers.TryGetValue((vessel, reference), out var row)) barriers[(vessel, reference)] = row = ([], [], []);
             return row;
         }
         var riskState = RiskAssessmentEndpoints.CanRead(a) ? Available : AccessRequired;
         if (riskState == Available)
         {
-            var risks = await db.RiskAssessments.AsNoTracking().Where(r => r.VesselId == vessel).OrderBy(r => r.AssessmentNo).Take(Limit + 1).Select(r => new { r.Id, r.AssessmentNo, r.State, r.ContentJson }).ToArrayAsync(ct);
-            if (risks.Length > Limit || Readable(() => risks.Select(r => (Row: r, Content: Risk(r.ContentJson)))) is not { } contents) riskState = Unknown;
+            var risks = await db.RiskAssessments.AsNoTracking().Where(r => vessels.Contains(r.VesselId)).OrderBy(r => r.AssessmentNo).Take(limit + 1).Select(r => new { r.Id, r.VesselId, r.AssessmentNo, r.State, r.ContentJson }).ToArrayAsync(ct);
+            if (risks.Length > limit || Readable(() => risks.Select(r => (Row: r, Content: Risk(r.ContentJson)))) is not { } contents) riskState = Unknown;
             else foreach (var (r, content) in contents)
             {
                 var label = new BarrierAssessmentRef(r.Id, r.AssessmentNo, content.Title, r.State);
-                foreach (var reference in content.Hazards.SelectMany(x => x.BarrierRefs.Concat(x.Controls.SelectMany(c => c.BarrierRefs))).Distinct(StringComparer.Ordinal)) Barrier(reference).Assessments.Add(label);
+                foreach (var reference in content.Hazards.SelectMany(x => x.BarrierRefs.Concat(x.Controls.SelectMany(c => c.BarrierRefs))).Distinct(StringComparer.Ordinal)) Barrier(r.VesselId, reference).Assessments.Add(label);
                 foreach (var control in content.Hazards.SelectMany(x => x.Controls)) foreach (var reference in control.BarrierRefs.Distinct(StringComparer.Ordinal))
-                    Barrier(reference).Controls.Add(new(control.Description, control.Kind, control.Owner, control.Required));
+                    Barrier(r.VesselId, reference).Controls.Add(new(control.Description, control.Kind, control.Owner, control.Required));
             }
         }
-        var eventState = SafetyEventAccess.Reader(a) ? Available : AccessRequired; var unlinked = new List<BarrierObservation>(); var effectiveness = new List<EffectivenessRow>();
+        var eventState = SafetyEventAccess.Reader(a) ? Available : AccessRequired; var unlinked = new List<(Guid, BarrierObservation)>(); var effectiveness = new List<(Guid, EffectivenessRow)>();
         if (eventState == Available)
         {
-            var events = SafetyWorkEndpoints.SharedEvents(db).Where(e => e.VesselId == vessel);
-            var investigations = await (from v in db.SafetyInvestigations.AsNoTracking() join e in events on v.EventId equals e.Id where v.VesselId == vessel && v.State == "APPROVED"
-                orderby v.SavedAt descending, v.EventId select new { e.Id, e.EventNo, v.ContentJson, v.SavedAt }).Take(Limit + 1).ToArrayAsync(ct);
-            var actions = await (from x in db.SafetyActions.AsNoTracking() join e in events on x.EventId equals e.Id where x.VesselId == vessel
-                orderby x.DueDate, x.Id select new { Action = x, e.EventNo }).Take(Limit + 1).ToArrayAsync(ct);
-            if (investigations.Length > Limit || actions.Length > Limit || Readable(() => investigations.Select(v => (Row: v, Content: SafetyEventReader.Investigation(v.ContentJson)))) is not { } approved) eventState = Unknown;
+            var events = SafetyWorkEndpoints.SharedEvents(db).Where(e => vessels.Contains(e.VesselId));
+            var investigations = await (from v in db.SafetyInvestigations.AsNoTracking() join e in events on v.EventId equals e.Id where vessels.Contains(v.VesselId) && v.State == "APPROVED"
+                orderby v.SavedAt descending, v.EventId select new { e.Id, e.VesselId, e.EventNo, v.ContentJson, v.SavedAt }).Take(limit + 1).ToArrayAsync(ct);
+            var actions = await (from x in db.SafetyActions.AsNoTracking() join e in events on x.EventId equals e.Id where vessels.Contains(x.VesselId)
+                orderby x.DueDate, x.Id select new { Action = x, e.EventNo }).Take(limit + 1).ToArrayAsync(ct);
+            if (investigations.Length > limit || actions.Length > limit || Readable(() => investigations.Select(v => (Row: v, Content: SafetyEventReader.Investigation(v.ContentJson)))) is not { } approved) eventState = Unknown;
             else
             {
                 foreach (var (v, content) in approved) foreach (var b in content.Barriers)
                 {
                     var observation = new BarrierObservation(v.Id, v.EventNo, b.Name, b.Function, b.Performance, v.SavedAt);
-                    if (string.IsNullOrWhiteSpace(b.RiskBarrierRef)) unlinked.Add(observation); else Barrier(b.RiskBarrierRef).Observations.Add(observation);
+                    if (string.IsNullOrWhiteSpace(b.RiskBarrierRef)) unlinked.Add((v.VesselId, observation)); else Barrier(v.VesselId, b.RiskBarrierRef).Observations.Add(observation);
                 }
                 var ids = actions.Select(x => x.Action.Id).ToArray();
-                var reviews = (await db.SafetyActionSteps.AsNoTracking().Where(s => s.VesselId == vessel && s.Kind == "EFFECTIVENESS" && ids.Contains(s.ActionId))
+                var reviews = (await db.SafetyActionSteps.AsNoTracking().Where(s => vessels.Contains(s.VesselId) && s.Kind == "EFFECTIVENESS" && ids.Contains(s.ActionId))
                     .Select(s => new { s.ActionId, s.RecordedAt }).ToArrayAsync(ct)).GroupBy(s => s.ActionId).ToDictionary(g => g.Key, g => g.Max(s => s.RecordedAt));
                 var followed = actions.Where(x => x.Action.FollowUpOf != null).Select(x => x.Action.FollowUpOf!.Value).ToHashSet();
-                effectiveness.AddRange(actions.Select(x => new EffectivenessRow("SAFETY_ACTION", x.Action.Id, x.Action.EventId, x.EventNo, x.Action.Title, x.Action.State, x.Action.Effectiveness,
-                    reviews.TryGetValue(x.Action.Id, out var at) ? at : null, followed.Contains(x.Action.Id))));
+                effectiveness.AddRange(actions.Select(x => (x.Action.VesselId, new EffectivenessRow("SAFETY_ACTION", x.Action.Id, x.Action.EventId, x.EventNo, x.Action.Title, x.Action.State, x.Action.Effectiveness,
+                    reviews.TryGetValue(x.Action.Id, out var at) ? at : null, followed.Contains(x.Action.Id)))));
             }
         }
         var defectState = DefectEndpoints.CanRead(a) ? Available : AccessRequired;
         if (defectState == Available)
         {
-            var defects = await (from d in db.Defects.AsNoTracking() join l in db.DefectLifecycles.AsNoTracking() on d.Id equals l.DefectId where d.VesselId == vessel && l.VesselId == vessel
-                orderby d.SavedAt, d.Id select new { d.Id, d.Revision, d.FieldsJson, l.Stage }).Take(Limit + 1).ToArrayAsync(ct);
-            if (defects.Length > Limit || Readable(() => defects.Select(d => (Row: d, Fields: DefectPolicy.ReadFields(d.FieldsJson)))) is not { } declarations) defectState = Unknown;
+            var defects = await (from d in db.Defects.AsNoTracking() join l in db.DefectLifecycles.AsNoTracking() on new { d.VesselId, d.Id } equals new { l.VesselId, Id = l.DefectId } where vessels.Contains(d.VesselId)
+                orderby d.SavedAt, d.Id select new { d.Id, d.VesselId, d.Revision, d.FieldsJson, l.Stage }).Take(limit + 1).ToArrayAsync(ct);
+            if (defects.Length > limit || Readable(() => defects.Select(d => (Row: d, Fields: DefectPolicy.ReadFields(d.FieldsJson)))) is not { } declarations) defectState = Unknown;
             else
             {
                 var ids = defects.Select(d => d.Id).ToArray();
-                var records = (await db.DefectLifecycleRecords.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.DefectId) && (r.Kind == "EFFECTIVENESS" || r.Kind == "ACTION"))
+                var records = (await db.DefectLifecycleRecords.AsNoTracking().Where(r => vessels.Contains(r.VesselId) && ids.Contains(r.DefectId) && (r.Kind == "EFFECTIVENESS" || r.Kind == "ACTION"))
                     .Select(r => new { r.DefectId, r.DefectRevision, r.Kind, r.Sequence, r.Outcome, r.RecordedAt }).ToArrayAsync(ct)).ToLookup(r => r.DefectId);
                 foreach (var (d, f) in declarations)
                 {
                     var last = records[d.Id].OrderBy(r => r.Sequence).LastOrDefault(); if (last == null) continue;
                     string? Value(string key) => f.TryGetValue(key, out var x) && x.State == "Known" ? x.Value : null;
                     var (result, reviewedAt) = DefectReview(last.Kind, last.Outcome, last.DefectRevision, d.Revision, last.RecordedAt);
-                    effectiveness.Add(new("DEFECT", d.Id, d.Id, Value("defect_no"), Value("failure_consequence"), d.Stage, result, reviewedAt, false));
+                    effectiveness.Add((d.VesselId, new("DEFECT", d.Id, d.Id, Value("defect_no"), Value("failure_consequence"), d.Stage, result, reviewedAt, false)));
                 }
             }
         }
-        await TechnicalRecordCommands.Audit(h, ControlsRead, "Success", vessel);
-        return Results.Json(new SafetyControlsView(vessel, TechnicalRecordCommands.Now(h), riskState, eventState, defectState,
-            barriers.Select(b => new BarrierRow(b.Key, Unknown, [.. b.Value.Assessments], [.. b.Value.Controls], [.. b.Value.Observations])).ToArray(), [.. unlinked], [.. effectiveness],
-            ["BARRIER_INSTANCE", "PERFORMANCE_STANDARD", "BARRIER_TEST", "BARRIER_IMPAIRMENT"]), TechnicalRecordCommands.Json);
+        return new(riskState, eventState, defectState, [.. barriers.OrderBy(b => b.Key.Reference, StringComparer.Ordinal).ThenBy(b => b.Key.Vessel)
+            .Select(b => (b.Key.Vessel, new BarrierRow(b.Key.Reference, Unknown, [.. b.Value.Assessments], [.. b.Value.Controls], [.. b.Value.Observations])))], [.. unlinked], [.. effectiveness]);
     }
 
     private static async Task<IResult> Fleet(HttpContext h, PoseidonDbContext db)

@@ -23,8 +23,8 @@ Varışa hazırlık sayfasında bir sefer için **varış değerlendirmesi** kay
 - Şirketin, **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde onaylı bir **Varış kontrol listesi** olmalıdır. Liste yoksa Kaptan yalnız Beklet veya Reddet kaydedebilir.
 
 ## Adım adım
-1. Sayfayı açın ve listeden bir gemi seçin. Gemi otomatik seçilmez.
-2. Seferin altında **Varışı şimdi değerlendir** bölümünü açın ve şirket listesindeki her soruyu yanıtlayın. Bilmiyorsanız bilinmiyor seçin. Sunucu ayrıca kaynak kayıtları okur ve açık konuları kaydeder.
+1. Sayfa, görebildiğiniz tüm gemilerin seferlerini son varış değerlendirmesi ve Kaptan kaydıyla listeler. Tek gemi için listenin üstündeki **Gemi** alanını kullanın; gemi otomatik seçilmez. Değerlendirme ve kararlar yalnız okunur; düzenlenmez ve silinmez.
+2. Seferin satırını açın, **Varışı şimdi değerlendir** bölümünü açın ve şirket listesindeki her soruyu yanıtlayın. Bilmiyorsanız bilinmiyor seçin. Sunucu ayrıca kaynak kayıtları okur ve açık konuları kaydeder.
 3. **Açık konular** listesini okuyun. **Erişim gerekli** yazan konunun kaynağını okuma yetkiniz yoktur; yetkili bir kişiye sorun.
 4. Açık kayıtları sahibi olan ekranda kapatın ve yeniden değerlendirin.
 5. Atanmış Kaptan gerekçe yazarak **Beklet** veya **Reddet** kaydedebilir.

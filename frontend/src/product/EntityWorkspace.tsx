@@ -139,6 +139,17 @@ export function useCommandKey() {
   }
 }
 
+export type RecordNotice = Readonly<{ tone: 'status' | 'alert'; text: string }>
+let left: RecordNotice | null = null
+/** A record view that closes itself (after a delete) leaves its outcome for the list it returns to. */
+export const leaveNotice = (notice: RecordNotice) => { left = notice }
+/** The list's notice line; it starts with what the record view left. */
+export function useListNotice() {
+  const [notice, setNotice] = useState<RecordNotice | null>(() => left)
+  useEffect(() => { left = null }, [])
+  return [notice, setNotice] as const
+}
+
 /** Standard read/write failure wording: 409 conflict, 403 forbidden, 404 not found, anything else load error. */
 export const failureKind = (error: api.ApiError | null) =>
   error?.status === 409 ? 'conflict' as const : error?.status === 403 ? 'forbidden' as const : error?.status === 404 ? 'notFound' as const : 'error' as const

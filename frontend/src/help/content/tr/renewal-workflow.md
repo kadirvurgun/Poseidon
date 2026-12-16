@@ -17,12 +17,12 @@ Sertifika yenileme sayfası, bir sertifikanın yenilenme hazırlığını ve iç
 
 ## Başlamadan önce
 - Sayfayı görmek için sertifika okuma yetkisi gerekir. Taslak hazırlamak için o gemide sertifika yazma ve yenileme yazma yetkisi, doğrulamak için yenileme doğrulama, tamamlamak için yenileme tamamlama yetkisi gerekir.
-- Önce **Araç seçin** listesinden doğru gemiyi seçin (13.03 §1).
+- Sayfa yetki kapsamınızdaki bütün gemilerin yenilemeleriyle, **Gemi** sütunlu bir listede açılır. Tek gemi için listedeki **Gemi** alanından ya da üst çubuktan gemiyi seçin; aynı liste yalnız onun kayıtlarını gösterir. İşlemden önce gemiyi kontrol edin (13.03 §1).
 - Yenilenecek sertifikanın güncel revizyonu kayıtlı olmalıdır. Yerine geçmiş bir sertifika için yenileme hazırlanamaz.
 - İş akışı adımları canlı bağlantı gerektirir. Çevrimdışıyken "Çevrimdışısınız. Bağlantı gelene kadar iş akışı adımları kullanılamaz." mesajı görünür.
 
 ## Adım adım
-1. **Kayıtlı yenileme taslakları** listesinden bir **Yenileme kaydı** açın. Yeni bir yenileme için **Yenileme için sertifika seç** ile [Sertifika merkezi](/app/certificate-command-center) sayfasına gidin ve kayıtta **Yenileme hazırla** düğmesine basın.
+1. Bir satıra veya **Görüntüle** düğmesine basarak yenilemeyi okuyun; **Düzenle** formunu, iptal komutu gerekçeli iptal adımını açar. Tamamlanmış veya iptal edilmiş bir yenileme yalnız görüntülenir. Yeni bir yenileme için [Sertifika merkezi](/app/certificate-command-center) sayfasında sertifikadaki **Yenileme hazırla** komutunu kullanın.
 2. **Sertifika yenileme formu** alanlarını doldurun: **Beyan edilen yenileme hedef tarihi**, sörvey penceresi, **Planlanan konum**, **Atanmış yenileme sorumlusu rolü** ve **Sörvey gereklilik beyanı**, **Belge gereklilik beyanı**, **İşlem gereklilik beyanı**. Bilmediğiniz değeri **Bilinmiyor** bırakın.
 3. Taslağı **Doğrulanmamış taslağı kaydet** düğmesiyle kaydedin.
 4. **Yenileme iş akışı** bölümünde **Kullanılabilir adımlar** listesinden rolünüze açık adımı seçin, örneğin **Gereksinimlerin tamamlandığını onayla**, **Başvuruyu kaydet** veya **Otorite kararını bekle**. Gerekli alanları doldurup **Adımı kaydet** düğmesine basın.

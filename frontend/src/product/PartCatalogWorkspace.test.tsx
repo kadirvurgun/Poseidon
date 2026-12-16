@@ -68,7 +68,7 @@ describe('part catalog contract', () => {
     expect(() => decodePartPage(page({ equipmentTypeLinkState: undefined }))).toThrow()
   })
   it('has a menu place under Tanımlamalar', () => {
-    expect(menuPlace('part-catalog')?.section.key).toBe('definitions')
+    expect(menuPlace('part-catalog')?.page).toMatchObject({ section: 'settings', group: 'definitions' })
   })
 })
 

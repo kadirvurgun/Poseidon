@@ -1,3 +1,4 @@
+import { DateTimeText } from '../components/DateTimeText';
 import { localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { useLayoutEffect, useEffect, useRef, useState } from 'react';
@@ -86,7 +87,7 @@ export function CrewPersonalFiles(props: Props) {
       </form>}
       <ol>{source.items.map(row => <li key={row.id}>
         <button disabled={dirty || busy || photoDirty} onClick={() => setOwner({ scope, data: { type: 'Person', assignment: props.assignment, kind: row.kind, revision: row.revision, expiresOn: row.expiresOn } })}>{label(row.kind)} · {row.revision}</button>
-        {' · '}<span>{row.expiresOn ?? (localizedText(en, "pairs.m_e32290c3d5424d23"))}</span>{' · '}<span>{row.state === 'CleanTransport' ? (localizedText(en, "pairs.m_2b9182ba51fb844b")) : (localizedText(en, "pairs.m_2f78663c1bbaf3b3"))}</span>
+        {' · '}<span><DateTimeText value={row.expiresOn} language={props.language} empty={localizedText(en, "pairs.m_e32290c3d5424d23")}/></span>{' · '}<span>{row.state === 'CleanTransport' ? (localizedText(en, "pairs.m_2b9182ba51fb844b")) : (localizedText(en, "pairs.m_2f78663c1bbaf3b3"))}</span>
       </li>)}</ol>
       {source.hasMore && <p role="status">{localizedText(en, "pairs.m_cecac3865bcd5ee4")}</p>}
       {selected && <VesselFiles key={`${scope}:${selected.kind}:${selected.revision}`} owner={selected} vessel={props.vessel} csrf={props.csrf} language={props.language} onDirty={changeDirty} onSaving={setBusy} onCommitted={() => reload(n => n + 1)}/>}

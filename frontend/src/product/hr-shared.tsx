@@ -9,6 +9,7 @@ import { isoToZoned, sendHr, sourceKinds, validZone, zonedToIso, type FieldRevis
 import './hr.css'
 import { problemText, businessProblemMessage, isVersionConflict } from './request-problem'
 import { PersonRef } from './person-directory'
+import { formWanted, showForm } from './form-target'
 
 // SCREENS-HR: parts shared by /app/people-workspace and /app/crew-assignments.
 export const hrCopy = localizedCopy('Hr_tsx_copy')
@@ -140,7 +141,10 @@ export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled
     if (bad.length === 0) onSubmit(out)
   }
   const hasTime = fields.some(f => f.kind === 'time')
-  return <details className="hr-form" open={open}><summary>{label}</summary>
+  // Opened from a row menu of a list: this form is open and has the focus.
+  const [wanted] = useState(() => formWanted(id)), box = useRef<HTMLDetailsElement>(null)
+  useEffect(() => { if (wanted) showForm(box.current) }, [wanted])
+  return <details ref={box} className="hr-form" open={open || wanted}><summary>{label}</summary>
     <form aria-label={label} noValidate onSubmit={send}>
       {children}
       {fields.map(f => { const fid = `${id}-${f.name}`, bad = invalid.includes(f.name), set = (v: string) => setValues(x => ({ ...x, [f.name]: v }))
@@ -161,6 +165,8 @@ export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled
     </form>
   </details>
 }
+/** Why New is off on a list: no connection, or an earlier command whose outcome is not known yet. */
+export const blockedText = (t: HrCopy, disabled: boolean) => !disabled ? null : navigator.onLine ? t.notice_uncertain : t.offline
 export const options = (t: HrCopy, list: readonly string[]): [string, string][] => list.map(x => [x, value(t, x)])
 export const reasonField = (t: HrCopy): Field => ({ name: 'reason', required: true, max: 500, hint: t.reasonHint })
 export const sourceFields = (t: HrCopy): Field[] => [{ name: 'sourceKind', kind: 'select', required: true, options: options(t, sourceKinds) }, { name: 'sourceRef', hint: t.sourceHint }]

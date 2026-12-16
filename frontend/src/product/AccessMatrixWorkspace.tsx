@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
+import { DefinitionGrid, DefinitionPanel } from '../components/patterns'
 import { localizedCopy } from '../i18n/messages'
 import type { Locale } from '../i18n'
 import { userAdminApi, type Catalog } from './user-admin-api'
@@ -94,14 +95,21 @@ function Detail({ catalog, bundle, module, view, onClose }: { catalog: Catalog; 
 
 function Groups({ catalog, counts, view, onNavigate }: { catalog: Catalog; counts: Record<string, number>; view: ConfigView; onNavigate: (href: string) => void }) {
   const { t, language } = view
+  // DEF-GRID-20261215: the product's fixed role groups, read-only: no New, Edit or Delete (company roles are on the matrix tab).
+  const [selected, setSelected] = useState<string | null>(null), open = catalog.bundles.find(b => b.code === selected) ?? null
+  const decides = (b: Catalog['bundles'][number]) => b.permissions.some(p => catalog.permissions.find(x => x.code === p)?.decisionAuthority)
+  const modules = [...new Set(catalog.permissions.map(p => p.module))].sort((a, b) => word(t, 'mod_', a).localeCompare(word(t, 'mod_', b), language))
   return <section className="config-panel" aria-labelledby="groups-title">
     <h2 id="groups-title">{t.groupsTitle}</h2>
     <p className="config-hint">{t.groupsHint}</p>
-    <table className="config-table"><thead><tr><th scope="col">{t.group}</th><th scope="col">{t.activeMembers}</th><th scope="col">{t.permissionTotal}</th><th scope="col">{t.decisionRights}</th></tr></thead>
-      <tbody>{catalog.bundles.map(b => <tr key={b.code} data-bundle={b.code}>
-        <th scope="row"><Button variant="link" onClick={() => onNavigate(`/app/user-admin?bundle=${encodeURIComponent(b.code)}`)}>{bundleName(language, b.code)}</Button></th>
-        <td>{counts[b.code] ?? t.unknown}</td><td>{b.permissions.length}</td>
-        <td>{b.permissions.some(p => catalog.permissions.find(x => x.code === p)?.decisionAuthority) ? <Badge tone="warning">{t.hasDecisionRights}</Badge> : t.noDecisionRights}</td></tr>)}</tbody></table>
+    <DefinitionGrid id="user-groups" label={t.groupsTitle} language={language} rows={catalog.bundles} rowKey={b => b.code} rowTitle={b => bundleName(language, b.code)} titleHeader={t.group}
+      selected={selected} onSelect={setSelected} exportName="sistem-gruplari"
+      columns={[{ key: 'members', header: t.activeMembers, value: b => counts[b.code] ?? null, cell: b => counts[b.code] ?? t.unknown, align: 'end' }, { key: 'permissions', header: t.permissionTotal, value: b => b.permissions.length, cell: b => b.permissions.length, align: 'end' },
+        { key: 'decision', header: t.decisionRights, cell: b => decides(b) ? <Badge tone="warning">{t.hasDecisionRights}</Badge> : t.noDecisionRights }]}
+      panel={open && <DefinitionPanel title={bundleName(language, open.code)} eyebrow={t.group} onClose={() => setSelected(null)} language={language} testId="user-group-detail"
+        actions={<Button variant="outline" onClick={() => onNavigate(`/app/user-admin?bundle=${encodeURIComponent(open.code)}`)}>{t.activeMembers}: {counts[open.code] ?? t.unknown}</Button>}>
+        <dl className="config-facts">{modules.map(m => ({ m, level: moduleLevel(catalog, open.code, m) })).filter(x => x.level !== 'none').map(({ m, level }) => <div key={m} style={{ display: 'contents' }}><dt>{word(t, 'mod_', m)}</dt><dd><Badge tone={levelTone[level]}>{word(t, 'level_', level)}</Badge></dd></div>)}</dl>
+      </DefinitionPanel>}/>
     <p className="config-hint">{fill(t.groupsSource, { count: catalog.bundles.length })}</p>
   </section>
 }

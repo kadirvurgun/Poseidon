@@ -23,8 +23,8 @@ This page shows only the ISM requirement records. A record is here because its d
 1. Open the page. The time of the reading is at the top.
 2. Choose a vessel in **Vessel**. Applicability and controls are read only for the chosen vessel.
 3. Type a word in **Search** and press **Apply**.
-4. Open **Show the full trace** on a requirement. Source, edition, applicability and linked controls are there.
-5. To complete a missing field, press the name of the requirement. It is edited on the requirement draft screen.
+4. Open a row of the list. In the panel beside it open **Show the full trace**. Source, edition, applicability and linked controls are there.
+5. To complete a missing field, press the name of the requirement in the panel. It is edited on the requirement draft screen.
 
 ## What the states mean
 - **Not assessed:** there is no valid applicability result for this requirement. The state is unknown.

@@ -24,7 +24,7 @@ Mevzuat kontrol merkezi gereksinimleri kontrolleriyle birlikte gösterir. Planla
 2. **Gemi** alanından bir gemi seçin. Uygulanabilirlik ve kontroller yalnız seçili gemi için okunur.
 3. **Düzenleme grubu** ile listeyi tek bir koda daraltın veya **Ara** alanına bir kelime yazıp **Uygula** düğmesine basın.
 4. **Uygulanabilir gereksinimlerin kontrolleri** sayısında **Bağlı kontrol yok** olanlara bakın.
-5. Bir gereksinimde **Tüm izi göster** bölümünü açın; kaynak, sürüm, uygulanabilirlik ve bağlı kontroller burada yazar.
+5. Listede bir gereksinimi açın; yandaki panelde **Tüm izi göster** bölümünü açın; kaynak, sürüm, uygulanabilirlik ve bağlı kontroller burada yazar.
 
 ## Durumlar ne anlama gelir
 - **Kayıtlı gereksinim yok:** konu planda vardır ama ürüne kaydedilmemiştir. Karşılanmış sayılmaz.

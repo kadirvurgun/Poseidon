@@ -6,11 +6,12 @@ import { StateMessage } from '../components/ui/state-message'
 import { DateTimeText } from '../components/DateTimeText'
 import type { GridColumn } from '../components/patterns'
 import { EnterprisePageHeader } from './EnterprisePatterns'
+import { ContextLine, DefinedRules, firstSentence, MissingRules, PageActions, shortNotice } from './ContextLine'
+import { formHref } from './form-target'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { useOffline, usePageRoute } from './follow-up-view'
 import { OperationGrid } from './OperationGrid'
-import { RuleLine } from './CompanyRuleParts'
 import { fill } from './AnalyticsShell'
 import {
   readFleetRestoreTests, readResilienceOverview, resilienceStatuses, restoreOutcomes, restoreStates,
@@ -86,7 +87,7 @@ export function CyberResilienceWorkspace() {
       // DESIGN-02 (no in-page tab rows): the views of this screen are sub-pages listed under it in the sidebar.
       localViews={(['overview', 'tests'] as const).map(v => ({ key: v, label: v === 'overview' ? c.viewOverview : c.viewTests, href: v === 'overview' ? base : `${base}/tests`, current: route.view === v }))}/>
     <main id="cyber-resilience-main" tabIndex={-1} className="ir-page" data-testid="cyber-resilience">
-      <EnterprisePageHeader eyebrow={c.eyebrow} title={c.title} description={c.intro}/>
+      <EnterprisePageHeader eyebrow={c.eyebrow} title={c.title} description={c.intro} actions={<PageActions language={language} disabled={offline} onRefresh={retry}/>}/>
       {offline && !failed && <p role="status" data-state="OFFLINE">{c.offlineStale}</p>}
       {route.invalid ? <StateMessage kind="not-found" title={c.invalidAddress}/>
         : failureMessage ? failureMessage
@@ -95,17 +96,17 @@ export function CyberResilienceWorkspace() {
           {route.view === 'overview' ? <OverviewGrid c={c} language={language} data={overview.value} go={go} onRetry={retry}/>
             : <TestsGrid c={c} language={language} data={tests.value} go={go} onRetry={retry}/>}
         </>}
-      <p className="ir-note">{c.boundary}</p>
     </main>
   </div>
 }
 
 // The approved list the targets and the period come from; without it nothing is measured against an invented value.
 function RequiredNote({ c, language, required, go }: { c: Copy; language: Locale; required: RequiredList | null; go: (href: string) => void }) {
+  const rules = [['CYBER_REQUIRED_CONTROLS', required?.rule ?? null]] as const
   return <section aria-label={c.targetsTitle} data-testid="resilience-targets" data-configured={required !== null}>
-    <RuleLine rule={required?.rule ?? null} kind="CYBER_REQUIRED_CONTROLS" language={language} go={go}/>
-    <p role="note" data-state={required === null ? 'NOT_CONFIGURED' : 'CONFIGURED'}>
-      {required === null ? c.targetsMissing : fill(c.targetsSet, { rto: required.recoveryMinutes, rpo: required.dataLossMinutes, months: required.periodMonths })}</p>
+    <ContextLine language={language} details={<><p>{c.boundary}</p>{required === null ? <p role="note" data-state="NOT_CONFIGURED">{c.targetsMissing}</p> : <DefinedRules rules={rules} language={language} go={go}/>}</>}><span>{firstSentence(c.boundary)}</span><span>{shortNotice('declared', language)}</span>
+      {required !== null && <span role="note" data-state="CONFIGURED">{fill(c.targetsSet, { rto: required.recoveryMinutes, rpo: required.dataLossMinutes, months: required.periodMonths })}</span>}</ContextLine>
+    <MissingRules rules={rules} language={language} go={go}/>
   </section>
 }
 
@@ -161,6 +162,6 @@ function TestsGrid({ c, language, data, go, onRetry }: { c: Copy; language: Loca
     {data && data.coverage.length > 0 && <p role="note" data-state="truncated">{c.vesselLimit}</p>}
     <OperationGrid id="cyber-restore-tests" label={c.gridTests} language={language} rows={data?.items ?? []} vessels={data?.vessels ?? []} columns={columns}
       rowLabel={r => `${r.vesselCode} ${r.assetCode ?? ''}`} truncated={false} loading={!data} emptyText={data?.vessels.length ? c.noTests : c.noVessels}
-      onOpen={r => go(vesselScreen(r.vesselId))} onNew={null} onRetry={onRetry}/>
+      onOpen={r => go(vesselScreen(r.vesselId))} onNew={vesselId => go(formHref(vesselScreen(vesselId), 'restore-new'))} onRetry={onRetry}/>
   </>
 }

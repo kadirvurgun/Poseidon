@@ -110,10 +110,16 @@ describe('shared current workspace context', () => {
   it('shows safe access denial and retries explicitly without displaying stale role/workspace data', async () => {
     vi.mocked(loadWorkspaceContext).mockRejectedValueOnce(new ApiError(403))
     const user = userEvent.setup(); render(<WorkspaceContextBar session={session} vessel={null} language="en" />)
-    expect(await screen.findByText('Context access unavailable.')).toBeVisible()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Context access unavailable.')
     expect(screen.queryByText('FICTIONAL workspace')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Retry context' }))
+    // One warning button in the bar, named by the message; its steps open beneath it and Escape closes them again.
+    const problem = screen.getByRole('button', { name: 'Context access unavailable.' })
+    expect(problem).toHaveAttribute('aria-expanded', 'false'); expect(screen.queryByRole('button', { name: 'Retry context' })).not.toBeInTheDocument()
+    await user.click(problem); expect(problem).toHaveAttribute('aria-expanded', 'true'); expect(screen.getByRole('button', { name: 'Retry context' })).toBeVisible()
+    await user.keyboard('{Escape}'); expect(problem).toHaveAttribute('aria-expanded', 'false'); expect(problem).toHaveFocus()
+    await user.click(problem); await user.click(screen.getByRole('button', { name: 'Retry context' }))
     expect(await screen.findByText(/FICTIONAL local role/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Context access unavailable.' })).not.toBeInTheDocument(); expect(screen.getByRole('button', { name: /^Current workspace context/ })).toHaveAttribute('aria-expanded', 'false')
   })
   it.each([403, 404])('DEV021-AC-05 explains a denied/stale vessel %s, never falls back and offers a safe chooser', async status => {
     vi.mocked(loadWorkspaceContext).mockRejectedValueOnce(new ApiError(status))
@@ -123,6 +129,7 @@ describe('shared current workspace context', () => {
     expect(alert).toHaveTextContent('The selected vessel is not in your current authorized scope. No other vessel was selected automatically.')
     expect(alert.closest('[aria-live]')).toBeNull()
     expect(screen.queryByText(/FICTIONAL-OLD|FICTIONAL local role|FICTIONAL workspace/)).not.toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: /^The selected vessel is not in your current authorized scope/ }))
     expect(screen.getByRole('button', { name: 'Choose another vessel' })).toBeVisible()
     expect(onNavigate).not.toHaveBeenCalled(); expect(loadWorkspaceContext).toHaveBeenCalledTimes(1)
   })

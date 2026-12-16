@@ -118,7 +118,7 @@ public static class DailyReferenceEndpoints
         var rights = DailyOperationsEndpoints.Rights(a);
         if (await Vessel(db, a, vessel, h.RequestAborted) != VesselKind.Ship) return await Fail(h, 404, "resource_not_found");
         var ct = h.RequestAborted;
-        var heads = await db.DailyOperations.AsNoTracking().Where(r => r.VesselId == vessel && r.Kind == "Noon")
+        var heads = await db.DailyOperations.AsNoTracking().Kept(db).Where(r => r.VesselId == vessel && r.Kind == "Noon")
             .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Skip(offset).Take(26).ToArrayAsync(ct);
         var page = heads.Take(25).ToArray(); var ids = page.Select(r => r.Id).ToArray();
         var events = await db.DailyReviewEvents.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == "Noon" && ids.Contains(e.RecordId))

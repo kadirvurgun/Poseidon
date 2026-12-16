@@ -125,6 +125,7 @@ public static class CompanyRuleFixtures
             [new("REST_24H", "10", CrewRestRulePolicy.Day, null, null), new("REST_7D", "77", CrewRestRulePolicy.Week, null, null), new("PARTS", "2", CrewRestRulePolicy.Parts, null, null),
              new("LONGEST", "6", CrewRestRulePolicy.Longest, null, null), new("GAP", "14", CrewRestRulePolicy.Gap, null, null), new("RECORD_AGE", "12", CrewRestRulePolicy.RecordAge, null, null), new("SHORTEST", "1", CrewRestRulePolicy.Shortest, null, null),
              new("COUNT_METHOD", CrewRestRulePolicy.FromDuty, CrewRestRulePolicy.CountMethod, null, null), new("COUNT_REFERENCE", "FICTIONAL guidance of the flag state, for testing only", CrewRestRulePolicy.CountReference, null, null)] },
+        CompanyRulePolicy.SmsReview => CompanyRuleContent.Empty with { Title = "FICTIONAL interval of the Master's review", Basis = Basis, Items = [new("REVIEW", "FICTIONAL review of the safety management system", null, null, null, IntervalDays: 365)] },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

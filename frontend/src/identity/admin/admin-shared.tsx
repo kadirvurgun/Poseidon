@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../product/api'
 import { Button } from '../../components/ui/button'
 import { localizedCopy } from '../../i18n/messages'
+import { patternText } from '../../components/patterns/text'
 import type { Locale } from '../../i18n'
 import { identitySharedCopy, problemMessage, word } from '../identity-ui'
 
@@ -9,27 +10,27 @@ import { identitySharedCopy, problemMessage, word } from '../identity-ui'
 export const identityAdminCopy = localizedCopy('IdentityAdmin_tsx_copy')
 export type AdminCopy = (typeof identityAdminCopy)[Locale]
 
-export type CommandState = { busy: boolean; error: unknown; done: string }
+export type CommandState = { busy: boolean; error: unknown; done: string; sentence?: string }
 /** Runs one command at a time; keeps the refusal for display and reports success through `done`. Offline never sends. */
 export function useCommand() {
   const [state, setState] = useState<CommandState>({ busy: false, error: null, done: '' })
   const lock = useRef(false), mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
-  const run = useCallback(async <T,>(command: (signal: AbortSignal) => Promise<T>, done = 'saved'): Promise<T | undefined> => {
+  const run = useCallback(async <T,>(command: (signal: AbortSignal) => Promise<T>, done = 'saved', sentence?: string): Promise<T | undefined> => {
     if (lock.current) return undefined
     if (!navigator.onLine) { setState({ busy: false, error: new ApiError(0, 'offline'), done: '' }); return undefined }
     lock.current = true; setState({ busy: true, error: null, done: '' })
     const c = new AbortController(), timer = setTimeout(() => c.abort(), 15000)
     try {
       const result = await command(c.signal)
-      if (mounted.current) setState({ busy: false, error: null, done })
+      if (mounted.current) setState({ busy: false, error: null, done, sentence })
       return result
     } catch (e) {
       if (mounted.current) setState({ busy: false, error: e, done: '' })
       return undefined
     } finally { clearTimeout(timer); lock.current = false }
   }, [])
-  const clear = useCallback(() => setState(s => ({ ...s, error: null, done: '' })), [])
+  const clear = useCallback(() => setState(s => ({ ...s, error: null, done: '', sentence: undefined })), [])
   return { ...state, run, clear }
 }
 
@@ -41,12 +42,13 @@ export function CommandNotice({ state, language, t, onReload }: { state: Command
     const fields = e instanceof ApiError ? Object.entries(e.errors).flatMap(([, codes]) => codes) : []
     const offline = e instanceof ApiError && e.code === 'offline'
     return <div role="alert" className="identity-alert" data-code={e instanceof ApiError ? e.code : 'network'}>
-      <p>{offline ? shared.offline : conflict ? shared.conflict : problemMessage(e, shared, t)}</p>
+      <p>{offline ? shared.offline : conflict ? shared.conflict : e instanceof ApiError && e.code === 'resource_in_use' ? patternText('entity.inUse', undefined, language) : problemMessage(e, shared, t)}</p>
       {fields.length > 0 && <ul>{[...new Set(fields)].map(code => <li key={code} data-code={code}>{word(t, 'err_' + code) ?? word(t, 'code_' + code) ?? shared.error}</li>)}</ul>}
       {conflict && onReload && <Button type="button" variant="outline" size="sm" onClick={onReload}>{shared.reload}</Button>}
     </div>
   }
-  if (state.done) return <p role="status" className="identity-success">{word(t, 'done_' + state.done) ?? shared.saved}</p>
+  // A delete hands over its whole sentence, because it names the record.
+  if (state.sentence || state.done) return <p role="status" className="identity-success">{state.sentence ?? word(t, 'done_' + state.done) ?? shared.saved}</p>
   return null
 }
 

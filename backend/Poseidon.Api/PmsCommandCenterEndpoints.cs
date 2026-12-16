@@ -96,7 +96,7 @@ public static class PmsCommandCenterEndpoints
         if (!DefectEndpoints.CanRead(actor)) sections.Add(PmsCommandCenterPolicy.Unavailable("condition_alerts", "DEFECT_ACCESS_REQUIRED", true));
         else
         {
-            var defects = await db.Defects.AsNoTracking().Where(d => d.VesselId == vessel).OrderBy(d => d.Id).Take(DefectLimit + 1)
+            var defects = await db.Defects.AsNoTracking().Kept(db).Where(d => d.VesselId == vessel).OrderBy(d => d.Id).Take(DefectLimit + 1)
                 .Select(d => new { d.Id, d.Revision, d.FieldsJson, d.SavedAt }).ToArrayAsync(ct);
             if (defects.Length > DefectLimit) sections.Add(PmsCommandCenterPolicy.Unavailable("condition_alerts", "DEFECT_PROJECTION_LIMIT_EXCEEDED"));
             else

@@ -20,7 +20,7 @@ Bu sayfa, seçilen gemi ve planlanan kalkış aralığı için **tavsiye niteli�
 - Karar kaydetmek için karar yetkisi tek başına yetmez: bu gemi için **güncel bir Kaptan atamanız** olmalıdır. Atama yoksa sayfa "Bu gemi için güncel Kaptan atamanız yok. Kararlar salt okunurdur." der.
 
 ## Adım adım
-1. "Gemi seçin" listesinden gemiyi seçin.
+1. Sayfa, görebildiğiniz tüm gemilerin **Kaptan kararları** listesiyle açılır. Bir satır kararı okunur hâlde açar; karar düzenlenmez ve silinmez. Yeni bir hazırlık değerlendirmesi için **Yeni** düğmesine basın ve sorulursa gemiyi seçin.
 2. **Planlanan kalkış aralığı** bölümünde "Kalkış tarihi" ve "Sefer bitiş tarihi" alanlarını doldurup **Hazırlığı değerlendir** düğmesine basın.
 3. **Değerlendirme** satırında durum rozetini, "Güncel" veya "Öngörü" kipini, "Değerlendirme zamanı" ve "Geçerlilik sonu" bilgisini okuyun.
 4. Değerlendirme bölümündeki kategori listesinde Mürettebat, Teknik, Yasal, Acil durum ve Emniyet olayları sonuçlarına bakın.

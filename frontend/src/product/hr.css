@@ -13,3 +13,5 @@
 .hr-filters input,
 .hr-filters select { width: 100%; min-width: 0; }
 .hr-tree { padding-inline-start: 1.25rem; display: grid; gap: 0.5rem; }
+/* The chosen view of the people pages: the outline button keeps its surface, so the chosen one needs its own readable colours. */
+.enterprise-shell.hr-workspace button[data-slot="button"][aria-current="page"] { background: color-mix(in srgb, var(--primary) 12%, var(--card)); border-color: var(--primary); color: var(--primary); }

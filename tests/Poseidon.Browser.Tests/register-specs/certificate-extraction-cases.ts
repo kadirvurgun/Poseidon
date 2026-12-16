@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative, sep } from 'node:path';
@@ -75,8 +76,8 @@ async function signedJourney(page: Page) {
     let extractionRequests = 0, confirmationBody = '', confirmationKey = '', actualOutcome = '';
     page.on('request', request => { if (request.url().endsWith(`/certificates/${id}/extractions`))
         extractionRequests++; });
-    await page.goto(`/app/certificate-command-center/${fixture.vesselId}?id=${id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await page.goto(`/app/certificate-command-center/${fixture.vesselId}?id=${id}&mode=edit`);
+    await chooseLanguage(page, "en");
     const panel = page.getByRole('region', { name: 'Certificate document assistance', exact: true });
     await expect(panel).toBeVisible();
     expect(extractionRequests).toBe(0);

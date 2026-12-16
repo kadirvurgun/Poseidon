@@ -1,7 +1,8 @@
 import { localizedText } from "../i18n/messages";
+import { RefreshButton } from './EnterprisePatterns'
 import { type Locale as AppLocale } from "../i18n";
 import { useState } from 'react';
-import { Anchor, ArrowRight, ChevronLeft, ChevronRight, CircleHelp, ClipboardList, ListFilter, RefreshCw, Search, TriangleAlert } from 'lucide-react';
+import { Anchor, ArrowRight, ChevronLeft, ChevronRight, CircleHelp, ClipboardList, ListFilter, Search, TriangleAlert } from 'lucide-react';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { ScopeMetric } from './DirectoryOverview';
@@ -23,7 +24,7 @@ export type TugBoardFilter = {
     window?: TugBoardWindow | '';
 };
 export function tugBoardHref(vessel: string, filter: TugBoardFilter) {
-    const params = new URLSearchParams({ vessel });
+    const params = new URLSearchParams({ vessel, view: 'board' });
     if (filter.q)
         params.set('q', filter.q);
     if (filter.priority)
@@ -74,7 +75,7 @@ export function TugBoardView({ board, priorities, filter, language, offline, onF
         <Button type="submit" variant="secondary"><ListFilter />{localizedText(en, "pairs.m_9380e49fa0242572")}</Button>
         {filtered && <Button variant="ghost" onClick={() => { setQuery(''); onFilter({ q: '', priority: '', state: '', window: '', offset: 0 }); }}>{localizedText(en, "pairs.m_82b8bb60a3e95b62")}</Button>}
       </form>
-      <Button variant="outline" disabled={offline} onClick={onRefresh}><RefreshCw />{localizedText(en, "pairs.m_fba5714b17917643")}</Button>
+      <RefreshButton disabled={offline} onClick={onRefresh} label={localizedText(en, "pairs.m_fba5714b17917643")}/>
     </div>
     {filter.window && <p id="tug-board-window-note" className="tug-board-window-note">{lt.windowNote}</p>}
     <div className="tug-board-list-heading"><h2>{localizedText(en, "pairs.m_bc718e50fdbddd6f")}</h2><span>{localizedText(en, "pairs.m_1c2b67981c7d2e04")}</span>

@@ -21,8 +21,8 @@ Arıza ve geçici tedbirler sayfası, seçili geminin **kayıtlı arızalarını
 - **Gemi veya römorkör seçin** listesinden doğru aracı seçin.
 
 ## Adım adım
-1. Aracı seçin. **Kayıtlı beyanlar** listesini gerekirse **Dönen son süre gözlemlerini filtrele** ile süzün ve bir beyanı açın.
-2. Yeni arıza için **Yeni arıza beyanı** düğmesine basın, alanları doldurun ve **Değerlendirilmemiş beyanı kaydet** ile kaydedin. Eksik taslak kaydedilebilir.
+1. Sayfa, görebildiğiniz tüm gemilerin kayıtlarını listeler; tek gemi için listenin üstündeki **Gemi** alanını kullanın. Bir satır ya da **Görüntüle** kaydı okunur hâlde açar.
+2. Yeni arıza için **Yeni** düğmesine basın, sorulursa gemiyi seçin, alanları doldurun ve **Değerlendirilmemiş beyanı kaydet** ile kaydedin. Eksik taslak kaydedilebilir. **Kaydı iptal et** (gerekçeyle) yalnız takip başlamadan, kısıtlaması olmayan ve Orta ya da Düşük beyan edilmiş arızada çıkar; gemiyi tutabilecek arıza değerlendirilip kapatılır. Kayıt iptal edilmiş olarak görünür kalır. Kullanımdaki başka bir kaydın bağlı olduğu kayıt iptal edilemez; önce oradaki bağlantıyı kaldırın.
 3. Kayıtlı beyanda **Arıza yaşam döngüsü** bölümünde **Yaşam döngüsünü başlat** düğmesine basın.
 4. **Değerlendirme kaydet** ile kritikliği seçin ve açıklamayı yazın (en az 10 karakter).
 5. **Önlem veya kısıtlama kaydet** ile **Önlem türü** olarak **Önlem** veya **Operasyonel kısıtlama** seçin. Geçici önlemde bitiş zamanını (UTC) girin.

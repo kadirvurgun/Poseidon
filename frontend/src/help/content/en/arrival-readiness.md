@@ -23,8 +23,8 @@ On this page an **arrival assessment** is recorded for one voyage and the Master
 - The company must have an approved **Arrival checklist** on the **Company rules** tab of **Parameters and system definitions**. Without it the Master can record only Hold or Deny.
 
 ## Step by step
-1. Open the page and choose a vessel in the list. No vessel is selected for you.
-2. Open **Assess the arrival now** under the voyage and answer every question of the company checklist. Choose unknown when you do not know. The server also reads the source records and stores the open points.
+1. The page lists the voyages of every vessel you can see, with the latest arrival assessment and the latest record of the Master. For one vessel use the **Vessel** field above the list; no vessel is selected for you. Assessments and decisions are read only; they are never edited or deleted.
+2. Open the row of the voyage, open **Assess the arrival now** and answer every question of the company checklist. Choose unknown when you do not know. The server also reads the source records and stores the open points.
 3. Read the list of **Open points**. **Access required** means that you may not read the source of that topic; ask a person who may.
 4. Close open records on the screen that owns them and assess again.
 5. The appointed Master can record **Hold** or **Deny** with a reason.

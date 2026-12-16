@@ -17,12 +17,12 @@ The Certificate renewal page records a certificate's renewal preparation and int
 
 ## Before you start
 - Viewing needs certificate read. Preparing a draft needs certificate write and renewal write on that vessel; verifying needs renewal verify; completing needs renewal complete.
-- First choose the right vessel in **Select a vessel** (13.03 §1).
+- The page opens on the renewals of every vessel in your scope, with a **Vessel** column. Choose a vessel in the **Vessel** field of the list, or at the top, to see only its records in the same list. Check the vessel before you act (13.03 §1).
 - The certificate to renew must have a current saved revision. A superseded certificate cannot be renewed.
 - Workflow steps need a live connection. Offline you see "You are offline. Workflow steps are unavailable until the connection returns."
 
 ## Step by step
-1. Open a **Renewal record** from **Recorded renewal drafts**. For a new renewal use **Choose certificate for renewal** to go to the [Certificate command center](/app/certificate-command-center) and press **Prepare renewal** on the record.
+1. Press a row or **View** to read a renewal; **Edit** opens its form and the cancel command leads to the cancel step with its reason. A completed or cancelled renewal can only be viewed. For a new renewal go to the [Certificate command center](/app/certificate-command-center) and use **Prepare renewal** on the certificate.
 2. Fill the **Certificate renewal form**: **Declared renewal due date**, the survey window, **Planned location**, **Assigned renewal owner role** and **Survey required declaration**, **Documents required declaration**, **Actions required declaration**. Leave a value you do not know as **Unknown**.
 3. Save the draft with **Save unverified draft**.
 4. In **Renewal workflow**, choose the step open to your role from **Available steps**, for example **Confirm requirements complete**, **Record application** or **Await authority decision**. Fill the required fields and press **Record step**.

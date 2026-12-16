@@ -37,7 +37,7 @@ const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) &
 const codes = (v: unknown) => Array.isArray(v) && v.every(c => typeof c === 'string' && /^[A-Z0-9_]{1,80}$/.test(c))
 const roles = (v: unknown) => v === null || Array.isArray(v) && v.length <= 20 && v.every(r => typeof r === 'string' && /^[a-z-]{1,40}$/.test(r))
 const decimal = (v: unknown) => typeof v === 'string' && /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(v)
-const sources = ['AVAILABLE', 'UNKNOWN', 'ACCESS_REQUIRED']
+export const sourceStates = ['AVAILABLE', 'UNKNOWN', 'ACCESS_REQUIRED'] as const, sources: readonly string[] = sourceStates
 function fail(): never { throw new ApiError(502, 'invalid_technical_screen_contract') }
 
 function view(v: unknown, vessel: string | null, extra: readonly string[], item: (row: unknown) => boolean) {
@@ -63,8 +63,7 @@ export const decodeHistory = (value: unknown, vessel: string | null) => vesselsN
   [e.executorCount, e.evidenceFiles, e.readingCount].every(count) && instant(e.verifiedAt) && instant(e.closedAt) && e.repeatDefect === 'UNKNOWN' && Array.isArray(e.partsUsed) &&
   e.partsUsed.every(p => exact(p, ['spareId', 'quantity', 'description']) && guid(p.spareId) && typeof p.quantity === 'string' && text(p.description)))) as unknown as HistoryView
 
-export function decodeAssets(value: unknown, vessel: string): AssetView {
-  const v = view(value, vessel, ['maintenanceState', 'historyState', 'defectState', 'conditionState'], a =>
+export const validAssetEntry = (a: unknown): a is AssetEntry =>
     exact(a, ['assetId', 'code', 'name', 'systemFamily', 'maker', 'model', 'serialNumber', 'criticality', 'status', 'responsibleRoleId', 'lastMaintenance', 'nextDue', 'openDefects',
       'revision', 'savedAt', 'details', 'notes', 'requirements', 'condition', 'verifiedBy', 'returnToService']) && count(a.revision) && instant(a.savedAt) && validAssetDetails(a.details) && text(a.notes) && Array.isArray(a.requirements) &&
     a.requirements.every(r => typeof r === 'string') && (a.condition === null || one(a.condition, ['NORMAL', 'CAUTION', 'WARNING', 'ALARM', 'UNKNOWN'])) && roles(a.verifiedBy) &&
@@ -72,11 +71,14 @@ export function decodeAssets(value: unknown, vessel: string): AssetView {
     [a.code, a.name, a.systemFamily, a.maker, a.model, a.serialNumber].every(text) && one(a.criticality, ['CRITICAL', 'IMPORTANT', 'STANDARD', 'UNKNOWN']) && typeof a.status === 'string' &&
     guid(a.responsibleRoleId) && day(a.lastMaintenance) && (a.nextDue === null || exact(a.nextDue, ['state', 'reason', 'date', 'meter', 'planId']) && one(a.nextDue.state, ['Due', 'NotDue', 'ReviewRequired']) &&
       typeof a.nextDue.reason === 'string' && day(a.nextDue.date) && text(a.nextDue.meter) && isGuid(a.nextDue.planId)) &&
-    (a.openDefects === null || Array.isArray(a.openDefects) && a.openDefects.every(d => exact(d, ['defectId', 'defectNo', 'failureConsequence']) && isGuid(d.defectId) && text(d.defectNo) && text(d.failureConsequence))))
+    (a.openDefects === null || Array.isArray(a.openDefects) && a.openDefects.every(d => exact(d, ['defectId', 'defectNo', 'failureConsequence']) && isGuid(d.defectId) && text(d.defectNo) && text(d.failureConsequence)))
+// An unreadable defect source must never arrive as "no open defects".
+export const readableEntry = (a: AssetEntry, s: Pick<AssetView, 'defectState' | 'conditionState'>) => (a.openDefects === null) === (s.defectState !== 'AVAILABLE') && (a.condition === null || s.conditionState === 'AVAILABLE')
+export function decodeAssets(value: unknown, vessel: string): AssetView {
+  const v = view(value, vessel, ['maintenanceState', 'historyState', 'defectState', 'conditionState'], validAssetEntry)
   if (![v.maintenanceState, v.historyState, v.defectState, v.conditionState].every(s => one(s, sources))) fail()
   const typed = v as unknown as AssetView
-  // An unreadable defect source must never arrive as "no open defects".
-  if (typed.items.some(a => (a.openDefects === null) !== (typed.defectState !== 'AVAILABLE') || a.condition !== null && typed.conditionState !== 'AVAILABLE')) fail()
+  if (typed.items.some(a => !readableEntry(a, typed))) fail()
   return typed
 }
 const metric = (m: unknown) => exact(m, ['state', 'value']) && one(m.state, ['KNOWN', 'UNKNOWN', 'NOT_ESTIMABLE']) && (m.state === 'KNOWN' ? decimal(m.value) : m.value === null)

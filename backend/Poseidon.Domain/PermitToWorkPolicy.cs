@@ -108,6 +108,8 @@ public static class PermitToWorkPolicy
 
     public static bool Editable(string state) => state is Draft or Returned;
     // Only a permit that was never in force may be withdrawn; afterwards it is handed back and closed.
+    /// <summary>Open before its approval: the register offers the cancel step. From the approval on a permit leaves force only in its own steps.</summary>
+    public static bool Open(string state) => state is Draft or Returned or Submitted;
     public static bool Ended(string state) => state is Rejected or Closed or Cancelled;
     public static bool InForce(string state) => state is Issued or Active or Suspended;
     public static bool Expired(string state, PermitContent c, DateTimeOffset now) => InForce(state) && c.PlannedTo is { } to && now >= to;

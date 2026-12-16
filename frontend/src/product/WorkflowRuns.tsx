@@ -1,10 +1,12 @@
+import { DateTimeText } from '../components/DateTimeText'
+import { formatDay } from '../lib/datetime'
 import { useState, type ReactNode } from 'react'
 import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { definitionState, eventName } from './integration-definition-view'
 import { Choice, Save, tidy } from './IntegrationDefinitionForms'
-import { State } from './IntegrationDefinitionWorkspace'
+import { State, definitionCommands } from './IntegrationDefinitionWorkspace'
 import { personName } from './management-review-view'
 import { textOrNull } from './risk-api'
 import { RiskField, RiskReason, reasonValid } from './RiskWorkspaceParts'
@@ -23,7 +25,7 @@ import { presentationText } from '../i18n/presentation'
 // 54.03 §7-9 and §12: the settings a company enters, the runs of a published text and the tasks of the reader. The decision on a record has no
 // control here; it is given on the page of its module.
 export type Send = (method: 'POST' | 'PUT', path: string, body: unknown, back: string) => void
-type Props = { x: WorkflowCopy; busy: boolean; send: Send; go: (href: string) => void }
+type Props = { x: WorkflowCopy; busy: boolean; send: Send; go: (href: string, edit?: string | null) => void }
 export const screen = '/app/workflow-engine', settingHref = (id: string) => `${screen}?setting=${id}`, runHref = (id: string) => `${screen}?run=${id}`
 export const weekday = (day: number, x: WorkflowCopy) => new Intl.DateTimeFormat(x.language, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, day)))
 const inZone = (instant: string, zone: string | null, x: WorkflowCopy) => {
@@ -37,20 +39,20 @@ const settingName = (kind: string, subjectType: string | null, x: WorkflowCopy) 
 // UAT2-DEFS-20261207: the settings (approvers, working calendar) as a definition grid; a setting opens in the side panel.
 export function Settings({ view, x, busy, send, go, current, panel }: Props & { view: SettingList; current: string | null; panel?: ReactNode }) {
   const { w } = x, [companyId, setCompany] = useState(view.companies.length === 1 ? view.companies[0].id : null), [target, setTarget] = useState<string | null>(null), [id] = useState(() => crypto.randomUUID())
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(''), [creating, setCreating] = useState(false)
   const exists = (kind: string, subjectType: string | null) => view.items.some(v => v.company.id === companyId && v.kind === kind && v.subjectType === subjectType)
   const offers: [string, string][] = [...(exists('CALENDAR', null) ? [] : [['CALENDAR', w.calendar] as [string, string]]), ...view.subjectTypes.filter(s => !exists('APPROVERS', s)).map((s): [string, string] => [s, settingName('APPROVERS', s, x)])]
   const rows = view.items.filter(v => matchesSearch(query, settingName(v.kind, v.subjectType, x), v.name, v.company.code))
   return <section className="risk-panel" aria-label={w.settingsTab}><h2>{w.settingsTab}</h2><p className="risk-note">{w.settingsHelp}</p>
-    <DefinitionGrid id="workflow-settings" label={w.settingsTab} rows={rows} total={view.items.length} rowKey={v => v.id} selected={current} onSelect={key => go(settingHref(key))}
+    <DefinitionGrid id="workflow-settings" label={w.settingsTab} rows={rows} total={view.items.length} rowKey={v => v.id} selected={creating ? null : current} onSelect={key => { setCreating(false); go(settingHref(key)) }}
       titleHeader={w.settingKind} rowTitle={v => settingName(v.kind, v.subjectType, x)} rowMeta={v => v.name ?? undefined} search={query} onSearch={setQuery}
-      empty={!view.items.length ? x.r.empty : undefined} panel={panel}
+      commands={definitionCommands<(typeof view.items)[number]>({ canWrite: view.canWrite, offline: busy, offlineText: x.r.loading, language: x.language, onNew: () => setCreating(true), onEdit: key => { setCreating(false); go(settingHref(key), key) }, onRetire: key => { setCreating(false); go(settingHref(key)) } })}
+      empty={!view.items.length ? x.r.empty : undefined} panel={creating ? <DefinitionPanel title={w.newSetting} stage="draft" onClose={() => setCreating(false)} language={x.language} testId="workflow-setting-new">
+        <Choice label={x.m.company} value={companyId} x={x} options={view.companies.map(c => [c.id, name(c.code, c.name)])} onChange={v => { setCompany(v); setTarget(null) }}/>
+        <Choice label={w.settingKind} value={target} x={x} options={offers} onChange={setTarget}/>
+        <EnterpriseActions><Button variant="outline" onClick={() => setCreating(false)}>{x.r.cancel}</Button><Button disabled={busy || companyId === null || target === null} onClick={() => send('POST', settingPath, { id, companyId, kind: target === 'CALENDAR' ? 'CALENDAR' : 'APPROVERS', subjectType: target === 'CALENDAR' ? null : target }, settingHref(id))}>{w.newSetting}</Button></EnterpriseActions></DefinitionPanel> : panel}
       columns={[{ key: 'state', header: patternText('status'), cell: v => <State state={v.state} x={x}/> }, { key: 'company', header: x.m.company, cell: v => v.company.code },
         { key: 'version', header: x.i.versionNo, cell: v => v.versionNo }, { key: 'approved', header: x.i.approvedVersion, cell: v => v.approvedVersionNo ?? x.t.notSet }]}/>
-    {view.canWrite && <fieldset className="risk-rating"><legend>{w.newSetting}</legend>
-      <Choice label={x.m.company} value={companyId} x={x} options={view.companies.map(c => [c.id, name(c.code, c.name)])} onChange={v => { setCompany(v); setTarget(null) }}/>
-      <Choice label={w.settingKind} value={target} x={x} options={offers} onChange={setTarget}/>
-      <EnterpriseActions><Button disabled={busy || companyId === null || target === null} onClick={() => send('POST', settingPath, { id, companyId, kind: target === 'CALENDAR' ? 'CALENDAR' : 'APPROVERS', subjectType: target === 'CALENDAR' ? null : target }, settingHref(id))}>{w.newSetting}</Button></EnterpriseActions></fieldset>}
   </section>
 }
 
@@ -80,7 +82,7 @@ function CalendarView({ calendar: c, record, x }: { calendar: Calendar; record: 
   const { w } = x, none = x.t.notSet
   return <><dl className="risk-facts"><dt>{x.i.name}</dt><dd>{c.name ?? none}</dd><dt>{w.timeZone}</dt><dd>{c.timeZone ?? none}</dd>
       {[1, 2, 3, 4, 5, 6, 7].map(day => <div key={day} style={{ display: 'contents' }}><dt>{weekday(day, x)}</dt><dd data-day={day}>{spansText(c.days.find(d => d.day === day)?.spans ?? []) || w.closed}</dd></div>)}<dt>{x.notes}</dt><dd>{c.notes ?? none}</dd></dl>
-    <h3>{w.holidays}</h3>{!c.holidays.length ? <p>{x.r.empty}</p> : <ul>{c.holidays.map(h => <li key={h.date}>{h.date} · {presentTitle(h.name) ?? none} · {spansText(h.spans) || w.closed}</li>)}</ul>}
+    <h3>{w.holidays}</h3>{!c.holidays.length ? <p>{x.r.empty}</p> : <ul>{c.holidays.map(h => <li key={h.date}><DateTimeText value={h.date} language={x.language}/> · {presentTitle(h.name) ?? none} · {spansText(h.spans) || w.closed}</li>)}</ul>}
     {record.examples.length > 0 && <><h3>{w.examples}</h3><ul>{record.examples.map(e => <li key={e.minutes} data-example={e.minutes}>{e.minutes} {w.minutes}: {e.dueAt ? inZone(e.dueAt, c.timeZone, x) : w.noWorkingTime}</li>)}</ul></>}</>
 }
 function ApproversView({ approvers: a, people, x }: { approvers: Approvers; people: Person[]; x: WorkflowCopy }) {
@@ -107,9 +109,9 @@ export function deputyProblem(rows: readonly Deputy[]): string | null {
 
 export function SettingEditor({ record: s, x, busy, send, onCancel }: Props & { record: Setting; onCancel: () => void }) {
   const save = (body: Record<string, unknown>) => send('PUT', `${settingPath}/${s.id}/draft`, { expectedVersion: s.version, calendar: null, approvers: null, ...body }, settingHref(s.id))
-  return <section className="risk-panel risk-editor" aria-label={settingName(s.kind, s.subjectType, x)}><h2>{settingName(s.kind, s.subjectType, x)} · {x.i.versionNo} {s.versionNo}</h2><p className="risk-note">{x.w.settingsHelp}</p>
+  return <DefinitionPanel title={settingName(s.kind, s.subjectType, x)} code={`${x.i.versionNo} ${s.versionNo}`} stage="draft" onClose={onCancel} language={x.language} testId="workflow-setting-form"><p className="risk-note">{x.w.settingsHelp}</p>
     {s.calendar && <CalendarForm calendar={s.calendar} x={x} busy={busy} onCancel={onCancel} onSave={calendar => save({ calendar })}/>}
-    {s.approvers && <ApproversForm record={s} approvers={s.approvers} x={x} busy={busy} onCancel={onCancel} onSave={approvers => save({ approvers })}/>}</section>
+    {s.approvers && <ApproversForm record={s} approvers={s.approvers} x={x} busy={busy} onCancel={onCancel} onSave={approvers => save({ approvers })}/>}</DefinitionPanel>
 }
 type Form<T> = { x: WorkflowCopy; busy: boolean; onCancel: () => void; onSave: (value: T) => void }
 function CalendarForm({ calendar: c, x, busy, onCancel, onSave }: Form<Calendar> & { calendar: Calendar }) {
@@ -121,9 +123,9 @@ function CalendarForm({ calendar: c, x, busy, onCancel, onSave }: Form<Calendar>
   return <><RiskField label={x.i.name}><input value={title} maxLength={200} onChange={e => setTitle(e.target.value)}/></RiskField>
     <RiskField label={w.timeZone} hint={w.timeZoneHint}><input value={zone} maxLength={64} list="workflow-zones" onChange={e => setZone(e.target.value)}/></RiskField><datalist id="workflow-zones">{['UTC', ...Intl.supportedValuesOf('timeZone')].map(z => <option key={z} value={z}/>)}</datalist>
     <fieldset className="risk-rating"><legend>{w.workingHours}</legend><p className="risk-note">{w.workingHoursHint}</p>{days.map((v, at) => <RiskField key={at} label={weekday(at + 1, x)}><input value={v} maxLength={120} aria-invalid={parseSpans(v) === null} onChange={e => setDays(rows => rows.map((r, k) => k === at ? e.target.value : r))}/></RiskField>)}</fieldset>
-    <fieldset className="risk-rating"><legend>{w.holidays}</legend><p className="risk-note">{w.holidaysHint}</p>{holidays.map((h, at) => <div key={at} className="risk-rating" role="group" aria-label={h.date || w.addHoliday}><RiskField label={w.day}><input type="date" value={h.date} min="2000-01-01" max="2200-12-31" required onChange={e => holiday(at, { date: e.target.value })}/></RiskField>
+    <fieldset className="risk-rating"><legend>{w.holidays}</legend><p className="risk-note">{w.holidaysHint}</p>{holidays.map((h, at) => <div key={at} className="risk-rating" role="group" aria-label={h.date ? formatDay(h.date, { locale: x.language }) : w.addHoliday}><RiskField label={w.day}><input type="date" value={h.date} min="2000-01-01" max="2200-12-31" required onChange={e => holiday(at, { date: e.target.value })}/></RiskField>
       <RiskField label={x.i.name}><input value={h.name} maxLength={200} onChange={e => holiday(at, { name: e.target.value })}/></RiskField><RiskField label={w.workingHours}><input value={h.hours} maxLength={120} aria-invalid={parseSpans(h.hours) === null} onChange={e => holiday(at, { hours: e.target.value })}/></RiskField>
-      <Button variant="outline" size="sm" onClick={() => setHolidays(rows => rows.filter((_, k) => k !== at))}>{x.r.remove}: {h.date || w.day}</Button></div>)}
+      <Button variant="outline" size="sm" onClick={() => setHolidays(rows => rows.filter((_, k) => k !== at))}>{x.r.remove}: {h.date ? formatDay(h.date, { locale: x.language }) : w.day}</Button></div>)}
       {holidays.length < 400 && <Button variant="outline" size="sm" onClick={() => setHolidays(rows => [...rows, { date: '', name: '', hours: '' }])}>{w.addHoliday}</Button>}</fieldset>
     <RiskField label={x.notes}><textarea rows={3} value={notes} maxLength={4000} onChange={e => setNotes(e.target.value)}/></RiskField>
     <Save x={x} busy={busy} ready={ready} onCancel={onCancel} onSave={save}/></>

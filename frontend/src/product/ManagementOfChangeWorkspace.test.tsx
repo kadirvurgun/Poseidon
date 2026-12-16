@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
 import { ManagementOfChangeWorkspace, readMocRoute } from './ManagementOfChangeWorkspace'
 import { decodeMoc, decodeMocPage, emptyMoc, mocReviewTypes } from './moc-api'
+import { rowCommands } from './grid-test-helpers'
 import { techActor, techTenant, techVessel } from './technical-records-test-fixtures'
 
 // 13.05 management-of-change; 50.01 Rev3 §14-15. Synthetic FICTIONAL data only.
@@ -20,18 +21,18 @@ const noDetail = { planRef: null, observedAt: null, targets: [], deviations: nul
 const approved = (over = {}) => moc({ state: 'APPROVED', currentUse: 'APPROVED_NOT_APPLIED', missing: [], canEdit: false, canRevise: true, decisions: [...reviews, decision(9, 'APPROVAL')], ...over })
 const inReview = (over = {}) => moc({ state: 'IN_REVIEW', missing: [], pendingReviews: ['SAFETY'], canEdit: false, canCancel: false, ...over })
 const page = (over = {}) => ({ items: [{ id: change, vesselId: techVessel, mocNo: 'FICTIONAL-MOC-1', title: null, type: null, state: 'DRAFT', temporary: null, expiryAt: null, currentUse: 'NOT_APPROVED', savedAt: at,
-  vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }], offset: 0, limit: 25, hasMore: false,
+  vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', canEdit: true, canCancel: true }], offset: 0, limit: 25, hasMore: false,
   canWrite: true, types: ['EQUIPMENT', 'PROCEDURE', 'REGULATION', 'SOFTWARE', 'CREW_ORGANIZATION'], approvedRisks: [], vessels,
   fleet: [{ ...vessels[0], kind: 'Tug', status: 'Active', canWrite: true }], coverage: [], ...over })
 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
-function open(record: unknown, write: (body: Record<string, unknown>) => Response = () => json(record)) {
-  window.history.replaceState(null, '', `/app/management-of-change/${techVessel}?id=${change}`)
+function open(record: unknown, write: (body: Record<string, unknown>) => Response = () => json(record), search = `?id=${change}`, list: unknown = page()) {
+  window.history.replaceState(null, '', `/app/management-of-change/${techVessel}${search}`)
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const route = new URL(url, 'https://synthetic.invalid').pathname.replace('/api/v1/', '')
     if (route === 'auth/session') return json({ authenticated: true, canRead: true, actorId: techActor, tenantId: techTenant, csrfToken: 'synthetic-csrf' })
     if (init?.method === 'POST' || init?.method === 'PUT') return write(JSON.parse(String(init.body)) as Record<string, unknown>)
-    return route === 'hse/mocs' ? json(page()) : route === 'hse/mocs/' + change ? json(record) : json({ code: 'permission_denied' }, 403)
+    return route === 'hse/mocs' ? json(list) : route === 'hse/mocs/' + change ? json(record) : json({ code: 'permission_denied' }, 403)
   })
   vi.stubGlobal('fetch', fetch)
   render(<ManagementOfChangeWorkspace/>)
@@ -53,7 +54,7 @@ describe('all vessels (OP-01)', () => {
     const grid = await screen.findByRole('table')
     expect(within(grid).getByText(/FICTIONAL-V1 · Synthetic Tug/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^(Yeni|New)$/ }))
-    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/management-of-change/${techVessel}?new=1`))
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/management-of-change/${techVessel}?new=1&list=all`))
     expect(await screen.findByRole('button', { name: /save|kaydet/i })).toBeInTheDocument()
   })
   it('refuses a row of a vessel without code', () => {
@@ -108,7 +109,7 @@ describe('workspace', () => {
     await screen.findByRole('heading', { name: 'Impact assessment' }); expect(document.querySelector('[data-rule-missing="MOC_IMPACT_METHOD"]')).toHaveTextContent(/Not configured: Method for the impact assessment of a change/)
     expect(screen.getByRole('button', { name: 'Open company rules' })).toBeEnabled(); expect(document.querySelector('[data-missing="impact_snapshot"]')).toHaveTextContent('The impact assessment is missing or not complete')
     expect(screen.queryByRole('button', { name: 'Submit for review' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Edit draft' })).toBeEnabled(); expect(screen.getByRole('button', { name: 'Cancel change' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled(); expect(screen.getByRole('button', { name: 'Cancel change' })).toBeInTheDocument()
   })
   it('assesses the impact with the approved method and keeps an unanswered question closed', async () => {
     const writes = open(moc({ missing: ['impact_snapshot'], method, canAssessImpact: true })), user = userEvent.setup()
@@ -157,9 +158,9 @@ describe('workspace', () => {
     expect(document.querySelector('[data-use="REVIEW_REQUIRED"]')).toHaveTextContent('Review required')
   })
   it('creates a draft with unanswered fields left empty', async () => {
-    const writes = open(moc()), user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'New change' }))
-    const save = screen.getByRole('button', { name: 'Save draft' }); expect(save).toBeDisabled()
+    const writes = open(moc(), undefined, ''), user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'New' }))
+    const save = await screen.findByRole('button', { name: 'Save draft' }); expect(save).toBeDisabled()
     await user.type(screen.getByLabelText('Change number'), 'FICTIONAL-MOC-2'); await user.click(save)
     const [sent] = writes()
     expect(sent.url).toContain(`hse/mocs?vesselId=${techVessel}`); expect(sent.body).toMatchObject({ mocNo: 'FICTIONAL-MOC-2', content: { type: null, temporary: null, vesselIds: [techVessel] } })
@@ -168,13 +169,31 @@ describe('workspace', () => {
 
 // DESIGN-D2-20261206: change list in the shared DataTable and the record flow as StepProgress (a draft is the current step).
 describe('design patterns (D2)', () => {
-  it('lists changes in the record table and shows the draft as the current step of the record flow', async () => {
+  it('opens a change on its own page and shows the draft as the current step of the record flow', async () => {
     open(moc())
     await screen.findByRole('heading', { name: 'Blocking items' })
-    const region = screen.getByRole('region', { name: /\(scrollable table\)$/ })
-    expect(region.querySelector('.record-type-tile[data-kind="change"]')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByRole('table')).toBeNull()
     const items = within(screen.getByRole('group', { name: 'Record flow' })).getAllByRole('listitem')
     expect(items[0]).toHaveAttribute('aria-current', 'step')
     expect(items.slice(1).every(i => i.getAttribute('data-state') === 'todo')).toBe(true)
+  })
+})
+
+describe('one vessel (UX-SAFETY-GRID)', () => {
+  it('shows the same grid with the row actions the server allows, and the cancel step at its own address', async () => {
+    const closed = { ...page().items[0], id: id(2), mocNo: 'FICTIONAL-MOC-9', state: 'CANCELLED', canEdit: false, canCancel: false }
+    open(moc(), undefined, '', page({ items: [page().items[0], closed] })); const user = userEvent.setup()
+    expect(await screen.findByRole('columnheader', { name: /Vessel/ })).toBeInTheDocument()
+    expect(await rowCommands(document, 'FICTIONAL-MOC-9')).toEqual(['View']); expect(await rowCommands(document, 'FICTIONAL-MOC-1')).toEqual(['View', 'Edit', 'Cancel change'])
+    cleanup(); const writes = open(moc(), undefined, `?id=${change}&mode=remove`)
+    const form = await screen.findByRole('form', { name: 'Cancel change' }), send = within(form).getByRole('button', { name: 'Cancel change' }); expect(send).toBeDisabled()
+    await user.type(within(form).getByRole('textbox'), 'FICTIONAL cancel reason'); await user.click(send)
+    await waitFor(() => expect(window.location.search).toBe(`?id=${change}`))
+    expect(writes()[0].url).toContain(`hse/mocs/${change}/cancel?vesselId=${techVessel}`); expect(writes()[0].body).toEqual({ expectedVersion: 7, reason: 'FICTIONAL cancel reason' })
+  })
+  it('opens no form of a record that the server locks', async () => {
+    open(inReview(), undefined, `?id=${change}&mode=edit`)
+    expect(await screen.findByRole('group', { name: 'Record flow' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull(); expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
   })
 })

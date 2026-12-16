@@ -4,7 +4,7 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination, EnterpriseSearchField, EnterpriseToolbar } from './EnterprisePatterns'
+import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination, EnterpriseSearchField, EnterpriseToolbar, RefreshButton } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
@@ -138,7 +138,7 @@ export function ParameterWorkspace() {
     <main id="parameter-main" tabIndex={-1} aria-busy={loading || cmd.busy} data-testid="parameters" data-view={route.view}>
       <>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={t.boundary}
-        actions={<Button variant="outline" disabled={offline || cmd.busy} onClick={refresh}>{t.refresh}</Button>}/>
+        actions={<RefreshButton disabled={offline || cmd.busy} onClick={refresh} label={t.refresh}/>}/>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       {cmd.notice && <div role={cmd.notice === 'done' ? 'status' : 'alert'} data-notice={cmd.notice}>
         <p>{word(t, 'notice_' + cmd.notice)}{cmd.code && cmd.notice !== 'done' && <> · <span data-code={cmd.code}>{word(t, 'code_' + cmd.code)}</span></>}</p>

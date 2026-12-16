@@ -82,11 +82,12 @@ it('shows history with recorded outcomes, unverified evidence and unlinked logs,
   history.replaceState(null, '', `/app/tug-operation-history?vessel=${vessel}`)
   render(<TugOperationsWorkspace />)
   const table = await screen.findByRole('table')
-  expect(within(table).getByText('FICTIONAL-JOB-1')).toBeInTheDocument()
+  expect(within(table).getByText('FICTIONAL-JOB-1')).toBeInTheDocument(); expect(within(table).getByText('Evidence unverified')).toBeInTheDocument()
   expect(within(table).getByText('Completed (recorded)')).toBeInTheDocument()
-  expect(within(table).getByText('Evidence unverified')).toBeInTheDocument()
-  expect(within(table).getByText(/not linked by the log/)).toBeInTheDocument()
-  expect(within(table).getByRole('link', { name: 'Open execution timeline' })).toHaveAttribute('href', `/app/towage-execution?vessel=${vessel}&id=${exe}`)
+  // A row opens what was recorded about the job beside the list.
+  await userEvent.dblClick(within(table).getByText('FICTIONAL-JOB-1')); const record = await screen.findByTestId('history-record')
+  expect(within(record).getByText(/not linked by the log/)).toBeInTheDocument()
+  expect(within(record).getByRole('link', { name: 'Open execution timeline' })).toHaveAttribute('href', `/app/towage-execution?vessel=${vessel}&id=${exe}`)
   expect(screen.getByText(/No silent deletion/)).toBeInTheDocument()
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Load more' }))
@@ -134,4 +135,14 @@ it('walks the demo journey through real screens with a Why for every gate and cr
   expect(screen.getByText(/GO is a human record bound to the current readiness assessment/)).toBeInTheDocument()
   expect(screen.getByText(/Demo data is fictional and unverified/)).toBeInTheDocument()
   expect(fetcher.mock.calls.every(([, init]) => !init || !init.method || init.method === 'GET')).toBe(true)
+})
+
+it('opens the history of every tug in scope without a vessel and names the tugs', async () => {
+  history.replaceState(null, '', '/app/tug-operation-history')
+  const base = fetcher.getMockImplementation()!
+  fetcher.mockImplementation(async (url: string) => url.includes('/api/v1/tug-jobs') ? json({ items: [], truncated: false, canWrite: false, coverage: [],
+    fleet: [{ id: vessel, code: 'FIC-T1', name: 'FICTIONAL tug', kind: 'Tug', status: 'Active', canWrite: false }] }) : base(url))
+  render(<TugOperationsWorkspace />)
+  expect((await screen.findAllByText('FIC-T1 · FICTIONAL tug')).length).toBeGreaterThan(0)
+  expect(requests.some(r => r.includes('tug-operation-history') && !r.includes('vesselId='))).toBe(true)
 })

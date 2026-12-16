@@ -92,7 +92,8 @@ internal static class WorkflowSources
                 var kind = code == "DECK_LOG" ? "Deck" : "Engine"; if (await db.DailyOperations.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.Kind == kind, ct) is not { } o) return null;
                 var current = Number(o.Revision); var pinned = Parse(cycle ?? current); var events = await db.DailyReviewEvents.AsNoTracking().Where(x => x.RecordId == id && x.Kind == kind && x.RecordRevision == pinned).ToArrayAsync(ct);
                 var authors = await db.DailyOperationRevisions.AsNoTracking().Where(x => x.RecordId == id && x.Kind == kind && x.Revision <= pinned).Select(x => x.ActorId).Distinct().ToArrayAsync(ct);
-                return Build(o.VesselId, null, null, current, events.Length == 0, authors, null, events.OrderBy(e => e.Sequence).FirstOrDefault() is { } e1 ? One("DECISION", e1.Decision, e1.ActorId, e1.SavedAt) : [],
+                var cancelled = await db.CancelledIds(kind).AnyAsync(x => x == id, ct);
+                return Build(o.VesselId, null, null, current, events.Length == 0 && !cancelled, authors, null, events.OrderBy(e => e.Sequence).FirstOrDefault() is { } e1 ? One("DECISION", e1.Decision, e1.ActorId, e1.SavedAt) : [],
                     $"/app/{(kind == "Deck" ? "deck" : "engine")}-daily-log/{o.VesselId}?id={id}");
             }
             case "MAINTENANCE_POSTPONEMENT":
@@ -247,7 +248,7 @@ internal static class WorkflowSources
                 .Select(d => new WorkflowCandidate { Id = d.Id, Reference = d.Code, At = d.SavedAt }),
             _ => throw new ArgumentOutOfRangeException(nameof(code))
         };
-        IQueryable<WorkflowCandidate> Logs(string kind) => db.DailyOperations.Where(o => o.Kind == kind && scope.Any(v => v.Id == o.VesselId) && !db.DailyReviewEvents.Any(e => e.RecordId == o.Id && e.Kind == o.Kind && e.RecordRevision == o.Revision))
+        IQueryable<WorkflowCandidate> Logs(string kind) => db.DailyOperations.Kept(db).Where(o => o.Kind == kind && scope.Any(v => v.Id == o.VesselId) && !db.DailyReviewEvents.Any(e => e.RecordId == o.Id && e.Kind == o.Kind && e.RecordRevision == o.Revision))
             .Select(o => new WorkflowCandidate { Id = o.Id, VesselId = o.VesselId, At = o.SavedAt });
     }
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { ConfirmAction, FormField, fieldProps } from '../components/patterns'
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, FormField, fieldProps, patternText, type GridCommand } from '../components/patterns'
 import { ApiError } from './api'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { localizedCopy } from '../i18n/messages'
@@ -32,7 +32,8 @@ const fieldText = (t: ConfigCopy, errors: Record<string, string[]>, ...paths: st
 }
 const reasonOk = (r: string) => r.trim().length > 0 && r.length <= 1000
 
-type Selection = { kind: 'system'; code: string } | { kind: 'role'; id: string } | { kind: 'new' } | null
+type Selection = { kind: 'system'; code: string } | { kind: 'role'; id: string; editing?: boolean } | { kind: 'new' } | null
+type Row = { key: string; name: string; system: string | null; role: RoleCatalog['roles'][number] | null; levels: Levels }
 export type RoleEditorData = { roles: RoleCatalog; members: MemberSummary[] | null }
 
 export function AccessRoleEditor({ data, view }: { data: RoleEditorData; view: ConfigView }) {
@@ -40,42 +41,38 @@ export function AccessRoleEditor({ data, view }: { data: RoleEditorData; view: C
   // The grid refreshes in place after a command, so the open panel and its confirmation stay visible (no full page reload).
   const [roles, setRoles] = useState(data.roles)
   const refresh = () => { accessRolesApi.catalog(new AbortController().signal).then(setRoles).catch(() => view.reload()) }
-  const [selected, setSelected] = useState<Selection>(() => roles.roles[0] ? { kind: 'role', id: roles.roles[0].id } : null)
-  const editable = roles.canDraft || roles.canPublish || roles.canAssign
-  return <div className="config-layout access-roles">
-    <section className="config-panel" aria-labelledby="roles-title">
-      <div className="access-roles__head"><h2 id="roles-title">{t.arTitle}</h2>
-        {roles.canDraft && <Button onClick={() => setSelected({ kind: 'new' })} disabled={view.offline}>{t.arNewRole}</Button>}</div>
-      <p className="config-hint">{t.arHint}</p>
-      {!editable && <p className="config-note" role="note">{t.arReadOnly}</p>}
-      <ul className="config-legend" aria-label={t.legend}>{accessLevels.map(l => <li key={l}><Badge tone={levelTone[l]}>{levelName(t, l)}</Badge> {word(t, 'arLevelHint_', l)}</li>)}</ul>
-      <div className="config-scroll" tabIndex={0} role="region" aria-label={t.arTitle}><table className="config-table config-matrix" data-testid="role-access-grid">
-        <thead><tr><th scope="col">{t.arRole}</th>{roleModules.map(m => <th key={m} scope="col">{moduleName(t, m)}</th>)}</tr></thead>
-        <tbody>
-          {roles.roles.map(r => <tr key={r.id} aria-selected={selected?.kind === 'role' && selected.id === r.id} data-role={r.code}>
-            <th scope="row"><Button variant="link" onClick={() => setSelected({ kind: 'role', id: r.id })}>{r.name}</Button>
-              <span className="config-secondary">{r.code}</span>
-              {r.synthetic && <Badge tone="unknown">{t.arSynthetic}</Badge>}
-              {r.draftRevision !== null && <Badge tone="info">{fill(t.arDraftBadge, { revision: r.draftRevision })}</Badge>}
-              {r.publishedRevision === null && <Badge tone="unknown">{t.arNotPublished}</Badge>}</th>
-            {roleModules.map(m => <LevelCell key={m} t={t} level={r.publishedRevision === null ? 'None' : r.published[m]}/>)}</tr>)}
-          {roles.systemRoles.map(s => <tr key={s.code} aria-selected={selected?.kind === 'system' && selected.code === s.code} data-system-role={s.code}>
-            <th scope="row"><Button variant="link" onClick={() => setSelected({ kind: 'system', code: s.code })}>{bundleName(language, s.code)}</Button>
-              <Badge tone="neutral">{t.arSystemRole}</Badge></th>
-            {roleModules.map(m => <LevelCell key={m} t={t} level={s.levels[m]}/>)}</tr>)}
-        </tbody></table></div>
-    </section>
-    <div className="config-stack">
-      {selected?.kind === 'new' ? <NewRole catalog={roles} view={view} onDone={id => { setSelected({ kind: 'role', id }); refresh() }} onCancel={() => setSelected(null)}/>
-        : selected?.kind === 'system' ? <SystemRolePanel catalog={roles} code={selected.code} view={view}/>
-        : selected?.kind === 'role' ? <RolePanel key={selected.id} catalog={roles} id={selected.id} members={data.members} view={view} onCatalogChanged={refresh}/>
-        : <p className="config-hint">{t.arSelectRole}</p>}
-    </div>
-  </div>
+  // DEF-GRID-20261215: opens on the grid. A role opens read-only; "Edit" opens the levels of its draft. A published revision is never edited (a new
+  // revision starts in the record, with a reason) and a role is never deleted, because assignments and the history refer to it; its draft can be discarded.
+  const [selected, setSelected] = useState<Selection>(null)
+  const editable = roles.canDraft || roles.canPublish || roles.canAssign, locked = (key: string) => patternText('entity.' + key, undefined, language)
+  const rows: Row[] = [...roles.roles.map(r => ({ key: r.id, name: r.name, system: null, role: r, levels: r.publishedRevision === null ? emptyLevels() : r.published })),
+    ...roles.systemRoles.map(s => ({ key: 'system:' + s.code, name: bundleName(language, s.code), system: s.code, role: null, levels: s.levels }))]
+  const commands: GridCommand<Row>[] = roles.canDraft ? [
+    { key: 'new', kind: 'new', disabledReason: () => view.offline ? t.offline : null, run: () => setSelected({ kind: 'new' }) },
+    { key: 'edit', kind: 'edit', disabledReason: picked => !picked[0] ? null : picked[0].system ? locked('systemLocked') : view.offline ? t.offline : picked[0].role!.draftRevision === null ? locked('versionLocked') : null,
+      run: picked => setSelected({ kind: 'role', id: picked[0].key, editing: true }) },
+  ] : []
+  const open = (key: string) => setSelected(key.startsWith('system:') ? { kind: 'system', code: key.slice(7) } : { kind: 'role', id: key }), close = () => setSelected(null)
+  return <section className="config-panel access-roles" aria-labelledby="roles-title">
+    <h2 id="roles-title">{t.arTitle}</h2>
+    <p className="config-hint">{t.arHint}</p>
+    {!editable && <p className="config-note" role="note">{t.arReadOnly}</p>}
+    <ul className="config-legend" aria-label={t.legend}>{accessLevels.map(l => <li key={l}><Badge tone={levelTone[l]}>{levelName(t, l)}</Badge> {word(t, 'arLevelHint_', l)}</li>)}</ul>
+    <div data-testid="role-access-grid"><DefinitionGrid id="access-roles" label={t.arTitle} language={language} rows={rows} rowKey={r => r.key} rowTitle={r => r.name} titleHeader={t.arRole} exportName="yetki-matrisi"
+      rowMeta={r => r.role ? <>{r.role.code}{r.role.synthetic && <> <Badge tone="unknown">{t.arSynthetic}</Badge></>}{r.role.draftRevision !== null && <> <Badge tone="info">{fill(t.arDraftBadge, { revision: r.role.draftRevision })}</Badge></>}
+        {r.role.publishedRevision === null && <> <Badge tone="unknown">{t.arNotPublished}</Badge></>}</> : <Badge tone="neutral">{t.arSystemRole}</Badge>}
+      selected={selected?.kind === 'role' ? selected.id : selected?.kind === 'system' ? 'system:' + selected.code : null} onSelect={open} commands={commands}
+      columns={roleModules.map(m => ({ key: m, header: moduleName(t, m), value: (r: Row) => levelName(t, r.levels[m]), cell: (r: Row) => <LevelCell t={t} level={r.levels[m]}/> }))}
+      panel={selected?.kind === 'new' ? <NewRole catalog={roles} view={view} onDone={id => { setSelected({ kind: 'role', id }); refresh() }} onCancel={close}/>
+        : selected?.kind === 'system' ? <SystemRolePanel catalog={roles} code={selected.code} view={view} onClose={close}/>
+        : selected?.kind === 'role' ? <RolePanel key={selected.id} catalog={roles} id={selected.id} members={data.members} view={view} onCatalogChanged={refresh} onClose={close}
+            editing={selected.editing === true} onEditing={on => setSelected({ kind: 'role', id: selected.id, editing: on })}/>
+        : undefined}/></div>
+  </section>
 }
 
 function LevelCell({ t, level }: { t: ConfigCopy; level: AccessLevel }) {
-  return <td data-level={level}>{level === 'None' ? <span className="config-secondary" aria-label={levelName(t, level)}>—</span> : <Badge tone={levelTone[level]}>{levelName(t, level)}</Badge>}</td>
+  return <span data-level={level}>{level === 'None' ? <span className="config-secondary" aria-label={levelName(t, level)}>—</span> : <Badge tone={levelTone[level]}>{levelName(t, level)}</Badge>}</span>
 }
 
 /** One radio group per module; the exact server permissions of the chosen level are support detail. A level above what the author holds in full
@@ -124,16 +121,15 @@ function Scope({ t }: { t: ConfigCopy }) {
   return <dl className="config-facts"><dt>{t.arScope}</dt><dd>{t.arScopeValue}<span className="config-hint">{t.arScopeOpen}</span></dd></dl>
 }
 
-function SystemRolePanel({ catalog, code, view }: { catalog: RoleCatalog; code: string; view: ConfigView }) {
+function SystemRolePanel({ catalog, code, view, onClose }: { catalog: RoleCatalog; code: string; view: ConfigView; onClose: () => void }) {
   const { t, language } = view
   const role = catalog.systemRoles.find(s => s.code === code)
   if (!role) return null
-  return <section className="config-panel" aria-labelledby="system-role-title">
-    <h3 id="system-role-title">{bundleName(language, code)} <Badge tone="neutral">{t.arSystemRole}</Badge></h3>
+  return <DefinitionPanel title={bundleName(language, code)} eyebrow={t.arSystemRole} onClose={onClose} language={language} testId="system-role-detail">
     <p className="config-note" role="note">{t.arSystemReadOnly}</p>
     <Scope t={t}/>
     <MenuPreview t={t} levels={role.levels}/>
-  </section>
+  </DefinitionPanel>
 }
 
 function NewRole({ catalog, view, onDone, onCancel }: { catalog: RoleCatalog; view: ConfigView; onDone: (id: string) => void; onCancel: () => void }) {
@@ -153,8 +149,7 @@ function NewRole({ catalog, view, onDone, onCancel }: { catalog: RoleCatalog; vi
     setAutomated(on)
     if (on) setLevels(l => Object.fromEntries(roleModules.map(m => [m, l[m] === 'Approve' || l[m] === 'Manage' ? 'Create' : l[m]])) as Levels)
   }
-  return <section className="config-panel" aria-labelledby="new-role-title" data-testid="role-new">
-    <h3 id="new-role-title">{t.arNewRole}</h3>
+  return <DefinitionPanel title={t.arNewRole} stage="draft" onClose={onCancel} language={language} testId="role-new">
     <form className="config-form" onSubmit={e => { e.preventDefault(); void submit() }}>
       <FormField id="role-code" label={t.arCode} required hint={t.arCodeHint} error={fieldText(t, errors, 'code')} language={language}>
         <input {...fieldProps('role-code', fieldText(t, errors, 'code'), true)} value={code} maxLength={64} onChange={e => setCode(e.target.value.toUpperCase())}/>
@@ -174,10 +169,11 @@ function NewRole({ catalog, view, onDone, onCancel }: { catalog: RoleCatalog; vi
       <EnterpriseActions><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button>
         <Button type="submit" disabled={busy || view.offline || !codeOk || !nameOk || !reasonOk(reason)}>{t.arCreate}</Button></EnterpriseActions>
     </form>
-  </section>
+  </DefinitionPanel>
 }
 
-function RolePanel({ catalog, id, members, view, onCatalogChanged }: { catalog: RoleCatalog; id: string; members: MemberSummary[] | null; view: ConfigView
+type Editing = { editing: boolean; onEditing: (on: boolean) => void; onClose: () => void }
+function RolePanel({ catalog, id, members, view, onCatalogChanged, ...mode }: Editing & { catalog: RoleCatalog; id: string; members: MemberSummary[] | null; view: ConfigView
   onCatalogChanged: () => void }) {
   const { t } = view
   const [detail, setDetail] = useState<RoleDetail | null>(null), [failure, setFailure] = useState<unknown>(null), [attempt, setAttempt] = useState(0)
@@ -193,12 +189,12 @@ function RolePanel({ catalog, id, members, view, onCatalogChanged }: { catalog: 
   if (!detail) return <StateMessage kind="loading" title={t.loading}/>
   const refresh = (next: RoleDetail, done: string) => { setDetail(next); setNotice(done); onCatalogChanged() }
   return <RoleDetailPanel key={`${detail.draft?.revision ?? 0}:${detail.draft?.version ?? 0}:${detail.role.publishedRevision ?? 0}`} catalog={catalog} detail={detail}
-    members={members} view={view} notice={notice} onNotice={setNotice} onChanged={refresh} onReload={() => { setAttempt(n => n + 1); onCatalogChanged() }}/>
+    {...mode} members={members} view={view} notice={notice} onNotice={setNotice} onChanged={refresh} onReload={() => { setAttempt(n => n + 1); onCatalogChanged() }}/>
 }
 
-function RoleDetailPanel({ catalog, detail, members, view, notice, onNotice, onChanged, onReload }: { catalog: RoleCatalog; detail: RoleDetail; members: MemberSummary[] | null
+function RoleDetailPanel({ catalog, detail, members, view, notice, onNotice, onChanged, onReload, editing: wanted, onEditing, onClose }: Editing & { catalog: RoleCatalog; detail: RoleDetail; members: MemberSummary[] | null
   view: ConfigView; notice: string | null; onNotice: (n: string | null) => void; onChanged: (d: RoleDetail, done: string) => void; onReload: () => void }) {
-  const { t, user } = view
+  const { t, user, language } = view
   const { role, draft, published } = detail
   const [levels, setLevels] = useState<Levels>(() => draft?.grants ?? published?.grants ?? emptyLevels())
   const [reason, setReason] = useState(() => draft?.reason ?? ''), [errors, setErrors] = useState<Record<string, string[]>>({})
@@ -209,24 +205,23 @@ function RoleDetailPanel({ catalog, detail, members, view, notice, onNotice, onC
   const act = async (intent: string, run: (csrf: string, key: string) => Promise<RoleDetail>, done: string) => {
     if (!user.csrfToken) return
     setBusy(true); setProblem(null); setErrors({}); onNotice(null)
-    try { onChanged(await run(user.csrfToken, keyFor(intent)), done) }
+    try { onChanged(await run(user.csrfToken, keyFor(intent)), done); onEditing(false) }
     catch (error) {
       setProblem(roleProblem(t, error)); if (error instanceof ApiError) setErrors(error.errors ?? {})
       if (error instanceof ApiError && error.status === 409) keys.current.delete(intent)
     } finally { setBusy(false) }
   }
-  const editing = detail.canEditDraft && !!draft && !view.offline
+  const mayEdit = detail.canEditDraft && !!draft && !view.offline, editing = mayEdit && wanted
   const dirty = !!draft && (roleModules.some(m => levels[m] !== draft.grants[m]) || reason !== draft.reason)
   const superseded = detail.history.filter(h => h.state === 'Superseded')
   const shown = draft ? (editing ? levels : draft.grants) : published?.grants ?? emptyLevels()
-  return <section className="config-panel" aria-labelledby="role-detail-title" data-testid="role-detail">
-    <h3 id="role-detail-title">{role.name} <span className="config-secondary">{role.code}</span></h3>
+  return <DefinitionPanel title={role.name} code={role.code} stage={draft ? 'draft' : role.publishedRevision !== null ? 'published' : 'unknown'} onClose={onClose} language={language} testId="role-detail">
     <p>{role.publishedRevision !== null ? <Badge tone="info">{fill(t.arPublishedBadge, { revision: role.publishedRevision })}</Badge> : <Badge tone="unknown">{t.arNotPublished}</Badge>}
       {draft && <Badge tone="info">{fill(t.arDraftBadge, { revision: draft.revision })}</Badge>}
       {role.automated && <Badge tone="neutral">{t.arAutomated}</Badge>}{role.synthetic && <Badge tone="unknown">{t.arSynthetic}</Badge>}</p>
     <Scope t={t}/>
     {draft && <>
-      <LevelEditor catalog={catalog} levels={editing ? levels : draft.grants} automated={role.automated} disabled={!editing || busy} onChange={setLevels} t={t} errors={errors}/>
+      {editing && <LevelEditor catalog={catalog} levels={levels} automated={role.automated} disabled={busy} onChange={setLevels} t={t} errors={errors}/>}
       {editing ? <FormField id="draft-reason" label={t.arReason} required hint={t.arReasonHint} error={fieldText(t, errors, 'reason')}>
           <textarea {...fieldProps('draft-reason', fieldText(t, errors, 'reason'), true)} value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}/>
         </FormField>
@@ -240,6 +235,8 @@ function RoleDetailPanel({ catalog, detail, members, view, notice, onNotice, onC
     {problem && <p className="config-error" role="alert">{problem}</p>}
     {notice && <p className="config-note" role="status">{notice}</p>}
     <EnterpriseActions>
+      {mayEdit && !editing && <Button variant="outline" disabled={busy} onClick={() => { onNotice(null); onEditing(true) }}>{patternText('entity.command.edit', undefined, language)}</Button>}
+      {editing && <Button variant="outline" disabled={busy} onClick={() => { setLevels(draft!.grants); setReason(draft!.reason); setErrors({}); setProblem(null); onEditing(false) }}>{t.cancel}</Button>}
       {editing && <Button disabled={busy || !dirty || !reasonOk(reason)} onClick={() => void act(`save:${draft.version}:${JSON.stringify(levels)}:${reason}`,
         (csrf, key) => accessRolesApi.saveDraft(role.id, draft.version, levels, reason, csrf, key), t.arSaved)}>{t.arSaveDraft}</Button>}
       {draft && catalog.canDraft && !role.synthetic && <ConfirmAction variant="outline" label={t.arDiscard} title={t.arDiscard} description={t.arDiscardConfirm}
@@ -254,7 +251,7 @@ function RoleDetailPanel({ catalog, detail, members, view, notice, onNotice, onC
       onRevise={r => void act(`rollback:${s.revision}`, (csrf, key) => accessRolesApi.revise(role.id, s.revision, r, csrf, key), t.arCreated)}/>)}
     <Members t={t} detail={detail} members={members} catalog={catalog} view={view} onChanged={onReload}/>
     <History t={t} history={detail.history}/>
-  </section>
+  </DefinitionPanel>
 }
 
 function Revise({ t, label, busy, onRevise }: { t: ConfigCopy; label: string; busy: boolean; onRevise: (reason: string) => void }) {

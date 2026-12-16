@@ -8,20 +8,20 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Geminin **bütün açık** emniyet olaylarını, aksiyonlarını, risk değerlendirmelerini, değişikliklerini ve arızalarını sonraki adımlarıyla listeler.
+Gemilerin **bütün açık** emniyet olaylarını, aksiyonlarını, risk değerlendirmelerini, değişikliklerini ve arızalarını sonraki adımlarıyla listeler.
 
 ## Kim kullanır
 - **DPA / HSEQ ve kaptan:** açık konuların tamamını görmek için.
 
 ## Başlamadan önce
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla, **Gemi** sütunlu bir listede açılır. Tek gemi için listenin üstündeki **Gemi** kutusunu kullanın.
 - Her kayıt türü kendi okuma yetkisine bağlıdır. Yetkiniz olmayan kaynak **Erişim gerekli** yazar.
 
 ## Adım adım
-1. Gemiyi seçin.
+1. Yalnız bir gemiyi görmek istiyorsanız gemiyi seçin.
 2. Listenin üstündeki okunamayan kaynak uyarılarını okuyun.
 3. **Kaynak** filtresi veya **Ara** kutusuyla kaydı bulun.
-4. Referansa basıp kaydı kendi sayfasında açın.
+4. Satırı açın; kayıt kendi sayfasında açılır.
 
 ## Durumlar ne anlama gelir
 - **Sıralama:** önce gecikenler, sonra en yakın termin, sonra en eski kayıt. Önem derecesine göre puanlama yoktur.

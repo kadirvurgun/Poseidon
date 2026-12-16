@@ -1,0 +1,18 @@
+/* NP-11: record forms. One column, wraps at 320 px; colours only from theme tokens. */
+.record-form, .record-step form { display: grid; gap: 0.75rem; padding-block: 0.5rem; max-inline-size: 60rem; min-inline-size: 0; }
+.record-form :is(input:not([type="checkbox"], [type="radio"]), select, textarea), .record-step :is(input, select, textarea) { inline-size: 100%; min-inline-size: 0; }
+.record-form fieldset { min-inline-size: 0; display: grid; gap: 0.75rem; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
+.record-form__columns { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); align-items: end; }
+.record-form__check { display: flex; align-items: center; gap: 10px; min-inline-size: 0; overflow-wrap: anywhere; }
+.record-form__check input { flex: none; inline-size: 20px; block-size: 20px; margin: 0; }
+.record-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.record-list > li { min-inline-size: 0; overflow-wrap: anywhere; padding-block-end: 0.75rem; border-block-end: 1px solid var(--border); }
+.record-text { margin-block: 4px; white-space: pre-line; overflow-wrap: anywhere; }
+.record-scroll { overflow-x: auto; max-inline-size: 100%; margin-block-end: 16px; }
+/* The shell sets the height of a control with a strong selector; the doubled class is stronger, so that a finger gets 44 px. */
+@media (max-width: 1024px), (pointer: coarse) {
+  .enterprise-shell.enterprise-shell.enterprise-shell .record-page :is(.record-form, .record-step) :is(input:not([type="checkbox"], [type="radio"]), select, textarea), .record-form__check, .enterprise-shell .record-page summary { min-block-size: 44px; }
+  .enterprise-shell .record-page :is(.record-form, .record-step, .operation-record__head) [data-slot="button"] { --button-height: 44px; min-block-size: 44px; min-inline-size: 44px; }
+  .enterprise-shell .record-page summary { align-content: center; }
+  .enterprise-shell .record-page :is(.record-list, .operation-record__head) a { display: inline-flex; align-items: center; min-block-size: 44px; }
+}

@@ -3,8 +3,14 @@ import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { DefinitionPanel } from '../components/patterns';
+import { ListGrid } from './ListGrid';
+import { ContextLine, firstSentence, PageActions } from './ContextLine';
+import { formWanted } from './form-target';
+import { InspectionFleet } from './PeopleFleetGrids';
+import { EnterprisePageHeader } from './EnterprisePatterns';
 import { EnterpriseChrome } from './EnterpriseChrome';
-import { ApiError, session, vessels as listVessels, type Session, type Vessel } from './api';
+import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import type { Command } from './tug-readiness-api';
 import {
@@ -42,7 +48,7 @@ export function parseBindings(text: string): Binding[] {
 export function IndustryAssuranceWorkspace() {
   const [lang, language] = useAppLanguage(), t = copy[lang];
   const [route, setRoute] = useState(() => assuranceRoute(window.location.href));
-  const [user, setUser] = useState<Session | null>(null), [vesselOptions, setVesselOptions] = useState<Vessel[]>([]);
+  const [user, setUser] = useState<Session | null>(null);
   const [page, setPage] = useState<AssurancePage | null>(null), [inspection, setInspection] = useState<Inspection | null>(null);
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine), [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState<Failure | null>(null), [pending, setPending] = useState<Command | null>(null);
@@ -62,7 +68,7 @@ export function IndustryAssuranceWorkspace() {
       setLoading(true); setError(0);
       if (route.invalid) throw new ApiError(400, 'invalid_route');
       setUser(await session(c.signal));
-      if (!route.vessel) { setVesselOptions((await listVessels(0, '', c.signal)).items); setPage(null); setInspection(null); return; }
+      if (!route.vessel) { setPage(null); setInspection(null); return; }
       setPage(await assuranceApi.page(route.vessel, c.signal));
       setInspection(route.inspection ? await assuranceApi.inspection(route.vessel, route.inspection, c.signal) : null);
     })().then(() => { if (!c.signal.aborted) setLoading(false); }).catch(e => { if (c.signal.aborted) return; setError(e instanceof ApiError ? e.status : 500); setLoading(false); });
@@ -70,6 +76,7 @@ export function IndustryAssuranceWorkspace() {
   }, [route, reload]);
   const go = (vessel: string, id?: string) => { history.pushState(null, '', routeHref(vessel, id)); setRoute(assuranceRoute(window.location.href)); setFailure(null); };
 
+  const open = (href: string) => { history.pushState(null, '', href); setRoute(assuranceRoute(window.location.href)); setFailure(null); };
   // One command; a definite server answer releases it, a network failure keeps it for an exact retry.
   const run = async (command: Command, after?: (value: unknown) => void) => {
     if (!user?.csrfToken || !route.vessel) return;
@@ -106,8 +113,10 @@ export function IndustryAssuranceWorkspace() {
   return <div className="product-shell enterprise-shell tug-workspace industry-assurance">
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => navigateTo(h)} title={t.title} mainId="assurance-main"/>
     <main id="assurance-main" tabIndex={-1} aria-busy={loading || busy} data-testid="industry-assurance">
-      <div className="enterprise-page-heading"><div><h1>{t.title}</h1></div></div>
-      <p className="tug-planning-boundary">{t.boundary}</p>
+      <EnterprisePageHeader title={t.title} description={t.boundary} actions={<PageActions language={lang} onAll={route.vessel ? () => open('/app/industry-assurance') : undefined} disabled={offline || loading || busy} onRefresh={() => setReload(n => n + 1)}/>}/>
+      <ContextLine language={lang} details={<><p>{t.boundary}</p><p role="note">{t.syntheticSchema}</p></>}><span>{firstSentence(t.boundary)}</span>
+        {page && <span data-applicability={page.applicability}>{t.applicability}: <Badge tone={page.applicability === 'APPLICABLE' ? 'neutral' : 'warning'}>{label(t, 'app_' + page.applicability)}</Badge>{' '}
+          {page.applicability === 'NOT_APPLICABLE' ? t.notApplicableHelp : page.applicability === 'REVIEW_REQUIRED' ? t.reviewRequiredHelp : null}</span>}</ContextLine>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[401, 403].includes(error) ? t.denied : error === 404 ? t.notFound : error === 400 ? t.invalidRoute : t.unavailable}</p>
@@ -121,57 +130,58 @@ export function IndustryAssuranceWorkspace() {
       </div>}
       {queue.length > 0 && <p role="status" data-state="queued">{t.queued.replace('{{count}}', String(queue.length))}
         {' '}<Button type="button" variant="outline" disabled={offline || busy} onClick={() => void flush()}>{t.sendQueued}</Button></p>}
-      {!loading && !error && !route.vessel && <section aria-label={t.chooseVessel}><h2>{t.chooseVessel}</h2>
-        {vesselOptions.length === 0 ? <p role="status" data-state="empty">{t.noVessels}</p> :
-          <ul>{vesselOptions.map(v => <li key={v.id}><a href={routeHref(v.id)} onClick={e => { e.preventDefault(); go(v.id); }}>{v.code} · {v.name}</a></li>)}</ul>}</section>}
-      {!loading && !error && page && <Overview page={page} t={t} busy={busy} offline={offline} onOpen={id => go(route.vessel, id)} run={run}/>}
+      {!loading && !error && !route.vessel && <InspectionFleet language={lang} go={open}/>}
+      {!loading && !error && page && <Overview page={page} t={t} language={lang} active={route.inspection || null} busy={busy} offline={offline} onOpen={id => go(route.vessel, id)} run={run}/>}
       {!loading && !error && page && inspection && <InspectionView inspection={inspection} page={page} t={t} busy={busy} offline={offline} vessel={route.vessel} run={run} enqueue={enqueue}/>}
     </main></div>;
 }
 
 type Run = (command: Command, after?: (value: unknown) => void) => Promise<void>;
 
-function Overview({ page, t, busy, offline, onOpen, run }: { page: AssurancePage; t: Copy; busy: boolean; offline: boolean; onOpen: (id: string) => void; run: Run }) {
+function Overview({ page, t, language, active, busy, offline, onOpen, run }: { page: AssurancePage; t: Copy; language: AppLocale; active: string | null; busy: boolean; offline: boolean; onOpen: (id: string) => void; run: Run }) {
   const can = page.capabilities, ids = { key: useId(), bindings: useId(), mapping: useId(), ref: useId(), date: useId(), file: useId() };
   const [key, setKey] = useState('sire2-synthetic'), [bindings, setBindings] = useState(''), [mapping, setMapping] = useState(page.mappings[0]?.id ?? '');
+  const [adding, setAdding] = useState<'import' | 'mapping' | null>(() => formWanted('import-new') && can.canImport && page.applicability !== 'NOT_APPLICABLE' ? 'import' : null), [shown, setShown] = useState<string | null>(null), picked = page.mappings.find(m => m.id === shown);
   const [reference, setReference] = useState(''), [date, setDate] = useState(''), [file, setFile] = useState<File | null>(null);
+  // The address asks once for the import form (list of every vessel › New).
+  useEffect(() => { if (window.location.hash) history.replaceState(history.state, '', window.location.pathname + window.location.search); }, []);
   const stage = async () => {
     if (!file || !mapping) return;
     const workbook = base64(await file.arrayBuffer());
     await run(assuranceApi.stage(page.vesselId, { inspectionId: crypto.randomUUID(), mappingId: mapping, referenceNo: reference || null, inspectionDate: date || null, workbook }));
   };
   return <>
-    <section aria-labelledby="assurance-applicability" data-applicability={page.applicability}><h2 id="assurance-applicability">{t.applicability}</h2>
-      <p><Badge tone={page.applicability === 'APPLICABLE' ? 'neutral' : 'warning'}>{label(t, 'app_' + page.applicability)}</Badge>{' '}
-        {page.applicability === 'NOT_APPLICABLE' ? t.notApplicableHelp : page.applicability === 'REVIEW_REQUIRED' ? t.reviewRequiredHelp : null}</p>
-      <p role="note">{t.syntheticSchema}</p>
-    </section>
-    <section aria-labelledby="assurance-inspections"><h2 id="assurance-inspections">{t.inspections}</h2>
-      {page.inspections.length === 0 ? <p role="status" data-state="empty">{t.noInspections}</p> :
-        <ul>{page.inspections.map(i => <li key={i.id}><Button type="button" variant="outline" onClick={() => onOpen(i.id)}>
-          {i.referenceNo} · <DateTimeText value={i.inspectionDate}/> · {i.items} {t.items} · {i.openFindings} {t.openFindings}
-          {i.pendingImport && <> · <Badge tone="warning">{t.pendingImport}</Badge></>}</Button></li>)}</ul>}
+    <section aria-label={t.inspections}>
+      {/* An imported inspection is a result of another party: it is viewed here; its import is accepted or rejected in the record, never edited or removed. */}
+      <ListGrid id="assurance-inspection-list" label={t.inspections} language={language} rows={page.inspections} rowKey={i => i.id} rowLabel={i => i.referenceNo} activeKey={active} emptyText={<span data-state="empty">{t.noInspections}</span>}
+        onOpen={i => { setAdding(null); onOpen(i.id); }} openOnClick create={can.canImport && page.applicability !== 'NOT_APPLICABLE' && { label: t.newImport, run: () => setAdding('import') }}
+        columns={[{ key: 'reference', header: t.reference, value: i => i.referenceNo, sortable: true }, { key: 'date', header: t.date, value: i => i.inspectionDate, cell: i => <DateTimeText value={i.inspectionDate}/>, sortable: true },
+          { key: 'items', header: t.items, value: i => i.items, sortable: true, align: 'end' }, { key: 'openFindings', header: t.openFindings, value: i => i.openFindings, sortable: true, align: 'end' },
+          { key: 'pending', header: t.pendingImport, value: i => i.pendingImport ? t.import_PENDING_REVIEW : null, cell: i => i.pendingImport ? <Badge tone="warning">{t.import_PENDING_REVIEW}</Badge> : '—' }]}
+        panel={adding === 'import' ? <DefinitionPanel title={t.newImport} eyebrow={t.inspections} language={language} onClose={() => setAdding(null)}>
+          <form onSubmit={e => { e.preventDefault(); void stage(); }}>
+            <label htmlFor={ids.mapping}>{t.mapping}</label>
+            <select id={ids.mapping} value={mapping} onChange={e => setMapping(e.target.value)}><option value="">{t.notSelected}</option>
+              {page.mappings.map(m => <option key={m.id} value={m.id}>{m.key} v{m.version}</option>)}</select>
+            <label htmlFor={ids.ref}>{t.reference}</label><input id={ids.ref} value={reference} maxLength={64} onChange={e => setReference(e.target.value)}/>
+            <label htmlFor={ids.date}>{t.date}</label><input id={ids.date} type="date" value={date} onChange={e => setDate(e.target.value)}/>
+            <label htmlFor={ids.file}>{t.workbook}</label>
+            <input id={ids.file} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => setFile(e.target.files?.[0] ?? null)}/>
+            <Button type="submit" disabled={busy || offline || !file || !mapping}>{t.stage}</Button></form></DefinitionPanel> : null}/>
     </section>
     <section aria-labelledby="assurance-mappings"><h2 id="assurance-mappings">{t.mappings}</h2>
-      {page.mappings.length === 0 ? <p role="status" data-state="empty">{t.noMappings}</p> :
-        <ul>{page.mappings.map(m => <li key={m.id}><SystemValue value={m.key}/> v{m.version} · {m.bindings.map(b => `${b.header}=${b.field}`).join(', ')}</li>)}</ul>}
-      {can.canWriteMapping && <form onSubmit={e => { e.preventDefault(); void run(assuranceApi.mapping(key, parseBindings(bindings)), () => undefined); }}>
-        <label htmlFor={ids.key}>{t.mappingKey}</label><input id={ids.key} value={key} onChange={e => setKey(e.target.value)}/>
-        <label htmlFor={ids.bindings}>{t.mappingBindings}</label>
-        <textarea id={ids.bindings} rows={4} value={bindings} placeholder={can.fields.map(f => `<header>=${f}`).join('\n')} onChange={e => setBindings(e.target.value)}/>
-        <Button type="submit" disabled={busy || offline}>{t.saveMapping}</Button></form>}
+      {/* A saved mapping version is fixed; a change is a new version with the same key. */}
+      <ListGrid id="assurance-mapping-list" label={t.mappings} language={language} rows={page.mappings} rowKey={m => m.id} rowLabel={m => `${m.key} v${m.version}`} activeKey={picked?.id ?? null} emptyText={<span data-state="empty">{t.noMappings}</span>}
+        onOpen={m => { setAdding(null); setShown(m.id); }} openOnClick create={can.canWriteMapping && { label: t.saveMapping, run: () => { setShown(null); setAdding('mapping'); } }}
+        columns={[{ key: 'key', header: t.mappingKey, value: m => `${m.key} v${m.version}`, cell: m => <><SystemValue value={m.key}/> v{m.version}</>, sortable: true }, { key: 'bindings', header: t.fields, value: m => m.bindings.map(b => b.field).join(', ') }]}
+        panel={picked ? <DefinitionPanel key={picked.id} title={`${picked.key} v${picked.version}`} eyebrow={t.mappings} language={language} onClose={() => setShown(null)}><ul>{picked.bindings.map(b => <li key={b.field}>{b.header} = <SystemValue value={b.field}/></li>)}</ul></DefinitionPanel>
+          : adding === 'mapping' ? <DefinitionPanel title={t.saveMapping} eyebrow={t.mappings} language={language} onClose={() => setAdding(null)}>
+            <form onSubmit={e => { e.preventDefault(); void run(assuranceApi.mapping(key, parseBindings(bindings)), () => undefined); }}>
+              <label htmlFor={ids.key}>{t.mappingKey}</label><input id={ids.key} value={key} onChange={e => setKey(e.target.value)}/>
+              <label htmlFor={ids.bindings}>{t.mappingBindings}</label>
+              <textarea id={ids.bindings} rows={4} value={bindings} placeholder={can.fields.map(f => `<header>=${f}`).join('\n')} onChange={e => setBindings(e.target.value)}/>
+              <Button type="submit" disabled={busy || offline}>{t.saveMapping}</Button></form></DefinitionPanel> : null}/>
     </section>
-    {can.canImport && page.applicability !== 'NOT_APPLICABLE' && <section aria-labelledby="assurance-import"><h2 id="assurance-import">{t.newImport}</h2>
-      <form onSubmit={e => { e.preventDefault(); void stage(); }}>
-        <label htmlFor={ids.mapping}>{t.mapping}</label>
-        <select id={ids.mapping} value={mapping} onChange={e => setMapping(e.target.value)}><option value="">{t.notSelected}</option>
-          {page.mappings.map(m => <option key={m.id} value={m.id}>{m.key} v{m.version}</option>)}</select>
-        <label htmlFor={ids.ref}>{t.reference}</label><input id={ids.ref} value={reference} maxLength={64} onChange={e => setReference(e.target.value)}/>
-        <label htmlFor={ids.date}>{t.date}</label><input id={ids.date} type="date" value={date} onChange={e => setDate(e.target.value)}/>
-        <label htmlFor={ids.file}>{t.workbook}</label>
-        <input id={ids.file} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => setFile(e.target.files?.[0] ?? null)}/>
-        <Button type="submit" disabled={busy || offline || !file || !mapping}>{t.stage}</Button></form>
-    </section>}
   </>;
 }
 

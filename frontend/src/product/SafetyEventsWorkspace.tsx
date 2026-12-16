@@ -3,13 +3,14 @@ import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { ListHeader } from './ListHeader';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import type { Command } from './tug-readiness-api';
 import {
   barrierFunctions, barrierPerformances, categories, categoryGroups, contexts, isCategoryGroup, type CategoryGroup, decodeEvent, emptyDraft, emptyInvestigation, factorCategories, factorKinds, identityPurposes, missingFields,
-  precisions, safetyApi, severities, verifications, yesNoUnknown, type FleetItem, type FleetVessel, type DraftFields, type FollowUp, type Identity, type InvestigationContent, type Page, type SafetyAction,
+  precisions, safetyApi, severities, verifications, yesNoUnknown, type FleetItem, type DraftFields, type FollowUp, type Identity, type InvestigationContent, type Page, type SafetyAction,
   type SafetyEvent,
 } from './safety-events-api';
 import { projectSafetyQueue, SafetyEventOfflineApplication, type SafetyPending } from './safety-event-offline';
@@ -26,33 +27,47 @@ import { BackToList } from '../components/BackToList';
 import { presentationText } from '../i18n/presentation';
 import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
-import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText, type RecordKind } from '../components/patterns';
+import { RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText, type RecordKind } from '../components/patterns';
 import { CaptureChooser } from './SafetyQuickCapture';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { PersonRef } from './person-directory';
-import { OperationGrid, operationCopy } from './OperationGrid';
+import { OperationGrid, operationCopy, type OperationVessel } from './OperationGrid';
+import { occurring } from './ListGrid';
+import { isListKey, listStateNow, readListState, writeListState, type ListState, type RecordMode } from './operation-record-route';
+import { RecordHead } from './OperationRecordView';
 import type { GridColumn } from '../components/patterns';
 
 export const safetyCopy = localizedCopy('SafetyEvents_tsx_copy');
 export type Copy = (typeof safetyCopy)[AppLocale];
 export const label = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? key;
 
+// UX-SAFETY-GRID: a report opens read only; `mode` opens its draft form or its withdrawal step. The grid keeps its query in the same address, and
+// `list=all` says that the report was opened from the list of every vessel.
 // /app/safety-events?vessel=<id>[&event=<id> | &new=1]. Unknown or malformed parameters are refused.
 // UAT5 T39: the record pages of the other modules address a record with `id` (risk, change, defect, workflow). `id` is accepted here as
 // the same record parameter as `event` (never both); the page then writes the canonical `event` address.
 export function safetyRoute(href: string) {
   const url = new URL(href, 'http://local'), p = url.searchParams, value = (k: string) => k === 'event' ? p.get('event') ?? p.get('id') ?? '' : p.get(k) ?? '';
   // group = a register tab (near-miss-register, incident-register, unsafe-act); category = the preset of a new report (unsafe-act).
-  const invalid = !/^\/app\/safety-events\/?$/.test(url.pathname) || [...p.keys()].some(k => !['vessel', 'event', 'id', 'new', 'group', 'category'].includes(k) || p.getAll(k).length !== 1) ||
+  const invalid = !/^\/app\/safety-events\/?$/.test(url.pathname) || [...p.keys()].some(k => !['vessel', 'event', 'id', 'new', 'group', 'category', 'mode'].includes(k) && !isListKey(k) || p.getAll(k).length !== 1) ||
     p.has('event') && p.has('id') ||
-    ['vessel', 'event'].some(k => value(k) !== '' && !isGuid(value(k))) || value('new') !== '' && value('new') !== '1' || value('event') !== '' && value('new') !== '' ||
+    ['vessel', 'event'].some(k => value(k) !== '' && !isGuid(value(k))) || value('new') !== '' && value('new') !== '1' || value('mode') !== '' && (value('event') === '' || !['edit', 'remove'].includes(value('mode'))) || value('list') !== '' && value('list') !== 'all' || value('event') !== '' && value('new') !== '' ||
     value('group') !== '' && !isCategoryGroup(value('group')) || value('category') !== '' && (value('new') !== '1' || !(categories as readonly string[]).includes(value('category')));
   return { vessel: value('vessel'), event: value('event'), creating: value('new') === '1', group: isCategoryGroup(value('group')) ? value('group') as CategoryGroup : null,
-    category: value('category') || null, invalid };
+    category: value('category') || null, mode: (value('mode') || 'view') as RecordMode, list: readListState(p), invalid };
 }
-const routeHref = (r: { vessel: string; event?: string; creating?: boolean; group?: CategoryGroup | null }) =>
-  `/app/safety-events?vessel=${r.vessel}${r.event ? `&event=${r.event}` : ''}${r.creating ? '&new=1' : ''}${r.group && !r.event && !r.creating ? `&group=${r.group}` : ''}`;
+type RouteTarget = { vessel?: string; event?: string; creating?: boolean; group?: CategoryGroup | null; mode?: RecordMode; list?: ListState };
+const routeHref = (r: RouteTarget) => {
+  const p = new URLSearchParams(), record = !!r.event || !!r.creating;
+  if (r.vessel) p.set('vessel', r.vessel);
+  if (r.event) p.set('event', r.event);
+  if (r.creating) p.set('new', '1');
+  if (r.mode && r.mode !== 'view') p.set('mode', r.mode);
+  if (r.group) p.set('group', r.group);
+  if (r.list) writeListState(p, record ? r.list : { grid: r.list.grid });
+  return `/app/safety-events${p.size ? `?${p}` : ''}`;
+};
 
 // Exact retained command: an uncertain outcome is retried with the SAME key and body.
 export type Failure = { status: number; code: string; missing: string[] };
@@ -84,7 +99,7 @@ function Select({ id, value, options, onChange, t, prefix, disabled, empty = tru
 export function SafetyEventsWorkspace() {
   const [lang, language] = useAppLanguage(), t = safetyCopy[lang];
   const [route, setRoute] = useState(() => safetyRoute(window.location.href));
-  const [user, setUser] = useState<Session | null>(null), [fleet, setFleet] = useState<{ items: FleetItem[]; vessels: FleetVessel[]; truncated: boolean } | null>(null);
+  const [user, setUser] = useState<Session | null>(null), [fleet, setFleet] = useState<{ items: FleetItem[]; vessels: OperationVessel[]; truncated: boolean } | null>(null);
   const [page, setPage] = useState<Page | null>(null), [event, setEvent] = useState<SafetyEvent | null>(null), [mine, setMine] = useState(false);
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine), [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState<Failure | null>(null), [pending, setPending] = useState<Command | null>(null);
@@ -102,7 +117,7 @@ export function SafetyEventsWorkspace() {
       setLoading(true); setError(0);
       if (route.invalid) throw new ApiError(400, 'invalid_route');
       // UAT5 T39: an `id` address is rewritten to the canonical `event` address of this page (no new history entry).
-      if (new URL(window.location.href).searchParams.has('id')) history.replaceState(null, '', routeHref({ vessel: route.vessel, event: route.event, group: route.group }));
+      if (new URL(window.location.href).searchParams.has('id')) history.replaceState(null, '', routeHref(route));
       setUser(await session(c.signal));
       // OP-01: without a vessel the page opens on the events of every vessel in scope (at most 8 pages; the vessel filter narrows it).
       if (!route.vessel) {
@@ -110,13 +125,21 @@ export function SafetyEventsWorkspace() {
         while (next.hasMore && pages < 8) { next = await safetyApi.listAll({ mine, offset: items.length }, c.signal); items.push(...next.items); pages++; }
         setFleet({ items, vessels: next.vessels, truncated: next.hasMore }); setPage(null); setEvent(null); return;
       }
-      setPage(await safetyApi.list(route.vessel, { mine, group: route.group }, c.signal));
+      let part = await safetyApi.list(route.vessel, { mine, group: route.group }, c.signal), pages = 1; const first = part, rows = [...part.items];
+      // The same grid as for every vessel, bounded in the same way; a record page needs only the first answer.
+      while (part.hasMore && pages < 8 && !route.event && !route.creating) { part = await safetyApi.list(route.vessel, { mine, group: route.group, offset: rows.length }, c.signal); rows.push(...part.items); pages++; }
+      setPage({ ...first, items: rows, hasMore: part.hasMore }); setFleet(null);
       setEvent(route.event ? await safetyApi.detail(route.vessel, route.event, c.signal) : null);
       setLoadedAt(Date.now());
     })().then(() => { if (!c.signal.aborted) setLoading(false); }).catch(e => { if (c.signal.aborted) return; setError(e instanceof ApiError ? e.status : 500); setLoading(false); });
     return () => c.abort();
   }, [route, reload, mine]);
-  const go = (next: { vessel: string; event?: string; creating?: boolean; group?: CategoryGroup | null }) => { history.pushState(null, '', routeHref(next)); setRoute(safetyRoute(window.location.href)); setFailure(null); setSecret(null); };
+  const go = (next: RouteTarget) => { history.pushState(null, '', routeHref(next)); setRoute(safetyRoute(window.location.href)); setFailure(null); setSecret(null); };
+  // The list this record was opened from, with its query and its register.
+  const backHref = routeHref({ vessel: route.list.all ? '' : route.vessel, group: route.group, list: route.list });
+  const follow = (href: string) => { history.pushState(null, '', href); setRoute(safetyRoute(window.location.href)); setFailure(null); setSecret(null); };
+  const open = (vessel: string, id: string, mode: RecordMode = 'view') => go({ vessel, event: id, mode, group: route.group, list: listStateNow(route.vessel || null) });
+  const create = (vessel: string) => go({ vessel, creating: true, group: route.group, list: listStateNow(route.vessel || null) });
   const stale = now - loadedAt > 15 * 60000;
 
   // Runs one command; on success the canonical event id is put in the URL before any further read.
@@ -130,7 +153,9 @@ export function SafetyEventsWorkspace() {
       const saved = decodeEvent(value, route.vessel);
       if (saved.followUpSecret) setSecret(saved.followUpSecret);
       setEvent(saved);
-      if (route.event !== saved.id) { history.pushState(null, '', routeHref({ vessel: route.vessel, event: saved.id })); setRoute(safetyRoute(window.location.href)); }
+      // A new draft goes on in its form; a finished step shows the record.
+      const mode: RecordMode = saved.can.edit && (route.creating || route.mode === 'edit') ? 'edit' : 'view';
+      if (route.event !== saved.id || route.mode !== mode) { history[route.event === saved.id ? 'replaceState' : 'pushState'](null, '', routeHref({ vessel: route.vessel, event: saved.id, mode, group: route.group, list: route.list })); setRoute(safetyRoute(window.location.href)); }
     } catch (e) {
       // A definite server answer releases the command; a network failure keeps it for an exact retry.
       if (e instanceof ApiError) { setPending(null); setFailure({ status: e.status, code: e.code, missing: (e as ApiError & { missing?: string[] }).missing ?? [] }); }
@@ -142,8 +167,9 @@ export function SafetyEventsWorkspace() {
   return <div className="product-shell enterprise-shell tug-workspace safety-events">
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => navigateTo(h)} title={t.title} mainId="safety-main"/>
     <main id="safety-main" tabIndex={-1} aria-busy={loading || busy}>
-      <div className="enterprise-page-heading"><div><h1>{t.title}</h1></div></div>
-      <p className="tug-planning-boundary">{t.boundary}</p>
+      <ListHeader language={lang} title={t.title} description={t.boundary} note="events" onRefresh={!route.event && !route.creating ? () => setReload(n => n + 1) : undefined} refreshDisabled={loading || busy || offline}
+        context={route.vessel && !route.event && !route.creating && <>{!loading && !error && page && <span>{t.blockersHeading}: <Tone value={blockerDisplayState(page.blockers).state} t={t} prefix="b_"/></span>}
+          <Button type="button" variant="link" onClick={() => go({ group: route.group })}>{operationCopy(lang).backToAll}</Button></>}/>
       {offline && <p role="alert">{t.offline}</p>}
       {stale && !loading && <p role="status">{t.stale} <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button></p>}
       {loading && <p role="status">{t.loading}</p>}
@@ -159,17 +185,18 @@ export function SafetyEventsWorkspace() {
         {failure.status === 409 && isVersionConflict(409, failure.code) && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button>}
         {failure.status === 0 && pending && <Button type="button" variant="outline" disabled={busy || offline} onClick={() => void run(pending)}>{t.retryExact}</Button>}
       </div>}
-      {!loading && !error && !route.vessel && fleet && <FleetEvents t={t} language={lang} fleet={fleet} mine={mine} setMine={setMine}
-        open={r => go({ vessel: r.vesselId, event: r.id })} create={vessel => go({ vessel, creating: true })}/>}
-      {route.vessel && <p><Button type="button" variant="link" onClick={() => { history.pushState(null, '', '/app/safety-events'); setRoute(safetyRoute(window.location.href)); }}>{operationCopy(lang).backToAll}</Button></p>}
+      {!loading && !error && !route.vessel && fleet && <EventGrid t={t} language={lang} rows={fleet.items} vessels={fleet.vessels} truncated={fleet.truncated} mine={mine} setMine={setMine}
+        group={route.group} setGroup={group => go({ group, list: listStateNow(null) })} open={open} create={create} onVessel={vessel => go({ vessel, group: route.group })}/>}
       {!loading && !error && page && can && <>
-        <BlockerSummary page={page} t={t}/>
         {secret && <section role="alert" aria-label={t.secretHeading} className="safety-secret"><h2>{t.secretHeading}</h2><p>{t.secretBody}</p><code data-testid="follow-up-secret">{secret}</code> <CopyButton value={secret}/>
           <Button type="button" variant="outline" onClick={() => setSecret(null)}>{t.secretSaved}</Button></section>}
-        {route.creating ? <CaptureChooser t={t} busy={busy || offline} category={route.category} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/>
-          : event ? <EventDetail key={`${event.id}:${event.version}:${event.investigation?.version ?? 0}:${event.actions.map(a => a.revision).join('.')}`} t={t} vessel={route.vessel} event={event} busy={busy || offline} run={run} back={() => go({ vessel: route.vessel })}/>
-            : <EventList t={t} page={page} mine={mine} setMine={setMine} open={id => go({ vessel: route.vessel, event: id })} group={route.group} setGroup={group => go({ vessel: route.vessel, group })}
-              create={() => go({ vessel: route.vessel, creating: true })}/>}
+        {route.creating ? <><RecordHead language={lang} nav={{ back: backHref, go: follow }} title={t.report}/><CaptureChooser t={t} busy={busy || offline} category={route.category} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/></>
+          : event ? <EventDetail key={`${event.id}:${event.version}:${event.investigation?.version ?? 0}:${event.actions.map(a => a.revision).join('.')}`} t={t} vessel={route.vessel} event={event} busy={busy || offline} run={run} back={() => follow(backHref)}
+            at={{ mode: route.mode, back: backHref, go: follow, open: mode => go({ vessel: route.vessel, event: event.id, mode, group: route.group, list: route.list }) }}/>
+            : <EventGrid t={t} language={lang} rows={page.items} truncated={page.hasMore} mine={mine} setMine={can.canRead ? setMine : undefined} group={route.group}
+              vessels={page.vessels?.filter(v => v.id.toLowerCase() === route.vessel.toLowerCase()) ?? [{ id: route.vessel, code: page.items[0]?.vesselCode ?? '', name: page.items[0]?.vesselName ?? '', canWrite: can.canReport, status: 'Active' }]}
+              setGroup={group => go({ vessel: route.vessel, group, list: listStateNow(route.vessel) })} open={open} create={can.canReport ? create : null}/>}
+        <BlockerSummary page={page} t={t}/>
         {!event && !route.creating && can.canReport && <FollowUpPanel t={t} csrf={user?.csrfToken ?? null} busy={busy || offline}/>}
         {!event && can.canReport && <OfflinePanel t={t} language={lang} vessel={route.vessel} available={can.offline.available} online={!offline} onSynced={() => setReload(n => n + 1)}/>}
       </>}
@@ -192,7 +219,7 @@ function BlockerSummary({ page, t }: { page: Page; t: Copy }) {
     <h2>{t.blockersHeading} <Tone value={shown.state} t={t} prefix="b_"/></h2>
     {shown.unconfigured && <p role="note" data-testid="severity-policy-unconfigured">{t.policyUnconfigured}</p>}
     {b.items.length > 0 && <ul>{b.items.map(i => <li key={i.eventId} data-blocking={i.blocking}>{i.eventNo} · {label(t, 'r_' + i.reason)}{i.severity && <> · <Tone value={i.severity} t={t} prefix="sev_"/></>}</li>)}</ul>}
-    <p><small>{t.coverage}: {b.coverage.map(c => <code key={c}>{c} </code>)}</small></p>
+    <p><small>{t.coverage}: {b.coverage.map((c, i) => <span key={c}>{i > 0 && ' · '}<SystemValue value={c}/></span>)}</small></p>
   </section>;
 }
 
@@ -207,54 +234,30 @@ export function eventSteps(event: Pick<SafetyEvent, 'state' | 'investigationRequ
   return linearSteps(flow, (flow as readonly string[]).includes(at) ? at as typeof flow[number] : null, s => label(t, 's_' + s), { finished: event.state === 'CLOSED' });
 }
 const groupTabs: (CategoryGroup | null)[] = [null, ...Object.keys(categoryGroups) as CategoryGroup[]];
-function FleetEvents({ t, language, fleet, mine, setMine, open, create }: { t: Copy; language: AppLocale; fleet: { items: FleetItem[]; vessels: FleetVessel[]; truncated: boolean }
-  mine: boolean; setMine: (v: boolean) => void; open: (row: FleetItem) => void; create: (vessel: string) => void }) {
+/** The reports of every vessel in scope or of the chosen one. A row opens the report read only; the draft form and the withdrawal are the reporter's own. */
+function EventGrid({ t, language, rows, vessels, truncated, mine, setMine, group, setGroup, open, create, onVessel }: { t: Copy; language: AppLocale; rows: FleetItem[]; vessels: OperationVessel[]; truncated: boolean
+  mine: boolean; setMine?: (v: boolean) => void; group: CategoryGroup | null; setGroup: (g: CategoryGroup | null) => void; open: (vessel: string, id: string, mode?: RecordMode) => void; create: ((vessel: string) => void) | null; onVessel?: (vessel: string) => void }) {
+  const shown = group ? rows.filter(r => r.category !== null && (categoryGroups[group] as readonly string[]).includes(r.category)) : rows;
   const columns: GridColumn<FleetItem>[] = [
-    { key: 'eventNo', header: t.colNo, value: r => r.eventNo, sortable: true, cell: r => <>{r.eventNo}{r.reportingMode === 'CONFIDENTIAL' && <> <Badge tone="neutral">{t.m_CONFIDENTIAL}</Badge></>}</> },
-    { key: 'category', header: t.colCategory, value: r => r.category, cell: r => r.category ? label(t, 'cat_' + r.category) : '—',
-      filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.category).filter((x): x is string => !!x))].map(x => ({ value: x, label: label(t, 'cat_' + x) })) } },
+    { key: 'eventNo', keep: true, header: t.colNo, value: r => r.eventNo, sortable: true, cell: r => <span className="record-cell"><RecordTypeTile kind={eventKind(r.category)}/><span className="record-cell__text"><span>{r.eventNo}{r.reportingMode === 'CONFIDENTIAL' && <> <Badge tone="neutral">{t.m_CONFIDENTIAL}</Badge></>}
+      {r.origin === 'OFFLINE' && <> <Badge tone="neutral">{t.originOffline}</Badge></>}</span></span></span> },
+    { key: 'category', header: t.colCategory, value: r => r.category, sortable: true, cell: r => r.category ? label(t, 'cat_' + r.category) : '—', filter: occurring(shown, r => r.category, x => label(t, 'cat_' + x)) },
     { key: 'summary', header: t.colSummary, value: r => r.summary, cell: r => r.summary ?? '—' },
     { key: 'occurred', header: t.colOccurred, value: r => r.occurredAt ?? r.occurrenceDate, sortable: true,
-      cell: r => r.occurredAt ? <DateTimeText value={r.occurredAt}/> : r.occurrenceDate ?? (r.occurrencePrecision ? label(t, 'p_' + r.occurrencePrecision) : '—') },
-    { key: 'severity', header: t.colSeverity, value: r => r.severity, cell: r => r.severity ? <Tone value={r.severity} t={t} prefix="sev_"/> : t.severityHidden },
-    { key: 'state', header: t.colState, value: r => r.state, sortable: true, cell: r => <Tone value={r.state} t={t} prefix="s_"/>,
-      filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.state))].map(x => ({ value: x, label: label(t, 's_' + x) })) } },
+      cell: r => r.occurredAt ? <DateTimeText value={r.occurredAt}/> : r.occurrenceDate ? <DateTimeText value={r.occurrenceDate}/> : (r.occurrencePrecision ? label(t, 'p_' + r.occurrencePrecision) : '—') },
+    { key: 'severity', keep: true, header: t.colSeverity, value: r => r.severity, sortable: true, cell: r => r.severity ? <Tone value={r.severity} t={t} prefix="sev_"/> : t.severityHidden, filter: occurring(shown, r => r.severity, x => label(t, 'sev_' + x)) },
+    { key: 'state', keep: true, header: t.colState, value: r => r.state, sortable: true, cell: r => <Tone value={r.state} t={t} prefix="s_"/>, filter: occurring(shown, r => r.state, x => label(t, 's_' + x)) },
   ];
   return <section aria-label={t.listHeading}>
-    <h2>{t.listHeading}</h2>
-    <label><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)}/> {t.mineOnly}</label>
-    <OperationGrid id="safety-events" allowRetiredForNew label={t.listHeading} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
-      rowLabel={r => `${r.eventNo} ${r.vesselCode}`} truncated={fleet.truncated} emptyText={t.empty} onOpen={open} onNew={create}/>
-  </section>;
-}
-
-function EventList({ t, page, mine, setMine, open, create, group = null, setGroup = () => {} }: { t: Copy; page: Page; mine: boolean; setMine: (v: boolean) => void; open: (id: string) => void; create: () => void
-  group?: CategoryGroup | null; setGroup?: (g: CategoryGroup | null) => void }) {
-  return <section aria-label={t.listHeading}>
-    <h2>{t.listHeading}</h2>
     {/* DESIGN-02 (List.dc.html): the category groups filter the one list; they are compact toggle chips, not a tab row. */}
     <div role="group" className="safety-tabs erp-filter-chips" aria-label={t.registerTabs}>{groupTabs.map(g => <Button key={g ?? 'ALL'} type="button" variant="outline" size="sm" className="erp-filter-chip" aria-pressed={g === group}
-      data-group={g ?? 'ALL'} onClick={() => setGroup(g)}>{label(t, 'grp_' + (g ?? 'ALL'))}</Button>)}</div>
+      data-group={g ?? 'ALL'} onClick={() => setGroup(g)}>{label(t, 'grp_' + (g ?? 'ALL'))}</Button>)}
+      {setMine && <label className="safety-mine"><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)}/> {t.mineOnly}</label>}</div>
+    <OperationGrid id="safety-events" allowRetiredForNew label={t.listHeading} language={language} rows={shown} vessels={vessels} columns={columns}
+      rowLabel={r => `${r.eventNo} ${r.vesselCode}`} truncated={truncated} emptyText={t.empty} onOpen={r => open(r.vesselId, r.id)} onNew={create} onVessel={onVessel}
+      extraCommands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => open(r.vesselId, r.id, 'edit') },
+        { key: 'withdraw', kind: 'delete', selection: 'one', label: t.withdraw, hidden: r => !r.canWithdraw, run: ([r]) => open(r.vesselId, r.id, 'remove') }]}/>
     {group === 'UNSAFE' && <p role="note" className="safety-note">{t.blameFree}</p>}
-    {page.items.length === 0 ? <><div className="safety-toolbar">
-      {page.capabilities.canReport && <Button type="button" onClick={create}>{t.report}</Button>}
-      {page.capabilities.canRead && <label><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)}/> {t.mineOnly}</label>}
-    </div><p role="status">{t.empty}</p></> :
-      <DataTable id="safety-events" label={t.listHeading} footer={patternText('rowCount', { count: page.items.length })}
-        filters={<div className="safety-toolbar">
-          {page.capabilities.canReport && <Button type="button" onClick={create}>{t.report}</Button>}
-          {page.capabilities.canRead && <label><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)}/> {t.mineOnly}</label>}
-        </div>}
-        chips={group ? [{ key: 'group', label: label(t, 'grp_' + group), onRemove: () => setGroup(null), onRestore: () => setGroup(group) }] : undefined}
-        savedView={{ current: group ?? '', apply: value => setGroup(isCategoryGroup(value) ? value : null) }}>
-      <table><thead><tr>{[t.colNo, t.colCategory, t.colSummary, t.colOccurred, t.colSeverity, t.colState].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{page.items.map(i => <tr key={i.id} data-mine={i.mine}>
-          <td><span className="record-cell"><RecordTypeTile kind={eventKind(i.category)}/><span className="record-cell__text"><span><a href={`?event=${i.id}`} onClick={e => { e.preventDefault(); open(i.id); }}>{i.eventNo}</a>{i.reportingMode === 'CONFIDENTIAL' && <> <Badge tone="neutral">{t.m_CONFIDENTIAL}</Badge></>}
-            {i.origin === 'OFFLINE' && <> <Badge tone="neutral">{t.originOffline}</Badge></>}</span></span></span></td>
-          <td>{i.category ? label(t, 'cat_' + i.category) : '—'}</td><td>{i.summary ?? '—'}</td>
-          <td>{i.occurredAt ? <DateTimeText value={i.occurredAt}/> : i.occurrenceDate ?? (i.occurrencePrecision ? label(t, 'p_' + i.occurrencePrecision) : '—')}</td>
-          <td>{i.severity ? <Tone value={i.severity} t={t} prefix="sev_"/> : t.severityHidden}</td><td><Tone value={i.state} t={t} prefix="s_"/></td></tr>)}</tbody></table>
-      </DataTable>}
   </section>;
 }
 
@@ -312,14 +315,21 @@ function Reason({ id, labelText, value, onChange }: { id: string; labelText: str
   return <><label htmlFor={id}>{labelText}</label><textarea id={id} value={value} maxLength={2000} onChange={e => onChange(e.target.value)}/></>;
 }
 
-export function EventDetail({ t, vessel, event, busy, run, back }: { t: Copy; vessel: string; event: SafetyEvent; busy: boolean; run: Run; back: () => void }) {
+/** Where the report stands on its page. Without it (the confidential channel, which has no list) the draft form is open at once. */
+type EventPlace = { mode: RecordMode; back: string; go: (href: string) => void; open: (mode: RecordMode) => void };
+export function EventDetail({ t, vessel, event, busy, run, back, at }: { t: Copy; vessel: string; event: SafetyEvent; busy: boolean; run: Run; back: () => void; at?: EventPlace }) {
+  const editing = event.can.edit && (!at || at.mode === 'edit'), withdrawing = event.can.withdraw && (at ? at.mode === 'remove' : editing);
   const [fields, setFields] = useState(event.fields), [reason, setReason] = useState(''), [lang] = useAppLanguage();
   // Only a reader of events may see the accounts; a reporter without that right still sees their own report.
   const people = useHrData(`safety-people:${vessel}`, signal => event.effectiveness === 'WITHHELD' ? Promise.resolve([]) : evidenceApi.people(vessel, signal)).data ?? null;
   const ok = (r: string) => r.trim().length >= 10, dirty = JSON.stringify(fields) !== JSON.stringify(event.fields);
   return <article aria-label={event.eventNo} data-state={event.state}>
-    <p><Button type="button" variant="ghost" onClick={back}>{t.back}</Button></p>
-    <h2>{event.eventNo} <Tone value={event.state} t={t} prefix="s_"/></h2>
+    {at ? <RecordHead language={lang} nav={at} title={event.eventNo} badges={<Tone value={event.state} t={t} prefix="s_"/>} edit={event.can.edit && !editing ? () => at.open('edit') : null}
+      remove={event.can.withdraw && at.mode !== 'remove' ? { label: t.withdraw, run: () => at.open('remove') } : null}
+      actions={event.can.submit && !editing && <Button type="button" size="sm" disabled={busy} onClick={() => void run(safetyApi.submit(vessel, event))}>{t.submit}</Button>}/>
+      : <><p><Button type="button" variant="ghost" onClick={back}>{t.back}</Button></p><h2>{event.eventNo} <Tone value={event.state} t={t} prefix="s_"/></h2></>}
+    {withdrawing && at && <section aria-label={t.withdraw} className="safety-withdraw"><Reason id="se-withdraw" labelText={t.withdrawReason} value={reason} onChange={setReason}/>
+      <Button type="button" variant="destructive" disabled={busy || !ok(reason)} onClick={() => void run(safetyApi.withdraw(vessel, event, reason))}>{t.withdraw}</Button></section>}
     {event.state !== 'WITHDRAWN' && <StepProgress label={patternText('lifecycle')} steps={eventSteps(event, t)}/>}
     <dl className="safety-facts">
       <dt>{t.reporter}</dt><dd data-testid="reporter">{event.reportingMode === 'CONFIDENTIAL' ? (event.reporter.isCurrentActor ? t.reporterYouProtected : t.reporterProtected)
@@ -331,7 +341,7 @@ export function EventDetail({ t, vessel, event, busy, run, back }: { t: Copy; ve
       <dt>{t.closure}</dt><dd>{event.state === 'CLOSED' ? <><Tone value="CLOSED" t={t} prefix="s_"/> {event.closedAt && <DateTimeText value={event.closedAt}/>}{event.closureReason && <> · {event.closureReason}</>}{event.closedBy && <> · {personText(event.closedBy, people, lang)}</>}</> : t.notClosed}</dd>
     </dl>
     <p><small>{t.closedNotEffective}</small></p>
-    {event.can.edit ? <RecordForm label={t.editHeading} policyNote
+    {editing ? <RecordForm label={t.editHeading} policyNote
       status={dirty ? { text: patternText('unsaved'), tone: 'warning' } : { text: <>{patternText('savedAt')} · <DateTimeText value={event.savedAt}/></>, tone: 'success' }}
       aside={<RecordSummaryPanel title={patternText('checks')} items={[event.missing.length > 0 ? { key: 'missing', text: patternText('missingCount', { count: event.missing.length }), tone: 'warning' }
         : { key: 'complete', text: patternText('readyToSubmit'), tone: 'info' }]}/>}>
@@ -340,11 +350,11 @@ export function EventDetail({ t, vessel, event, busy, run, back }: { t: Copy; ve
       {event.missing.length > 0 && <p role="note">{t.draftIncomplete}: {event.missing.map(m => label(t, 'f_' + m)).join(', ')}</p>}
       <RecordFormActions draft={<Button type="submit" disabled={busy}>{t.saveDraft}</Button>}
         submit={<Button type="button" disabled={busy || !event.can.submit || dirty} onClick={() => void run(safetyApi.submit(vessel, event))}>{t.submit}</Button>}/>
-      {event.can.withdraw && <><Reason id="se-withdraw" labelText={t.withdrawReason} value={reason} onChange={setReason}/>
+      {withdrawing && <><Reason id="se-withdraw" labelText={t.withdrawReason} value={reason} onChange={setReason}/>
         <Button type="button" variant="destructive" disabled={busy || !ok(reason)} onClick={() => void run(safetyApi.withdraw(vessel, event, reason))}>{t.withdraw}</Button></>}
     </form></RecordForm> : <dl className="safety-facts">
       <dt>{t.f_category}</dt><dd>{event.fields.category ? label(t, 'cat_' + event.fields.category) : '—'}</dd>
-      <dt>{t.f_occurrence_precision}</dt><dd>{event.fields.occurrencePrecision ? label(t, 'p_' + event.fields.occurrencePrecision) : '—'} {event.fields.occurredAt ?? event.fields.occurrenceDate ?? event.fields.occurrenceUnknownReason ?? ''}</dd>
+      <dt>{t.f_occurrence_precision}</dt><dd>{event.fields.occurrencePrecision ? label(t, 'p_' + event.fields.occurrencePrecision) : '—'} {event.fields.occurredAt || event.fields.occurrenceDate ? <DateTimeText value={event.fields.occurredAt ?? event.fields.occurrenceDate}/> : event.fields.occurrenceUnknownReason ?? ''}</dd>
       <dt>{t.f_operation_context}</dt><dd>{event.fields.operationContext ? label(t, 'ctx_' + event.fields.operationContext) : '—'}</dd>
       <dt>{t.f_location}</dt><dd>{event.fields.locationText ?? '—'}</dd>
       <dt>{t.f_summary}</dt><dd>{event.fields.summary ?? '—'}</dd>

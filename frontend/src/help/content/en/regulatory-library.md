@@ -23,7 +23,7 @@ The compliance center puts all recorded requirements in one list. Each row shows
 1. Open the page. The time of the reading is at the top.
 2. Narrow the list to one code with **Instrument group**, or type a word in **Search** and press **Apply**.
 3. Choose a vessel in **Vessel**. Applicability and controls are read only for the chosen vessel.
-4. Open **Show the full trace** on a requirement. Source, edition, applicability and linked controls are there.
+4. Open a requirement in the list, then **Show the full trace** in the panel. Source, edition, applicability and linked controls are there.
 5. To complete a missing field, press the name of the requirement. It is edited on the requirement draft screen.
 
 ## What the states mean

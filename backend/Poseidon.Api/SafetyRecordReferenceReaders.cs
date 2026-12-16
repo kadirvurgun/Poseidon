@@ -57,9 +57,10 @@ internal sealed class WeatherLogReferenceReader : IDailyReferenceReader
     }
     private static IQueryable<DailyOperation> Rows(DailyReferenceContext c) { var kinds = Kinds(c.Actor); return c.Db.DailyOperations.AsNoTracking().Where(r => r.VesselId == c.VesselId && kinds.Contains(r.Kind)); }
     public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
-        ReferenceText.Check(await c.Db.DailyOperations.AsNoTracking().Where(r => r.VesselId == c.VesselId && (r.Kind == "Noon" || r.Kind == "Deck") && r.Id == pin.Id).Select(r => (long?)r.Revision).SingleOrDefaultAsync(ct), pin.Revision, Qualification);
+        ReferenceText.Check(await c.Db.DailyOperations.AsNoTracking().Where(r => r.VesselId == c.VesselId && (r.Kind == "Noon" || r.Kind == "Deck") && r.Id == pin.Id).Select(r => (long?)r.Revision).SingleOrDefaultAsync(ct), pin.Revision, Qualification,
+            await ReferenceText.Cancelled(c, RecordCancellationPolicy.Noon, pin.Id, ct) ?? await ReferenceText.Cancelled(c, RecordCancellationPolicy.Deck, pin.Id, ct));
     public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(
-        Rows(c).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id), r => ReferenceText.Option(Source, r.Id, r.Revision, Text(r), Qualification), c.Search, take, ct);
+        Rows(c).Kept(c.Db).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id), r => ReferenceText.Option(Source, r.Id, r.Revision, Text(r), Qualification), c.Search, take, ct);
     public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => await Rows(c).SingleOrDefaultAsync(r => r.Id == pin.Id, ct) is { } row ? Text(row) : null;
 }
 
@@ -94,8 +95,8 @@ internal sealed class DowntimeReferenceReader : IDailyReferenceReader
         return ReferenceText.Join(f?.GetValueOrDefault("downtime_type")?.Value, ReferenceText.Short(f?.GetValueOrDefault("cause")?.Value), ReferenceText.Day(d.StartedAt ?? d.SavedAt));
     }
     public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
-        ReferenceText.Check(await Rows(c).Where(d => d.Id == pin.Id).Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct), pin.Revision, Qualification);
+        ReferenceText.Check(await Rows(c).Where(d => d.Id == pin.Id).Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct), pin.Revision, Qualification, await ReferenceText.Cancelled(c, RecordCancellationPolicy.Downtime, pin.Id, ct));
     public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(
-        Rows(c).OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id), d => ReferenceText.Option(Source, d.Id, d.Revision, Text(d), Qualification), c.Search, take, ct);
+        Rows(c).Kept(c.Db).OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id), d => ReferenceText.Option(Source, d.Id, d.Revision, Text(d), Qualification), c.Search, take, ct);
     public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => await Rows(c).SingleOrDefaultAsync(d => d.Id == pin.Id, ct) is { } row ? Text(row) : null;
 }

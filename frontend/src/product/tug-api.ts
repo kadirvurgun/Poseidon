@@ -148,10 +148,12 @@ export const tugApi = {
 // OP-05: the jobs of every tug in the reader's scope (GET /api/v1/tug-jobs). Entered request facts only; readiness, conflict and plan
 // evidence are read on the one-tug board and the job record, so nothing here can show a job as ready.
 export type TugFleetJob = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string; jobNumber: string; state: TugJobState; priority: string | null
-  jobType: string | null; assistedVessel: string | null; requestedStart: string | null; requestedEnd: string | null; missingCount: number; savedAt: string }>
+  jobType: string | null; assistedVessel: string | null; requestedStart: string | null; requestedEnd: string | null; missingCount: number; savedAt: string
+  /** State of the towage plan and of the briefing (null: none, or not readable); canEdit and canCancel are the steps of the request itself. */
+  planState: string | null; briefingState: string | null; canEdit: boolean; canCancel: boolean }>
 export type TugFleetVessel = Readonly<{ id: string; code: string; name: string; kind: 'Tug'; canWrite: boolean; status: VesselStatus }>
 export type TugFleetPage = Readonly<{ items: TugFleetJob[]; truncated: boolean; canWrite: boolean; fleet: TugFleetVessel[]; coverage: string[] }>
-const fleetJobKeys = ['id', 'vesselId', 'vesselCode', 'vesselName', 'jobNumber', 'state', 'priority', 'jobType', 'assistedVessel', 'requestedStart', 'requestedEnd', 'missingCount', 'savedAt']
+const fleetJobKeys = ['id', 'vesselId', 'vesselCode', 'vesselName', 'jobNumber', 'state', 'priority', 'jobType', 'assistedVessel', 'requestedStart', 'requestedEnd', 'missingCount', 'savedAt', 'planState', 'briefingState', 'canEdit', 'canCancel']
 const nullableText = (value: unknown) => value === null || typeof value === 'string' && value.length <= 400
 const nullableTime = (value: unknown) => value === null || typeof value === 'string' && timestamp(value)
 export function decodeTugFleetPage(value: unknown, vessel?: string): TugFleetPage {
@@ -165,7 +167,8 @@ export function decodeTugFleetPage(value: unknown, vessel?: string): TugFleetPag
   const items = value.items.map(r => {
     if (!exact(r, fleetJobKeys) || !isGuid(r.id) || !isGuid(r.vesselId) || vessel !== undefined && r.vesselId !== vessel || !contextText(r.vesselCode) || !contextText(r.vesselName) ||
       !contextText(r.jobNumber, 64) || !tugJobStates.includes(r.state as TugJobState) || !nullableText(r.priority) || !nullableText(r.jobType) || !nullableText(r.assistedVessel) ||
-      !nullableTime(r.requestedStart) || !nullableTime(r.requestedEnd) || !Number.isInteger(r.missingCount) || (r.missingCount as number) < 0 || typeof r.savedAt !== 'string' || !timestamp(r.savedAt)) fail()
+      !nullableTime(r.requestedStart) || !nullableTime(r.requestedEnd) || !Number.isInteger(r.missingCount) || (r.missingCount as number) < 0 || typeof r.savedAt !== 'string' || !timestamp(r.savedAt) ||
+      !nullableText(r.planState) || !nullableText(r.briefingState) || typeof r.canEdit !== 'boolean' || typeof r.canCancel !== 'boolean' || r.canEdit && r.state !== 'Draft') fail()
     return r as TugFleetJob
   })
   if (new Set(items.map(r => r.id)).size !== items.length || value.coverage.some(c => c !== 'VesselScopeLimitExceeded')) fail()

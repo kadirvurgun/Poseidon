@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { expect, test } from '@playwright/test';
 // OPS-DASH-UI-01: browser UI contract with synthetic ops metadata.
 // Existing connectivity specs continue to exercise the real .NET API.
@@ -25,7 +26,7 @@ test('shows working account separately from unknown quota, in both languages', a
     await expect(esra.getByText('Yeni göreve uygun')).toHaveCount(0);
     await expect(page.getByText('gpt-6-luna', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(esra.getByText('Working', { exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });

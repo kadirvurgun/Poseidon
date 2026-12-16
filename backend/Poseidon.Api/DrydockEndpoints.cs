@@ -31,7 +31,7 @@ public sealed record DrydockView(DrydockPackageDto Package, DrydockReadiness Rea
 // (work orders, defects, certificates and pre-survey checklists) through exact revision pins; it never changes
 // those records. Readiness is linkage completeness (unlinked/overdue/stale/unavailable), not a survey result.
 // Completion needs evidence references; verification is a different person's human record.
-public static class DrydockEndpoints
+public static partial class DrydockEndpoints
 {
     private const string Read = "DrydockRead", Command = "DrydockCommand";
     internal static bool CanRead(TrustedActor? a) => a?.CanRead == true && a.Permissions.Contains("drydock.read");
@@ -42,6 +42,7 @@ public static class DrydockEndpoints
     public static void MapDrydock(this IEndpointRouteBuilder app) {
         var g = app.MapGroup("/api/v1/drydock-packages").RequireAuthorization("DirectoryRead");
         g.MapGet("", List).WithName("DrydockList").Produces<DrydockListView>();
+        g.MapGet("/fleet", Fleet).WithName("DrydockFleetList").Produces<OperationFleetPage<DrydockFleetRow>>();
         g.MapGet("/{id:guid}", Detail).WithName("DrydockRead").Produces<DrydockView>();
         g.MapPost("", (HttpContext h, PoseidonDbContext db) => Run<DrydockCreateCommand>(h, db, "DrydockCreate", null, CanWrite, c => c.Id, Create))
             .WithName("DrydockCreate").Accepts<DrydockCreateCommand>("application/json").Produces<DrydockView>();
@@ -83,7 +84,7 @@ public static class DrydockEndpoints
         var wo = Ids("WORK_ORDER");
         if (wo.Length > 0) {
             if (!WorkOrderEndpoints.CanRead(a)) unreadable.Add("WORK_ORDER");
-            else foreach (var w in await db.WorkOrders.AsNoTracking().Where(x => x.VesselId == vessel && wo.Contains(x.Id)).ToArrayAsync(ct))
+            else foreach (var w in await db.WorkOrders.AsNoTracking().Kept(db).Where(x => x.VesselId == vessel && wo.Contains(x.Id)).ToArrayAsync(ct))
                 facts[("WORK_ORDER", w.Id)] = new("WORK_ORDER", w.Id, true, w.Revision, Date(Known(w.FieldsJson, "due_date")), Known(w.FieldsJson, "actual_finish") != null, "WorkOrderDuePassed");
         }
         var defects = Ids("DEFECT");
@@ -92,7 +93,7 @@ public static class DrydockEndpoints
             else {
                 var closed = await db.DefectLifecycles.AsNoTracking().Where(x => x.VesselId == vessel && defects.Contains(x.DefectId) && x.Stage == DefectLifecyclePolicy.Closed)
                     .Select(x => x.DefectId).ToArrayAsync(ct);
-                foreach (var d in await db.Defects.AsNoTracking().Where(x => x.VesselId == vessel && defects.Contains(x.Id)).Select(x => new { x.Id, x.Revision }).ToArrayAsync(ct))
+                foreach (var d in await db.Defects.AsNoTracking().Kept(db).Where(x => x.VesselId == vessel && defects.Contains(x.Id)).Select(x => new { x.Id, x.Revision }).ToArrayAsync(ct))
                     facts[("DEFECT", d.Id)] = new("DEFECT", d.Id, true, d.Revision, null, closed.Contains(d.Id));
             }
         }

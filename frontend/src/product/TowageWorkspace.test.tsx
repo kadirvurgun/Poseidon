@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TowageWorkspace, towageRoute } from './TowageWorkspace'
+import { rowCommands } from './grid-test-helpers'
 import { HighRiskWorkWorkspace, highRiskRoute } from './HighRiskWorkWorkspace'
 import { decodeBriefingView, decodeHighRiskPage, decodePlanView, emptyPlan } from './towage-api'
 import { changeAppLanguage } from '../i18n'
@@ -83,7 +84,7 @@ it('shows the incomplete briefing as a failing readiness input and sends only th
   history.replaceState(null, '', `/app/towage-risk-briefing?vessel=${vessel}&job=${job}`)
   const user = userEvent.setup()
   render(<TowageWorkspace/>)
-  expect(await screen.findByText('BriefingAcknowledgementPending')).toBeInTheDocument()
+  expect(await screen.findByText('Not every participant has acknowledged the briefing')).toBeInTheDocument()
   expect(document.querySelector('[data-result="FAIL"]')).not.toBeNull()
   expect(document.querySelector('[data-ack]')!.getAttribute('data-ack')).toBe('PENDING')
   await user.click(screen.getByRole('button', { name: 'Acknowledge' }))
@@ -97,12 +98,13 @@ it('lists every dimension separately, never shows permit as known and expands th
   const user = userEvent.setup()
   render(<HighRiskWorkWorkspace/>)
   expect(await screen.findByText('FICTIONAL-JOB')).toBeInTheDocument()
-  expect(document.querySelector('tr[data-critical="true"]')).not.toBeNull()
+  expect(document.querySelector('[data-critical="true"]')).not.toBeNull()
   expect(document.querySelector('[data-next="COMPLETE_REQUIRED"]')).not.toBeNull()
-  await user.click(screen.getByRole('button', { name: 'Why' }))
+  expect(await rowCommands(document, 'FICTIONAL-JOB')).toEqual(['View', 'Why'])
+  await user.click(screen.getByRole('button', { name: /^Actions for FICTIONAL-JOB/ })); await user.click(screen.getByRole('button', { name: 'Why' }))
   const why = screen.getByRole('table', { name: 'Why FICTIONAL-JOB' })
   expect(within(why).getByText('PermitToWorkSourceUnavailable')).toBeInTheDocument()
-  expect(within(why).getByText('BriefingAcknowledgementPending')).toBeInTheDocument()
+  expect(within(why).getByText('Not every participant has acknowledged the briefing')).toBeInTheDocument()
 })
 
 it('renders empty and forbidden states for the fleet view', async () => {

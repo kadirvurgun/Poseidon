@@ -118,4 +118,27 @@ public sealed class IdentityAuditBeforeAfterTests
         var setting = new PlatformSetting { TenantId = Tenant, TenancyMode = LocalIdentityStorage.MultiTenant, DefaultTenantId = Tenant, UpdatedBy = "synthetic", UpdatedAt = T0, Version = 10 };
         Assert.True(Proven(Added(db, setting), "PlatformSettingsSave"));
     }
+
+    // DEF-GRID-20261215: the removal of an unused definition names its resource, keeps its closed status as the before side and
+    // never copies a code or a name.
+    [Fact]
+    public void A_deleted_definition_is_summarised_by_its_closed_before_side_without_its_texts()
+    {
+        using var db = Db();
+        var rows = new (object Row, string Command)[]
+        {
+            (new JobTitle { TenantId = Tenant, Id = Guid.NewGuid(), Code = "FIC_SECRET", Name = "FIC_SECRET", Status = "Active", CreatedBy = "synthetic", CreatedAt = T0, Version = 4 }, "JobTitleDelete"),
+            (new UserGroup { TenantId = Tenant, Id = Guid.NewGuid(), Code = "FIC_SECRET", Name = "FIC_SECRET", Status = "Active", CreatedBy = "synthetic", CreatedAt = T0, Version = 4 }, "UserGroupDelete"),
+            (new IdentityProvider { TenantId = Tenant, Id = Guid.NewGuid(), Kind = LocalIdentityPolicy.ProviderLdap, Code = "FIC_SECRET", DisplayName = "FIC_SECRET", CreatedBy = "synthetic", CreatedAt = T0, UpdatedBy = "synthetic", Version = 4 }, "DeleteIdentityProvider"),
+            (new Vessel { TenantId = Tenant, Id = Guid.NewGuid(), Code = "FIC_SECRET", Name = "FIC_SECRET", Status = "Active", Version = 4 }, "DeleteVessel"),
+        };
+        foreach (var (row, command) in rows)
+        {
+            var entry = db.Attach(row);
+            entry.State = EntityState.Deleted;
+            var (audit, _) = Row(entry, command);
+            Assert.Equal("Deleted", audit.Action);
+            Assert.DoesNotContain("FIC_SECRET", audit.ChangeSummary, StringComparison.Ordinal);
+        }
+    }
 }

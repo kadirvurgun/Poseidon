@@ -23,7 +23,7 @@ This page shows the result of the recorded applicability evaluation for each req
 1. Open the page. The time of the reading is at the top.
 2. Choose a vessel in **Vessel**. Applicability and controls are read only for the chosen vessel.
 3. Read whether the evaluation is current. If it is not, the reasons are listed.
-4. Open **Show the full trace** on a requirement and look at **Vessel facts the rule could not read**.
+4. Open a requirement in the list, then **Show the full trace** in the panel and look at **Vessel facts the rule could not read**.
 5. For a new evaluation, press **Open the compliance passport**.
 
 ## What the states mean

@@ -15,7 +15,7 @@ The readiness gate assesses a tug assignment's operational readiness from source
 - **Tug operations coordinator / Shore operations:** to follow readiness and blockers; they do not decide (13.03 §7).
 
 ## Before you start
-- Without a selected tug, the page lists the submitted jobs of every tug you can see; opening a job shows its assignments, from which this page opens.
+- The page lists the submitted jobs of every tug you can see; with a tug selected the same list shows only its jobs. Opening a job shows its assignments, from which this page opens.
 - Open the page from an assignment: on **Assignment and conflicts**, use the **Operation readiness gate** link under a proposal. Without a selected assignment the page shows "Select an assignment from the job's assignment list."
 - Recording a decision needs tug write access and a server-recorded **Appointment** (Tug Master or Master) for that tug, and the assignment must still be Proposed.
 - There is no READY without the briefing: **Towage risk and briefing** must be issued and acknowledged by every participant (13.03 §3).

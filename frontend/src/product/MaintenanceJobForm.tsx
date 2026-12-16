@@ -25,10 +25,10 @@ function useJobCommand(x: Copy, onDone: () => void) {
   return { run, busy, issue, pending: pending !== null }
 }
 
-export function JobForm({ vessel, x, record, onSaved, onCancel }: { vessel: string; x: Copy; record: Job | null; onSaved: () => void; onCancel?: () => void }) {
-  const d = detailsCopy[x.language], command = useJobCommand(x, onSaved)
+export function JobForm({ vessel, x, record, onSaved, onCancel }: { vessel: string; x: Copy; record: Job | null; onSaved: (id: string) => void; onCancel?: () => void }) {
+  const d = detailsCopy[x.language], [head, setHead] = useState(() => ({ id: record?.id ?? crypto.randomUUID() as string, code: '', title: '' })), command = useJobCommand(x, () => onSaved(head.id))
   const [draft, setDraft] = useState<JobDraft>(() => ({ details: record?.details ?? emptyJobDetails, hours: hours(record?.details.estimatedMinutes ?? null), tools: record?.details.requiredTools?.join('\n') ?? '' }))
-  const [head, setHead] = useState(() => ({ id: record?.id ?? crypto.randomUUID() as string, code: '', title: '' })), [invalid, setInvalid] = useState(false)
+  const [invalid, setInvalid] = useState(false)
   const save = () => {
     const estimatedMinutes = minutes(draft.hours), tools = [...new Set(draft.tools.split('\n').map(t => t.trim()).filter(Boolean))], v = draft.details
     const bad = estimatedMinutes === undefined || tools.length > 50 || tools.some(t => t.length > 120) || v.meterInterval !== null && !/^(?:0|[1-9][0-9]*)(?:\.[0-9]*[1-9])?$/.test(v.meterInterval) || v.meterInterval === '0' ||

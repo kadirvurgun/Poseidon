@@ -387,6 +387,7 @@ internal static class ManagementReviewInputs
         "INSPECTION" or "FINDING" => AssuranceAccess.Reader(a),
         "RISK" => RiskAssessmentEndpoints.CanRead(a),
         "CHANGE" => MocEndpoints.CanRead(a),
+        "SMS_RECOMMENDATION" => SmsReviewEndpoints.Reads(a),
         _ => false
     };
     internal static async Task<ReviewInputDto[]> Resolve(PoseidonDbContext db, TrustedActor a, ReviewInputRef[] links, CancellationToken ct)
@@ -402,10 +403,11 @@ internal static class ManagementReviewInputs
         return ([.. result], truncated);
     }
     // ids null: records that may be offered. Of risk assessments only approved ones, of documents only published ones.
-    private static async Task<ReviewInputDto[]> Rows(PoseidonDbContext db, TrustedActor a, string kind, Guid[]? ids, int take, CancellationToken ct)
+    // vessel: only the records of one vessel, for the review of its Master.
+    internal static async Task<ReviewInputDto[]> Rows(PoseidonDbContext db, TrustedActor a, string kind, Guid[]? ids, int take, CancellationToken ct, Guid? vessel = null)
     {
         if (!Readable(a, kind)) return [];
-        var scope = a.Scope(db.Vessels.AsNoTracking()); var all = ids == null; var wanted = ids ?? [];
+        var scope = a.Scope(db.Vessels.AsNoTracking()).Where(v => vessel == null || v.Id == vessel); var all = ids == null; var wanted = ids ?? [];
         switch (kind)
         {
             case "DOCUMENT":
@@ -425,6 +427,13 @@ internal static class ManagementReviewInputs
                 return [.. (await db.RiskAssessments.AsNoTracking().Where(r => scope.Any(v => v.Id == r.VesselId) && (all ? r.State == RiskPolicy.Approved : wanted.Contains(r.Id))).OrderBy(r => r.AssessmentNo).ThenBy(r => r.Id).Take(take)
                     .Select(r => new { r.Id, r.VesselId, r.AssessmentNo, r.ContentJson, r.State, r.Revision }).ToArrayAsync(ct))
                     .Select(r => new ReviewInputDto(kind, r.Id, r.VesselId, r.AssessmentNo, JsonSerializer.Deserialize<RiskAssessmentContent>(r.ContentJson, RiskCommands.Json)?.Title, r.State, r.Revision, $"/app/risk-assessment/{r.VesselId}?id={r.Id}"))];
+            // NP-11: recommendations of a Master that the company accepted (ISM Code 5.1.5). The text is the Master's own.
+            case "SMS_RECOMMENDATION":
+                var agenda = SmsReviewPolicy.Agenda;
+                return [.. (await db.SmsReviewActions.AsNoTracking().Where(x => scope.Any(v => v.Id == x.VesselId) && agenda.Contains(x.State) && (all || wanted.Contains(x.Id)))
+                    .Join(db.SmsReviews.AsNoTracking(), x => new { x.VesselId, Id = x.ReviewId }, r => new { r.VesselId, r.Id }, (x, r) => new { x.Id, x.VesselId, x.ReviewId, x.State, x.Revision, x.SavedAt, r.PeriodFrom, r.PeriodTo, r.ContentJson })
+                    .OrderByDescending(x => x.SavedAt).ThenBy(x => x.Id).Take(take).ToArrayAsync(ct))
+                    .Select(x => new ReviewInputDto(kind, x.Id, x.VesselId, $"{x.PeriodFrom:yyyy-MM-dd} - {x.PeriodTo:yyyy-MM-dd}", SmsReviewEndpoints.Content(x.ContentJson).Recommendations.SingleOrDefault(r => r.Id == x.Id)?.Text, x.State, x.Revision, $"/app/master-sms-review?vessel={x.VesselId}&record={x.ReviewId}"))];
             default:
                 return [.. (await db.MocRecords.AsNoTracking().Where(r => scope.Any(v => v.Id == r.VesselId) && (all ? r.State != MocPolicy.Cancelled : wanted.Contains(r.Id))).OrderBy(r => r.MocNo).ThenBy(r => r.Id).Take(take)
                     .Select(r => new { r.Id, r.VesselId, r.MocNo, r.ContentJson, r.State, r.Revision }).ToArrayAsync(ct))

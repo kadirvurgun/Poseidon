@@ -25,7 +25,7 @@ Emniyet kayıtları sayfası çalışma izinlerini, risk değerlendirmelerini, o
 1. Üstteki tür çiplerinden görmek istediğiniz kayıt türlerini seçin; çip üzerindeki sayı o türdeki kayıt sayısıdır.
 2. **Durum** (açık / kapalı), **Gemi** ve tarih aralığı filtrelerini kullanın; seçimleriniz adres çubuğunda saklanır, bağlantıyı paylaşabilirsiniz.
 3. Arama kutusuna başlık veya numaradan bir parça yazın.
-4. Bir satıra tıklayın; kaydın kendi ekranı açılır. DÖF aksiyonu bağlı olduğu olayı açar.
+4. Bir satıra veya **Görüntüle** düğmesine basın; kaydın kendi ekranı açılır. DÖF aksiyonu bağlı olduğu olayı açar.
 
 ## Durumlar ne anlama gelir
 - **Erişim yok:** bu türü okuma yetkiniz yoktur; çip pasiftir ve sayı gösterilmez.

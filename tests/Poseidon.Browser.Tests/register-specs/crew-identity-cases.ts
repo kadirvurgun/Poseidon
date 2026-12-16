@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { workbook } from './import-cases.ts';
 // Real signed HTTPS session/CSRF/API/PostgreSQL only. Operator must explicitly provision
@@ -25,7 +26,7 @@ async function create(page: Page) {
 async function identityEditorHistoryRetry(page: Page) {
     const c = await create(page);
     await page.goto(`/app/crew-roster/${c.vessel}/crew-profile/${c.id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByRole('heading', { level: 2, name: c.name, exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Edit person', exact: true }).click();
     const amended = 'FICTIONAL-AMENDED-' + crypto.randomUUID();
@@ -42,7 +43,7 @@ async function identityEditorHistoryRetry(page: Page) {
     const stale = await page.request.put(`${c.root}/${c.id}/person`, { headers: { 'X-CSRF-TOKEN': c.csrf, 'Idempotency-Key': crypto.randomUUID() }, data: original.postDataJSON() });
     expect(stale.status()).toBe(409);
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByRole('heading', { level: 2, name: amended, exact: true })).toBeVisible();
     await page.locator('summary').filter({ hasText: /^Identity change history$/ }).click();
     await page.getByRole('button', { name: 'Identity action history', exact: true }).click();
@@ -57,7 +58,7 @@ async function existingPersonImportParity(page: Page) {
     const headers = ['record_key', 'base_version', 'person_id', 'person_base_version', 'identity_policy_version', 'identity_purpose', 'full_name'];
     const name = 'FICTIONAL-IMPORTED-' + crypto.randomUUID();
     await page.goto(`/app/excel-migration/${c.vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('combobox', { name: 'Category', exact: true }).selectOption('crew');
     await page.getByLabel('Single-sheet XLSX source').setInputFiles({ name: 'synthetic-identity.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         buffer: workbook(headers, [c.id, String(profile.assignment.version), profile.assignment.personId, String(profile.personVersion), c.policy.version, c.policy.purpose, name]) });
@@ -72,7 +73,7 @@ async function existingPersonImportParity(page: Page) {
     await page.getByRole('button', { name: 'Commit atomic trial import', exact: true }).click();
     expect((await saved).status()).toBe(200);
     await page.goto(`/app/crew-roster/${c.vessel}/crew-profile/${c.id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
     const current = await (await page.request.get(`${c.root}/${c.id}`)).json();
     expect(current.assignment.employeeNo === '000001' && current.assignment.assignmentStatus === 'Draft').toBe(true);

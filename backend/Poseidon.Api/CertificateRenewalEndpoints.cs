@@ -22,7 +22,7 @@ public sealed record RenewalPageDto(CertificateRenewalDto[] Items,int Offset,int
 
 // Renewal plans reference exact owning revisions. A draft link never supersedes
 // the old certificate or stands in for completed survey/evidence/verification.
-public static class CertificateRenewalEndpoints
+public static partial class CertificateRenewalEndpoints
 {
     private static readonly JsonSerializerOptions Input=new(CertificateReader.Json){UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     internal static bool Write(TrustedActor? a,Guid vessel)=>CertificateReader.Write(a,vessel) && a!.Permissions.Contains("certificate.renewal.write");
@@ -34,6 +34,7 @@ public static class CertificateRenewalEndpoints
     public static void MapCertificateRenewals(this IEndpointRouteBuilder app) {
         var g=app.MapGroup("/api/v1/renewal-workflow").RequireAuthorization("DirectoryRead");
         g.MapGet("",(HttpContext h,PoseidonDbContext db)=>Read(null,false,false,h,db)).WithName("CertificateRenewals").Produces<RenewalPageDto>();
+        g.MapGet("/fleet",Fleet).WithName("CertificateRenewalFleetList").Produces<OperationFleetPage<CertificateRenewalFleetRow>>();
         g.MapGet("/capabilities",(HttpContext h,PoseidonDbContext db)=>Read(null,false,true,h,db)).WithName("CertificateRenewalCapabilities").Produces<RenewalCapabilitiesDto>();
         g.MapGet("/{id:guid}",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,false,false,h,db)).WithName("CertificateRenewalRead").Produces<CertificateRenewalDto>();
         g.MapGet("/{id:guid}/history",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,true,false,h,db)).WithName("CertificateRenewalHistory").Produces<RenewalPageDto>();

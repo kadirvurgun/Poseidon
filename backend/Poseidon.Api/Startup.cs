@@ -92,6 +92,16 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             sp => new SmtpIdentityMailTransport(sp.GetRequiredService<InvitationDeliverySettings>(), sp.GetRequiredService<ILogger<SmtpIdentityMailTransport>>()));
         services.AddSingleton<IdentityMailDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<IdentityMailDispatcher>());
+        // NP-03: reminders of due dates (company rules) and their outbox over the same SMTP settings. A further channel is one more INoticeChannel.
+        services.AddSingleton((configuration.GetSection("DueNotices").Get<DueNoticeSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new()).Validated());
+        services.AddSingleton<DueNoticeDatabase>();
+        services.AddSingleton<DueNoticeHealth>();
+        services.AddSingleton<NoticePayloadProtection>();
+        services.AddSingleton<INoticeChannel, EmailNoticeChannel>();
+        services.AddSingleton<DueNoticeEvaluator>();
+        services.AddHostedService(sp => sp.GetRequiredService<DueNoticeEvaluator>());
+        services.AddSingleton<NoticeDeliveryDispatcher>();
+        services.AddHostedService(sp => sp.GetRequiredService<NoticeDeliveryDispatcher>());
         // 54.03: moves open workflow runs to the decisions their modules recorded. It gives no decision itself.
         services.AddSingleton(configuration.GetSection("Workflow").Get<WorkflowRuntimeSettings>() ?? new());
         services.AddSingleton<WorkflowRunWorker>();
@@ -181,6 +191,22 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
                     context.Response.StatusCode = 400;
                     await context.Response.WriteAsJsonAsync(new { code = "invalid_request", correlationId = context.TraceIdentifier });
                 } catch (AuditUnavailableException) {
+                    context.Response.StatusCode = 503;
+                    await context.Response.WriteAsJsonAsync(new { code = "service_unavailable", correlationId = context.TraceIdentifier });
+                }
+            }
+            catch (RecordCancelledException exception)
+            {
+                // UX-OPS-REMOVE: the audited SaveChanges refused a step on a cancelled record; nothing was written.
+                if (context.Response.HasStarted) throw;
+                try
+                {
+                    await context.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(context, "AccessDenied", Poseidon.Domain.RecordCancellationPolicy.Already, resourceId: exception.RecordId);
+                    await Results.Problem(statusCode: 409, title: Poseidon.Domain.RecordCancellationPolicy.Already, extensions: new Dictionary<string, object?>
+                        { ["code"] = Poseidon.Domain.RecordCancellationPolicy.Already, ["correlationId"] = context.TraceIdentifier }).ExecuteAsync(context);
+                }
+                catch (AuditUnavailableException)
+                {
                     context.Response.StatusCode = 503;
                     await context.Response.WriteAsJsonAsync(new { code = "service_unavailable", correlationId = context.TraceIdentifier });
                 }
@@ -285,6 +311,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapSystemHealth();
             endpoints.MapNotifications();
             endpoints.MapInboxNotices(); // UAT4-NOTIFY own in-app notices (58.01 PL-S08)
+            endpoints.MapDueNotices(); // NP-03 reminder rules, delivery status and own channel preferences
             endpoints.MapDailyOperations();
             endpoints.MapCertificates();
             endpoints.MapCertificateRenewals();
@@ -317,6 +344,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCrewAssignmentSuitability();
             endpoints.MapCrewWorkRest();
             endpoints.MapWatchHandovers(); // SCREENS-VOYAGE
+            endpoints.MapRecordCancellations(); // UX-OPS-REMOVE
             endpoints.MapVoyages();
             endpoints.MapShipRecords();
             endpoints.MapPermitsToWork();
@@ -347,6 +375,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapSafetyEventFiles();
             endpoints.MapSafetyRecords();
             endpoints.MapTugWeather();
+            endpoints.MapSmsReviews();
+            endpoints.MapCrewAppraisals();
             endpoints.MapSafetyEventOffline();
             // S10 WP-A DEV-064 / DEV-065 / DEV-113.
             endpoints.MapAuditPacks();
@@ -361,6 +391,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapVoiceEventDrafts();
             endpoints.MapPmsCommandCenter();
             endpoints.MapTechnicalScreens();
+            endpoints.MapTechnicalFleetLists();
+            endpoints.MapPeopleFleetLists();
             endpoints.MapMaintenanceJobs();
             endpoints.MapSafetyWork(); // 13.05 safety, risk and emergency screens (read-only)
             endpoints.MapSafetyRegister(); // UAT5 design 004: one read-only list across the safety record types
@@ -379,6 +411,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapRecognition(); // 57.01
             endpoints.MapReward(); // 57.01 Rev3 reward and incentive
             endpoints.MapIdeas(); // v6 IDEA-01..07
+            endpoints.MapSuppliers(); endpoints.MapStock(); endpoints.MapSupplyChoices(); endpoints.MapPurchaseRequisitions(); endpoints.MapPurchaseRfqs(); endpoints.MapPurchaseOrders(); endpoints.MapPurchaseLimits(); // NP-12
             endpoints.MapRiskReviews(); // v6 RISK-01..07
             endpoints.MapWorkflows(); // 54.03: steps, texts, company settings and runs
             endpoints.MapSafetyInsight();

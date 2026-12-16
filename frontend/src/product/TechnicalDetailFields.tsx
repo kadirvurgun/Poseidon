@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { Button } from '../components/ui/button'
+import { formatMaybeDate } from '../lib/datetime'
 import type { Locale } from '../i18n'
 import { fill } from './AnalyticsShell'
 import { factValue, RecordReferenceSelect, ReferenceNames, ReferenceText } from './RecordReferences'
@@ -53,7 +54,7 @@ export function AssetDetailsFields({ vessel, value, language, disabled, onChange
 export function assetDetailRows(v: AssetDetails | null | undefined, language: Locale): DetailRow[] {
   const x = copyOf(language), d = detailsCopy[language]
   return [[x.status, codeName('st_', v?.status ?? null, language)], [x.s.f_PART_NUMBER, v?.partNumber], [x.s.f_CONSEQUENCE, v?.failureConsequences?.map(c => codeName('fc_', c, language)).join(', ')],
-    [x.s.f_REDUNDANCY, codeName('rd_', v?.redundancy ?? null, language)], [x.s.f_STRATEGY, codeName('ms_', v?.maintenanceStrategy ?? null, language)], [d.warrantyExpiry, v?.warrantyExpiry], [d.spareGroup, v?.sparePartGroup],
+    [x.s.f_REDUNDANCY, codeName('rd_', v?.redundancy ?? null, language)], [x.s.f_STRATEGY, codeName('ms_', v?.maintenanceStrategy ?? null, language)], [d.warrantyExpiry, v?.warrantyExpiry && formatMaybeDate(v.warrantyExpiry, { locale: language })], [d.spareGroup, v?.sparePartGroup],
     [d.drawing, v?.drawingRef && factValue('drawing_ref', v.drawingRef)], [d.manual, v?.manualRef && factValue('manual_ref', v.manualRef)]]
 }
 export const assetLinks = (details: readonly (AssetDetails | null | undefined)[]) => details.flatMap(v => linkFacts([['drawing_ref', v?.drawingRef ?? null], ['manual_ref', v?.manualRef ?? null]]))

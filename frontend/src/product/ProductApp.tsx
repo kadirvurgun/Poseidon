@@ -19,7 +19,8 @@ import { isSeparateWorkspaceDestination } from './workspace-search-api';
 import { AuditWorkspace } from './AuditWorkspace';
 import { RegulatoryRegister } from './RegulatoryRegister';
 import { enterpriseFocusTargets } from './enterprise-focus';
-import { EnterprisePageHeader, EnterprisePagination, EnterpriseSearchField, EnterpriseToolbar } from './EnterprisePatterns';
+import { EnterprisePageHeader, EnterprisePagination } from './EnterprisePatterns';
+import { ListHeader } from './ListHeader';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { purgeQualificationRecovery } from './use-qualification-recovery';
 import { presentTitle } from '../lib/synthetic-text';
@@ -27,6 +28,7 @@ import { cardsCopy } from '../components/cards/cards-copy';
 import { Badge } from '../components/ui/badge';
 import { navigateTo } from './app-navigation';
 import { CompanyGrid } from './CompanyGrid';
+import { retireVesselHref, VesselDirectoryGrid } from './VesselDirectoryGrid';
 const copy = localizedCopy("ProductApp_tsx_copy");
 const routeCopy = localizedCopy("RouteStates_copy");
 type State<T> = {
@@ -113,6 +115,7 @@ export function ProductApp() {
     // UAT5-SCREENS-20261207: companies use the grid with a side panel; their editor opens in the panel beside the list.
     const companyGrid = tab === 'companies';
     const formMode = editor !== null && !companyGrid || (profileOpen || passportOpen) && selected !== null && tab === 'fleet';
+    const fleetGrid = tab === 'fleet' && !selected && !formMode;
     const registerTab = tab === 'sources' || tab === 'requirements';
     const setSelected = (id: string | null) => move({ tab, selected: id, profile: false });
     const setTab = (value: typeof tab) => move({ tab: value, selected: null, profile: false });
@@ -231,18 +234,19 @@ export function ProductApp() {
         return () => { active = false; clearTimeout(timeout); controller.abort(); };
     }, [selected, tab, registerTab, canRead, user?.canReadCompanies, attempt]);
     useEffect(() => {
-        if (!companyGrid)
+        if (!companyGrid && !fleetGrid)
             return;
         // The grid searches on the server (code or name) a moment after typing stops.
         const timer = setTimeout(() => { const next = searchInput.trim(); if (next !== search) { setSearch(next); setOffset(0); } }, 350);
         return () => clearTimeout(timer);
-    }, [companyGrid, searchInput, search]);
+    }, [companyGrid, fleetGrid, searchInput, search]);
     const message = (status: number) => status === 401 ? t.expired : status === 403 ? t.forbidden : status === 404 ? t.empty : t.unavailable;
     const retry = () => { setIdentity({ state: 'loading' }); setIdentityAttempt(v => v + 1); setRecords({ state: 'loading' }); setDetail({ state: 'loading' }); setAttempt(v => v + 1); };
     const navigate = (value: typeof tab) => { if (value === tab && !selected) {
         setDrawer(false);
         return;
     } ; guard(() => { closeEditor(); setDrawer(false); setNotice(''); setTab(value); setSearch(''); setSearchInput(''); setOffset(0); setRecords({ state: 'loading' }); setAttempt(v => v + 1); document.getElementById('product-main')?.focus(); }); };
+    const openCreate = () => guard(() => { closeEditor(); move({ tab, selected: null, profile: false }); setNotice(''); setEditor({ instanceKey: crypto.randomUUID(), resource: tab === 'companies' ? 'companies' : 'vessels' }); });
     const follow = (href: string, committed?: () => void) => {
         if (/^\/app\/tug-job-detail\/[0-9a-f-]{36}\?vessel=[0-9a-f-]{36}$/.test(href) || /^\/app\/maintenance-plan\/[0-9a-f-]{36}\?id=[0-9a-f-]{36}$/.test(href) || isSeparateWorkspaceDestination(href.split('?')[0]) || /^\/app\/(crew-roster|crew-certificates|training-position-matrix|safe-manning|equipment-hierarchy|maintenance-plan|excel-migration)\/[0-9a-f-]{36}$/.test(href)) {
             guard(() => { committed?.(); closeEditor(); navigateTo(href); });
@@ -279,7 +283,8 @@ export function ProductApp() {
     <EnterpriseChrome session={route.invalid ? null : user} vessel={tab === 'fleet' || tab === 'today' ? selected : null} language={language} onLanguageChange={setLanguage} onNavigate={follow} title={heading} record={vesselRecord ? presentTitle(vesselRecord.name) : null} mainId="product-main" drawer={drawer} onDrawerChange={setDrawer} parentManagesFocus guardSignOut={action => guard(action)}/>
     <main id="product-main" tabIndex={-1} inert={drawer}>
 
-      <EnterprisePageHeader title={vesselRecord ? presentTitle(vesselRecord.name) : heading} description={passportOpen ? (localizedText(language, "pairs.m_28f9d1d3c71cf16c")) : formMode ? (localizedText(language, "pairs.m_39eb1567220082da")) : t.intro} actionsLabel={localizedText(language, "pairs.m_18eedcbac7ec94d9")} actions={vesselRecord ? vesselActions : canCreateRecord && !(tab === 'fleet' && selected) ? <Button disabled={saving} onClick={() => guard(() => { closeEditor(); move({ tab, selected: null, profile: false }); setNotice(''); setEditor({ instanceKey: crypto.randomUUID(), resource: tab === 'companies' ? 'companies' : 'vessels' }); })}><Plus aria-hidden="true"/>{et.create}</Button> : (profileOpen || passportOpen) && selected && canRead ? <Button variant="outline" disabled={saving} onClick={() => guard(() => { closeEditor(); move({ tab, selected, profile: false }); })}>{localizedText(language, "pairs.m_09d51047be4de855")}</Button> : undefined}/>
+      {fleetGrid ? <ListHeader language={language} title={heading} description={t.intro} onRefresh={canRead ? () => { setRecords({ state: 'loading' }); setAttempt(v => v + 1); } : undefined} refreshDisabled={saving || offline}/>
+        : <EnterprisePageHeader title={vesselRecord ? presentTitle(vesselRecord.name) : heading} description={passportOpen ? (localizedText(language, "pairs.m_28f9d1d3c71cf16c")) : formMode ? (localizedText(language, "pairs.m_39eb1567220082da")) : t.intro} actionsLabel={localizedText(language, "pairs.m_18eedcbac7ec94d9")} actions={vesselRecord ? vesselActions : canCreateRecord && tab !== 'fleet' ? <Button disabled={saving} onClick={openCreate}><Plus aria-hidden="true"/>{et.create}</Button> : (profileOpen || passportOpen) && selected && canRead ? <Button variant="outline" disabled={saving} onClick={() => guard(() => { closeEditor(); move({ tab, selected, profile: false }); })}>{localizedText(language, "pairs.m_09d51047be4de855")}</Button> : undefined}/>}
       {offline && <p role="alert">{localizedText(language, "pairs.m_e1c3d24f45c01d66")}</p>}
 
       {/* PO-UAT U-09: an address without a screen is "not found"; only a real missing grant says "no access". */}
@@ -313,21 +318,15 @@ export function ProductApp() {
           editor={editor ? <DirectoryEditor key={editor.instanceKey} target={editor} language={language} csrf={user.csrfToken} onDirty={setDirty} onSaving={setSaving} onCancel={() => guard(closeEditor)} onReload={() => guard(() => { closeEditor(); setDetail({ state: 'loading' }); setAttempt(v => v + 1); })} onSaved={record => { closeEditor(); setSelected(record.id); setDetail({ state: 'loading' }); setRecords({ state: 'loading' }); setOffset(0); setNotice(et.saved); setAttempt(v => v + 1); }}/> : null}/>}
         {editor && user && !companyGrid && <DirectoryEditor key={editor.instanceKey} target={editor} language={language} csrf={user.csrfToken} onDirty={setDirty} onSaving={setSaving} onCancel={() => guard(closeEditor)} onReload={() => guard(() => { closeEditor(); setDetail({ state: 'loading' }); setAttempt(v => v + 1); })} onSaved={record => { closeEditor(); setSelected(record.id); setDetail({ state: 'loading' }); setRecords({ state: 'loading' }); setOffset(0); setNotice(et.saved); setAttempt(v => v + 1); }}/>}
 
-        {/* DESIGN-02 (List.dc.html): one white panel: the search/filter row, the dense table and its pager; no overview dashboard above it. */}
-        {!formMode && !companyGrid && !(tab === 'fleet' && selected) && <div className="erp-list-panel">
-        <form onSubmit={event => { event.preventDefault(); guard(() => { closeEditor(); setSearch(searchInput.trim()); setOffset(0); setSelected(null); setRecords({ state: 'loading' }); setAttempt(v => v + 1); }); }}>
-          <EnterpriseToolbar><EnterpriseSearchField id="directory-search" label={localizedText(language, "pairs.m_19d06bf0e7a86d28")} maxLength={100} value={searchInput} onChange={event => setSearchInput(event.target.value)}/>
-          {tab === 'fleet' && <label>{t.filter}<select value={kind} onChange={e => { const value = e.target.value; guard(() => { closeEditor(); setKind(value); setOffset(0); setSelected(null); setRecords({ state: 'loading' }); }); }}><option value="">{t.all}</option><option value="Ship">{t.ship}</option><option value="Tug">{t.tug}</option></select></label>}
-          <Button type="submit" variant="outline" disabled={saving}>{localizedText(language, "pairs.m_f9903f43e53b0bd3")}</Button></EnterpriseToolbar>
-        </form>
-        <section aria-label={t[tab]} aria-live="polite">
-          {records.state === 'loading' && <p role="status">{t.loading}</p>}
-          {records.state === 'error' && <div role="alert"><p>{message(records.status)}</p>{records.status === 401 ? <a href={loginHref()}>{t.signin}</a> : <Button variant="outline" onClick={() => guard(() => { closeEditor(); retry(); })}>{t.retry}</Button>}</div>}
-          {records.state === 'ok' && (records.data.items.length === 0 ? <p>{t.empty}</p> : <div className="product-table"><table><thead><tr><th>{t.code}</th><th>{t.name}</th>{tab === 'fleet' && <th>{t.kind}</th>}</tr></thead><tbody>{records.data.items.map(row => <tr key={row.id}><td>{row.code}</td><td><Button variant="link" size="sm" onClick={() => { if (selected !== row.id)
-                guard(() => { closeEditor(); setSelected(row.id); setDetail({ state: 'loading' }); }); }}>{presentTitle(row.name)}</Button></td>{'kind' in row && <td>{row.kind === 'Tug' ? t.tug : t.ship}</td>}</tr>)}</tbody></table></div>)}
-          {records.state === 'ok' && <EnterprisePagination label={localizedText(language, "pairs.m_93e6768be40ac541")} previous={t.previous} next={t.next} previousDisabled={offset === 0} nextDisabled={!records.data.hasMore} onPrevious={() => guard(() => { closeEditor(); setOffset(v => Math.max(0, v - 25)); setRecords({ state: 'loading' }); setSelected(null); })} onNext={() => guard(() => { closeEditor(); setOffset(v => v + 25); setRecords({ state: 'loading' }); setSelected(null); })}>{t.page} {offset / 25 + 1}</EnterprisePagination>}
-        </section>
-        </div>}
+        {/* UX-OPS-GRID: the fleet opens on the standard grid; a failed read speaks in its place. */}
+        {fleetGrid && (records.state === 'error' ? <div role="alert"><p>{message(records.status)}</p>{records.status === 401 ? <a href={loginHref()}>{t.signin}</a> : <Button variant="outline" onClick={() => guard(() => { closeEditor(); retry(); })}>{t.retry}</Button>}</div>
+          : <section aria-label={t.fleet}><VesselDirectoryGrid language={language} t={{ ...t, create: et.create }} rows={records.state === 'ok' ? records.data.items as api.Vessel[] : []} loading={records.state === 'loading'} search={searchInput} kind={kind} page={offset / 25 + 1}
+            hasMore={records.state === 'ok' && records.data.hasMore} disabled={saving} canCreate={user?.canCreate === true} onSearch={setSearchInput}
+            onKind={value => { setKind(value); setOffset(0); setRecords({ state: 'loading' }); }} onPage={page => { setOffset((page - 1) * 25); setRecords({ state: 'loading' }); }}
+            onCreate={openCreate} onView={row => guard(() => { closeEditor(); setSelected(row.id); setDetail({ state: 'loading' }); })}
+            onEdit={row => guard(() => { closeEditor(); setNotice(''); setEditor({ instanceKey: crypto.randomUUID(), resource: 'vessels', record: row }); })}
+            onRetire={row => guard(() => { closeEditor(); navigateTo(retireVesselHref(row.id)); })}
+            footer={<EnterprisePagination label={localizedText(language, "pairs.m_93e6768be40ac541")} previous={t.previous} next={t.next} previousDisabled={offset === 0 || records.state !== 'ok'} nextDisabled={records.state !== 'ok' || !records.data.hasMore} onPrevious={() => { setOffset(v => Math.max(0, v - 25)); setRecords({ state: 'loading' }); }} onNext={() => { setOffset(v => v + 25); setRecords({ state: 'loading' }); }}>{t.page} {offset / 25 + 1}</EnterprisePagination>}/></section>)}
         {/* DESIGN-02 (Detail.dc.html): the open vessel's key facts as one strip (no repeated details card); the profile stays
             declared and unverified. Loading and failures of the record speak in the same region. */}
         {selected && !companyGrid && (!formMode || (profileOpen || passportOpen) && detail.state !== 'ok') && <section className={vesselRecord ? 'product-detail erp-detail-facts' : 'product-detail'} aria-label={t.details}>{detail.state === 'loading' ? <p role="status">{t.loading}</p> : detail.state === 'error' ? <div role="alert"><p>{message(detail.status)}</p><Button variant="outline" onClick={() => guard(() => { closeEditor(); retry(); })}>{t.retry}</Button></div> : <dl className="erp-facts" data-testid="fleet-vessel-card">

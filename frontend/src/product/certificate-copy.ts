@@ -1,4 +1,4 @@
-import { localizedText } from "../i18n/messages";
+import { localizedText, sourceText } from "../i18n/messages";
 import { presentationLabel } from '../i18n/labels'
 import type { CertificateAssertionState } from './certificate-assertion-contract';
 import type { CertificateTemporalState } from './certificates-api';
@@ -7,3 +7,5 @@ export function certificateBlocker(code: string, en: boolean) { const labels: Re
 export function assertionStateLabel(state: CertificateAssertionState, en: boolean) {
     return presentationLabel(en, ({ Verified: 'verifiedDeclaration', 'Not Verified': 'notVerifiedDeclaration', Suspicious: 'suspiciousDeclaration', 'Suspended / Revoked': 'suspendedDeclaration' } as const)[state]);
 }
+// The planning fields of a renewal with their labels: the form and the read-only record show the same list.
+export const renewalFields = [['renewalType', sourceText("en", "pairs.m_aa482f5c2e5051e3"), sourceText("tr", "pairs.m_aa482f5c2e5051e3"), 'text'], ['triggerDate', sourceText("en", "pairs.m_05df1f94ca1c6d2f"), sourceText("tr", "pairs.m_05df1f94ca1c6d2f"), 'date'], ['dueDate', sourceText("en", "pairs.m_72816da25c8468a0"), sourceText("tr", "pairs.m_72816da25c8468a0"), 'date'], ['surveyWindowStart', sourceText("en", "pairs.m_c172367943372b09"), sourceText("tr", "pairs.m_c172367943372b09"), 'date'], ['surveyWindowEnd', sourceText("en", "pairs.m_7d09787c4b06042f"), sourceText("tr", "pairs.m_7d09787c4b06042f"), 'text'], ['leadDaysNumeric', sourceText("en", "pairs.m_53eda9df541dc2c3"), sourceText("tr", "pairs.m_53eda9df541dc2c3"), 'numeric'], ['plannedLocation', sourceText("en", "pairs.m_9aa7e4274a863ae3"), sourceText("tr", "pairs.m_9aa7e4274a863ae3"), 'text'], ['applicationDate', sourceText("en", "pairs.m_d447289dbbacde40"), sourceText("tr", "pairs.m_d447289dbbacde40"), 'date'], ['authorityReference', sourceText("en", "pairs.m_2df54a4841d56b56"), sourceText("tr", "pairs.m_2df54a4841d56b56"), 'text'], ['newIssueDate', sourceText("en", "pairs.m_204690a506bf91a8"), sourceText("tr", "pairs.m_204690a506bf91a8"), 'date'], ['newExpiryDate', sourceText("en", "pairs.m_17a59265b094e316"), sourceText("tr", "pairs.m_17a59265b094e316"), 'date']] as const

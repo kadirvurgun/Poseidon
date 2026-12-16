@@ -43,7 +43,9 @@ const MATCH_FIELDS = [['issuerMatch', 'pairs.m_7c1e0a5b3d9f2450'], ['numberMatch
 const REQUIREMENT_FIELDS = [['surveyStatus', RENEWAL_TEXT.survey], ['documentsStatus', RENEWAL_TEXT.documents], ['actionsStatus', RENEWAL_TEXT.actions]] as const
 
 type Attempt = { owner: string; key: string; action: RenewalTransition; body: string }
-type Props = { vessel: string; record: RenewalDto; enabled: boolean; language: AppLocale; onDirty: (value: boolean) => void; onApplied: (receipt: RenewalDto) => void }
+type Props = { vessel: string; record: RenewalDto; enabled: boolean; language: AppLocale; onDirty: (value: boolean) => void; onApplied: (receipt: RenewalDto) => void
+  /** The step that is already chosen when the panel opens (the Cancel command of the record and of the list). */
+  first?: RenewalTransition }
 const identity = (user?: Session | null) => user?.authenticated && user.canRead && isGuid(user.tenantId) && isGuid(user.actorId) ? user.tenantId + '/' + user.actorId : null
 
 export function RenewalStateBadge({ state, language }: { state: RenewalState; language: AppLocale }) {
@@ -51,10 +53,10 @@ export function RenewalStateBadge({ state, language }: { state: RenewalState; la
   return <Badge tone={state === 'REJECTED' || state === 'CANCELLED' ? 'danger' : state === 'COMPLETED' ? 'neutral' : 'warning'}>{localizedText(language, RENEWAL_STATES[state])}</Badge>
 }
 
-export function CertificateRenewalWorkflowPanel({ vessel, record, enabled, language, onDirty, onApplied }: Props) {
+export function CertificateRenewalWorkflowPanel({ vessel, record, enabled, language, onDirty, onApplied, first }: Props) {
   const t = (key: string) => localizedText(language, key), id = useId()
   const [online, setOnline] = useState(() => navigator.onLine)
-  const [owner, setOwner] = useState<string | null>(null), [action, setAction] = useState<RenewalTransition | ''>('')
+  const [owner, setOwner] = useState<string | null>(null), [action, setAction] = useState<RenewalTransition | ''>(first && record.allowedTransitions.includes(first) ? first : '')
   const [decision, setDecision] = useState<RenewalDecision>(emptyRenewalDecision), [replacement, setReplacement] = useState<CertificateReplacementPin | null>(null)
   const [pending, setPending] = useState<Attempt | null>(null), [busy, setBusy] = useState(false), [failure, setFailure] = useState<ApiError | null>(null), [recorded, setRecorded] = useState(false)
   const mounted = useRef(false), writer = useRef<AbortController | null>(null)
@@ -131,7 +133,7 @@ export function CertificateRenewalWorkflowPanel({ vessel, record, enabled, langu
     {!owner && online && <p role="status">{t(RENEWAL_TEXT.loading)}</p>}
     {stale && <p role="alert">{t(RENEWAL_TEXT.stale)}</p>}
     {recorded && !failure && <p role="status">{t(RENEWAL_TEXT.recorded)}</p>}
-    {failure && <p role="alert">{pending ? t(RENEWAL_TEXT.unknown) : sodRefused ? t(RENEWAL_TEXT.sodRefused) : conflict ? t(RENEWAL_TEXT.conflict) : business ? businessProblemMessage(failure.code, language) : t(RENEWAL_TEXT.failed)}{failure.code && !business && <> · <SystemValue value={failure.code}/></>}</p>}
+    {failure && <p role="alert">{pending ? t(RENEWAL_TEXT.unknown) : sodRefused ? t(RENEWAL_TEXT.sodRefused) : conflict ? t(RENEWAL_TEXT.conflict) : business ? businessProblemMessage(failure.code, language) : t(RENEWAL_TEXT.failed)}{failure.code && !business && <> · <SystemValue value={failure.code} language={language}/></>}</p>}
     {!allowed.length ? <p>{t(RENEWAL_TEXT.noSteps)}</p> : <form noValidate aria-label={t(RENEWAL_TEXT.next)} onSubmit={event => { event.preventDefault(); void submit() }}>
       <EnterpriseFormGrid disabled={!may}><legend>{t(RENEWAL_TEXT.next)}</legend>
         {select('action', RENEWAL_TEXT.step, action || null, Object.fromEntries(allowed.map(a => [a, RENEWAL_ACTIONS[a]])), value => choose((value ?? '') as RenewalTransition | ''))}

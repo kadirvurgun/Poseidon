@@ -278,7 +278,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
     }
     private Task<CommandSectionDto> Handovers(CommandSectionDefinition d)
     {
-        var ships = Ships; var rows = db.WatchHandovers.AsNoTracking().Where(w => ships.Contains(w.VesselId));
+        var ships = Ships; var rows = db.WatchHandovers.AsNoTracking().Kept(db).Where(w => ships.Contains(w.VesselId));
         return Rows(d, ships, rows.Select(w => w.VesselId), rows.OrderByDescending(w => w.SavedAt).ThenBy(w => w.Id), w => new(d.Key, "WatchHandover", w.Id, w.VesselId, null, w.Department, w.State, null, null, w.SavedAt, [],
             $"/app/watch-handover?vessel={w.VesselId}") { Facts = Times(("watch_start", w.WatchStart), ("watch_end", w.WatchEnd)) });
     }
@@ -330,7 +330,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
     // The current revision has no review event. Whether the caller may review it is decided on the owning screen.
     private Task<CommandSectionDto> DailyReviews(CommandSectionDefinition d, string kind, string route)
     {
-        var logs = db.DailyOperations.AsNoTracking().Where(o => all.Contains(o.VesselId) && o.Kind == kind);
+        var logs = db.DailyOperations.AsNoTracking().Kept(db).Where(o => all.Contains(o.VesselId) && o.Kind == kind);
         return Rows(d, all, logs.Select(o => o.VesselId),
             logs.Where(o => !db.DailyReviewEvents.Any(e => e.VesselId == o.VesselId && e.Kind == o.Kind && e.RecordId == o.Id && e.RecordRevision == o.Revision))
                 .OrderBy(o => o.SavedAt).ThenBy(o => o.Id).Select(o => new { o.Id, o.VesselId, o.SavedAt }),
@@ -339,7 +339,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
 
     private Task<CommandSectionDto> PortActivities(CommandSectionDefinition d)
     {
-        var rows = db.ShipOperations.AsNoTracking().Where(o => all.Contains(o.VesselId) && o.Kind == "Port");
+        var rows = db.ShipOperations.AsNoTracking().Kept(db).Where(o => all.Contains(o.VesselId) && o.Kind == "Port");
         return Rows(d, all, rows.Select(o => o.VesselId), rows.Where(o => o.SofState == null || o.SofState != ShipOperationsLifecycle.SofFinal)
                 .OrderBy(o => o.SavedAt).ThenBy(o => o.Id).Select(o => new { o.Id, o.VesselId, o.SofState, o.SavedAt }),
             o => new(d.Key, "PortActivity", o.Id, o.VesselId, null, null, o.SofState ?? ShipOperationsLifecycle.SofDraft, null, null, o.SavedAt, [], $"/app/port-activity-sof/{o.VesselId}?id={o.Id}"));
@@ -349,10 +349,10 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
     // the latest log of each, so a vessel without the fields in its latest log has no row. Nothing here is a live value.
     private async Task<CommandSectionDto> DailyLogs(CommandSectionDefinition d, string kind, string route, string[] keys)
     {
-        var logs = db.DailyOperations.AsNoTracking().Where(o => all.Contains(o.VesselId) && o.Kind == kind);
+        var logs = db.DailyOperations.AsNoTracking().Kept(db).Where(o => all.Contains(o.VesselId) && o.Kind == kind);
         var read = await logs.Select(o => o.VesselId).Distinct().CountAsync(ct);
         if (read == 0) return Empty(d, CommandDashboards.NotCollected, "SOURCE_NOT_COLLECTED", all.Length);
-        var latest = selected != null ? logs : logs.Where(o => !db.DailyOperations.Any(n => n.VesselId == o.VesselId && n.Kind == o.Kind && n.SavedAt > o.SavedAt));
+        var latest = selected != null ? logs : logs.Where(o => !logs.Any(n => n.VesselId == o.VesselId && n.Kind == o.Kind && n.SavedAt > o.SavedAt));
         var source = await latest.OrderByDescending(o => o.SavedAt).ThenBy(o => o.Id).Take(MaxLogs + 1).Select(o => new { o.Id, o.VesselId, o.FieldsJson, o.SavedAt }).ToArrayAsync(ct);
         var rows = new List<CommandRow>();
         foreach (var o in source.Take(MaxLogs))
@@ -382,8 +382,8 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
 
     private Task<CommandSectionDto> ShipRecords(CommandSectionDefinition d, string kind, string route, string[] keys)
     {
-        var rows = db.ShipOperations.AsNoTracking().Where(o => all.Contains(o.VesselId) && o.Kind == kind);
-        var shown = selected != null ? rows : rows.Where(o => !db.ShipOperations.Any(n => n.VesselId == o.VesselId && n.Kind == o.Kind && (n.OccurredAt ?? n.SavedAt) > (o.OccurredAt ?? o.SavedAt)));
+        var rows = db.ShipOperations.AsNoTracking().Kept(db).Where(o => all.Contains(o.VesselId) && o.Kind == kind);
+        var shown = selected != null ? rows : rows.Where(o => !rows.Any(n => n.VesselId == o.VesselId && n.Kind == o.Kind && (n.OccurredAt ?? n.SavedAt) > (o.OccurredAt ?? o.SavedAt)));
         return Rows(d, all, rows.Select(o => o.VesselId), shown.OrderByDescending(o => o.OccurredAt ?? o.SavedAt).ThenBy(o => o.Id)
                 .Select(o => new { o.Id, o.VesselId, o.SofState, o.FieldsJson, At = o.OccurredAt ?? o.SavedAt }),
             o => {
@@ -398,7 +398,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
 
     private Task<CommandSectionDto> Downtimes(CommandSectionDefinition d)
     {
-        var rows = db.Downtimes.AsNoTracking().Where(x => all.Contains(x.VesselId));
+        var rows = db.Downtimes.AsNoTracking().Kept(db).Where(x => all.Contains(x.VesselId));
         return Rows(d, all, rows.Select(x => x.VesselId), rows.Where(x => x.ClosureState == null || x.ClosureState != ShipOperationsLifecycle.Closed)
                 .OrderBy(x => x.StartedAt ?? x.SavedAt).ThenBy(x => x.Id).Select(x => new { x.Id, x.VesselId, x.ClosureState, x.FieldsJson, At = x.StartedAt ?? x.SavedAt }),
             x => {

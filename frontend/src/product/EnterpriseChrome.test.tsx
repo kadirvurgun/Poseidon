@@ -57,7 +57,7 @@ it('renders grouped server-authorized navigation with a current-page marker and 
   await user.click(area); expect(area).toHaveAttribute('aria-expanded', 'false')
   await user.click(area)
   expect(within(nav).getByRole('button', { name: 'Fleet overview' })).toHaveAttribute('aria-current', 'page')
-  expect(within(nav).queryByRole('button', { name: 'Infrastructure area' })).not.toBeInTheDocument()
+  expect(within(nav).queryByRole('button', { name: 'Settings area' })).not.toBeInTheDocument()
   expect(within(nav).queryByRole('button', { name: 'Tug area' })).not.toBeInTheDocument()
   // The location row names section and page.
   expect(within(screen.getByRole('navigation', { name: 'Location' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Fleet', 'Fleet overview'])
@@ -100,9 +100,8 @@ it('supports mobile menu focus containment, Escape dismissal and focus restorati
   expect(document.body.style.overflow).toBe('hidden')
   const brand = within(dialog).getByRole('link', { name: /^POSEIDON\b/ })
   expect(brand).toHaveFocus()
-  // DESIGN-02: the role view (menu lens) chooses the sidebar menu, so it sits at the top of the sidebar (and the drawer);
-  // while folded its actions are not in the focus loop.
-  expect(within(dialog).getByText('Work view', { selector: 'summary' })).toBeInTheDocument()
+  // DESIGN-04: the role view (menu lens) selector is in the user menu, never in the sidebar or its drawer.
+  expect(within(dialog).queryByText(/Scoped work view/)).not.toBeInTheDocument()
   const hiddenAction = screen.getByText('Hidden work-view action').closest('button')!
   brand.focus()
   // HELP-CENTER-01: the help center link is the drawer's last stop, after the granted destinations.
@@ -162,4 +161,45 @@ it('PO-UAT U-10 gives every page under the chrome its own tab title, never the t
   expect(document.title).toBe('POSEIDON · Tug operation readiness')
   expect(document.title).not.toContain('Sistem bağlantısı')
   await screen.findByRole('button', { name: 'Fleet area' })
+})
+
+it.each([[true, true], [true, false], [false, true]])('keeps one language, page guide and Copilot control (phone %s, signed in %s): in the user menu only on a signed-in phone', async (phone, signedIn) => {
+  history.replaceState(null, '', '/app/fleet')
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: phone && /max-width/.test(query), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  vi.stubGlobal('fetch', vi.fn(async () => response({ ...menu, destinations: [...menu.destinations, { key: 'poseidon-copilot', href: '/app/poseidon-copilot' }] })))
+  const user = userEvent.setup(), onLanguageChange = vi.fn()
+  render(view({ ...props, onLanguageChange, session: signedIn ? session : null as unknown as Session }))
+  const inMenu = phone && signedIn, guide = { name: 'Open page guide' }
+  if (signedIn) await screen.findByRole('button', { name: 'Fleet area' })
+  if (inMenu) {
+    for (const role of ['combobox', 'link'] as const) expect(screen.queryByRole(role, { name: role === 'link' ? 'Copilot' : 'Choose language' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', guide)).not.toBeInTheDocument()
+    await user.click(document.querySelector('.user-menu__trigger')!)
+  }
+  const language = screen.getByRole('combobox', { name: 'Choose language' })
+  expect(!!language.closest('.user-menu__panel')).toBe(inMenu)
+  await user.selectOptions(language, 'tr'); expect(onLanguageChange).toHaveBeenCalledWith('tr')
+  if (signedIn) expect(!!screen.getByRole('link', { name: 'Copilot' }).closest('.user-menu__panel')).toBe(inMenu)
+  const help = screen.getByRole('button', guide)
+  expect(!!help.closest('.user-menu__panel')).toBe(inMenu)
+  if (inMenu) {
+    await user.click(help)
+    expect(document.querySelector('.user-menu__panel')).not.toBeVisible()
+    await screen.findByRole('dialog'); await user.keyboard('{Escape}')
+    await waitFor(() => expect(document.querySelector('.user-menu__trigger')).toHaveFocus())
+  }
+})
+
+it('gives the focus of a closed drawer to the menu button of the page it opened, when that page brings its own shell', async () => {
+  history.replaceState(null, '', '/app/fleet'); vi.stubGlobal('fetch', vi.fn(async () => response(menu)))
+  const user = userEvent.setup(), first = render(view())
+  await user.click(screen.getByRole('button', { name: 'Menu' }))
+  await user.click(await within(screen.getByRole('dialog', { name: 'POSEIDON' })).findByRole('button', { name: 'Today' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  first.unmount(); const second = render(view())
+  expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus()
+  // A navigation that did not come from the drawer moves no focus.
+  await user.click(await screen.findByRole('button', { name: 'Today' }))
+  second.unmount(); render(view())
+  expect(screen.getByRole('button', { name: 'Menu' })).not.toHaveFocus()
 })

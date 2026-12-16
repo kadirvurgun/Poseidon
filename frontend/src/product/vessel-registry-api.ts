@@ -103,6 +103,12 @@ export async function setVesselStatus(id: string, body: { status: VesselStatus; 
   }))
 }
 
+/** Only a vessel that no record names is deleted; the server answers 409 resource_in_use for any other (retire it instead). */
+export const deleteVessel = (id: string, expectedVersion: number, csrf: string, key: string, signal: AbortSignal) =>
+  request<unknown>(`vessels/${encodeURIComponent(id)}`, signal, {
+    method: 'DELETE', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': key }, body: JSON.stringify({ expectedVersion }),
+  })
+
 export type RegistryRoute = Readonly<{ view: 'list' } | { view: 'new' } | { view: 'record'; id: string; edit: boolean; retire: boolean }>
 export function readRegistryRoute(pathname: string, search = ''): RegistryRoute | null {
   const route = readEntityRoute('/app/vessel-registry', pathname, search)

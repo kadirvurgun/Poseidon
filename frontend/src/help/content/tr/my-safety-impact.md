@@ -14,13 +14,13 @@ Seçtiğiniz dönemde **yalnız kendi** gönderdiğiniz adlı bildirimleri, tama
 - **Herkes:** kendi katkısını ve bildirimlerinin bugünkü durumunu görmek için.
 
 ## Başlamadan önce
-- Dönemi siz seçersiniz; en fazla 366 gün. Bitiş günü döneme dahil değildir.
+- Sayfa son 90 günle açılır. Başka bir dönem seçebilirsiniz; en fazla 366 gün. Bitiş günü döneme dahil değildir.
 - Olay ve risk kayıtları kendi yetkilerine bağlıdır.
 
 ## Adım adım
 1. Başlangıç ve bitiş tarihini seçin.
 2. **Göster** düğmesine basın.
-3. Referansa basıp kaydın bugünkü durumunu açın.
+3. Kaydın bugünkü durumunu görmek için satıra veya **Görüntüle** düğmesine basın.
 
 ## Durumlar ne anlama gelir
 - **Bildirim gönderildi:** adınızla gönderdiğiniz olay.

@@ -79,9 +79,12 @@ public static class PartCatalogEndpoints
         Operation.Create => "Create", Operation.Update => "Update", Operation.Status => "StatusChange", _ => "Delete"
     };
 
-    // Nothing references a catalog part yet (MD-04 introduces it). When a later package links spares, requisitions or plans
-    // to a part, that reference must be checked here (tenant-wide) and backed by a RESTRICT foreign key.
-    private static Task<bool> Referenced(PoseidonDbContext db, Guid id, CancellationToken ct) => Task.FromResult(false);
+    // What names a catalog part is checked here (tenant-wide) and backed by a RESTRICT foreign key.
+    private static async Task<bool> Referenced(PoseidonDbContext db, Guid id, CancellationToken ct) => (await ReferencedOf(db, [id], ct)).Contains(id);
+    // NP-12: purchasing and stock name a part; every one of these foreign keys refuses the delete as well.
+    private static async Task<HashSet<Guid>> ReferencedOf(PoseidonDbContext db, Guid[] ids, CancellationToken ct) => [.. await db.PartCatalogItems.Where(p => ids.Contains(p.Id) && (
+        db.StockMovements.Any(m => m.ItemId == p.Id) || db.StockLevels.Any(l => l.ItemId == p.Id) || db.CriticalSpareStockLinks.Any(l => l.ItemId == p.Id) ||
+        db.PurchaseRequisitionLines.Any(l => l.ItemId == p.Id) || db.PurchaseOrderLines.Any(l => l.ItemId == p.Id))).Select(p => p.Id).ToArrayAsync(ct)];
 
     private static PartCatalogItemDto Dto(TrustedActor actor, PartCatalogItem p, bool referenced) => new(p.Id, p.Code, p.Name, p.Maker, p.MakerPartNumber,
         p.Unit, p.EquipmentType, p.Notes, p.Status, p.StatusChangedAt, p.StatusReason, p.Revision, p.Version, actor.CanManage,
@@ -116,9 +119,9 @@ public static class PartCatalogEndpoints
         if (search != "")
         {
             // Codes are stored upper-case; the other texts match case-insensitively in SQL (EF escapes the LIKE pattern).
-            var upper = search.ToUpperInvariant();
-            query = query.Where(x => x.Code.Contains(upper) || x.Name.ToUpper().Contains(upper) ||
-                (x.Maker != null && x.Maker.ToUpper().Contains(upper)) || (x.MakerPartNumber != null && x.MakerPartNumber.ToUpper().Contains(upper)));
+            var upper = VesselRegistryPolicy.SearchFold(search);
+            query = query.Where(x => x.Code.Contains(upper) || x.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(upper) ||
+                (x.Maker != null && x.Maker.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(upper)) || (x.MakerPartNumber != null && x.MakerPartNumber.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(upper)));
         }
         if (status is PartCatalogPolicy.Active or PartCatalogPolicy.Inactive) query = query.Where(x => x.Status == status);
         var descending = dir == "desc";
@@ -134,7 +137,8 @@ public static class PartCatalogEndpoints
         var total = await query.CountAsync(http.RequestAborted);
         var page = await ordered.ThenBy(x => x.Code).ThenBy(x => x.Id).Skip(skip).Take(take).ToArrayAsync(http.RequestAborted);
         var items = new List<PartCatalogItemDto>(page.Length);
-        foreach (var row in page) items.Add(Dto(actor, row, actor.CanManage && await Referenced(db, row.Id, http.RequestAborted)));
+        var used = actor.CanManage ? await ReferencedOf(db, [.. page.Select(x => x.Id)], http.RequestAborted) : [];
+        foreach (var row in page) items.Add(Dto(actor, row, used.Contains(row.Id)));
         await audit.WriteAsync(http, ReadAction, "Success");
         return Results.Ok(new PartCatalogPageDto([.. items], skip, take, total));
     }
@@ -241,6 +245,12 @@ public static class PartCatalogEndpoints
         if (operation == Operation.Status && target!.Status == status) return await Fail(409, "status_unchanged");
         if (operation == Operation.Delete && !PartCatalogPolicy.CanDelete(await Referenced(db, id!.Value, http.RequestAborted)))
             return await Fail(409, "resource_in_use");
+        // A quantity in stock, asked for or ordered was written in this unit: it would mean something else in another one.
+        if (operation == Operation.Update && target!.Unit != unit && await Referenced(db, id!.Value, http.RequestAborted))
+        {
+            errors["unit"] = ["part_unit_in_use"];
+            return await Fail(409, "part_unit_in_use", errors);
+        }
         EquipmentTypeLinkResolution? link = null;
         if (operation is Operation.Create or Operation.Update)
         {

@@ -23,8 +23,8 @@ The Permits to work page keeps the permits for hot work, enclosed space entry, w
 - Nothing is sent while you are offline.
 
 ## Step by step
-1. Narrow the register with the **Vessel**, **Work type** and **Stage** filters. Choose a permit to see its summary in the side panel.
-2. Open an application with **New permit**; enter work type, location, planned period, team and risk assessment, and answer whether isolation and a gas test are needed. **Save draft** always works.
+1. The page lists the permits of every vessel you can see. Narrow it with **Vessel**, **Work type** and **Stage** above the list. A row, or **View**, opens the permit.
+2. Open an application with **New** and choose the vessel if asked; enter work type, location, planned period, team and risk assessment, and answer whether isolation and a gas test are needed. **Save draft** always works. **Edit** appears only on a draft or a returned permit. An issued, active or closed permit is locked.
 3. In **Hazards and controls** use **Take over from the risk assessment** and mark whether every required control is in place on site.
 4. In **Isolation** add every point; one person chooses **Apply**, another person **Verify**.
 5. In **Gas test** record O₂, LEL, H₂S and CO, the measuring time and point, the device and the calibration date.

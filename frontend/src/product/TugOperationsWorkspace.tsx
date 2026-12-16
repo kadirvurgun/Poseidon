@@ -3,6 +3,7 @@ import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { ListHeader } from './ListHeader';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { EnterpriseActions } from './EnterprisePatterns';
 import { ApiError, session, type Session } from './api';
@@ -13,10 +14,17 @@ import { TugNamesProvider, useTugNames } from './tug-names';
 import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+import { codeLabel } from '../lib/code-label';
+import { formatDay } from '../lib/datetime';
 import { navigateTo } from './app-navigation';
 import { hasPresentationText } from '../i18n/presentation';
 import { businessProblemMessage } from './request-problem';
-import { TugVesselGrid } from './TugFleet';
+import { TugVesselGrid, tugFleetCopy } from './TugFleet';
+import { DefinitionFacts, DefinitionPanel, type GridColumn } from '../components/patterns';
+import { ListGrid, occurring } from './ListGrid';
+import { operationCopy, operationVesselLabel } from './OperationGrid';
+import { tugFleetApi, type TugFleetVessel } from './tug-api';
+import { tugLabel } from './tug-labels';
 
 // S10 WP-B screens: DEV-091 tug-operation-history (13.02 screen 185), DEV-092 tug-operations-offline (Tug Ops offline
 // queue) and DEV-119 tug-demo-journey. Server authority only: nothing here starts, releases, verifies or resolves on
@@ -47,7 +55,7 @@ function Tone({ state, t }: { state: string; t: Copy }) {
 export function TugOperationsWorkspace() {
   const [lang, language] = useAppLanguage(), t = copyOf(lang);
   const [route] = useState(() => tugOperationsRoute(window.location.href));
-  const [user, setUser] = useState<Session | null>(null), [offline, setOffline] = useState(!navigator.onLine);
+  const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0), [offline, setOffline] = useState(!navigator.onLine);
   useEffect(() => {
     const on = () => setOffline(false), off = () => setOffline(true);
     addEventListener('online', on); addEventListener('offline', off);
@@ -59,19 +67,24 @@ export function TugOperationsWorkspace() {
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => navigateTo(href)}
       title={titles[route.screen]} mainId="tug-operations-main"/>
     <main id="tug-operations-main" tabIndex={-1}>
-      <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{titles[route.screen]}</h1></div></div>
-      <p className="tug-planning-boundary">{label(t, 'boundary_' + route.screen)}</p>
+      {route.screen === 'tug-operation-history' ? <ListHeader language={lang} title={titles[route.screen]} description={label(t, 'boundary_' + route.screen)} onRefresh={() => setReload(n => n + 1)} refreshDisabled={offline} context={<><span role="note">{t.noSilentDeletion}</span>
+        {route.vessel && <Button type="button" variant="link" onClick={() => navigateTo(tugOperationsHref(route.screen, ''))}>{operationCopy(lang).backToAll}</Button>}</>}/>
+        : <ListHeader language={lang} title={titles[route.screen]} context={<span role="note">{label(t, 'boundary_' + route.screen)}</span>}/>}
       {offline && <p role="alert">{route.screen === 'tug-operations-offline' ? t.offlineQueue : t.offline}</p>}
-      {route.invalid ? <p role="alert">{t.notFound}</p> : !route.vessel ? <TugVesselGrid id={route.screen} language={lang} onOpen={v => navigateTo(tugOperationsHref(route.screen, v))}/>
-        : route.screen === 'tug-operation-history' ? <HistoryPanel vessel={route.vessel} job={route.job} t={t} offline={offline}/>
+      {route.invalid ? <p role="alert">{t.notFound}</p> : route.screen === 'tug-operation-history' ? <HistoryPanel key={reload} vessel={route.vessel} job={route.job} t={t} offline={offline} language={lang}/>
+        : !route.vessel ? <TugVesselGrid id={route.screen} language={lang} onOpen={v => navigateTo(tugOperationsHref(route.screen, v))}/>
         : route.screen === 'tug-operations-offline' ? <OfflinePanel vessel={route.vessel} job={route.job} t={t} offline={offline}/>
         : <DemoPanel vessel={route.vessel} job={route.job} t={t}/>}
     </main></div></TugNamesProvider>;
 }
 
 // ---- DEV-091 history ----
-function HistoryPanel({ vessel, job, t, offline }: { vessel: string; job: string; t: Copy; offline: boolean }) {
-  const [filter, setFilter] = useState<HistoryFilter>({ vesselId: vessel, jobId: job || undefined });
+// The jobs of every tug in scope, or of the chosen one. History is only read: a row opens what was recorded about the job.
+function HistoryPanel({ vessel, job, t, offline, language }: { vessel: string; job: string; t: Copy; offline: boolean; language: AppLocale }) {
+  const [fleet, setFleet] = useState<TugFleetVessel[]>([]), [open, setOpen] = useState<string | null>(null);
+  // The names of the tugs in scope; without them a row shows what the record itself says.
+  useEffect(() => { const c = new AbortController(); tugFleetApi.jobs(c.signal).then(p => { if (!c.signal.aborted) setFleet(p.fleet); }).catch(() => undefined); return () => c.abort(); }, []);
+  const [filter, setFilter] = useState<HistoryFilter>({ vesselId: vessel || undefined, jobId: job || undefined });
   const [draft, setDraft] = useState({ tugId: '', from: '', to: '', outcome: '' as HistoryOutcome | '' });
   const [items, setItems] = useState<HistoryItem[]>([]), [next, setNext] = useState<string | null>(null), [readAt, setReadAt] = useState('');
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'denied' | 'invalid'>('loading'), [more, setMore] = useState(0);
@@ -85,44 +98,50 @@ function HistoryPanel({ vessel, job, t, offline }: { vessel: string; job: string
     }).catch(e => { if (c.signal.aborted) return; setState(e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : e instanceof ApiError && e.status === 400 ? 'invalid' : 'error'); });
     return () => c.abort();
   }, [filter, more, offline]);
-  const apply = () => { cursor.current = undefined; setFilter({ vesselId: vessel, jobId: job || undefined, tugId: draft.tugId || undefined, from: draft.from || undefined, to: draft.to || undefined,
+  const apply = () => { cursor.current = undefined; setOpen(null); setFilter({ vesselId: vessel || undefined, jobId: job || undefined, tugId: draft.tugId || undefined, from: draft.from || undefined, to: draft.to || undefined,
     outcome: draft.outcome }); };
-  const names = useTugNames(), tugs = names.directory?.tugs ?? [];
+  const names = useTugNames(), tugName = (id: string) => { const v = fleet.find(x => x.id === id); return v ? operationVesselLabel(v, language) : names.tug(id); };
+  const tugs = vessel ? names.directory?.tugs ?? [] : fleet, picked = items.find(i => i.jobId === open) ?? null;
+  const columns: GridColumn<HistoryItem>[] = [
+    { key: 'vessel', header: operationCopy(language).vessel, value: i => tugName(i.vesselId), sortable: true, filter: occurring(items, i => tugName(i.vesselId), v => v) },
+    { key: 'job', keep: true, header: t.job, value: i => [i.jobNumber, i.assistedVessel].filter(Boolean).join(' · '), sortable: true, cell: i => <span><strong>{i.jobNumber}</strong>{i.assistedVessel && <> · {i.assistedVessel}</>}</span> },
+    { key: 'type', header: tugFleetCopy(language).jobType, value: i => i.jobType === null ? null : tugLabel(i.jobType, language), sortable: true },
+    { key: 'at', header: t.when, value: i => i.at, sortable: true, cell: i => <DateTimeText value={i.at}/> },
+    { key: 'outcome', keep: true, header: t.outcome, value: i => i.outcome, text: i => label(t, 'state_' + i.outcome), sortable: true, cell: i => <Tone state={i.outcome} t={t}/> },
+    { key: 'evidence', header: t.evidence, value: i => i.evidence, sortable: true, cell: i => <Tone state={i.evidence} t={t}/>, filter: occurring(items, i => i.evidence, v => label(t, 'state_' + v)) },
+    { key: 'executions', header: t.executions, value: i => i.executions.length, sortable: true },
+    { key: 'logs', header: t.dailyLogs, value: i => i.dailyLogs.length, sortable: true },
+  ];
+  const filters = <form className="grid-filters" aria-label={t.filters} onSubmit={e => { e.preventDefault(); apply(); }}>
+    <label>{t.tugId}<select aria-label={t.tugId} value={draft.tugId} onChange={e => setDraft({ ...draft, tugId: e.target.value })}><option value="">—</option>{tugs.map(x => <option key={x.id} value={x.id}>{tugName(x.id)}</option>)}</select></label>
+    <label>{t.from}<input type="date" value={draft.from} onChange={e => setDraft({ ...draft, from: e.target.value })}/></label>
+    <label>{t.to}<input type="date" value={draft.to} onChange={e => setDraft({ ...draft, to: e.target.value })}/></label>
+    <label>{t.outcome}<select aria-label={t.outcome} value={draft.outcome} onChange={e => setDraft({ ...draft, outcome: e.target.value as HistoryOutcome | '' })}>
+      <option value="">{t.allOutcomes}</option>{historyOutcomes.map(o => <option key={o} value={o}>{label(t, 'state_' + o)}</option>)}</select></label>
+    <Button type="submit" variant="outline" disabled={offline}>{t.applyFilters}</Button>
+  </form>;
+  // A refused or failed read shows no empty grid, which would read as "no records"; its filters stay so that they can be changed.
+  const gridShown = items.length > 0 || state === 'ready' || state === 'loading' && !offline;
   return <section aria-label={t.screenHistory}>
-    <form aria-label={t.filters} onSubmit={e => { e.preventDefault(); apply(); }}>
-      <label htmlFor="toh-tug">{t.tugId}</label><select id="toh-tug" value={draft.tugId} onChange={e => setDraft({ ...draft, tugId: e.target.value })}><option value="">—</option>{tugs.map(x => <option key={x.id} value={x.id}>{names.tug(x.id)}</option>)}</select>
-      <label htmlFor="toh-from">{t.from}</label><input id="toh-from" type="date" value={draft.from} onChange={e => setDraft({ ...draft, from: e.target.value })}/>
-      <label htmlFor="toh-to">{t.to}</label><input id="toh-to" type="date" value={draft.to} onChange={e => setDraft({ ...draft, to: e.target.value })}/>
-      <label htmlFor="toh-outcome">{t.outcome}</label><select id="toh-outcome" value={draft.outcome} onChange={e => setDraft({ ...draft, outcome: e.target.value as HistoryOutcome | '' })}>
-        <option value="">{t.allOutcomes}</option>{historyOutcomes.map(o => <option key={o} value={o}>{label(t, 'state_' + o)}</option>)}</select>
-      <EnterpriseActions layout="form" aria-label={t.filters}><Button type="submit" disabled={offline}>{t.applyFilters}</Button></EnterpriseActions>
-    </form>
-    <p>{t.noSilentDeletion}</p>
     {offline && <p role="status">{t.historyOffline}</p>}
-    {state === 'loading' && <p role="status">{t.loading}</p>}
     {state === 'denied' && <p role="alert">{t.denied}</p>}
     {state === 'invalid' && <p role="alert">{t.invalidFilter}</p>}
     {state === 'error' && <div role="alert"><p>{t.unavailable}</p><Button type="button" variant="outline" onClick={() => setMore(n => n + 1)}>{t.retry}</Button></div>}
-    {state !== 'loading' && state !== 'error' && items.length === 0 && state === 'ready' && <p role="status">{t.empty}</p>}
-    {items.length > 0 && <>
-      {readAt && <p>{t.readAt}: <DateTimeText value={readAt}/></p>}
-      <table className="tug-history-table"><caption>{t.screenHistory}</caption>
-        <thead><tr><th scope="col">{t.job}</th><th scope="col">{t.when}</th><th scope="col">{t.outcome}</th><th scope="col">{t.evidence}</th><th scope="col">{t.executions}</th><th scope="col">{t.dailyLogs}</th></tr></thead>
-        <tbody>{items.map(i => <tr key={i.jobId} data-outcome={i.outcome}>
-          <td><strong>{i.jobNumber}</strong>{i.assistedVessel && <> · {i.assistedVessel}</>}{i.jobType && <> · <SystemValue value={i.jobType}/></>}
-            {i.cancelledAt && <><br/>{t.cancelledAt}: <DateTimeText value={i.cancelledAt}/></>}
-            <br/>{t.plan}: <SystemValue value={i.planState ?? t.none}/> · {t.briefing}: <SystemValue value={i.briefingState ?? t.none}/></td>
-          <td><DateTimeText value={i.at}/></td>
-          <td><Tone state={i.outcome} t={t}/></td>
-          <td><Tone state={i.evidence} t={t}/><br/><small>{t.safetyEvents}: <SystemValue value={i.safetyEvents}/></small></td>
-          <td>{i.executions.length === 0 ? t.none : <ul>{i.executions.map(x => <li key={x.id}><strong>{names.tug(x.tugId)}</strong> · <SystemValue value={x.state}/> · <DateTimeText value={x.startedAt}/> – {x.endedAt ? <DateTimeText value={x.endedAt}/> : '…'} · {label(t, 'verification_' + x.verificationState)}
+    {!gridShown && <div className="list-filters">{filters}</div>}
+    {gridShown && <ListGrid id="tug-operation-history" label={t.screenHistory} language={language} rows={items} columns={columns} rowKey={i => i.jobId} rowLabel={i => `${i.jobNumber} · ${tugName(i.vesselId)}`} activeKey={open}
+      onOpen={i => setOpen(i.jobId)} emptyText={t.empty} exportName="tug-operation-history" loading={state === 'loading' && items.length === 0} toolbar={filters} panel={picked && <DefinitionPanel key={picked.jobId} title={picked.jobNumber} eyebrow={tugName(picked.vesselId)} language={language} onClose={() => setOpen(null)} testId="history-record">
+        <DefinitionFacts items={[{ key: 'outcome', label: t.outcome, value: <Tone state={picked.outcome} t={t}/> }, { key: 'evidence', label: t.evidence, value: <Tone state={picked.evidence} t={t}/> },
+          ...(picked.cancelledAt ? [{ key: 'cancelled', label: t.cancelledAt, value: <DateTimeText value={picked.cancelledAt}/> }] : []),
+          { key: 'plan', label: t.plan, value: <SystemValue value={picked.planState ?? t.none}/> }, { key: 'briefing', label: t.briefing, value: <SystemValue value={picked.briefingState ?? t.none}/> },
+          { key: 'safety', label: t.safetyEvents, value: <SystemValue value={picked.safetyEvents}/> },
+          { key: 'executions', label: t.executions, value: picked.executions.length === 0 ? t.none : <ul>{picked.executions.map(x => <li key={x.id}><strong>{tugName(x.tugId)}</strong> · <SystemValue value={x.state}/> · <DateTimeText value={x.startedAt}/> – {x.endedAt ? <DateTimeText value={x.endedAt}/> : '…'} · {label(t, 'verification_' + x.verificationState)}
             {x.durationMinutes !== null && <> · {x.durationMinutes} {t.minutes}</>} · {t.master}: <bdi>{names.person(x.endedBy ?? x.startedBy)}</bdi> · {t.evidenceEvents}: {x.evidenceEvents}
-            <br/><a href={`/app/towage-execution?vessel=${i.vesselId}&id=${x.id}`}>{t.openExecution}</a></li>)}</ul>}</td>
-          <td>{i.dailyLogs.length === 0 ? t.none : <ul>{i.dailyLogs.map(l => <li key={l.id}><a href={`/app/tug-daily-log?vessel=${l.tugId}&id=${l.id}`}>{names.tug(l.tugId)} · <DateTimeText value={l.logDate}/> {l.watch}</a> · <SystemValue value={l.state}/>
-            {!l.linkedToExecution && <> · {t.notLinked}</>}</li>)}</ul>}</td>
-        </tr>)}</tbody></table>
-      {next && <Button type="button" variant="outline" disabled={offline || state === 'loading'} onClick={() => { cursor.current = next; setMore(n => n + 1); }}>{t.loadMore}</Button>}
-    </>}
+            <br/><a href={`/app/towage-execution?vessel=${picked.vesselId}&id=${x.id}`}>{t.openExecution}</a></li>)}</ul> },
+          { key: 'logs', label: t.dailyLogs, value: picked.dailyLogs.length === 0 ? t.none : <ul>{picked.dailyLogs.map(l => <li key={l.id}><a href={`/app/tug-daily-log?vessel=${l.tugId}&id=${l.id}`}>{tugName(l.tugId)} · <DateTimeText value={l.logDate}/> {l.watch}</a> · <SystemValue value={l.state}/>
+            {!l.linkedToExecution && <> · {t.notLinked}</>}</li>)}</ul> }]}/>
+        <p><a href={`/app/tug-job-detail/${picked.jobId}?vessel=${picked.vesselId}`}>{t.job}: {picked.jobNumber}</a></p></DefinitionPanel>}/>}
+    {next && <Button type="button" variant="outline" disabled={offline || state === 'loading'} onClick={() => { cursor.current = next; setMore(n => n + 1); }}>{t.loadMore}</Button>}
+    {readAt && items.length > 0 && <p>{t.readAt}: <DateTimeText value={readAt}/></p>}
   </section>;
 }
 
@@ -208,7 +227,7 @@ function SnapshotView({ snapshot, t, disabled, onCapture }: { snapshot: TugSnaps
     <h2>{t.snapshot}</h2>
     <p>{t.job}: <strong>{snapshot.job.jobNumber}</strong> · <SystemValue value={snapshot.job.status}/> · {t.leaseUntil}: <DateTimeText value={snapshot.expiresAt}/></p>
     {expired && <p role="alert">{t.leaseExpired}</p>}
-    <p><small>{t.snapshotHash}: <SystemValue value={snapshot.snapshotHash.slice(0, 16)}/> · {snapshot.classification}</small></p>
+    <p><small>{t.snapshotHash}: <SystemValue value={snapshot.snapshotHash.slice(0, 16)}/> · <SystemValue value={snapshot.classification}/></small></p>
     {snapshot.briefing && snapshot.briefing.participant && !snapshot.briefing.acknowledged && snapshot.briefing.state === 'ISSUED' &&
       <form aria-label={t.ackBriefing} onSubmit={e => { e.preventDefault(); if (ack === 'ACK' || reason.trim().length >= 10)
         onCapture({ briefingAck: { briefingId: snapshot.briefing!.id, revision: snapshot.briefing!.revision, contentHash: snapshot.briefing!.contentHash, choice: ack, reason: ack === 'DISPUTE' ? reason.trim() : null } }); }}>
@@ -221,7 +240,7 @@ function SnapshotView({ snapshot, t, disabled, onCapture }: { snapshot: TugSnaps
       onCapture({ executionEvent: { executionId: x.id, baseState: x.state, baseSequence: x.sequence,
         event: { kind, occurredAt: new Date().toISOString(), value: null, unit: null, result: null, text: note.trim(), reference: null, weather: null } } }); setNote(''); }}>
       <label htmlFor="tof-exe">{t.execution}</label><select id="tof-exe" value={execution} onChange={e => setExecution(e.target.value)}>
-        {snapshot.executions.map(e => <option key={e.id} value={e.id}>{e.state} · {names.tug(e.tugId)}</option>)}</select>
+        {snapshot.executions.map(e => <option key={e.id} value={e.id}>{codeLabel(e.state)} · {names.tug(e.tugId)}</option>)}</select>
       <label htmlFor="tof-kind">{t.eventKind}</label><select id="tof-kind" value={kind} onChange={e => setKind(e.target.value)}>
         {(x?.recordableKinds ?? []).filter(k => ['NOTE', 'TOWLINE_CONNECTED', 'TOWLINE_RELEASED'].includes(k)).map(k => <option key={k} value={k}>{label(t, 'kind_' + k)}</option>)}</select>
       <label htmlFor="tof-note">{t.note}</label><textarea id="tof-note" maxLength={4000} value={note} onChange={e => setNote(e.target.value)}/>
@@ -229,7 +248,7 @@ function SnapshotView({ snapshot, t, disabled, onCapture }: { snapshot: TugSnaps
     {snapshot.writableTugs.length > 0 && <form aria-label={t.dailyEntry} onSubmit={e => { e.preventDefault(); const l = snapshot.dailyLogs.find(d => d.id === log); if (!l || !summary.trim()) return;
       onCapture({ dailyEntry: { logId: l.id, tugId: l.tugId, baseVersion: l.version, logDate: l.logDate, watch: l.watch, content: { ...l.content, dailySummary: summary.trim() } } }); setSummary(''); }}>
       <label htmlFor="tof-log">{t.dailyLog}</label><select id="tof-log" value={log} onChange={e => setLog(e.target.value)}>
-        <option value="">—</option>{snapshot.dailyLogs.filter(d => d.state === 'DRAFT' || d.state === 'RETURNED').map(d => <option key={d.id} value={d.id}>{d.logDate} {d.watch} · {d.state}</option>)}</select>
+        <option value="">—</option>{snapshot.dailyLogs.filter(d => d.state === 'DRAFT' || d.state === 'RETURNED').map(d => <option key={d.id} value={d.id}>{formatDay(d.logDate)} {codeLabel(d.watch)} · {codeLabel(d.state)}</option>)}</select>
       <label htmlFor="tof-summary">{t.dailySummary}</label><textarea id="tof-summary" maxLength={4000} value={summary} onChange={e => setSummary(e.target.value)}/>
       <EnterpriseActions layout="form" aria-label={t.dailyEntry}><Button type="submit" disabled={disabled || expired || !log || !summary.trim()}>{t.queueCapture}</Button></EnterpriseActions></form>}
   </section>;

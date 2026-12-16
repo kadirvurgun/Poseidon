@@ -15,10 +15,10 @@ Her ekipmanın kimliğini, kritikliğini, son doğrulanmış bakımını, sonrak
 
 ## Başlamadan önce
 - Ekipman okuma yetkisi (`equipment.read`) gerekir. Bakım, iş emri ve arıza sütunları kendi okuma yetkilerine bağlıdır.
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla açılır; tek gemi için listenin üstündeki **Gemi** alanını kullanın.
 
 ## Adım adım
-1. Listeden gemiyi seçin.
+1. Ekipmanı listede bulun. Bir satır ya da **Görüntüle** kartını açar.
 2. **Ara** kutusuna ekipman kodu, adı, üreticisi veya seri numarası yazın.
 3. Ekipman adına basın; ekipman kartı açılır.
 4. Kartta planları, ölçüm noktalarını ve bileşenleri inceleyin.

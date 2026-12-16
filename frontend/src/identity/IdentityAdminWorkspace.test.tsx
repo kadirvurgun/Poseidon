@@ -5,6 +5,7 @@ import { changeAppLanguage } from '../i18n'
 import { IdentityAdminWorkspace, readIdentityAdminTab } from './IdentityAdminWorkspace'
 import { PolicyTab } from './admin/PolicyTab'
 import { GroupsTab } from './admin/GroupsTab'
+import { TitlesTab } from './admin/TitlesTab'
 import { ProviderForm } from './admin/ProvidersTab'
 import { identityAdminCopy } from './admin/admin-shared'
 import { decodePolicy, decodeProviders, defaultPolicy, validatePolicy, type Provider } from './identity-admin-api'
@@ -155,7 +156,10 @@ it('group permission picker filters by search, keeps decision authority out and 
     'access/roles': () => json({}, 403) }
   postReply = () => json({ code: 'exceeds_grantor_authority' }, 403)
   render(<GroupsTab language="en" session={session}/>)
-  await userEvent.click(await screen.findByRole('button', { name: t.open }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Deck officers' }))
+  // The record opens read-only; the pickers belong to Edit.
+  expect(screen.queryByTestId('permission-picker')).toBeNull()
+  await userEvent.click(within(screen.getByTestId('group-detail')).getByRole('button', { name: 'Edit' }))
   const picker = await screen.findByTestId('permission-picker')
   await waitFor(() => expect(within(picker).getByText('defect.read')).toBeInTheDocument())
   await userEvent.type(within(picker).getByLabelText(t.permissionSearch), 'crew')
@@ -179,7 +183,10 @@ it('group refusal for a decision permission sent by the server uses its own sent
     'memberships/catalog': () => json({ ...permissionCatalog, permissions: [{ ...permissionCatalog.permissions[0] }] }), 'access/roles': () => json({}, 403) }
   postReply = () => json({ code: 'decision_authority_not_groupable' }, 409)
   render(<GroupsTab language="en" session={session}/>)
-  await userEvent.click(await screen.findByRole('button', { name: t.open }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Deck officers' }))
+  // The record opens read-only; the pickers belong to Edit.
+  expect(screen.queryByTestId('permission-picker')).toBeNull()
+  await userEvent.click(within(screen.getByTestId('group-detail')).getByRole('button', { name: 'Edit' }))
   const picker = await screen.findByTestId('permission-picker')
   await userEvent.click(await within(picker).findByRole('button', { name: t.add }))
   expect((await screen.findAllByRole('alert')).some(a => a.textContent?.includes(t.code_decision_authority_not_groupable))).toBe(true)
@@ -231,4 +238,50 @@ it('a new Google provider prefills the authority and sends the typed secret once
   expect(posts[0].url).toBe('/api/v1/identity/providers')
   expect(posts[0].body).toMatchObject({ kind: 'Microsoft', code: 'MS', clientSecret, directoryTenant: 'tenant-a' })
   expect(screen.getByLabelText(t.clientSecretLabel)).toHaveValue('')
+})
+
+// DEF-GRID-20261215: one grid with New / View / Edit / Deactivate / Delete on every identity definition.
+const titleRow = (patch: Record<string, unknown> = {}) => ({ id: groupId, code: 'DPA', name: 'Designated person', status: 'Active', version: 7, ...patch })
+const openMenu = async (row: string) => { const line = within(await screen.findByRole('row', { name: row })); await userEvent.click(line.getByRole('button', { name: /^Actions|actions/ })); return line }
+
+it('job titles: the grid offers every command in one order and deletes only after a question that names the title', async () => {
+  routes = { 'identity/job-titles': () => json({ items: [titleRow()], canManage: true }) }
+  render(<TitlesTab language="en"/>)
+  expect(await screen.findByRole('button', { name: 'New' })).toBeEnabled()
+  expect(screen.queryByRole('form')).toBeNull()
+  let line = await openMenu('Designated person')
+  expect(line.getAllByRole('listitem').map(i => i.querySelector('button')!.dataset.command)).toEqual(['view', 'edit', 'retire', 'delete'])
+  await userEvent.click(line.getByRole('button', { name: 'Delete' }))
+  expect(screen.getByRole('alertdialog')).toHaveTextContent('Designated person (DPA)')
+  await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+  expect(posts).toHaveLength(0)
+  postReply = () => json({ code: 'resource_in_use' }, 409)
+  line = await openMenu('Designated person')
+  await userEvent.click(line.getByRole('button', { name: 'Delete' }))
+  await userEvent.click(within(screen.getByRole('alertdialog')).getAllByRole('button')[0])
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(posts[0].url).toBe(`/api/v1/identity/job-titles/${groupId}`)
+  expect(posts[0].body).toEqual({ expectedVersion: 7 })
+  // The refusal says why and what to do instead.
+  expect(await screen.findByRole('alert')).toHaveTextContent('This record is in use and cannot be deleted. You can deactivate it.')
+})
+
+it('job titles: a reader only gets View and the detail has no command', async () => {
+  routes = { 'identity/job-titles': () => json({ items: [titleRow({ status: 'Retired' })], canManage: false }) }
+  render(<TitlesTab language="en"/>)
+  const line = await openMenu('Designated person')
+  expect(line.getAllByRole('listitem')).toHaveLength(1)
+  expect(screen.queryByRole('button', { name: 'New' })).toBeNull()
+  await userEvent.click(line.getByRole('button', { name: 'View' }))
+  const detail = screen.getByTestId('title-detail')
+  expect(detail).toHaveTextContent('DPA')
+  expect(within(detail).queryByRole('button', { name: 'Edit' })).toBeNull()
+})
+
+it('groups: a group that still gives access cannot be deleted from the screen and says why', async () => {
+  routes = { 'identity/groups': () => json({ ...groupList, items: [{ ...groupList.items[0], memberCount: 2 }] }) }
+  render(<GroupsTab language="en" session={session}/>)
+  const line = await openMenu('Deck officers')
+  expect(line.getByRole('button', { name: 'Delete' })).toBeDisabled()
+  expect(line.getByText('This record is in use and cannot be deleted. You can deactivate it.')).toBeVisible()
 })

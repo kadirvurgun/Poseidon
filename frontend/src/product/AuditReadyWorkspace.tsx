@@ -4,7 +4,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { EnterpriseChrome } from './EnterpriseChrome';
-import { EnterprisePageHeader, EnterpriseToolbar } from './EnterprisePatterns';
+import { EnterprisePageHeader } from './EnterprisePatterns';
 import * as api from './api';
 import { decodeTodayVessels } from './today-api';
 import { auditReadyHref, auditReadyTrace, chains as loadChains, readAuditReadyLocation, type AuditReadyChain, type AuditReadyChains, type AuditReadyRoute } from './audit-ready-api';
@@ -16,6 +16,8 @@ import './product.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
+import { ListGrid } from './ListGrid';
+import { ContextLine, PageActions, shortNotice } from './ContextLine';
 import { navigateTo } from './app-navigation';
 
 // DEV-032 / T-S3-007 (18.01 Backlog row:33): requirement -> control -> evidence -> verification ->
@@ -72,12 +74,13 @@ export function AuditReadyWorkspace() {
     }, []);
     const user = identity?.user ?? null;
     const allowed = !!user?.authenticated && !!user.canRead;
+    const picker = <VesselPicker key={`${user?.tenantId}:${user?.actorId}:${attempt}`} vessel={route.vessel} online={online} t={t} onSelect={id => go(auditReadyHref(id))}/>;
     return <div className="product-shell enterprise-shell"><EnterpriseChrome session={user} vessel={route.vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); navigateTo(href); }} title={t.title} mainId="audit-ready-main"/>
-    <main id="audit-ready-main" tabIndex={-1} data-testid="audit-ready"><EnterprisePageHeader title={t.title} description={t.description} actions={<Button variant="outline" disabled={!online} onClick={() => retry(n => n + 1)}>{t.retry}</Button>}/>
+    <main id="audit-ready-main" tabIndex={-1} data-testid="audit-ready"><EnterprisePageHeader title={t.title} description={t.description} actions={<PageActions language={language} disabled={!online} onRefresh={() => retry(n => n + 1)}/>}/>
       {!online && <p role="status" data-state="offline">{t.offline}</p>}
       {route.invalid ? <p role="alert">{t.invalidRoute}</p> : !identity ? (online ? <p role="status">{t.loading}</p> : null) : identity.error ? <p role="alert">{t.sessionError}</p> : !allowed ? <p role="alert">{t.denied}</p> : <>
-        <VesselPicker key={`${user?.tenantId}:${user?.actorId}:${attempt}`} vessel={route.vessel} online={online} t={t} onSelect={id => go(auditReadyHref(id))}/>
-        {route.vessel ? <ChainList key={`${user?.tenantId}:${user?.actorId}:${route.vessel}:${attempt}`} vessel={route.vessel} anchor={route.anchor} online={online} t={t} language={language} csrf={user?.csrfToken ?? null} onOpen={chain => go(auditReadyHref(route.vessel, chain))}/> : <p role="status">{t.noVessel}</p>}
+        {!route.vessel && picker}
+        {route.vessel ? <ChainList key={`${user?.tenantId}:${user?.actorId}:${route.vessel}:${attempt}`} vessel={route.vessel} picker={picker} anchor={route.anchor} online={online} t={t} language={language} csrf={user?.csrfToken ?? null} onOpen={chain => go(auditReadyHref(route.vessel, chain))}/> : <p role="status">{t.noVessel}</p>}
       </>}
     </main></div>;
 }
@@ -90,14 +93,15 @@ function VesselPicker({ vessel, online, t, onSelect }: { vessel: string; online:
         return () => { active = false; c.abort(); };
     }, [online]);
     const id = useId();
-    return <EnterpriseToolbar><label htmlFor={id}>{t.vessel}</label><select id={id} value={vessel} disabled={!online} onChange={e => { if (e.target.value) onSelect(e.target.value); }}>
+    return <div className="operation-grid__vessel"><label htmlFor={id}>{t.vessel}</label><select id={id} value={vessel} disabled={!online} onChange={e => { if (e.target.value) onSelect(e.target.value); }}>
         <option value="">{t.chooseVessel}</option>
         {vessel && !rows?.some(r => r.id.toLowerCase() === vessel) && <option value={vessel}>{vessel}</option>}
         {rows?.map(r => <option key={r.id} value={r.id.toLowerCase()}>{r.code} · {presentTitle(r.name)}</option>)}
-    </select></EnterpriseToolbar>;
+    </select></div>;
 }
+const chainKey = (chain: AuditReadyChain) => `${chain.evidenceId}/${chain.controlId}`;
 type Loaded<T> = { data?: T; error?: number; loadedAt?: string };
-function ChainList({ vessel, anchor, online, t, language, csrf, onOpen }: { vessel: string; anchor: Anchor | null; online: boolean; t: Copy; language: AppLocale; csrf: string | null; onOpen: (chain: AuditReadyChain) => void }) {
+function ChainList({ picker, vessel, anchor, online, t, language, csrf, onOpen }: { picker: ReactNode; vessel: string; anchor: Anchor | null; online: boolean; t: Copy; language: AppLocale; csrf: string | null; onOpen: (chain: AuditReadyChain) => void }) {
     const [result, setResult] = useState<Loaded<AuditReadyChains> | null>(null);
     useEffect(() => {
         if (!online) return;
@@ -109,17 +113,20 @@ function ChainList({ vessel, anchor, online, t, language, csrf, onOpen }: { vess
             .catch(e => { if (active) setResult({ error: e instanceof api.ApiError ? e.status : 0 }); }).finally(() => clearTimeout(timer));
         return () => { active = false; c.abort(); clearTimeout(timer); };
     }, [vessel, online]);
-    if (!result) return online ? <p role="status">{t.loading}</p> : null;
-    if (!result.data) return <p role="alert">{result.error === 403 ? t.denied : result.error === 404 ? t.notFound : t.loadError}</p>;
+    if (!result) return <>{picker}{online && <p role="status">{t.loading}</p>}</>;
+    if (!result.data) return <>{picker}<p role="alert">{result.error === 403 ? t.denied : result.error === 404 ? t.notFound : t.loadError}</p></>;
     const data = result.data;
     const selected = anchor && data.items.find(c => c.evidenceId.toLowerCase() === anchor.evidenceId && c.controlId.toLowerCase() === anchor.controlId);
     return <>
-      <section aria-labelledby="audit-ready-chains"><h2 id="audit-ready-chains">{t.chainsTitle}</h2>
-        {data.items.length === 0 ? <p role="status" data-state="empty">{t.chainsEmpty}</p> : <ul className="audit-ready-chains">{data.items.map(chain => {
-            const current = selected === chain;
-            return <li key={`${chain.evidenceId}/${chain.controlId}`}><Button variant={current ? 'default' : 'outline'} aria-current={current ? 'true' : undefined} onClick={() => onOpen(chain)}>
-              {t.evidence} <bdi dir="ltr">{chain.evidenceId}</bdi> r{chain.evidenceRevision} → {t.control} <bdi dir="ltr">{chain.controlId}</bdi> r{chain.controlRevision}</Button></li>;
-        })}</ul>}
+      <section aria-label={t.chainsTitle}>
+        <ContextLine language={language} details={<p>{t.description}</p>}><span>{shortNotice('readOnly', language)}</span></ContextLine>
+        {/* A chain is a record of appointments and revisions: it is viewed, never edited or removed here. */}
+        <ListGrid id="audit-ready-chains-list" label={t.chainsTitle} language={language} rows={data.items} rowKey={chainKey} rowLabel={chain => `${t.evidence} ${chain.evidenceId} → ${t.control} ${chain.controlId}`} activeKey={selected ? chainKey(selected) : null} emptyText={<span data-state="empty">{t.chainsEmpty}</span>}
+          scope={picker} onOpen={onOpen} openOnClick columns={[
+            { key: 'evidence', header: t.evidence, value: x => x.evidenceId, cell: x => <><bdi dir="ltr">{x.evidenceId}</bdi> · {t.revision} {x.evidenceRevision}</>, sortable: true },
+            { key: 'control', header: t.control, value: x => x.controlId, cell: x => <><bdi dir="ltr">{x.controlId}</bdi> · {t.revision} {x.controlRevision}</>, sortable: true },
+            { key: 'source', header: t.sourceTitle, value: x => x.sources.map(s => s.title).filter(Boolean).join(', ') || null, cell: x => x.sources.map(s => s.titleState === 'Known' ? s.title : null).filter(Boolean).join(', ') || t.unavailable },
+            { key: 'sources', header: t.source, value: x => x.sources.length, sortable: true, align: 'end' }]}/>
         {data.unavailable > 0 && <p role="note">{t.chainsUnavailable.replace('{{count}}', String(data.unavailable))}</p>}
         {data.hasMore && <p role="note">{t.chainsMore}</p>}
       </section>

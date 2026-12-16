@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { localizedCopy } from '../i18n/messages'
+import { DefinitionPanel, useGridQueryState, type GridColumn } from '../components/patterns'
+import { formHref } from './form-target'
+import { ListGrid, occurring } from './ListGrid'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
@@ -7,7 +10,7 @@ import { isGuid } from './identifiers'
 import { hrApi, hrCommand, zonedToIso, type HrWorkspace, type Listed, type StateChange } from './hr-api'
 import { absenceCategories, absenceStates, balanceModes, entryKinds, leaveApi, reasonCodes, requestStates, type Absence, type AbsenceAction, type AwayItem, type LeaveAction, type LeaveBalance,
   type LeaveRequest, type LeaveType } from './hr-leave-api'
-import { Changes, companyName, companyZone, Facts, HrForm, HrState, options, PersonName, reasonField, showTime, sourceFields, useHrData, value, wall, word, type Field, type HrCopy } from './hr-shared'
+import { blockedText, Changes, companyName, companyZone, Facts, HrForm, HrState, options, PersonName, reasonField, showTime, sourceFields, useHrData, value, wall, word, type Field, type HrCopy } from './hr-shared'
 import { minutes, showDay } from './hr-format'
 import type { ruleCopy } from './HrRuleScreens'
 import type { Ctx } from './PeopleWorkspace'
@@ -84,15 +87,28 @@ function RequestRows({ ctx, data }: { ctx: LeaveCtx; data: Listed<LeaveRequest> 
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}</>
 }
 
+const sorted = <T,>(key: string, header: string, read: (row: T) => string | null, shown: (row: T) => string): GridColumn<T> => ({ key, header, value: r => read(r) ?? '', cell: shown, sortable: true })
+/** The columns every leave and absence list starts with; the company and the state filter are answered by the server. */
+const recordColumns = <T extends LeaveRequest | Absence>({ t, ws }: LeaveCtx, states: readonly string[]) => ({
+  person: { key: 'person', header: t.person, value: r => r.person?.displayName ?? null, cell: r => <PersonName t={t} person={r.person}/>, sortable: true } as GridColumn<T>,
+  company: { key: 'company', header: t.f_legalEntityId, value: r => r.legalEntityId, cell: r => companyName(ws, r.legalEntityId), filter: { kind: 'select', options: ws.legalEntities.map(c => ({ value: c.id, label: `${c.code} · ${c.name}` })) } } as GridColumn<T>,
+  state: { key: 'state', header: t.status, value: r => r.state, cell: r => <LeaveBadge t={t} state={r.state}/>, sortable: true, filter: { kind: 'select', options: states.map(v => ({ value: v, label: value(t, v) })) } } as GridColumn<T>,
+})
+const rowName = (t: HrCopy, r: LeaveRequest | Absence) => r.person?.displayName ?? value(t, 'Name' + (r.person?.nameState ?? 'Restricted'))
+
 function Requests({ ctx }: { ctx: LeaveCtx }) {
-  const { t, ws, reload, refresh, go, disabled } = ctx, [company, setCompany] = useState(''), [state, setState] = useState('')
+  const { t, ws, reload, refresh, go, disabled, language } = ctx, [query, setQuery] = useGridQueryState({ url: false }), { company = '', state = '' } = query.filters
   const { data, error, loading } = useHrData(`leave:${reload}:${company}:${state}`, signal => leaveApi.requests({ legalEntityId: company, state }, signal))
+  const c = recordColumns<LeaveRequest>(ctx, requestStates), open = (r: LeaveRequest) => `${base}/${r.id}`
+  const step = (action: LeaveAction) => ({ key: action, kind: 'delete' as const, selection: 'one' as const, label: word(t, 'a_' + action), hidden: (r: LeaveRequest) => !r.allowedActions.includes(action), run: ([r]: readonly LeaveRequest[]) => go(formHref(open(r), `leave-${action}`)) })
   return <section aria-label={t.requests}><h2>{t.requests}</h2>
-    {ws.leave.write && <EnterpriseActions align="start"><Button disabled={disabled} onClick={() => go(`${base}/new`)}>{t.newRequest}</Button></EnterpriseActions>}
-    <div className="hr-filters"><CompanySelect ctx={ctx} id="leave-company" selected={company} onChange={setCompany} all={t.all}/>
-      <StateSelect t={t} id="leave-state" states={requestStates} selected={state} onChange={setState}/></div>
-    <HrState t={t} loading={loading} error={error} retry={refresh}/>
-    {data && <RequestRows ctx={ctx} data={data}/>}
+    {error ? <HrState t={t} loading={false} error={error} retry={refresh}/> : <>{data?.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+      <ListGrid id="leave-requests" label={t.requests} language={language} rows={data?.items ?? []} loading={loading} rowKey={r => r.id} rowLabel={r => `${rowName(t, r)} · ${r.leaveTypeName}`} emptyText={t.empty}
+        query={query} onQueryChange={setQuery} onOpen={r => go(open(r))} create={ws.leave.write && { label: t.newRequest, blocked: blockedText(t, disabled), run: () => go(`${base}/new`) }}
+        columns={[c.person, { key: 'type', header: t.f_leaveTypeId, value: r => r.leaveTypeName, cell: r => <bdi>{r.leaveTypeName}</bdi>, sortable: true }, c.company,
+          sorted<LeaveRequest>('from', t.f_fromAt, r => r.fromAt, r => showTime(language, r.fromAt, r.zoneId, t)), sorted<LeaveRequest>('to', t.f_toAt, r => r.toAt, r => showTime(language, r.toAt, r.zoneId, t)),
+          c.state, { key: 'phase', header: t.phase, value: r => r.phase ? word(t, 'phase_' + r.phase) : null }]}
+        commands={[{ key: 'edit', kind: 'edit', hidden: r => !r.allowedActions.includes('Edit'), run: ([r]) => go(formHref(open(r), 'leave-edit')) }, step('Withdraw'), step('RequestCancel')]}/></>}
   </section>
 }
 
@@ -175,18 +191,27 @@ function RequestCard({ ctx, id }: { ctx: LeaveCtx; id: string }) {
 
 // ---------- Leave types ----------
 function Types({ ctx }: { ctx: LeaveCtx }) {
-  const { t, ws, reload, refresh, disabled, run } = ctx, [company, setCompany] = useState('')
-  const { data, error, loading } = useHrData(`leave-types:${reload}:${company}`, signal => leaveApi.types(company, signal))
+  const { t, ws, reload, refresh, disabled, run, language } = ctx, [query, setQuery] = useGridQueryState({ url: false }), company = query.filters.company ?? ''
+  const [open, setOpen] = useState<string | null>(null), [adding, setAdding] = useState(false)
+  const { data, error, loading } = useHrData(`leave-types:${reload}:${company}`, signal => leaveApi.types(company, signal)), rows = data?.items ?? [], picked = rows.find(x => x.id === open)
+  const step = (target: LeaveType['allowedActions'][number], kind: 'custom' | 'retire' | 'delete', label: string) => ({ key: target, kind, selection: 'one' as const, label, hidden: (x: LeaveType) => !x.allowedActions.includes(target),
+    run: ([x]: readonly LeaveType[]) => { setAdding(false); setOpen(x.id) } })
+  const panel = picked ? <DefinitionPanel key={picked.id} title={picked.name} eyebrow={t.types} code={picked.code} language={language} onClose={() => setOpen(null)}><ul className="hr-list"><TypeRow ctx={ctx} row={picked}/></ul></DefinitionPanel>
+    : adding && ws.leave.typeWrite ? <DefinitionPanel key="new" title={t.addType} eyebrow={t.types} language={language} onClose={() => setAdding(false)}>
+      <HrForm t={t} id="leave-type" open label={t.addType} submit={t.saveDraft} disabled={disabled} fields={[
+        { name: 'legalEntityId', kind: 'select', required: true, options: ws.legalEntities.map(c => [c.id, `${c.code} · ${c.name}`] as const) },
+        { name: 'code', required: true, max: 64, hint: t.typeCodeHint }, { name: 'name', required: true, max: 200, hint: t.typeNameHint },
+        { name: 'balanceMode', kind: 'select', required: true, options: options(t, balanceModes), hint: t.modeHint }]}
+        onSubmit={v => void run(hrCommand('POST', 'leave-types', { legalEntityId: v.legalEntityId, code: v.code, name: v.name, balanceMode: v.balanceMode }))}/></DefinitionPanel> : null
   return <section aria-label={t.types}><h2>{t.types}</h2><p>{t.typeHint}</p>
-    <div className="hr-filters"><CompanySelect ctx={ctx} id="leave-type-company" selected={company} onChange={setCompany} all={t.all}/></div>
-    <HrState t={t} loading={loading} error={error} retry={refresh}/>
-    {data && (data.items.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{data.items.map(x => <TypeRow key={x.id} ctx={ctx} row={x}/>)}</ul>)}
-    {data?.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
-    {ws.leave.typeWrite && <HrForm t={t} id="leave-type" label={t.addType} submit={t.saveDraft} disabled={disabled} fields={[
-      { name: 'legalEntityId', kind: 'select', required: true, options: ws.legalEntities.map(c => [c.id, `${c.code} · ${c.name}`] as const) },
-      { name: 'code', required: true, max: 64, hint: t.typeCodeHint }, { name: 'name', required: true, max: 200, hint: t.typeNameHint },
-      { name: 'balanceMode', kind: 'select', required: true, options: options(t, balanceModes), hint: t.modeHint }]}
-      onSubmit={v => void run(hrCommand('POST', 'leave-types', { legalEntityId: v.legalEntityId, code: v.code, name: v.name, balanceMode: v.balanceMode }))}/>}
+    {error ? <HrState t={t} loading={false} error={error} retry={refresh}/> : <>{data?.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+      <ListGrid id="leave-types" label={t.types} language={language} rows={rows} loading={loading} rowKey={x => x.id} rowLabel={x => `${x.code} · ${x.name}`} emptyText={t.empty} exportName="leave-types" activeKey={open} openOnClick panel={panel}
+        query={query} onQueryChange={setQuery} onOpen={x => { setAdding(false); setOpen(x.id) }} create={ws.leave.typeWrite && { label: t.addType, blocked: blockedText(t, disabled), run: () => { setOpen(null); setAdding(true) } }}
+        columns={[{ key: 'code', header: t.f_code, value: x => x.code, cell: x => <bdi>{x.code}</bdi>, sortable: true }, { key: 'name', header: t.f_name, value: x => x.name, cell: x => <bdi>{x.name}</bdi>, sortable: true },
+          { key: 'company', header: t.f_legalEntityId, value: x => x.legalEntityId, cell: x => companyName(ws, x.legalEntityId), filter: { kind: 'select', options: ws.legalEntities.map(c => ({ value: c.id, label: `${c.code} · ${c.name}` })) } },
+          { key: 'mode', header: t.f_balanceMode, value: x => x.balanceMode, cell: x => value(t, x.balanceMode), filter: { kind: 'select', options: balanceModes.map(v => ({ value: v, label: value(t, v) })) } },
+          { key: 'state', header: t.status, value: x => x.state, cell: x => <LeaveBadge t={t} state={x.state}/>, sortable: true, filter: occurring(rows, x => x.state, v => value(t, v)) }]}
+        commands={[step('Active', 'custom', t.approve), step('Retired', 'retire', t.retire), step('Cancelled', 'delete', t.cancelRecord)]}/></>}
   </section>
 }
 function TypeRow({ ctx, row: x }: { ctx: LeaveCtx; row: LeaveType }) {
@@ -258,14 +283,17 @@ function AbsenceRows({ ctx, data }: { ctx: LeaveCtx; data: Listed<Absence> }) {
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}</>
 }
 function Absences({ ctx }: { ctx: LeaveCtx }) {
-  const { t, ws, reload, refresh, go, disabled } = ctx, [company, setCompany] = useState(''), [state, setState] = useState('')
+  const { t, ws, reload, refresh, go, disabled, language } = ctx, [query, setQuery] = useGridQueryState({ url: false }), { company = '', state = '' } = query.filters
   const { data, error, loading } = useHrData(`absence:${reload}:${company}:${state}`, signal => leaveApi.absences({ legalEntityId: company, state }, signal))
+  const c = recordColumns<Absence>(ctx, absenceStates), open = (r: Absence) => `${base}/absences/${r.id}`
+  const step = (action: AbsenceAction) => ({ key: action, kind: 'delete' as const, selection: 'one' as const, label: word(t, 'a_' + action), hidden: (r: Absence) => !r.allowedActions.includes(action), run: ([r]: readonly Absence[]) => go(formHref(open(r), `absence-${action}`)) })
   return <section aria-label={t.absences}><h2>{t.absences}</h2><p>{t.absenceHint}</p>
-    {ws.leave.absenceCapture && <EnterpriseActions align="start"><Button disabled={disabled} onClick={() => go(`${base}/absences/new`)}>{t.newAbsence}</Button></EnterpriseActions>}
-    <div className="hr-filters"><CompanySelect ctx={ctx} id="absence-company" selected={company} onChange={setCompany} all={t.all}/>
-      <StateSelect t={t} id="absence-state" states={absenceStates} selected={state} onChange={setState}/></div>
-    <HrState t={t} loading={loading} error={error} retry={refresh}/>
-    {data && <AbsenceRows ctx={ctx} data={data}/>}
+    {error ? <HrState t={t} loading={false} error={error} retry={refresh}/> : <>{data?.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+      <ListGrid id="leave-absences" label={t.absences} language={language} rows={data?.items ?? []} loading={loading} rowKey={r => r.id} rowLabel={r => rowName(t, r)} emptyText={t.empty}
+        query={query} onQueryChange={setQuery} onOpen={r => go(open(r))} create={ws.leave.absenceCapture && { label: t.newAbsence, blocked: blockedText(t, disabled), run: () => go(`${base}/absences/new`) }}
+        columns={[c.person, c.company, sorted<Absence>('from', t.f_actualFrom, r => r.actualFrom, r => showTime(language, r.actualFrom, r.zoneId, t)),
+          sorted<Absence>('to', t.f_actualTo, r => r.actualTo, r => r.actualTo ? showTime(language, r.actualTo, r.zoneId, t) : t.noReturn), c.state]}
+        commands={[step('Cancel'), step('Annul')]}/></>}
   </section>
 }
 function NewAbsence({ ctx, id }: { ctx: LeaveCtx; id: string }) {

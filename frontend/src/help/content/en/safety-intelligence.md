@@ -19,7 +19,7 @@ Shows the safety controls of one vessel with their requirement, evidence rule an
 
 ## Step by step
 1. Narrow to one vessel if needed.
-2. Read the control and its requirement.
+2. Press a row; the control and its requirement open beside the list.
 3. Check the codes in the **Missing data** column.
 4. For a correction open the vessel from **Fleet** and go to the control record.
 

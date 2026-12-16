@@ -46,8 +46,8 @@ function Search({ id, label, onSearch, language }: { id: string; label: string; 
   return <span className="tug-choice-search"><input id={id + '-search'} type="search" maxLength={100} aria-label={name} value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onSearch(text.trim()) } }}/>
     <button type="button" aria-label={name + ' ↵'} onClick={() => onSearch(text.trim())}>{compliance[language].search}</button></span>
 }
-export function TugChoiceName({ id, field, vessel, job }: { id: string; field: ChoiceField; vessel: string; job?: string }) {
-  const { language } = useTugNames(), { saved, find } = useChoices({ id: '', label: '', field, vessel, job, disabled: true }, [id], '')
+export function TugChoiceName({ id, field, vessel, job, drydock }: { id: string; field: ChoiceField; vessel: string; job?: string; drydock?: boolean }) {
+  const { language } = useTugNames(), { saved, find } = useChoices({ id: '', label: '', field, vessel, job, drydock, disabled: true }, [id], '')
   const x = find(id)
   return <bdi data-choice={id}>{x ? choiceText(x, language) : saved.loading ? short(id) : `${ops[language].state_UNAVAILABLE} ${short(id)}`}</bdi>
 }

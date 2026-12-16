@@ -19,7 +19,7 @@ Keeps the company position catalog: code, title, department, rank/level and requ
 - Write one certificate or competence reference per line.
 
 ## Step by step
-1. Press **New position**.
+1. Press **New** above the list.
 2. Enter the code, the title and, if known, the department and level.
 3. Write the required certificate and competence references and press **Save**.
 4. Choose the position in the list and link the matching vessel positions with **Link to this position**.

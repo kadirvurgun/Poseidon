@@ -26,10 +26,11 @@ const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v ===
 const invalid = (): never => { throw new ApiError(502, 'invalid_pms_contract') }
 const oneOf = (value: unknown, values: readonly string[]) => typeof value === 'string' && values.includes(value)
 
+export const validPoint = (p: unknown): p is MeasurementPoint => object(p) && isGuid(p.id) && isGuid(p.assetId) && typeof p.code === 'string' && oneOf(p.band, measurementBands) &&
+  oneOf(p.policyState, ['CONFIGURED', 'UNCONFIGURED']) && typeof p.version === 'number'
 export function decodeMeasurementPage(value: unknown): MeasurementPage {
   if (!object(value) || !Array.isArray(value.items) || typeof value.canWrite !== 'boolean' || !Array.isArray(value.kinds) || !object(value.units)) return invalid()
-  for (const p of value.items) if (!object(p) || !isGuid(p.id) || !isGuid(p.assetId) || typeof p.code !== 'string' || !oneOf(p.band, measurementBands) ||
-    !oneOf(p.policyState, ['CONFIGURED', 'UNCONFIGURED']) || typeof p.version !== 'number') return invalid()
+  if (!value.items.every(validPoint)) return invalid()
   return value as unknown as MeasurementPage
 }
 export function decodePostponementPage(value: unknown): PostponementPage {

@@ -1,0 +1,22 @@
+/* One line between the title row and the list. */
+.context-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0 0 8px; font-size: 13px; line-height: 1.4; color: var(--muted-foreground); }
+.context-line__facts { display: contents; }
+.context-line__facts > * { margin: 0; min-inline-size: 0; }
+.context-line__facts > strong { color: var(--foreground); font-weight: 600; }
+.context-line__details > summary { display: inline-flex; align-items: center; min-block-size: 28px; padding-inline: 4px; color: var(--primary); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.context-line__details[open] { flex: 1 1 100%; }
+.context-line__details > div { display: grid; gap: 4px; max-inline-size: 90ch; padding-block: 2px 8px; }
+.context-line__details p, .context-line__details dl { margin: 0; }
+.context-line--warning { padding: 4px 10px; border-inline-start: 3px solid var(--warning); background: var(--warning-surface); color: var(--foreground); }
+.context-line--warning > span { flex: 0 1 auto; min-inline-size: 0; }
+@media (max-width: 900px), (pointer: coarse) { .context-line .context-line__details > summary { min-block-size: 44px; min-height: 44px; min-inline-size: 44px; } .context-line--warning [data-slot="button"] { min-block-size: 44px; } }
+/* The filters of a page inside the toolbar of its list. Every control names itself; the first option or the placeholder is the visible label. */
+.list-toolbar.list-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; min-inline-size: 0; }
+.list-toolbar.list-toolbar :is(input, select) { flex: 0 1 170px; inline-size: 170px; min-inline-size: 0; min-block-size: 32px; margin: 0; padding-inline: 8px; border: 1px solid var(--input); border-radius: var(--radius-field); background: var(--background); color: var(--foreground); font-size: 13px; }
+@media (max-width: 900px), (pointer: coarse) { .list-toolbar.list-toolbar :is(input, select) { min-block-size: 44px; font-size: 16px; } .list-toolbar [data-slot="button"] { min-block-size: 44px; } }
+@media (max-width: 640px) { .list-toolbar { flex: 1 1 100%; } .list-toolbar.list-toolbar :is(input, select) { flex: 1 1 calc(50% - 6px); } }
+/* The title row stays one row on a phone as long as title and Refresh fit beside each other. */
+@media (max-width: 900px) {
+  main:has(.context-line) > .enterprise-page-header.enterprise-page-heading { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-block-end: 8px; }
+  main:has(.context-line) > .enterprise-page-header > .enterprise-heading-actions { inline-size: auto; margin: 0; }
+}

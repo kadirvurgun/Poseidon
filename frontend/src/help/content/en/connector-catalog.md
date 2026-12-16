@@ -23,7 +23,7 @@ Received rows never go straight into the records. A person reviews them, and the
 - For an interface, the operator of the installation sets the list of allowed addresses and the secret store entry. A connector with a controlled file needs neither.
 
 ## Step by step
-1. Press **New connector definition**, then **Edit draft**. Complete the items in the list **Blocking items** and press **Submit for review**.
+1. Press **New**, then **Edit draft**. Complete the items in the list **Blocking items** and press **Submit for review**.
 2. Another person enters a reason and presses **Approve the text**.
 3. Under **Put into use**, choose the vessel and the approved field mapping, or the data area for outgoing data. Enter a reason and press **Put into use**.
 4. Under **In use for vessels**, choose a file and press **Read the file**, or press **Start a run**. Leave **Check only, save nothing** on for the first run.

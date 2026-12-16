@@ -77,3 +77,30 @@ describe('backend 409 codes have sentences', () => {
     expect(missing).toEqual([])
   })
 })
+
+// UX-SAFETY-GRID follow-up (16.12.2026): the reasons of the safety, certificate, towage and drydock lists are written in these files. Every code
+// the server can send there has a sentence in all 17 languages.
+const listFiles = ['Poseidon.Api/HighRiskWorkEndpoints.cs', 'Poseidon.Domain/HighRiskWorkPolicy.cs', 'Poseidon.Domain/ControlEvidencePolicy.cs', 'Poseidon.Domain/SurveyPlanner.cs', 'Poseidon.Domain/PreSurveyChecklist.cs',
+  'Poseidon.Domain/TugDailyLogPolicy.cs', 'Poseidon.Domain/TowageExecutionPolicy.cs', 'Poseidon.Domain/DrydockPolicy.cs', 'Poseidon.Domain/RiskPolicy.cs', 'Poseidon.Api/TugOperationHistoryEndpoints.cs', 'Poseidon.Api/SafetyTugFleetLists.cs',
+  'Poseidon.Domain/TowEquipmentPolicy.cs', 'Poseidon.Domain/TowagePolicy.cs']
+// Audit operation names, record and authority words, and field names in those files: never sent as a reason.
+const notListReasons = new Set(['DirectoryRead', 'HighRiskWorkList', 'HighRiskWorkRead', 'RISK_APPROVER', 'RiskAssessment', 'TugDraftPlan', 'TugJob', 'TugRequest', 'CertificateRead', 'CleanTransport',
+  'TugOperationHistoryList', 'TugOperationHistoryRead', 'CONTROL_OWNER', 'OperationalEvent', 'TEMPLATE_COPY', 'WorkOrder', 'CONTENT_REVISED', 'RETURN_FOR_CORRECTION', 'SUBMIT_FOR_REVIEW',
+  // Kinds with their own word in the copy of the screen that shows them (next_, kind_, link_).
+  'COMPLETE_REQUIRED', 'OPEN_OWNER', 'RENEW_EXPIRED', 'RESOLVE_STOP', 'WAIT_SOURCE', 'CERTIFICATE_RENEWAL', 'CLASS_SURVEY', 'DEFECT_REPAIR', 'STATUTORY_SURVEY', 'SURVEY_CHECKLIST', 'WORK_ORDER',
+  'AIS_OR_TIME', 'COMMS_CHECK', 'EMERGENCY_RELEASE_TEST', 'LOAD_OBSERVED', 'TOWLINE_CONNECTED', 'TOWLINE_RELEASED', 'WEATHER_OBSERVED', 'WINCH_STATE',
+  'NavigationComms', 'TowHook', 'EmergencyRelease', 'FiFi',
+  // Choices of the towage plan and briefing forms, worded by the towage copy.
+  'CENTRE_LEAD_FORWARD', 'CENTRE_LEAD_AFT', 'PORT_BOW', 'STARBOARD_BOW', 'PORT_QUARTER', 'STARBOARD_QUARTER', 'ALONGSIDE_PORT',
+  'ALONGSIDE_STARBOARD', 'TOWING_ON_LINE', 'PUSH_PULL', 'PUSHING_ONLY', 'MADE_FAST_ALONGSIDE', 'TUG_LINE', 'SHIP_LINE',
+  'WIND_SPEED', 'SIGNIFICANT_WAVE_HEIGHT', 'SPEED_THROUGH_WATER', 'MIN_BOLLARD_PULL_MARGIN', 'TUG_PROPULSION_LOSS', 'SHIP_PROPULSION_OR_STEERING_LOSS', 'TOWLINE_PARTING',
+  'COMMUNICATION_LOSS', 'GIRTING_OR_CAPSIZE_RISK', 'LIMITS_EXCEEDED', 'PERSON_OVERBOARD', 'FIRE_OR_FLOODING', 'DECK_CREW', 'NOT_VERIFIED'])
+const codeLiterals = (text: string) => [...text.matchAll(/"([A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"/g)].map(m => m[1])
+describe('reasons of the safety, certificate and tug lists', () => {
+  it('words every reason literal in all 17 languages', () => {
+    const missing = new Set<string>()
+    for (const file of listFiles) for (const code of new Set(codeLiterals(backend(file)))) if (!notListReasons.has(code))
+      for (const locale of locales) if (!codeText(code, locale).known) missing.add(`${file}: ${code}`)
+    expect([...missing]).toEqual([])
+  })
+})

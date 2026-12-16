@@ -22,7 +22,7 @@ public sealed record RecommendationStepCommand([property: JsonRequired] uint Exp
 public sealed record RecommendationSourceDto(string Kind, Guid Id, long Revision, string Reference, string State);
 public sealed record RecommendationEventDto(long Revision, string State, string ReasonCode, string? Reason, string Disposition, string Priority, Guid? OwnerId, DateOnly? DueDate, DateOnly? ResumeOn, Guid ActorId, DateTimeOffset SavedAt);
 public sealed record RecommendationRowDto(Guid Id, string Origin, string? Title, RecommendationSourceDto? Source, string Domain, string Priority, string State, string Disposition, Guid? OwnerId, DateOnly? DueDate, DateOnly? ResumeOn, bool Overdue, DateTimeOffset SavedAt,
-    Guid VesselId, string VesselCode, string VesselName);
+    Guid VesselId, string VesselCode, string VesselName, bool CanPlan, bool CanCancel);
 public sealed record RecommendationDto(Guid VesselId, RecommendationRowDto Row, string? Text, uint Version, long Revision, RecommendationEventDto[] History, ReviewPersonDto[] People, ReviewPersonDto[] Owners, string[] Steps, bool CanPlan, string SourceVersion);
 public sealed record RecommendationReportDto(Guid Id, long Revision, string Reference, string? ServiceProvider, string Text);
 // AiOrigin is always NOT_CONFIGURED: no approved model exists, so nothing in the list was generated.
@@ -156,11 +156,12 @@ public static class RecommendationEndpoints
         var vessel = await RiskCommands.Vessels(db, a, id).SingleOrDefaultAsync(h.RequestAborted);
         return vessel == null ? (null, null, await RiskCommands.Fail(h, Read, 404, "resource_not_found")) : (a, vessel, null);
     }
-    private static RecommendationRowDto Row(RecommendationReview r, ServiceReport? report, DateOnly today, Vessel vessel)
+    private static RecommendationRowDto Row(RecommendationReview r, ServiceReport? report, DateOnly today, Vessel vessel, bool write)
     {
         var source = r.SourceId == null ? null : new RecommendationSourceDto("ServiceReport", r.SourceId.Value, r.SourceRevision!.Value, report?.ReportNo ?? r.SourceId.Value.ToString("D"), Current(report, r) ? "CURRENT" : "STALE");
         return new(r.Id, r.Origin, r.Title, source, r.Domain, r.Priority, r.State, r.Disposition, r.OwnerId, r.DueDate, r.ResumeOn, RecommendationPolicy.Overdue(r.State, r.DueDate, today), r.SavedAt,
-            r.VesselId, vessel.Code, vessel.Name);
+            r.VesselId, vessel.Code, vessel.Name, write && (r.SourceId == null || Current(report, r)) && RecommendationPolicy.Plan(r.State, false).ToState != null,
+            write && RecommendationPolicy.Move(r.State, "CANCEL", new string('x', 10), null, null, today).ToState != null);
     }
     // OP-06: vesselId is optional. Given, the read is the vessel-scoped inbox of before (400, 403, 404 in that order, one generic 404 for an
     // unknown and a foreign vessel). Absent, the follow-ups of every vessel in the reader's scope under the same per-row rule
@@ -190,7 +191,7 @@ public static class RecommendationEndpoints
         // The create predicate does not depend on the vessel beyond its scope: a writer may open a follow-up on each vessel read here.
         var vessels = OperationVesselList.Describe(reach.Scoped, _ => write);
         await RiskCommands.Audit(h, Read, "Success", reach.Filter);
-        return Results.Json(new RecommendationInboxDto(Contract, reach.Filter, now, [.. rows.Take(Page).Select(r => Row(r, r.SourceId is { } s ? sources.GetValueOrDefault((r.VesselId, s)) : null, Day(now), reach.Named(r.VesselId)))],
+        return Results.Json(new RecommendationInboxDto(Contract, reach.Filter, now, [.. rows.Take(Page).Select(r => Row(r, r.SourceId is { } s ? sources.GetValueOrDefault((r.VesselId, s)) : null, Day(now), reach.Named(r.VesselId), write))],
             offset, Page, rows.Length > Page, reach.Filter != null ? write : vessels.Any(v => v.CanWrite), reports, offered,
             [.. ManagementReviewEndpoints.People(h, a.TenantId).Where(p => named.Contains(p.Id))], "NOT_CONFIGURED", vessels, reach.Coverage), RiskCommands.Json);
     }
@@ -213,7 +214,7 @@ public static class RecommendationEndpoints
         string[] steps = !write ? [] : [.. RecommendationPolicy.Steps.Where(s => (current || !RecommendationPolicy.NeedsSource(s)) && (!RecommendationPolicy.OwnerStep(s) || r.OwnerId == a.Id && !authors.Contains(a.Id)) &&
             RecommendationPolicy.Move(r.State, s, RecommendationPolicy.NeedsReason(s) ? why : null, s == "CLOSE" ? RecommendationPolicy.Dispositions[0] : null, s == "DEFER" ? today.AddDays(1) : null, today).ToState != null)];
         var named = history.SelectMany(e => new[] { e.ActorId, e.OwnerId ?? Guid.Empty }).ToHashSet();
-        return new(vesselId, Row(r, report, today, vessel), r.SourceId == null ? r.Text : current ? Content(report!.ContentJson).Recommendations : null, r.Version, r.Revision, history,
+        return new(vesselId, Row(r, report, today, vessel, write), r.SourceId == null ? r.Text : current ? Content(report!.ContentJson).Recommendations : null, r.Version, r.Revision, history,
             [.. ManagementReviewEndpoints.People(h, a.TenantId).Where(p => named.Contains(p.Id))], plan ? Owners(h, a.TenantId, vessel, r.Origin == RecommendationPolicy.ServiceReport, authors) : [], steps, plan, RecommendationPolicy.SourceVersion);
     }
 }

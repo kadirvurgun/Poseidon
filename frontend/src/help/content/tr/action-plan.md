@@ -20,7 +20,7 @@ Gemilerinizin emniyet olaylarındaki düzeltici ve önleyici faaliyetleri (DÖF)
 ## Adım adım
 1. Gerekirse gemiyi seçin.
 2. Durum süzgecini kullanın.
-3. Olay numarasıyla aksiyonun olayını açın.
+3. Aksiyonun olayını açmak için satıra veya **Görüntüle** düğmesine basın.
 
 ## Durumlar ne anlama gelir
 - **Açık / Tamamlandı / Doğrulandı:** aksiyonun adımı.

@@ -2,8 +2,8 @@
 .ptw-workspace .ptw-steps { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-block:12px; }
 .ptw-workspace .ptw-steps ol { display:flex; flex-wrap:wrap; gap:6px; list-style:none; margin:0; padding:0; }
 .ptw-workspace .ptw-badges { display:inline-flex; flex-wrap:wrap; gap:6px; align-items:center; }
-.ptw-workspace .ptw-filters { display:flex; flex-wrap:wrap; gap:12px; margin-block:12px; }
-.ptw-workspace .ptw-filters label { display:grid; gap:4px; font-size:13px; color:var(--muted-foreground); }
+.ptw-workspace .ptw-filters { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-block:8px; }
+.ptw-workspace .ptw-filters label { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted-foreground); }
 .ptw-workspace .ptw-register { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:16px; align-items:start; }
 .ptw-workspace .ptw-table { width:100%; border-collapse:collapse; font-size:14px; }
 .ptw-workspace .ptw-table th, .ptw-workspace .ptw-table td { text-align:start; padding:6px 8px; border-bottom:1px solid var(--border); vertical-align:top; }

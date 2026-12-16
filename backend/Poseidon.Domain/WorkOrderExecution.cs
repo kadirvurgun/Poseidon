@@ -206,7 +206,8 @@ public sealed record CriticalSpareContent(CriticalSpareDefinition Definition,Cri
 {
     public override string ToString()=>nameof(CriticalSpareContent);
 }
-public sealed record SpareConsumption(Guid WorkOrderId,string Quantity,DateTimeOffset SubmittedAt);
+// Unattributed: nobody can tell whether the stock ledger already contains this use, so it is shown next to the balance and not subtracted.
+public sealed record SpareConsumption(Guid WorkOrderId,string Quantity,DateTimeOffset SubmittedAt,bool Unattributed=false);
 public sealed record SpareStockProjection(string State,string? Counted,DateTimeOffset? CountedAt,string? ConsumedSinceCount,string? Projected,
     string? Minimum,string? Maximum,string? ProposedQuantity,string[] Reasons,string Qualification,
     // Shortage: what is missing up to the minimum. Variance: counted minus expected, with its sign. Null: cannot be calculated.
@@ -303,6 +304,8 @@ public static class CriticalSparePolicy
         if(d.MaxQuantity==null)reasons.Add("MAXIMUM_UNCONFIGURED");
         if(c.Count==null)return new("STOCK_UNKNOWN",null,null,null,null,d.MinQuantity,d.MaxQuantity,null,[..reasons,"STOCK_COUNT_MISSING"],Qualification);
         if(consumption==null)return new("CONSUMPTION_UNRESOLVED",c.Count.Quantity,c.Count.CountedAt,null,null,d.MinQuantity,d.MaxQuantity,null,[..reasons,"CONSUMPTION_SET_UNBOUNDED"],Qualification);
+        if(consumption.Any(x=>x.Unattributed))return new("CONSUMPTION_UNRESOLVED",c.Count.Quantity,c.Count.CountedAt,Str(consumption.Sum(x=>Dec(x.Quantity))),null,d.MinQuantity,d.MaxQuantity,null,
+            [..reasons,"LEDGER_USE_REVIEW_REQUIRED"],Qualification);
         var used=consumption.Where(x=>x.SubmittedAt>c.Count.CountedAt).Sum(x=>Dec(x.Quantity));var projected=Dec(c.Count.Quantity)-used;
         if(used>0)reasons.Add("CONSUMPTION_FROM_SUBMITTED_WORK_ORDERS");
         if(projected<0)reasons.Add("PROJECTED_BELOW_ZERO_RECOUNT_REQUIRED");
@@ -311,6 +314,55 @@ public static class CriticalSparePolicy
         if(low && d.MaxQuantity!=null && Dec(d.MaxQuantity)-projected>0)proposed=Str(Dec(d.MaxQuantity)-projected);
         if(low && proposed==null)reasons.Add("PROPOSED_QUANTITY_REVIEW_REQUIRED");
         return new(low?"LOW_STOCK":"ABOVE_MINIMUM",c.Count.Quantity,c.Count.CountedAt,Str(used),Str(projected),d.MinQuantity,d.MaxQuantity,proposed,reasons.ToArray(),Qualification);
+    }
+
+    // NP-12: a spare that a person linked to a catalog part takes its stock from the stock ledger only. Of the use that work orders reported, the quantity that
+    // was not issued from stock yet is counted separately and subtracted; what was issued for the same work order is already in the balance, and so is use that
+    // was reported before the stock was counted. Where the ledger cannot say which of these is true, or the result would be below zero, nothing is subtracted:
+    // the balance and the use stand next to each other and a person has to look. No movement at all stays unknown.
+    public static (CriticalSpareContent Content,IReadOnlyCollection<SpareConsumption>? Consumption) WithLedger(CriticalSpareContent c,IReadOnlyCollection<SpareConsumption>? consumption,
+        LedgerStock ledger) {
+        var content=c with{Count=ledger.Balance is {} held?new(SupplyAmounts.Text(held),ledger.CoveredAt):null};
+        if(consumption==null || ledger.Balance is not {} balance)return (content,consumption);
+        var open=consumption.GroupBy(x=>x.WorkOrderId).Select(g=>NotIssued([..g],ledger)).OfType<SpareConsumption>().ToArray();
+        return (content,open.Any(x=>x.Unattributed) || open.Sum(x=>Dec(x.Quantity))>balance?[..open.Select(x=>x with{Unattributed=true})]:open);
+    }
+    // An issue belongs first to the use of its work order that the count has already seen, then to the later use.
+    private static SpareConsumption? NotIssued(SpareConsumption[] use,LedgerStock ledger) {
+        var order=use[0].WorkOrderId;var later=use.Where(x=>ledger.Seen(x.SubmittedAt)!=true).ToArray();var seen=use.Where(x=>ledger.Seen(x.SubmittedAt)==true).Sum(x=>Dec(x.Quantity));
+        var left=later.Sum(x=>Dec(x.Quantity))-Math.Max(0,ledger.Issued.GetValueOrDefault(order)-seen);if(left<=0)return null;
+        // An adjustment after the count may have been made for this use. An issue after the count may be for the use before it or after it.
+        return later.MaxBy(x=>x.SubmittedAt)! with{Quantity=Str(left),Unattributed=ledger.Adjusted || later.Any(x=>ledger.Seen(x.SubmittedAt)==null) || seen>0 && ledger.IssuedSinceCount.Contains(order)};
+    }
+    public sealed record LedgerEntry(Guid Location,string Kind,decimal Quantity,decimal BalanceAfter,DateTimeOffset OccurredAt,Guid GroupId,Guid? WorkOrderId);
+    // Seen: whether the balance already contains use that was reported at that time. Null: only some of the locations were counted since, so nobody knows.
+    public sealed record LedgerStock(decimal? Balance,DateTimeOffset CoveredAt,IReadOnlyDictionary<Guid,decimal> Issued,IReadOnlySet<Guid> IssuedSinceCount,bool Adjusted,Func<DateTimeOffset,bool?> Seen);
+    // The movements of one item on one vessel, oldest first. covered: use reported until then is already in the balance of that location. A stocktake has seen it,
+    // and goods put into an empty location came after it; material moved between two locations is as old as it was at the first one.
+    public static LedgerStock Ledger(IReadOnlyList<LedgerEntry> entries) {
+        var covered=new Dictionary<Guid,DateTimeOffset>();var held=new Dictionary<Guid,decimal>();var issued=new Dictionary<Guid,decimal>();
+        var since=new Dictionary<Guid,List<LedgerEntry>>();var sources=entries.Where(e=>e.Kind==StockPolicy.TransferOut).ToDictionary(e=>e.GroupId,e=>e.Location);
+        foreach(var e in entries) {
+            var empty=e.BalanceAfter-e.Quantity==0;held[e.Location]=e.BalanceAfter;
+            if(e.WorkOrderId is {} order)issued[order]=issued.GetValueOrDefault(order)-e.Quantity;
+            if(e.Kind==StockPolicy.Stocktake || !since.TryGetValue(e.Location,out var later))since[e.Location]=later=[];
+            later.Add(e);
+            var at=e.Kind==StockPolicy.TransferIn && sources.TryGetValue(e.GroupId,out var from) && covered.TryGetValue(from,out var there)?there:e.OccurredAt;
+            if(!covered.TryGetValue(e.Location,out var before))covered[e.Location]=at;
+            else if(e.Kind==StockPolicy.Stocktake)covered[e.Location]=before>at?before:at;
+            else if(e.Quantity>0 && empty)covered[e.Location]=at;
+            else if(e.Kind==StockPolicy.TransferIn && at<before)covered[e.Location]=at;
+        }
+        var recent=since.Values.SelectMany(x=>x).ToArray();var late=recent.Where(e=>e.Kind==StockPolicy.Issue && e.WorkOrderId!=null).Select(e=>e.WorkOrderId!.Value).ToHashSet();
+        if(covered.Count==0)return new(null,default,issued,late,false,_=>null);
+        var stocked=held.Where(x=>x.Value!=0).Select(x=>x.Key).ToArray();
+        bool? Seen(DateTimeOffset time) {
+            var counted=covered.Where(x=>x.Value>=time).Select(x=>x.Key).ToArray();
+            if(!stocked.Any(x=>covered[x]<time))return counted.Length>0?true:null;
+            // The goods may have come from a location that was counted since only if it had stock then, or got it from another location later.
+            return counted.Any(x=>entries.LastOrDefault(e=>e.Location==x && e.OccurredAt<=time) is {BalanceAfter:>0} || entries.Any(e=>e.Location==x && e.Kind==StockPolicy.TransferIn && e.OccurredAt>time))?null:false;
+        }
+        return new(held.Values.Sum(),stocked.Length>0?stocked.Min(x=>covered[x]):covered.Values.Min(),issued,late,recent.Any(e=>e.Kind==StockPolicy.Adjustment),Seen);
     }
 
     // The system proposes; a human actor triggers and is recorded as the proposer.

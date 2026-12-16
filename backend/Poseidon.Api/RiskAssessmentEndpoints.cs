@@ -22,7 +22,7 @@ public sealed record RiskAssessmentDto(Guid Id, Guid VesselId, string Assessment
 public sealed record RiskAssessmentRevisionDto(Guid AssessmentId, Guid VesselId, long Revision, string State, string ReasonCode, RiskAssessmentContent Content,
     RiskLinkPin[] Links, RiskTemplatePin? Template, Guid? MethodId, string Hash, Guid ActorId, DateTimeOffset SavedAt, string Provenance);
 public sealed record RiskAssessmentListItemDto(Guid Id, string AssessmentNo, string? Title, string State, long Revision, bool? StopWorkRequired,
-    long? ApprovedRevision, DateTimeOffset SavedAt, string Provenance, Guid VesselId, string VesselCode, string VesselName);
+    long? ApprovedRevision, DateTimeOffset SavedAt, string Provenance, Guid VesselId, string VesselCode, string VesselName, bool CanEdit);
 // OP-01: without vesselId the page holds the assessments of every vessel in the reader's scope. CanWrite is the create right for the
 // filtered vessel, or for at least one vessel of Vessels when there is no filter. Coverage names a vessel scope that was cut.
 public sealed record RiskAssessmentPageDto(RiskAssessmentListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite,
@@ -281,7 +281,8 @@ public static class RiskAssessmentEndpoints
         var ids = wanted != null ? [wanted.Id] : names.Keys.ToArray();
         var rows = await db.RiskAssessments.AsNoTracking().Where(r => ids.Contains(r.VesselId)).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Skip(offset).Take(26).ToArrayAsync(ct);
         var items = rows.Take(25).Select(r => { var content = Content(r.ContentJson); var v = names[r.VesselId]; return new RiskAssessmentListItemDto(r.Id, r.AssessmentNo, content.Title, r.State, r.Revision,
-            content.StopWorkRequired, r.ApprovedRevision, r.SavedAt, r.Provenance, v.Id, v.Code, v.Name); }).ToArray();
+            content.StopWorkRequired, r.ApprovedRevision, r.SavedAt, r.Provenance, v.Id, v.Code, v.Name,
+            r.State is RiskPolicy.Draft or RiskPolicy.Returned && CanWrite(actor, v.Id)); }).ToArray();
         var vessels = OperationVesselList.Describe(scoped, v => CanWrite(actor, v));
         var canWrite = wanted != null ? CanWrite(actor, wanted.Id) : vessels.Any(v => v.CanWrite);
         await RiskCommands.Audit(h, Read, "Success", filter);

@@ -18,8 +18,8 @@ Yetkili olduğunuz gemilerin bütün risk değerlendirmelerini, en yüksek kalan
 - Risk okuma yetkisi (`hse.risk.read`) gerekir.
 
 ## Adım adım
-1. Gemi veya durum süzgecini seçin.
-2. Satırdaki değerlendirme numarasıyla değerlendirmeyi açın.
+1. Liste yetki kapsamınızdaki bütün gemileri gösterir. **Gemi** veya durum süzgeciyle daraltın.
+2. Bir satıra veya **Görüntüle** düğmesine basın; tam o değerlendirme açılır.
 
 ## Durumlar ne anlama gelir
 - **Güncel / Yaklaşıyor / Gecikmiş:** şirket aralığına göre gözden geçirme tarihi.

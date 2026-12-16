@@ -15,14 +15,14 @@ Bağımsız bir kişi veya karada karar bekleyen emniyet adımlarını, kaptanı
 
 ## Başlamadan önce
 - Emniyet olayı okuma yetkisi (`hse.safety_event.read`) gerekir.
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla, **Gemi** sütunlu bir listede açılır. Tek gemi için listenin üstündeki **Gemi** kutusunu kullanın.
 - Her kayıt türü kendi okuma yetkisine bağlıdır. Yetkiniz olmayan kaynak **Erişim gerekli** yazar.
 
 ## Adım adım
-1. Gemiyi seçin.
-2. Sonraki adıma göre kaydı bulun ve referansa basın.
+1. Yalnız bir gemiyi görmek istiyorsanız gemiyi seçin.
+2. Sonraki adıma göre kaydı bulun ve satırı açın.
 3. Adımı kaydın kendi sayfasında tamamlayın.
-4. **Kaptan kararları** bölümünden kalkış kararlarını okuyun.
+4. Bir gemi seçiliyken listenin altındaki **Kaptan kararları** bölümünden kalkış kararlarını okuyun.
 
 ## Durumlar ne anlama gelir
 - **Kaptan kararları:** kaptanın kaydettiği karar. DPA kararı veya onayı değildir.

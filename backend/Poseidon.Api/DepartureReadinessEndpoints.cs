@@ -31,8 +31,10 @@ internal static class DepartureAuthorities
 
     // Exactly one membership with ActorKind exact ordinal "Human"; AI, automation, service, unspecified or ambiguous
     // principals fail closed even when an appointment is (mis)configured for them.
-    internal static DepartureAuthority[] Resolve(FederationSettings settings, TrustedActor? actor, Guid vessel, DateTimeOffset now) {
-        if (actor == null || !CanDecide(actor, vessel) || actor.RoleContext == null) return [];
+    internal static DepartureAuthority[] Resolve(FederationSettings settings, TrustedActor? actor, Guid vessel, DateTimeOffset now) => CanDecide(actor, vessel) ? Appointed(settings, actor, vessel, now) : [];
+    // The appointment alone, for other duties of the Master of a ship; the caller checks the permission of its own step.
+    internal static DepartureAuthority[] Appointed(FederationSettings settings, TrustedActor? actor, Guid vessel, DateTimeOffset now) {
+        if (actor == null || actor.RoleContext == null) return [];
         var members = settings.Appointees().Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).ToArray();
         if (members.Length != 1 || !string.Equals(members[0].ActorKind, "Human", StringComparison.Ordinal)) return [];
         var grants = members[0].DepartureAuthorities ?? [];
@@ -206,13 +208,14 @@ internal static class DepartureReadinessAssessor
 // DEV-058 GET /api/v1/departure-readiness and DEV-059 POST /api/v1/departure-signoff (15.01 paragraphs 1203-1213).
 // The readiness read is advisory; the sign-off is the Master's human record bound to the assessment hash. A Master
 // sign-off is not an external commitment or official departure clearance (60.01 p220) and changes no other state.
-public static class DepartureReadinessEndpoints
+public static partial class DepartureReadinessEndpoints
 {
     private const string ReadAction = "DepartureReadinessRead", CommandAction = "DepartureSignoffCommand", ReceiptAction = "DepartureSignoffRecord";
 
     public static void MapDepartureReadiness(this IEndpointRouteBuilder app) {
         var g = app.MapGroup("/api/v1").RequireAuthorization("DirectoryRead");
         g.MapGet("/departure-readiness", Readiness).WithName("DepartureReadinessRead").Produces<DepartureReadinessView>();
+        g.MapGet("/departure-decisions", (HttpContext h, PoseidonDbContext db) => Fleet(h, db)).WithName("DepartureDecisionFleetList").Produces<OperationFleetPage<DepartureDecisionFleetRow>>();
         g.MapPost("/departure-signoff", Signoff).WithName("DepartureSignoffRecord").Accepts<DepartureSignoffCommand>("application/json")
             .Produces<DepartureDecisionDto>().Produces(422);
     }

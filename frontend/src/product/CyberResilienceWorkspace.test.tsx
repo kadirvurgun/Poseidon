@@ -122,6 +122,9 @@ describe('CyberResilienceWorkspace', () => {
     navigated.length = 0
     await userEvent.dblClick(within(grid).getAllByRole('row').find(r => r.textContent?.includes('SYN-T'))!)
     await waitFor(() => expect(navigated).toEqual([`/app/cyber-control?vessel=${tug}`]))
+    // New leads to the restore-test form of the only vessel the reader may write on.
+    navigated.length = 0; await userEvent.click(screen.getByRole('button', { name: 'Yeni' }))
+    await waitFor(() => expect(navigated).toEqual([`/app/cyber-control?vessel=${ship}#restore-new`]))
   })
 
   it('shows the error with retry, the denied state and the offline state', async () => {
