@@ -14,13 +14,13 @@ Seçtiğiniz gemideki emniyet kayıtlarında **sizin atabileceğiniz sonraki ad�
 - **Kaptan, DPA / HSEQ ve mürettebat:** kendisini bekleyen adımı bulmak için.
 
 ## Başlamadan önce
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerde sizi bekleyen adımlarla, **Gemi** sütunlu bir listede açılır. Tek gemi için bu sütunu süzün ya da üst çubuktan gemiyi seçin.
 - Her kayıt türü kendi okuma yetkisine bağlıdır. Yetkiniz olmayan kaynak **Erişim gerekli** yazar.
 
 ## Adım adım
-1. Gemiyi seçin.
-2. **Kaynak** listesinden bir kayıt türü seçerek listeyi daraltın.
-3. Referansa basın; kayıt kendi sayfasında açılır.
+1. Yalnız bir gemiyi görmek istiyorsanız gemiyi seçin.
+2. **Kaynak** sütununun süzgeciyle listeyi daraltın.
+3. Bir satıra veya **Görüntüle** düğmesine basın; kayıt kendi sayfasında açılır.
 4. Adımı o sayfada tamamlayın.
 
 ## Durumlar ne anlama gelir

@@ -4,7 +4,7 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseActions, EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import type { Command } from './tug-readiness-api'
@@ -72,7 +72,7 @@ export function PilotProgramWorkspace() {
     <main id="pilot-program-main" tabIndex={-1} aria-busy={loading || cmd.busy} data-testid="pilot-program">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.boundary}</span>}
         actions={<EnterpriseActions>{route.id && <Button variant="outline" disabled={cmd.busy} onClick={() => move('/app/pilot-program')}>{t.back}</Button>}
-          <Button variant="outline" disabled={offline || cmd.busy} onClick={refresh}>{n.refresh}</Button></EnterpriseActions>}/>
+          <RefreshButton disabled={offline || cmd.busy} onClick={refresh} label={n.refresh}/></EnterpriseActions>}/>
       {offline && <p role="alert" data-state="offline">{n.offline}</p>}
       <CommandNotice t={n} {...cmd} offline={offline} reload={refresh}/>
       {loading && <p role="status">{n.loading}</p>}
@@ -134,7 +134,7 @@ function Program({ ctx, view }: { ctx: Ctx; view: ProgramView }) {
 function Week({ ctx, view, week }: { ctx: Ctx; view: ProgramView; week: WeekView }) {
   const { t, n } = ctx, o = week.outcome
   return <section aria-label={t.week + ' ' + week.definition.week} data-week={week.definition.week} data-phase={o.phase}>
-    <h2>{t.week} {week.definition.number} · <DateTimeText value={week.startDate}/> → {week.endDateExclusive}</h2>
+    <h2>{t.week} {week.definition.number} · <DateTimeText value={week.startDate}/> → <DateTimeText value={week.endDateExclusive}/></h2>
     <p><Badge tone="neutral">{word(t, 'phase_' + o.phase)}</Badge> <Badge tone={o.recommendation === 'READY_FOR_HUMAN_CLOSE' ? 'info' : 'warning'} data-recommendation={o.recommendation}>
       {word(t, 'rec_' + o.recommendation)}</Badge> · {week.definition.requirements.join(', ')} · <small><SystemValue value={week.definition.locator}/></small></p>
     {o.overdueP0 > 0 && <p role="alert" data-state="p0-overdue">{word(t, 'timing_OVERDUE')}: {o.overdueP0}</p>}

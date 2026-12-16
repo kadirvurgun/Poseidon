@@ -4,11 +4,14 @@ import { Button } from '../components/ui/button'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy, localizedText, localizedTuple } from '../i18n/messages'
 import { AnalyticsShell, fill, useAnalyticsLocation, type AnalyticsCopy } from './AnalyticsShell'
-import { EnterpriseField, EnterprisePagination } from './EnterprisePatterns'
+import { EnterprisePagination } from './EnterprisePatterns'
 import { familyFilters, readRegulatoryRoute, readRegulatoryScreen, regulatoryHref, regulatoryScreens, type Assessment, type Change, type Control, type Count, type Coverage, type Criterion, type Declared, type Fact, type Gate, type Impact,
   type Page, type PlanSource, type Radar, type Reason, type RegulatoryRoute, type RegulatoryScreen, type Requirement, type RuleRow, type SchemaField, type SourceRow, type Summary } from './regulatory-screens-api'
 import { lensLabels } from './workspace-lens-api'
 import { DateTimeText } from '../components/DateTimeText'
+import { DefinitionPanel, type GridColumn } from '../components/patterns'
+import { ListGrid } from './ListGrid'
+import { ContextLine, firstSentence, shortNotice } from './ContextLine'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
 import { DiffColumns, MatrixLegend } from '../components/insights'
@@ -33,7 +36,7 @@ const sharedOr = (language: Locale, key: string) => Object.hasOwn(shared, key) ?
 // A recorded qualification event is named with the same lifecycle words the requirement uses.
 const qualificationTerm: Record<string, keyof typeof shared> = { DRAFT: 'DRAFT', IN_REVIEW: 'DRAFT', IN_PRINCIPLE: 'IN_PRINCIPLE', ADOPTED: 'ADOPTED', AWAITING: 'ADOPTED', FUTURE_EFFECTIVE: 'FUTURE', FUTURE: 'FUTURE', IN_FORCE: 'IN_FORCE', SUPERSEDED: 'SUPERSEDED' }
 
-type View = { data: RegulatoryScreen; route: RegulatoryRoute; t: AnalyticsCopy; c: Copy; language: Locale; onNavigate: (href: string) => void }
+type View = { data: RegulatoryScreen; route: RegulatoryRoute; t: AnalyticsCopy; c: Copy; language: Locale; onNavigate: (href: string) => void; /** Set for the first list of the page: the toolbar of its grid. */ filters?: ReactNode }
 const stateText = ({ t, c }: Pick<View, 't' | 'c'>, state: string) => state === 'VESSEL_NOT_SELECTED' ? c.noVessel : state === 'WITHHELD' ? t.withheld : state === 'REVIEW_REQUIRED' ? t.val_REVIEW_REQUIRED : pick(c, 'st_' + state) ?? state
 const familyText = (c: Copy, family: string) => pick(c, 'family_' + family) ?? family
 const lifecycleText = (language: Locale, state: string) => qualificationTerm[state] ? say(language, qualificationTerm[state]) : sharedOr(language, state) ?? state
@@ -60,39 +63,36 @@ export function RegulatoryScreensWorkspace() {
 export const regulatoryTitles = Object.fromEntries(Object.keys(regulatoryScreens).map((key, index) => [key, 'pairs.m_7c1d2e9a4b6f' + (index < 23 ? 0x3001 + index : 0x3101 + index - 23).toString(16)])) as Record<keyof typeof regulatoryScreens, string>
 
 function Screen(view: View) {
-  const { data, route, t, c, language, onNavigate } = view, sections = regulatoryScreens[data.screenId].sections
+  const { data, t, c, language } = view, sections = regulatoryScreens[data.screenId].sections
   const vesselScreen = sections.some(s => ['SUMMARY', 'COVERAGE', 'REQUIREMENTS', 'IMPACT', 'REASONS', 'CONTROLS', 'GATES'].includes(s))
+  const a = data.assessment, filters = <Filters {...view} vesselScreen={vesselScreen}/>
+  // The list comes first. Above it stands one line; the choice of vessel and the search are in the toolbar of the first list, and the
+  // assessment, the summary and the coverage follow it.
+  const lists: { id: string; title: string; note?: string; body: (own: View) => ReactNode }[] = []
+  if (data.requirements) lists.push({ id: 'requirements', title: say(language, 'requirements'), body: own => <Requirements page={data.requirements!} {...own}/> })
+  if (data.sources) lists.push({ id: 'sources', title: localizedTuple(lensLabels.sources, language, 1), note: c.sourceNote, body: own => <Sources page={data.sources!} {...own}/> })
+  if (data.changes) lists.push({ id: 'changes', title: c.change, body: own => <Changes page={data.changes!} {...own}/> })
+  if (data.impact) lists.push({ id: 'impact', title: c.record, note: c.impactNote, body: own => <Impacts page={data.impact!} {...own}/> })
+  if (data.radar) lists.push({ id: 'radar', title: c.record, note: c.radarNote, body: own => <Radars page={data.radar!} {...own}/> })
+  if (data.reasons) lists.push({ id: 'reasons', title: say(language, 'APPLICABILITY'), body: own => <Reasons page={data.reasons!} {...own}/> })
+  if (data.controls) lists.push({ id: 'controls', title: say(language, 'CONTROL'), body: own => <Controls page={data.controls!} {...own}/> })
+  if (data.gates) lists.push({ id: 'gates', title: c.openSteps, note: c.gateNote, body: own => <Gates page={data.gates!} {...own}/> })
+  if (data.rules) lists.push({ id: 'rules', title: c.kind_RULE, body: own => <Rules page={data.rules!} {...own}/> })
   return <>
-    <p className="technical-note">{t.asOf}: <DateTimeText value={data.asOf}/></p>
-    <p className="technical-banner">{c.notice}</p>
-    {data.truncated && <p className="technical-banner" role="status">{c.truncated}</p>}
-    <Filters {...view} vesselScreen={vesselScreen}/>
-    {vesselScreen && <AssessmentPanel assessment={data.assessment} {...view}/>}
+    <ContextLine language={language} details={<><p>{c.notice}</p>{lists[0]?.note && <p>{lists[0].note}</p>}</>}>
+      <span>{t.asOf}: <DateTimeText value={data.asOf}/></span><span>{shortNotice('readOnly', language)}</span>{lists[0]?.note && <span>{firstSentence(lists[0].note)}</span>}
+      {vesselScreen && a.state !== 'VESSEL_NOT_SELECTED' && <span data-assessment={a.state}>{firstSentence(pick(c, 'assess_' + a.state) ?? a.state)}</span>}{data.truncated && <span role="status">{c.truncated}</span>}</ContextLine>
+    {lists.length === 0 && filters}
+    {lists.map((list, n) => <section key={list.id} aria-label={list.title}>{n > 0 && <><h2 id={'regulatory-' + list.id}>{list.title}</h2>{list.note && <p className="technical-note">{list.note}</p>}</>}
+      {list.body(n > 0 ? view : { ...view, filters })}</section>)}
+    {sections.includes('RULES') && !data.rules && <p role="status">{c.rulesWithheld}</p>}
+    {data.ruleRowsWithheld && <p role="status">{c.ruleRowsWithheld}</p>}
+    {vesselScreen && <AssessmentPanel assessment={a} {...view}/>}
     {data.profile && <Profile facts={data.profile} {...view}/>}
     {data.summary && <SummaryPanel summary={data.summary} {...view}/>}
     {data.coverage && <CoverageTable rows={data.coverage} {...view}/>}
-    {data.requirements && <section className="technical-panel" aria-labelledby="regulatory-requirements"><h2 id="regulatory-requirements">{say(language, 'requirements')}</h2>
-      <PageOf page={data.requirements} {...view} empty={<EmptyRegister list="requirements" {...view}/>}>{items => items.map(r => <RequirementRow key={r.id} row={r} {...view}/>)}</PageOf></section>}
-    {data.sources && <section className="technical-panel" aria-labelledby="regulatory-sources"><h2 id="regulatory-sources">{localizedTuple(lensLabels.sources, language, 1)}</h2><p className="technical-note">{c.sourceNote}</p>
-      <PageOf page={data.sources} {...view} empty={<EmptyRegister list="sources" {...view}/>}>{items => items.map(s => <SourceItem key={s.id} row={s} {...view}/>)}</PageOf></section>}
     {data.plan && <PlanSources rows={data.plan} {...view}/>}
     {data.schema && <SchemaTable rows={data.schema} {...view}/>}
-    {data.ruleRowsWithheld && <p role="status">{c.ruleRowsWithheld}</p>}
-    {data.changes && <section className="technical-panel" aria-labelledby="regulatory-changes"><h2 id="regulatory-changes">{c.change}</h2>
-      {route.source && <Button variant="outline" size="sm" onClick={() => onNavigate(regulatoryHref(route, { source: null }))}>{c.allSources}</Button>}
-      <PageOf page={data.changes} {...view}>{items => items.map(x => <ChangeItem key={x.kind + x.id + x.revision} row={x} {...view}/>)}</PageOf></section>}
-    {data.impact && <section className="technical-panel" aria-labelledby="regulatory-impact"><h2 id="regulatory-impact">{c.record}</h2><p className="technical-note">{c.impactNote}</p>
-      <PageOf page={data.impact} {...view}>{items => items.map(x => <ImpactItem key={x.kind + x.id + x.upstreamKind + x.upstreamId + x.pinnedRevision} row={x} {...view}/>)}</PageOf></section>}
-    {data.radar && <section className="technical-panel" aria-labelledby="regulatory-radar"><h2 id="regulatory-radar">{c.record}</h2><p className="technical-note">{c.radarNote}</p>
-      <PageOf page={data.radar} {...view}>{items => items.map(x => <RadarItem key={x.kind + x.id} row={x} {...view}/>)}</PageOf></section>}
-    {data.reasons && <section className="technical-panel" aria-labelledby="regulatory-reasons"><h2 id="regulatory-reasons">{say(language, 'APPLICABILITY')}</h2>
-      <PageOf page={data.reasons} {...view}>{items => items.map(x => <ReasonItem key={x.ruleId + x.revision} row={x} {...view}/>)}</PageOf></section>}
-    {data.controls && <section className="technical-panel" aria-labelledby="regulatory-controls"><h2 id="regulatory-controls">{say(language, 'CONTROL')}</h2>
-      <PageOf page={data.controls} {...view}>{items => items.map(x => <li key={x.id}><ControlFacts control={x} {...view}/></li>)}</PageOf></section>}
-    {data.gates && <section className="technical-panel" aria-labelledby="regulatory-gates"><h2 id="regulatory-gates">{c.openSteps}</h2><p className="technical-note">{c.gateNote}</p>
-      <PageOf page={data.gates} {...view}>{items => items.map(x => <GateItem key={x.requirementId + (x.control?.id ?? '')} row={x} {...view}/>)}</PageOf></section>}
-    {sections.includes('RULES') && <section className="technical-panel" aria-labelledby="regulatory-rules"><h2 id="regulatory-rules">{c.kind_RULE}</h2>
-      {!data.rules ? <p role="status">{c.rulesWithheld}</p> : <PageOf page={data.rules} {...view}>{items => items.map(x => <RuleItem key={x.id} row={x} {...view}/>)}</PageOf>}</section>}
   </>
 }
 
@@ -100,14 +100,16 @@ function Filters({ data, route, t, c, language, onNavigate, vesselScreen }: View
   const [query, setQuery] = useState(route.query), { sections, family } = regulatoryScreens[data.screenId]
   const rows = sections.includes('REQUIREMENTS') || sections.includes('COVERAGE'), searchable = rows || data.sources !== null
   const submit = (event: FormEvent) => { event.preventDefault(); onNavigate(regulatoryHref(route, { query: query.trim() })) }
-  return <form className="technical-filters" onSubmit={submit}>
-    {vesselScreen && <EnterpriseField label={t.vessel} htmlFor="regulatory-vessel"><select id="regulatory-vessel" value={route.vessel ?? ''} onChange={e => onNavigate(regulatoryHref(route, { vessel: e.target.value || null }))}>
-      <option value="">{c.noVessel}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>}
-    {rows && !family && <EnterpriseField label={c.family} htmlFor="regulatory-family"><select id="regulatory-family" value={route.family ?? ''} onChange={e => onNavigate(regulatoryHref(route, { family: e.target.value || null }))}>
-      <option value="">{c.allFamilies}</option>{familyFilters.map(f => <option key={f} value={f}>{familyText(c, f)}</option>)}</select></EnterpriseField>}
-    {searchable && <><EnterpriseField label={say(language, 'search')} htmlFor="regulatory-query"><input id="regulatory-query" type="search" maxLength={100} value={query} onChange={e => setQuery(e.target.value)}/></EnterpriseField>
-      <Button type="submit" variant="outline">{t.apply}</Button></>}
-    {(route.query || route.family) && <Button type="button" variant="ghost" onClick={() => onNavigate(regulatoryHref(route, { query: '', family: null }))}>{t.clear}</Button>}
+  const back = data.changes && route.source && <Button type="button" variant="outline" size="sm" onClick={() => onNavigate(regulatoryHref(route, { source: null }))}>{c.allSources}</Button>
+  if (!vesselScreen && !searchable && !route.query && !route.family && !back) return null
+  return <form className="list-toolbar" onSubmit={submit}>
+    {vesselScreen && <select id="regulatory-vessel" aria-label={t.vessel} value={route.vessel ?? ''} onChange={e => onNavigate(regulatoryHref(route, { vessel: e.target.value || null }))}>
+      <option value="">{c.noVessel}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select>}
+    {rows && !family && <select id="regulatory-family" aria-label={c.family} value={route.family ?? ''} onChange={e => onNavigate(regulatoryHref(route, { family: e.target.value || null }))}>
+      <option value="">{c.allFamilies}</option>{familyFilters.map(f => <option key={f} value={f}>{familyText(c, f)}</option>)}</select>}
+    {searchable && <><input id="regulatory-query" type="search" aria-label={say(language, 'search')} placeholder={say(language, 'search')} maxLength={100} value={query} onChange={e => setQuery(e.target.value)}/>
+      <Button type="submit" variant="outline" size="sm">{t.apply}</Button></>}
+    {(route.query || route.family) && <Button type="button" variant="ghost" size="sm" onClick={() => onNavigate(regulatoryHref(route, { query: '', family: null }))}>{t.clear}</Button>}{back}
   </form>
 }
 
@@ -157,14 +159,95 @@ function CoverageTable({ rows, ...view }: View & { rows: Coverage[] }) {
       </tr>)}</tbody></table></div></>}</section>
 }
 
+// UX-LIST-GRID: one read-only grid for every list of these pages; a row opens the whole record beside it. search and sort
+// are offered only when the whole list is on the page (they would otherwise act on 25 rows of many). Where the form above already searches on the
+// server, the grid has no second search box.
 // `empty` replaces the generic empty text when the owning register can receive the first record.
-function PageOf<T>({ page, children, empty, route, c, t, onNavigate }: View & { page: Page<T>; children: (items: T[]) => ReactNode; empty?: ReactNode }) {
-  return <>
-    {!page.items.length ? empty ?? <p role="status">{c.empty}</p> : <ul className="technical-list">{children(page.items)}</ul>}
-    {(page.offset > 0 || page.hasMore) && <EnterprisePagination label={c.record} previous={t.previous} next={t.next} previousDisabled={page.offset === 0} nextDisabled={!page.hasMore}
+function PageOf<T>({ id, label, page, columns, rowKey, rowLabel, children, empty, filters, route, c, t, language, onNavigate }: View & { id: string; label: string; page: Page<T>; columns: GridColumn<T>[]; rowKey: (item: T) => string; rowLabel: (item: T) => string
+  /** The full record, shown in the side panel. */
+  children: (item: T) => ReactNode; empty?: ReactNode }) {
+  const [open, setOpen] = useState<string | null>(null), picked = page.items.find(x => rowKey(x) === open), whole = page.offset === 0 && !page.hasMore
+  const asksServer = !!route.screen && (['REQUIREMENTS', 'COVERAGE', 'SOURCES'] as const).some(s => (regulatoryScreens[route.screen!].sections as readonly string[]).includes(s))
+  return <ListGrid id={id} label={label} language={language} rows={page.items} columns={whole ? columns : columns.map(x => ({ ...x, sortable: false, filter: undefined }))} rowKey={rowKey} rowLabel={rowLabel} searchable={whole && !asksServer} toolbar={filters} emptyText={empty ?? c.empty}
+    onOpen={x => setOpen(rowKey(x))} openOnClick activeKey={open}
+    panel={picked ? <DefinitionPanel key={open} title={rowLabel(picked)} eyebrow={label} language={language} onClose={() => setOpen(null)} testId="regulatory-record"><ul className="technical-list">{children(picked)}</ul></DefinitionPanel> : null}
+    footer={whole ? undefined : <EnterprisePagination label={c.record} previous={t.previous} next={t.next} previousDisabled={page.offset === 0} nextDisabled={!page.hasMore}
       onPrevious={() => onNavigate(regulatoryHref(route, { offset: Math.max(0, page.offset - page.limit) }))} onNext={() => onNavigate(regulatoryHref(route, { offset: page.offset + page.limit }))}>
-      {page.items.length > 0 && fill(c.pageSummary, { first: page.offset + 1, last: page.offset + page.items.length })}</EnterprisePagination>}
-  </>
+      {page.items.length > 0 && fill(c.pageSummary, { first: page.offset + 1, last: page.offset + page.items.length })}</EnterprisePagination>}/>
+}
+const column = <T,>(key: string, header: string, value: (row: T) => string | number | null, cell?: (row: T) => ReactNode, choices = false, rows: readonly T[] = []): GridColumn<T> =>
+  ({ key, header, value, cell, sortable: true, filter: choices ? { kind: 'select', options: [...new Set(rows.map(value))].filter(v => v !== null).map(v => ({ value: String(v), label: String(v) })) } : undefined })
+const when = <T,>(key: string, header: string, read: (row: T) => string | null): GridColumn<T> => ({ key, header, value: read, cell: row => { const value = read(row); return value && <DateTimeText value={value}/> }, sortable: true })
+const mark = (text: string, warn = false) => <Badge tone={warn ? 'warning' : 'neutral'}>{text}</Badge>
+const ruleTitle = (language: Locale, x: RuleRow) => (language === 'tr' ? x.titleTr ?? x.titleEn : x.titleEn ?? x.titleTr) ?? x.label
+
+/** The columns of each list. A missing or unknown value is said in words; no state is shown as "compliant". */
+function Requirements(view: View & { page: Page<Requirement> }) {
+  const { c, language, page } = view, value = (v: Declared) => declaredText(view, v) ?? '—'
+  return <PageOf {...view} id="regulatory-requirements-list" label={say(language, 'requirements')} rowKey={r => r.id} rowLabel={r => value(r.instrument)} empty={<EmptyRegister list="requirements" {...view}/>}
+    columns={[column<Requirement>('instrument', say(language, 'instrument'), r => value(r.instrument)), column<Requirement>('family', c.family, r => familyText(c, r.family), undefined, true, page.items), column<Requirement>('clause', c.clause, r => r.clause ?? c.clauseUnknown),
+      column<Requirement>('amendment', say(language, 'amendment'), r => value(r.amendment)), column<Requirement>('effective', say(language, 'effectiveDate'), r => value(r.effectiveDate), r => <DateTimeText value={value(r.effectiveDate)} language={language}/>), column<Requirement>('lifecycle', c.lifecycle, r => lifecycleText(language, r.lifecycle), r => mark(lifecycleText(language, r.lifecycle)), true, page.items),
+      column<Requirement>('status', view.t.status, r => stateText(view, r.status), r => mark(stateText(view, r.status), r.status === 'REVIEW_REQUIRED' || r.status === 'UNBOUND'), true, page.items), column<Requirement>('gaps', c.gaps, r => r.gaps.map(g => pick(c, 'gap_' + g) ?? g).join(' · ') || null)]}>
+    {r => <RequirementRow row={r} {...view}/>}</PageOf>
+}
+function Sources(view: View & { page: Page<SourceRow> }) {
+  const { c, language, page } = view, value = (v: Declared) => declaredText(view, v) ?? '—'
+  return <PageOf {...view} id="regulatory-sources-list" label={localizedTuple(lensLabels.sources, language, 1)} rowKey={s => s.id} rowLabel={s => value(s.title)} empty={<EmptyRegister list="sources" {...view}/>}
+    columns={[column<SourceRow>('title', say(language, 'SOURCE'), s => value(s.title)), column<SourceRow>('authority', say(language, 'authority'), s => value(s.authority)), column<SourceRow>('locator', say(language, 'locator'), s => value(s.locator)), column<SourceRow>('effective', say(language, 'effectiveDate'), s => value(s.effectiveDate), s => <DateTimeText value={value(s.effectiveDate)} language={language}/>),
+      column<SourceRow>('lifecycle', c.lifecycle, s => lifecycleText(language, s.lifecycle), s => mark(lifecycleText(language, s.lifecycle)), true, page.items), column<SourceRow>('uses', c.uses, s => s.requirements), when<SourceRow>('savedAt', c.savedAt, s => s.savedAt)]}>
+    {s => <SourceItem row={s} {...view}/>}</PageOf>
+}
+function Changes(view: View & { page: Page<Change> }) {
+  const { c, language, page } = view, kind = (x: Change) => pick(c, 'kind_' + x.kind) ?? x.kind
+  return <PageOf {...view} id="regulatory-changes-list" label={c.change} rowKey={x => x.kind + x.id + x.revision} rowLabel={x => [kind(x), x.label].filter(Boolean).join(' · ')}
+    columns={[column<Change>('kind', c.change, kind, undefined, true, page.items), column<Change>('label', c.record, x => x.label), column<Change>('revision', fill(c.revision, { number: '' }).trim(), x => x.revision),
+      column<Change>('state', view.t.status, x => x.state && lifecycleText(language, x.state), x => x.state && mark(lifecycleText(language, x.state))), column<Change>('changes', say(language, 'field'), x => x.changes.length || null), when<Change>('savedAt', c.savedAt, x => x.savedAt)]}>
+    {x => <ChangeItem row={x} {...view}/>}</PageOf>
+}
+function Impacts(view: View & { page: Page<Impact> }) {
+  const { c, language, page } = view, kind = (x: Impact) => kindText(language, c, x.kind)
+  return <PageOf {...view} id="regulatory-impact-list" label={c.record} rowKey={x => x.kind + x.id + x.upstreamKind + x.upstreamId + x.pinnedRevision} rowLabel={x => [kind(x), x.label].filter(Boolean).join(' · ')}
+    columns={[column<Impact>('kind', c.change, kind, undefined, true, page.items), column<Impact>('label', c.record, x => x.label), column<Impact>('upstream', say(language, 'SOURCE'), x => kindText(language, c, x.upstreamKind)),
+      column<Impact>('revision', fill(c.revision, { number: '' }).trim(), x => fill(c.pinned, { pinned: x.pinnedRevision, current: x.currentRevision }))]}>
+    {x => <ImpactItem row={x} {...view}/>}</PageOf>
+}
+function Radars(view: View & { page: Page<Radar> }) {
+  const { c, language, page } = view, kind = (x: Radar) => kindText(language, c, x.kind)
+  return <PageOf {...view} id="regulatory-radar-list" label={c.record} rowKey={x => x.kind + x.id} rowLabel={x => [kind(x), x.label].filter(Boolean).join(' · ')}
+    columns={[column<Radar>('kind', c.change, kind, undefined, true, page.items), column<Radar>('label', c.record, x => x.label), column<Radar>('state', view.t.status, x => x.state && lifecycleText(language, x.state), x => x.state && mark(lifecycleText(language, x.state))),
+      when<Radar>('effective', say(language, 'effectiveDate'), x => x.effectiveDate), when<Radar>('savedAt', c.savedAt, x => x.savedAt)]}>
+    {x => <RadarItem row={x} {...view}/>}</PageOf>
+}
+function Reasons(view: View & { page: Page<Reason> }) {
+  const { c, language, page } = view
+  return <PageOf {...view} id="regulatory-reasons-list" label={say(language, 'APPLICABILITY')} rowKey={x => x.ruleId + x.revision} rowLabel={x => x.label ?? c.kind_RULE}
+    columns={[column<Reason>('label', c.kind_RULE, x => x.label ?? c.kind_RULE), column<Reason>('result', c.ruleResult, x => stateText(view, x.result), x => mark(stateText(view, x.result), x.result === 'REVIEW_REQUIRED'), true, page.items),
+      column<Reason>('revision', fill(c.revision, { number: '' }).trim(), x => x.revision), column<Reason>('criteria', c.criteria, x => x.factors.length)]}>
+    {x => <ReasonItem row={x} {...view}/>}</PageOf>
+}
+const controlState = (c: Copy, language: Locale, state: string) => pick(c, 'cs_' + state) ?? sharedOr(language, state) ?? state
+const controlCheck = ({ t, c }: Pick<View, 't' | 'c'>, value: string) => value === 'REVIEW_REQUIRED' ? t.val_REVIEW_REQUIRED : pick(c, 'ctl_' + value) ?? value
+function Controls(view: View & { page: Page<Control> }) {
+  const { c, language, page } = view, title = (x: Control) => presentTitle(x.title) ?? say(language, 'missing')
+  return <PageOf {...view} id="regulatory-controls-list" label={say(language, 'CONTROL')} rowKey={x => x.id} rowLabel={title}
+    columns={[column<Control>('title', say(language, 'CONTROL'), title), column<Control>('state', view.t.status, x => controlState(c, language, x.state), x => mark(controlState(c, language, x.state)), true, page.items),
+      column<Control>('verification', say(language, 'verificationPolicy'), x => controlCheck(view, x.verification), x => mark(controlCheck(view, x.verification)), true, page.items), column<Control>('frequency', say(language, 'frequency'), x => x.frequency ?? say(language, 'missing')),
+      column<Control>('evidence', c.evidenceCount, x => x.evidence), when<Control>('verifiedAt', c.lastVerified, x => x.lastVerifiedAt)]}>
+    {x => <li><ControlFacts control={x} {...view}/></li>}</PageOf>
+}
+function Gates(view: View & { page: Page<Gate> }) {
+  const { c, language, page } = view, title = (x: Gate) => x.label ?? say(language, 'REQUIREMENT')
+  return <PageOf {...view} id="regulatory-gates-list" label={c.openSteps} rowKey={x => x.requirementId + (x.control?.id ?? '')} rowLabel={title}
+    columns={[column<Gate>('label', say(language, 'REQUIREMENT'), title), column<Gate>('family', c.family, x => familyText(c, x.family), undefined, true, page.items), column<Gate>('clause', c.clause, x => x.clause ?? c.clauseUnknown), column<Gate>('applicability', say(language, 'APPLICABILITY'), x => stateText(view, x.applicability)),
+      column<Gate>('steps', c.openSteps, x => x.openSteps.map(s => c[`step_${s}`]).join(' · ') || c.noOpenStep)]}>
+    {x => <GateItem row={x} {...view}/>}</PageOf>
+}
+function Rules(view: View & { page: Page<RuleRow> }) {
+  const { c, language, page } = view, title = (x: RuleRow) => ruleTitle(language, x) ?? c.kind_RULE, qualified = (x: RuleRow) => x.qualification ? lifecycleText(language, x.qualification) : c.gap_QUALIFICATION_NOT_RECORDED
+  return <PageOf {...view} id="regulatory-rules-list" label={c.kind_RULE} rowKey={x => x.id} rowLabel={title}
+    columns={[column<RuleRow>('title', c.kind_RULE, title), column<RuleRow>('qualification', c.lifecycle, qualified, x => <>{mark(qualified(x))}{x.exampleOnly && <> {mark(c.exampleOnly, true)}</>}</>, true, page.items), column<RuleRow>('effective', say(language, 'effectiveDate'), x => x.effectiveFrom, x => x.effectiveFrom && <><DateTimeText value={x.effectiveFrom} language={language}/> → <DateTimeText value={x.effectiveTo} language={language}/></>),
+      column<RuleRow>('result', c.ruleResult, x => x.state === 'READABLE' ? stateText(view, x.result!) : c[`rule_${x.state}`]), column<RuleRow>('revision', fill(c.revision, { number: '' }).trim(), x => x.revision), when<RuleRow>('savedAt', c.savedAt, x => x.savedAt)]}>
+    {x => <RuleItem row={x} {...view}/>}</PageOf>
 }
 // The registers stay the only place where a source or requirement is written.
 function EmptyRegister({ list, c, language, onNavigate }: View & { list: 'requirements' | 'sources' }) {
@@ -181,9 +264,9 @@ function RequirementRow({ row: r, ...view }: View & { row: Requirement }) {
   return <li data-testid="regulatory-requirement" data-status={r.status}>
     <Button variant="link" onClick={() => onNavigate(r.href)}>{value(r.instrument)}</Button>
     <div className="technical-status"><Badge tone="neutral">{lifecycleText(language, r.lifecycle)}</Badge><Badge tone={r.status === 'REVIEW_REQUIRED' || r.status === 'UNBOUND' ? 'warning' : 'neutral'} data-state={r.status}>{stateText(view, r.status)}</Badge></div>
-    <p className="technical-note">{familyText(c, r.family)} · {c.clause}: {r.clause ?? c.clauseUnknown} · {say(language, 'amendment')}: {value(r.amendment)} · {say(language, 'effectiveDate')}: {value(r.effectiveDate)}</p>
+    <p className="technical-note">{familyText(c, r.family)} · {c.clause}: {r.clause ?? c.clauseUnknown} · {say(language, 'amendment')}: {value(r.amendment)} · {say(language, 'effectiveDate')}: <DateTimeText value={value(r.effectiveDate)} language={language}/></p>
     {r.gaps.length > 0 && <p className="technical-note">{c.gaps}: {r.gaps.map(g => pick(c, 'gap_' + g) ?? g).join(' · ')}</p>}
-    <details open={view.data.screenId === 'regulatory-trace'}><summary>{c.details}</summary>
+    <details open><summary>{c.details}</summary>
       <dl className="command-facts">
         <Item label={say(language, 'SOURCE')}>{source ? <><Button variant="link" onClick={() => onNavigate(source.href)}>{value(source.title)}</Button><br/>{value(source.authority)} · {value(source.locator)}<br/>
           {fill(c.pinned, { pinned: source.revision, current: source.currentRevision ?? t.unknown })}</> : say(language, 'missing')}</Item>
@@ -224,7 +307,7 @@ function SourceItem({ row: s, ...view }: View & { row: SourceRow }) {
       <Item label={say(language, 'authority')}>{value(s.authority)}</Item>
       <Item label={say(language, 'locator')}>{value(s.locator)}</Item>
       <Item label={say(language, 'amendment')}>{value(s.amendment)}</Item>
-      <Item label={say(language, 'effectiveDate')}>{value(s.effectiveDate)}</Item>
+      <Item label={say(language, 'effectiveDate')}><DateTimeText value={value(s.effectiveDate)} language={language}/></Item>
       <Item label={c.uses}>{fill(c.usesText, { requirements: s.requirements, outdated: s.outdatedRequirements, rules: s.rules })}</Item>
       <Item label={c.lifecycle}><SystemValue value={s.lifecycleBasis}/></Item>
     </dl>
@@ -296,7 +379,7 @@ function GateItem({ row: x, ...view }: View & { row: Gate }) {
     <Button variant="link" onClick={() => onNavigate(x.href)}>{x.label ?? say(language, 'REQUIREMENT')}</Button>
     <p className="technical-note">{familyText(c, x.family)} · {c.clause}: {x.clause ?? c.clauseUnknown} · {stateText(view, x.applicability)}</p>
     {!x.openSteps.length ? <p>{c.noOpenStep}</p> : <ul>{x.openSteps.map(s => <li key={s}><Badge tone="warning" data-state={s}>{c[`step_${s}`]}</Badge></li>)}</ul>}
-    {x.control && <details><summary>{say(language, 'CONTROL')}: {presentTitle(x.control.title) ?? say(language, 'missing')}</summary><ControlFacts control={x.control} {...view}/></details>}
+    {x.control && <details open><summary>{say(language, 'CONTROL')}: {presentTitle(x.control.title) ?? say(language, 'missing')}</summary><ControlFacts control={x.control} {...view}/></details>}
   </li>
 }
 
@@ -311,7 +394,7 @@ function RuleItem({ row: x, ...view }: View & { row: RuleRow }) {
     <div className="technical-status"><Badge tone="neutral">{x.qualification ? lifecycleText(language, x.qualification) : c.gap_QUALIFICATION_NOT_RECORDED}</Badge>{x.exampleOnly && <Badge tone="warning">{c.exampleOnly}</Badge>}
       {x.reviewStatus === 'BLOCKED_SOURCE_ADMISSION' && <Badge tone="warning">{c.review_BLOCKED_SOURCE_ADMISSION}</Badge>}</div>
     {x.state !== 'READABLE' ? <p role="status">{c[`rule_${x.state}`]}</p> : <>
-      <p className="technical-note">{say(language, 'effectiveDate')}: {x.effectiveFrom} → {x.effectiveTo ?? '—'} · {c.ruleResult}: {stateText(view, x.result!)}</p>
+      <p className="technical-note">{say(language, 'effectiveDate')}: <DateTimeText value={x.effectiveFrom} language={language}/> → <DateTimeText value={x.effectiveTo} language={language}/> · {c.ruleResult}: {stateText(view, x.result!)}</p>
       {table(c.scope, x.scope)}{table(c.criteria, x.criteria)}</>}
     <Saved row={x} c={c}/>
   </li>

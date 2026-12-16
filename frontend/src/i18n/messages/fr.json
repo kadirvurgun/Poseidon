@@ -1,5 +1,29 @@
 {
   "copies": {
+    "EquipmentViews_tsx_copy": {
+      "view": "Affichage",
+      "list": "Liste",
+      "tree": "Arborescence"
+    },
+    "RecordCancellation_tsx_copy": {
+      "cancel": "Annuler la fiche",
+      "cancelled": "Annulé",
+      "keeps": "La fiche n’est pas supprimée : son contenu et son historique restent visibles et elle n’accepte plus aucune étape.",
+      "cancelledAt": "Annulé le",
+      "byYou": "par vous",
+      "cancelReason": "Motif de l’annulation",
+      "code_record_cancelled": "Cette fiche est déjà annulée.",
+      "code_work_order_released": "L’ordre de travail est libéré. Il se termine ou se clôture par ses propres étapes.",
+      "code_work_already_recorded": "Des travaux ou des preuves sont déjà enregistrés sur cet ordre de travail ; il est donc conservé.",
+      "code_defect_lifecycle_started": "Le traitement de ce défaut a commencé. Il se clôture par ses propres étapes.",
+      "code_defect_restricts_vessel": "Ce défaut peut restreindre le navire ou sa criticité est inconnue. Évaluez-le et clôturez-le ; il ne s’annule pas.",
+      "code_record_signed": "La fiche est signée ou attend une signature.",
+      "code_record_reviewed": "La fiche a déjà été revue. Rédigez plutôt une correction.",
+      "code_record_finalized": "Un relevé des faits définitif existe pour cette fiche.",
+      "code_record_in_review": "La fiche est en revue, vérifiée ou clôturée.",
+      "code_record_has_evidence": "Des preuves de réclamation sont liées à cette fiche.",
+      "code_record_in_use": "Un autre enregistrement en vigueur cite cet enregistrement, par exemple une évaluation des risques, un dossier de cale sèche, un rapport de service, une indisponibilité ou un journal. Retirez d’abord le lien à cet endroit."
+    },
     "OfflineAuthorityBadge_tsx_copy": {
       "title": "Copie d'autorisation hors ligne",
       "open": "Écriture hors ligne ouverte jusqu'à {{until}} (environ {{minutes}} min restantes).",
@@ -10021,6 +10045,7 @@
       "dashboards": "Tableaux de bord",
       "otherDashboards": "Autres tableaux de bord",
       "pageViews": "Vues de la page",
+      "otherViews": "Autres vues",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11800,6 +11825,23 @@
       "statusHint": "Un changement de statut est inscrit avec son motif dans l’historique de l’entité juridique. Une société inactive ne peut pas être choisie sur de nouveaux enregistrements ; les existants sont conservés.",
       "legalCard": "Ouvrir la fiche de l’entité juridique",
       "showVessels": "Afficher les navires de cette société"
+    },
+    "ListHeader_tsx_copy": {
+      "refresh": "Actualiser",
+      "tug": "Données de la demande uniquement. Cette liste n'indique pas qu'une mission est prête.",
+      "towage": "Des personnes enregistrent ces étapes. Aucune n'est une autorisation de démarrer ni un permis de travail.",
+      "log": "Le rapprochement est indicatif. La revue du capitaine est un enregistrement distinct.",
+      "drydock": "Le fournisseur et le budget sont de simples valeurs de référence.",
+      "events": "Clôturé ne veut pas dire efficace. La gravité et la clôture sont décidées par des personnes.",
+      "highRisk": "Lecture seule, sans score total. Inconnu ne veut jamais dire prêt.",
+      "controls": "Vérifié signifie qu'une personne l'a enregistré, pas que le contrôle fonctionne.",
+      "confidential": "Les signalements confidentiels ne sont jamais affichés ni comptés ici.",
+      "voice": "L'audio n'est pas conservé. Ne saisissez ni noms ni données de santé.",
+      "risk": "Une approbation ici est une revue humaine, pas un permis.",
+      "moc": "Chaque étape est l'enregistrement d'une personne. Rien n'est modifié à bord depuis cette page.",
+      "recommendation": "Le suivi n'approuve rien et ne lance aucun travail. Aucun modèle d'IA n'est approuvé.",
+      "survey": "L'état de préparation est indicatif et ne vaut pas approbation de la visite.",
+      "certificate": "L'état du calendrier ne prouve pas qu'un certificat est valide."
     },
     "OperationGrid_tsx_copy": {
       "vessel": "Navire",

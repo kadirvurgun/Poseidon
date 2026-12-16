@@ -1,3 +1,4 @@
+import { formatDay } from '../lib/datetime';
 import { localizedText } from "../i18n/messages";
 import { presentationLabel } from '../i18n/labels'
 import { type Locale as AppLocale } from "../i18n";
@@ -177,7 +178,7 @@ export function CertificatePanel({ vessel, assignment, language, csrf, onDirty, 
       <label>{label('document_ref', language)}<select value={editor.metadata.documentReference ?? ''} onChange={e => setEditor({ ...editor, metadata: { ...editor.metadata, documentReference: e.target.value || null } })}>
         <option value="">{localizedText(en, "pairs.m_9aa28c27df900212")}</option>
         {editor.metadata.documentReference && !documentChoices.some(x => x.id === editor.metadata.documentReference) && <option value={editor.metadata.documentReference} disabled>{localizedText(en, "pairs.m_c51d77aec57e6c6b")}</option>}
-        {documentChoices.map(x => <option key={x.id} value={x.id}>{localizedText(en, "pairs.m_eb241d06d2fabd35")} {x.revision} · {x.expiresOn ?? (localizedText(en, "pairs.m_e32290c3d5424d23"))}</option>)}
+        {documentChoices.map(x => <option key={x.id} value={x.id}>{localizedText(en, "pairs.m_eb241d06d2fabd35")} {x.revision} · {x.expiresOn ? formatDay(x.expiresOn, { locale: language }) : (localizedText(en, "pairs.m_e32290c3d5424d23"))}</option>)}
       </select></label>
       <button type="button" onClick={() => refreshDocuments(n => n + 1)}>{localizedText(en, "pairs.m_e3486e5436e0d57b")}</button>
       {fields.map(([key, field, type]) => <label key={key}>{label(field, language)}<input type={type} value={editor.metadata[key] ?? ''} onChange={e => { const value = e.target.value || null; setEditor({ ...editor, metadata: { ...editor.metadata, [key]: value } }); }}/></label>)}

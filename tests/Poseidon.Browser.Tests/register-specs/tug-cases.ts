@@ -30,6 +30,8 @@ async function intakeBoard(page: Page) {
     expect(row.inputs.requestedEnd).toBeNull();
     await expect(page).toHaveURL(new RegExp(`/tug-job-detail/${row.id}\\?vessel=${vessel}`));
     await page.getByRole('link', { name: 'Job board', exact: true }).click();
+    // The jobs of a tug open in the standard grid; the readiness board is its second view.
+    await page.getByRole('group', { name: 'View', exact: true }).getByRole('button', { name: 'Job board', exact: true }).click();
     await page.getByLabel('Search requests', { exact: true }).fill(label);
     await page.getByRole('button', { name: 'Apply filters', exact: true }).click();
     await expect(page.getByRole('link', { name: row.jobNumber, exact: true })).toBeVisible();
@@ -164,6 +166,8 @@ async function planningJourney(page: Page) {
     expect(board.items[0].draftPlan.revision).toBe(4);
     expect(board.items[0].request.inputs.requestedStart).toBeNull();
     await page.getByRole('link', { name: 'Job board', exact: true }).click();
+    // The jobs of a tug open in the standard grid; the readiness board is its second view.
+    await page.getByRole('group', { name: 'View', exact: true }).getByRole('button', { name: 'Job board', exact: true }).click();
     await page.getByLabel('Search requests', { exact: true }).fill(job.jobNumber);
     await page.getByRole('button', { name: 'Apply filters', exact: true }).click();
     await expect(page.getByRole('article', { name: job.jobNumber, exact: true })).toContainText('Draft plan');

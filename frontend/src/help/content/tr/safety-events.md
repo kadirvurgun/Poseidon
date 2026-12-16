@@ -22,7 +22,7 @@ Olaylar ve ramak kala sayfası, bir gemide yaşanan emniyet olayını hızlıca 
 - Saat UTC olarak girilir.
 
 ## Adım adım
-1. **Olaylar** listesinde gemideki olayları görün. Yalnız kendi bildirimlerinizi görmek için **Yalnızca benim bildirimlerim** seçeneğini kullanın.
+1. Olayları listede görün; gemi seçiliyse yalnız o gemininkiler gelir. Olayı okumak için satıra basın. Satır komutları **Düzenle** ve geri çekme işlemini yalnız hâlâ değiştirebileceğiniz taslak veya iade edilmiş bildirimde sunar. Yalnız kendi bildirimlerinizi görmek için **Yalnızca benim bildirimlerim** seçeneğini kullanın.
 2. Yeni kayıt için **Olay bildir** düğmesine basın. **Bildirim türü** olarak **Açık kimlikli** veya **Gizli** seçin. Gizli bildirimde takip isterseniz **Bana gizli bir takip kodu ver** seçeneğini işaretleyin.
 3. **Olay türü**, **Ne zaman oldu?**, **Operasyon**, **Gemideki yer**, **Özet**, **Ne oldu**, **Acil önlem alındı mı?** ve isterseniz **Şiddet tahmininiz** alanlarını doldurun. Saat bilinmiyorsa **Bilinmiyor** seçip **Saat neden bilinmiyor?** alanını doldurun.
 4. Eksik taslakla **Taslağı kaydet** düğmesini kullanabilirsiniz. **Göndermeden önce gerekenler** listesi boşalınca **Bildirimi gönder** düğmesine basın. Gönderilmemiş taslağı **Taslağı geri çek** ile gerekçe yazarak geri çekebilirsiniz.

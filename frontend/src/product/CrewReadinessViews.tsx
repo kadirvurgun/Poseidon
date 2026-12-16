@@ -1,3 +1,4 @@
+import { formatDay } from '../lib/datetime'
 import { useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { credentialTone, eligibilityTone } from './crew-compliance-api'
@@ -21,7 +22,7 @@ export function CrewEligibilityView({ ctx }: { ctx: Ctx }) {
   const { data, error, loading } = useHrData(`eligibility:${vessel}:${w?.from}:${w?.to}:${reload}`, signal => crewPlanningApi.eligibility(vessel, w, signal))
   if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
   const requirement = (id: string | null) => { const r = data.requirements.find(x => x.id === id); return r ? requirementText(t, r) : null }
-  return <section aria-label={t.members}><h2>{t.members}</h2><p>{t.dates}: <bdi>{data.window.from} – {data.window.to}</bdi></p>
+  return <section aria-label={t.members}><h2>{t.members}</h2><p>{t.dates}: <bdi><DateTimeText value={data.window.from} language={ctx.language}/> – <DateTimeText value={data.window.to} language={ctx.language}/></bdi></p>
     <p><a href={`/app/safe-manning/${vessel}`}>{t.titleManning}</a> · <a href={`/app/competency-management/${vessel}`}>{t.competenceTitle}</a> · <a href={`/app/watchkeeping/${vessel}`}>{t.ledgers}</a></p>
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
     {data.rows.length === 0 ? <p data-state="empty">{t.noMembers}</p> : <ul className="hr-list">{data.rows.map(r => { const met = r.gaps.filter(g => g.state === 'SATISFIED'); return <li key={r.member.assignmentId} data-assignment={r.member.assignmentId}>
@@ -50,7 +51,7 @@ export function EmergencyRolesView({ ctx }: { ctx: Ctx }) {
     const r = data.requirements.find(x => x.id === id)
     return r ? requirementText(t, r) : t.hidden
   }
-  return <section aria-label={t.duties}><h2>{t.duties}</h2><p>{t.dates}: <bdi>{data.window.from} – {data.window.to}</bdi> · <a href={`/app/crew-roster/${vessel}`}>{t.openRoster}</a></p>
+  return <section aria-label={t.duties}><h2>{t.duties}</h2><p>{t.dates}: <bdi><DateTimeText value={data.window.from} language={ctx.language}/> – <DateTimeText value={data.window.to} language={ctx.language}/></bdi> · <a href={`/app/crew-roster/${vessel}`}>{t.openRoster}</a></p>
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
     {data.duties.length === 0 ? <p data-state="empty">{t.noDuties}</p> : <ul className="hr-list">{data.duties.map(d => <li key={d.id} data-duty={d.id}>
       <h3><bdi>{d.scenario}</bdi> · <bdi dir="ltr">{d.dutyCode}</bdi> {d.result === 'RETIRED' ? <RecordState t={t} state="RETIRED"/>
@@ -88,7 +89,7 @@ export function RotationView({ ctx }: { ctx: Ctx }) {
   const assignment = (id: string | null) => {
     if (!id) return t.notRecorded
     const a = data.assignments.find(x => x.assignmentId === id)
-    return a ? `${memberText(t, a)} · ${a.vesselName} · ${a.from ?? t.notRecorded} – ${a.to ?? t.openEnded}` : id.slice(0, 8)
+    return a ? `${memberText(t, a)} · ${a.vesselName} · ${a.from ? formatDay(a.from, { locale: language }) : t.notRecorded} – ${a.to ? formatDay(a.to, { locale: language }) : t.openEnded}` : id.slice(0, 8)
   }
   const position = (id: string | null) => { const p = data.positions.find(x => x.id === id); return p ? [p.code, p.rank].filter(Boolean).join(' · ') : id?.slice(0, 8) ?? t.notRecorded }
   const here = data.assignments.filter(a => a.vesselId.toLowerCase() === vessel)
@@ -97,12 +98,12 @@ export function RotationView({ ctx }: { ctx: Ctx }) {
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
     <RotationLane t={t} language={language} here={here} plans={data.plans}/>
     <section aria-label={t.currentCrew}><h2>{t.currentCrew}</h2>{here.length === 0 ? <p data-state="empty">{t.noMembers}</p> : <ul className="hr-list">{here.map(a => <li key={a.assignmentId}><MemberName t={t} m={a}/> · {a.positionCode ?? t.notRecorded}
-      <p><bdi>{a.from ?? t.notRecorded} – {a.to ?? t.openEnded}</bdi> · {t.contractEnd}: {a.contractEndDate ?? t.notRecorded}</p></li>)}</ul>}</section>
+      <p><bdi><DateTimeText value={a.from} language={language} empty={t.notRecorded}/> – <DateTimeText value={a.to} language={language} empty={t.openEnded}/></bdi> · {t.contractEnd}: <DateTimeText value={a.contractEndDate} language={language} empty={t.notRecorded}/></p></li>)}</ul>}</section>
     <section aria-label={t.plans}><h2>{t.plans}</h2>
       {data.plans.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{data.plans.map(p => {
         const draft = ['DRAFT', 'RETURNED'].includes(p.state), approved = p.state === 'APPROVED', reviews = p.state === 'SUBMITTED' && data.canReview && !p.preparedByYou
         return <li key={p.id} data-plan={p.id}><h3><MemberName t={t} m={p}/> · {say(t, 'pr_' + p.planningReason)} <RecordState t={t} state={p.state}/></h3>
-          <Facts items={[[t.f_positionId, position(p.positionId)], [t.f_plannedReliefOn, p.plannedReliefOn ?? t.notRecorded], [t.f_proposedFrom, p.proposedFrom ?? t.notRecorded], [t.f_proposedTo, p.proposedTo ?? t.notRecorded],
+          <Facts items={[[t.f_positionId, position(p.positionId)], [t.f_plannedReliefOn, <DateTimeText value={p.plannedReliefOn} language={language} empty={t.notRecorded}/>], [t.f_proposedFrom, <DateTimeText value={p.proposedFrom} language={language} empty={t.notRecorded}/>], [t.f_proposedTo, <DateTimeText value={p.proposedTo} language={language} empty={t.notRecorded}/>],
             [t.f_currentAssignmentId, assignment(p.currentAssignmentId)], [t.f_outgoingAssignmentId, assignment(p.outgoingAssignmentId)], [t.f_travelLeadDays, p.travelLeadDays ?? t.notRecorded], [t.f_notes, p.notes ?? t.none],
             [t.savedAt, showInstant(language, p.savedAt, t)]]}/>
           {p.stateReason && <p>{t.f_reason}: <bdi>{p.stateReason}</bdi></p>}
@@ -140,7 +141,7 @@ function PlanDecisionBody({ ctx, plan: p, position }: { ctx: Ctx; plan: Plan; po
     {d.steps.map(s => s.refusal !== null ? refused(s) : s.action === 'APPROVE' ? <ApproveForm key="APPROVE" ctx={ctx} detail={d} path={path + 'approval'}/>
       : <div key="APPLY"><p className="technical-note">{t.applyNote}</p><Confirm t={t} label={t.a_APPLY} disabled={ctx.disabled} strong onConfirm={() => void ctx.run(planningCommand(path + 'application', { expectedVersion: p.version }))}/></div>)}
     <History ctx={ctx} rows={d.history} extra={i => { const h = d.history[i]
-      return <><p><small>{[say(t, 'pr_' + h.planningReason), position(h.positionId), `${h.proposedFrom ?? t.notRecorded} – ${h.proposedTo ?? t.notRecorded}`].join(' · ')}</small></p>
+      return <><p><small>{[say(t, 'pr_' + h.planningReason), position(h.positionId), `${h.proposedFrom ? formatDay(h.proposedFrom, { locale: language }) : t.notRecorded} – ${h.proposedTo ? formatDay(h.proposedTo, { locale: language }) : t.notRecorded}`].join(' · ')}</small></p>
         {h.rule && <RuleLine rule={h.rule} kind="CREW_HANDOVER_RULE" language={language} go={ctx.go}/>}{h.rule && h.answers && <RuleAnswerList items={h.rule.items} answers={h.answers} language={language}/>}{h.sources && <SourceList ctx={ctx} sources={h.sources}/>}</> }}/>
   </div>
 }
@@ -189,7 +190,7 @@ export function OcimfView({ ctx }: { ctx: Ctx }) {
       return <li key={r.member.assignmentId} data-assignment={r.member.assignmentId}><MemberHead t={t} m={r.member}/>
         {r.experienceState === 'DECLARED_UNVERIFIED' && <p>{t.declaredNotVerified}</p>}
         <h4>{t.titleCertificates}</h4>{r.certificateState === 'WITHHELD' ? <p data-state="withheld">{t.hidden}</p> : r.certificates.length === 0 ? <p data-state="empty">{t.r_missing}</p> : <ul className="hr-list">{r.certificates.map((c, i) => <li key={i}>
-          <bdi>{[c.typeReference, c.stcwReference, c.tankerRelevance].filter(Boolean).join(' · ') || t.notRecorded}</bdi> · {t.colExpiry}: {c.expiryDate ?? t.notRecorded}{' '}
+          <bdi>{[c.typeReference, c.stcwReference, c.tankerRelevance].filter(Boolean).join(' · ') || t.notRecorded}</bdi> · {t.colExpiry}: <DateTimeText value={c.expiryDate} language={ctx.language} empty={t.notRecorded}/>{' '}
           <Badge tone={credentialTone(c.status)}>{say(t, 'cert_' + c.status)}</Badge></li>)}</ul>}</li> })}</ul>}</section>
   </>
 }

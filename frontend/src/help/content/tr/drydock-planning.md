@@ -15,12 +15,12 @@ Havuzlama planlaması, seçili geminin **havuzlama paketlerini** (proje, tersane
 - **Başmühendis:** kapsamın arıza ve iş emri kayıtlarıyla bağlantısını izlemek ve yetkisi varsa başkasının tamamladığı paketi doğrulamak için (13.03 §5).
 
 ## Başlamadan önce
-- Doğru römorkörü seçin. Römorkör seçili değilse sayfa görebildiğiniz römorkörleri bir listede gösterir; birini açın.
+- Sayfa, görebildiğiniz tüm gemilerin havuzlama paketlerini listeler. Gemi seçiliyken aynı liste yalnız onun paketlerini, altında zaman şeridiyle gösterir.
 - Paketleri görmek için havuzlama okuma yetkisi gerekir. Paket oluşturmak, düzenlemek ve durumu değiştirmek için yazma yetkisi, doğrulamak için doğrulama yetkisi gerekir.
 - Bağlayacağınız iş emri, arıza, sertifika ve sörvey kontrol listesi kayıtlarının tanımlayıcılarını ve revizyonlarını hazırlayın.
 
 ## Adım adım
-1. Listeden bir paketi açın ya da **Havuzlama paketi oluştur** ile boş bir taslak oluşturun.
+1. Bir paketi okumak için satıra basın; düzenlenebildiği sürece **Düzenle** formunu açar. Yeni paket için **Yeni** düğmesine basın, gemiyi seçin ve **Havuzlama paketi oluştur** düğmesini kullanın.
 2. **Havuzlama projesi**, **Tersane**, **Planlanan başlangıç** ve **Planlanan bitiş** alanlarını doldurun.
 3. **Kapsam kalemi ekle** ile kalem ekleyin; **Kapsam kalemi** türünü, **Başlık**, **İş paketi**, **Klas gerekliliği**, **Yasal gereklilik** ve **Öncelik** alanlarını girin.
 4. Her kalemde **Bağlantı ekle** ile **Kayıt türü** ve ardından numara ve başlıkla **Kayıt** seçin. Kaydın o andaki revizyonu bağlantıyla saklanır. İlgili modülü okuma yetkiniz yoksa kayıt seçemezsiniz; kayıtlı bağlantı korunur.

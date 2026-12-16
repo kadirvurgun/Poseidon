@@ -1,3 +1,4 @@
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -29,13 +30,13 @@ const page = (over = {}) => ({ items: [{ id: review, reviewNo: 'FICTIONAL-MR-1',
 const options = { companies: [company], people, inputs: [input], inputsTruncated: false }
 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
-function open(value: unknown, { path = 'management-review', write = () => json(value), canWrite = true }: { path?: string; write?: () => Response; canWrite?: boolean } = {}) {
-  window.history.replaceState(null, '', `/app/${path}?id=${review}`)
+function open(value: unknown, { path = 'management-review', write = () => json(value), canWrite = true, list }: { path?: string; write?: () => Response; canWrite?: boolean; /** Opens the list without a chosen review. */ list?: unknown } = {}) {
+  window.history.replaceState(null, '', `/app/${path}${list ? '' : `?id=${review}`}`)
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const route = new URL(url, 'https://synthetic.invalid').pathname.replace('/api/v1/', '')
     if (route === 'auth/session') return json({ authenticated: true, canRead: true, actorId: techActor, tenantId: techTenant, csrfToken: 'synthetic-csrf' })
     if (init?.method === 'POST' || init?.method === 'PUT') return write()
-    return route === 'governance/reviews' ? json(page({ canWrite })) : route === 'governance/review-options' && canWrite ? json(options) : route === `governance/reviews/${review}` ? json(value) : json({ code: 'permission_denied' }, 403)
+    return route === 'governance/reviews' ? json(list ?? page({ canWrite })) : route === 'governance/review-options' && canWrite ? json(options) : route === `governance/reviews/${review}` ? json(value) : json({ code: 'permission_denied' }, 403)
   })
   vi.stubGlobal('fetch', fetch)
   render(<ManagementReviewWorkspace/>)
@@ -76,7 +77,7 @@ describe('workspace', () => {
     open(record({ decisions: [decision] }), { path: 'management-governance' })
     expect(await screen.findByText(/at least one of the three company rules for management reviews is not approved/)).toBeInTheDocument()
     expect(await screen.findByText('Proposal, not in force')).toBeInTheDocument(); expect(document.querySelector(`[data-missing="${policy}"]`)).toHaveTextContent('A company rule for management reviews is not approved'); expect(screen.getAllByRole('button', { name: 'Open company rules' })).toHaveLength(3)
-    expect(screen.getByText('2027-03-31')).toBeInTheDocument(); expect(screen.getByText('FICTIONAL crew plan')).toBeInTheDocument()
+    expect(screen.getByText('03/31/2027')).toBeInTheDocument(); expect(screen.getByText('FICTIONAL crew plan')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /approve|close|submit/i })).toBeNull()
   })
   it('shows plan, agenda and the linked record, and leads to the second view of the same review', async () => {
@@ -153,6 +154,12 @@ describe('workspace', () => {
     const writes = open(ready()), user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Edit draft: Plan and agenda' })); await user.click(screen.getByRole('button', { name: 'Required agenda item: FICTIONAL required item' })); expect(screen.queryByRole('button', { name: /^Required agenda item:/ })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Save draft' })); expect(writes()[0].body).toMatchObject({ plan: { agenda: [{ key: 'A-1' }, { key: 'R-1', title: 'FICTIONAL required item' }] } })
+  })
+  it('opens on the grid: Edit opens the plan of a draft, a closed review is viewed only', async () => {
+    const row = page().items[0] as Record<string, unknown>, writes = open(record(), { list: page({ items: [{ ...row, meetings: 0 }, { ...row, id: id(77), reviewNo: 'FICTIONAL-MR-9', state: 'CLOSED' }] }) })
+    expect(await rowActions(await gridRow('FICTIONAL-MR-9'))).toEqual(['View'])
+    const draft = await gridRow('FICTIONAL-MR-1'); expect(await rowActions(draft)).toEqual(['View', 'Edit', 'Cancel review'])
+    await rowAction(draft, 'Edit'); expect(await screen.findByLabelText('Chair')).toBeInTheDocument(); expect(window.location.hash).toBe(''); expect(writes()).toHaveLength(0)
   })
   it('shows a reader the record without any action', async () => {
     open(record({ canSavePlan: false, canSaveDecision: false, canStartSession: false, canCancel: false }), { canWrite: false })

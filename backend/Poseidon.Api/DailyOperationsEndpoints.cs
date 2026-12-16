@@ -112,7 +112,7 @@ public static partial class DailyOperationsEndpoints
                 var row=await query.SingleOrDefaultAsync(r=>r.Id==id,h.RequestAborted);
                 if(row==null) return await Fail(h,404,"resource_not_found"); result=(await DailyReviewEndpoints.Decorate(db,vessel,kind,[Dto(row)],h.RequestAborted))[0];
             } else {
-                var rows=await query.OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
+                var rows=await query.Kept(db).OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 result=new DailyPageDto(await DailyReviewEndpoints.Decorate(db,vessel,kind,rows.Take(25).Select(Dto).ToArray(),h.RequestAborted),offset,25,rows.Length>25,CanWrite(a,kind,vessel),canReview,false,Offline(h,a!,kind,vessel));
             }
         }

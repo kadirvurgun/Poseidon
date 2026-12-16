@@ -3,11 +3,13 @@ import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { ListHeader } from './ListHeader';
+import { operationCopy } from './OperationGrid';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { EnterpriseActions } from './EnterprisePatterns';
 import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
-import { tugApi, type TugBoard } from './tug-api';
+import { tugApi } from './tug-api';
 import { send, tugReadinessApi, type Command } from './tug-readiness-api';
 import { emptyBriefing, emptyPlan, lineSources, limitParameters, methods, participantRoles, positions, scenarios, towageApi,
   type Authority, type BriefingContent, type BriefingView, type Item, type PlanContent, type PlanView } from './towage-api';
@@ -19,6 +21,8 @@ import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { RecordHead } from './OperationRecordView';
+import { listStateNow, pathRecordKey, readPathRecord, vesselListHref, withRecordState } from './operation-record-route';
 import { TugJobGrid } from './TugFleet';
 
 const base = localizedCopy('Towage_tsx_copy'), ops = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), voyage = localizedCopy('VoyageRecords_tsx_copy'), hr = localizedCopy('Hr_tsx_copy'), details = localizedCopy('TechnicalDetails_tsx_copy');
@@ -36,9 +40,10 @@ export function towageRoute(href: string) {
   // PO-UAT U-16: an address in another form keeps its own screen heading (it is refused as invalid, never shown as another screen).
   const named = /^\/app\/(towage-plan|towage-risk-briefing)(?:\/|$)/.exec(url.pathname);
   const value = (k: string) => params.get(k) ?? '';
-  const invalid = !match || [...params.keys()].some(k => !['vessel', 'job'].includes(k) || params.getAll(k).length !== 1) ||
+  const { bad, mode, list } = readPathRecord(params, value('job') || null);
+  const invalid = !match || bad || mode === 'remove' || [...params.keys()].some(k => !['vessel', 'job'].includes(k) && !pathRecordKey(k) || params.getAll(k).length !== 1) ||
     ['vessel', 'job'].some(k => value(k) !== '' && !isGuid(value(k)));
-  return { screen: (match?.[1] ?? named?.[1] ?? 'towage-plan') as Screen, vessel: value('vessel'), job: value('job'), invalid };
+  return { screen: (match?.[1] ?? named?.[1] ?? 'towage-plan') as Screen, vessel: value('vessel'), job: value('job'), invalid, ...(mode ? { mode } : {}), ...(list ? { list } : {}) };
 }
 export const towageHref = (screen: Screen, vessel: string, job?: string) => `/app/${screen}?vessel=${vessel}${job ? `&job=${job}` : ''}`;
 
@@ -74,7 +79,7 @@ export function TowageWorkspace() {
   const [route, setRoute] = useState(() => towageRoute(window.location.href));
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine);
-  const [board, setBoard] = useState<TugBoard | null>(null), [plan, setPlan] = useState<PlanView | null>(null), [briefing, setBriefing] = useState<BriefingView | null>(null);
+  const [plan, setPlan] = useState<PlanView | null>(null), [briefing, setBriefing] = useState<BriefingView | null>(null);
   const [notice, setNotice] = useState<Notice>(''), [refusal, setRefusal] = useState(''), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null);
   const lock = useRef(false), mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -84,21 +89,24 @@ export function TowageWorkspace() {
     return () => { removeEventListener('online', on); removeEventListener('offline', off); removeEventListener('popstate', pop); };
   }, []);
   const move = (href: string) => { if (retained || busy) return; history.pushState(null, '', href); setRoute(towageRoute(window.location.href)); setNotice(''); setReload(n => n + 1); };
+  // The form has its own address; a saved form returns to the read-only record.
+  const show = (mode?: 'edit', replace = false) => { const target = withRecordState(towageHref(route.screen, route.vessel, route.job), { mode, list: route.list });
+    if (replace) history.replaceState(null, '', target); else history.pushState(null, '', target); setRoute(towageRoute(window.location.href)); };
   useEffect(() => {
     const c = new AbortController();
     (async () => {
       await Promise.resolve();
       if (c.signal.aborted) return;
-      setLoading(true); setError(0); setBoard(null); setPlan(null); setBriefing(null);
+      setLoading(true); setError(0); setPlan(null); setBriefing(null);
       if (route.invalid) throw new ApiError(400, 'invalid_route');
       setUser(await session(c.signal));
-      if (!route.vessel) return;
-      if (!route.job) setBoard(await tugApi.board(route.vessel, '', '', 0, c.signal, 'Submitted'));
-      else if (route.screen === 'towage-plan') setPlan(await towageApi.plan(route.vessel, route.job, c.signal));
+      if (!route.vessel || !route.job) return;
+      if (route.screen === 'towage-plan') setPlan(await towageApi.plan(route.vessel, route.job, c.signal));
       else setBriefing(await towageApi.briefing(route.vessel, route.job, c.signal));
     })().then(() => { if (!c.signal.aborted) setLoading(false); }).catch(e => { if (c.signal.aborted) return; setError(e instanceof ApiError ? e.status : 500); setLoading(false); });
     return () => c.abort();
-  }, [route, reload]);
+  // Opening or leaving the form of the same record reads nothing again.
+  }, [route.invalid, route.screen, route.vessel, route.job, reload]);
 
   // One command at a time; an uncertain outcome keeps the exact key/body for an identical retry.
   const run = async (command: Command): Promise<boolean> => {
@@ -112,7 +120,7 @@ export function TowageWorkspace() {
       sent = true;
       await send(command, s.csrfToken, c.signal);
       if (!mounted.current) return false;
-      setRetained(null); setNotice('done'); setReload(n => n + 1); return true;
+      setRetained(null); setNotice('done'); if (route.mode) show(undefined, true); setReload(n => n + 1); return true;
     } catch (e) {
       if (!mounted.current) return false;
       const definite = e instanceof ApiError && [400, 401, 403, 404, 409, 422].includes(e.status);
@@ -127,32 +135,32 @@ export function TowageWorkspace() {
   };
 
   const disabled = busy || offline || !!retained && notice !== 'uncertain';
+  const panel = { vessel: route.vessel, t, disabled, run, language: lang, nav: { back: vesselListHref(`/app/${route.screen}`, route.vessel, route.list), go: move }, editing: route.mode === 'edit', onEdit: () => show('edit') };
   const titles: Record<Screen, string> = { 'towage-plan': t.screenPlan, 'towage-risk-briefing': t.screenBriefing };
   const message = notice === 'business' ? businessProblemMessage(refusal, lang) : notice ? label(t, 'notice_' + notice) : '';
   return <TugNamesProvider vessel={user ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) navigateTo(href); }} title={titles[route.screen]} mainId="towage-main"/>
     <main id="towage-main" tabIndex={-1} aria-busy={loading || busy}>
-      <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{titles[route.screen]}</h1></div></div>
-      <p className="tug-planning-boundary">{t.boundary}</p>
+      <ListHeader language={lang} title={titles[route.screen]} description={t.boundary} note="towage" onRefresh={route.job ? undefined : () => setReload(n => n + 1)} refreshDisabled={loading || busy || offline}
+        context={route.vessel && !route.job && <Button type="button" variant="link" onClick={() => move(towageHref(route.screen, ''))}>{operationCopy(lang).backToAll}</Button>}/>
       {offline && <p role="alert">{t.offline}</p>}
-      {route.vessel && <nav aria-label={t.title}>{towageScreens.map(s => <a key={s} aria-current={route.screen === s ? 'page' : undefined} href={towageHref(s, route.vessel, route.job)}
+      {route.vessel && route.job && <nav aria-label={t.title}>{towageScreens.map(s => <a key={s} aria-current={route.screen === s ? 'page' : undefined} href={towageHref(s, route.vessel, route.job)}
         onClick={e => { e.preventDefault(); move(towageHref(s, route.vessel, route.job)); }}>{titles[s]} </a>)}</nav>}
       {message && <div role={notice === 'done' ? 'status' : 'alert'}><p>{message}</p><RefusedFields fields={refused}/>
         {notice === 'uncertain' && retained && <Button type="button" disabled={busy || offline} onClick={() => void run(retained)}>{t.retry}</Button>}
         {notice === 'conflict' && <Button type="button" variant="outline" onClick={() => { setNotice(''); setReload(n => n + 1); }}>{t.reload}</Button>}</div>}
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[400, 401, 403, 404].includes(error) ? t.denied : t.unavailable}</p><Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
-      {/* OP-05: without a tug the page lists the submitted jobs of every tug in scope; a row opens that job's plan or briefing. */}
-      {!loading && !error && !route.vessel && <TugJobGrid id={route.screen} language={lang} state="Submitted" onOpen={r => move(towageHref(route.screen, r.vesselId, r.id))}/>}
-      {!loading && !error && board && <section aria-label={t.selectJob}><h2>{t.selectJob}</h2>{board.items.length === 0 ? <p>{t.noJobs}</p> :
-        <ul>{board.items.map(row => <li key={row.request.id}><a href={towageHref(route.screen, route.vessel, row.request.id)}
-          onClick={e => { e.preventDefault(); move(towageHref(route.screen, route.vessel, row.request.id)); }}>{row.request.jobNumber}</a></li>)}</ul>}</section>}
-      {!loading && !error && plan && <PlanPanel key={`${plan.plan?.id ?? 'new'}:${plan.plan?.version ?? 0}`} data={plan} vessel={route.vessel} t={t} disabled={disabled} run={run}/>}
-      {!loading && !error && briefing && <BriefingPanel key={`${briefing.briefing?.id ?? 'new'}:${briefing.briefing?.version ?? 0}`} data={briefing} vessel={route.vessel} t={t} disabled={disabled} run={run}/>}
+      {/* The page lists the submitted jobs of every tug in scope, or of the chosen one, with the state of their plan or briefing; a row opens it. */}
+      {!loading && !error && !route.job && <TugJobGrid key={`${route.vessel}:${reload}`} id={route.screen} language={lang} state="Submitted" vessel={route.vessel || undefined} show={route.screen === 'towage-plan' ? 'plan' : 'briefing'}
+        onVessel={route.vessel ? undefined : v => move(towageHref(route.screen, v))} onOpen={r => move(withRecordState(towageHref(route.screen, r.vesselId, r.id), { list: listStateNow(route.vessel || null) }))}/>}
+      {!loading && !error && plan && <PlanPanel key={`${plan.plan?.id ?? 'new'}:${plan.plan?.version ?? 0}:${route.mode ?? 'view'}`} data={plan} {...panel}/>}
+      {!loading && !error && briefing && <BriefingPanel key={`${briefing.briefing?.id ?? 'new'}:${briefing.briefing?.version ?? 0}:${route.mode ?? 'view'}`} data={briefing} {...panel}/>}
     </main></div></TugNamesProvider>;
 }
 
-type PanelProps = { vessel: string; t: Copy; disabled: boolean; run: (c: Command) => Promise<boolean> };
+type PanelProps = { vessel: string; t: Copy; disabled: boolean; run: (c: Command) => Promise<boolean>
+  language: AppLocale; nav: { back: string; go: (href: string) => void }; editing: boolean; onEdit: () => void };
 
 // What the job and the assigned tugs say, next to the plan: the request, the needed and the verified bollard pull.
 function JobFacts({ vessel, job, tugs, t }: { vessel: string; job: string; tugs: string[]; t: Copy }) {
@@ -174,7 +182,9 @@ function ReasonAction({ id, text, t, disabled, onSubmit, variant }: { id: string
     <EnterpriseActions layout="form" aria-label={text}><Button type="submit" variant={variant} disabled={disabled || reason.trim().length < 10}>{text}</Button></EnterpriseActions></form>;
 }
 
-function PlanPanel({ data, vessel, t, disabled, run }: PanelProps & { data: PlanView }) {
+function PlanPanel({ data: read, vessel, t, disabled, run, language, nav, editing, onEdit }: PanelProps & { data: PlanView }) {
+  // Read only until its form is opened; the server decides who may open it.
+  const data = { ...read, canEdit: read.canEdit && editing };
   const p = data.plan;
   const [form, setForm] = useState<PlanContent>(() => p?.content ?? emptyPlan());
   const [authority, setAuthority] = useState(data.authorities.length === 1 ? data.authorities[0].id : ''), [reason, setReason] = useState('');
@@ -184,6 +194,7 @@ function PlanPanel({ data, vessel, t, disabled, run }: PanelProps & { data: Plan
     form.limits.every(l => l.value === null || /^\d{1,6}(?:\.\d{1,2})?$/.test(l.value)) && new Set(form.limits.map(l => l.parameter)).size === form.limits.length &&
     form.contingencies.every(x => x.action.trim() !== '') && itemsValid(form.snapBack.controls);
   return <section aria-label={t.screenPlan}>
+    <RecordHead language={language} nav={nav} title={t.screenPlan} edit={read.canEdit && !editing && !disabled ? onEdit : null}/>
     <p>{t.state}: {p ? <StateBadge state={p.state} t={t}/> : <Badge tone="warning">{t.empty}</Badge>}{p && <> · {t.revision} {p.revision} · {t.recordNo} <SystemValue value={p.id.slice(0, 8)}/></>}</p>
     <JobFacts vessel={vessel} job={data.jobId} tugs={data.assignedTugs} t={t}/>
     {data.requestState === 'RequestChangedSincePlan' && <p role="alert">{t.requestChanged}</p>}
@@ -263,7 +274,9 @@ function PlanPanel({ data, vessel, t, disabled, run }: PanelProps & { data: Plan
   </section>;
 }
 
-function BriefingPanel({ data, vessel, t, disabled, run }: PanelProps & { data: BriefingView }) {
+function BriefingPanel({ data: read, vessel, t, disabled, run, language, nav, editing, onEdit }: PanelProps & { data: BriefingView }) {
+  // Read only until its form is opened; the server decides who may open it.
+  const data = { ...read, canEdit: read.canEdit && editing };
   const b = data.briefing;
   const [form, setForm] = useState<BriefingContent>(() => b?.content ?? emptyBriefing());
   const [authority, setAuthority] = useState(data.authorities.length === 1 ? data.authorities[0].id : ''), [disputeReason, setDisputeReason] = useState('');
@@ -272,6 +285,7 @@ function BriefingPanel({ data, vessel, t, disabled, run }: PanelProps & { data: 
   const valid = [form.hazards, form.preventiveBarriers, form.mitigatingBarriers, form.stopWorkTriggers].every(itemsValid) &&
     form.participants.every(p => isGuid(p.actorId)) && new Set(form.participants.map(p => p.actorId)).size === form.participants.length;
   return <section aria-label={t.screenBriefing}>
+    <RecordHead language={language} nav={nav} title={t.screenBriefing} edit={read.canEdit && !editing && !disabled ? onEdit : null}/>
     <p>{t.state}: {b ? <StateBadge state={b.state} t={t}/> : <Badge tone="warning">{t.empty}</Badge>}{b && <> · {t.revision} {b.revision} · {t.recordNo} <SystemValue value={b.id.slice(0, 8)}/>{issuer && <> · {t.issuedBy}: <bdi>{names.person(issuer)}</bdi></>}</>}
       {' · '}{t.ackState}: <Badge tone={data.acknowledgementState === 'COMPLETE' ? 'info' : data.acknowledgementState === 'DISPUTED' ? 'danger' : 'warning'} data-ack={data.acknowledgementState}>{label(t, 'ack_' + data.acknowledgementState)}</Badge></p>
     <p>{t.riskState}: <Badge tone={data.risk.state === 'BLOCKED' ? 'danger' : data.risk.state === 'READY' ? 'info' : 'warning'} data-risk={data.risk.state}>{label(t, 'risk_' + data.risk.state)}</Badge> <SystemValue value={data.risk.reason}/>

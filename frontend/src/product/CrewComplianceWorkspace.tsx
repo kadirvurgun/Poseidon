@@ -1,3 +1,5 @@
+import { DateTimeText } from '../components/DateTimeText';
+import { formatDay } from '../lib/datetime';
 import { localizedCopy } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useEffect, useRef, useState } from 'react';
@@ -17,6 +19,9 @@ import './crew-enterprise.css';
 import { SystemValue } from '../components/CodeLabel';
 import { MatrixGrid, insightsCopy, type MatrixAxis, type MatrixCell } from '../components/insights';
 import { navigateTo } from './app-navigation';
+import { ListGrid, occurring } from './ListGrid';
+import { ContextLine, PageActions, shortNotice } from './ContextLine';
+import { recordWanted } from './form-target';
 import { CrewCertificateOfflinePanel, type OfflineCertificateLabels } from './CrewCertificateOfflinePanel';
 import { TrainingTypeLink, TrainingTypeSelect, trainingTypeSelectCopy, useTrainingTypeOptions } from './TrainingTypeSelect';
 import type { TrainingTypeRef } from './training-types-api';
@@ -94,7 +99,7 @@ function Verification({ t, vessel, assignment, id, onChanged }: { t: Copy; vesse
         <p>{t.assertionNote}</p>
         {v.blockers.length > 0 && <ul aria-label={t.blockers}>{v.blockers.map(b => <li key={b}><SystemValue value={b}/></li>)}</ul>}
         {v.history.length > 0 && <table><caption>{t.history}</caption><tbody>{v.history.map(a => <tr key={a.id}><td>#{a.sequence}</td><td>{a.state}</td><td>{a.duty}</td>
-            <td>{a.savedAt.slice(0, 10)}</td><td>{a.current ? t.current : t.notCurrent}</td></tr>)}</tbody></table>}
+            <td><DateTimeText value={a.savedAt} day/></td><td>{a.current ? t.current : t.notCurrent}</td></tr>)}</tbody></table>}
         {v.canRecord ? <form onSubmit={e => { e.preventDefault(); void command.run({ credentialRevision: v.credentialRevision, expectedSequence: v.sequence, authorityId: authority, state, rationale },
             (body, csrf, key, signal) => api.recordAssertion(vessel, assignment, id, body, csrf, key, signal)); }}>
             <label>{t.authority}<select required value={authority} onChange={e => setAuthority(e.target.value)}><option value="">—</option>{v.authorities.map(a => <option key={a.id} value={a.id}>{a.duty}</option>)}</select></label>
@@ -117,20 +122,24 @@ function CredentialFacts({ t, vessel, row, language }: { t: Copy; vessel: string
 // instead; online, the same panel offers the explicit copy update. Offline is read-only: no verification, assignment or eligibility.
 function Certificates({ t, vessel, language }: { t: Copy; vessel: string; language: AppLocale }) {
     const view = useLoad(signal => api.register(vessel, signal), vessel);
-    const [open, setOpen] = useState<string | null>(null);
+    const [open, setOpen] = useState<string | null>(recordWanted);
     const offlineLabels: OfflineCertificateLabels = { crewMember: t.crewMember, position: t.colPosition, type: t.colType, issueDate: t.issueDate, expiry: t.colExpiry,
         endorsement: t.colEndorsement, status: t.colStatus, unknown: t.unknown, notRequired: t.notRequired, statusLabel: code => label(t, 'cert_', code),
         name: item => <PersonName t={t} person={{ id: item.assignmentId, displayName: item.holderDisplayName, nameState: item.holderNameState as RegisterRow['nameState'] }}/> };
     if (!view.online || view.current?.status === 0)
         return <CrewCertificateOfflinePanel vessel={vessel} language={language} mode="read" labels={offlineLabels} onRetry={view.reload}/>;
-    return <><Loading t={t} view={view}>{v => v.items.length === 0 ? <p>{t.empty}</p> : <>
+    return <><Loading t={t} view={view}>{v => <>
         {v.truncated && <p role="status">{t.truncated}</p>}
-        <table className="crew-compliance-table"><thead><tr><th>{t.crewMember}</th><th>{t.colPosition}</th><th>{t.colType}</th><th>{t.issueDate}</th><th>{t.colExpiry}</th><th>{t.colEndorsement}</th><th>{t.colStatus}</th><th>{t.verifiedBy}</th><th>{t.syncState}</th><th/></tr></thead>
-        <tbody>{v.items.map(r => <tr key={r.credentialId}><td><a href={`/app/crew-roster/${vessel}/crew-profile/${r.assignmentId}`}><PersonName t={t} person={{ id: r.assignmentId, displayName: r.displayName, nameState: r.nameState }}/></a></td>
-            <td>{[r.positionCode, r.rank].filter(Boolean).join(' · ') || t.unknown}</td><td>{r.certificateTypeReference ?? t.unknown}</td><td>{r.issueDate ?? t.unknown}</td><td>{r.expiryDate ?? t.unknown}</td>
-            <td>{r.endorsementRequired === false ? t.notRequired : r.endorsementExpiry ?? t.unknown}</td>
-            <td><Badge tone={credentialTone(r.status)}>{label(t, 'cert_', r.status)}</Badge></td><td>{r.assertionDuty === null ? t.notVerified : <><bdi>{r.assertionDuty}</bdi> · {showInstant(language, r.assertionAt, t)}</>}</td><td>{r.syncState === 'Unknown' ? t.unknown : r.syncState}</td>
-            <td><Button variant="outline" aria-expanded={open === r.credentialId} onClick={() => setOpen(o => o === r.credentialId ? null : r.credentialId)}>{t.verify}</Button></td></tr>)}</tbody></table>
+        <ListGrid id="crew-certificates" label={t.titleCertificates} language={language} rows={v.items} rowKey={r => r.credentialId} rowLabel={r => `${r.displayName ?? t.crewMember} · ${r.certificateTypeReference ?? t.unknown}`} activeKey={open} emptyText={t.empty}
+            onOpen={r => setOpen(o => o === r.credentialId ? null : r.credentialId)}
+            columns={[{ key: 'person', header: t.crewMember, value: r => r.displayName, sortable: true, cell: r => <a href={`/app/crew-roster/${vessel}/crew-profile/${r.assignmentId}`}><PersonName t={t} person={{ id: r.assignmentId, displayName: r.displayName, nameState: r.nameState }}/></a> },
+                { key: 'position', header: t.colPosition, value: r => [r.positionCode, r.rank].filter(Boolean).join(' · '), cell: r => [r.positionCode, r.rank].filter(Boolean).join(' · ') || t.unknown, sortable: true },
+                { key: 'type', header: t.colType, value: r => r.certificateTypeReference, cell: r => r.certificateTypeReference ?? t.unknown, sortable: true }, { key: 'issued', header: t.issueDate, value: r => r.issueDate, cell: r => <DateTimeText value={r.issueDate} language={language} empty={t.unknown}/>, sortable: true },
+                { key: 'expiry', header: t.colExpiry, value: r => r.expiryDate, cell: r => <DateTimeText value={r.expiryDate} language={language} empty={t.unknown}/>, sortable: true },
+                { key: 'endorsement', header: t.colEndorsement, value: r => r.endorsementRequired === false ? t.notRequired : r.endorsementExpiry, cell: r => r.endorsementRequired === false ? t.notRequired : <DateTimeText value={r.endorsementExpiry} language={language} empty={t.unknown}/> },
+                { key: 'status', header: t.colStatus, value: r => r.status, cell: r => <Badge tone={credentialTone(r.status)}>{label(t, 'cert_', r.status)}</Badge>, sortable: true, filter: occurring(v.items, r => r.status, x => label(t, 'cert_', x)) },
+                { key: 'verifiedBy', header: t.verifiedBy, value: r => r.assertionAt, cell: r => r.assertionDuty === null ? t.notVerified : <><bdi>{r.assertionDuty}</bdi> · {showInstant(language, r.assertionAt, t)}</> },
+                { key: 'sync', header: t.syncState, value: r => r.syncState, cell: r => r.syncState === 'Unknown' ? t.unknown : r.syncState }]}/>
         {open && (() => { const row = v.items.find(r => r.credentialId === open); return row && <section key={open} aria-label={t.verify}><CredentialFacts t={t} vessel={vessel} row={row} language={language}/>
             <Verification t={t} vessel={vessel} assignment={row.assignmentId} id={open} onChanged={view.reload}/></section>; })()}
     </>}</Loading>
@@ -177,8 +186,8 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
                 {[r.competenceLinkId, r.familiarizationLinkId].some(Boolean) && <p>{t.f_competenceLinkId}: <bdi>{named(r.competenceLinkId)}</bdi> · {t.f_familiarizationLinkId}: <bdi>{named(r.familiarizationLinkId)}</bdi></p>}
                 {(r.regulatoryReference || r.companyStandardReference) && <p>{t.f_regulatoryReference}: <bdi>{r.regulatoryReference ?? '—'}</bdi> · {t.f_companyStandardReference}: <bdi>{r.companyStandardReference ?? '—'}</bdi></p>}
                 {r.notes && <p>{t.f_notes}: <bdi>{r.notes}</bdi></p>}
-                {r.effectiveTo && r.effectiveTo < new Date().toISOString().slice(0, 10) && <p role="note" data-state="expired">{t.expiredRequirement.replace('{date}', r.effectiveTo)}</p>}</td>
-            <td>{r.mandatory ? t.yes : t.no}</td><td>{r.requiredLevel ?? '—'}</td><td>{r.validityMonths ?? '—'}</td><td>{r.renewalRule ?? '—'}</td><td>{[r.vesselTypeScope, r.cargoScope].filter(Boolean).join(' / ') || '—'}</td><td>{r.owner ?? '—'}</td><td>{r.effectiveFrom ?? '—'} – {r.effectiveTo ?? '—'}</td><td>{label(t, 'st_', r.status)}</td>
+                {r.effectiveTo && r.effectiveTo < new Date().toISOString().slice(0, 10) && <p role="note" data-state="expired">{t.expiredRequirement.replace('{date}', formatDay(r.effectiveTo))}</p>}</td>
+            <td>{r.mandatory ? t.yes : t.no}</td><td>{r.requiredLevel ?? '—'}</td><td>{r.validityMonths ?? '—'}</td><td>{r.renewalRule ?? '—'}</td><td>{[r.vesselTypeScope, r.cargoScope].filter(Boolean).join(' / ') || '—'}</td><td>{r.owner ?? '—'}</td><td><DateTimeText value={r.effectiveFrom}/> – <DateTimeText value={r.effectiveTo}/></td><td>{label(t, 'st_', r.status)}</td>
             <td>{v.canWrite && <Button variant="outline" disabled={!!draft} onClick={() => setDraft(start(r))}>{t.edit}</Button>}</td></tr>)}</tbody></table></div>}
         {v.canWrite && !draft && options.length > 0 && <Button onClick={() => setDraft(start(null))}>{t.add}</Button>}
         {draft && <form onSubmit={e => { e.preventDefault(); save(); }}>
@@ -236,7 +245,7 @@ function SafeManning({ t, vessel }: { t: Copy; vessel: string }) {
             return <>
             <p><Badge tone={eligibilityTone(v.evaluation.state)}>{label(t, 'state_', v.evaluation.state)}</Badge> {t.msmd}: <SystemValue value={v.evaluation.msmdState}/></p>
             {v.msmd && <Facts items={[[t.msmdNo, v.msmd.documentReference ?? t.notRecorded], [t.issuer, v.msmd.issuerReference ?? t.notRecorded], [t.watchPattern, v.msmd.watchPattern ?? t.notRecorded],
-                [t.f_effectiveFrom, v.msmd.validFrom?.slice(0, 10) ?? t.notRecorded], [t.f_effectiveTo, v.msmd.validUntil?.slice(0, 10) ?? t.notRecorded], [t.revisionNo, v.msmd.revision]]}/>}
+                [t.f_effectiveFrom, <DateTimeText value={v.msmd.validFrom} day empty={t.notRecorded}/>], [t.f_effectiveTo, <DateTimeText value={v.msmd.validUntil} day empty={t.notRecorded}/>], [t.revisionNo, v.msmd.revision]]}/>}
             <Reasons t={t} result={v.evaluation}/>
             {v.evaluation.roles.length > 0 && <table className="crew-compliance-table"><caption>{t.roles}</caption><thead><tr><th>{t.colPosition}</th><th>{t.required}</th><th>{t.qualified}</th><th>{t.unknownCount}</th><th>{t.status}</th></tr></thead>
                 <tbody>{v.evaluation.roles.map(r => <tr key={r.positionId}><td><bdi>{post(r.positionId)}</bdi></td><td>{r.required}</td><td>{r.qualified}</td><td>{r.unknown}</td><td>{r.state}</td></tr>)}</tbody></table>}
@@ -319,7 +328,7 @@ export function CrewCompetencePanel({ vessel, assignment, language }: { vessel: 
                 <tbody>{v.records.map(r => <tr key={r.id} data-record={r.id}>
                 <td>{label(t, 'kind_', r.kind)} · <bdi>{v.requirements.find(x => x.id === r.requirementId)?.reference ?? t.unknown}</bdi>{r.reference && <p>{t.reference}: <bdi>{r.reference}</bdi></p>}
                     {(['objectiveEvidence', 'developmentAction', 'notes'] as const).map(k => r[k] && <p key={k}>{label(t, 'f_', k)}: <bdi>{r[k]}</bdi></p>)}</td>
-                <td>{r.completedOn ?? t.unknown}</td><td>{r.validUntil ?? '—'}</td><td>{r.currentLevel ?? '—'}</td><td>{r.assessmentMethod ? label(t, 'e_', r.assessmentMethod) : '—'}</td>
+                <td><DateTimeText value={r.completedOn} language={language} empty={t.unknown}/></td><td><DateTimeText value={r.validUntil} language={language}/></td><td>{r.currentLevel ?? '—'}</td><td>{r.assessmentMethod ? label(t, 'e_', r.assessmentMethod) : '—'}</td>
                 <td>{r.evidence ? r.evidenceLabel ?? t.hidden : '—'}</td>
                 <td>{r.signOff ? <>{r.signOff.outcome === 'CONFIRMED' ? t.r_signed : t.r_signOffNo} · {t.assessor}: <bdi>{[r.assessorName, r.signOff.duty].filter(Boolean).join(' · ')}</bdi> · {showInstant(language, r.signOff.savedAt, t)}{!r.signOff.current && <> · {t.notCurrent}</>}</> : t.notSignedOff}</td>
                 <td>{v.canWrite && <Button variant="outline" disabled={!!record} onClick={() => setRecord(recordDraft(r.requirementId, r.kind, r))}>{t.edit}</Button>}{v.canSignOff && !r.actorIsRecorder && <Button variant="outline" disabled={!!signing} onClick={() => setSigning({ id: r.id, revision: Number(r.revision), sequence: Number(r.signOff?.sequence ?? 0),
@@ -338,7 +347,7 @@ export function CrewCompetencePanel({ vessel, assignment, language }: { vessel: 
 export function CrewComplianceWorkspace({ view, vessel }: { view: CrewComplianceView; vessel: string }) {
     const [language, setLanguage] = useAppLanguage();
     const t = copyOf(language);
-    const [user, setUser] = useState<Session | null>(null);
+    const [user, setUser] = useState<Session | null>(null), [generation, setGeneration] = useState(0);
     useEffect(() => { const c = new AbortController(); readSession(c.signal).then(setUser, () => setUser(null)); return () => c.abort(); }, []);
     const title = view === 'certificates' ? t.titleCertificates : view === 'matrix' ? t.titleMatrix : t.titleManning;
     const intro = view === 'certificates' ? t.introCertificates : view === 'matrix' ? t.introMatrix : t.introManning;
@@ -346,9 +355,10 @@ export function CrewComplianceWorkspace({ view, vessel }: { view: CrewCompliance
     return <div className="product-shell enterprise-shell crew-shell">
         <EnterpriseChrome session={user} vessel={vessel} language={language} onLanguageChange={setLanguage} onNavigate={href => navigateTo(href)} title={title} mainId="crew-compliance-main"/>
         <main id="crew-compliance-main" tabIndex={-1}>
-            <nav className="crew-enterprise-breadcrumbs" aria-label={t.breadcrumbs}><a href={`/app/crew-roster/${vessel}`}>{t.roster}</a></nav>
-            <EnterprisePageHeader title={title} description={<>{intro}<span className="enterprise-heading-badge"><Badge tone="warning">{t.advisory}</Badge></span></>}/>
-            {view === 'certificates' && <Certificates t={t} vessel={vessel} language={language}/>}
+            {view !== 'certificates' && <nav className="crew-enterprise-breadcrumbs" aria-label={t.breadcrumbs}><a href={`/app/crew-roster/${vessel}`}>{t.roster}</a></nav>}
+            <EnterprisePageHeader title={title} description={<>{intro}<span className="enterprise-heading-badge"><Badge tone="warning">{t.advisory}</Badge></span></>}
+                actions={view === 'certificates' ? <PageActions language={language} onAll={() => navigateTo('/app/crew-certificates')} onRefresh={() => setGeneration(n => n + 1)}/> : undefined}/>
+            {view === 'certificates' && <><ContextLine language={language} details={<p>{intro} {t.advisory}</p>}><span>{shortNotice('declared', language)}</span></ContextLine><Certificates key={generation} t={t} vessel={vessel} language={language}/></>}
             {view === 'matrix' && <Matrix t={t} vessel={vessel}/>}
             {view === 'safe-manning' && <SafeManning t={t} vessel={vessel}/>}
         </main>

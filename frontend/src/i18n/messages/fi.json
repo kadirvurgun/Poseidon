@@ -1,5 +1,29 @@
 {
   "copies": {
+    "EquipmentViews_tsx_copy": {
+      "view": "Näkymä",
+      "list": "Luettelo",
+      "tree": "Puu"
+    },
+    "RecordCancellation_tsx_copy": {
+      "cancel": "Peruuta tietue",
+      "cancelled": "Peruutettu",
+      "keeps": "Tietuetta ei poisteta: sen sisältö ja historia pysyvät näkyvissä, eikä se hyväksy uusia vaiheita.",
+      "cancelledAt": "Peruutettu",
+      "byYou": "sinun toimestasi",
+      "cancelReason": "Peruutuksen syy",
+      "code_record_cancelled": "Tämä tietue on jo peruutettu.",
+      "code_work_order_released": "Työmääräys on vapautettu. Se valmistuu tai suljetaan omissa vaiheissaan.",
+      "code_work_already_recorded": "Tähän työmääräykseen on jo kirjattu työtä tai todisteita, joten se säilytetään.",
+      "code_defect_lifecycle_started": "Tämän vian käsittely on alkanut. Se suljetaan omissa vaiheissaan.",
+      "code_defect_restricts_vessel": "Tämä vika voi rajoittaa alusta tai sen kriittisyyttä ei tunneta. Arvioi ja sulje se; sitä ei peruuteta.",
+      "code_record_signed": "Tietue on allekirjoitettu tai odottaa allekirjoitusta.",
+      "code_record_reviewed": "Tietue on jo tarkastettu. Kirjoita sen sijaan korjaus.",
+      "code_record_finalized": "Tälle tietueelle on lopullinen statement of facts.",
+      "code_record_in_review": "Tietue on tarkastettavana, vahvistettu tai suljettu.",
+      "code_record_has_evidence": "Tähän tietueeseen on liitetty korvausvaatimuksen todisteita.",
+      "code_record_in_use": "Toinen käytössä oleva tietue viittaa tähän tietueeseen, esimerkiksi riskinarviointi, telakointipaketti, huoltoraportti, käyttökatko tai päiväkirja. Poista linkki ensin sieltä."
+    },
     "OfflineAuthorityBadge_tsx_copy": {
       "title": "Offline-käyttöoikeuskopio",
       "open": "Offline-kirjoitus sallittu {{until}} asti (noin {{minutes}} min jäljellä).",
@@ -10021,6 +10045,7 @@
       "dashboards": "Koontinäytöt",
       "otherDashboards": "Muut koontinäytöt",
       "pageViews": "Sivun näkymät",
+      "otherViews": "Muut näkymät",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11800,6 +11825,23 @@
       "statusHint": "Tilamuutos kirjataan syineen oikeushenkilön historiaan. Ei-aktiivista yritystä ei voi valita uusiin tietueisiin; nykyiset säilyvät.",
       "legalCard": "Avaa oikeushenkilön kortti",
       "showVessels": "Näytä yrityksen alukset"
+    },
+    "ListHeader_tsx_copy": {
+      "refresh": "Päivitä",
+      "tug": "Vain pyynnön tiedot. Tämä luettelo ei osoita, että työ on valmis aloitettavaksi.",
+      "towage": "Ihmiset kirjaavat nämä vaiheet. Mikään niistä ei ole aloituslupa tai työlupa.",
+      "log": "Täsmäytys on ohjeellinen. Päällikön tarkastus on erillinen kirjaus.",
+      "drydock": "Toimittaja ja budjetti ovat vain viitearvoja.",
+      "events": "Suljettu ei tarkoita tehokasta. Ihmiset päättävät vakavuudesta ja sulkemisesta.",
+      "highRisk": "Vain luku, ei kokonaispisteitä. Tuntematon ei koskaan tarkoita valmista.",
+      "controls": "Vahvistettu tarkoittaa, että henkilö on kirjannut sen, ei että keino toimii.",
+      "confidential": "Luottamuksellisia ilmoituksia ei koskaan näytetä eikä lasketa tässä.",
+      "voice": "Ääntä ei tallenneta. Älä kirjoita nimiä tai terveystietoja.",
+      "risk": "Hyväksyntä tässä on ihmisen tekemä tarkastus, ei työlupa.",
+      "moc": "Jokainen vaihe on henkilön kirjaus. Täältä ei muuteta mitään aluksella.",
+      "recommendation": "Seuranta ei hyväksy mitään eikä käynnistä työtä. Tekoälymallia ei ole hyväksytty.",
+      "survey": "Valmius on ohjeellinen eikä ole katsastuksen hyväksyntä.",
+      "certificate": "Kalenteritila ei todista, että todistuskirja on voimassa."
     },
     "OperationGrid_tsx_copy": {
       "vessel": "Alus",

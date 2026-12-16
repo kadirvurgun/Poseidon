@@ -15,6 +15,7 @@ import './hr.css'
 import { SystemValue } from '../components/CodeLabel'
 import { planningCommand } from './crew-planning-api'
 import { RecordHead } from './OperationRecordView'
+import { CancelledBadge, useRecordCancellation } from './RecordCancellation'
 import type { RecordNav } from './operation-record-route'
 
 // SCREENS-VOYAGE (60.01 section 8, 9 and 11): the records behind watch-handover, voyage-live and arrival-readiness. Every value is a
@@ -82,10 +83,11 @@ function HandoverRecord({ ctx }: { ctx: View }) {
 function HandoverDetail({ ctx, item: w, list, history }: { ctx: View; item: Handover; list: HandoverList; history: HandoverView['history'] }) {
   const { v, vessel, language, nav } = ctx, path = `watch-handovers/${w.id}/state`
   const c = w.content, signed = history.find(r => r.action === 'ACCEPT'), step = `vessels/${encodeURIComponent(vessel)}/${path}`
-  const relieve = w.state === 'OFFERED' && list.canAccept && !w.preparedByYou, open = w.state === 'DRAFT' || w.state === 'RETURNED', canEdit = open && list.canPrepare
-  const head = <RecordHead language={language} nav={nav} title={<>{v[`dep_${c.department}`]} · {span(ctx, c.watchStart, c.watchEnd)}</>} badges={<RecordState t={v} state={w.state}/>} edit={canEdit && nav.mode !== 'edit' ? () => nav.go(nav.href(w.id, 'edit')) : null}/>
+  const relieve = w.state === 'OFFERED' && list.canAccept && !w.preparedByYou, cancel = useRecordCancellation({ vessel, module: 'watch-handovers', id: w.id, version: w.version, language, open: nav.mode === 'remove', show: () => nav.go(nav.href(w.id, 'remove')), onDone: ctx.refresh })
+  const open = (w.state === 'DRAFT' || w.state === 'RETURNED') && !cancel.cancelled, canEdit = open && list.canPrepare
+  const head = <RecordHead language={language} nav={nav} title={<>{v[`dep_${c.department}`]} · {span(ctx, c.watchStart, c.watchEnd)}</>} badges={cancel.cancelled ? <CancelledBadge language={language}/> : <RecordState t={v} state={w.state}/>} edit={canEdit && nav.mode !== 'edit' ? () => nav.go(nav.href(w.id, 'edit')) : null} remove={cancel.remove}/>
   if (nav.mode === 'edit' && canEdit) return <>{head}<HandoverForm ctx={ctx} list={list} item={w}/></>
-  return <div data-record={w.id}>{head}
+  return <div data-record={w.id}>{head}{cancel.node}
     <p className="technical-note">{v.handoverNote}</p><p className="technical-note" data-unproven={list.unprovenSources.length}>{v.unproven}</p>
     <Facts items={[[v.f_outgoingAssignmentId, officer(v, list, c.outgoingAssignmentId)], [v.f_incomingAssignmentId, officer(v, list, c.incomingAssignmentId)],
       [v.f_navigationState, c.navigationState ? say(v, 'nav_' + c.navigationState) : v.notRecorded], [v.f_traffic, note(c.traffic, v)], [v.f_visibility, note(c.visibility, v)], [v.f_machinery, note(c.machinery, v)],

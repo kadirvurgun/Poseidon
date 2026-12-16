@@ -4,8 +4,10 @@ import { localizedCopy } from '../i18n/messages'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { DataTable, patternText } from '../components/patterns'
-import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePageHeader, EnterpriseToolbar } from './EnterprisePatterns'
+import { DefinitionPanel, type GridColumn } from '../components/patterns'
+import { ListGrid, occurring } from './ListGrid'
+import { formHref } from './form-target'
+import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, request, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
@@ -111,8 +113,9 @@ function Reason({ t, id, value, onChange }: { t: RewardCopy; id: string; value: 
     <small id={id + '-hint'}>{t.reasonHint}</small></EnterpriseField>
 }
 const reasonOk = (v: string) => v.trim().length >= 10
-type Ctx = { t: RewardCopy; language: string; data: Workspace; me: string | null; name: (id: string) => string; busy: boolean; send: Send; go: (href: string) => void; selected: string | null }
+type Ctx = { t: RewardCopy; language: Locale; data: Workspace; me: string | null; name: (id: string) => string; busy: boolean; send: Send; go: (href: string) => void; selected: string | null }
 const who = (c: Ctx, id: string | null) => id === null ? c.t.notRecorded : id === c.me ? c.t.you : c.name(id)
+const stateOf = <T extends { state: string }>({ t }: Ctx, rows: readonly T[]): GridColumn<T> => ({ key: 'state', header: t.state, value: x => x.state, cell: x => <Status t={t} code={x.state}/>, sortable: true, filter: occurring(rows, x => x.state, v => word(t, 'st_', v)) })
 const peopleOptions = (c: Ctx, exclude: readonly (string | null)[]) => [['', c.t.choose] as const, ...c.data.people.filter(p => !exclude.includes(p.id) && p.id !== c.me)
   .map(p => [p.id, `${c.name(p.id)}${p.roles.length ? ` · ${p.roles.join(', ')}` : ''}`] as const)]
 function History({ c, items }: { c: Ctx; items: { revision: number; action: string; state: string; reason: string | null; actorId: string; at: string }[] }) {
@@ -124,19 +127,15 @@ function History({ c, items }: { c: Ctx; items: { revision: number; action: stri
 // ---- Programs (RW-S01) ---------------------------------------------------------------------------------------------------------
 function Programs(c: Ctx) {
   const { t, data } = c, chosen = data.programs.find(p => p.id === c.selected) ?? null
-  return <div className="ir-layout">
-    <section className="ir-panel" aria-label={t.tab_programs}>
-      <p className="ir-note">{t.programsNote} <Button variant="link" onClick={() => c.go('/app/recognition-review')}>{t.openRecognition}</Button></p>
-      {data.programs.length === 0 ? <StateMessage kind="empty" title={t.noPrograms}>{t.noProgramsText}</StateMessage>
-        : <DataTable id="reward-programs" label={t.tab_programs} footer={patternText('rowCount', { count: data.programs.length })}><table className="ir-table"><thead><tr>
-            <th scope="col">{t.code}</th><th scope="col">{t.name}</th><th scope="col">{t.state}</th><th scope="col">{t.mode}</th><th scope="col">{t.rubric}</th><th scope="col">{t.budget}</th></tr></thead>
-          <tbody>{data.programs.map(p => <tr key={p.id} aria-selected={p.id === c.selected}>
-            <td><Button variant="link" onClick={() => c.go(rewardHref('programs', p.id))}>{p.code}</Button></td><td>{p.name ?? t.notRecorded}</td><td><Status t={t} code={p.state}/></td>
-            <td><Status t={t} prefix="mode_" code={p.mode}/></td><td>{p.settings?.rubricCode ?? (p.mode === 'RECOGNITION_ONLY' ? t.notNeeded : t.notRecorded)}</td>
-            <td>{p.budget ? `${money(p.budget.available, p.budget.currency)} / ${money(p.budget.amount, p.budget.currency)}` : t.noBudget}</td></tr>)}</tbody></table></DataTable>}
-    </section>
-    {chosen && <ProgramSide key={`${chosen.id}:${chosen.settings?.version ?? 0}`} c={c} program={chosen}/>}
-  </div>
+  return <section aria-label={t.tab_programs}>
+    <p className="ir-note">{t.programsNote} <Button variant="link" onClick={() => c.go('/app/recognition-review')}>{t.openRecognition}</Button></p>
+    <ListGrid id="reward-programs" label={t.tab_programs} language={c.language} rows={data.programs} rowKey={p => p.id} rowLabel={p => p.code} activeKey={chosen?.id ?? null} emptyText={<>{t.noPrograms} {t.noProgramsText}</>} onOpen={p => c.go(rewardHref('programs', p.id))} openOnClick
+      columns={[{ key: 'code', header: t.code, value: p => p.code, sortable: true }, { key: 'name', header: t.name, value: p => p.name ?? t.notRecorded, sortable: true }, stateOf(c, data.programs),
+        { key: 'mode', header: t.mode, value: p => p.mode, text: p => word(t, 'mode_', p.mode), cell: p => <Status t={t} prefix="mode_" code={p.mode}/> }, { key: 'rubric', header: t.rubric, value: p => p.settings?.rubricCode ?? (p.mode === 'RECOGNITION_ONLY' ? t.notNeeded : t.notRecorded) },
+        { key: 'budget', header: t.budget, value: p => p.budget ? `${money(p.budget.available, p.budget.currency)} / ${money(p.budget.amount, p.budget.currency)}` : t.noBudget }]}
+      commands={[{ key: 'edit', kind: 'edit', hidden: p => !p.allowedActions.includes('editSettings'), run: ([p]) => c.go(formHref(rewardHref('programs', p.id), 'rw-mode')) }]}
+      panel={chosen && <ProgramSide key={`${chosen.id}:${chosen.settings?.version ?? 0}`} c={c} program={chosen}/>}/>
+  </section>
 }
 function ProgramSide({ c, program }: { c: Ctx; program: Program }) {
   const { t } = c, s = program.settings
@@ -148,8 +147,7 @@ function ProgramSide({ c, program }: { c: Ctx; program: Program }) {
     budgetRef: award ? orNull(budgetRef) : null, budgetAmount: award ? decimal(amount) : null, currency: award ? orNull(currency)?.toUpperCase() ?? null : null,
     maxPointsPerDecision: decimal(max), appealDays: decimal(days) })
   const published = c.data.rubrics.filter(r => r.state === 'PUBLISHED')
-  return <aside className="ir-panel ir-side" aria-labelledby="reward-program-title">
-    <h2 id="reward-program-title">{program.code}{program.name ? ` · ${program.name}` : ''}</h2>
+  return <DefinitionPanel title={<>{program.code}{program.name ? ` · ${program.name}` : ''}</>} eyebrow={t.tab_programs} language={c.language} onClose={() => c.go(rewardHref('programs'))}>
     <p><Status t={t} code={program.state}/> <Status t={t} prefix="mode_" code={program.mode}/></p>
     <Facts rows={[[t.period, `${showDay(c.language, program.periodStart) ?? t.notRecorded} – ${showDay(c.language, program.periodEnd) ?? t.notRecorded}`], [t.privacy, word(t, 'privacy_', program.privacyMode)],
       [t.maxPoints, s ? format(s.maxPointsPerDecision) : null], [t.appealDays, s ? String(s.appealDays) : null],
@@ -167,7 +165,7 @@ function ProgramSide({ c, program }: { c: Ctx; program: Program }) {
       {!ro && <p className="ir-note">{t.rubricReplacesCriteria}</p>}
       <EnterpriseActions><Button type="submit" disabled={c.busy}>{t.save}</Button></EnterpriseActions>
     </form> : <p className="ir-note">{t.settingsLocked}</p>}
-  </aside>
+  </DefinitionPanel>
 }
 
 // ---- Rubrics and catalog (RW-S02 / §17) -----------------------------------------------------------------------------------------
@@ -175,24 +173,25 @@ type CriterionRow = { criterionId: string; label: string; description: string; m
 const blankCriterion: CriterionRow = { criterionId: '', label: '', description: '', minScore: '0', maxScore: '5', weight: '', requiredEvidenceType: 'RECORD' }
 const toRow = (x: Criterion | null): CriterionRow => x === null ? blankCriterion : { ...x, minScore: String(x.minScore), maxScore: String(x.maxScore), weight: String(x.weight) }
 function Catalog(c: Ctx) {
-  const { t, data } = c, all = [...data.rubrics, ...data.catalog], chosen = all.find(d => d.id === c.selected) ?? null, [creating, setCreating] = useState<'RUBRIC' | 'CATALOG' | null>(null)
-  const table = (rows: Definition[], label: string, id: string) => rows.length === 0 ? <StateMessage kind="empty" title={label}>{t.noDefinitions}</StateMessage>
-    : <DataTable id={id} label={label} footer={patternText('rowCount', { count: rows.length })}><table className="ir-table"><thead><tr>
-        <th scope="col">{t.code}</th><th scope="col">{t.revision}</th><th scope="col">{t.name}</th><th scope="col">{t.state}</th><th scope="col">{t.problems}</th></tr></thead>
-      <tbody>{rows.map(d => <tr key={d.id} aria-selected={d.id === c.selected}>
-        <td><Button variant="link" onClick={() => c.go(rewardHref('catalog', d.id))}>{d.code}</Button></td><td>r{d.revisionNo}</td><td>{d.rubric?.name || d.catalog?.name || t.notRecorded}</td>
-        <td><Status t={t} code={d.state}/></td><td>{d.problems.length === 0 ? t.none : <Badge tone="warning">{d.problems.length}</Badge>}</td></tr>)}</tbody></table></DataTable>
-  return <div className="ir-layout">
-    <section className="ir-panel" aria-label={t.tab_catalog}>
-      {data.capabilities.manage && <EnterpriseToolbar aria-label={t.actions}>
-        <Button size="sm" onClick={() => setCreating('RUBRIC')} disabled={c.busy}>{t.newRubric}</Button><Button size="sm" variant="outline" onClick={() => setCreating('CATALOG')} disabled={c.busy}>{t.newCatalog}</Button></EnterpriseToolbar>}
-      {creating && <DefinitionForm c={c} kind={creating} record={null} onDone={() => setCreating(null)}/>}
-      <h2>{t.rubrics}</h2>{table(data.rubrics, t.rubrics, 'reward-rubrics')}
-      <h2>{t.catalogItems}</h2>{table(data.catalog, t.catalogItems, 'reward-catalog')}
-      <p className="ir-note">{t.rubricRules}</p>
-    </section>
-    {chosen && <DefinitionSide key={`${chosen.id}:${chosen.version}`} c={c} item={chosen}/>}
-  </div>
+  const { t, data } = c, [creating, setCreating] = useState<'RUBRIC' | 'CATALOG' | null>(null), [editing, setEditing] = useState<string | null>(null)
+  // A submitted, published or retired revision is locked; a published one is changed by a new revision.
+  const table = (kind: 'RUBRIC' | 'CATALOG', rows: Definition[], label: string, id: string, newLabel: string) => {
+    const chosen = rows.find(d => d.id === c.selected)
+    return <ListGrid id={id} label={label} language={c.language} rows={rows} rowKey={d => d.id} rowLabel={d => `${d.code} r${d.revisionNo}`} activeKey={chosen?.id ?? null} emptyText={t.noDefinitions} openOnClick
+      onOpen={d => { setCreating(null); setEditing(null); c.go(rewardHref('catalog', d.id)) }} create={data.capabilities.manage && { label: newLabel, blocked: c.busy ? t.saving : null, run: () => setCreating(kind) }}
+      columns={[{ key: 'code', header: t.code, value: d => d.code, sortable: true }, { key: 'revision', header: t.revision, value: d => d.revisionNo, cell: d => `r${d.revisionNo}`, sortable: true }, { key: 'name', header: t.name, value: d => d.rubric?.name || d.catalog?.name || t.notRecorded, sortable: true },
+        stateOf(c, rows), { key: 'problems', header: t.problems, value: d => d.problems.length, cell: d => d.problems.length === 0 ? t.none : <Badge tone="warning">{d.problems.length}</Badge>, sortable: true }]}
+      commands={[{ key: 'edit', kind: 'edit', hidden: d => !d.allowedActions.includes('edit'), run: ([d]) => { setCreating(null); setEditing(d.id); c.go(rewardHref('catalog', d.id)) } },
+        ...(['revise', 'retire'] as const).map(a => ({ key: a, kind: a === 'retire' ? 'retire' as const : 'custom' as const, selection: 'one' as const, label: word(t, 'act_', a), hidden: (d: Definition) => !d.allowedActions.includes(a),
+          run: ([d]: readonly Definition[]) => { setCreating(null); setEditing(null); c.go(formHref(rewardHref('catalog', d.id), 'rw-def-reason')) } }))]}
+      panel={creating === kind ? <DefinitionPanel key="new" title={newLabel} eyebrow={label} language={c.language} onClose={() => setCreating(null)}><DefinitionForm c={c} kind={kind} record={null} onDone={() => setCreating(null)}/></DefinitionPanel>
+        : chosen ? <DefinitionSide key={`${chosen.id}:${chosen.version}`} c={c} item={chosen} editing={editing === chosen.id} setEditing={on => setEditing(on ? chosen.id : null)}/> : null}/>
+  }
+  return <section aria-label={t.tab_catalog}>
+    <h2>{t.rubrics}</h2>{table('RUBRIC', data.rubrics, t.rubrics, 'reward-rubrics', t.newRubric)}
+    <p className="ir-note">{t.rubricRules}</p>
+    <h2>{t.catalogItems}</h2>{table('CATALOG', data.catalog, t.catalogItems, 'reward-catalog', t.newCatalog)}
+  </section>
 }
 function DefinitionForm({ c, kind, record, onDone }: { c: Ctx; kind: 'RUBRIC' | 'CATALOG'; record: Definition | null; onDone: () => void }) {
   const { t } = c, path = kind === 'RUBRIC' ? 'reward-rubrics' : 'reward-catalog-items'
@@ -236,12 +235,11 @@ function DefinitionForm({ c, kind, record, onDone }: { c: Ctx; kind: 'RUBRIC' | 
     <EnterpriseActions><Button type="button" variant="outline" onClick={onDone}>{t.cancel}</Button><Button type="submit" disabled={c.busy || (!record && code.trim() === '')}>{t.saveDraft}</Button></EnterpriseActions>
   </form>
 }
-function DefinitionSide({ c, item }: { c: Ctx; item: Definition }) {
-  const { t } = c, [reason, setReason] = useState(''), [editing, setEditing] = useState(false), path = item.kind === 'RUBRIC' ? 'reward-rubrics' : 'reward-catalog-items'
+function DefinitionSide({ c, item, editing, setEditing }: { c: Ctx; item: Definition; editing: boolean; setEditing: (on: boolean) => void }) {
+  const { t } = c, [reason, setReason] = useState(''), path = item.kind === 'RUBRIC' ? 'reward-rubrics' : 'reward-catalog-items'
   const step = (action: string) => c.send('POST', `${path}/${item.id}/commands/${action}`, { expectedVersion: item.version, reason: action === 'submit' ? null : orNull(reason) })
   const acts = item.allowedActions.filter(a => a !== 'edit'), needsReason = (a: string) => a !== 'submit'
-  return <aside className="ir-panel ir-side" aria-labelledby="reward-def-title">
-    <h2 id="reward-def-title">{item.code} · r{item.revisionNo}</h2>
+  return <DefinitionPanel title={<>{item.code} · r{item.revisionNo}</>} eyebrow={t.tab_catalog} language={c.language} onClose={() => c.go(rewardHref('catalog'))}>
     <p><Status t={t} code={item.state}/></p>
     {item.rubric && <table className="ir-table"><caption>{item.rubric.name || t.notRecorded}</caption><thead><tr><th scope="col">{t.criterionLabel}</th><th scope="col">{t.scoreRange}</th><th scope="col">{t.weight}</th><th scope="col">{t.evidenceType}</th></tr></thead>
       <tbody>{item.rubric.criteria.map((x, i) => x && <tr key={i}><td>{x.label || x.criterionId}</td><td>{x.minScore}–{x.maxScore}</td><td>{x.weight}</td><td>{word(t, 'ev_', x.requiredEvidenceType)}</td></tr>)}</tbody></table>}
@@ -256,24 +254,21 @@ function DefinitionSide({ c, item }: { c: Ctx; item: Definition }) {
         {acts.map(a => <Button key={a} variant={a === 'approve' ? 'default' : 'outline'} onClick={() => step(a)} disabled={c.busy || needsReason(a) && !reasonOk(reason)}>{word(t, 'act_', a)}</Button>)}
       </EnterpriseActions></>}
     <History c={c} items={item.history}/>
-  </aside>
+  </DefinitionPanel>
 }
 
 // ---- Nominations and reviews (RW-S03 / RW-S04) ---------------------------------------------------------------------------------
 function Reviews(c: Ctx) {
   const { t, data } = c, chosen = data.nominations.find(n => n.id === c.selected) ?? null
-  return <div className="ir-layout">
-    <section className="ir-panel" aria-label={t.tab_reviews}>
-      {data.nominations.length === 0 ? <StateMessage kind="empty" title={t.noNominations}>{t.noNominationsText}</StateMessage>
-        : <DataTable id="reward-nominations" label={t.tab_reviews} footer={patternText('rowCount', { count: data.nominations.length })}><table className="ir-table"><thead><tr>
-            <th scope="col">{t.titleField}</th><th scope="col">{t.program}</th><th scope="col">{t.state}</th><th scope="col">{t.review}</th><th scope="col">{t.evidence}</th><th scope="col">{t.points}</th></tr></thead>
-          <tbody>{data.nominations.map(n => <tr key={n.id} aria-selected={n.id === c.selected}>
-            <td><Button variant="link" onClick={() => c.go(rewardHref('reviews', n.id))}>{n.title ?? t.untitled}</Button></td><td>{n.programCode}</td><td><Status t={t} code={n.state}/></td>
-            <td>{n.review ? <Status t={t} code={n.review.assignmentState === 'BLOCKED' ? 'BLOCKED' : n.review.state}/> : n.mode === 'RECOGNITION_ONLY' ? t.recognitionOnly : t.noReview}</td>
-            <td>{n.review ? <Status t={t} code={n.review.evidenceState}/> : t.notRecorded}</td><td>{n.review ? <Points t={t} value={n.review.computedPoints}/> : t.notRecorded}</td></tr>)}</tbody></table></DataTable>}
-    </section>
-    {chosen && <ReviewSide key={`${chosen.id}:${chosen.review?.version ?? 0}`} c={c} nomination={chosen}/>}
-  </div>
+  return <section aria-label={t.tab_reviews}>
+    {/* Nominations are written on the recognition page; a decided review is viewed only. */}
+    <ListGrid id="reward-nominations" label={t.tab_reviews} language={c.language} rows={data.nominations} rowKey={n => n.id} rowLabel={n => n.title ?? t.untitled} activeKey={chosen?.id ?? null} emptyText={<>{t.noNominations} {t.noNominationsText}</>} onOpen={n => c.go(rewardHref('reviews', n.id))} openOnClick
+      columns={[{ key: 'title', header: t.titleField, value: n => n.title ?? t.untitled, sortable: true }, { key: 'program', header: t.program, value: n => n.programCode, sortable: true }, stateOf(c, data.nominations),
+        { key: 'review', header: t.review, value: n => n.review?.state ?? null, text: n => n.review ? word(t, 'st_', n.review.assignmentState === 'BLOCKED' ? 'BLOCKED' : n.review.state) : n.mode === 'RECOGNITION_ONLY' ? t.recognitionOnly : t.noReview, cell: n => n.review ? <Status t={t} code={n.review.assignmentState === 'BLOCKED' ? 'BLOCKED' : n.review.state}/> : n.mode === 'RECOGNITION_ONLY' ? t.recognitionOnly : t.noReview },
+        { key: 'evidence', header: t.evidence, value: n => n.review?.evidenceState ?? null, text: n => n.review ? word(t, 'st_', n.review.evidenceState) : t.notRecorded, cell: n => n.review ? <Status t={t} code={n.review.evidenceState}/> : t.notRecorded },
+        { key: 'points', header: t.points, value: n => n.review?.computedPoints ?? null, cell: n => n.review ? <Points t={t} value={n.review.computedPoints}/> : t.notRecorded, align: 'end' }]}
+      panel={chosen && <ReviewSide key={`${chosen.id}:${chosen.review?.version ?? 0}`} c={c} nomination={chosen}/>}/>
+  </section>
 }
 function ReviewSide({ c, nomination: n }: { c: Ctx; nomination: Nomination }) {
   const { t } = c, r = n.review, path = r ? `reward-reviews/${r.id}/commands/` : ''
@@ -286,8 +281,7 @@ function ReviewSide({ c, nomination: n }: { c: Ctx; nomination: Nomination }) {
   const decide = () => step('decide', { decision, conflictDeclaration: conflict, criterionScores: decision === 'REJECT' && r!.criteria.every(x => score(x.criterionId).value === '') ? null
     : r!.criteria.map(x => ({ criterionId: x.criterionId, value: decimal(score(x.criterionId).value), evidenceRef: orNull(score(x.criterionId).evidenceRef) })) })
   const items = c.data.catalog.filter(d => d.state === 'PUBLISHED')
-  return <aside className="ir-panel ir-side" aria-labelledby="reward-nomination-title">
-    <h2 id="reward-nomination-title">{n.title ?? t.untitled}</h2>
+  return <DefinitionPanel title={n.title ?? t.untitled} eyebrow={t.tab_reviews} language={c.language} onClose={() => c.go(rewardHref('reviews'))}>
     <p><Status t={t} code={n.state}/> <Status t={t} prefix="mode_" code={n.mode}/> <Badge tone="neutral" data-state={n.aiAssist}>{t.aiDisabled}</Badge></p>
     <Facts rows={[[t.program, n.programCode], [t.contribution, word(t, 'contrib_', n.contributionType)], [t.occurredOn, showDay(c.language, n.occurredOn)], [t.evidenceReference, n.evidenceReference],
       [t.nominee, who(c, n.nomineeId)], [t.nominator, who(c, n.nominatorId)]]}/>
@@ -332,52 +326,48 @@ function ReviewSide({ c, nomination: n }: { c: Ctx; nomination: Nomination }) {
         <EnterpriseActions><Button type="submit" disabled={c.busy || reason.trim() === ''}>{t.fileAppeal}</Button></EnterpriseActions></form>}
       <History c={c} items={r.history}/>
     </>}
-  </aside>
+  </DefinitionPanel>
 }
 
 // ---- Points ledger (RW-S05) ----------------------------------------------------------------------------------------------------
 function Ledger(c: Ctx) {
   const { t, data } = c, chosen = data.ledger.find(e => e.id === c.selected) ?? null
-  return <div className="ir-layout">
-    <section className="ir-panel" aria-label={t.tab_ledger}>
-      <Facts rows={[[t.ownBalance, data.ownBalance === null ? t.noOwnPoints : format(data.ownBalance)]]}/>
-      <p className="ir-note">{t.ledgerNote}</p>
-      {data.ledger.length === 0 ? <StateMessage kind="empty" title={t.noLedger}>{t.noLedgerText}</StateMessage>
-        : <DataTable id="reward-ledger" label={t.tab_ledger} footer={patternText('rowCount', { count: data.ledger.length })}><table className="ir-table"><thead><tr>
-            <th scope="col">{t.recordedAt}</th><th scope="col">{t.entryType}</th><th scope="col">{t.recipient}</th><th scope="col">{t.points}</th><th scope="col">{t.reversible}</th></tr></thead>
-          <tbody>{data.ledger.map(e => <tr key={e.id} aria-selected={e.id === c.selected}>
-            <td><Button variant="link" onClick={() => c.go(rewardHref('ledger', e.id))}>{showInstant(c.language, e.recordedAt)}</Button></td><td><Status t={t} code={e.entryType}/></td>
-            <td>{who(c, e.recipientId)}</td><td className="rw-number">{format(e.signedPoints)}</td><td>{e.reversible === null ? t.notApplicable : format(e.reversible)}</td></tr>)}</tbody></table></DataTable>}
-    </section>
-    {chosen && chosen.allowedActions.includes('reverse') && <LedgerSide key={chosen.id} c={c} entry={chosen}/>}
-  </div>
+  return <section aria-label={t.tab_ledger}>
+    <Facts rows={[[t.ownBalance, data.ownBalance === null ? t.noOwnPoints : format(data.ownBalance)]]}/>
+    <p className="ir-note">{t.ledgerNote}</p>
+    {/* An entry is never edited or removed: it is only reversed by a new entry. */}
+    <ListGrid id="reward-ledger" label={t.tab_ledger} language={c.language} rows={data.ledger} rowKey={e => e.id} rowLabel={e => `${showInstant(c.language, e.recordedAt)} ${who(c, e.recipientId)}`} activeKey={chosen?.id ?? null} emptyText={<>{t.noLedger} {t.noLedgerText}</>} onOpen={e => c.go(rewardHref('ledger', e.id))} openOnClick
+      columns={[{ key: 'recordedAt', header: t.recordedAt, value: e => e.recordedAt, cell: e => showInstant(c.language, e.recordedAt), sortable: true }, { key: 'entryType', header: t.entryType, value: e => e.entryType, cell: e => <Status t={t} code={e.entryType}/>, filter: occurring(data.ledger, e => e.entryType, v => word(t, 'st_', v)) },
+        { key: 'recipient', header: t.recipient, value: e => who(c, e.recipientId), sortable: true }, { key: 'points', header: t.points, value: e => e.signedPoints, cell: e => <span className="rw-number">{format(e.signedPoints)}</span>, sortable: true, align: 'end' },
+        { key: 'reversible', header: t.reversible, value: e => e.reversible, cell: e => e.reversible === null ? t.notApplicable : format(e.reversible), align: 'end' }]}
+      commands={[{ key: 'reverse', kind: 'retire', selection: 'one', label: t.act_reverse, hidden: e => !e.allowedActions.includes('reverse'), run: ([e]) => c.go(formHref(rewardHref('ledger', e.id), 'rw-reverse-points')) }]}
+      panel={chosen && <LedgerSide key={chosen.id} c={c} entry={chosen}/>}/>
+  </section>
 }
 function LedgerSide({ c, entry }: { c: Ctx; entry: LedgerEntry }) {
   const { t } = c, [points, setPoints] = useState(''), [reason, setReason] = useState(''), value = decimal(points)
-  return <aside className="ir-panel ir-side" aria-labelledby="reward-ledger-title">
-    <h2 id="reward-ledger-title">{t.reverseEntry}</h2>
+  return <DefinitionPanel title={showInstant(c.language, entry.recordedAt)} eyebrow={t.tab_ledger} language={c.language} onClose={() => c.go(rewardHref('ledger'))}>
+    <Facts rows={[[t.entryType, word(t, 'st_', entry.entryType)], [t.recipient, who(c, entry.recipientId)], [t.points, format(entry.signedPoints)], [t.reversible, entry.reversible === null ? t.notApplicable : format(entry.reversible)]]}/>
+    {entry.allowedActions.includes('reverse') && <><h3>{t.reverseEntry}</h3>
     <p className="ir-note">{t.reverseNote}</p>
     <EnterpriseFormGrid><Input id="rw-reverse-points" label={`${t.points} (≤ ${format(entry.reversible ?? 0)})`} value={points} onChange={setPoints} type="number"/></EnterpriseFormGrid>
     <Reason t={t} id="rw-reverse-reason" value={reason} onChange={setReason}/>
     <EnterpriseActions><Button disabled={c.busy || value === null || value <= 0 || !reasonOk(reason)} onClick={() => c.send('POST', `points-ledger/${entry.id}/commands/reverse`, { points: value, reason: reason.trim() })}>{t.act_reverse}</Button></EnterpriseActions>
-  </aside>
+    </>}
+  </DefinitionPanel>
 }
 
 // ---- Awards (RW-S06) -----------------------------------------------------------------------------------------------------------
 function Awards(c: Ctx) {
   const { t, data } = c, chosen = data.awards.find(a => a.id === c.selected) ?? null
-  return <div className="ir-layout">
-    <section className="ir-panel" aria-label={t.tab_awards}>
-      <p className="ir-note">{t.awardsNote}</p>
-      {data.awards.length === 0 ? <StateMessage kind="empty" title={t.noAwards}>{t.noAwardsText}</StateMessage>
-        : <DataTable id="reward-awards" label={t.tab_awards} footer={patternText('rowCount', { count: data.awards.length })}><table className="ir-table"><thead><tr>
-            <th scope="col">{t.catalogItem}</th><th scope="col">{t.recipient}</th><th scope="col">{t.value}</th><th scope="col">{t.state}</th><th scope="col">{t.delivery}</th></tr></thead>
-          <tbody>{data.awards.map(a => <tr key={a.id} aria-selected={a.id === c.selected}>
-            <td><Button variant="link" onClick={() => c.go(rewardHref('awards', a.id))}>{a.catalogCode || t.notRecorded}</Button></td><td>{who(c, a.recipientId)}</td>
-            <td>{a.quantity} × {money(a.unitValue, a.currency)}</td><td><Status t={t} code={a.state}/></td><td><Status t={t} prefix="del_" code={a.deliveryState}/></td></tr>)}</tbody></table></DataTable>}
-    </section>
-    {chosen && <AwardSide key={`${chosen.id}:${chosen.version}`} c={c} award={chosen}/>}
-  </div>
+  return <section aria-label={t.tab_awards}>
+    <p className="ir-note">{t.awardsNote}</p>
+    <ListGrid id="reward-awards" label={t.tab_awards} language={c.language} rows={data.awards} rowKey={a => a.id} rowLabel={a => `${a.catalogCode || t.notRecorded} ${who(c, a.recipientId)}`} activeKey={chosen?.id ?? null} emptyText={<>{t.noAwards} {t.noAwardsText}</>} onOpen={a => c.go(rewardHref('awards', a.id))} openOnClick
+      columns={[{ key: 'item', header: t.catalogItem, value: a => a.catalogCode || t.notRecorded, sortable: true }, { key: 'recipient', header: t.recipient, value: a => who(c, a.recipientId), sortable: true }, { key: 'value', header: t.value, value: a => `${a.quantity} × ${money(a.unitValue, a.currency)}` },
+        stateOf(c, data.awards), { key: 'delivery', header: t.delivery, value: a => a.deliveryState, text: a => word(t, 'del_', a.deliveryState), cell: a => <Status t={t} prefix="del_" code={a.deliveryState}/> }]}
+      commands={[{ key: 'cancel', kind: 'retire', selection: 'one', label: word(t, 'act_', 'cancel'), hidden: a => !a.allowedActions.includes('cancel'), run: ([a]) => c.go(formHref(rewardHref('awards', a.id), 'rw-award-reason')) }]}
+      panel={chosen && <AwardSide key={`${chosen.id}:${chosen.version}`} c={c} award={chosen}/>}/>
+  </section>
 }
 function AwardSide({ c, award: a }: { c: Ctx; award: Award }) {
   const { t } = c, [reason, setReason] = useState(''), [proof, setProof] = useState(''), [received, setReceived] = useState('')
@@ -385,8 +375,7 @@ function AwardSide({ c, award: a }: { c: Ctx; award: Award }) {
     reason: ['approve', 'cancel', 'return'].includes(action) ? reason.trim() : null, proofRef: ['confirm', 'return'].includes(action) ? proof.trim() : null,
     receivedAt: action === 'confirm' && received ? new Date(received).toISOString() : null })
   const ready = (action: string) => (!['approve', 'cancel', 'return'].includes(action) || reasonOk(reason)) && (!['confirm', 'return'].includes(action) || proof.trim() !== '') && (action !== 'confirm' || received !== '')
-  return <aside className="ir-panel ir-side" aria-labelledby="reward-award-title">
-    <h2 id="reward-award-title">{a.catalogCode} · {who(c, a.recipientId)}</h2>
+  return <DefinitionPanel title={<>{a.catalogCode} · {who(c, a.recipientId)}</>} eyebrow={t.tab_awards} language={c.language} onClose={() => c.go(rewardHref('awards'))}>
     <p><Status t={t} code={a.state}/> <Status t={t} prefix="del_" code={a.deliveryState}/></p>
     <Facts rows={[[t.itemKind, word(t, 'mode_', a.kind)], [t.value, `${a.quantity} × ${money(a.unitValue, a.currency)} = ${money(a.totalValue, a.currency)}`], [t.proofRef, a.proofRef],
       [t.receivedAt, a.receivedAt ? showInstant(c.language, a.receivedAt) : null], [t.financialRefund, t.refundNotHere]]}/>
@@ -397,31 +386,25 @@ function AwardSide({ c, award: a }: { c: Ctx; award: Award }) {
         {a.allowedActions.includes('confirm') && <Input id="rw-award-received" label={t.receivedAt} value={received} onChange={setReceived} type="datetime-local"/>}</EnterpriseFormGrid>}
       <EnterpriseActions align="start">{a.allowedActions.map(x => <Button key={x} variant={x === 'approve' ? 'default' : 'outline'} disabled={c.busy || !ready(x)} onClick={() => step(x)}>{word(t, 'act_', x)}</Button>)}</EnterpriseActions></>}
     <History c={c} items={a.history}/>
-  </aside>
+  </DefinitionPanel>
 }
 
 // ---- Appeals (RW-S07) ----------------------------------------------------------------------------------------------------------
 function Appeals(c: Ctx) {
   const { t, data } = c, chosen = data.appeals.find(a => a.id === c.selected) ?? null
-  return <div className="ir-layout">
-    <section className="ir-panel" aria-label={t.tab_appeals}>
-      <p className="ir-note">{t.appealsNote}</p>
-      {data.appeals.length === 0 ? <StateMessage kind="empty" title={t.noAppeals}>{t.noAppealsText}</StateMessage>
-        : <DataTable id="reward-appeals" label={t.tab_appeals} footer={patternText('rowCount', { count: data.appeals.length })}><table className="ir-table"><thead><tr>
-            <th scope="col">{t.filedAt}</th><th scope="col">{t.filedBy}</th><th scope="col">{t.state}</th><th scope="col">{t.late}</th></tr></thead>
-          <tbody>{data.appeals.map(a => <tr key={a.id} aria-selected={a.id === c.selected}>
-            <td><Button variant="link" onClick={() => c.go(rewardHref('appeals', a.id))}>{showInstant(c.language, a.filedAt)}</Button></td><td>{who(c, a.filedBy)}</td>
-            <td><Status t={t} code={a.state}/></td><td>{a.late ? t.yes : t.no}</td></tr>)}</tbody></table></DataTable>}
-    </section>
-    {chosen && <AppealSide key={`${chosen.id}:${chosen.version}`} c={c} appeal={chosen}/>}
-  </div>
+  return <section aria-label={t.tab_appeals}>
+    <p className="ir-note">{t.appealsNote}</p>
+    <ListGrid id="reward-appeals" label={t.tab_appeals} language={c.language} rows={data.appeals} rowKey={a => a.id} rowLabel={a => `${showInstant(c.language, a.filedAt)} ${who(c, a.filedBy)}`} activeKey={chosen?.id ?? null} emptyText={<>{t.noAppeals} {t.noAppealsText}</>} onOpen={a => c.go(rewardHref('appeals', a.id))} openOnClick
+      columns={[{ key: 'filedAt', header: t.filedAt, value: a => a.filedAt, cell: a => showInstant(c.language, a.filedAt), sortable: true }, { key: 'filedBy', header: t.filedBy, value: a => who(c, a.filedBy), sortable: true }, stateOf(c, data.appeals), { key: 'late', header: t.late, value: a => a.late ? t.yes : t.no }]}
+      commands={[{ key: 'withdraw', kind: 'retire', selection: 'one', label: t.act_withdraw, hidden: a => !a.allowedActions.includes('withdraw'), run: ([a]) => c.go(formHref(rewardHref('appeals', a.id), 'rw-appeal-reason')) }]}
+      panel={chosen && <AppealSide key={`${chosen.id}:${chosen.version}`} c={c} appeal={chosen}/>}/>
+  </section>
 }
 function AppealSide({ c, appeal: a }: { c: Ctx; appeal: Appeal }) {
   const { t } = c, [reason, setReason] = useState(''), [reviewer, setReviewer] = useState(''), [outcome, setOutcome] = useState('UPHELD')
   const step = (action: string, extra: Record<string, unknown>) => c.send('POST', `reward-appeals/${a.id}/commands/${action}`, { expectedVersion: a.version, reviewerAccountId: null, outcome: null, reason: null, ...extra })
   const can = (x: string) => a.allowedActions.includes(x as never)
-  return <aside className="ir-panel ir-side" aria-labelledby="reward-appeal-title">
-    <h2 id="reward-appeal-title">{t.appeal} · {showInstant(c.language, a.filedAt)}</h2>
+  return <DefinitionPanel title={<>{t.appeal} · {showInstant(c.language, a.filedAt)}</>} eyebrow={t.tab_appeals} language={c.language} onClose={() => c.go(rewardHref('appeals'))}>
     <p><Status t={t} code={a.state}/></p>
     <Facts rows={[[t.reason, a.reason], [t.lateReason, a.late ? a.lateReason : null], [t.reviewer, a.reviewerId ? who(c, a.reviewerId) : null], [t.outcome, a.outcome ? word(t, 'st_', a.outcome) : null],
       [t.decisionReason, a.decisionReason]]}/>
@@ -434,7 +417,7 @@ function AppealSide({ c, appeal: a }: { c: Ctx; appeal: Appeal }) {
       {can('resolve') && <Button disabled={c.busy || !reasonOk(reason)} onClick={() => step('resolve', { outcome, reason: reason.trim() })}>{t.act_resolve}</Button>}
       {can('withdraw') && <Button variant="outline" disabled={c.busy || !reasonOk(reason)} onClick={() => step('withdraw', { reason: reason.trim() })}>{t.act_withdraw}</Button>}
     </EnterpriseActions>
-  </aside>
+  </DefinitionPanel>
 }
 
 export function RewardWorkspace() {

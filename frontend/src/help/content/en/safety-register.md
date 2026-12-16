@@ -25,7 +25,7 @@ The safety records page shows work permits, risk assessments, incidents, near mi
 1. Choose the record types with the type chips at the top; the number on a chip is the record count of that type.
 2. Use the **Status** (open / closed), **Vessel** and date range filters; your choices are kept in the address, so you can share the link.
 3. Type part of a title or number into the search box.
-4. Click a row to open the record's own screen. A CAPA action opens its event.
+4. Press a row or **View** to open the record's own screen. A CAPA action opens its event.
 
 ## What the states mean
 - **No access:** you may not read this type; the chip is disabled and no count is shown.

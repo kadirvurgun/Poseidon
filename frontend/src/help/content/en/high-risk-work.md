@@ -23,8 +23,8 @@ The High-risk work page shows exceptions for fleet work such as hot work, enclos
 1. Choose the **Fleet**, **Vessel** and **Work type** filters. **All** removes a filter.
 2. In the table read each job's **Risk**, **Permit**, **Critical barrier**, **Crew** and **Equipment** states separately. The **Critical blockers** and **Review items** badges show counts.
 3. Use the **Next action** and **Owner / due** columns to see who needs to do what.
-4. To see why a row is in its state press **Why**. A **Dimension**, **State** and **Reason** table opens; close it with **Hide**.
-5. To change anything follow the job link or **Open record**; the action is taken on the owning record's own page.
+4. To see why a row is in its state use **Why** in the row commands. A **Dimension**, **State** and **Reason** table opens; close it with **Hide**.
+5. To change anything press the row or **View**; the owning record opens and the action is taken on its own page.
 6. Page with **Previous** and **Next**. **Evaluated at** and **Source coverage** show when and from which sources the list was computed.
 
 ## What the states mean

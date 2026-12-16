@@ -14,13 +14,13 @@ Brings the open safety steps on board and the recorded departure decisions toget
 - **Master:** to see the open steps on board and to go to the decision page.
 
 ## Before you start
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on the records of every vessel in your scope, with a **Vessel** column. Use the **Vessel** box above the list to see one vessel.
 - Every record type needs its own read permission. A source you may not read shows **Access required**.
 
 ## Step by step
-1. Choose the vessel.
+1. Choose the vessel to see its departure decisions and your Master appointment.
 2. Read at the top whether your Master appointment is recorded.
-3. Find the open step and open the reference.
+3. Find the open step and open the row.
 4. Open **Departure readiness and Master sign-off** for a departure decision.
 
 ## What the states mean

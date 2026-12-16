@@ -3,8 +3,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { Anchor, ChartColumn, ChevronRight, CircleDot, Compass, FileCheck2, House, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Search, Settings, ShieldCheck, Ship, Star, Users, Wrench, type LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
-import { cardsCopy } from '../components/cards/cards-copy';
-import { footerSectionKeys, menuGroup, menuPage, menuPlace, sidebarViews, visibleMenu, type VesselKind, type VisiblePage, type VisibleSection } from './menu-v2';
+import { footerSectionKeys, menuGroup, menuPage, menuPlace, sidebarChildren, visibleMenu, type VesselKind, type VisiblePage, type VisibleSection } from './menu-v2';
 import { readNavCollapsed, readRecentPages, writeNavCollapsed } from './menu-prefs';
 import { badgeText, hideWhenEmpty, pageBadge, sectionBadge, type BadgeMap, type BadgeState } from './workspace-badges';
 export type SidebarDestination = {
@@ -147,11 +146,13 @@ export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, 
             onClick={event => { if (view.disabled) { event.preventDefault(); return; } inApp(event, () => go(view.href)); }}>{view.label}{view.badge ? <span className="config-tab-badge">{view.badge}</span> : null}</a></li>)}</ul>;
     const pageViews = (page: VisiblePage, label: string) => {
         if (place?.page.id !== page.page.id || collapsed) return null;
-        const views = labelOf ? sidebarViews(page).flatMap(({ view, keys }) => { const text = labelOf(view.view.key); return text ? [{ ...view, keys, text: view.view.key === page.landing.view.key && text === label ? null : text }] : []; }) : [];
-        if (views.length < 2) return localList(label);
-        return <ul className="app-nav__views" aria-label={`${v2.tabs}: ${label}`}>{views.map(view => <li key={view.view.key}>
+        // The view the page row itself opens is not repeated under it (also when only this language names both alike).
+        const views = labelOf ? sidebarChildren(page).flatMap(({ view, keys }) => { const text = labelOf(view.view.key); return text && !(view === page.landing && text === label) ? [{ ...view, keys, text }] : []; }) : [];
+        const own = currentKey !== undefined && views.some(view => view.keys.includes(currentKey)) ? null : localList(label);
+        if (!views.length) return own;
+        return <>{own}<ul className="app-nav__views" aria-label={`${v2.tabs}: ${label}`}>{views.map(view => <li key={view.view.key}>
           <a className="app-nav__view" href={view.href} data-navigation-key={view.view.key} data-placement={view.view.placement} aria-current={!!currentKey && view.keys.includes(currentKey) && !localViews.some(local => local.current) ? 'page' : undefined}
-            onClick={event => inApp(event, () => go(view.href))}>{view.text ?? cardsCopy[language].overview}</a>{!!currentKey && view.keys.includes(currentKey) && localList(view.text ?? label)}</li>)}</ul>;
+            onClick={event => inApp(event, () => go(view.href))}>{view.text}</a>{!!currentKey && view.keys.includes(currentKey) && localList(view.text)}</li>)}</ul></>;
     };
     // DESIGN-03 (PO 15.12.2026, "menü düz yazı oldu"): every page row carries its icon (the page's own, else its area's).
     const itemIcon = (key: string, section?: string) => { const Icon = iconOf?.(key) ?? (section ? sectionIcons[section] : undefined) ?? CircleDot; return <Icon aria-hidden="true" className="app-nav__item-icon"/>; };

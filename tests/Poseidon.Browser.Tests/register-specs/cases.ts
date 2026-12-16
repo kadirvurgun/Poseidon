@@ -60,6 +60,9 @@ export async function draftCitation(page: Page) {
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByText('Draft saved. Unverified.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Open saved draft and history', exact: true }).click();
+    // A saved record opens read-only; Edit opens its fields.
+    await expect(page.getByLabel('Title · State', { exact: true })).toBeDisabled();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const sourceId = new URL(page.url()).pathname.split('/').at(-1)!;
     const before = await (await page.request.get(`/api/v1/source-drafts/${sourceId}`)).json();
     expect(before.current.lifecycle === 'DRAFT').toBe(true);
@@ -121,6 +124,7 @@ export async function responseLossConflict(page: Page) {
     expect(retryMatches).toBe(true);
     expect((await (await page.request.get(`/api/v1/source-drafts/${committedId}/history`)).json()).items.length === 1).toBe(true);
     await page.getByRole('button', { name: 'Open saved draft and history', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const old = await (await page.request.get(`/api/v1/source-drafts/${committedId}`)).json();
     await page.getByLabel('Title · State', { exact: true }).selectOption('Known');
     await page.getByLabel('Title', { exact: true }).fill('Retained local declaration');

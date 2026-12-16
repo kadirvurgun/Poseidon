@@ -16,7 +16,7 @@ The execution console records the **actual execution** of a submitted tug job as
 - **Tug operations coordinator / Shore operations:** to follow evidence completeness and history of completed jobs; they cannot start or abort an operation (13.03 §7).
 
 ## Before you start
-- Opened without a tug, the page lists the submitted jobs of every tug you can see; double-click a job to open it. With a tug selected, choose the job from **Select a submitted tug job**.
+- The page lists the submitted jobs of every tug you can see; with a tug selected the same list shows only its jobs. A row opens the console of the job.
 - To start, all of these must be current: the tug's active assignment, an approved **Towage plan** (the tug must be in the plan), an issued **Towage risk and briefing** acknowledged by every participant, and a **GO** record on the **Operation readiness gate** bound to the current assessment.
 - Start and transitions need a server-recorded **Appointment** (Tug Master or Master) for that tug.
 

@@ -1,10 +1,11 @@
 import { localizedCopy } from '../i18n/messages'
 import { useAppLanguage, type Locale } from '../i18n'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns'
+import { ListHeader } from './ListHeader'
+import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns'
 import * as api from './api'
 import { isGuid } from './identifiers'
 import { decodeTodayVessels } from './today-api'
@@ -13,10 +14,14 @@ import { criticalities, criticalSpareApi, freezeDecision, freezeProposal, freeze
 import { owners, snapshot, type Snapshot } from './technical-api'
 import { codeName, detailsCopy, ownerRoleName } from './technical-details'
 import { ChosenList, CodeSelect, linkFacts, ReferenceField } from './TechnicalDetailFields'
-import { linkRefusal, ReferenceNames } from './RecordReferences'
-import { copyOf, name } from './technical-screens-view'
+import { factValue, linkRefusal, ReferenceNames } from './RecordReferences'
+import { copyOf, Facts, Grid, name, Panel, type Column } from './technical-screens-view'
+import { deactivateLabel, spareHref, sparesPage, spareSteps } from './critical-spares-steps'
+import { RecordHead } from './OperationRecordView'
+import { listStateNow, pathListHref, pathRecordHref, pathRecordKey, readPathRecord, type PathRecord } from './operation-record-route'
 import './product.css'
 import { DateTimeText } from '../components/DateTimeText'
+import { criticalityName } from './technical-words'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
 import { FleetOrders, FleetSpares } from './TechnicalFleetScreens'
@@ -28,13 +33,18 @@ import { businessProblemMessage, isVersionConflict } from './request-problem';
 // decides low stock and computes the proposal; approval is a different human and only creates an
 // ERP export reference. No vendor, price, purchase order or receipt exists in this boundary.
 export const sparesCopy = localizedCopy('CriticalSpares_tsx_copy')
+const recordCopy = localizedCopy('Hr_tsx_copy')
 export type SparesCopy = (typeof sparesCopy)['en']
-export type SparesRoute = { vessel: string | null; tab: 'spares' | 'requisitions'; invalid: boolean }
+export type SpareAt = Omit<PathRecord, 'vessel'>
+export type SparesRoute = { vessel: string | null; tab: 'spares' | 'requisitions'; invalid: boolean } & Partial<SpareAt>
+// ?id= opens one part, &mode=edit|remove its forms, ?new=1 the empty form; the query of the list stays in the address beside them.
 export function readSparesLocation(pathname: string, search: string): SparesRoute {
-  const match = /^\/app\/critical-spares(?:\/([0-9a-f-]{36}))?\/?$/.exec(pathname), params = new URLSearchParams(search), tab = params.get('tab')
+  const match = /^\/app\/critical-spares(?:\/([0-9a-f-]{36}))?\/?$/.exec(pathname), params = new URLSearchParams(search), tab = params.get('tab'), id = params.get('id')?.toLowerCase() ?? null, create = params.has('new')
   if (!match) return { vessel: null, tab: 'spares', invalid: true }
-  const vessel = match[1] ?? null
-  return { vessel, tab: tab === 'requisitions' ? 'requisitions' : 'spares', invalid: !!vessel && !isGuid(vessel) || tab !== null && tab !== 'requisitions' || [...params.keys()].some(k => k !== 'tab') }
+  const vessel = match[1] ?? null, { bad, ...record } = readPathRecord(params, id)
+  const invalid = !!vessel && !isGuid(vessel) || tab !== null && tab !== 'requisitions' || [...params.keys()].some(k => !['tab', 'id', 'new'].includes(k) && !pathRecordKey(k)) || ['tab', 'id', 'new'].some(k => params.getAll(k).length > 1) || bad ||
+    id !== null && (!vessel || !isGuid(id) || create || tab !== null) || create && (params.get('new') !== '1' || !vessel || tab !== null)
+  return { vessel, tab: tab === 'requisitions' ? 'requisitions' : 'spares', invalid, ...(id && !invalid ? { id } : {}), ...(create && !invalid ? { create } : {}), ...(invalid ? {} : record) }
 }
 const href = (vessel: string | null, tab: SparesRoute['tab']) => `/app/critical-spares${vessel ? '/' + vessel : ''}${tab === 'requisitions' ? '?tab=requisitions' : ''}`
 const stockTone = (state: string) => state === 'LOW_STOCK' ? 'danger' : 'warning'
@@ -88,29 +98,25 @@ export function CriticalSparesWorkspace() {
   return <div className="product-shell enterprise-shell"><EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={setLanguage}
       onNavigate={(target, committed) => { committed?.(); navigateTo(target) }} title={t.title} mainId="critical-spares-main"/>
     <main id="critical-spares-main" tabIndex={-1} data-testid="critical-spares">
-      <EnterprisePageHeader title={t.title} description={t.description} actions={<Button variant="outline" disabled={!online} onClick={() => retry(n => n + 1)}>{t.retry}</Button>}/>
+      <ListHeader language={language} title={t.title} description={t.description} onRefresh={() => retry(n => n + 1)} refreshDisabled={!online}/>
       {!online && <p role="status" data-state="offline">{t.offline}</p>}
       {route.invalid ? <p role="alert">{t.notFound}</p> : user === undefined ? (online ? <p role="status">{t.loading}</p> : null) : user === null ? <p role="alert">{t.loadError}</p>
         : !user.authenticated || !user.canRead ? <p role="alert">{t.denied}</p> : <>
-          <VesselPicker vessel={route.vessel} online={online} t={t} onSelect={vessel => go(href(vessel, route.tab))}/>
-          {route.vessel ? <>
+          {/* One line above the list: the two registers and the chosen vessel; without one the grid itself offers the vessels. */}
+          {!route.id && !route.create && <div className="critical-spares-bar">{route.vessel && <VesselPicker vessel={route.vessel} online={online} t={t} onSelect={vessel => go(href(vessel, route.tab))}/>}
             <EnterpriseActions align="start" aria-label={t.tabs}>
               <Button variant={route.tab === 'spares' ? 'default' : 'outline'} aria-pressed={route.tab === 'spares'} onClick={() => go(href(route.vessel, 'spares'))}>{t.sparesTab}</Button>
               <Button variant={route.tab === 'requisitions' ? 'default' : 'outline'} aria-pressed={route.tab === 'requisitions'} onClick={() => go(href(route.vessel, 'requisitions'))}>{t.requisitionsTab}</Button>
-            </EnterpriseActions>
-            <p className="work-order-hint">{t.erpBoundary}</p>
-            {route.tab === 'spares' ? <SparesView key={`${user.actorId}:${route.vessel}:${attempt}`} vessel={route.vessel} online={online} t={t}/>
+            </EnterpriseActions></div>}
+          {route.vessel ? <>
+            {route.tab === 'spares' ? <SparesView key={`${user.actorId}:${route.vessel}:${attempt}`} vessel={route.vessel} online={online} t={t} go={go} at={{ id: route.id ?? null, create: route.create, mode: route.mode, list: route.list }}/>
               : <RequisitionsView key={`${user.actorId}:${route.vessel}:${attempt}`} vessel={route.vessel} online={online} t={t}/>}
           </> : <>
-            {/* OP-02: without a vessel the register opens on every vessel in scope; a row opens its vessel's register. */}
-            <EnterpriseActions align="start" aria-label={t.tabs}>
-              <Button variant={route.tab === 'spares' ? 'default' : 'outline'} aria-pressed={route.tab === 'spares'} onClick={() => go(href(null, 'spares'))}>{t.sparesTab}</Button>
-              <Button variant={route.tab === 'requisitions' ? 'default' : 'outline'} aria-pressed={route.tab === 'requisitions'} onClick={() => go(href(null, 'requisitions'))}>{t.requisitionsTab}</Button>
-            </EnterpriseActions>
-            <p className="work-order-hint">{t.erpBoundary}</p>
-            {route.tab === 'spares' ? <FleetSpares key={attempt} id="critical-spares" x={copyOf(language)} go={go} target={v => href(v, 'spares')}/>
+            {/* OP-02: without a vessel the register opens on every vessel in scope; a row opens that part on its vessel. */}
+            {route.tab === 'spares' ? <FleetSpares key={attempt} id="critical-spares" x={copyOf(language)} go={go} target={(v, part) => part ? spareHref(v, part, 'view', true, listStateNow(null)) : href(v, 'spares')}/>
               : <FleetOrders key={attempt} x={copyOf(language)} go={go} target={v => href(v, 'requisitions')}/>}
           </>}
+          <p className="work-order-hint">{t.erpBoundary}</p>
         </>}
     </main></div>
 }
@@ -123,11 +129,11 @@ function VesselPicker({ vessel, online, t, onSelect }: { vessel: string | null; 
     api.vessels(0, '', c.signal).then(v => decodeTodayVessels(v, 0)).then(v => { if (active) setRows(v.items) }).catch(() => { if (active) setRows([]) })
     return () => { active = false; c.abort() }
   }, [online])
-  return <EnterpriseToolbar><label htmlFor={id}>{t.vessel}</label><select id={id} value={vessel ?? ''} disabled={!online} onChange={e => onSelect(e.target.value || null)}>
+  return <div className="critical-spares-vessel"><label htmlFor={id}>{t.vessel}</label><select id={id} value={vessel ?? ''} disabled={!online} onChange={e => onSelect(e.target.value || null)}>
     <option value="">{operationCopy(language).allVessels}</option>
     {vessel && !rows?.some(r => r.id.toLowerCase() === vessel) && <option value={vessel}>{vessel}</option>}
     {rows?.map(r => <option key={r.id} value={r.id.toLowerCase()}>{r.code} · {presentTitle(r.name)}</option>)}
-  </select></EnterpriseToolbar>
+  </select></div>
 }
 
 const emptyDefinition = (): SpareDefinition => ({ partNumber: '', name: '', unit: '', criticality: 'UNKNOWN', assetId: null, minQuantity: null, maxQuantity: null, location: null, partCode: null, manufacturer: null,
@@ -136,52 +142,74 @@ const emptyDefinition = (): SpareDefinition => ({ partNumber: '', name: '', unit
 export type SpareSources = { equipment: Snapshot; owners: string[] } | null
 export const loadSpareSources = async (vessel: string, signal: AbortSignal): Promise<SpareSources> => { try { const [equipment, roles] = await Promise.all([snapshot(vessel, signal), owners(vessel, signal)]); return { equipment, owners: roles } } catch { return null } }
 export const equipmentName = (sources: SpareSources, id: string | null, language: Locale) => { const a = id ? sources?.equipment.items.find(e => e.id === id) : undefined; return a ? name(a.code, a.name) : id ? detailsCopy[language].notVisible : null }
-export function SparesView({ vessel, online, t }: { vessel: string; online: boolean; t: SparesCopy }) {
-  const [offset, setOffset] = useState(0), [reload, setReload] = useState(0), [page, setPage] = useState<{ data?: CriticalSparePage; error?: number } | null>(null)
-  const [editing, setEditing] = useState<CriticalSpare | 'new' | null>(null)
+// The register of one vessel, read until its end or this many parts; a part asked for by its address is searched to the end.
+const most = 200
+async function loadSpares(vessel: string, id: string | null, signal: AbortSignal): Promise<CriticalSparePage & { items: CriticalSpare[] }> {
+  const first = await criticalSpareApi.list(vessel, 0, signal), items = [...first.items]
+  let page = first
+  while (page.hasMore && page.items.length > 0 && (items.length < most || id !== null && !items.some(s => s.id === id))) { page = await criticalSpareApi.list(vessel, items.length, signal); items.push(...page.items) }
+  return { ...first, items, hasMore: page.hasMore, lowStock: items.filter(s => s.stock.state === 'LOW_STOCK').length, reviewRequired: items.filter(s => s.stock.state !== 'LOW_STOCK' && s.stock.state !== 'ABOVE_MINIMUM').length }
+}
+// One part is read on its own page; its form, a new part and taking it out of use have their own address. `go` leaves the page; without it (a part
+// of another page) the view keeps its place itself.
+export function SparesView({ vessel, online, t, at, go }: { vessel: string; online: boolean; t: SparesCopy; at?: SpareAt; go?: (href: string) => void }) {
+  const [reload, setReload] = useState(0), [page, setPage] = useState<{ data?: CriticalSparePage; error?: number } | null>(null), [own, setOwn] = useState<SpareAt>({ id: null })
   const [sources, setSources] = useState<SpareSources>(null), [language] = useAppLanguage(), d = detailsCopy[language], x = copyOf(language)
-  const command = useCommand(t, () => { setEditing(null); setReload(n => n + 1) })
+  const here = go ? at ?? { id: null } : own, id = here.id, move = (next: SpareAt) => go ? go(pathRecordHref(sparesPage, { vessel, ...next })) : setOwn(next)
+  const show = (part: string, mode?: SpareAt['mode'], list = here.list) => move({ id: part, ...(mode ? { mode } : {}), list }), leave = () => go ? go(pathListHref(sparesPage, { vessel, ...here })) : setOwn({ id: null })
+  const command = useCommand(t, () => { if (id) show(id); else if (here.create) leave(); setReload(n => n + 1) })
   useEffect(() => { if (!online) return; const c = new AbortController(); void loadSpareSources(vessel, c.signal).then(v => { if (!c.signal.aborted) setSources(v) }); return () => c.abort() }, [vessel, online])
   useEffect(() => {
     if (!online) return
     const c = new AbortController(); let active = true
-    criticalSpareApi.list(vessel, offset, c.signal).then(data => { if (active) setPage({ data }) }).catch(e => { if (active) setPage({ error: e instanceof api.ApiError ? e.status : 0 }) })
+    loadSpares(vessel, id, c.signal).then(data => { if (active) setPage({ data }) }).catch(e => { if (active) setPage({ error: e instanceof api.ApiError ? e.status : 0 }) })
     return () => { active = false; c.abort() }
-  }, [vessel, offset, reload, online])
+  }, [vessel, id, reload, online])
   if (!page) return <p role="status" aria-live="polite">{t.loading}</p>
   if (!page.data) return <div role="alert"><p>{page.error === 403 ? t.denied : page.error === 404 ? t.notFound : t.loadError}</p><Button variant="outline" disabled={!online} onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>
-  const data = page.data
+  const data = page.data, selected = id ? data.items.find(s => s.id === id) : undefined, proposes = (s: CriticalSpare) => data.canPropose === true && s.stock.state === 'LOW_STOCK' && s.definition.status !== 'RETIRED' && !s.openRequisitionId
+  const propose = (s: CriticalSpare) => void command.run(() => freezeProposal(vessel, s)), refused = command.message && <p role="alert">{command.message}{command.failure?.code && command.failure.status !== 409 ? <> <SystemValue value={command.failure.code}/></> : null}</p>
+  const stock = (s: CriticalSpare) => <Badge tone={stockTone(s.stock.state)} data-state={s.stock.state}>{t[`stock${s.stock.state}`]}</Badge>
+  const columns: Column<CriticalSpare>[] = [[t.part, s => `${s.definition.partNumber} · ${s.definition.name}`, { keep: true, value: s => `${s.definition.partNumber} · ${s.definition.name}` }],
+    [x.equipment, s => equipmentName(sources, s.definition.assetId, language), { value: s => equipmentName(sources, s.definition.assetId, language) }],
+    [t.criticality, s => t[`crit${s.definition.criticality}`], { keep: true, value: s => s.definition.criticality, options: criticalities.map(value => ({ value, label: t[`crit${value}`] })) }],
+    [t.equipmentCriticality, s => s.equipmentCriticality === 'UNKNOWN' ? t.unknown : criticalityName(s.equipmentCriticality, language), { value: s => criticalityName(s.equipmentCriticality, language) }],
+    [t.stock, stock, { keep: true, value: s => s.stock.state, options: (['LOW_STOCK', 'ABOVE_MINIMUM', 'STOCK_UNKNOWN'] as const).map(value => ({ value, label: t[`stock${value}`] })) }],
+    [t.projected, s => <>{s.stock.projected ?? '—'} {s.definition.unit}</>, { keep: true, value: s => s.stock.projected }], [t.minMax, s => <>{s.definition.minQuantity ?? t.unconfigured} / {s.definition.maxQuantity ?? t.unconfigured}</>],
+    [d.shortage, s => s.stock.shortage === null ? t.unknown : `${s.stock.shortage} ${s.definition.unit}`, { value: s => s.stock.shortage }], [t.demand, s => String(s.openWorkOrderDemand), { value: s => s.openWorkOrderDemand }], [d.riskImpact, s => s.definition.riskImpact, { value: s => s.definition.riskImpact }],
+    [x.s.responsible, s => ownerRoleName(s.definition.responsibleRoleId, sources?.equipment.roles, language), { value: s => ownerRoleName(s.definition.responsibleRoleId, sources?.equipment.roles, language) }],
+    [t.openRequisition, s => s.openRequisitionId ? <Badge tone="info">{t.openRequisition}</Badge> : x.p.none, { value: s => s.openRequisitionId ? 1 : 0 }]]
+  const head = (title: ReactNode, parts: Partial<Parameters<typeof RecordHead>[0]> = {}) => <RecordHead language={language} nav={{ back: pathListHref(sparesPage, { vessel, ...here }), go: () => { command.clear(); leave() } }} title={title} {...parts}/>
+  const form = (record: CriticalSpare | null) => <SpareForm key={record?.id ?? 'new'} vessel={vessel} sources={sources} record={record} t={t} busy={command.busy || !online} retrying={!!command.pending} onCancel={() => { command.clear(); if (record) show(record.id); else leave() }}
+    onSave={(definition, count) => void command.run(() => freezeSpare(vessel, record, definition, count))}/>
+  if (here.create) return <section aria-label={t.sparesTab} className="critical-spares">{head(t.newSpare)}{refused}{data.canWrite ? form(null) : <p role="alert">{t.denied}</p>}</section>
+  if (id && !selected) return <section aria-label={t.sparesTab} className="critical-spares">{head(t.part)}<p role="alert">{recordCopy[language].notFound}</p></section>
+  if (selected) {
+    const s = selected, f = s.definition, retired = f.status === 'RETIRED', viewing = !here.mode, fact = (text: ReactNode) => text || x.t.notSet
+    return <section aria-label={t.sparesTab} className="critical-spares">
+      {head(`${f.partNumber} · ${f.name}`, { badges: <>{stock(s)}{f.status && <Badge tone="neutral">{codeName('st_', f.status, language)}</Badge>}{s.openRequisitionId && <Badge tone="info">{t.openRequisition}</Badge>}</>, edit: s.canEdit && viewing ? () => show(s.id, 'edit') : null,
+        remove: s.canEdit && !retired && viewing ? { label: deactivateLabel(language), run: () => show(s.id, 'remove') } : null, actions: viewing && proposes(s) ? <Button type="button" size="sm" disabled={!online || command.busy} onClick={() => propose(s)}>{t.propose}</Button> : undefined })}
+      {refused}
+      {here.mode === 'edit' ? s.canEdit ? form(s) : <p role="alert">{t.denied}</p> : <>
+        {here.mode === 'remove' && s.canEdit && !retired && <div className="technical-banner"><p>{deactivateLabel(language)}: {f.partNumber} · {f.name}</p><EnterpriseActions align="start" aria-label={deactivateLabel(language)}>
+          <Button type="button" disabled={!online || command.busy} onClick={() => void command.run(() => freezeSpare(vessel, s, { ...f, status: 'RETIRED' }, s.count))}>{command.pending ? t.retrySame : deactivateLabel(language)}</Button>
+          <Button type="button" variant="outline" disabled={command.busy} onClick={() => { command.clear(); show(s.id) }}>{t.cancel}</Button></EnterpriseActions></div>}
+        <p className="work-order-hint">{t.qualification}</p>
+        <ReferenceNames vessel={vessel} kind="Spare" records={linkFacts([['preferred_supplier', f.preferredSupplier]])}><Panel title={t.part}><Facts x={x} rows={[[t.partNumber, <SystemValue key="n" value={f.partNumber}/>], [t.name, f.name], ...columns.slice(1, 11).map(([heading, cell]) => [heading, cell(s)] as const),
+          [x.s.counted, s.count && <>{s.count.quantity} {f.unit} · <DateTimeText value={s.count.countedAt}/></>], [d.batchNo, s.count?.batchNo], [d.expiresOn, s.count?.expiresOn], [x.s.f_REORDER, f.reorderPoint ?? t.unconfigured], [d.partCode, f.partCode], [x.s.f_MANUFACTURER, f.manufacturer], [x.location, f.location],
+          [d.compatibility, f.compatibility?.map(a => equipmentName(sources, a, language)).join(', ')], [x.s.f_HAZMAT, codeName('hz_', f.hazardState, language)], [d.shelfLifeDays, f.shelfLifeDays === null ? null : String(f.shelfLifeDays)], [d.supplier, f.preferredSupplier && factValue('preferred_supplier', f.preferredSupplier)],
+          [x.status, codeName('st_', f.status, language)], [d.recordedAt, <DateTimeText key="at" value={s.savedAt}/>]].map(([heading, value]) => [heading as string, fact(value as ReactNode)] as const)}/></Panel></ReferenceNames>
+        <p className="work-order-hint">{d.erpFields}</p></>}
+    </section>
+  }
   return <section aria-label={t.sparesTab} className="critical-spares">
     <p><Badge tone={data.lowStock ? 'danger' : 'neutral'} data-alert="low-stock">{t.lowStock}: {data.lowStock}</Badge> <Badge tone="warning">{t.reviewRequired}: {data.reviewRequired}</Badge></p>
-    <p className="work-order-hint">{t.qualification}</p>
-    {command.message && <p role="alert">{command.message}{command.failure?.code && command.failure.status !== 409 ? <> <SystemValue value={command.failure.code}/></> : null}</p>}
-    {data.canWrite && !editing && <Button disabled={!online} onClick={() => setEditing('new')}>{t.newSpare}</Button>}
-    {editing && <SpareForm key={editing === 'new' ? 'new' : editing.id} vessel={vessel} sources={sources} record={editing === 'new' ? null : editing} t={t} busy={command.busy || !online} retrying={!!command.pending} onCancel={() => { command.clear(); setEditing(null) }}
-      onSave={(definition, count) => void command.run(() => freezeSpare(vessel, editing === 'new' ? null : editing, definition, count))}/>}
-    {data.items.length === 0 ? <p role="status">{t.empty}</p> : <div className="conflict-center__table" tabIndex={0}><table>
-      <caption className="sr-only">{t.sparesTab}</caption>
-      <thead><tr><th scope="col">{t.part}</th><th scope="col">{x.equipment}</th><th scope="col">{t.criticality}</th><th scope="col">{t.equipmentCriticality}</th><th scope="col">{t.stock}</th><th scope="col">{t.projected}</th><th scope="col">{t.minMax}</th><th scope="col">{d.shortage}</th><th scope="col">{t.demand}</th><th scope="col">{d.riskImpact}</th><th scope="col">{x.s.responsible}</th><th scope="col">{t.action}</th></tr></thead>
-      <tbody>{data.items.map(s => <tr key={s.id} data-stock={s.stock.state}>
-        <th scope="row">{s.definition.partNumber} · {s.definition.name}</th>
-        <td>{equipmentName(sources, s.definition.assetId, language) ?? x.t.notSet}</td>
-        <td>{t[`crit${s.definition.criticality}`]}</td>
-        <td>{s.equipmentCriticality === 'UNKNOWN' ? t.unknown : s.equipmentCriticality}</td>
-        <td><Badge tone={stockTone(s.stock.state)} data-state={s.stock.state}>{t[`stock${s.stock.state}`]}</Badge></td>
-        <td>{s.stock.projected ?? '—'} {s.definition.unit}</td>
-        <td>{s.definition.minQuantity ?? t.unconfigured} / {s.definition.maxQuantity ?? t.unconfigured}</td>
-        <td>{s.stock.shortage === null ? t.unknown : `${s.stock.shortage} ${s.definition.unit}`}</td>
-        <td>{s.openWorkOrderDemand}</td>
-        <td>{s.definition.riskImpact ?? x.t.notSet}</td>
-        <td>{ownerRoleName(s.definition.responsibleRoleId, sources?.equipment.roles, language) ?? x.t.notSet}</td>
-        <td><EnterpriseActions align="start" aria-label={t.action}>
-          {s.canEdit && <Button size="sm" variant="outline" disabled={!online || !!editing} onClick={() => setEditing(s)}>{t.edit}</Button>}
-          {data.canPropose && s.stock.state === 'LOW_STOCK' && s.definition.status !== 'RETIRED' && !s.openRequisitionId && <Button size="sm" disabled={!online || command.busy} onClick={() => void command.run(() => freezeProposal(vessel, s))}>{t.propose}</Button>}
-          {s.openRequisitionId && <span>{t.openRequisition}</span>}
-        </EnterpriseActions></td>
-      </tr>)}</tbody>
-    </table></div>}
-    <p className="work-order-hint">{d.erpFields}</p>
-    <EnterprisePagination label={t.pages} previous={t.previous} next={t.next} previousDisabled={!offset} nextDisabled={!data.hasMore} onPrevious={() => setOffset(n => Math.max(0, n - 25))} onNext={() => setOffset(n => n + 25)}/>
+    {refused}
+    {data.hasMore && <p role="note" data-state="truncated">{operationCopy(language).truncated.replace('{{count}}', String(data.items.length))}</p>}
+    <Grid rows={data.items} id={s => s.id} columns={columns} search={s => [s.definition.partNumber, s.definition.name, s.definition.partCode, s.definition.manufacturer, equipmentName(sources, s.definition.assetId, language)].filter(Boolean).join(' ')} caption={t.sparesTab} x={x} exportName="critical-spares" url={!!go}
+      rowLabel={s => `${s.definition.partNumber} · ${s.definition.name}`} onOpen={s => show(s.id, undefined, listStateNow(vessel))} create={data.canWrite ? { run: () => move({ id: null, create: true, list: listStateNow(vessel) }) } : null}
+      commands={[...spareSteps(language, (s, mode) => show(s.id, mode, listStateNow(vessel))), { key: 'propose', kind: 'custom', selection: 'one', label: t.propose, hidden: s => !proposes(s), disabledReason: () => command.busy || !online ? t.offline : null, run: ([s]) => propose(s) }]}/>
+    <p className="work-order-hint">{t.qualification}</p><p className="work-order-hint">{d.erpFields}</p>
   </section>
 }
 

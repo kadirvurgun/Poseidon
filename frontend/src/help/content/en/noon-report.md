@@ -24,7 +24,7 @@ The noon report page keeps the selected ship's **daily noon declarations** as dr
 
 ## Step by step
 1. The page lists the records of every ship you can see; for one ship use the **Vessel** field above the list. The list shows the date, the revision and the review state. A row opens the record to read.
-2. Press **New** for a **New daily draft**. To change a recorded draft use **Edit**; the form **Edit recorded draft** opens.
+2. Press **New** for a **New daily draft**. To change a recorded draft use **Edit**; the form **Edit recorded draft** opens. **Cancel record** (with a reason) is offered only while no review is recorded; the record stays visible as cancelled and counts as no report. A record that another record in use names cannot be cancelled; take the link out there first.
 3. Fill in the groups (**Report and voyage**, **Position and activity**, **Weather and cargo**, **Machinery, fuel and ROB**). For each field choose a **Data state**: **Known**, **Unknown** or **Missing**. Incomplete drafts can be saved.
 4. Press **Save draft**. The page confirms "Draft saved. Human review and operational approval remain separate." Each save adds a revision under **Recorded revision history**.
 5. On a saved report, the Master opens **Human review recording**, chooses an **Authorized human appointment**, a **Review entry** ("Record reviewed declaration (unassessed)" or "Return for correction") and writes a **Review rationale**, then presses **Record review entry**.

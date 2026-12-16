@@ -37,7 +37,7 @@ public sealed record VoiceDraftDto(Guid Id, Guid VesselId, long Revision, uint V
     bool CanEdit, bool CanConfirm, string Handoff, string AudioRetention, string Provenance, DateTimeOffset SavedAt, Guid? SafetyEventId = null, string? HandoffReason = null,
     bool CanLinkSafetyEvent = false);
 public sealed record VoiceDraftListItemDto(Guid Id, string State, string Origin, string? EventType, string? Location, string? OccurredAt, int MissingCount, long Revision, DateTimeOffset SavedAt,
-    Guid VesselId, string VesselCode, string VesselName);
+    Guid VesselId, string VesselCode, string VesselName, bool CanEdit);
 // OP-06: Vessels names the reader's vessels with the create predicate per vessel (the all-vessel grid's New dialog); Coverage says when it was cut.
 // Capabilities and metrics stay the separate reads of one vessel.
 public sealed record VoiceDraftPageDto(VoiceDraftListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite, OperationVesselDto[] Vessels, string[] Coverage);
@@ -246,7 +246,8 @@ public static class VoiceEventDraftEndpoints
         var rows = await db.VoiceEventDrafts.AsNoTracking().Where(d => ids.Contains(d.VesselId) && (state == null || d.State == state)).OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id)
             .Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
         var items = rows.Take(25).Select(d => { var f = Fields(d.FieldsJson); var v = reach.Named(d.VesselId);
-            return new VoiceDraftListItemDto(d.Id, d.State, d.TranscriptOrigin, f.EventType, f.Location, f.OccurredAt, VoiceEventDraftPolicy.Missing(f).Length, d.Revision, d.SavedAt, d.VesselId, v.Code, v.Name); }).ToArray();
+            return new VoiceDraftListItemDto(d.Id, d.State, d.TranscriptOrigin, f.EventType, f.Location, f.OccurredAt, VoiceEventDraftPolicy.Missing(f).Length, d.Revision, d.SavedAt, d.VesselId, v.Code, v.Name,
+                d.State == VoiceEventDraftPolicy.Draft && CanWrite(actor, v.Id)); }).ToArray();
         var vessels = OperationVesselList.Describe(reach.Scoped, v => CanWrite(actor, v));
         await TechnicalRecordCommands.Audit(h, ReadAction, "Success", reach.Filter);
         return Results.Json(new VoiceDraftPageDto(items, offset, 25, rows.Length > 25, reach.Filter is { } f ? CanWrite(actor, f) : vessels.Any(v => v.CanWrite), vessels, reach.Coverage), Json);

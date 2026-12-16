@@ -18,8 +18,8 @@ Shows every risk assessment of the vessels you may read, with the highest residu
 - The risk read right (`hse.risk.read`) is needed.
 
 ## Step by step
-1. Choose a vessel or a state filter.
-2. Open an assessment with its number in the row.
+1. The list shows every vessel in your scope. Narrow it with the **Vessel** or state filter.
+2. Press a row or **View**; exactly that assessment opens.
 
 ## What the states mean
 - **Current / Coming up / Overdue:** review date by the company interval.

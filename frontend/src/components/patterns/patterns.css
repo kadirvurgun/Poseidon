@@ -263,7 +263,7 @@
 .entity-grid__none { color: var(--muted-foreground); }
 
 /* The first cell's own link/button reads as a plain link, never as a pill. */
-.entity-grid__table > tbody > tr > td :is(a, button:not([data-slot="button"]):not(.pattern-popover__trigger, .pattern-menu__item)):is(a, button, #d2) { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--primary); font: inherit; font-weight: 500; text-align: start; text-decoration: none; cursor: pointer; }
+.entity-grid__table > tbody > tr > td :is(a, button:not([data-slot="button"]):not(.pattern-popover__trigger, .pattern-menu__item, .entity-grid__more-toggle)):is(a, button, #d2) { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--primary); font: inherit; font-weight: 500; text-align: start; text-decoration: none; cursor: pointer; }
 .entity-grid__table > tbody > tr > td :is(a, button:not([data-slot="button"]):not(.pattern-popover__trigger, .pattern-menu__item)):is(a, button, #d2):hover { text-decoration: underline; background: none; }
 .entity-grid__table > tbody > tr > td [data-slot="button"][data-variant="link"] { min-block-size: 0; padding: 0; }
 
@@ -341,7 +341,7 @@
 .entity-grid__sort-select select { flex: 1; min-inline-size: 0; border: 1px solid var(--border); border-radius: var(--radius-field); background: var(--card); color: var(--foreground); padding-inline: 10px; }
 @media (max-width: 900px), (pointer: coarse) {
   .data-table__toolbar { padding: 10px; }
-  .data-table__toolbar [data-slot="button"], .entity-grid__confirm [data-slot="button"], .entity-grid__error [data-slot="button"], .confirm-action__buttons [data-slot="button"],
+  .data-table__toolbar [data-slot="button"], .entity-grid__bottom-bar [data-slot="button"], .entity-grid__confirm [data-slot="button"], .entity-grid__error [data-slot="button"], .confirm-action__buttons [data-slot="button"],
   .confirm-action > [data-slot="button"], .definition-panel__actions [data-slot="button"], .record-form-actions [data-slot="button"] { --button-height: 44px; min-height: 44px; min-inline-size: 44px; font-size: 14px; }
   .entity-grid__pager [data-slot="button"] { --button-height: 44px; min-height: 44px; min-inline-size: 44px; }
   .data-table__toolbar :is(input:not([type="checkbox"]):not([type="radio"]), select), .entity-grid__filters :is(input, select),
@@ -404,3 +404,57 @@
 .entity-grid[data-stacked] .entity-grid__table.entity-grid__table > tbody > tr > td.entity-grid__row-actions { position: absolute; inset-block-start: 10px; inset-inline-end: 6px; display: block; inline-size: 44px; block-size: 44px; padding: 0; }
 .entity-grid[data-stacked] .entity-grid__table.entity-grid__table > tbody > tr > td.entity-grid__empty { display: block; text-align: center; }
 .entity-grid[data-stacked] .definition-grid__open:is(button, #d2) { min-block-size: 24px; font-weight: 600; }
+
+/* ---- LIST-GRID-20261216: columns that do not fit (tablet, side panel) open under their row; the kept ones (state) are never cut ---- */
+.entity-grid__more:is(th, td) { inline-size: 32px; }
+.entity-grid__table.entity-grid__table > tbody > tr > td.entity-grid__more { padding: 0; text-align: center; }
+.entity-grid__table > tbody > tr > td > .entity-grid__more-toggle.entity-grid__more-toggle:is(button, #d2) { display: inline-grid; place-items: center; inline-size: 30px; min-height: 30px; padding: 0; border: 0; background: none; color: var(--muted-foreground); cursor: pointer; }
+.entity-grid__more-toggle svg { inline-size: 16px; block-size: 16px; }
+.entity-grid__more-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.entity-grid__more-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.entity-grid__table.entity-grid__table > tbody > tr.entity-grid__detail > td { white-space: normal; border-block-start: 0; padding-block: 2px 10px; }
+.entity-grid__detail dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 16px; margin: 0; padding-inline-start: 44px; }
+.entity-grid__detail dl > div { display: grid; gap: 1px; min-inline-size: 0; }
+.entity-grid__detail :is(dt, dd) { margin: 0; overflow-wrap: anywhere; }
+.entity-grid__detail dt { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
+.entity-grid__moved-filters { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.entity-grid__moved-filters > span { display: grid; gap: 2px; min-inline-size: 140px; font-size: 12px; color: var(--muted-foreground); }
+.entity-grid:not([data-stacked]) .entity-grid__sort-select { flex: 0 1 auto; }
+@media (max-width: 900px), (pointer: coarse) { .entity-grid__more:is(th, td) { inline-size: 44px; } .entity-grid__table > tbody > tr > td > .entity-grid__more-toggle.entity-grid__more-toggle:is(button, #d2) { inline-size: 44px; min-height: 44px; } }
+/* A long state wraps inside its badge instead of being cut: on a phone, and when only the kept columns are left and they are still too wide. */
+.entity-grid.entity-grid[data-tight] .entity-grid__table.entity-grid__table > tbody > tr > td { white-space: normal; }
+.entity-grid:is([data-stacked], [data-tight]) td [data-slot="badge"] { max-inline-size: 100%; block-size: auto; white-space: normal; text-align: start; }
+
+/* ---- Selected rows (16.12.2026) ---- The commands of the selection have no size of their own in the layout: they stand in the free space of the
+   toolbar line or, when that is too narrow, over the toolbar. Selecting a row therefore never moves a row (the second click of a double click). */
+.data-table__toolbar { position: relative; }
+.data-table__toolbar > .data-table__toolbar-spacer { flex: 1 1 0; min-inline-size: 0; position: relative; align-self: stretch; }
+.data-table__selection { position: absolute; inset-inline-end: 0; inset-block-start: 50%; translate: 0 -50%; inline-size: max-content; }
+.data-table__toolbar > .data-table__toolbar-spacer[data-cover] { position: static; }
+.data-table__selection[data-cover] { inset: 0; translate: none; inline-size: auto; z-index: 2; display: flex; overflow: auto; background: linear-gradient(var(--accent), var(--accent)), var(--card); border-radius: var(--radius-card) var(--radius-card) 0 0; }
+.data-table__selection .entity-grid__selection { flex-wrap: nowrap; white-space: nowrap; }
+.data-table__selection[data-cover] .entity-grid__selection { flex: 1 0 auto; border-radius: 0; background: none; padding-inline: 12px 8px; }
+.data-table__selection .entity-grid__selection [data-slot="button"] { flex: none; }
+/* On a phone the commands stand at the bottom of the window (BottomBar) while the list is in view; at its end they rest below the pager. */
+.entity-grid__bottom { position: sticky; inset-block-end: 0; z-index: 4; pointer-events: none; }
+.entity-grid__bottom-bar { pointer-events: auto; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); border: 1px solid var(--border); border-radius: var(--radius-card) var(--radius-card) 0 0; background: linear-gradient(var(--accent), var(--accent)), var(--card); box-shadow: var(--shadow-popover); }
+.entity-grid__bottom-bar .entity-grid__selection { display: flex; flex-wrap: wrap; padding: 0 4px; background: none; }
+.entity-grid__bottom-bar .entity-grid__confirm { margin: 0; border: 0; background: none; }
+
+/* ---- Toolbar on a phone (16.12.2026) ---- Two lines: search and Filter, then New and the vessel (or the sort order). The rest is behind Filter. */
+.entity-grid[data-stacked] .data-table__toolbar.data-table__toolbar > .entity-grid__search { flex: 1 1 0; min-inline-size: 0; }
+.entity-grid[data-stacked] .entity-grid__filter-toggle { flex: none; }
+.entity-grid__quick { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; min-inline-size: 0; }
+.entity-grid[data-stacked] .data-table__toolbar:not(:has(> .entity-grid__search)) > .entity-grid__quick { flex: 1 1 0; }
+.entity-grid.entity-grid[data-stacked] .data-table__toolbar > .entity-grid__quick { flex-wrap: nowrap; }
+.entity-grid__quick > [data-slot="button"] { flex: 0 1 auto; min-inline-size: 44px; overflow: hidden; text-overflow: ellipsis; }
+.entity-grid__quick > [data-slot="button"]:only-child { flex: 1 1 auto; }
+.entity-grid__quick > :not([data-slot="button"]) { flex: 1 1 0; min-inline-size: 110px; margin: 0; }
+.entity-grid[data-stacked] .entity-grid__quick :is(select, input) { flex: 1 1 0; inline-size: 100%; max-inline-size: none; min-inline-size: 0; }
+/* The select says "All vessels"; its label stays for screen readers. */
+.entity-grid[data-stacked] .entity-grid__quick > .operation-grid__vessel > label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.entity-grid__panel:not([hidden]) { display: grid; gap: 10px; flex: 1 1 100%; min-inline-size: 0; padding-block-start: 8px; border-block-start: 1px solid var(--border); }
+.entity-grid__screen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-inline-size: 0; }
+.entity-grid__panel .entity-grid__moved-filters > span { flex: 1 1 calc(50% - 6px); }
+.entity-grid__panel .entity-grid__moved-filters :is(input, select) { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; padding-inline: 8px; border: 1px solid var(--input); border-radius: var(--radius-field); background: var(--card); color: var(--foreground); }
+.entity-grid__panel-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

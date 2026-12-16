@@ -8,20 +8,20 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-Lists **all open** safety events, actions, risk assessments, changes and defects of the vessel with their next step.
+Lists **all open** safety events, actions, risk assessments, changes and defects of the vessels with their next step.
 
 ## Who uses it
 - **DPA / HSEQ and Master:** to see every open matter.
 
 ## Before you start
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on the records of every vessel in your scope, with a **Vessel** column. Use the **Vessel** box above the list to see one vessel.
 - Every record type needs its own read permission. A source you may not read shows **Access required**.
 
 ## Step by step
-1. Choose the vessel.
+1. Choose a vessel if you want to see only that one.
 2. Read the warnings about unread sources above the list.
 3. Find the record with the **Source** filter or the **Search** box.
-4. Open the reference; the record opens on its own page.
+4. Open the row; the record opens on its own page.
 
 ## What the states mean
 - **Order:** overdue first, then the earliest due date, then the oldest record. There is no severity score.

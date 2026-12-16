@@ -17,15 +17,15 @@ Recommendations come from two places: verified service reports and people who wr
 - **Owner:** reviews, defers or closes the recommendation.
 
 ## Before you start
-- The page opens with the recommendations of every vessel in your scope. Filter by **Vessel** or open a row to go to that vessel's record. **New** first asks which vessel the recommendation is for.
-- Recommendations waiting in verified service reports are shown on the page of one vessel.
+- The page opens on the recommendations of every vessel in your scope, with a **Vessel** column. Choose a vessel in the **Vessel** field of the list, or at the top, to see only its records in the same list. **New** first asks which vessel the recommendation is for.
+- With a vessel selected, recommendations waiting in verified service reports are shown below the list.
 - To see recommendations from service reports you need the permission to read service reports.
 
 ## Step by step
-1. Open a row, or press **New** and choose the vessel. **Back to the list of all vessels** returns to the full list.
+1. Press a row to read a recommendation, or press **New** and choose the vessel. **Back to list** returns to the list as you left it.
 2. Press **Follow up** under **Recommendations in verified service reports without a follow-up**, or write a new one with **Record a recommendation**.
 3. Choose the area and the priority and save.
-4. Open the recommendation. Under **Owner, priority and date** set the owner and the due date and write a reason.
+4. On an open recommendation press **Edit**. Under **Owner, priority and date** set the owner and the due date and write a reason.
 5. The owner presses **Start the review**.
 6. The owner closes the recommendation with a result and a reason, or defers it to a new date.
 

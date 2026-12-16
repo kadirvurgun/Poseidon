@@ -111,7 +111,7 @@ public static class PreSurveyChecklistEndpoints
         if(!PortCalls(a) || kind!=VesselKind.Ship)return new("NOT_VISIBLE",null,null);
         var row=await db.ShipOperationRevisions.AsNoTracking().Where(r=>r.VesselId==vessel && r.Kind=="Port" && r.RecordId==id && r.Revision==revision && r.SourceVersion==ShipOperationsPolicy.SourceVersion)
             .Select(r=>new{r.OccurredAt,r.EndedAt}).SingleOrDefaultAsync(ct);
-        var head=await db.ShipOperations.AsNoTracking().Where(r=>r.VesselId==vessel && r.Kind=="Port" && r.Id==id).Select(r=>(long?)r.Revision).SingleOrDefaultAsync(ct);
+        var head=await db.ShipOperations.AsNoTracking().Kept(db).Where(r=>r.VesselId==vessel && r.Kind=="Port" && r.Id==id).Select(r=>(long?)r.Revision).SingleOrDefaultAsync(ct);
         if(row==null || head==null)return new("NOT_FOUND",null,null);
         DateOnly? Day(DateTimeOffset? t)=>t is {} v?DateOnly.FromDateTime(v.UtcDateTime):null;
         return new(head==revision?"CURRENT":"SUPERSEDED",Day(row.OccurredAt),Day(row.EndedAt));
@@ -225,7 +225,7 @@ public static class PreSurveyChecklistEndpoints
         var (a,vessel,_,error)=await Begin(h,db,["vesselId"]);if(error!=null)return error;
         var kind=await db.Vessels.AsNoTracking().Where(v=>v.Id==vessel).Select(v=>v.Kind).SingleAsync(h.RequestAborted);
         if(!PortCalls(a!) || kind!=VesselKind.Ship)return await ReadFail(h,403,"permission_denied");
-        var rows=await db.ShipOperations.AsNoTracking().Where(r=>r.VesselId==vessel && r.Kind=="Port" && r.SourceVersion==ShipOperationsPolicy.SourceVersion)
+        var rows=await db.ShipOperations.AsNoTracking().Kept(db).Where(r=>r.VesselId==vessel && r.Kind=="Port" && r.SourceVersion==ShipOperationsPolicy.SourceVersion)
             .OrderByDescending(r=>r.OccurredAt).ThenBy(r=>r.Id).Take(51).ToArrayAsync(h.RequestAborted);
         var items=rows.Take(50).Select(r=>{
             string label;

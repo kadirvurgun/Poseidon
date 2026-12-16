@@ -20,7 +20,7 @@ export function CodeLabel({ code, language, fallback }: { code: string | null | 
 
 /**
  * U-04/U-05: a server value that used to be printed in a <code> element. A machine code becomes its business word
- * (unknown codes: "Undefined code" + the code), an ISO date becomes the reader's date; identifiers, hashes and other
+ * (unknown codes: a neutral sentence + the code), an ISO date becomes the reader's date; identifiers, hashes and other
  * literal values stay in <code> as before.
  */
 export function SystemValue({ value, language, className }: { value: ReactNode; language?: Locale; className?: string }) {

@@ -1,3 +1,4 @@
+import { DateTimeText } from '../components/DateTimeText';
 import { localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import type { ReactNode } from 'react';
@@ -39,7 +40,7 @@ export function CapturedEvaluationInputs({ inputs, inputHash, ruleSetHash, langu
                     groups.push({ title: `${localizedText(en, "pairs.m_c56b04f75006df7a")}: ${String(q.ruleId)} / ${String(q.revision)}`, facts: q.facts as Record<string, unknown> });
             }
         }
-    return <section aria-label={localizedText(en, "pairs.m_daf010658701387c")}><h4>{localizedText(en, "pairs.m_daf010658701387c")}</h4><p>{localizedText(en, "pairs.m_21a06d6ac4219d70")}</p><dl className="onboarding-review-values"><div><dt>{localizedText(en, "pairs.m_9f52c45921eae919")}</dt><dd><SystemValue value={inputHash ?? unavailable}/></dd></div><div><dt>{localizedText(en, "pairs.m_fe0d0b84603a3029")}</dt><dd><SystemValue value={ruleSetHash ?? unavailable}/></dd></div><div><dt>{localizedText(en, "pairs.m_45e809424a7c815e")}</dt><dd>{typeof inputs?.asOf === 'string' ? inputs.asOf : unavailable}</dd></div></dl>{!groups.length && <p>{unavailable}</p>}{groups.map(group => <details key={group.title}><summary>{group.title}</summary><dl className="onboarding-review-values">{Object.entries(group.facts).map(([key, fact]) => {
+    return <section aria-label={localizedText(en, "pairs.m_daf010658701387c")}><h4>{localizedText(en, "pairs.m_daf010658701387c")}</h4><p>{localizedText(en, "pairs.m_21a06d6ac4219d70")}</p><dl className="onboarding-review-values"><div><dt>{localizedText(en, "pairs.m_9f52c45921eae919")}</dt><dd><SystemValue value={inputHash ?? unavailable}/></dd></div><div><dt>{localizedText(en, "pairs.m_fe0d0b84603a3029")}</dt><dd><SystemValue value={ruleSetHash ?? unavailable}/></dd></div><div><dt>{localizedText(en, "pairs.m_45e809424a7c815e")}</dt><dd>{typeof inputs?.asOf === 'string' ? <DateTimeText value={inputs.asOf} language={language}/> : unavailable}</dd></div></dl>{!groups.length && <p>{unavailable}</p>}{groups.map(group => <details key={group.title}><summary>{group.title}</summary><dl className="onboarding-review-values">{Object.entries(group.facts).map(([key, fact]) => {
                 if (!fact || typeof fact !== 'object' || Array.isArray(fact))
                     return null;
                 const value = fact as Record<string, unknown>;

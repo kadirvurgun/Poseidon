@@ -1,10 +1,14 @@
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { safetyScreensApi, workOwners, type SafetyWork, type WorkOwner, type WorkRow, type WorkSource, type WorkStep } from './safety-screens-api'
+import { safetyScreensApi, type SafetyWork, type WorkOwner, type WorkRow, type WorkSource, type WorkStep } from './safety-screens-api'
 import { Open, ownerHref, ownerName, SourceBadge, stepName, utc, workState, type SafetyCopy, type SafetyScreenProps } from './safety-screens-view'
 import { SafetyRecords, SafetySupport } from './SafetyRecords'
 import { roleNames } from './technical-details'
+import type { GridColumn } from '../components/patterns'
+import { occurring } from './ListGrid'
+import { SafetyRecordGrid, textColumn } from './SafetyRecordGrid'
+import { operationCopy } from './OperationGrid'
 import { technicalScreensApi } from './technical-screens-api'
 import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Go } from './technical-screens-view'
 import { DateTimeText } from '../components/DateTimeText'
@@ -15,42 +19,67 @@ export const shoreSteps: readonly WorkStep[] = ['TRIAGE', 'INVESTIGATE', 'REVIEW
 // Steps that are done on board, and prepared changes that wait for an impact calculation.
 export const onboardSteps: readonly WorkStep[] = ['COMPLETE_REPORT', 'COMPLETE_ACTION', 'TRACK_ACTIONS', 'PREPARE_RISK', 'ACKNOWLEDGE_RISK', 'RESOLVE_DISPUTE', 'PREPARE_CHANGE', 'AWAIT_IMPACT', 'IMPLEMENT_CHANGE', 'CONTINUE_DEFECT']
 
-function Rows({ rows, x, go }: { rows: WorkRow[]; x: SafetyCopy; go: Go }) {
-  const [owner, setOwner] = useState<WorkOwner | ''>(''), shown = owner ? rows.filter(r => r.owner === owner) : rows
-  const columns: Column<WorkRow>[] = [[x.o.reference, r => <Open href={ownerHref(r.owner, r.vesselId, r.id)} text={r.reference ?? x.t.openSource} go={go}/>], [x.o.source, r => ownerName(r.owner, x)],
-    [x.r.fieldTitle, r => r.title], [x.e.colState, r => workState(r.owner, r.state, x)],
-    [x.o.nextStep, r => <>{stepName(r.nextAction, x)}{r.mine && <> <Badge tone="neutral">{x.o.yourStep}</Badge></>}</>],
-    [x.e.colSeverity, r => r.severity === null ? x.t.unknown : r.owner === 'DEFECT' ? word(x.t, 'cr_', r.severity) : word(x.e, 'sev_', r.severity)],
-    [x.e.due, r => r.dueDate && <><DateTimeText value={r.dueDate}/>{r.overdue && <> <Badge tone="danger">{x.e.overdue}</Badge></>}</>], [x.e.owner, r => r.ownerRoles.length ? roleNames(r.ownerRoles, x.language) : null], [x.s.f_VERIFIER, r => r.verifierRoles.length ? roleNames(r.verifierRoles, x.language) : null],
-    [x.ev.requirement, r => r.requirement], [x.ev.evidence, r => r.hasEvidence === null ? null : r.hasEvidence ? x.o.hasFile : x.ev.evidenceNone], [x.o.recorded, r => utc(r.recordedAt)]]
-  return <><div className="technical-filters"><label className="pms-field"><span>{x.o.source}</span><select value={owner} onChange={e => setOwner(e.target.value as WorkOwner | '')}>
-    <option value="">{x.o.all}</option>{workOwners.map(o => <option key={o} value={o}>{ownerName(o, x)}</option>)}</select></label></div>
-    <Grid rows={shown} id={r => r.owner + r.key} columns={columns} search={r => name(r.reference, r.title)} caption={x.s.list} x={x} tally={false}/></>
+// The open steps as one grid for the inbox and the command screens. A row opens the record at its owner, where the step is taken.
+type NamedRow = WorkRow & { vesselCode: string; vesselName: string }
+function WorkGrid({ id, rows, x, go, oneVessel, emptyText, scope, details = true }: { id: string; rows: readonly NamedRow[]; x: SafetyCopy; go: Go; oneVessel?: boolean; emptyText?: ReactNode; scope?: ReactNode; details?: boolean }) {
+  const severity = (r: WorkRow) => r.severity === null ? x.t.unknown : r.owner === 'DEFECT' ? word(x.t, 'cr_', r.severity) : word(x.e, 'sev_', r.severity)
+  const columns: GridColumn<NamedRow>[] = [
+    textColumn('reference', x.o.reference, r => r.reference), { ...textColumn<NamedRow>('source', x.o.source, r => r.owner, r => ownerName(r.owner, x)), filter: occurring(rows, r => r.owner, v => ownerName(v as WorkOwner, x)) },
+    textColumn('title', x.r.fieldTitle, r => r.title), { ...textColumn<NamedRow>('state', x.e.colState, r => workState(r.owner, r.state, x)), keep: true },
+    { ...textColumn<NamedRow>('step', x.o.nextStep, r => stepName(r.nextAction, x), r => <>{stepName(r.nextAction, x)}{details && r.mine && <> <Badge tone="neutral">{x.o.yourStep}</Badge></>}</>), filter: occurring(rows, r => stepName(r.nextAction, x), v => v) }, textColumn('severity', x.e.colSeverity, severity),
+    textColumn('due', x.e.due, r => r.dueDate, r => r.dueDate && <><DateTimeText value={r.dueDate}/>{r.overdue && <> <Badge tone="danger">{x.e.overdue}</Badge></>}</>), textColumn('owner', x.e.owner, r => r.ownerRoles.length ? roleNames(r.ownerRoles, x.language) : null),
+    ...(details ? [textColumn<NamedRow>('verifier', x.s.f_VERIFIER, r => r.verifierRoles.length ? roleNames(r.verifierRoles, x.language) : null), textColumn<NamedRow>('requirement', x.ev.requirement, r => r.requirement), textColumn<NamedRow>('evidence', x.ev.evidence, r => r.hasEvidence === null ? null : r.hasEvidence ? x.o.hasFile : x.ev.evidenceNone)] : []),
+    textColumn('recorded', x.o.recorded, r => r.recordedAt, r => utc(r.recordedAt))]
+  return <SafetyRecordGrid id={id} label={x.s.list} language={x.language} rows={rows} columns={columns} rowKey={r => r.owner + r.key} rowLabel={r => name(r.reference, r.title) || ownerName(r.owner, x)} oneVessel={oneVessel}
+    onOpen={r => go(ownerHref(r.owner, r.vesselId, r.id))} emptyText={emptyText ?? x.s.empty} scope={scope}/>
 }
 // A source that was not read stays visible next to the list, so that a short list is never read as "nothing open".
-const Gaps = ({ work, x }: { work: SafetyWork; x: SafetyCopy }) => { const gaps = work.sources.filter(s => s.state !== 'AVAILABLE' || s.reason !== null)
+export const Gaps = ({ work, x, note = true }: { work: Pick<SafetyWork, 'sources'>; x: SafetyCopy; note?: boolean }) => { const gaps = work.sources.filter(s => s.state !== 'AVAILABLE' || s.reason !== null)
   return <>{gaps.length > 0 && <div className="technical-banner" role="status"><ul>{gaps.map(s => <li key={s.owner} data-state={s.state}>{ownerName(s.owner, x)}: {s.reason === 'OWN_RECORDS_ONLY' ? x.o.ownOnly : word(x.t, 'sst_', s.state)}</li>)}</ul></div>}
-    <p className="technical-note">{x.o.confidentialNote}</p></> }
+    {note && <p className="technical-note">{x.o.confidentialNote}</p>}</> }
 const Decisions = ({ work, x, go }: { work: SafetyWork; x: SafetyCopy; go: Go }) => { const source = work.sources.find(s => s.owner === 'DEPARTURE_DECISION')!
   return <Panel title={x.d.decisions}>{source.state !== 'AVAILABLE' ? <p role="status" data-state={source.state}>{word(x.t, 'sst_', source.state)}</p> : !work.masterDecisions.length ? <p role="status">{x.s.empty}</p> :
-    <ul className="technical-records">{work.masterDecisions.map(d => <li key={d.id}>{word(x.d, 'decision_', d.decision)} · {d.windowFrom} – {d.windowTo} · {x.o.recorded} {utc(d.recordedAt)} · <SystemValue value={d.assessedState}/></li>)}</ul>}
+    <ul className="technical-records">{work.masterDecisions.map(d => <li key={d.id}>{word(x.d, 'decision_', d.decision)} · <DateTimeText value={d.windowFrom}/> – <DateTimeText value={d.windowTo}/> · {x.o.recorded} {utc(d.recordedAt)} · <SystemValue value={d.assessedState}/></li>)}</ul>}
     <Button variant="outline" onClick={() => go(`/app/departure-signoff/${work.vesselId}`)}>{x.departure}</Button></Panel> }
 
-export type WorkScreen = 'safety-inbox' | 'safety-workspace' | 'safety-command' | 'dpa-bridge' | 'masters-command'
-// One read and one table; the five screens differ only in the rows and the surrounding records they need.
+export type WorkScreen = 'safety-workspace' | 'safety-command' | 'dpa-bridge' | 'masters-command'
+const stepsOf = (screen: WorkScreen, rows: readonly WorkRow[]) => rows.filter(r => screen === 'dpa-bridge' ? shoreSteps.includes(r.nextAction) : screen === 'masters-command' ? onboardSteps.includes(r.nextAction) : true)
+// One read and one grid; the screens differ only in the rows and in the records of the vessel below the grid.
 export function SafetyWorkScreen({ vessel, screen, x, go }: SafetyScreenProps & { vessel: string; screen: WorkScreen }) {
   const load = useCallback((signal: AbortSignal) => safetyScreensApi.work(vessel, signal), [vessel])
   return <Read load={load} x={x}>{work => {
-    const table = (rows: WorkRow[]): ReactNode => <Panel title={x.s.list}><Gaps work={work} x={x}/><Rows rows={rows} x={x} go={go}/></Panel>
-    const support = <SafetySupport vessel={vessel} go={go}/>
     if (screen === 'safety-workspace') return <Sources work={work} x={x} go={go}/>
-    if (screen === 'safety-inbox') { const mine = work.items.filter(r => r.mine)
-      return mine.length ? table(mine) : <Panel title={x.s.list}><Gaps work={work} x={x}/><p role="status" data-state="NO_OWN_STEP">{x.o.noOwnStep}</p></Panel> }
-    if (screen === 'dpa-bridge') return <>{table(work.items.filter(r => shoreSteps.includes(r.nextAction)))}<Decisions work={work} x={x} go={go}/>{support}</>
-    if (screen === 'masters-command') return <><p className={work.masterDuty === 'CONFIRMED' ? 'technical-note' : 'technical-banner'} role="status" data-state={work.masterDuty}>{work.masterDuty === 'CONFIRMED' ? x.o.dutyConfirmed : x.o.dutyUnconfirmed}</p>
-      <Decisions work={work} x={x} go={go}/>{table(work.items.filter(r => onboardSteps.includes(r.nextAction)))}
-      <Panel title={x.highRisk}><Button variant="outline" onClick={() => go('/app/high-risk-work')}>{x.t.openSource}</Button></Panel>{support}</>
-    return <>{table(work.items)}{support}{work.notRecorded.length > 0 && <Missing fields={work.notRecorded} x={x}/>}</>
+    const support = <SafetySupport vessel={vessel} go={go}/>
+    return <>{screen === 'masters-command' && <p className={work.masterDuty === 'CONFIRMED' ? 'technical-note' : 'technical-banner'} role="status" data-state={work.masterDuty}>{work.masterDuty === 'CONFIRMED' ? x.o.dutyConfirmed : x.o.dutyUnconfirmed}</p>}
+      <section aria-label={x.s.list}><Gaps work={work} x={x} note={false}/><WorkGrid id={screen} rows={stepsOf(screen, work.items).map(r => ({ ...r, vesselCode: work.vesselCode, vesselName: work.vesselName }))} x={x} go={go} oneVessel/></section>
+      {screen !== 'safety-command' && <Decisions work={work} x={x} go={go}/>}
+      {screen === 'masters-command' && <Panel title={x.highRisk}><Button variant="outline" onClick={() => go('/app/high-risk-work')}>{x.t.openSource}</Button></Panel>}
+      {support}{screen === 'safety-command' && work.notRecorded.length > 0 && <Missing fields={work.notRecorded} x={x}/>}</>
+  }}</Read>
+}
+
+// The same steps on every vessel of the reader. The decisions, the duty of the master and the shore support belong to one vessel: the vessel choice opens them.
+export function SafetyWorkFleetScreen({ screen, x, go }: SafetyScreenProps & { screen: Exclude<WorkScreen, 'safety-workspace'> }) {
+  const load = useCallback((signal: AbortSignal) => safetyScreensApi.workFleet(null, signal), [])
+  return <Read load={load} x={x}>{work => {
+    const at = new Map(work.fleet.map(v => [v.id, v]))
+    return <section aria-label={x.s.list}><Gaps work={work} x={x} note={false}/>
+      <WorkGrid id={screen} rows={stepsOf(screen, work.items).map(r => ({ ...r, vesselCode: at.get(r.vesselId)!.code, vesselName: at.get(r.vesselId)!.name }))} x={x} go={go}
+        scope={<VesselChoice fleet={work.fleet} x={x} onVessel={id => go(`/app/${screen}/${id}`)}/>}/></section>
+  }}</Read>
+}
+export const VesselChoice = ({ fleet, x, onVessel }: { fleet: readonly { id: string; code: string; name: string }[]; x: SafetyCopy; onVessel: (id: string) => void }) => fleet.length === 0 ? null :
+  <div className="grid-filters"><label>{x.c.vessel}<select aria-label={x.c.vessel} value="" onChange={e => { if (e.target.value) onVessel(e.target.value) }}>
+    <option value="">{operationCopy(x.language).allVessels}</option>{fleet.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></label></div>
+
+// UX-SAFETY-GRID: the own steps on every vessel of the reader, or on the chosen one. A row opens the record at its owner, where the step is taken.
+export function SafetyInboxScreen({ vessel, x, go }: SafetyScreenProps & { vessel: string | null }) {
+  const load = useCallback((signal: AbortSignal) => safetyScreensApi.workFleet(vessel, signal), [vessel])
+  return <Read load={load} x={x}>{work => {
+    const at = new Map(work.fleet.map(v => [v.id, v]))
+    return <section aria-label={x.s.list}><Gaps work={work} x={x} note={false}/>
+      <WorkGrid id="safety-inbox" rows={work.items.filter(r => r.mine).map(r => ({ ...r, vesselCode: at.get(r.vesselId)!.code, vesselName: at.get(r.vesselId)!.name }))} x={x} go={go} details={false}
+        emptyText={<span data-state="NO_OWN_STEP">{x.o.noOwnStep}</span>}/></section>
   }}</Read>
 }
 

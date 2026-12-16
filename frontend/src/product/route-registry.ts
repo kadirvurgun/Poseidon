@@ -52,8 +52,11 @@ const screens: Record<string, RouteEntry> = {
   'competency-management': p, 'crew-competence': p, watchkeeping: p, 'emergency-role-readiness': p, 'crew-eligibility': p,
   'crew-rotation-planner': p, 'ocimf-crew-matrix': p, 'fatigue-intelligence': p,
   // U-17: these pages exist only for one vessel; without it the vessel picker opens instead of an access error.
-  'crew-roster': req, 'crew-certificates': req, 'training-position-matrix': req, 'safe-manning': req,
-  'equipment-hierarchy': req, 'maintenance-plan': req, 'excel-migration': req,
+  'training-position-matrix': req, 'safe-manning': req,
+  'excel-migration': req,
+  // UX-OPS-GRID, UX-PEOPLE-GRID: without a vessel these open the list of every vessel.
+  'crew-roster': p, 'crew-certificates': p,
+  'equipment-hierarchy': p, 'maintenance-plan': p,
   // Pages that read their whole scope or own their address.
   'safety-performance': fixed, 'fleet-control-tower': fixed, 'fleet-risk-clusters': fixed, 'fleet-learning': fixed, 'my-safety-impact': fixed,
   'survey-planner': fixed, 'risk-template-library': fixed, 'analytics-reports': none, 'metric-catalog': fixed,

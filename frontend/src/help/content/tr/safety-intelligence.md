@@ -19,7 +19,7 @@ Bir geminin emniyet kontrollerini, dayandığı gereksinimi, kanıt kuralını v
 
 ## Adım adım
 1. Gerekirse tek gemiye daraltın.
-2. Kontrolü ve bağlı gereksinimi okuyun.
+2. Bir satıra basın; kontrol ve bağlı gereksinimi listenin yanında açılır.
 3. **Eksik veri** sütunundaki kodları inceleyin.
 4. Düzeltme için **Filo** menüsünden gemiyi açıp kontrol kaydına gidin.
 

@@ -24,7 +24,7 @@ This page shows only the ISM requirement records. A record is here because its d
 2. Choose a vessel in **Vessel**. Applicability and controls are read only for the chosen vessel.
 3. Open a planned topic to read the planned control, evidence and human decision.
 4. Type a word in **Search** and press **Apply**.
-5. Open **Show the full trace** on a requirement. Source, edition, applicability and linked controls are there.
+5. Open a requirement in the list, then **Show the full trace** in the panel. Source, edition, applicability and linked controls are there.
 6. To complete a missing field, press the name of the requirement. It is edited on the requirement draft screen.
 
 ## What the states mean

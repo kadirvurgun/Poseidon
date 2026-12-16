@@ -21,7 +21,7 @@ Risk değerlendirmesi sayfası, bir gemideki iş veya operasyon için tehlikeler
 - Risk komutları güncel çevrimiçi bağlantı ister; çevrimdışıyken hiçbir şey kuyruğa alınmaz veya onaylanmaz.
 
 ## Adım adım
-1. Listeden bir değerlendirmeyi açın ya da **Yeni** düğmesine basın. Birden çok gemiye yazabiliyorsanız önce gemiyi seçersiniz.
+1. Bir değerlendirmeyi okumak için satıra basın. Taslak veya iade edilmiş değerlendirmede **Düzenle** de vardır; incelemedeki veya onaylı değerlendirme yalnız görüntülenir. Yeni kayıt için **Yeni** düğmesine basın; birden çok gemiye yazabiliyorsanız önce gemiyi seçersiniz.
 2. **Değerlendirme numarası** girin. İsterseniz **İş türü** girip **Yayımlanmış şablondan başla (yalnız kopya)** ile uygun bir şablonu seçin; şablon yeni taslağa yalnız kopyalanır.
 3. **Başlık**, **Operasyon / iş bağlamı**, **İş türü**, **İş kapsamı** ve **Risk yöntemi** alanlarını doldurun. **İşi durdurma gerekli** için **Evet**, **Hayır** veya **Bilinmiyor** seçin ve gerekiyorsa **İşi durdurma koşulları** yazın.
 4. **Tehlike ekle** ile her tehlike için **İş adımı**, **Olası sonuçlar**, **Başlangıç riski** ve **Kalıntı risk** (Olasılık, Şiddet, Gerekçe) girin. **Kontrol ekle** ile **Kontrol önlemleri**, **Kontrol sorumlusu** ve **Bariyer referansları** ekleyin.

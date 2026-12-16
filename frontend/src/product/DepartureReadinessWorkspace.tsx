@@ -6,7 +6,7 @@ import { presentationText } from '../i18n/presentation'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseActions, EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { SafetyRecords } from './SafetyRecords'
@@ -125,7 +125,7 @@ export function DepartureReadinessWorkspace() {
     <EnterpriseChrome session={user} vessel={route.vessel} language={lang} onLanguageChange={setLanguage} onNavigate={href => move(href)} title={title} mainId="departure-main"/>
     <main id="departure-main" tabIndex={-1} aria-busy={loading || busy} data-testid="departure-signoff">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.boundary}</span>}
-        actions={route.vessel && data ? <Button variant="outline" disabled={offline || busy} onClick={() => { setNotice(''); setReload(n => n + 1) }}>{t.refresh}</Button> : undefined}/>
+        actions={route.vessel && data ? <RefreshButton disabled={offline || busy} onClick={() => { setNotice(''); setReload(n => n + 1) }} label={t.refresh}/> : undefined}/>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       {message && <div role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}><p>{message}</p>
         {notice === 'uncertain' && retained && <Button type="button" disabled={busy || offline} onClick={() => void run(retained)}>{t.retry}</Button>}
@@ -214,7 +214,7 @@ function ReadinessPanel({ data, vessel, t, stale, disabled, run }: { data: Depar
     <h2>{t.decisions}</h2>
     {data.decisions.length === 0 ? <p data-state="empty">{t.noDecisions}</p> :
       <ul aria-label={t.decisions}>{data.decisions.map(d => <li key={d.id} data-decision={d.decision} data-validity={d.validity}>
-        #{d.sequence} · {word(t, 'decision_' + d.decision)} · {word(t, d.assessedState)} · {d.windowFrom}–{d.windowTo} · <Badge tone={d.validity === 'STALE' ? 'warning' : 'neutral'}>{word(t, 'validity_' + d.validity)}</Badge>
+        #{d.sequence} · {word(t, 'decision_' + d.decision)} · {word(t, d.assessedState)} · <DateTimeText value={d.windowFrom}/>–<DateTimeText value={d.windowTo}/> · <Badge tone={d.validity === 'STALE' ? 'warning' : 'neutral'}>{word(t, 'validity_' + d.validity)}</Badge>
         {' '}· {d.reason} · <DateTimeText value={d.recordedAt}/></li>)}</ul>}
   </section>
   const aside = <>

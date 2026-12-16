@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { footerSectionKeys, menuGroups, menuPage, menuPages, menuPlace, menuSections, menuViewGroups, menuViews, pageFitsVessel, screenMenuKey, sheetKeys, sidebarViews, visibleMenu, visibleViewGroup } from './menu-v2'
+import { footerSectionKeys, menuGroups, menuPage, menuPages, menuPlace, menuSections, menuViewGroups, menuViews, pageFitsVessel, pageNamedViews, screenMenuKey, sheetKeys, sidebarChildren, sidebarViews, visibleMenu, visibleViewGroup } from './menu-v2'
 import { analysisScreens } from './route-catalog'
 import { settleAppRoute } from './route-registry'
 import { enterpriseDestinationKeys } from './enterprise-navigation'
@@ -123,9 +123,10 @@ describe('one visible place for every view (DESIGN-04)', () => {
     for (const { pages } of visibleMenu(everything, null)) for (const page of pages) {
       reached.add(page.landing.view.key) // the page row
       const rows = sidebarViews(page)
-      // A page with one row lists none: that row is the page itself.
-      if (rows.length > 1) for (const row of rows) reached.add(row.view.view.key)
-      else expect(rows[0].view.view.key, page.page.id).toBe(page.landing.view.key)
+      // A page with one row lists none: that row is the page itself. The same holds for the one view that carries the page's name.
+      const listed = sidebarChildren(page)
+      for (const row of listed) reached.add(row.view.view.key)
+      for (const row of rows) if (!listed.includes(row) && !listed.some(entry => entry.view === row.view)) expect(row.view, page.page.id).toBe(page.landing)
       for (const row of rows) for (const member of visibleViewGroup(page, row.view.view.key)?.views ?? []) reached.add(member.view.key)
     }
     expect(menuViews.filter(view => !['topbar', 'mobile'].includes(view.placement) && !reached.has(view.key)).map(view => view.key)).toEqual([])
@@ -134,6 +135,19 @@ describe('one visible place for every view (DESIGN-04)', () => {
     for (const view of menuViews.filter(entry => !['topbar', 'mobile', 'action'].includes(entry.placement))) {
       const page = visibleMenu([{ key: view.key, href: `/app/${view.key}` }], null)[0].pages[0]
       expect([page.href, sidebarViews(page).map(row => row.view.view.key)], view.key).toEqual([`/app/${view.key}`, [view.key]])
+    }
+  })
+  it('never repeats the name of a page under it (PO 16.12.2026), for all views and for any one page with a missing view', () => {
+    for (const language of ['tr', 'en'] as const) for (const missing of [null, ...menuViews.map(view => view.key)])
+      for (const { pages } of visibleMenu(everything.filter(item => item.key !== missing), null)) for (const page of pages)
+        expect(sidebarChildren(page).map(row => screenLabel(row.view.view.key, language)), `${language}:${page.page.id} without ${missing}`).not.toContain(localizedText(language, page.page.label))
+    // The page row opens the view that carries its name, and that view belongs to the page it names.
+    const pages = new Map(visibleMenu(everything, null).flatMap(section => section.pages).map(page => [page.page.id, page]))
+    for (const key of pageNamedViews) expect(pages.get(menuPlace(key)!.page.id)!.landing.view.key, key).toBe(key)
+    // Two views of one page stand in the page as chips, not as one lone row under the page row.
+    for (const id of ['voyage-center', 'tug-center', 'permits', 'fitness', 'watch-rest', 'management-review-page']) {
+      expect(sidebarChildren(pages.get(id)!), id).toEqual([])
+      expect(visibleViewGroup(pages.get(id)!, pages.get(id)!.landing.view.key), id).toMatchObject({ kind: 'chips', views: [{}, {}] })
     }
   })
   it('groups only views of one page, each once, and shows the dashboards and the inbox as one sidebar row each', () => {

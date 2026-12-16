@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
+import { rowCommands } from './grid-test-helpers'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
@@ -10,6 +12,9 @@ import { vesselContextHref } from './WorkspaceVesselSwitcher'
 import { lensHref } from './workspace-lens-api'
 import { isSeparateWorkspaceDestination } from './workspace-search-api'
 import { emptyAssetDetails, emptyJobDetails } from './technical-details'
+
+// The router is not mounted here: an address of another page is only written down, never loaded.
+vi.mock('./app-navigation', async original => ({ ...(await original<typeof import('./app-navigation')>()), navigateTo: (href: string) => window.history.pushState(null, '', href) }))
 
 // 13.05 "Teknik ve PMS" screens. Synthetic FICTIONAL data only. AUTHORED; execution DEFERRED to the bundle gate.
 const menu = ['technical-workspace', 'asset-reliability', 'job-pool', 'maintenance-history', 'running-hours-meter', 'condition-monitoring', 'reliability-analytics', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking', 'qr-asset-scan']
@@ -93,6 +98,16 @@ describe('strict contracts', () => {
   })
 })
 
+describe('record addresses', () => {
+  it('accepts a record, its form and the query of its list only where the screen has them', () => {
+    const read = (screen: string, search: string) => readTechnicalScreenRoute(`/app/${screen}/${techVessel}`, search)
+    expect(read('job-pool', `?id=${job}&mode=edit&list=all&q=oil`)).toEqual({ screen: 'job-pool', vessel: techVessel, id: job, invalid: false, mode: 'edit', list: { grid: 'q=oil', all: true } })
+    expect(read('running-hours-meter', '?new=1')).toEqual({ screen: 'running-hours-meter', vessel: techVessel, id: null, invalid: false, create: true })
+    expect(read('condition-monitoring', `?id=${point}`).invalid).toBe(false); expect(read('equipment-component-profile', `?id=${asset}&list=all`).invalid).toBe(false)
+    for (const [screen, search] of [['condition-monitoring', `?id=${point}&mode=edit`], ['asset-reliability', `?id=${asset}`], ['asset-reliability', '?new=1'], ['job-pool', `?id=${job}&mode=remove`], ['job-pool', `?id=${job}&new=1`], ['job-pool', '?mode=edit']])
+      expect(read(screen, search).invalid).toBe(true)
+  })
+})
 describe('screens', () => {
   it('shows the exception sections and the equipment list without a combined readiness badge', async () => {
     open(`/app/technical-workspace/${techVessel}`, { 'pms/command-center': centerFixture(), 'pms/asset-reliability': assets(), [`equipment-hierarchy/${techVessel}`]: equipment })
@@ -126,7 +141,8 @@ describe('screens', () => {
     const jobs = pool({ revision: 5, details: draft, missing: [], inForce: { revision: 4, details: published, savedAt: at } }, { hasMore: true })
     const past = { vesselId: techVessel, jobId: job, hasMore: false, items: [{ ...entry, revision: 5, state: 'DRAFT', details: draft }, { ...entry, revision: 4, action: 'PUBLISH', state: 'PUBLISHED', details: published, reason: 'FICTIONAL checked' }, { ...entry, revision: 2, action: 'PUBLISH', state: 'SUPERSEDED', details: emptyJobDetails, reason: 'FICTIONAL first' }] }
     open(`/app/job-pool/${techVessel}`, { 'pms/jobs': jobs, [`pms/jobs/${job}/history`]: past, [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment }); const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'FICTIONAL-J1' })); expect(screen.getByText(/only the first 2000 jobs/)).toBeInTheDocument()
+    expect(await screen.findByText(/only the first 2000 jobs/)).toBeInTheDocument(); await user.click(screen.getByRole('button', { name: 'FICTIONAL-J1' }))
+    expect(location.search).toBe(`?id=${job}`); await screen.findByRole('region', { name: 'In force: revision 4' })
     const inForce = screen.getByRole('region', { name: 'In force: revision 4' }); expect(inForce).toHaveTextContent('FICTIONAL published text'); expect(inForce).not.toHaveTextContent('FICTIONAL draft text'); expect(screen.getByText('FICTIONAL draft text')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'History of the job' })); const history = await screen.findByRole('region', { name: 'History of the job' }); await within(history).findByText(/FICTIONAL checked/)
     expect(history.querySelectorAll('li')).toHaveLength(3); expect(history).toHaveTextContent('Replaced'); expect(history).toHaveTextContent('FICTIONAL first'); expect(history).not.toHaveTextContent(techActor)
@@ -136,28 +152,29 @@ describe('screens', () => {
     const row = (await screen.findByText('FICTIONAL-J1')).closest('tr')!
     expect(row).toHaveTextContent('Calendar · 30 Day'); expect(row).toHaveTextContent('Review required'); expect(row).toHaveTextContent('IncompletePlanContext')
     const user = userEvent.setup()
-    await user.type(screen.getByLabelText('Code'), 'FICTIONAL-J2'); await user.type(screen.getByLabelText('Title'), 'Inspect'); await user.click(screen.getByRole('button', { name: 'Add job' }))
-    await screen.findByText('FICTIONAL-J1')
+    await user.click(screen.getByRole('button', { name: 'New' })); expect(location.search).toBe('?new=1')
+    await user.type(await screen.findByLabelText('Code'), 'FICTIONAL-J2'); await user.type(screen.getByLabelText('Title'), 'Inspect'); await user.click(screen.getByRole('button', { name: 'Add job' }))
+    await waitFor(() => expect(location.search).toMatch(/^\?id=/))
     const call = fetch.mock.calls.find(([, init]) => init?.method === 'POST')!
     expect((call[1]!.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('synthetic-csrf'); expect(JSON.parse(String(call[1]!.body))).toMatchObject({ code: 'FICTIONAL-J2', title: 'Inspect', expectedVersion: null, details: { estimatedMinutes: null, permitRequired: null } })
   })
   it('edits job content in hours and keeps an unanswered question unanswered', async () => {
     const fetch = open(`/app/job-pool/${techVessel}`, { 'pms/jobs': pool(), [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment }), user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'FICTIONAL-J1' })); expect(screen.getByText(/Missing before publication/)).toHaveTextContent('Job type')
+    await user.click(await screen.findByRole('button', { name: 'FICTIONAL-J1' })); expect(await screen.findByText(/Missing before publication/)).toHaveTextContent('Job type')
     expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Edit job content' }))
-    await user.selectOptions(screen.getByLabelText('Job type'), 'Repair'); await user.type(screen.getByLabelText('Estimated duration (hours)'), '1.5'); await user.selectOptions(screen.getByLabelText('Permit required'), 'Yes')
+    await user.click(screen.getByRole('button', { name: 'Edit' })); expect(location.search).toBe(`?id=${job}&mode=edit`)
+    await user.selectOptions(await screen.findByLabelText('Job type'), 'Repair'); await user.type(screen.getByLabelText('Estimated duration (hours)'), '1.5'); await user.selectOptions(screen.getByLabelText('Permit required'), 'Yes')
     await user.click(screen.getByRole('button', { name: 'Save draft' }))
     const body = JSON.parse(String(fetch.mock.calls.find(([, init]) => init?.method === 'POST')![1]!.body))
     expect(body).toMatchObject({ id: job, expectedVersion: 1, code: null, title: null, details: { jobType: 'REPAIR', estimatedMinutes: 90, permitRequired: true, riskAssessmentRequired: null } })
   })
   it('lets a person with the right publish a complete job only with a reason', async () => {
     const fetch = open(`/app/job-pool/${techVessel}`, { 'pms/jobs': pool({ canDecide: true, missing: [] }, { canWrite: false }), [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment }), user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'FICTIONAL-J1' })); expect(screen.queryByRole('button', { name: 'Edit job content' })).toBeNull()
-    const publish = screen.getByRole('button', { name: 'Publish' }); expect(publish).toBeDisabled()
+    await gridRow('FICTIONAL-J1'); expect(await rowCommands(document, 'FICTIONAL-J1')).toEqual(['View', 'Retire']); await user.click(screen.getByRole('button', { name: 'FICTIONAL-J1' }))
+    const publish = await screen.findByRole('button', { name: 'Publish' }); expect(publish).toBeDisabled()
     await user.type(within(screen.getByRole('form', { name: 'Decision on this job' })).getByRole('textbox'), 'Synthetic check'); await user.click(publish)
     const call = fetch.mock.calls.find(([, init]) => init?.method === 'POST')!
-    expect(String(call[0])).toContain(`pms/jobs/${job}/decision`); expect(JSON.parse(String(call[1]!.body))).toEqual({ expectedVersion: 1, action: 'PUBLISH', reason: 'Synthetic check' })
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull(); expect(String(call[0])).toContain(`pms/jobs/${job}/decision`); expect(JSON.parse(String(call[1]!.body))).toEqual({ expectedVersion: 1, action: 'PUBLISH', reason: 'Synthetic check' })
   })
   it('offers no history of a job without the right to read it', async () => {
     open(`/app/job-pool/${techVessel}`, { 'pms/jobs': pool({}, { canReadHistory: false }), [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment })
@@ -170,6 +187,17 @@ describe('screens', () => {
     expect(row).toHaveTextContent('FICTIONAL gasket'); expect(row).toHaveTextContent('Unknown')
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-11' } })
     expect(screen.queryByText('FICTIONAL-WO-1')).toBeNull()
+  })
+  it('opens the exact work order from the history of one vessel and of every vessel', async () => {
+    open(`/app/maintenance-history/${techVessel}`, { 'pms/maintenance-history': history() })
+    const row = await gridRow('FICTIONAL-WO-1'); expect(await rowCommands(document, 'FICTIONAL-WO-1')).toEqual(['View']); fireEvent.doubleClick(row)
+    expect(location.pathname + location.search).toBe(`/app/work-order-center/${techVessel}?id=${order}`)
+  })
+  it('opens a measurement point with its readings and records a new one only at its own address', async () => {
+    const reading = { id: order, pointId: point, value: '1200', unit: 'HOUR', measuredAt: at, recordedAt: at, sourceType: 'MANUAL', sourceReference: null, delta: null, provenance: 'UserDeclaredUnverified' }
+    open(`/app/running-hours-meter/${techVessel}`, { [`equipment-hierarchy/${techVessel}/measurement-points`]: { ...points, canWrite: true }, [`equipment-hierarchy/${techVessel}`]: equipment, [`equipment-hierarchy/${techVessel}/measurement-points/${point}/readings`]: { items: [reading] } })
+    await rowAction(await gridRow('FICTIONAL-RH'), 'View'); expect(location.search).toBe(`?id=${point}`)
+    expect(await screen.findByRole('heading', { name: /^FICTIONAL-RH/, level: 2 })).toBeVisible(); expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
   })
   it('shows an over-limit history as unknown instead of an empty list', async () => {
     open(`/app/maintenance-history/${techVessel}`, { 'pms/maintenance-history': history({ state: 'UNKNOWN', reason: 'HISTORY_PROJECTION_UNAVAILABLE', items: [] }) })
@@ -254,13 +282,34 @@ describe('all vessels (OP-02)', () => {
     const grid = await screen.findByRole('table')
     expect(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug')).toBeInTheDocument()
     await userEvent.setup().dblClick(within(grid).getByText('FICTIONAL-J1'))
-    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/job-pool/${techVessel}?id=${job}`))
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/job-pool/${techVessel}?id=${job}&list=all`))
   })
   it('shows the all-vessel maintenance history and never claims a repeated defect is ruled out', async () => {
     open('/app/maintenance-history', { 'pms/maintenance-history': history({ vesselId: null }) })
     const grid = await screen.findByRole('table')
     expect(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug')).toBeInTheDocument()
     expect(within(grid).getAllByText('Unknown').length).toBeGreaterThan(0)
+  })
+  const fleet = [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], scope = { vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }
+  const many = (items: unknown[]) => ({ items, truncated: false, canWrite: true, fleet, coverage: [] })
+  const equipmentRow = { id: asset, ...scope, version: 3, code: 'FICTIONAL-P1', name: 'Pump', level: 'Equipment', systemFamily: null, equipmentType: null, criticality: 'UNKNOWN', maker: null, model: null, serialNumber: null, status: 'Draft', canEdit: true }
+  const pointRow = (kind: string, code: string) => ({ id: point, ...scope, assetCode: 'FICTIONAL-P1', assetName: 'Pump', parentCode: null, point: measurement(point, code, kind, kind === 'RUNNING_HOURS' ? 'HOUR' : 'CEL') })
+  it('lists the equipment of every vessel; a row opens that equipment and its form, never only the vessel', async () => {
+    open('/app/equipment-hierarchy', { 'pms/equipment/fleet': many([equipmentRow, { ...equipmentRow, id: order, code: 'FICTIONAL-P2', canEdit: false }]) })
+    expect(await rowActions(await gridRow('FICTIONAL-P2'))).toEqual(['View'])
+    const row = await gridRow('FICTIONAL-P1'); expect(row).toHaveTextContent('FICTIONAL-V1 · Synthetic Tug'); expect(await rowActions(row)).toEqual(['View', 'Edit'])
+    await rowAction(row, 'Edit'); await waitFor(() => expect(location.pathname + location.search).toBe(`/app/equipment-hierarchy/${techVessel}?id=${asset}&mode=edit&list=all`))
+  })
+  it.each([['running-hours-meter', 'pms/running-hours/fleet', 'RUNNING_HOURS', 'FICTIONAL-RH'], ['condition-monitoring', 'pms/condition-points/fleet', 'TEMPERATURE', 'FICTIONAL-TEMP']])('%s lists the points of every vessel without an edit or a delete of a reading', async (key, path, kind, code) => {
+    open(`/app/${key}`, { [path]: many([pointRow(kind, code)]) })
+    const row = await gridRow(code); expect(row).toHaveTextContent('Unconfigured'); expect(await rowActions(row)).toEqual(['View'])
+    await rowAction(row, 'View'); await waitFor(() => expect(location.pathname + location.search).toBe(`/app/${key}/${techVessel}?id=${point}&list=all`))
+  })
+  it('lists the plans of every vessel and keeps a plan without a full context under review', async () => {
+    open('/app/maintenance-plan', { 'pms/maintenance-plans/fleet': many([{ id: plan, ...scope, version: 2, assetId: asset, assetCode: 'FICTIONAL-P1', assetName: 'Pump', jobCode: 'FICTIONAL-J1', jobTitle: 'Overhaul', planType: null, triggerType: 'Calendar', dueState: 'ReviewRequired', dueReason: 'IncompletePlanContext',
+      nextDueDate: null, nextDueMeter: null, postponement: null, assetCriticality: 'UNKNOWN', canEdit: true, savedAt: at }]) })
+    const row = await gridRow('FICTIONAL-J1'); expect(row).toHaveTextContent(/review/i); expect(await rowActions(row)).toEqual(['View', 'Edit'])
+    await rowAction(row, 'View'); await waitFor(() => expect(location.pathname + location.search).toBe(`/app/maintenance-plan/${techVessel}?id=${plan}&list=all`))
   })
   it('refuses an all-vessel row of a vessel the page does not name', async () => {
     open('/app/job-pool', { 'pms/jobs': pool({}, { vesselId: null, vessels: [] }) })

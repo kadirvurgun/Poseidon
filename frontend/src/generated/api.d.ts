@@ -1363,6 +1363,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/certificate-command-center/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CertificateFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/certificate-command-center/capabilities": {
         parameters: {
             query?: never;
@@ -1631,6 +1647,22 @@ export interface paths {
         get: operations["WatchHandoverFleetList"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/record-cancellations/{module}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RecordCancellationRead"];
+        put?: never;
+        post: operations["RecordCancellationCreate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6184,6 +6216,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/renewal-workflow/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CertificateRenewalFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/renewal-workflow/capabilities": {
         parameters: {
             query?: never;
@@ -9503,6 +9551,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/defects/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DefectFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/defects/capabilities": {
         parameters: {
             query?: never;
@@ -9561,6 +9625,22 @@ export interface paths {
         get: operations["WorkOrderList"];
         put?: never;
         post: operations["WorkOrderCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkOrderFleetList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11508,6 +11588,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pms/equipment/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EquipmentFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pms/maintenance-plans/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MaintenancePlanFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pms/running-hours/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RunningHoursFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pms/condition-points/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConditionPointFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pms/asset-reliability/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AssetReliabilityFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-roster/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewRosterFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-certificates/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewCertificateFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cyber-controls/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CyberControlFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cyber-incidents/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CyberIncidentFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/industry-assurance/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AssuranceInspectionFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/controlled-documents/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ControlledDocumentFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pms/jobs": {
         parameters: {
             query?: never;
@@ -11564,6 +11820,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["SafetyWorkRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/safety-work/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyWorkFleetRead"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13766,6 +14038,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hse/safety-controls/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyControlsFleetRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hse/fleet-safety": {
         parameters: {
             query?: never;
@@ -14822,6 +15110,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tug-daily-logs/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TugDailyLogFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tug-daily-logs/{id}": {
         parameters: {
             query?: never;
@@ -14880,6 +15184,22 @@ export interface paths {
         get: operations["DrydockList"];
         put?: never;
         post: operations["DrydockCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drydock-packages/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DrydockFleetList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17886,6 +18206,19 @@ export interface components {
             verifiedBy: null | string[];
             returnToService: null | components["schemas"]["AssetReturnToService"];
         };
+        AssetReliabilityFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            maintenanceState: string;
+            historyState: string;
+            defectState: string;
+            conditionState: string;
+            entry: components["schemas"]["AssetReliabilityEntry"];
+        };
         AssetReliabilityView: {
             /** Format: uuid */
             vesselId: string;
@@ -18040,6 +18373,24 @@ export interface components {
             evidence: components["schemas"]["AssuranceEvidenceDto"][];
             imports: components["schemas"]["AssuranceImportDto"][];
             notice: string;
+        };
+        AssuranceInspectionFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            referenceNo: string;
+            /** Format: date */
+            inspectionDate: string;
+            state: string;
+            applicability: string;
+            /** Format: int32 */
+            items: number;
+            /** Format: int32 */
+            openFindings: number;
+            pendingImport: boolean;
         };
         AssuranceInspectionSummaryDto: {
             /** Format: uuid */
@@ -18767,6 +19118,37 @@ export interface components {
             revision: number;
             checksum: string;
         };
+        CertificateFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            typeReference: null | string;
+            certificateNumber: null | string;
+            documentName: null | string;
+            issuer: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            temporalState: string;
+            /** Format: int32 */
+            daysToExpiry: null | number;
+            state: string;
+            blockers: string[];
+            verification: null | string;
+            verificationCurrent: boolean;
+            canEdit: boolean;
+            canRenew: boolean;
+            /** Format: date-time */
+            savedAt: null | string;
+        };
         CertificateMetadata: {
             declaration: components["schemas"]["CredentialDeclaration"];
             issuingCountryNumeric?: null | string;
@@ -18880,6 +19262,34 @@ export interface components {
             transition?: null | string;
             decision?: null | components["schemas"]["CertificateRenewalDecision"];
             allowedTransitions?: null | string[];
+        };
+        CertificateRenewalFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            certificateId: string;
+            typeReference: null | string;
+            certificateNumber: null | string;
+            /** Format: date */
+            certificateExpiry: null | string;
+            renewalType: null | string;
+            /** Format: date */
+            dueDate: null | string;
+            state: string;
+            /** Format: int32 */
+            blockerCount: number;
+            canEdit: boolean;
+            canCancel: boolean;
+            /** Format: date-time */
+            savedAt: string;
         };
         CertificateRenewalOfflineContextDto: {
             /** Format: uuid */
@@ -19825,6 +20235,24 @@ export interface components {
             contentPolicy?: null | components["schemas"]["ControlledDocumentContentPolicyDto"];
             acknowledgements?: null | components["schemas"]["ControlledDocumentAcknowledgementDto"][];
         };
+        ControlledDocumentFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            code: string;
+            title: string;
+            classification: string;
+            /** Format: int64 */
+            currentRevision: null | number;
+            /** Format: int64 */
+            latestRevision: number;
+            holdActive: boolean;
+            retentionState: string;
+            disposalState: string;
+        };
         ControlledDocumentHoldCommand: {
             authorityRef: null | string;
             reason: null | string;
@@ -20201,6 +20629,33 @@ export interface components {
             state: string;
             reason: string;
             content?: null | components["schemas"]["CrewPositionPolicy"];
+        };
+        CrewCertificateFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uuid */
+            assignmentId: string;
+            displayName: null | string;
+            nameState: string;
+            positionCode: null | string;
+            rank: null | string;
+            certificateTypeReference: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            endorsementRequired: null | boolean;
+            /** Format: date */
+            endorsementExpiry: null | string;
+            status: string;
+            assertionDuty: null | string;
+            /** Format: date-time */
+            assertionAt: null | string;
+            syncState: string;
         };
         CrewCertificateOfflineItem: {
             /** Format: uuid */
@@ -20817,6 +21272,28 @@ export interface components {
             /** Format: uuid */
             position: null | string;
         };
+        CrewRosterFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            fullName: null | string;
+            privacyScope: string;
+            rank: null | string;
+            capacity: null | string;
+            department: null | string;
+            nationality: null | string;
+            nationalityState: string;
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+            presenceState: string;
+            profileStatus: string;
+            canEdit: boolean;
+        };
         CrewRow: {
             /** Format: uuid */
             id: string;
@@ -21358,6 +21835,26 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
         };
+        CyberControlFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            code: string;
+            title: string;
+            responsibleRole: null | string;
+            implementationState: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            canEdit: boolean;
+            canRevise: boolean;
+            canRetire: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         CyberControlList: {
             /** Format: uuid */
             vesselId: string;
@@ -21523,6 +22020,25 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
             severityRule: null | components["schemas"]["CompanyRuleRefDto"];
+        };
+        CyberIncidentFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            caseNo: string;
+            summary: string;
+            severity: string;
+            /** Format: date-time */
+            observedAt: null | string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
         };
         CyberIncidentList: {
             /** Format: uuid */
@@ -21864,6 +22380,9 @@ export interface components {
             provenance: string;
             /** Format: date-time */
             savedAt: string;
+            cancelled: boolean;
+            canEdit: boolean;
+            canCancel: boolean;
         };
         DailyFleetPageDto: {
             items: components["schemas"]["DailyFleetItemDto"][];
@@ -22305,6 +22824,28 @@ export interface components {
             options: string[];
             sourceLocator: string;
             requiredWhen?: null | string;
+        };
+        DefectFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uint32 */
+            version: number;
+            number: components["schemas"]["DefectFact"];
+            consequence: components["schemas"]["DefectFact"];
+            criticality: components["schemas"]["DefectFact"];
+            recordedAt: components["schemas"]["DefectFact"];
+            assessedCriticality: null | string;
+            stage: null | string;
+            temporaryMeasure: string;
+            cancelled: boolean;
+            canEdit: boolean;
+            canCancel: boolean;
+            /** Format: date-time */
+            savedAt: string;
         };
         DefectHistoryDto: {
             items: components["schemas"]["DefectRecordDto"][];
@@ -22786,6 +23327,8 @@ export interface components {
             canEdit: boolean;
             /** Format: date-time */
             savedAt: string;
+            cancelled: boolean;
+            canCancel: boolean;
         };
         DowntimeHistoryDto: {
             items: components["schemas"]["DowntimeRecordDto"][];
@@ -23007,6 +23550,35 @@ export interface components {
             currency: null | string;
             vendor: null | string;
             budgetReference: null | string;
+        };
+        DrydockFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            projectReference: null | string;
+            yard: null | string;
+            /** Format: date */
+            plannedStart: null | string;
+            /** Format: date */
+            plannedFinish: null | string;
+            /** Format: date-time */
+            actualStart: null | string;
+            /** Format: date-time */
+            actualFinish: null | string;
+            /** Format: int32 */
+            items: number;
+            canEdit: boolean;
+            canCancel: boolean;
+            /** Format: date-time */
+            savedAt: string;
         };
         DrydockItemStatus: {
             /** Format: uuid */
@@ -23557,6 +24129,27 @@ export interface components {
             details?: null | components["schemas"]["AssetDetails"];
             /** Format: uuid */
             equipmentTypeId?: null | string;
+        };
+        EquipmentFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uint32 */
+            version: number;
+            code: null | string;
+            name: null | string;
+            level: string;
+            systemFamily: null | string;
+            equipmentType: null | string;
+            criticality: string;
+            maker: null | string;
+            model: null | string;
+            serialNumber: null | string;
+            status: string;
+            canEdit: boolean;
         };
         EquipmentHistoryRow: {
             /** Format: int64 */
@@ -27381,6 +27974,33 @@ export interface components {
             canWrite: boolean;
             canReadHistory: boolean;
         };
+        MaintenancePlanFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            assetId: string;
+            assetCode: null | string;
+            assetName: null | string;
+            jobCode: null | string;
+            jobTitle: null | string;
+            planType: null | string;
+            triggerType: null | string;
+            dueState: string;
+            dueReason: string;
+            nextDueDate: null | string;
+            nextDueMeter: null | string;
+            postponement: null | string;
+            assetCriticality: string;
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         MaintenancePostponementDecisionCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -27870,6 +28490,18 @@ export interface components {
             freshnessMinutes: null | number;
             freshness: string;
         };
+        MeasurementPointFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            assetCode: null | string;
+            assetName: null | string;
+            parentCode: null | string;
+            point: components["schemas"]["MeasurementPointDto"];
+        };
         MeasurementPointOutcome: {
             point: components["schemas"]["MeasurementPointDto"];
         };
@@ -28310,6 +28942,8 @@ export interface components {
             savedAt: string;
             vesselCode: string;
             vesselName: string;
+            canEdit: boolean;
+            canCancel: boolean;
         };
         MocPageDto: {
             items: components["schemas"]["MocListItemDto"][];
@@ -28905,8 +29539,78 @@ export interface components {
             fleet: components["schemas"]["OperationVesselDto"][];
             coverage: string[];
         };
+        OperationFleetPageOfAssetReliabilityFleetRow: {
+            items: components["schemas"]["AssetReliabilityFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfAssuranceInspectionFleetRow: {
+            items: components["schemas"]["AssuranceInspectionFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         OperationFleetPageOfCargoCaseFleetRow: {
             items: components["schemas"]["CargoCaseFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCertificateFleetRow: {
+            items: components["schemas"]["CertificateFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCertificateRenewalFleetRow: {
+            items: components["schemas"]["CertificateRenewalFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfControlledDocumentFleetRow: {
+            items: components["schemas"]["ControlledDocumentFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCrewCertificateFleetRow: {
+            items: components["schemas"]["CrewCertificateFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCrewRosterFleetRow: {
+            items: components["schemas"]["CrewRosterFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCyberControlFleetRow: {
+            items: components["schemas"]["CyberControlFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCyberIncidentFleetRow: {
+            items: components["schemas"]["CyberIncidentFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfDefectFleetRow: {
+            items: components["schemas"]["DefectFleetRow"][];
             truncated: boolean;
             canWrite: boolean;
             fleet: components["schemas"]["OperationVesselDto"][];
@@ -28926,8 +29630,43 @@ export interface components {
             fleet: components["schemas"]["OperationVesselDto"][];
             coverage: string[];
         };
+        OperationFleetPageOfDrydockFleetRow: {
+            items: components["schemas"]["DrydockFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfEquipmentFleetRow: {
+            items: components["schemas"]["EquipmentFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfMaintenancePlanFleetRow: {
+            items: components["schemas"]["MaintenancePlanFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfMeasurementPointFleetRow: {
+            items: components["schemas"]["MeasurementPointFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         OperationFleetPageOfShipRecordFleetRow: {
             items: components["schemas"]["ShipRecordFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfTugDailyLogFleetRow: {
+            items: components["schemas"]["TugDailyLogFleetRow"][];
             truncated: boolean;
             canWrite: boolean;
             fleet: components["schemas"]["OperationVesselDto"][];
@@ -28942,6 +29681,13 @@ export interface components {
         };
         OperationFleetPageOfWatchHandoverFleetRow: {
             items: components["schemas"]["WatchHandoverFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfWorkOrderFleetRow: {
+            items: components["schemas"]["WorkOrderFleetRow"][];
             truncated: boolean;
             canWrite: boolean;
             fleet: components["schemas"]["OperationVesselDto"][];
@@ -29648,6 +30394,8 @@ export interface components {
             /** Format: int32 */
             simopsConflicts: number;
             simopsState: string;
+            canEdit: boolean;
+            canCancel: boolean;
         };
         PermitOptionsDto: {
             /** Format: uuid */
@@ -29866,6 +30614,7 @@ export interface components {
             code: string;
             name: string;
             canWrite: boolean;
+            status: string;
         };
         PermitWorkTypeDto: {
             code: string;
@@ -31258,6 +32007,8 @@ export interface components {
             vesselId: string;
             vesselCode: string;
             vesselName: string;
+            canPlan: boolean;
+            canCancel: boolean;
         };
         RecommendationSourceDto: {
             kind: string;
@@ -31450,6 +32201,33 @@ export interface components {
         RecordAttributeValue: {
             type: string;
             value: null | string;
+        };
+        RecordCancellationCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        RecordCancellationDto: {
+            /** Format: int64 */
+            recordRevision: number;
+            reason: string;
+            /** Format: uuid */
+            actorId: string;
+            byCurrentActor: boolean;
+            /** Format: date-time */
+            cancelledAt: string;
+        };
+        RecordCancellationView: {
+            /** Format: uuid */
+            recordId: string;
+            /** Format: uuid */
+            vesselId: string;
+            module: string;
+            /** Format: uint32 */
+            version: number;
+            canCancel: boolean;
+            refusal: null | string;
+            cancellation: null | components["schemas"]["RecordCancellationDto"];
         };
         RecordedDecision: {
             content: components["schemas"]["DecisionRecording"];
@@ -32960,6 +33738,7 @@ export interface components {
             vesselId: string;
             vesselCode: string;
             vesselName: string;
+            canEdit: boolean;
         };
         RiskAssessmentOfflineConflictDto: {
             /** Format: uuid */
@@ -33990,6 +34769,19 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
         };
+        SafetyControlsFleetView: {
+            /** Format: date-time */
+            asOf: string;
+            riskState: string;
+            eventState: string;
+            defectState: string;
+            barriers: components["schemas"]["SafetyFleetBarrier"][];
+            unlinked: components["schemas"]["SafetyFleetObservation"][];
+            effectiveness: components["schemas"]["SafetyFleetEffectiveness"][];
+            notRecorded: string[];
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         SafetyControlsView: {
             /** Format: uuid */
             vesselId: string;
@@ -34230,6 +35022,8 @@ export interface components {
             vesselId: string;
             vesselCode: string;
             vesselName: string;
+            canEdit: boolean;
+            canWithdraw: boolean;
         };
         SafetyEventMessageCommand: {
             /** Format: uuid */
@@ -34368,6 +35162,27 @@ export interface components {
             code: string;
             missing: string[];
             correlationId: string;
+        };
+        SafetyFleetBarrier: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            barrier: components["schemas"]["BarrierRow"];
+        };
+        SafetyFleetEffectiveness: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            record: components["schemas"]["EffectivenessRow"];
+        };
+        SafetyFleetObservation: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            observation: components["schemas"]["BarrierObservation"];
         };
         SafetyImpactView: {
             /** Format: date-time */
@@ -34615,6 +35430,14 @@ export interface components {
             /** Format: date */
             drillDue: null | string;
         };
+        SafetyWorkFleetView: {
+            /** Format: date-time */
+            asOf: string;
+            sources: components["schemas"]["SafetyWorkSource"][];
+            items: components["schemas"]["SafetyWorkRow"][];
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         SafetyWorkRow: {
             owner: string;
             /** Format: uuid */
@@ -34824,6 +35647,7 @@ export interface components {
             vesselId: string;
             vesselCode: string;
             vesselName: string;
+            canEdit: boolean;
         };
         ServiceReportPageDto: {
             items: components["schemas"]["ServiceReportListItemDto"][];
@@ -35076,6 +35900,10 @@ export interface components {
             currentRevision: boolean;
             canEdit: boolean;
             origin?: null | components["schemas"]["ShipOperationOriginPin"];
+            /** @default false */
+            cancelled: boolean;
+            /** @default false */
+            canCancel: boolean;
         };
         ShipRecordContent: {
             fields: {
@@ -37178,6 +38006,27 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
         };
+        TugDailyLogFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: date */
+            logDate: string;
+            watch: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            /** Format: int32 */
+            missingCount: number;
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         TugDailyLogListView: {
             /** Format: uuid */
             vesselId: string;
@@ -37339,6 +38188,10 @@ export interface components {
             missingCount: number;
             /** Format: date-time */
             savedAt: string;
+            planState: null | string;
+            briefingState: null | string;
+            canEdit: boolean;
+            canCancel: boolean;
         };
         TugFleetJobPageDto: {
             items: components["schemas"]["TugFleetJobDto"][];
@@ -38706,6 +39559,7 @@ export interface components {
             vesselId: string;
             vesselCode: string;
             vesselName: string;
+            canEdit: boolean;
         };
         VoiceDraftMetricsDto: {
             /** Format: uuid */
@@ -39030,6 +39884,8 @@ export interface components {
             canEdit: boolean;
             /** Format: date-time */
             savedAt: string;
+            cancelled: boolean;
+            canCancel: boolean;
         };
         WatchHandoverList: {
             /** Format: uuid */
@@ -39854,6 +40710,27 @@ export interface components {
             requiredWhen?: null | string;
             /** @default false */
             knownUnavailable: boolean;
+        };
+        WorkOrderFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uint32 */
+            version: number;
+            number: components["schemas"]["WorkOrderFact"];
+            description: components["schemas"]["WorkOrderFact"];
+            type: components["schemas"]["WorkOrderFact"];
+            priority: components["schemas"]["WorkOrderFact"];
+            dueDate: components["schemas"]["WorkOrderFact"];
+            state: string;
+            cancelled: boolean;
+            canEdit: boolean;
+            canCancel: boolean;
+            /** Format: date-time */
+            savedAt: string;
         };
         WorkOrderHistoryDto: {
             items: components["schemas"]["WorkOrderRecordDto"][];
@@ -45599,6 +46476,26 @@ export interface operations {
             };
         };
     };
+    CertificateFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCertificateFleetRow"];
+                };
+            };
+        };
+    };
     CertificateCapabilities: {
         parameters: {
             query?: never;
@@ -46048,6 +46945,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OperationFleetPageOfWatchHandoverFleetRow"];
+                };
+            };
+        };
+    };
+    RecordCancellationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                module: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordCancellationView"];
+                };
+            };
+        };
+    };
+    RecordCancellationCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                module: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordCancellationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
                 };
             };
         };
@@ -55128,6 +56077,26 @@ export interface operations {
             };
         };
     };
+    CertificateRenewalFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCertificateRenewalFleetRow"];
+                };
+            };
+        };
+    };
     CertificateRenewalCapabilities: {
         parameters: {
             query?: never;
@@ -61274,6 +62243,26 @@ export interface operations {
             };
         };
     };
+    DefectFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfDefectFleetRow"];
+                };
+            };
+        };
+    };
     DefectCapabilities: {
         parameters: {
             query?: never;
@@ -61404,6 +62393,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkOrderRecordDto"];
+                };
+            };
+        };
+    };
+    WorkOrderFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfWorkOrderFleetRow"];
                 };
             };
         };
@@ -65276,6 +66285,226 @@ export interface operations {
             };
         };
     };
+    EquipmentFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfEquipmentFleetRow"];
+                };
+            };
+        };
+    };
+    MaintenancePlanFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfMaintenancePlanFleetRow"];
+                };
+            };
+        };
+    };
+    RunningHoursFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfMeasurementPointFleetRow"];
+                };
+            };
+        };
+    };
+    ConditionPointFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfMeasurementPointFleetRow"];
+                };
+            };
+        };
+    };
+    AssetReliabilityFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfAssetReliabilityFleetRow"];
+                };
+            };
+        };
+    };
+    CrewRosterFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCrewRosterFleetRow"];
+                };
+            };
+        };
+    };
+    CrewCertificateFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCrewCertificateFleetRow"];
+                };
+            };
+        };
+    };
+    CyberControlFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCyberControlFleetRow"];
+                };
+            };
+        };
+    };
+    CyberIncidentFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCyberIncidentFleetRow"];
+                };
+            };
+        };
+    };
+    AssuranceInspectionFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfAssuranceInspectionFleetRow"];
+                };
+            };
+        };
+    };
+    ControlledDocumentFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfControlledDocumentFleetRow"];
+                };
+            };
+        };
+    };
     MaintenanceJobPool: {
         parameters: {
             query?: never;
@@ -65402,6 +66631,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SafetyWorkView"];
+                };
+            };
+        };
+    };
+    SafetyWorkFleetRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyWorkFleetView"];
                 };
             };
         };
@@ -69532,6 +70781,26 @@ export interface operations {
             };
         };
     };
+    SafetyControlsFleetRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyControlsFleetView"];
+                };
+            };
+        };
+    };
     FleetSafetyRead: {
         parameters: {
             query?: never;
@@ -71460,6 +72729,26 @@ export interface operations {
             };
         };
     };
+    TugDailyLogFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfTugDailyLogFleetRow"];
+                };
+            };
+        };
+    };
     TugDailyLogRead: {
         parameters: {
             query?: never;
@@ -71609,6 +72898,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DrydockView"];
+                };
+            };
+        };
+    };
+    DrydockFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfDrydockFleetRow"];
                 };
             };
         };

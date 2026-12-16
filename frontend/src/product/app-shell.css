@@ -73,6 +73,18 @@
 .enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) .context-details :is(span, strong) { color: var(--nav-top-foreground); }
 .enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) .context-workspace { display: none; }
 .enterprise-shell .app-topbar .workspace-global-context [role="alert"] { padding: 2px 10px; font-size: 12px; }
+/* A failed or lost context is one warning button in the bar (with its text where that fits, above 1100px); the message and its steps open beneath. */
+.enterprise-shell .app-topbar .workspace-global-context .context-problem-toggle:is(button, #d2) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; max-width: 260px; height: 32px; min-height: 32px; padding: 0 10px; border: 1px solid var(--warning-border); border-radius: var(--radius-field); background: var(--warning-surface); color: var(--warning); box-shadow: none; }
+.enterprise-shell .app-topbar .workspace-global-context .context-problem-toggle svg { flex: 0 0 auto; width: 16px; height: 16px; }
+.enterprise-shell .app-topbar .workspace-global-context .context-problem-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; }
+/* The short word while the context is read shortens; it never adds a row. */
+.enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible], [data-problem]) .context-details { flex-wrap: nowrap; }
+.enterprise-shell .app-topbar .workspace-global-context:not([data-problem]) .context-details > [role="status"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.enterprise-shell .app-topbar .workspace-global-context[data-problem] .context-connection { display: none; }
+.enterprise-shell .app-topbar .workspace-global-context[data-problem][data-open="false"] .context-details { display: block; position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.enterprise-shell .app-topbar .workspace-global-context[data-problem][data-open="true"] .context-details { position: absolute; z-index: 50; top: calc(100% + 8px); inset-inline-end: 0; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; width: 300px; max-width: calc(100vw - 16px); padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-popover); font-size: 13px; white-space: normal; overflow: visible; }
+.enterprise-shell .app-topbar .workspace-global-context[data-problem][data-open="true"] .context-details > [role="status"] { color: var(--popover-foreground); }
+.enterprise-shell .app-topbar .workspace-global-context[data-problem][data-open="true"] .context-details > [role="alert"] { color: var(--warning); }
 /* Connection: a small dot while online (word kept for assistive technology), the full word while offline. */
 .enterprise-shell .app-topbar .workspace-global-context .context-connection { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 0 6px; color: var(--nav-muted-foreground); font-size: 12px; }
 .enterprise-shell .app-topbar .workspace-global-context .context-connection svg { display: none; }
@@ -194,13 +206,6 @@
 .enterprise-shell .today-tabs__list a { display: flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: var(--radius-field); color: var(--popover-foreground); font-size: 13px; font-weight: 400; text-decoration: none; }
 .enterprise-shell .today-tabs__list a:hover { background: var(--muted); }
 .enterprise-shell .today-tabs :is(a, button, #d2):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-/* Grouped views of other pages (Gelen kutum, certificate types ...): the toggle chips of a list (erp-filter-chips), as links. */
-.page-chips > ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
-.enterprise-shell .page-chips a { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 15px; background: var(--card); color: var(--foreground); font-size: 12px; font-weight: 500; text-decoration: none; }
-.enterprise-shell .page-chips a:hover { border-color: var(--primary); }
-.enterprise-shell .page-chips a[aria-current="page"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); }
-.enterprise-shell .page-chips a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
-.page-chips .enterprise-count-badge { min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--muted); color: var(--foreground); font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; }
 /* Touch layouts: 44px targets in the menu (drawer and sidebar) and the top bar. */
 @media (pointer: coarse) {
   .product-shell.enterprise-shell .app-nav :is(.app-nav__trigger, .app-nav__group, .enterprise-nav-item, .app-nav__collapse, .app-nav__search)[data-slot="button"],
@@ -219,7 +224,7 @@
   .enterprise-shell .app-location .menu-v2-location a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
   .enterprise-shell .app-location .menu-v2-location .menu-v2-favorite[data-slot="button"] { --button-height: 44px; width: 44px; height: 44px; min-height: 44px; }
 }
-@media (pointer: coarse) { .enterprise-shell .today-tabs__row a { line-height: 44px; } .enterprise-shell :is(.today-tabs__trigger, #d2), .enterprise-shell .today-tabs__list a, .enterprise-shell .page-chips a { min-height: 44px; } }
+@media (pointer: coarse) { .enterprise-shell .today-tabs__row a { line-height: 44px; } .enterprise-shell :is(.today-tabs__trigger, #d2), .enterprise-shell .today-tabs__list a { min-height: 44px; } }
 
 /* Language inside the user menu (phones): a full-width field with its name. */
 .enterprise-shell .user-menu__language { padding: 4px 6px; }
@@ -332,14 +337,21 @@
 .enterprise-shell [data-slot="badge"] { border-radius: var(--radius-pill); padding: 2px 8px; font-size: 12px; font-weight: 500; }
 .enterprise-shell [role="alert"] { border-radius: var(--radius-card); }
 
-@media (max-width: 1100px) {
+@media (max-width: 1280px) {
   /* A long company or vessel name shortens; the actions and the signed-in person never leave the bar. */
   .enterprise-shell .app-topbar .enterprise-topbar-actions { flex: 0 1 auto; min-width: 0; }
   .enterprise-shell .app-topbar .enterprise-topbar-actions > * { flex-shrink: 0; }
   .enterprise-shell .app-topbar .enterprise-topbar-actions > .workspace-global-context { flex-shrink: 1; min-width: 0; }
   .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { max-width: 100%; }
+}
+@media (max-width: 1100px) {
+  .enterprise-shell .app-topbar .workspace-global-context .context-problem-text { display: none; }
+  .enterprise-shell .app-topbar .workspace-global-context .context-problem-toggle:is(button, #d2) { flex: 0 0 auto; width: 32px; padding: 0; }
   .enterprise-shell .app-topbar .enterprise-search-trigger[data-slot="button"] { flex: 0 0 auto; min-width: 32px; width: 32px; padding: 0; justify-content: center; }
   .enterprise-shell .app-topbar .enterprise-search-trigger > span, .enterprise-shell .app-topbar .enterprise-search-trigger kbd { display: none; }
+}
+@media (max-width: 1100px) and (pointer: coarse) {
+  .enterprise-shell .app-topbar .workspace-global-context .context-problem-toggle:is(button, #d2) { width: 44px; height: 44px; min-height: 44px; }
 }
 @media (max-width: 900px) {
   .product-shell.enterprise-shell { --sidebar-width: 0px; }
@@ -364,18 +376,18 @@
   /* Visually hidden, not removed: the icon-only brand link keeps "POSEIDON …" as its accessible name (axe link-name). */
   .enterprise-shell .app-topbar .app-topbar__brand-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { width: 100%; max-width: 100%; }
+  /* A failed or lost context is one button of the row; its panel hangs below the bar. */
+  .enterprise-shell .app-topbar .workspace-global-context[data-problem] { flex: 0 0 auto; position: static; }
+  .enterprise-shell .app-topbar .workspace-global-context[data-problem][data-open="true"] .context-details { top: calc(100% + 4px); inset-inline-end: 8px; }
   /* DEV-025 reflow (320-640 CSS px): one row - menu, mark, search, the company/vessel scope (the only part that gives way), notices
-     and the signed-in person, whose menu holds language, page guide and Copilot. The bar grows only for a context that failed
-     or a lost connection, which then take a row of their own, and for a visitor without a session. Nothing scrolls sideways. */
+     and the signed-in person, whose menu holds language, page guide and Copilot. The bar grows only for a visitor
+     without a session. Nothing scrolls sideways. */
   .app-topbar__row { flex-wrap: wrap; justify-content: flex-start; height: auto; min-height: var(--topbar-height); gap: 0 4px; padding: 0 6px; }
   .app-topbar__spacer { display: none; }
   .enterprise-shell .app-topbar .enterprise-topbar-actions { display: contents; }
   .enterprise-shell .app-topbar .app-topbar__brand { justify-content: center; padding: 0; }
   .enterprise-shell .app-topbar .workspace-global-context { flex: 1 1 60px; gap: 0; }
   .enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) .context-details { flex-wrap: nowrap; overflow: hidden; }
-  .enterprise-shell .app-topbar .workspace-global-context:is(:has([role="alert"]), :has(.context-connection:not([data-online]))) { order: 1; flex-basis: 100%; gap: 6px; padding-block: 4px; }
-  .enterprise-shell .app-topbar .workspace-global-context .context-details > [role="status"] { white-space: normal; }
-  .enterprise-shell .app-topbar .workspace-global-context:is(:has([role="alert"]), :has(.context-connection:not([data-online]))) .context-details { flex-wrap: wrap; }
   .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { flex: 1 1 0; padding: 0 8px; }
   .enterprise-shell .app-topbar .workspace-global-context .context-connection[data-online] { padding: 0 4px; }
   .enterprise-shell .app-topbar .user-menu .user-menu__trigger:is(button, #d2) { justify-content: center; padding: 0 8px; }
@@ -486,7 +498,6 @@
 /* Context bar states on the dark top bar (reading, failed, retry) stay readable and keep their own words. */
 .enterprise-shell .app-topbar .workspace-global-context [role="status"] { color: var(--nav-muted-foreground); font-size: 12px; white-space: nowrap; }
 .enterprise-shell .app-topbar .workspace-global-context [role="alert"] { padding: 2px 8px; border: 1px solid var(--warning-border); border-radius: var(--radius-tag); background: transparent; color: var(--nav-top-foreground); font-size: 12px; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-.enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) [data-slot="button"][data-variant="outline"] { --button-height: 28px; min-height: 28px; border-color: var(--nav-border); background: transparent; color: var(--nav-top-foreground); font-size: 12px; }
 /* User menu trigger on the dark top bar: avatar and the visible name (design: "Deniz Kaptan ▾"). */
 .enterprise-shell .app-topbar .user-menu__trigger:is(button, #d2) { color: var(--nav-top-foreground); height: 32px; min-height: 32px; }
 .enterprise-shell .app-topbar .user-menu__trigger:is(button, #d2):hover, .enterprise-shell .app-topbar .user-menu[data-open] .user-menu__trigger:is(button, #d2) { background: var(--nav-field); }

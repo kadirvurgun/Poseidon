@@ -153,6 +153,7 @@ public sealed class PoseidonDbContext(
     public DbSet<MocRevision> MocRevisions => Set<MocRevision>();
     public DbSet<MocDecision> MocDecisions => Set<MocDecision>();
     public DbSet<ShipOpsLifecycleEvent> ShipOpsLifecycleEvents => Set<ShipOpsLifecycleEvent>();
+    public DbSet<RecordCancellation> RecordCancellations => Set<RecordCancellation>();
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
     public DbSet<WorkOrderRevision> WorkOrderRevisions => Set<WorkOrderRevision>();
     public DbSet<WorkOrderReceipt> WorkOrderReceipts => Set<WorkOrderReceipt>();
@@ -963,6 +964,8 @@ public sealed class PoseidonDbContext(
         model.Entity<WorkflowInstanceEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<MocRevision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<MocDecision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        RecordCancellationStorage.Configure(model);
+        model.Entity<RecordCancellation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         ShipOpsLifecycleStorage.Configure(model);
         model.Entity<ShipOpsLifecycleEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         WorkOrderStorage.Configure(model);
@@ -1763,6 +1766,8 @@ public sealed class PoseidonDbContext(
             e.Entity is Employment && new[] { "PersonId", "LegalEntityId", "EmployeeNo", "StartAt", "CreatedBy", "CreatedAt" }.Any(n => e.Property(n).IsModified) ||
             e.Entity is HrAssignment && new[] { "EmploymentId", "PersonId", "LegalEntityId", "Kind", "VesselId", "PositionId", "PlannedFrom", "PlannedTo", "PlannedZoneId", "PlannedBy", "PlannedAt" }.Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("HR identity, ownership and plan values are immutable; append a new record.");
+        // UX-OPS-REMOVE: no step on a cancelled record, whichever path it came.
+        await RecordCancellationStorage.Guard(this, changes, asynchronous, cancellationToken);
         // UAT4-NOTIFY: the shared decision hook. Notices are derived from the tracked state changes and audited below with them.
         emittedNotices = IsAdministrativeImport ? [] : await InboxNoticeEmitter.Emit(this, changes, actor.Id, asynchronous, cancellationToken);
         foreach (var notice in emittedNotices) changes.Add(Entry(notice));

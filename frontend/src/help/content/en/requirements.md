@@ -21,7 +21,7 @@ The Requirement drafts page keeps the **requirements** derived from a source rev
 - Saving needs a live server connection; offline, edits are kept in the tab.
 
 ## Step by step
-1. See the requirement drafts in the list; search with **Search drafts** and **Search**.
+1. See the requirement drafts in the list; search with the **Search drafts** box. A saved draft opens for reading; press **Edit** to change it.
 2. For a new requirement press **New draft**.
 3. In **Draft fields** choose a **State** for each field (**Missing**, **Unknown**, **Known (declared)**) and enter the known values: **Instrument**, **Version / amendment declaration**, **Declared effective date**, **Declaration / provenance**, **Source observed at (with UTC offset)**.
 4. In **Immutable source citation** type in **Find a source** and press **Search sources**. Choose the source in **Source draft**, then the exact revision in **Exact revision**. Check the chosen revision's content with **Selected immutable source content**.

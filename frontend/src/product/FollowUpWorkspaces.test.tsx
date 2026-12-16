@@ -5,6 +5,8 @@ import { changeAppLanguage } from '../i18n'
 import { decodeInbox, decodeNomination, decodeRecommendation, decodeRecognition } from './follow-up-api'
 import { day } from './FollowUpPageParts'
 import { readRecognitionRoute, RecognitionWorkspace } from './RecognitionWorkspace'
+import { rowCommands } from './grid-test-helpers'
+import { readListState } from './operation-record-route'
 import { readRecommendationRoute, RecommendationInboxWorkspace } from './RecommendationInboxWorkspace'
 import { regulatoryScreens } from './regulatory-screens-api'
 import { readTrialRoute, RuleTrialWorkspace } from './RuleTrialWorkspace'
@@ -27,7 +29,7 @@ beforeEach(async () => { vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(tr
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 const people = [{ id: owner, roles: ['master'] }]
-const row = (over = {}) => ({ id: id(10), origin: 'PERSON', title: 'FICTIONAL deck lights', source: null, domain: 'SAFETY', priority: 'NORMAL', state: 'OPEN', disposition: 'NONE', ownerId: null, dueDate: null, resumeOn: null, overdue: false, savedAt: at, vesselId: vessel, vesselCode: 'FIC-1', vesselName: 'FICTIONAL ship', ...over })
+const row = (over = {}) => ({ id: id(10), origin: 'PERSON', title: 'FICTIONAL deck lights', source: null, domain: 'SAFETY', priority: 'NORMAL', state: 'OPEN', disposition: 'NONE', ownerId: null, dueDate: null, resumeOn: null, overdue: false, savedAt: at, vesselId: vessel, vesselCode: 'FIC-1', vesselName: 'FICTIONAL ship', canPlan: true, canCancel: true, ...over })
 const source = (state = 'CURRENT') => ({ kind: 'SERVICE_REPORT', id: id(11), revision: 3, reference: 'FICTIONAL-SR-1', state })
 const detail = (over = {}, r = {}) => ({ vesselId: vessel, row: row(r), text: 'FICTIONAL check the lights', version: 7, revision: 2, history: [{ revision: 1, state: 'OPEN', reasonCode: 'CREATE', reason: null, disposition: 'NONE', priority: 'NORMAL', ownerId: null, dueDate: null, resumeOn: null, actorId: owner, savedAt: at }],
   people, owners: people, steps: ['BEGIN', 'CANCEL'], canPlan: true, sourceVersion: '17.01:s34', ...over })
@@ -42,7 +44,7 @@ describe('recommendation-inbox', () => {
 
   it('refuses another address and an answer that hides its source or claims a machine origin', () => {
     expect(readRecommendationRoute({ pathname: `/app/recommendation-inbox/${vessel}`, search: `?id=${id(10)}` })).toEqual({ vessel, id: id(10), invalid: false })
-    for (const [pathname, search] of [['/app/recommendation-inbox/x', ''], ['/app/recommendation-inbox', `?id=${id(10)}`], [`/app/recommendation-inbox/${vessel}`, '?q=1']]) expect(readRecommendationRoute({ pathname, search }).invalid).toBe(true)
+    for (const [pathname, search] of [['/app/recommendation-inbox/x', ''], ['/app/recommendation-inbox', `?id=${id(10)}`], [`/app/recommendation-inbox/${vessel}`, '?token=1'], [`/app/recommendation-inbox/${vessel}`, '?mode=edit']]) expect(readRecommendationRoute({ pathname, search }).invalid).toBe(true)
     expect(decodeInbox(inbox(), vessel).items).toHaveLength(1)
     for (const over of [{ aiOrigin: 'ENABLED' }, { vesselId: id(2) }, { reportsReadable: false }, { items: [row({ origin: 'AI' })] }, { items: [row({ source: source() })] }, { items: [row({ disposition: 'ACKNOWLEDGED' })] }, { score: 1 }]) expect(() => decodeInbox(inbox(over), vessel)).toThrow()
     const stale = { origin: 'SERVICE_REPORT', title: null, source: source('STALE') }
@@ -58,7 +60,7 @@ describe('recommendation-inbox', () => {
     expect(() => decodeInbox(all({ reports: [report] }), null)).toThrow()
     expect(() => decodeInbox(all(), vessel)).toThrow()
     expect(() => decodeInbox(inbox({ items: [row({ vesselId: otherVessel })] }), vessel)).toThrow()
-    expect(readRecommendationRoute({ pathname: '/app/recommendation-inbox', search: '?sort=due&dir=asc' })).toEqual({ vessel: null, id: null, invalid: false })
+    expect(readRecommendationRoute({ pathname: '/app/recommendation-inbox', search: '?sort=due&dir=asc' })).toEqual({ vessel: null, id: null, invalid: false, list: readListState(new URLSearchParams('sort=due&dir=asc')) })
     expect(readRecommendationRoute({ pathname: `/app/recommendation-inbox/${vessel}`, search: '?new=1' })).toEqual({ vessel, id: null, invalid: false, create: true })
     expect(readRecommendationRoute({ pathname: '/app/recommendation-inbox', search: '?new=1' }).invalid).toBe(true)
   })
@@ -68,28 +70,31 @@ describe('recommendation-inbox', () => {
     const all = inbox({ vesselId: null, reports: [], vessels: fleetVessels, items: [row(), row({ id: id(12), title: 'FICTIONAL tug fender', vesselId: otherVessel, vesselCode: 'FIC-2', vesselName: 'FICTIONAL tug' })] })
     serve('/app/recommendation-inbox', route => { reads.push(route); return route === 'recommendation-inbox' ? all : route.startsWith('recommendation-reviews/') ? detail({}, { id: id(12), vesselId: otherVessel, vesselCode: 'FIC-2', vesselName: 'FICTIONAL tug' }) : undefined }, () => json({}))
     render(<RecommendationInboxWorkspace/>)
-    expect(await screen.findByText('FIC-2 · FICTIONAL tug')).toBeVisible(); expect(screen.getByText('FIC-1 · FICTIONAL ship')).toBeVisible()
+    expect(await screen.findByRole('cell', { name: /FIC-2 · FICTIONAL tug/ })).toBeVisible(); expect(screen.getByRole('cell', { name: /FIC-1 · FICTIONAL ship/ })).toBeVisible()
     expect(screen.getByRole('columnheader', { name: /Vessel/ })).toBeVisible()
     expect(reads).not.toContain('vessels')
     await user.dblClick(screen.getByText('FICTIONAL tug fender'))
-    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/recommendation-inbox/${otherVessel}?id=${id(12)}`))
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/recommendation-inbox/${otherVessel}?id=${id(12)}&list=all`))
   })
 
   it('follows a report recommendation only with an area and a priority that a person chose, and copies no text', async () => {
-    const sent = show(detail(), inbox(), () => json(detail({}, { origin: 'SERVICE_REPORT', title: null, source: source() }))), user = userEvent.setup()
+    const sent = show(detail(), inbox(), () => json(detail({}, { origin: 'SERVICE_REPORT', title: null, source: source() })), `/app/recommendation-inbox/${vessel}`), user = userEvent.setup()
     const item = (await screen.findByText('FICTIONAL replace the seal')).closest('li')!
-    expect(screen.getByText('There are no recommendations from an AI model. No model is approved.')).toBeVisible()
+    expect(screen.getByRole('note')).toHaveTextContent('Following up approves nothing and starts no work. No AI model is approved.')
     await user.click(within(item).getByRole('button', { name: /Follow up/ })); expect(within(item).getByRole('button', { name: 'Follow up' })).toBeDisabled()
     await user.selectOptions(within(item).getByLabelText('Area'), 'TECHNICAL'); await user.selectOptions(within(item).getByLabelText('Priority'), 'HIGH'); await user.click(within(item).getByRole('button', { name: 'Follow up' }))
     expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ method: 'POST', path: `recommendation-reviews?vesselId=${vessel}`, body: { origin: 'SERVICE_REPORT', sourceId: id(11), sourceRevision: 3, title: null, text: null, domain: 'TECHNICAL', priority: 'HIGH' } }); expect(sent[0].key).toBeTruthy()
   })
 
   it('plans with a reason and closes only with a result and a reason', async () => {
-    const sent = show(detail({ steps: ['CLOSE', 'DEFER'] }, { state: 'IN_REVIEW', ownerId: owner })), user = userEvent.setup()
-    const plan = await screen.findByRole('group', { name: 'Owner, priority and date' }), next = screen.getByRole('group', { name: 'Next step' })
+    const sent = show(detail({ steps: ['CLOSE', 'DEFER'] }, { state: 'IN_REVIEW', ownerId: owner }), inbox(), undefined, `/app/recommendation-inbox/${vessel}?id=${id(10)}&mode=edit`), user = userEvent.setup()
+    const plan = await screen.findByRole('group', { name: 'Owner, priority and date' })
     expect(within(plan).getByRole('button', { name: 'Save' })).toBeDisabled()
     await user.type(within(plan).getByRole('textbox'), why); await user.click(within(plan).getByRole('button', { name: 'Save' }))
     expect(sent[0]).toMatchObject({ path: `recommendation-reviews/${id(10)}/plan?vesselId=${vessel}`, body: { expectedVersion: 7, ownerId: owner, priority: 'NORMAL', dueDate: null, reason: why } })
+    // A saved plan returns to the read-only record; its next steps stay there.
+    await waitFor(() => expect(window.location.search).toBe(`?id=${id(10)}`)); expect(screen.queryByRole('group', { name: 'Owner, priority and date' })).toBeNull()
+    const next = await screen.findByRole('group', { name: 'Next step' })
     await user.click(within(next).getByRole('button', { name: 'Close' })); await user.type(within(next).getByRole('textbox'), why); const close = within(next).getByRole('button', { name: 'Save: Close' }); expect(close).toBeDisabled()
     await user.selectOptions(within(next).getByLabelText('Result'), 'DISMISSED'); await user.click(close)
     expect(sent[1].body).toEqual({ expectedVersion: 7, step: 'CLOSE', reason: why, disposition: 'DISMISSED', resumeOn: null })
@@ -105,8 +110,14 @@ describe('recommendation-inbox', () => {
 
   it('names the withheld report list and offers nothing without the write right', async () => {
     show(detail({ text: null, canPlan: false, steps: [], owners: [] }, { origin: 'SERVICE_REPORT', title: null, source: source('STALE') }), inbox({ canWrite: false, reportsReadable: false, reports: [] }))
-    expect(await screen.findByText(/You do not have permission to read service reports/)).toBeVisible(); expect(screen.getByText(/The service report has changed/)).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Record a recommendation' })).toBeNull(); expect(document.querySelector('fieldset')).toBeNull()
+    expect(await screen.findByText(/The service report has changed/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Record a recommendation' })).toBeNull(); expect(document.querySelector('fieldset')).toBeNull(); expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+  })
+
+  it('shows the same grid for the chosen vessel with the row actions the server allows', async () => {
+    show(detail(), inbox({ items: [row(), row({ id: id(13), title: 'FICTIONAL finished', state: 'CLOSED', disposition: 'ACKNOWLEDGED', canPlan: false, canCancel: false })], reportsReadable: false, reports: [] }), undefined, `/app/recommendation-inbox/${vessel}`)
+    expect(await screen.findByText(/You do not have permission to read service reports/)).toBeVisible()
+    expect(await rowCommands(document, 'FICTIONAL finished')).toEqual(['View']); expect(await rowCommands(document, 'FICTIONAL deck lights')).toEqual(['View', 'Edit', 'Cancel the follow-up'])
   })
 })
 

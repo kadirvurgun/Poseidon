@@ -9,7 +9,7 @@ namespace Poseidon.Api;
 // same review decoration) reduced to its list columns; it stays DRAFT/UserDeclaredUnverified and never reads as reviewed or ready.
 // Fleet names the reader's vessels of this module (ships, or every kind with mode.cross) with the create predicate per vessel.
 public sealed record DailyFleetItemDto(Guid Id, Guid VesselId, string VesselCode, string VesselName, string Kind, long Revision, DailyValue Day,
-    string ReviewState, string Provenance, DateTimeOffset SavedAt);
+    string ReviewState, string Provenance, DateTimeOffset SavedAt, bool Cancelled, bool CanEdit, bool CanCancel);
 public sealed record DailyFleetPageDto(DailyFleetItemDto[] Items, bool Truncated, bool CanWrite, OperationVesselDto[] Fleet, string[] Coverage);
 
 public static partial class DailyOperationsEndpoints
@@ -38,9 +38,11 @@ public static partial class DailyOperationsEndpoints
         var decorated = new Dictionary<Guid, DailyRecordDto>();
         foreach (var group in rows.Take(FleetPage).GroupBy(r => r.VesselId))
             foreach (var record in await DailyReviewEndpoints.Decorate(db, group.Key, kind, [.. group.Select(Dto)], ct)) decorated[record.Id] = record;
+        var steps = await RecordCancellationEndpoints.Rows(h, db, a, kind, [.. decorated.Keys], ct);
         var dayKey = kind == "Noon" ? "report_date" : "log_date";
-        var items = rows.Take(FleetPage).Select(r => decorated[r.Id]).Select(r => new DailyFleetItemDto(r.Id, r.VesselId, names[r.VesselId].Code, names[r.VesselId].Name,
-            r.Kind, r.Revision, r.Fields.GetValueOrDefault(dayKey) ?? new("Missing", null), r.ReviewState, r.Provenance, r.SavedAt)).ToArray();
+        var items = rows.Take(FleetPage).Select(r => decorated[r.Id]).Select(r => { var step = steps(r.Id, r.VesselId); return new DailyFleetItemDto(r.Id, r.VesselId, names[r.VesselId].Code, names[r.VesselId].Name,
+            r.Kind, r.Revision, r.Fields.GetValueOrDefault(dayKey) ?? new("Missing", null), r.ReviewState, r.Provenance, r.SavedAt,
+            step.Cancelled, !step.Cancelled && CanWrite(a, kind, r.VesselId), step.CanCancel); }).ToArray();
         var fleet = scoped.Select(v => new OperationVesselDto(v.Id, v.Code, v.Name, v.Kind.ToString(), CanWrite(a, kind, v.Id), v.Status)).ToArray();
         var result = new DailyFleetPageDto(items, rows.Length > FleetPage, filter is { } w ? CanWrite(a, kind, w) : fleet.Any(v => v.CanWrite), fleet,
             OperationVesselList.Coverage(limited, filter));
@@ -52,7 +54,7 @@ public static partial class DailyOperationsEndpoints
     }
 
     // The vessels this module reads for the actor: the tenant and vessel scope, ships only unless the actor holds mode.cross.
-    private static IQueryable<Vessel> ModuleVessels(PoseidonDbContext db, TrustedActor actor) =>
+    internal static IQueryable<Vessel> ModuleVessels(PoseidonDbContext db, TrustedActor actor) =>
         actor.Scope(db.Vessels.AsNoTracking()).Where(v => v.Kind == VesselKind.Ship || actor.Permissions.Contains("mode.cross"));
 
     private static async Task<bool> FleetCurrent(HttpContext h, string kind, Guid? filter, string rights)

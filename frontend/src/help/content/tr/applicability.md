@@ -23,7 +23,7 @@ Bu sayfa, kayıtlı uygulanabilirlik değerlendirmesinin sonucunu gereksinim baz
 1. Sayfayı açın. Üstte verinin okunduğu zaman yazar.
 2. **Gemi** alanından bir gemi seçin. Uygulanabilirlik ve kontroller yalnız seçili gemi için okunur.
 3. Değerlendirmenin güncel olup olmadığını okuyun. Güncel değilse nedenleri listelenir.
-4. Bir gereksinimde **Tüm izi göster** bölümünü açıp **Kuralın okuyamadığı gemi bilgileri** satırına bakın.
+4. Listede bir gereksinimi açın; yandaki panelde **Tüm izi göster** bölümünü açıp **Kuralın okuyamadığı gemi bilgileri** satırına bakın.
 5. Yeni bir değerlendirme için **Uyum pasaportunu aç** düğmesine basın.
 
 ## Durumlar ne anlama gelir

@@ -22,7 +22,7 @@ The requirement master shows how complete the recorded requirements are and how 
 1. Open the page. The time of the reading is at the top.
 2. Find the most common missing field in **Missing information**.
 3. Narrow the list to one code with **Instrument group**, or type a word in **Search** and press **Apply**.
-4. Open **Show the full trace** on a requirement. Source, edition, applicability and linked controls are there.
+4. Open a requirement in the list, then **Show the full trace** in the panel. Source, edition, applicability and linked controls are there.
 5. To complete a missing field, press the name of the requirement. It is edited on the requirement draft screen.
 
 ## What the states mean

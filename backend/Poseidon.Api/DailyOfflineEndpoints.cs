@@ -162,6 +162,7 @@ public static class DailyOfflineEndpoints
             if(await Enrollments(db,gate.Actor.Id,gate.Vessel,kind,record).CountAsync(e=>e.RevokedAt==null,h.RequestAborted)>=p.MaxEnrollments)return await Fail(h,409,"enrollment_limit");
             var owner=await db.DailyOperations.AsNoTracking().SingleOrDefaultAsync(r=>r.Id==record,h.RequestAborted);
             if(owner!=null && (owner.VesselId!=gate.Vessel || owner.Kind!=kind || owner.SourceVersion!=p.SourceVersion))return await Fail(h,404,"resource_unavailable");
+            if(owner!=null && await db.CancelledIds(kind).AnyAsync(c=>c==record,h.RequestAborted))return await Fail(h,409,RecordCancellationPolicy.Already);
             var fields=owner==null?new SortedDictionary<string,DailyValue>(StringComparer.Ordinal):JsonSerializer.Deserialize<SortedDictionary<string,DailyValue>>(owner.FieldsJson)!;
             var now=Now(h);var e=new DailyOfflineEnrollment {TenantId=gate.Actor.TenantId,ActorId=gate.Actor.Id,VesselId=gate.Vessel,Kind=kind,RecordId=record,Id=Guid.NewGuid(),
                 DeviceId=Guid.NewGuid(),KeyId=Guid.NewGuid(),Challenge=Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),PolicyVersion=p.Version,PolicyDigest=p.Fingerprint(),AuthorityDigest=gate.Rights,
@@ -251,6 +252,8 @@ public static class DailyOfflineEndpoints
         if(lease!=OfflineLeaseJudgement.Inside)return await Fail(h,409,"offline_recovery_required");
         var row=await db.DailyOperations.SingleOrDefaultAsync(r=>r.Id==e.RecordId,ct);
         if(row!=null && (row.VesselId!=e.VesselId || row.Kind!=e.Kind || row.SourceVersion!=e.SourceVersion))return await Fail(h,409,"source_contract_changed");
+        // Nothing captured offline reaches a record that was cancelled in the meantime, not even as a conflict to resolve.
+        if(row!=null && await db.CancelledIds(e.Kind).AnyAsync(c=>c==e.RecordId,ct))return await Fail(h,409,RecordCancellationPolicy.Already);
         var serverVersion=row?.Version??0;var revision=row?.Revision??0;
         var full=row==null?new SortedDictionary<string,DailyValue>(StringComparer.Ordinal):JsonSerializer.Deserialize<SortedDictionary<string,DailyValue>>(row.FieldsJson)!;
         var server=Select(p,full);var before=Private(h,e,e.ProtectedBase).Base;SortedDictionary<string,DailyValue> local;

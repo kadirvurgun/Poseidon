@@ -129,9 +129,10 @@ public sealed partial class DirectoryWorkspaceTests
         // OFF-05/OFF-06 add 4 routes / 14 operations: permit-to-work and risk assessment offline enroll + action (6 variants each:
         // key enroll, renew, revoke, key lost, cleanup, replay). OFF-09 adds 2: offline policy setting propose and decision (maker-checker).
         // DEF-GRID-20261215 adds 4: delete of an unused vessel, job title, user group and identity provider.
-        Assert.Equal(650, observed.Count);
-        Assert.Equal(613, observed.Count(x => x.IsCritical));
-        Assert.Equal(648, S1SecurityContract.CriticalOperationIds.Count);
+        // UX-OPS-REMOVE adds 1: cancellation of a draft or open operational record (nine record families, one command).
+        Assert.Equal(651, observed.Count);
+        Assert.Equal(614, observed.Count(x => x.IsCritical));
+        Assert.Equal(649, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(37, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

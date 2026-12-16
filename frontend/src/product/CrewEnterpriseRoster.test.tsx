@@ -1,3 +1,4 @@
+import { gridRows, rowAction, rowActions } from './list-grid.test-helper'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -24,7 +25,7 @@ const renderRoster = (value: CrewPage, locked = false) => {
 afterEach(cleanup)
 
 describe('ENTERPRISE-CREW-WORKSPACE-01 authored UI behavior; execution deferred', () => {
-  it('counts only returned assignment rows and never treats a declaration as qualified manning', () => {
+  it('counts only returned assignment rows and never treats a declaration as qualified manning', async () => {
     renderRoster(page([
       row,
       { ...row, id: '44444444-4444-4444-4444-444444444444', presenceState: 'OnboardDeclaration', presenceReason: 'unverified_onboard_declaration' },
@@ -37,7 +38,10 @@ describe('ENTERPRISE-CREW-WORKSPACE-01 authored UI behavior; execution deferred'
     expect(within(section).getByText('Incomplete drafts').parentElement).toHaveTextContent('1')
     expect(screen.getByText('Page 2')).toBeVisible()
     expect(screen.getByText('Onboard · unverified declaration')).toBeVisible()
-    expect(screen.getByText(/Declarations do not establish qualification or minimum manning/)).toBeVisible()
+    // The short form always stands above the list; the full wording is one press away.
+    expect(screen.getByText('Declared records · not a decision')).toBeVisible()
+    const full = screen.getByText(/Declarations do not establish qualification or minimum manning/)
+    expect(full).not.toBeVisible(); await userEvent.click(screen.getByText('Details')); expect(full).toBeVisible()
     expect(screen.queryByText(/ready|qualified eligible/i)).not.toBeInTheDocument()
   })
 
@@ -107,7 +111,16 @@ describe('ENTERPRISE-CREW-WORKSPACE-01 authored UI behavior; execution deferred'
     expect(screen.getByText('Bu sayfadaki 0 atamadan 0 kayıt')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Önceki' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Sonraki' })).toBeDisabled()
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(gridRows()).toHaveLength(0)
+  })
+
+  it('offers New and Edit only to a reader who may write', async () => {
+    const onEdit = vi.fn(), run = vi.fn(), named = { ...row, fullName: 'SYNTHETIC A' }
+    const { rerender } = render(<CrewEnterpriseRoster page={{ ...page([named]), canWrite: true }} language="en" locked={false} rosterHref={rosterHref} onNavigate={vi.fn()} onPage={vi.fn()} onEdit={onEdit} create={{ label: 'Add person', run, blocked: null }} />)
+    expect(await rowActions(gridRows()[0])).toEqual(['View', 'Edit']); await rowAction(gridRows()[0], 'Edit')
+    expect(onEdit).toHaveBeenCalledWith(named); await userEvent.click(screen.getByRole('button', { name: 'Add person' })); expect(run).toHaveBeenCalled()
+    rerender(<CrewEnterpriseRoster page={page([named])} language="en" locked={false} rosterHref={rosterHref} onNavigate={vi.fn()} onPage={vi.fn()} onEdit={onEdit} create={null} />)
+    expect(await rowActions(gridRows()[0])).toEqual(['View']); expect(screen.queryByRole('button', { name: 'Add person' })).not.toBeInTheDocument()
   })
 
   it('retains the selected canonical state and visible rows when switching to Italian', async () => {

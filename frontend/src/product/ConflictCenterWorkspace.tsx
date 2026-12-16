@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns'
+import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination, EnterpriseToolbar, RefreshButton } from './EnterprisePatterns'
 import * as api from './api'
 import { isGuid } from './identifiers'
 import { decodeTodayVessels } from './today-api'
@@ -109,7 +109,7 @@ export function ConflictCenterWorkspace() {
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={user} vessel={vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); navigateTo(href) }} title={t.title} mainId="conflict-center-main"/>
     <main id="conflict-center-main" tabIndex={-1}>
-      <EnterprisePageHeader title={t.title} eyebrow={t.eyebrow} description={t.description} actions={<Button variant="outline" disabled={!online} onClick={() => retry(n => n + 1)}>{t.refresh}</Button>}/>
+      <EnterprisePageHeader title={t.title} eyebrow={t.eyebrow} description={t.description} actions={<RefreshButton disabled={!online} onClick={() => retry(n => n + 1)} label={t.refresh}/>}/>
       {route.invalid ? <p role="alert">{t.invalidRoute}</p>
         : !online ? <p role="status">{t.offline}</p>
         : !visible ? <p role="status">{t.hidden}</p>

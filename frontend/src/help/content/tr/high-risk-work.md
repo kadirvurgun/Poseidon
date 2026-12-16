@@ -23,8 +23,8 @@ Yüksek riskli işler sayfası, filodaki sıcak çalışma, kapalı alan, yükse
 1. **Filo**, **Gemi** ve **İş türü** filtrelerini seçin. **Tümü** filtreyi kaldırır.
 2. Tabloda her işin **Risk**, **Çalışma izni**, **Kritik bariyer**, **Mürettebat** ve **Ekipman** durumlarını ayrı ayrı okuyun. **Kritik engeller** ve **İnceleme maddeleri** rozetleri sayıyı gösterir.
 3. **Sonraki eylem** ve **Sorumlu / vade** sütunlarından kimin ne yapması gerektiğini görün.
-4. Bir satırın neden bu durumda olduğunu görmek için **Neden** düğmesine basın. **Boyut**, **Durum** ve **Gerekçe** tablosu açılır; **Gizle** ile kapatın.
-5. Değişiklik yapmak için iş bağlantısına veya **Kaydı aç** bağlantısına basın; işlem ilgili kaydın kendi sayfasında yapılır.
+4. Bir satırın neden bu durumda olduğunu görmek için satır komutlarındaki **Neden** komutunu kullanın. **Boyut**, **Durum** ve **Gerekçe** tablosu açılır; **Gizle** ile kapatın.
+5. Değişiklik yapmak için satıra veya **Görüntüle** düğmesine basın; ilgili kayıt açılır ve işlem onun kendi sayfasında yapılır.
 6. Sayfalar arasında **Önceki** ve **Sonraki** ile gezin. **Değerlendirme zamanı** ve **Kaynak kapsamı** listenin hangi kaynaklarla ve ne zaman hesaplandığını gösterir.
 
 ## Durumlar ne anlama gelir

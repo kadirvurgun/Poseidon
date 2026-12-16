@@ -16,15 +16,15 @@ The Industry assurance page imports SIRE 2.0 inspection results for a tanker fro
 - **Master and ship staff:** record field evidence (photos) for a finding.
 
 ## Before you start
-- Choose a vessel. SIRE 2.0 applies to tankers only. If the ship type is not declared in the vessel profile, imports stay **review required**.
+- The page opens with the inspections of every vessel. SIRE 2.0 applies to tankers only. If the ship type is not declared in the vessel profile, imports stay **review required**.
 - Reading needs the inspection read permission. Importing, accepting an import, writing evidence, linking findings and writing mappings are separate permissions. Linking an action also needs the safety event read permission; recording evidence also needs file read.
 - The column schema is synthetic; the licensed OCIMF format is not used.
 - Offline only photo captures are queued on this device; imports and decisions need a connection.
 
 ## Step by step
-1. **Choose a vessel** and check the **Applicability** line.
-2. If needed, in **Column mappings** enter a **Mapping key**, write one line per column (header=field) and press **Save as new version**.
-3. In **Stage an import** choose the **Mapping version**, **Inspection reference**, **Inspection date** and **Workbook (.xlsx)**, then press **Stage for review**.
+1. Open an inspection from the list, or choose a vessel in **Vessel** in the toolbar of the list. Check **Applicability** in the line under the title. To return to every vessel press **Back to the list of all vessels** in the title row.
+2. If needed, in **Column mappings** press **Save as new version**. In the panel enter a **Mapping key**, write one line per column (header=field) and press **Save as new version**.
+3. Above the **Inspections** list press **Stage an import**. In the panel choose the **Mapping version**, **Inspection reference**, **Inspection date** and **Workbook (.xlsx)**, then press **Stage for review**.
 4. Another person, in **Import review**, chooses **Accept** or **Keep current** for each changed item, writes a **Reason** of at least 10 characters and presses **Accept import** or **Reject import**.
 5. Open an inspection from the **Inspections** list. Review **Items** and **Findings**.
 6. To link a finding to an action enter the **Safety action id** and press **Link action**.

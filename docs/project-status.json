@@ -19014,5 +19014,23 @@
     "required_ci": "NOT_RUN (push stopped: base identity branch CI red)",
     "uat_deploy": "NOT_DEPLOYED",
     "canonical_counts_changed": false
+  },
+  "product_ux_design_20261216": {
+    "status": "DESIGN_04_MERGED_CI_GREEN_DEPLOYED_UAT_DESIGN_05_LOCAL_CI_PENDING_NOT_ACCEPTED",
+    "accepted": false,
+    "accepted_story_points_added": 0,
+    "branch": "feature/product-ux-20261211",
+    "prs": [
+      74,
+      75
+    ],
+    "uat_tag": "uat-20261216-7f3b272",
+    "phase_report": "docs/phases/PRODUCT-UX-DESIGN-02-05.md",
+    "deferred": [
+      "PostgreSQL integration tests (CI)",
+      "signed lab register-specs",
+      "help picture recapture",
+      "independent QA"
+    ]
   }
 }

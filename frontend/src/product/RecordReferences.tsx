@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { DateTimeText } from '../components/DateTimeText'
 import { Button } from '../components/ui/button'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
+import { isIsoDay, isIsoInstant } from '../lib/datetime'
 import { fill } from './AnalyticsShell'
 import { RuleLine } from './CompanyRuleParts'
 import { useHrData } from './hr-shared'
@@ -35,8 +37,8 @@ export function ReferenceText({ field, value }: { field: string; value: string }
   const names = useContext(Names), [language] = useAppLanguage()
   return <span data-reference={field}>{nameText(names, field, value, language)}</span>
 }
-// The value of a fact: a link is shown by its name, everything else as it was written.
-export const factValue = (field: string, value: string | null): ReactNode => isReferenceToken(value) ? <ReferenceText field={field} value={value}/> : value
+// The value of a fact: a link is shown by its name, a day or an instant in the form of the language, everything else as it was written.
+export const factValue = (field: string, value: string | null): ReactNode => isReferenceToken(value) ? <ReferenceText field={field} value={value}/> : isIsoDay(value) || isIsoInstant(value) ? <DateTimeText value={value}/> : value
 
 // The fields of the same record that limit the choice (60.01 paragraph 384: a port call belongs to the voyage and the port of the record).
 const known = (fields: Facts, key: string) => fields[key]?.state === 'Known' ? fields[key].value : null

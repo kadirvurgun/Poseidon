@@ -16,7 +16,7 @@ async function exactDefectReceipt(page: Page) {
     expect(initial.status()).toBe(200);
     const original = await initial.json();
     expect(original.stage === 'DECLARATION' && original.qualification === 'REVIEW_REQUIRED' && original.currentRevision === false && original.canEdit === false && original.temporal.temporaryMeasureState === 'DEADLINE_UNKNOWN' && original.temporal.closureAvailable === false).toBe(true);
-    await page.goto('/app/defects/' + fixture.vesselId + '?id=' + id);
+    await page.goto('/app/defects/' + fixture.vesselId + '?id=' + id + '&edit=1');
     await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Defect declaration form', exact: true });
     await expect(form).toBeVisible();

@@ -14,12 +14,12 @@ Risk değerlendirmelerinde yazılan bariyer referanslarını, bağlı kontroller
 - **DPA / HSEQ ve kaptan:** bir bariyerin nerede kullanıldığını ve daha önce ne gözlendiğini görmek için.
 
 ## Başlamadan önce
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin bariyerleriyle, **Gemi** sütunlu bir listede açılır. Tek gemi için bu sütunu süzün ya da üst çubuktan gemiyi seçin.
 - Her kayıt türü kendi okuma yetkisine bağlıdır. Yetkiniz olmayan kaynak **Erişim gerekli** yazar.
 
 ## Adım adım
-1. Gemiyi seçin.
-2. Bariyer referansını bulun; bağlı risk değerlendirmelerini ve kontrolleri okuyun.
+1. Yalnız bir gemiyi görmek istiyorsanız gemiyi seçin.
+2. Bir satıra basın; bariyer, bağlı risk değerlendirmeleri, kontrolleri ve gözlemleriyle listenin yanında açılır.
 3. Gözlemdeki olay numarasına basıp olayı açın.
 4. **Kontrol etkililiği** düğmesiyle aksiyonların ve arıza düzeltmelerinin etkililik değerlendirmelerine geçin.
 

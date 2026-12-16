@@ -1,5 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, Info, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Info, RefreshCw, Search } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { Popover } from '../components/patterns/Popover'
 import { usePatternText } from '../components/patterns/text'
@@ -15,6 +15,11 @@ export function EnterprisePageHeader({ title, description, actions, actionsLabel
   return <div className="enterprise-page-heading enterprise-page-header"><div className="enterprise-heading-copy"><h1 aria-describedby={description ? id : undefined}>{title}</h1>
     {description && <><span id={id} className="sr-only">{description}</span><Popover className="page-header-help" align="start" floating label={t('pageInfo')} trigger={<Info aria-hidden="true"/>}><p>{description}</p></Popover></>}</div>
     {actions && <div className="enterprise-heading-actions" role={actionsLabel ? 'group' : undefined} aria-label={actionsLabel}>{actions}</div>}</div>
+}
+
+/** Refresh, in one form on every page: an icon and the word; on a phone the icon alone, its name kept for readers and as a tooltip. */
+export function RefreshButton({ label, variant = 'outline', ...props }: Omit<ComponentProps<typeof Button>, 'children'> & { label: string }) {
+  return <Button type="button" title={label} {...props} variant={variant} className={`refresh-button${props.className ? ` ${props.className}` : ''}`}><RefreshCw aria-hidden="true"/><span className="refresh-button__text">{label}</span></Button>
 }
 
 export function EnterpriseSectionHeader({ title, description, actions, headingId }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; headingId?: string }) {

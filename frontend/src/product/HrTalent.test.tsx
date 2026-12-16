@@ -1,3 +1,4 @@
+import { rowAction, rowActions } from './list-grid.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -80,7 +81,8 @@ describe('HR talent screens', () => {
     expect(screen.getByText('Completed ≠ verified ≠ fit for duty')).toBeVisible()
     // Gaps the reader may not see are named, never shown as "no gap".
     expect(screen.getByText('Not permitted')).toBeVisible(); expect(screen.queryByText('No open gap')).toBeNull()
-    await user.click(within(row).getByRole('button', { name: 'Verify' }))
+    expect(await rowActions(row)).toEqual(['View', 'Verify'])
+    await rowAction(row, 'Verify'); await user.click(within(screen.getByRole('form', { name: 'Verify' })).getByRole('button', { name: 'Verify' }))
     expect(sent[0]).toEqual({ method: 'POST', path: `hr/training-plan/${id(10)}/verification`, body: { expectedVersion: 7, action: 'Verify' } })
   })
 
@@ -90,7 +92,8 @@ describe('HR talent screens', () => {
     render(<HrTalentWorkspace/>)
     const row = (await screen.findByText('FICTIONAL basic safety refresher')).closest('tr')!
     expect(within(row).getByText('Overdue')).toBeVisible()
-    await user.click(within(row).getByRole('button', { name: 'Schedule' }))
+    expect(await rowActions(row)).toEqual(['View', 'Edit', 'Schedule', 'Record completion', 'Cancel item'])
+    await rowAction(row, 'Schedule')
     const save = screen.getByRole('button', { name: 'Save' }); expect(save).toBeDisabled()
     await user.type(screen.getByLabelText('Planned date'), '2026-12-20'); await user.type(screen.getByLabelText('Provider'), 'FICTIONAL academy')
     await user.click(save)
@@ -125,7 +128,7 @@ describe('HR talent screens', () => {
     const other = screen.getByText('FICTIONAL free text item').closest('tr')!
     expect(within(other).getByText(/Review required/)).toBeVisible()
     expect(within(other).getByText('FIC-TYPED')).toBeVisible()
-    await user.click(within(row).getByRole('button', { name: 'Edit' }))
+    await rowAction(row, 'Edit')
     const select = screen.getByLabelText('Training type')
     await vi.waitFor(() => expect(select).toBeEnabled())
     // The record keeps its deactivated type; it is the only inactive one shown.

@@ -214,6 +214,6 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
     {attempt && notice === 'uncertain' && <button disabled={busy} onClick={() => void save()}>{t.retry}</button>}
     {(dirty || attempt || notice === 'conflict' || notice === 'unavailable') && <button disabled={busy} onClick={() => { setDirty(false); setAttempt(null); reload(x => x + 1); }}>{t.reload}</button>}
     <h4>{t.history}</h4>{history?.items.length === 0 && <p>{t.noHistory}</p>}<ol>{history?.items.map(h => <li key={h.revision}>r{h.revision} · {label(h.operation)} · <DateTimeText value={h.savedAt}/> <button disabled={busy} onClick={() => void exact(h.revision)}>{t.review} {h.revision}</button></li>)}</ol>
-    {selected && <article aria-label={t.historyNote}><p>{t.historyNote}</p><p>r{selected.revision} · {selected.sourceVersion} · {selected.policyVersion} · <DateTimeText value={selected.savedAt}/></p><p>{selected.inputs.plannedStart ?? t.missing} / {selected.inputs.plannedEnd ?? t.missing}</p><ul>{selected.inputs.assignedTugs.map(id => <li key={id}>{id}</li>)}</ul></article>}
+    {selected && <article aria-label={t.historyNote}><p>{t.historyNote}</p><p>r{selected.revision} · {selected.sourceVersion} · {selected.policyVersion} · <DateTimeText value={selected.savedAt}/></p><p><DateTimeText value={selected.inputs.plannedStart} empty={t.missing}/> / <DateTimeText value={selected.inputs.plannedEnd} empty={t.missing}/></p><ul>{selected.inputs.assignedTugs.map(id => <li key={id}>{id}</li>)}</ul></article>}
   </section>;
 }

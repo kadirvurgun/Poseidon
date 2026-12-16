@@ -33,7 +33,7 @@ export const voiceDraftFixture = (patch: Record<string, unknown> = {}) => ({
   canEdit: true, canConfirm: false, handoff: 'NOT_READY', safetyEventId: null, handoffReason: null, audioRetention: 'NOT_RETAINED', provenance: 'UserDeclaredUnverified', savedAt: '2026-11-20T08:00:00Z', ...patch,
 })
 export const voicePageFixture = () => ({ items: [{ id: s9Draft, state: 'DRAFT', origin: 'TYPED', eventType: 'NEAR_MISS', location: 'MAIN_DECK', occurredAt: null, missingCount: 1,
-  revision: 1, savedAt: '2026-11-20T08:00:00Z', vesselId: s9Vessel, vesselCode: 'FIC-S9', vesselName: 'FICTIONAL S9 ship' }], offset: 0, limit: 25, hasMore: false, canWrite: true,
+  revision: 1, savedAt: '2026-11-20T08:00:00Z', vesselId: s9Vessel, vesselCode: 'FIC-S9', vesselName: 'FICTIONAL S9 ship', canEdit: true }], offset: 0, limit: 25, hasMore: false, canWrite: true,
   vessels: [{ id: s9Vessel, code: 'FIC-S9', name: 'FICTIONAL S9 ship', kind: 'Ship', status: 'Active', canWrite: true }], coverage: [] as string[] })
 
 const revision = (n: number, patch: Record<string, unknown> = {}) => ({ revision: n, fileId: `00000000-0000-4000-8000-00000001140${n}`, contentSha256: String(n).repeat(64),

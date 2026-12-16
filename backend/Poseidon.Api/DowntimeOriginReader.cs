@@ -74,7 +74,7 @@ internal static class DowntimeOriginReader
                 Expression<Func<Vessel,bool>> match=v=>db.DefectRevisions.Any(r=>r.VesselId==vessel && r.DefectId==pin.Id && r.Revision==pin.Revision && r.RecordVersion==pin.Version && r.Hash==pin.Hash && r.SourceVersion==pin.SourceVersion) &&
                     db.Defects.Any(h=>h.VesselId==vessel && h.Id==head.Id && h.Revision==head.Revision && h.Version==head.Version && h.Hash==head.Hash && h.SourceVersion==head.SourceVersion &&
                         h.AssetId==head.AssetId && h.AssetRevision==head.AssetRevision && h.AssetVersion==head.AssetVersion && h.AssetHash==head.AssetHash &&
-                        (!currentOnly || h.Revision==pin.Revision && h.Version==pin.Version && h.Hash==pin.Hash));
+                        (!currentOnly || h.Revision==pin.Revision && h.Version==pin.Version && h.Hash==pin.Hash && !db.RecordCancellations.Any(c=>c.Module==pin.Kind && c.RecordId==pin.Id)));
                 fence=And(And(fence,match),nested);
             }else if(pin.Kind=="WorkOrder") {
                 var row=await db.WorkOrderRevisions.AsNoTracking().SingleOrDefaultAsync(r=>r.VesselId==vessel && r.WorkOrderId==pin.Id && r.Revision==pin.Revision && r.RecordVersion==pin.Version && r.Hash==pin.Hash && r.SourceVersion==pin.SourceVersion,ct);
@@ -85,7 +85,7 @@ internal static class DowntimeOriginReader
                 Expression<Func<Vessel,bool>> match=v=>db.WorkOrderRevisions.Any(r=>r.VesselId==vessel && r.WorkOrderId==pin.Id && r.Revision==pin.Revision && r.RecordVersion==pin.Version && r.Hash==pin.Hash && r.SourceVersion==pin.SourceVersion) &&
                     db.WorkOrders.Any(h=>h.VesselId==vessel && h.Id==head.Id && h.Revision==head.Revision && h.Version==head.Version && h.Hash==head.Hash && h.SourceVersion==head.SourceVersion &&
                         h.PlanId==head.PlanId && h.PlanRevision==head.PlanRevision && h.PlanVersion==head.PlanVersion && h.PlanHash==head.PlanHash && h.PlanSourceVersion==head.PlanSourceVersion &&
-                        (!currentOnly || h.Revision==pin.Revision && h.Version==pin.Version && h.Hash==pin.Hash));
+                        (!currentOnly || h.Revision==pin.Revision && h.Version==pin.Version && h.Hash==pin.Hash && !db.RecordCancellations.Any(c=>c.Module==pin.Kind && c.RecordId==pin.Id)));
                 fence=And(And(fence,match),nested);
             }else {
                 var visible=DailyOperationOriginReader.ReturnedVisible(db,actor,vessel,[new("Engine",pin.Id,pin.Revision,pin.Version,pin.Hash,pin.SourceVersion)],currentOnly);
@@ -139,7 +139,10 @@ internal static class DowntimeOriginReader
                     DailyOperationsPolicy.Schema("Engine").Where(f=>keys.Contains(f.Key)).Select(f=>new DowntimeOriginFieldDto(f.Key,f.Type,new(fields[f.Key].State,fields[f.Key].Value),f.SourceRow,f.Unit)).ToArray(),$"/app/engine-daily-log/{vessel:D}?id={id:D}");
             }
         }
-        if(result==null)return await Fail(h,404,"resource_not_found");if(revision>0 && revision!=result.Pin.Revision)return await Fail(h,409,"origin_context_stale");
+        if(result==null)return await Fail(h,404,"resource_not_found");
+        // A cancelled record is history; a downtime does not start from it.
+        if(await db.CancelledIds(kind).AnyAsync(c=>c==id,h.RequestAborted))return await Fail(h,409,"origin_context_stale");
+        if(revision>0 && revision!=result.Pin.Revision)return await Fail(h,409,"origin_context_stale");
         if(!Valid(result.Pin))return await Fail(h,503,"source_contract_changed");if(!await Current(h,vessel,rights,result.Pin))return await Fail(h,403,"permission_denied");
         await Audit(h,"Success",id);if(!await Current(h,vessel,rights,result.Pin))return await Fail(h,403,"permission_denied");return Results.Ok(result);
     }

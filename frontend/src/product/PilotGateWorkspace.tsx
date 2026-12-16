@@ -4,7 +4,7 @@ import { useAppLanguage } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseActions, EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import type { Command } from './tug-readiness-api'
 import { pilotGateApi, supportItems, supportStates, type PilotDecisionCode, type PilotGateView } from './pilot-gate-api'
@@ -44,7 +44,7 @@ export function PilotGateWorkspace() {
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="pilot-gate-main"/>
     <main id="pilot-gate-main" tabIndex={-1} aria-busy={loading || cmd.busy} data-testid="pilot-gate">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.gateBoundary}</span>}
-        actions={<Button variant="outline" disabled={offline || cmd.busy} onClick={refresh}>{t.refresh}</Button>}/>
+        actions={<RefreshButton disabled={offline || cmd.busy} onClick={refresh} label={t.refresh}/>}/>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       <CommandNotice t={t} {...cmd} offline={offline} reload={refresh}/>
       {loading && <p role="status">{t.loading}</p>}

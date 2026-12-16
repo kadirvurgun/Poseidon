@@ -17,15 +17,15 @@ Her geminin yazılı önerilerini izlemek için kullanılır: kim ilgileniyor, n
 - **Sorumlu:** öneriyi inceler, erteler veya kapatır.
 
 ## Başlamadan önce
-- Sayfa yetki kapsamınızdaki bütün gemilerin önerileriyle açılır. **Gemi** sütunuyla süzebilir veya bir satırı açıp o geminin kaydına gidebilirsiniz. **Yeni** önce önerinin hangi gemi için olduğunu sorar.
-- Doğrulanmış servis raporlarında bekleyen öneriler tek bir geminin sayfasında gösterilir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin önerileriyle, **Gemi** sütunlu bir listede açılır. Tek gemi için listedeki **Gemi** alanından ya da üst çubuktan gemiyi seçin; aynı liste yalnız onun kayıtlarını gösterir. **Yeni** önce önerinin hangi gemi için olduğunu sorar.
+- Gemi seçiliyken, doğrulanmış servis raporlarında bekleyen öneriler listenin altında gösterilir.
 - Servis raporlarındaki önerileri görmek için servis raporu okuma yetkisi gerekir.
 
 ## Adım adım
-1. Bir satırı açın veya **Yeni** düğmesine basıp gemiyi seçin. **Tüm gemilerin listesine dön** bağlantısı tam listeye geri götürür.
+1. Öneriyi okumak için satıra basın veya **Yeni** düğmesine basıp gemiyi seçin. **Listeye dön** bağlantısı listeyi bıraktığınız haliyle açar.
 2. **Doğrulanmış servis raporlarında takibi açılmamış öneriler** altında **Takibe al** düğmesine basın veya **Öneri kaydet** ile yeni bir öneri yazın.
 3. Alanı ve önceliği seçip kaydedin.
-4. Öneriyi açın. **Sorumlu, öncelik ve tarih** bölümünde sorumluyu ve termini belirleyip gerekçe yazın.
+4. Açık bir öneride **Düzenle** düğmesine basın. **Sorumlu, öncelik ve tarih** bölümünde sorumluyu ve termini belirleyip gerekçe yazın.
 5. Sorumlu **İncelemeye başla** düğmesine basar.
 6. Sorumlu öneriyi sonucu ve gerekçesiyle kapatır veya yeni bir tarihle erteler.
 

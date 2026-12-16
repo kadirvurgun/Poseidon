@@ -1,3 +1,4 @@
+import { DateTimeText } from '../components/DateTimeText'
 import { localizedCopy } from '../i18n/messages'
 import type { Locale } from '../i18n'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -183,14 +184,14 @@ export function PostponementPanel({ vessel, plan, language }: { vessel: string; 
     <h3>{t.titlePost}</h3><p className="pms-boundary">{t.introPost}</p>
     <Banner issue={command.issue} t={t} code={command.code} onReload={() => { command.clear(); loader.reload() }}/>
     {command.notice && <p role="status">{t.saved}</p>}
-    <dl className="pms-facts"><div><dt>{t.originalDue}</dt><dd>{page.originalDue ?? t.e_original_due_unavailable}</dd></div>
+    <dl className="pms-facts"><div><dt>{t.originalDue}</dt><dd><DateTimeText value={page.originalDue} language={language} empty={t.e_original_due_unavailable}/></dd></div>
       <div><dt>{t.criticality}</dt><dd><PmsBadge state={page.criticality} text={label(t, 'crit_', page.criticality)} tone={page.criticality === 'CRITICAL' || page.criticality === 'UNKNOWN' ? 'alert' : 'muted'}/></dd></div></dl>
     <p role="note" data-policy={page.policyState}>{page.policyState === 'CONFIGURED'
       ? t.policyConfigured.replace('{{ref}}', page.policyRef ?? '').replace('{{version}}', page.policyVersion ?? '').replace('{{days}}', String(page.maxExtensionDays ?? ''))
       : t.policyUnconfigured}</p>
     {!page.items.length ? <p>{t.emptyPost}</p> : <ul className="pms-list">{page.items.map(item => <li key={item.id} data-state={item.effectiveState}>
       <PmsBadge state={item.effectiveState} text={label(t, 'st_', item.effectiveState)} tone={item.effectiveState === 'APPROVED' ? 'recorded' : item.effectiveState === 'REQUESTED' ? 'open' : 'muted'}/>
-      <span> {t.deadline}: {item.requestedDeadline} · {t.extension}: {item.extensionDays} · {t.impact}: </span>
+      <span> {t.deadline}: <DateTimeText value={item.requestedDeadline} language={language}/> · {t.extension}: {item.extensionDays} · {t.impact}: </span>
       <PmsBadge state={item.readinessImpact} text={label(t, 'imp_', item.readinessImpact)} tone={item.readinessImpact === 'REVIEW_REQUIRED' ? 'alert' : 'open'}/>
       <p>{t.reason}: {item.reason}</p>
       <small>{t.requestedBy}: <PersonRef id={item.requestedBy}/>{item.decidedBy && <> · {t.decidedBy}: <PersonRef id={item.decidedBy}/> · {t.decisionReason}: {item.decisionReason}</>}</small>

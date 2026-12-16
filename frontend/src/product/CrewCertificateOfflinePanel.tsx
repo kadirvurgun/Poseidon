@@ -1,3 +1,4 @@
+import { DateTimeText } from '../components/DateTimeText';
 import { useEffect, useState, type ReactNode } from 'react';
 import { localizedCopy } from '../i18n/messages';
 import type { Locale } from '../i18n';
@@ -101,8 +102,8 @@ function SnapshotTable({ t, language, snapshot, labels }: { t: (typeof copy)[Loc
                     return <tr key={item.credentialId} data-status={shown.status}>
                         <td>{labels.name(item)}</td><td>{[item.positionCode, item.rank].filter(Boolean).join(' · ') || labels.unknown}</td>
                         <td>{item.certificateTypeReference === null ? labels.unknown : <bdi>{item.certificateTypeReference}</bdi>}</td>
-                        <td>{item.issueDate ?? labels.unknown}</td><td>{item.expiryDate ?? labels.unknown}</td>
-                        <td>{item.endorsementRequired === false ? labels.notRequired : item.endorsementExpiry ?? labels.unknown}</td>
+                        <td><DateTimeText value={item.issueDate} language={language} empty={labels.unknown}/></td><td><DateTimeText value={item.expiryDate} language={language} empty={labels.unknown}/></td>
+                        <td>{item.endorsementRequired === false ? labels.notRequired : <DateTimeText value={item.endorsementExpiry} language={language} empty={labels.unknown}/>}</td>
                         <td><Badge tone={shown.tone}>{shown.status === 'SNAPSHOT_EXPIRED_UNVERIFIED' ? t.status_SNAPSHOT_EXPIRED_UNVERIFIED : labels.statusLabel(shown.status)}</Badge></td>
                         <td><SystemValue value={item.verificationState}/>{item.assertionState !== null && <> · <SystemValue value={item.assertionState}/></>}</td>
                     </tr>; })}</tbody></table>}

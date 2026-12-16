@@ -21,7 +21,7 @@ On this page the outgoing officer prepares and offers a **handover record**, and
 - You need crew read permission to choose the officers by name.
 
 ## Step by step
-1. The page lists the records of every vessel you can see, with a **Vessel** column. To look at one vessel, choose it in the **Vessel** field above the list; no vessel is selected for you. Opening a row, or **View**, shows the record to read; **Edit** appears only on an open draft. An offered or accepted handover is never deleted.
+1. The page lists the records of every vessel you can see, with a **Vessel** column. To look at one vessel, choose it in the **Vessel** field above the list; no vessel is selected for you. Opening a row, or **View**, shows the record to read; **Edit** appears only on an open draft. An offered or accepted handover is never deleted. **Cancel record** (with a reason) is offered for a draft that was never accepted.
 2. Press **New**, choose the vessel if asked, fill in the fields and press **Save**. Write "none" if there is nothing. Times are in UTC.
 3. When no field is missing, check the record and press **Offer the handover**. A watch that has not started cannot be offered.
 4. The relieving officer opens the record with their own account, confirms that the standing orders were read and presses **Accept the handover**. If something is missing or wrong, they write a reason and use **Send back**.

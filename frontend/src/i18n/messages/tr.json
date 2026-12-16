@@ -1,5 +1,29 @@
 {
   "copies": {
+    "EquipmentViews_tsx_copy": {
+      "view": "Görünüm",
+      "list": "Liste",
+      "tree": "Ağaç"
+    },
+    "RecordCancellation_tsx_copy": {
+      "cancel": "Kaydı iptal et",
+      "cancelled": "İptal edildi",
+      "keeps": "Kayıt silinmez: içeriği ve geçmişi görünür kalır, yeni işlem kabul etmez.",
+      "cancelledAt": "İptal zamanı",
+      "byYou": "sizin tarafınızdan",
+      "cancelReason": "İptal gerekçesi",
+      "code_record_cancelled": "Bu kayıt zaten iptal edilmiş.",
+      "code_work_order_released": "İş emri serbest bırakılmış. Kendi adımlarıyla tamamlanır veya kapatılır.",
+      "code_work_already_recorded": "Bu iş emrinde yapılmış iş veya kanıt kayıtlı; bu yüzden korunur.",
+      "code_defect_lifecycle_started": "Bu arızanın takibi başlamış. Kendi adımlarıyla kapatılır.",
+      "code_defect_restricts_vessel": "Bu arıza gemiyi kısıtlayabilir veya kritikliği bilinmiyor. Değerlendirip kapatın; iptal edilmez.",
+      "code_record_signed": "Kayıt imzalı veya imza bekliyor.",
+      "code_record_reviewed": "Kayıt gözden geçirilmiş. Bunun yerine düzeltme yazın.",
+      "code_record_finalized": "Bu kayıt için kesinleşmiş bir olaylar çizelgesi (SOF) var.",
+      "code_record_in_review": "Kayıt incelemede, doğrulanmış veya kapalı.",
+      "code_record_has_evidence": "Bu kayda talep kanıtı bağlı.",
+      "code_record_in_use": "Kullanımdaki başka bir kayıt bu kayda bağlı; örneğin risk değerlendirmesi, havuz paketi, servis raporu, kesinti veya jurnal. Önce oradaki bağlantıyı kaldırın."
+    },
     "OfflineAuthorityBadge_tsx_copy": {
       "title": "Çevrimdışı yetki kopyası",
       "open": "Çevrimdışı yazma {{until}} saatine kadar açık (yaklaşık {{minutes}} dk kaldı).",
@@ -10021,6 +10045,7 @@
       "dashboards": "Panolar",
       "otherDashboards": "Diğer panolar",
       "pageViews": "Sayfa görünümleri",
+      "otherViews": "Diğer görünümler",
       "search": "Sayfa, eski ekran adı veya kayıt ara",
       "searchRail": "Ara",
       "favorites": "Favoriler",
@@ -11800,6 +11825,23 @@
       "statusHint": "Durum değişikliği gerekçesiyle tüzel kişilik geçmişine yazılır. Pasif şirket yeni kayıtlarda seçilemez; mevcut kayıtlar korunur.",
       "legalCard": "Tüzel kişilik kartını aç",
       "showVessels": "Bu şirketin gemilerini göster"
+    },
+    "ListHeader_tsx_copy": {
+      "refresh": "Yenile",
+      "tug": "Yalnız talep bilgisi. Bu liste bir işin hazır olduğunu göstermez.",
+      "towage": "Bu adımları kişiler kaydeder. Hiçbiri başlama izni veya çalışma izni değildir.",
+      "log": "Mutabakat tavsiye niteliğindedir. Kaptan incelemesi ayrı bir kayıttır.",
+      "drydock": "Tedarikçi ve bütçe yalnız referans değerdir.",
+      "events": "Kapalı, etkili demek değildir. Şiddete ve kapanışa kişiler karar verir.",
+      "highRisk": "Salt okunur, toplam puan yoktur. Bilinmiyor, hazır demek değildir.",
+      "controls": "Doğrulandı, bir kişinin kaydettiği anlamına gelir; kontrolün çalıştığını göstermez.",
+      "confidential": "Gizli bildirimler burada hiçbir zaman gösterilmez ve sayılmaz.",
+      "voice": "Ses kaydı saklanmaz. İsim veya sağlık bilgisi yazmayın.",
+      "risk": "Buradaki onay bir insan incelemesidir, çalışma izni değildir.",
+      "moc": "Her adım bir kişinin kaydıdır. Buradan gemide hiçbir şey değiştirilmez.",
+      "recommendation": "Takip etmek hiçbir şeyi onaylamaz ve iş başlatmaz. Onaylanmış yapay zekâ modeli yoktur.",
+      "survey": "Hazırlık durumu tavsiye niteliğindedir, sörvey onayı değildir.",
+      "certificate": "Takvim durumu, sertifikanın geçerli olduğunu kanıtlamaz."
     },
     "OperationGrid_tsx_copy": {
       "vessel": "Gemi",

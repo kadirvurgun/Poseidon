@@ -2,6 +2,9 @@
 
 
 
+## PRODUCT-UX-DESIGN-02..05 — Tek grid yapısı, sade menü, gerekçeli iptal; DESIGN-04 UAT'ta, DESIGN-05 CI bekliyor (16.12.2026)
+- DESIGN-04: PR #75 CI yeşil (7f3b2722), integration'a birleşti, UAT `uat-20261216-7f3b272`. DESIGN-05 yerelde; PostgreSQL testleri CI'ye DEFERRED, bağımsız QA yapılmadı. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-02-05.md`.
+
 ## IDENTITY-LOCAL-01 — Yerleşik kimlik yönetimi, Keycloak kaldırıldı; CI yeşil, birleşti, UAT'ta; bağımsız QA bekliyor (14.12.2026)
 - 14.12.2026: PR #72 CI yeşil (16c5b1fd), integration'a birleşti (96b57f75); UAT `uat-20261214-96b57f7` (PR #73 deploy düzeltmeleri ile). Kullanıcılar taşındı, sistem yöneticisi `admin` açıldı. Giriş öncesi açık kimlik adresleri PO onayıyla güvenlik kapısına kaydedildi; pilot öncesi insan güvenlik incelemesi gerekir. Ayrıntı: `docs/phases/IDENTITY-LOCAL-01.md`.
 - Kullanıcı kararı (09.12.2026): Keycloak yok. Şifre/MFA (uygulama + e-posta + kurtarma kodu), kilitleme, sıfırlama, e-posta doğrulama, oturumlar, Google/Microsoft/OIDC/LDAP, profil (dil, resim), ünvan, kullanıcı grupları + rol/yetki bağlantıları, kimlik politikası (yazan ≠ onaylayan), login-as (salt okunur), kiracılık modu (SaaS/on-prem).

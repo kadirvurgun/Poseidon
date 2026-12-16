@@ -22,6 +22,12 @@ async function transport(page: Page) {
                 safetyEvents: 'UNKNOWN:SafetyEventJobLinkUnavailable' }], nextCursor: null, outcomes: ['CANCELLED'], readAt: T, deletion: 'NoSilentDeletion', sourceVersion: 'x' } });
             return;
         }
+        // The tugs of the reader: the history names them and its Vessel field chooses one.
+        if (path === '/api/v1/tug-jobs') {
+            await route.fulfill({ json: { items: [], truncated: false, canWrite: false, coverage: [],
+                fleet: [{ id: vessel, code: 'FIC-T1', name: 'FICTIONAL tug', kind: 'Tug', status: 'Active', canWrite: false }] } });
+            return;
+        }
         if (path === '/api/v1/tug-operations-offline') {
             await route.fulfill({ json: { vesselId: vessel, state: 'UNAVAILABLE_POLICY', operations: [], onlineOnly: ['MASTER_RELEASE', 'EXECUTION_START'], snapshots: [] } });
             return;
@@ -53,6 +59,11 @@ test('history keeps a cancelled job visible and the offline screen never offers 
     await chooseLanguage(page, 'en');
     await expect(page.getByRole('table').getByText('Cancelled', { exact: true })).toBeVisible();
     await expect(page.getByText(/No silent deletion/)).toBeVisible();
+    // The row opens the record beside the list, read only: the cancelled job keeps its outcome and a link to the job.
+    await page.getByRole('button', { name: /^Actions.*FICTIONAL-JOB-1/ }).click();
+    await page.locator('.pattern-menu__item[data-command="view"]').click();
+    await expect(page.getByTestId('history-record')).toContainText('Cancelled');
+    await expect(page.getByTestId('history-record').getByRole('link').first()).toHaveAttribute('href', new RegExp(`vessel=${vessel}`));
     await page.goto(`/app/tug-operations-offline?vessel=${vessel}&job=${job}`);
     await expect(page.getByText(/Online only: Master release, readiness GO/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Prefetch job snapshot' })).toBeDisabled();

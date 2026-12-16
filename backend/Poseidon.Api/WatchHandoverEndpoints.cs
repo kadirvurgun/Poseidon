@@ -47,7 +47,7 @@ public static partial class WatchHandoverEndpoints
     }
 
     internal static bool Reads(TrustedActor? a) => VoyageAccess.Has(a, WatchHandoverPolicy.ReadPermission);
-    private static bool Prepares(TrustedActor? a, Guid vessel) => VoyageAccess.Writes(a, WatchHandoverPolicy.ReadPermission, WatchHandoverPolicy.PreparePermission, vessel);
+    internal static bool Prepares(TrustedActor? a, Guid vessel) => VoyageAccess.Writes(a, WatchHandoverPolicy.ReadPermission, WatchHandoverPolicy.PreparePermission, vessel);
     // A signature needs exactly one human membership; an AI or a service may keep a draft but never offer, accept, return or correct.
     internal static bool Signs(HttpContext h, TrustedActor? a) => a != null && CertificateRenewalEndpoints.Human(h, a);
     private static bool Accepts(TrustedActor? a, Guid vessel) => VoyageAccess.Writes(a, WatchHandoverPolicy.ReadPermission, WatchHandoverPolicy.AcceptPermission, vessel);

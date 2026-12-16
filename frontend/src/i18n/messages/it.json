@@ -1,5 +1,29 @@
 {
   "copies": {
+    "EquipmentViews_tsx_copy": {
+      "view": "Vista",
+      "list": "Elenco",
+      "tree": "Albero"
+    },
+    "RecordCancellation_tsx_copy": {
+      "cancel": "Annulla record",
+      "cancelled": "Annullato",
+      "keeps": "Il record non viene eliminato: contenuto e cronologia restano visibili e non accetta altri passaggi.",
+      "cancelledAt": "Annullato il",
+      "byYou": "da lei",
+      "cancelReason": "Motivo dell’annullamento",
+      "code_record_cancelled": "Questo record è già annullato.",
+      "code_work_order_released": "L’ordine di lavoro è rilasciato. Si completa o si chiude con i propri passaggi.",
+      "code_work_already_recorded": "Su questo ordine di lavoro sono già registrati lavori o prove, quindi viene conservato.",
+      "code_defect_lifecycle_started": "La gestione di questo difetto è iniziata. Si chiude con i propri passaggi.",
+      "code_defect_restricts_vessel": "Questo difetto può limitare la nave o la sua criticità non è nota. Valutarlo e chiuderlo; non si annulla.",
+      "code_record_signed": "Il record è firmato o attende una firma.",
+      "code_record_reviewed": "Il record è già stato riesaminato. Scrivere invece una correzione.",
+      "code_record_finalized": "Esiste uno statement of facts definitivo per questo record.",
+      "code_record_in_review": "Il record è in revisione, verificato o chiuso.",
+      "code_record_has_evidence": "A questo record sono collegate prove del reclamo.",
+      "code_record_in_use": "Un altro record in uso cita questo record, per esempio una valutazione dei rischi, un pacchetto di bacino, un rapporto di servizio, un fermo o un giornale. Rimuovere prima il collegamento in quel record."
+    },
     "OfflineAuthorityBadge_tsx_copy": {
       "title": "Copia di autorizzazione offline",
       "open": "Scrittura offline consentita fino alle {{until}} (circa {{minutes}} min rimanenti).",
@@ -10021,6 +10045,7 @@
       "dashboards": "Dashboard",
       "otherDashboards": "Altre dashboard",
       "pageViews": "Viste della pagina",
+      "otherViews": "Altre viste",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11800,6 +11825,23 @@
       "statusHint": "Il cambio di stato viene scritto con il motivo nella cronologia dell’entità giuridica. Una società inattiva non può essere scelta nei nuovi record; quelli esistenti restano.",
       "legalCard": "Apri la scheda dell’entità giuridica",
       "showVessels": "Mostra le navi di questa società"
+    },
+    "ListHeader_tsx_copy": {
+      "refresh": "Aggiorna",
+      "tug": "Solo dati della richiesta. Questo elenco non indica che un lavoro è pronto.",
+      "towage": "Le persone registrano questi passaggi. Nessuno è un'autorizzazione a iniziare né un permesso di lavoro.",
+      "log": "La riconciliazione è indicativa. La revisione del comandante è una registrazione separata.",
+      "drydock": "Fornitore e budget sono solo valori di riferimento.",
+      "events": "Chiuso non significa efficace. Gravità e chiusura sono decise dalle persone.",
+      "highRisk": "Sola lettura, senza punteggio totale. Sconosciuto non significa mai pronto.",
+      "controls": "Verificato significa che una persona lo ha registrato, non che il controllo funziona.",
+      "confidential": "Le segnalazioni riservate non sono mai mostrate né contate qui.",
+      "voice": "L'audio non viene conservato. Non inserire nomi o dati sanitari.",
+      "risk": "Un'approvazione qui è una revisione umana, non un permesso.",
+      "moc": "Ogni passaggio è la registrazione di una persona. Da qui non si modifica nulla a bordo.",
+      "recommendation": "Il follow-up non approva nulla e non avvia lavori. Nessun modello di IA è approvato.",
+      "survey": "La prontezza è indicativa e non è l'approvazione della visita.",
+      "certificate": "Lo stato del calendario non prova che un certificato sia valido."
     },
     "OperationGrid_tsx_copy": {
       "vessel": "Nave",
