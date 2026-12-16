@@ -70,3 +70,10 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - **NP-03 KABUL (ACCEPT-WITH-NOTES, e8b911db) ve entegrasyona birleşti**; menüde `workflow-notifications` sekmesi. Birleşimde: Release build 0/0; tsc temiz; hedefli vitest 1471/1472 (HelpCenterWorkspace 5 sn zaman aşımı, tek başına yeniden koşulmadı). Birleşimde API/PG testleri, has-pending-model-changes ve OpenAPI fark kontrolü KOŞULMADI. Açık notlar: Up, yetim `Kept_` satırında 23503 ile durur (kurtarma yolu belgelenecek veya yetimler atlanacak); `Kept_` tabloları saklama prosedürüne eklenecek.
 - NP-01/02 (a944c39ecd2fb577b), NP-12 (a7e89f296ef743654), NP-11 (a498b9a1f8cf157a0) durduruldu; `wip(...)` commit'leri DOĞRULANMADI. NP-11 A bölümü 1bdbdbb4'te tam, B (değerlendirme) yarım.
 - Haftalık kota %71: önce dalga 1 + NP-11 kabul edilip birleşsin, sonra yeni paket.
+
+## Durum 16.12 05:40
+- Entegrasyonda NP-03 hedefli: API 18/18, Domain 6/6, Persistence 18/18, guard 16/16, S1 7/7, pending model değişikliği yok, HelpCenterWorkspace tek başına 15/15. Tam suite/Playwright/CI yok.
+- NP-01/02: QA 1 bulguları düzeltildi (02ac630b); RELEASE ve GO gerçek PostgreSQL'de taklitsiz uçtan uca verildi. Ek kararlar yazarda (a944c39ecd2fb577b): dinlenme bölünmesi için şirketin seçtiği, ikinci kişinin onayladığı sayım yöntemi (FROM_DUTY / ANY_MOMENT); kalkışta MEDICAL gereği tanımsızsa UNKNOWN; tamamlanmamış kanıt taslağının geri çekilmesi. Sonra emniyet QA 2 (ab2819c8f72a018a1).
+- NP-11: yazıldı (dc260fd5), bağımsız QA sürüyor (a6184279a13ccd488). Menü: master-sms-review → Emniyet; crew-appraisals → Personel; appraisal-templates → Ayarlar.
+- NP-12: QA 1 düzeltmeleri sürüyor (a7e89f296ef743654).
+- NP-01/02 ve NP-11, `20261214023823_CyberInventoryRuleKind` kısıtını NOT VALID yapıyor: birleştirmede tek ve aynı hali kalsın.
