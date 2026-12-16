@@ -44,9 +44,9 @@ public sealed class TugWeatherRecord : TugWeatherValues, ITenantEntity
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset SavedAt { get; set; }
     public uint Version { get; set; }
-    public TugWeatherRevision Snapshot(string action, Guid actor, string? reason)
+    public TugWeatherRevision Snapshot(string action, Guid actor, string? reason, bool removesAdverse = false)
     {
-        var r = new TugWeatherRevision { TenantId = TenantId, VesselId = VesselId, RecordId = Id, Revision = Revision, State = State, Action = action, ActorId = actor, Reason = reason, SavedAt = SavedAt };
+        var r = new TugWeatherRevision { TenantId = TenantId, VesselId = VesselId, RecordId = Id, Revision = Revision, State = State, Action = action, ActorId = actor, Reason = reason, SavedAt = SavedAt, RemovesAdverse = removesAdverse };
         r.Apply(Inputs()); r.JobRevision = JobRevision; r.OperationArea = OperationArea; return r;
     }
 }
@@ -60,6 +60,8 @@ public sealed class TugWeatherRevision : TugWeatherValues, ITenantEntity
     public string Action { get; set; } = "CREATE";
     public Guid ActorId { get; set; }
     public string? Reason { get; set; }
+    // This step takes back, or helps to take back, a statement about weather beyond the limits or weather that nobody can judge. Who did it does not give the GO for that job.
+    public bool RemovesAdverse { get; set; }
     public DateTimeOffset SavedAt { get; set; }
 }
 
@@ -107,11 +109,11 @@ internal static class TugWeatherStorage
         model.Entity<TugWeatherRevision>(b => {
             b.ToTable("WeatherRevisions", "tug", t => {
                 t.HasCheckConstraint("CK_TugWeatherRevision_Values", Values);
-                t.HasCheckConstraint("CK_TugWeatherRevision_Action", In("Action", TugWeatherPolicy.Actions) + " AND (\"Revision\" = 1) = (\"Action\" = 'CREATE') AND \"State\" = CASE \"Action\" WHEN 'VERIFY' THEN 'VERIFIED' WHEN 'RETURN' THEN 'RETURNED' WHEN 'WITHDRAW' THEN 'WITHDRAWN' ELSE 'DRAFT' END AND (\"Action\" = 'CREATE' OR char_length(\"Reason\") >= 10)");
+                t.HasCheckConstraint("CK_TugWeatherRevision_Action", In("Action", TugWeatherPolicy.Actions) + " AND (\"Revision\" = 1) = (\"Action\" = 'CREATE') AND \"State\" = CASE \"Action\" WHEN 'VERIFY' THEN 'VERIFIED' WHEN 'RETURN' THEN 'RETURNED' WHEN 'WITHDRAW' THEN 'WITHDRAWN' WHEN 'REQUEST_WITHDRAWAL' THEN \"State\" WHEN 'REFUSE_WITHDRAWAL' THEN \"State\" ELSE 'DRAFT' END AND (\"State\" <> 'WITHDRAWN' OR \"Action\" = 'WITHDRAW') AND (NOT \"RemovesAdverse\" OR \"Action\" IN ('CORRECT','VERIFY','REQUEST_WITHDRAWAL','WITHDRAW')) AND (\"Action\" = 'CREATE' OR char_length(\"Reason\") >= 10)");
             });
             b.HasKey(x => new { x.TenantId, x.RecordId, x.Revision });
             b.HasOne<TugWeatherRecord>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.RecordId }).HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).HasConstraintName("FK_TugWeatherRevisions_Record").OnDelete(DeleteBehavior.Restrict);
-            Columns(b); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Action).HasMaxLength(16); b.Property(x => x.Reason).HasMaxLength(1000);
+            Columns(b); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Action).HasMaxLength(24); b.Property(x => x.Reason).HasMaxLength(1000);
         });
     }
 }

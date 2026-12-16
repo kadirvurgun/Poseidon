@@ -31909,6 +31909,48 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/tug-weather/{id}/withdraw/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugWeatherWithdrawDecide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TugWeatherWithdrawDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugWeatherDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/safety-event-offline": {
       "get": {
         "tags": [
@@ -139585,6 +139627,16 @@
             "items": {
               "$ref": "#/components/schemas/TugWeatherHistoryDto"
             }
+          },
+          "withdrawal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TugWeatherWithdrawalDto"
+              }
+            ]
           }
         }
       },
@@ -139874,6 +139926,35 @@
         },
         "additionalProperties": false
       },
+      "TugWeatherWithdrawalDto": {
+        "required": [
+          "actorId",
+          "reason",
+          "requestedAt",
+          "canConfirm",
+          "canRefuse"
+        ],
+        "type": "object",
+        "properties": {
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canConfirm": {
+            "type": "boolean"
+          },
+          "canRefuse": {
+            "type": "boolean"
+          }
+        }
+      },
       "TugWeatherWithdrawCommand": {
         "required": [
           "expectedVersion",
@@ -139884,6 +139965,27 @@
           "expectedVersion": {
             "type": "integer",
             "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TugWeatherWithdrawDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "decision": {
+            "type": "string"
           },
           "reason": {
             "type": "string"

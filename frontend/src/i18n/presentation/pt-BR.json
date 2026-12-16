@@ -238,7 +238,8 @@
       "offline_policy_setting_unreadable": "A revisão armazenada da política offline não pode ser lida nem decidida; proponha uma nova revisão.",
       "evidence_withdrawn": "Este rascunho foi retirado. Inicie um novo registro.",
       "evidence_not_a_draft": "Este registro já foi enviado ou revisado e não pode ser retirado.",
-      "evidence_author_required": "Somente a pessoa que iniciou este rascunho pode retirá-lo."
+      "evidence_author_required": "Somente a pessoa que iniciou este rascunho pode retirá-lo.",
+      "weather_removed_by_decider": "Você participou da retirada de mau tempo deste trabalho. Outra pessoa autorizada deve dar o GO."
     }
   },
   "code": {
@@ -556,7 +557,13 @@
     "WEATHER_OBSERVATION_NOT_NEAR_START": "Nenhuma observação foi feita perto o bastante do início",
     "CREW_REST_RULE": "Horas de descanso",
     "NOT_FITTED": "Não instalado",
-    "WORK_REST_COUNT_METHOD_NOT_SET": "A regra de descanso aprovada não diz como as 24 horas são contadas"
+    "WORK_REST_COUNT_METHOD_NOT_SET": "A regra de descanso aprovada não diz como as 24 horas são contadas",
+    "WORK_REST_SHORTEST_PERIOD_NOT_SET": "A regra de descanso aprovada não diz qual menor período conta como descanso",
+    "WEATHER_ADVERSE_FOR_OTHER_REQUEST": "Há mau tempo registrado para outra solicitação deste rebocador no mesmo horário",
+    "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "A criticidade de um defeito foi reduzida e nenhuma outra pessoa o avaliou",
+    "ASSESSED_CRITICAL_DEFECT_OPEN": "Há um defeito aberto avaliado como crítico",
+    "CRITICALITY_LOWERED_UNCONFIRMED": "A criticidade de um defeito foi reduzida e nenhuma outra pessoa o avaliou",
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Uma constatação de exercício foi removida e nenhuma outra pessoa a revisou"
   },
   "pattern": {
     "pageInfo": "Sobre esta página",

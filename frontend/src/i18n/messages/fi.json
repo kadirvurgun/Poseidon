@@ -7660,7 +7660,10 @@
       "rm_FROM_DUTY": "Työn alusta tai lopusta",
       "rm_ANY_MOMENT": "Päättyen mihin hetkeen tahansa",
       "restMethodHint": "Molemmilla tavoilla kokonaislepo tarkistetaan jokaisesta 24 tunnista ja jokaisesta 7 päivästä. Tapa ratkaisee vain sen, mistä 24 tunnista levon jakaminen arvioidaan. Työn alusta tai lopusta: 24 tuntia eteenpäin jokaisesta työn alusta ja 24 tuntia taaksepäin jokaisesta työn lopusta. Päättyen mihin hetkeen tahansa: kaikki mahdolliset 24 tuntia; jos vain 24 tunnin reuna rikkoo jaon, tulos jää tuntemattomaksi, kunnes ihminen tarkistaa sen. Järjestelmä ei tiedä, minkä tavan lippuvaltionne hyväksyy: lue sen ohje ja kirjoita viite.",
-      "mi_count_method": "Valitse, miten 24 tuntia lasketaan, ja kirjoita lippuvaltion ohje, kumpikin kerran."
+      "mi_count_method": "Valitse, miten 24 tuntia lasketaan, ja kirjoita lippuvaltion ohje, kumpikin kerran.",
+      "ar_REST_SHORTEST_PERIOD_HOURS": "Lyhin lepoajaksi laskettava aika (tuntia)",
+      "mi_shortest_period": "Anna lyhin lepoajaksi laskettava aika kerran, 1–6 tuntia.",
+      "restShortestHint": "Anna myös lyhin lepoajaksi laskettava aika, 1–6 tuntia. MLC 2006 -normi A2.3 sanoo, että lyhyet tauot eivät ole lepoa, mutta ei anna kestoa: luku on yhtiösi valinta, ei lainattu lakisääteinen arvo. Jokainen lyhyempi aika lasketaan työksi kaikissa tarkastuksissa. Lippuvaltion ohje koskee myös tätä valintaa."
     },
     "HrRule_tsx_copy": {
       "settings": "Asetukset",
@@ -12929,7 +12932,7 @@
       "valueHint": "Jätä arvo tyhjäksi, jos lähde ei anna sitä. Tyhjä arvo pysyy tuntemattomana.",
       "invalid": "Tarkista tämä arvo.",
       "timeRule": "Voimassaolo päättyy alkunsa jälkeen ja kestää enintään 16 päivää. Havainto ei pääty julkaisun jälkeen eikä ennuste ennen sitä. Puuska ei ole tuulta heikompi.",
-      "withdrawHint": "Kirjaus jää historiaan. Valmiustarkistus ei enää käytä sitä.",
+      "withdrawHint": "Tietue on voimassa, kunnes toinen henkilö, joka ei ole kirjoittanut sitä, vahvistaa peruutuksen. Se säilyy historiassa.",
       "check": "Suunnitellun ajan tarkistus",
       "noAssignment": "Tälle työlle ei ole ehdotettu osoitusta.",
       "limits": "Yhtiön rajat, versio {{n}}: kirjaus saa olla enintään {{m}} minuuttia vanha.",
@@ -12939,7 +12942,14 @@
       "secondPerson": "Toisen henkilön on verrattava tietoa lähteeseen. Siihen asti sitä ei oteta huomioon.",
       "verifyHint": "Vertaa jokaista arvoa lähteeseen. Vahvista tieto tai palauta se perustellen.",
       "observationLimits": "Havainto saa olla enintään {{m}} minuuttia vanha, ja yhden on oltava enintään {{s}} minuuttia ennen alkua.",
-      "boundArea": "Tiedon toiminta-alue"
+      "boundArea": "Tiedon toiminta-alue",
+      "askWithdraw": "Pyydä peruutusta",
+      "requested": "Peruutusta pyydetty",
+      "refused": "Peruutus hylätty",
+      "confirmWithdraw": "Vahvista peruutus",
+      "refuseWithdraw": "Säilytä tietue",
+      "pendingHint": "Tämän tietueen peruutusta on pyydetty. Se on voimassa, kunnes toinen henkilö vahvistaa peruutuksen.",
+      "confirmBlocked": "Peruutusta pyytänyt ja tietueen kirjoittaneet eivät voi vahvistaa sitä."
     },
     "EvidenceWithdrawal_tsx_copy": {
       "title": "Peru luonnos",
@@ -12947,7 +12957,7 @@
       "reason": "Perustelu",
       "action": "Peru luonnos",
       "withdrawn": "Peruttu",
-      "notAllowed": "Vain luonnoksen aloittanut henkilö voi perua sen, ja vain jos kukaan ei ole lähettänyt tai tarkastanut sitä.",
+      "notAllowed": "Vain luonnoksen aloittanut voi perua sen, ja vain jos kukaan muu ei ole kirjoittanut siihen eikä kukaan ole lähettänyt tai tarkastanut sitä.",
       "done": "Luonnos on peruttu.",
       "failed": "Selvää vastausta ei saatu. Paina painiketta uudelleen: samaa pyyntöä ei kirjata kahdesti."
     }

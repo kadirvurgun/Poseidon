@@ -137,6 +137,8 @@ it('asks how the 24 hours of the rest rule are counted, with nothing chosen in a
   const method = last(/^How the 24 hours are counted/); expect(method).toHaveValue(''); expect(method).toHaveAccessibleDescription(/does not know which method your flag accepts/)
   fireEvent.change(method, { target: { value: 'FROM_DUTY' } })
   add(); fireEvent.change(last(/^Area/), { target: { value: 'REST_COUNT_REFERENCE' } }); fireEvent.change(last(/^Flag guidance for this choice/), { target: { value: 'FICTIONAL guidance' } })
+  // The shortest rest is the choice of the company: nothing is filled in, and the form says that the number is no quoted value.
+  add(); fireEvent.change(last(/^Area/), { target: { value: 'REST_SHORTEST_PERIOD_HOURS' } }); expect(last(/^Shortest period that counts as rest/)).toHaveValue(''); expect(last(/^Shortest period that counts as rest/)).toHaveAccessibleDescription(/your company's choice, not a quoted legal value/); fireEvent.change(last(/^Shortest period that counts as rest/), { target: { value: '1.5' } })
   fireEvent.submit(form)
-  await waitFor(() => expect(sent[0]?.body).toMatchObject({ kind: 'CREW_REST_RULE', content: { items: [{ area: 'REST_COUNT_METHOD', text: 'FROM_DUTY' }, { area: 'REST_COUNT_REFERENCE', text: 'FICTIONAL guidance' }] } }))
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ kind: 'CREW_REST_RULE', content: { items: [{ area: 'REST_COUNT_METHOD', text: 'FROM_DUTY' }, { area: 'REST_COUNT_REFERENCE', text: 'FICTIONAL guidance' }, { area: 'REST_SHORTEST_PERIOD_HOURS', text: '1.5' }] } }))
 })

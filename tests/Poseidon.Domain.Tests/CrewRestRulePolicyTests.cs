@@ -7,8 +7,8 @@ namespace Poseidon.Domain.Tests;
 public sealed class CrewRestRulePolicyTests
 {
     private static readonly DateTimeOffset To = new(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
-    private static (string?, string?)[] Items(string day = "10", string week = "77", string parts = "2", string longest = "6", string gap = "14", string age = "12", string method = CrewRestRulePolicy.AnyMoment) =>
-        [(CrewRestRulePolicy.Day, day), (CrewRestRulePolicy.Week, week), (CrewRestRulePolicy.Parts, parts), (CrewRestRulePolicy.Longest, longest), (CrewRestRulePolicy.Gap, gap), (CrewRestRulePolicy.RecordAge, age), (CrewRestRulePolicy.CountMethod, method), (CrewRestRulePolicy.CountReference, "FICTIONAL guidance")];
+    private static (string?, string?)[] Items(string day = "10", string week = "77", string parts = "2", string longest = "6", string gap = "14", string age = "12", string method = CrewRestRulePolicy.AnyMoment, string shortest = "1") =>
+        [(CrewRestRulePolicy.Day, day), (CrewRestRulePolicy.Week, week), (CrewRestRulePolicy.Parts, parts), (CrewRestRulePolicy.Longest, longest), (CrewRestRulePolicy.Gap, gap), (CrewRestRulePolicy.RecordAge, age), (CrewRestRulePolicy.CountMethod, method), (CrewRestRulePolicy.CountReference, "FICTIONAL guidance"), (CrewRestRulePolicy.Shortest, shortest)];
     private static readonly CrewRestRule Rule = CrewRestRulePolicy.Rule(Guid.NewGuid(), 1, Items())!, Duty = CrewRestRulePolicy.Rule(Guid.NewGuid(), 1, Items(method: CrewRestRulePolicy.FromDuty))!;
     // Ten days that end at To; every day is cut at the hours given, beginning with work.
     private static DutySegment[] Days(params double[] hours) => Week(_ => hours);
@@ -120,6 +120,63 @@ public sealed class CrewRestRulePolicyTests
         }
     }
 
+    // Second safety QA, M3: MLC A2.3 1(b) does not count short breaks as rest; the company says how short.
+    [Fact]
+    public void A_period_shorter_than_the_shortest_one_is_work_in_every_check()
+    {
+        foreach (var rule in new[] { Rule, Duty })
+        {
+            // 10.5 hours of sleep and a break of 45 minutes every day: 78.75 hours as they are written down, 73.5 hours of rest.
+            Assert.Equal((CrewWorkRestStates.NonCompliant, CrewRestRulePolicy.WeekShort), (Judge(Days(0, 10.5, 15, 15.75), rule).State, Judge(Days(0, 10.5, 15, 15.75), rule).Reason));
+            // A break of exactly the shortest period counts.
+            Assert.Null(Judge(Days(0, 10.5, 15, 16), rule).State == CrewWorkRestStates.NonCompliant ? "breach" : null);
+            // 7 and 2.5 hours and a break are no ten hours, and a break does not end fourteen hours of work.
+            Assert.Equal(CrewRestRulePolicy.DayShort, Judge(Week(d => d == 9 ? [0, 7, 13, 15.5, 20, 20.5] : [0, 12]), rule).Reason);
+            Assert.Equal(CrewRestRulePolicy.LongWork, Judge(Week(d => d == 9 ? [7, 7.5, 15] : [0, 12]), rule).Reason);
+        }
+        Assert.Equal(CrewWorkRestStates.Compliant, Judge(Days(0, 10.5, 15, 16), Duty).State);
+        // A company that asks for six hours does not count the four of 6+4: the work goes on through them.
+        Assert.Equal(CrewRestRulePolicy.LongWork, Judge(Week(d => d >= 8 ? [7, 13, 20] : [6, 12, 18]), CrewRestRulePolicy.Rule(Guid.NewGuid(), 1, Items(method: CrewRestRulePolicy.FromDuty, shortest: "6"))).Reason);
+        // The hours that the rule counts are the ones that are shown.
+        Assert.DoesNotContain(CrewRestRulePolicy.Counted(Days(0, 10.5, 15, 15.75), Rule), s => s.Classification == CrewWorkRestPolicy.Rest && s.EndUtc - s.StartUtc < TimeSpan.FromHours(1));
+    }
+
+    [Fact]
+    public void A_short_period_next_to_missing_time_is_no_breach_and_no_proof()
+    {
+        // The rest has begun half an hour ago after 13.75 hours of work: it does not end the work yet, and it is no breach either.
+        DutySegment[] now = [.. Week(d => d == 9 ? [0, 9.75, 23.5] : d == 8 ? [0, 12, 23] : [0, 12])]; Assert.Equal((CrewWorkRestStates.Unknown, CrewRestRulePolicy.Incomplete), (Judge(now, Duty).State, Judge(now, Duty).Reason));
+        // The same half hour in a steady day changes nothing.
+        Assert.Equal(CrewWorkRestStates.Compliant, Judge(Week(d => d == 9 ? [0, 12, 23.5] : [0, 12]), Duty).State);
+        // Half an hour of rest left over beside an hour without a record.
+        var torn = Week(d => d == 9 ? [0, 10.5, 12, 13.25] : [0, 12]).Select(s => s.StartUtc == To.AddHours(-12) ? s with { StartUtc = To.AddHours(-11.5) } : s); Assert.Equal(CrewWorkRestStates.Unknown, Judge(torn, Duty).State);
+    }
+
+    [Fact]
+    public void A_rule_without_the_shortest_period_is_no_rule_and_says_so()
+    {
+        foreach (var bad in new[] { "0.75", "6.25", "0", "-1", "1.1", "one" }) { Assert.Null(CrewRestRulePolicy.Rule(Guid.NewGuid(), 1, Items(shortest: bad))); Assert.False(CrewRestRulePolicy.Limit(CrewRestRulePolicy.Shortest, bad, out _)); }
+        foreach (var good in new[] { "1", "1.25", "6" }) Assert.NotNull(CrewRestRulePolicy.Rule(Guid.NewGuid(), 1, Items(shortest: good)));
+        var items = Items().Where(i => i.Item1 != CrewRestRulePolicy.Shortest).ToArray(); Assert.Null(CrewRestRulePolicy.Rule(Guid.NewGuid(), 1, items)); Assert.False(CrewRestRulePolicy.HasShortest(items)); Assert.True(CrewRestRulePolicy.HasMethod(items));
+        Assert.Equal(["shortest_period"], CompanyRulePolicy.Missing(CompanyRulePolicy.CrewRest, CompanyRuleContent.Empty with { Title = "FICTIONAL", Basis = "FICTIONAL", Items = [.. items.Select((i, n) => new RuleItem("L" + n, i.Item2, i.Item1, null, null))] }));
+    }
+
+    // Second safety QA, B1 for rest: reopening, editing or withdrawing the newest record can only lead to UNKNOWN. The time behind the allowed age counts as work, so a breach never hides there.
+    [Fact]
+    public void Removing_the_newest_record_never_turns_a_breach_into_a_compliant_record()
+    {
+        var random = new Random(20261218); var breaches = 0; var compliant = 0;
+        foreach (var rule in new[] { Rule, Duty }) for (var run = 0; run < 2500; run++)
+        {
+            var all = new List<DutySegment>(); var at = To.AddDays(-12);
+            for (var rest = 0; at < To; rest ^= 1) { var recent = at > To.AddDays(-2); var e = at.AddMinutes(15 * (rest == 1 ? random.Next(recent ? 4 : 44, 57) : random.Next(8, 50))); if (e > To) e = To; all.Add(new(at, e, rest == 1 ? CrewWorkRestPolicy.Rest : CrewWorkRestPolicy.Work)); at = e; }
+            var cut = To.AddMinutes(-15 * random.Next(1, 48)); DutySegment[] kept = [.. all.Where(s => s.StartUtc < cut).Select(s => s.EndUtc > cut ? s with { EndUtc = cut } : s)];
+            if (Judge(kept, rule).State != CrewWorkRestStates.Compliant) { if (Judge(all, rule).State == CrewWorkRestStates.NonCompliant) breaches++; continue; }
+            compliant++; Assert.NotEqual(CrewWorkRestStates.NonCompliant, Judge(all, rule).State);
+        }
+        Assert.True(breaches > 100 && compliant > 100, $"{breaches} {compliant}");
+    }
+
     [Fact]
     public void Without_a_method_or_its_reference_there_is_no_rule_and_no_default()
     {
@@ -158,6 +215,24 @@ public sealed class CrewRestRulePolicyTests
             var duty = DutyReference(minutes); seen.Add("DUTY " + duty); Assert.Equal(duty, Judge(segments, Duty).State);
         }
         Assert.Equal(5, seen.Count);
+    }
+
+    // With short breaks in the record: a break that the edge of the record cuts is looked at in both readings, minute by minute.
+    [Fact]
+    public void The_answer_with_short_breaks_is_the_same_as_of_a_minute_by_minute_reference()
+    {
+        var random = new Random(20261217); var seen = new HashSet<string>(); var rule = CrewRestRulePolicy.Rule(Guid.NewGuid(), 1, Items(shortest: "1.5"))!;
+        for (var run = 0; run < 300; run++)
+        {
+            var minutes = new bool[10 * 1440];
+            for (int at = 0, rest = 0; at < minutes.Length; rest ^= 1) { var n = rest == 1 ? random.Next(3) == 0 ? random.Next(1, 8) * 15 : random.Next(9 + run % 3, 13) * 60 : random.Next(2, 9) * 60; for (var i = 0; i < n && at < minutes.Length; i++) minutes[at++] = rest == 1; }
+            var segments = new List<DutySegment>(); for (int i = 0, s = 0; i < minutes.Length; i++) if (i + 1 == minutes.Length || minutes[i + 1] != minutes[i]) { segments.Add(new(To.AddDays(-10).AddMinutes(s), To.AddDays(-10).AddMinutes(i + 1), minutes[i] ? CrewWorkRestPolicy.Rest : CrewWorkRestPolicy.Work)); s = i + 1; }
+            bool[] As(bool open) { var m = minutes.ToArray(); for (var i = 0; i < m.Length;) { if (!m[i]) { i++; continue; } var e = i; while (e < m.Length && m[e]) e++; if (e - i < 90 && !(open && (i == 0 || e == m.Length))) for (var k = i; k < e; k++) m[k] = false; i = e; } return m; }
+            string strict = Reference(As(false)), loose = Reference(As(true)); const string bad = CrewWorkRestStates.NonCompliant;
+            var expected = strict == bad && loose == bad ? bad : strict == bad || loose == bad || strict == CrewWorkRestStates.Unknown || loose == CrewWorkRestStates.Unknown ? CrewWorkRestStates.Unknown : CrewWorkRestStates.Compliant;
+            seen.Add(expected); Assert.Equal(expected, Judge(segments, rule).State);
+        }
+        Assert.Equal(3, seen.Count);
     }
 
     // The same with the division counted from duty: closed 24 hours from and to the edges of work, and the open one with nothing but rest to come.

@@ -42,11 +42,15 @@ internal static class TugReadinessAssessor
             join r in db.VesselCertificateRevisions.AsNoTracking() on new { c.VesselId, Id = c.Id, c.Revision } equals new { r.VesselId, Id = r.CertificateId, r.Revision }
             where c.VesselId == tug && certificateIds.Contains(c.Id) select new { c.Id, r.ExpiryDate }).ToArrayAsync(ct) : null;
         var date = DateOnly.FromDateTime(asOf.UtcDateTime);
+        // One person who makes a due plan not due settles nothing: the Chief Engineer looks at the equipment again after the change, and not the person who made it.
+        var assetIds = items.Where(x => x.AssetId != null).Select(x => x.AssetId!.Value).Distinct().ToArray();
+        var edited = assetIds.Length == 0 ? [] : await (from p in db.MaintenancePlans.AsNoTracking() join r in db.MaintenancePlanRevisions.AsNoTracking() on new { PlanId = p.Id, p.Revision } equals new { r.PlanId, r.Revision }
+            where p.VesselId == tug && assetIds.Contains(p.AssetId) select new { p.AssetId, r.SavedAt, Editors = db.CommandReceipts.Where(t => t.Action == "MaintenanceSave" && t.ResourceId == p.Id && t.RegisterRevision == r.Revision).Select(t => t.ActorId).ToArray() }).ToArrayAsync(ct);
         var rows = items.Select(x => {
             var own = verifications.Where(v => v.ItemId == x.Id).ToArray();
             var current = own.Where(v => v.ItemRevision == x.Revision).OrderByDescending(v => v.RecordedAt).FirstOrDefault();
             string? due = x.AssetId == null || pms == null ? null : pms.Where(p => p.Row.AssetId == x.AssetId).Select(p => p.Row.Due.State).ToArray() switch {
-                { Length: 0 } => null, var states => states.Contains("Due") ? "Due" : states.All(s => s == "NotDue") ? "NotDue" : null };
+                { Length: 0 } => null, var states => states.Contains("Due") ? "Due" : states.All(s => s == "NotDue") && edited.Where(e => e.AssetId == x.AssetId).All(e => current != null && e.SavedAt <= current.RecordedAt && !e.Editors.Contains(current.ActorId)) ? "NotDue" : null };
             var certificate = certificates?.SingleOrDefault(c => c.Id == x.CertificateId);
             var evidence = new TowEquipmentEvidence(current?.Outcome, due, certificate != null, certificate?.ExpiryDate);
             return new TowEquipmentRow(x.Id, x.Revision, x.Version, x.Inputs(), x.Provenance, x.SavedAt,
@@ -68,13 +72,16 @@ internal static class TugReadinessAssessor
         var result = new List<TugReadinessCheck>();
         // DEV-055: only a human-closed lifecycle for the current declaration revision is not open.
         var closed = await DefectLifecycleReader.ClosedRevisions(db, tug, defects.Select(d => d.Id).ToArray(), ct);
+        var rated = await DefectLifecycleReader.Criticality(db, tug, [.. defects.Select(d => d.Id)], ct);
         foreach (var d in defects) {
             if (closed.TryGetValue(d.Id, out var closedRevision) && closedRevision == d.Revision) { result.Add(new("pms", TugReadinessEngine.Pass, "DefectClosed", false, d.Id, d.Revision)); continue; }
             SortedDictionary<string, DefectFact> fields;
             try { fields = DefectPolicy.ReadFields(d.FieldsJson); } catch (InvalidDataException) { result.Add(new("pms", TugReadinessEngine.Unknown, "DefectFieldsUnavailable", true, d.Id, d.Revision)); continue; }
+            if (rated[d.Id].Lowered) { result.Add(new("pms", TugReadinessEngine.Unknown, "DefectCriticalityLoweredUnconfirmed", true, d.Id, d.Revision)); continue; }
             // Not closed through the DEV-055 lifecycle: the declaration is treated as open.
-            var criticality = fields.TryGetValue("criticality", out var c) && c.State == "Known" ? c.Value : null;
-            result.Add(criticality switch {
+            var criticality = fields.TryGetValue("criticality", out var c) && c.State == "Known" ? c.Value : null; var assessed = rated[d.Id].Assessed;
+            result.Add((criticality == null ? null : DefectLifecyclePolicy.Worse(criticality, assessed)) switch {
+                "Critical" when criticality != "Critical" => new("pms", TugReadinessEngine.Fail, "AssessedCriticalDefectOpen", true, d.Id, d.Revision),
                 "Critical" => new("pms", TugReadinessEngine.Fail, "DeclaredCriticalDefectOpen", true, d.Id, d.Revision),
                 "High" => new("pms", TugReadinessEngine.Condition, "DeclaredHighDefectOpen", false, d.Id, d.Revision),
                 null => new("pms", TugReadinessEngine.Unknown, "DefectCriticalityUnknown", true, d.Id, d.Revision),
@@ -174,7 +181,7 @@ internal static class TugReadinessAssessor
         checks.Add(TowagePlanPolicy.Communication(towage.Plan, p.TugId, job.Revision));
         checks.AddRange(TowageBriefingPolicy.Checks(towage.Briefing, towage.Plan, towage.Risk, towage.RiskReadable));
         // NP-02 (60.02 paragraph 196): recorded weather over the whole planned window against the approved limits of the company.
-        checks.AddRange(await TugWeatherReader.Checks(h, db, a, job, p.PlannedStart, p.PlannedEnd, now, ct));
+        checks.AddRange(await TugWeatherReader.Checks(h, db, a, job, p.TugId, p.PlannedStart, p.PlannedEnd, now, ct));
         var capacity = evidence.OwnedBp?.SingleOrDefault(c => c.TugId == p.TugId);
         decimal? available = capacity is { State: "CurrentPlanningCapacity", Tonnes: { } t } && decimal.TryParse(t, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var v) ? v : null;
         var (margin, bp) = TugReadinessEngine.BollardPullMargin(job.RequiredBollardPull, available);

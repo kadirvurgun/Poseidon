@@ -238,7 +238,8 @@
       "offline_policy_setting_unreadable": "Kayıtlı çevrimdışı politika sürümü okunamıyor ve karara bağlanamaz; yeni bir sürüm önerin.",
       "evidence_withdrawn": "Bu taslak geri çekildi. Yeni bir kayıt başlatın.",
       "evidence_not_a_draft": "Bu kayıt daha önce gönderildi veya incelendi; geri çekilemez.",
-      "evidence_author_required": "Bu taslağı yalnız başlatan kişi geri çekebilir."
+      "evidence_author_required": "Bu taslağı yalnız başlatan kişi geri çekebilir.",
+      "weather_removed_by_decider": "Bu işin kötü hava kaydının geri çekilmesinde yer aldınız. GO kararını başka bir yetkili kişi vermelidir."
     }
   },
   "code": {
@@ -556,7 +557,13 @@
     "WEATHER_OBSERVATION_NOT_NEAR_START": "Başlangıca yeterince yakın bir gözlem yok",
     "CREW_REST_RULE": "Dinlenme süreleri",
     "NOT_FITTED": "Takılı değil",
-    "WORK_REST_COUNT_METHOD_NOT_SET": "Onaylı dinlenme kuralı 24 saatin nasıl sayıldığını söylemiyor"
+    "WORK_REST_COUNT_METHOD_NOT_SET": "Onaylı dinlenme kuralı 24 saatin nasıl sayıldığını söylemiyor",
+    "WORK_REST_SHORTEST_PERIOD_NOT_SET": "Onaylı dinlenme kuralı hangi en kısa sürenin dinlenme sayıldığını söylemiyor",
+    "WEATHER_ADVERSE_FOR_OTHER_REQUEST": "Bu römorkörün aynı zamandaki başka bir isteği için kötü hava kaydı var",
+    "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Bir arızanın kritikliği düşürüldü ve başka bir kişi değerlendirmedi",
+    "ASSESSED_CRITICAL_DEFECT_OPEN": "Kritik olarak değerlendirilmiş bir arıza açık",
+    "CRITICALITY_LOWERED_UNCONFIRMED": "Bir arızanın kritikliği düşürüldü ve başka bir kişi değerlendirmedi",
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Bir talim bulgusu kaldırıldı ve başka bir kişi incelemedi"
   },
   "pattern": {
     "pageInfo": "Bu sayfa hakkında",

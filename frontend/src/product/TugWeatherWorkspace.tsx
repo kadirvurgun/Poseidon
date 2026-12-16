@@ -15,7 +15,7 @@ import { isGuid } from './identifiers'
 import { businessProblemMessage, isVersionConflict } from './request-problem'
 import { tugLabel } from './tug-labels'
 import {
-  correctWeather, createWeather, emptyWeather, listWeather, readWeather, weatherBase, weatherDraft, weatherErrors, weatherField, reviewWeather, weatherInputs, weatherKinds, weatherRecordHref, weatherStates, weatherValues, withdrawWeather,
+  correctWeather, createWeather, emptyWeather, listWeather, readWeather, settleWithdrawal, weatherBase, weatherDraft, weatherErrors, weatherField, reviewWeather, weatherInputs, weatherKinds, weatherRecordHref, weatherStates, weatherValues, withdrawWeather,
   type WeatherDraft, type WeatherInputs, type WeatherJob, type WeatherPage, type WeatherRow, type WeatherValue,
 } from './tug-weather-api'
 
@@ -27,17 +27,17 @@ const own = localizedCopy('TugWeather_tsx_copy'), shared = localizedCopy('Digita
 // Words that other screens already have keep one translation.
 const copyOf = (language: Locale) => {
   const s = shared[language], r = readiness[language], o = own[language]
-  return { ...s, ...o, correct: ship[language].a_CORRECT, withdraw: policy[language].withdraw, withdrawn: policy[language].state_withdrawn, DRAFT: ship[language].st_DRAFT, VERIFIED: ship[language].st_VERIFIED, RETURNED: ship[language].st_RETURNED, WITHDRAWN: policy[language].state_withdrawn, verify: ship[language].a_VERIFY, giveBack: ship[language].a_RETURN, forecast: departure[language].mode_FORECAST, observation: assurance[language].observation,
+  return { ...s, ...o, correct: ship[language].a_CORRECT, withdraw: o.askWithdraw, withdrawn: policy[language].state_withdrawn, DRAFT: ship[language].st_DRAFT, VERIFIED: ship[language].st_VERIFIED, RETURNED: ship[language].st_RETURNED, WITHDRAWN: policy[language].state_withdrawn, verify: ship[language].a_VERIFY, giveBack: ship[language].a_RETURN, forecast: departure[language].mode_FORECAST, observation: assurance[language].observation,
     values: { windKnots: `${record[language].wind} (kn)`, gustKnots: `${o.gust} (kn)`, waveMetres: `${o.wave} (m)`, visibilityMiles: `${towage[language].visibility} (NM)`, currentKnots: `${o.waterCurrent} (kn)` } as Record<WeatherValue, string>,
     eyebrow: r.title, weatherError: r.unavailable, emptyWeather: towage[language].empty, PASS: r.PASS, FAIL: r.FAIL, UNKNOWN: r.UNKNOWN, readinessTitle: r.screenReadiness, state: r.state }
 }
 type Copy = ReturnType<typeof copyOf>
-const actionWord = (c: Copy, action: string) => action === 'CREATE' ? c.recorded : action === 'CORRECT' ? c.correct : action === 'VERIFY' ? c.VERIFIED : action === 'RETURN' ? c.RETURNED : c.withdrawn
+const actionWord = (c: Copy, action: string) => action === 'CREATE' ? c.recorded : action === 'CORRECT' ? c.correct : action === 'VERIFY' ? c.VERIFIED : action === 'RETURN' ? c.RETURNED : action === 'REQUEST_WITHDRAWAL' ? c.requested : action === 'REFUSE_WITHDRAWAL' ? c.refused : c.withdrawn
 const kindWord = (c: Copy, kind: string) => kind === 'FORECAST' ? c.forecast : c.observation
 const unknown = (c: Copy) => <Badge tone="warning" data-state="UNKNOWN">{c.unknown}</Badge>
 const shown = (c: Copy, value: number | null) => value === null ? unknown(c) : <bdi>{value}</bdi>
 // Only a verified record for the present request counts, so every other state stands out.
-const stateBadge = (c: Copy, r: WeatherRow) => <><Badge tone={r.state === 'VERIFIED' ? 'neutral' : 'warning'} data-state={r.state}>{c[r.state]}</Badge>{!r.currentRequest && r.state !== 'WITHDRAWN' && <> <Badge tone="warning" data-request="other">{c.otherRequest}</Badge></>}</>
+const stateBadge = (c: Copy, r: WeatherRow) => <><Badge tone={r.state === 'VERIFIED' ? 'neutral' : 'warning'} data-state={r.state}>{c[r.state]}</Badge>{!r.currentRequest && r.state !== 'WITHDRAWN' && <> <Badge tone="warning" data-request="other">{c.otherRequest}</Badge></>}{r.withdrawal && <> <Badge tone="warning" data-withdrawal="requested">{c.requested}</Badge></>}</>
 const ageText = (c: Copy, r: WeatherRow) => r.state === 'WITHDRAWN' ? '—' : r.fresh === null ? c.noAge : r.fresh ? c.fresh : c.old
 const ageBadge = (c: Copy, r: WeatherRow) => r.state === 'WITHDRAWN' ? '—' : <Badge tone={r.fresh ? 'neutral' : 'warning'} data-fresh={String(r.fresh)}>{ageText(c, r)}</Badge>
 const jobText = (language: Locale, j: Pick<WeatherJob, 'vesselName' | 'jobType' | 'operationArea'>) => [j.vesselName, j.jobType ? tugLabel(j.jobType, language) : null, j.operationArea].filter(Boolean).join(' · ')
@@ -99,9 +99,10 @@ function WeatherList({ c, language, go }: { c: Copy; language: Locale; go: (href
         filter: { kind: 'select', options: weatherStates.map(value => ({ value, label: c[value] })) } },
     ]
   }, [c, go, known, language, query.filters.vessel])
-  const refuse = (r: WeatherRow | undefined) => r?.state === 'WITHDRAWN' ? c.withdrawn : r?.canWrite ? null : c.forbidden
+  const refuse = (r: WeatherRow | undefined) => r?.state === 'WITHDRAWN' ? c.withdrawn : r?.withdrawal ? c.pendingHint : r?.canWrite ? null : c.forbidden
   // A second person compares the record with its source; the writer never verifies the own record.
-  const refuseReview = (r: WeatherRow | undefined) => !r ? null : r.canReview ? null : r.state !== 'DRAFT' ? c[r.state] : r.canWrite ? c.secondPerson : c.forbidden
+  const refuseReview = (r: WeatherRow | undefined) => !r ? null : r.canReview ? null : r.withdrawal ? c.pendingHint : r.state !== 'DRAFT' ? c[r.state] : r.canWrite ? c.secondPerson : c.forbidden
+  const refuseSettle = (r: WeatherRow | undefined) => !r ? null : !r.withdrawal ? c[r.state] : r.withdrawal.canConfirm || r.withdrawal.canRefuse ? null : c.forbidden
   const asked = known[query.filters.job ?? '']
   const commands: GridCommand<WeatherRow>[] = [
     ...(jobs?.some(j => j.canWrite) ? [{ key: 'new', kind: 'new' as const, run: () => go(`${weatherBase}/new${asked ? `?job=${asked.id}` : ''}`) }] : []),
@@ -109,6 +110,7 @@ function WeatherList({ c, language, go }: { c: Copy; language: Locale; go: (href
     { key: 'edit', kind: 'edit', label: c.correct, disabledReason: rows => refuse(rows[0]), run: rows => go(weatherRecordHref(rows[0], '/edit')) },
     { key: 'verify', kind: 'custom', label: c.verify, selection: 'one', disabledReason: rows => refuseReview(rows[0]), run: rows => go(weatherRecordHref(rows[0], '', 'review')) },
     { key: 'retire', kind: 'retire', label: c.withdraw, selection: 'one', disabledReason: rows => refuse(rows[0]), run: rows => go(weatherRecordHref(rows[0], '', 'withdraw')) },
+    { key: 'settle', kind: 'custom', label: c.confirmWithdraw, selection: 'one', disabledReason: rows => refuseSettle(rows[0]), run: rows => go(weatherRecordHref(rows[0], '', 'settle')) },
   ]
   return <>
     {page && <LimitLine c={c} page={page} go={go}/>}
@@ -216,30 +218,35 @@ function WeatherRecord({ id, edit, action, session, c, language, go, onDirty }: 
   if (edit) return <>
     <EnterprisePageHeader eyebrow={c.eyebrow} title={c.correctTitle} description={<span>{where}</span>}/>{back}
     {session && r.canWrite ? <WeatherForm c={c} language={language} record={r} onDirty={onDirty} onCancel={() => { onDirty(false); go(weatherRecordHref(r)) }} onSaved={saved => { onDirty(false); go(weatherRecordHref(saved)) }}
-      save={(_id, inputs, why, key) => correctWeather(r.vesselId, r.id, { expectedVersion: r.version, inputs, reason: why }, session.csrfToken, key, new AbortController().signal)}/> : <p role="alert">{r.state === 'WITHDRAWN' ? c.withdrawn : c.forbidden}</p>}
+      save={(_id, inputs, why, key) => correctWeather(r.vesselId, r.id, { expectedVersion: r.version, inputs, reason: why }, session.csrfToken, key, new AbortController().signal)}/> : <p role="alert">{r.state === 'WITHDRAWN' ? c.withdrawn : r.withdrawal ? c.pendingHint : c.forbidden}</p>}
   </>
   // Withdraw and the two answers of the second person need a reason; the server checks who may give them.
-  const decide = async (what: 'WITHDRAW' | 'VERIFY' | 'RETURN') => {
+  const decide = async (what: 'WITHDRAW' | 'VERIFY' | 'RETURN' | 'CONFIRM' | 'REFUSE') => {
     if (reason.trim().length < 10) { setShort(true); document.getElementById('tw-withdraw')?.focus(); return }
     if (!session) return
     const body = { expectedVersion: r.version, reason: reason.trim() }, abort = new AbortController().signal, csrf = session.csrfToken, keyed = command.keyFor(JSON.stringify([what, body]))
     setBusy(true); setFailure(null)
-    try { const saved = what === 'WITHDRAW' ? await withdrawWeather(r.vesselId, r.id, body, csrf, keyed, abort) : await reviewWeather(r.vesselId, r.id, { ...body, decision: what }, csrf, keyed, abort); command.done(); onDirty(false); setReason(''); setRecord({ state: 'ready', data: saved }); history.replaceState(null, '', weatherRecordHref(saved)) }
+    try { const saved = what === 'WITHDRAW' ? await withdrawWeather(r.vesselId, r.id, body, csrf, keyed, abort) : what === 'CONFIRM' || what === 'REFUSE' ? await settleWithdrawal(r.vesselId, r.id, { ...body, decision: what }, csrf, keyed, abort) : await reviewWeather(r.vesselId, r.id, { ...body, decision: what }, csrf, keyed, abort); command.done(); onDirty(false); setReason(''); setRecord({ state: 'ready', data: saved }); history.replaceState(null, '', weatherRecordHref(saved)) }
     catch (error) { setFailure(weatherFailureText(c, asError(error), language)) } finally { setBusy(false) }
   }
   return <>
     <EnterprisePageHeader eyebrow={c.eyebrow} title={title} description={<span>{stateBadge(c, r)} {where}</span>} actions={<>
       {r.canReview && <Button onClick={() => go(weatherRecordHref(r, '', 'review'))}>{c.verify}</Button>}
+      {r.withdrawal && (r.withdrawal.canConfirm || r.withdrawal.canRefuse) && <Button onClick={() => go(weatherRecordHref(r, '', 'settle'))}>{c.confirmWithdraw}</Button>}
       {r.canWrite && <><Button variant="outline" onClick={() => go(weatherRecordHref(r, '/edit'))}>{c.correct}</Button>
       <Button variant="outline" onClick={() => go(weatherRecordHref(r, '', 'withdraw'))}>{c.withdraw}</Button></>}</>}/>
     {back}
     {failure && <p role="alert">{failure}</p>}
+    {r.withdrawal && <section className="vessel-registry__section" aria-labelledby="tw-pending"><h2 id="tw-pending">{c.requested}</h2><p role="note">{c.pendingHint}</p><p><DateTimeText value={r.withdrawal.requestedAt}/> · {c.reason}: <bdi>{r.withdrawal.reason}</bdi></p>
+      {!r.withdrawal.canConfirm && <p>{c.confirmBlocked}</p>}</section>}
     <section className="vessel-registry__section" aria-labelledby="tw-details"><h2 id="tw-details">{c.detailsTitle}</h2><p>{c.age}: {ageBadge(c, r)}</p>
       <p>{c.boundArea}: {r.boundArea ? <bdi>{r.boundArea}</bdi> : unknown(c)}</p>{r.state === 'DRAFT' && <p role="note" data-state="awaiting">{r.canReview ? c.verifyHint : c.secondPerson}</p>}<Facts c={c} inputs={r.inputs}/></section>
-    {(action === 'withdraw' && r.canWrite || action === 'review' && r.canReview) && <section className="vessel-registry__section" aria-labelledby="tw-withdraw-title"><h2 id="tw-withdraw-title">{action === 'review' ? c.verify : c.withdraw}</h2><p>{action === 'review' ? c.verifyHint : c.withdrawHint}</p>
+    {(action === 'withdraw' && r.canWrite || action === 'review' && r.canReview || action === 'settle' && r.withdrawal && (r.withdrawal.canConfirm || r.withdrawal.canRefuse)) && <section className="vessel-registry__section" aria-labelledby="tw-withdraw-title"><h2 id="tw-withdraw-title">{action === 'review' ? c.verify : action === 'settle' ? c.confirmWithdraw : c.withdraw}</h2><p>{action === 'review' ? c.verifyHint : action === 'settle' ? c.pendingHint : c.withdrawHint}</p>
       <label htmlFor="tw-withdraw">{c.reason}</label><textarea id="tw-withdraw" value={reason} maxLength={1000} aria-invalid={short || undefined} aria-describedby={short ? 'tw-withdraw-error' : undefined} onChange={e => { setReason(e.target.value); setShort(false); onDirty(e.target.value.trim() !== '') }}/>
       {short && <p id="tw-withdraw-error" role="alert">{c.reasonRequired}</p>}
       <div className="vessel-registry__actions">{action === 'review' ? <><Button disabled={busy} onClick={() => void decide('VERIFY')}>{c.verify}</Button><Button variant="outline" disabled={busy} onClick={() => void decide('RETURN')}>{c.giveBack}</Button></>
+        : action === 'settle' ? <><Button variant="destructive" disabled={busy || !r.withdrawal?.canConfirm} aria-describedby={r.withdrawal?.canConfirm ? undefined : 'tw-settle-why'} onClick={() => void decide('CONFIRM')}>{c.confirmWithdraw}</Button><Button variant="outline" disabled={busy} onClick={() => void decide('REFUSE')}>{c.refuseWithdraw}</Button>
+          {!r.withdrawal?.canConfirm && <small id="tw-settle-why">{c.confirmBlocked}</small>}</>
         : <Button variant="destructive" disabled={busy} onClick={() => void decide('WITHDRAW')}>{c.withdraw}</Button>}<Button variant="outline" disabled={busy} onClick={() => { onDirty(false); go(weatherRecordHref(r)) }}>{pt('entity.cancel')}</Button></div></section>}
     {r.history && <section className="vessel-registry__section" aria-labelledby="tw-history"><h2 id="tw-history">{c.history}</h2>
       <ol>{r.history.map(h => <li key={h.revision} data-revision={h.revision}><details><summary>{h.revision} · {actionWord(c, h.action)} · <DateTimeText value={h.savedAt}/>{h.reason && <> · <bdi>{h.reason}</bdi></>}</summary><Facts c={c} inputs={h.inputs}/></details></li>)}</ol></section>}

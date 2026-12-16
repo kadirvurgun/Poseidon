@@ -7660,7 +7660,10 @@
       "rm_FROM_DUTY": "A munka kezdetétől vagy végétől",
       "rm_ANY_MOMENT": "Bármely pillanatban végződő",
       "restMethodHint": "Mindkét módszernél minden 24 órában és minden 7 napban ellenőrizzük a teljes pihenést. A módszer csak azt dönti el, mely 24 órában ítéljük meg a pihenés felosztását. A munka kezdetétől vagy végétől: minden munkakezdéstől 24 óra előre és minden munkavégtől 24 óra vissza. Bármely pillanatban végződő: minden lehetséges 24 óra; ha csak a 24 óra széle bontja meg a felosztást, az eredmény ismeretlen marad, amíg egy személy meg nem nézi. A rendszer nem tudja, melyik módszert fogadja el a lobogója: olvassa el az útmutatóját, és írja be a hivatkozást.",
-      "mi_count_method": "Válassza ki, hogyan számoljuk a 24 órát, és írja be a lobogó útmutatóját, mindkettőt egyszer."
+      "mi_count_method": "Válassza ki, hogyan számoljuk a 24 órát, és írja be a lobogó útmutatóját, mindkettőt egyszer.",
+      "ar_REST_SHORTEST_PERIOD_HOURS": "A pihenőnek számító legrövidebb idő (óra)",
+      "mi_shortest_period": "Adja meg egyszer a pihenőnek számító legrövidebb időt, 1 és 6 óra között.",
+      "restShortestHint": "Adja meg a pihenőnek számító legrövidebb időt is, 1 és 6 óra között. Az MLC 2006 A2.3 szabvány szerint a rövid szünet nem pihenő, de időtartamot nem ad: a szám a vállalat választása, nem idézett jogszabályi érték. Minden rövidebb idő minden ellenőrzésben munkának számít. A lobogó szerinti állam útmutatója erre a választásra is vonatkozik."
     },
     "HrRule_tsx_copy": {
       "settings": "Beállítások",
@@ -12929,7 +12932,7 @@
       "valueHint": "Hagyja üresen az értéket, ha a forrás nem adja meg. Az üres érték ismeretlen marad.",
       "invalid": "Ellenőrizze ezt az értéket.",
       "timeRule": "Az érvényesség a kezdete után ér véget, és legfeljebb 16 napig tart. A megfigyelés nem végződhet a kiadása után, az előrejelzés nem végződhet előtte. A széllökés nem lehet kisebb a szélnél.",
-      "withdrawHint": "A bejegyzés az előzményekben marad. A készenléti ellenőrzés már nem használja.",
+      "withdrawHint": "A bejegyzés addig számít, amíg egy másik személy, aki nem írta, meg nem erősíti a visszavonást. Az előzményekben megmarad.",
       "check": "A tervezett idő ellenőrzése",
       "noAssignment": "Ehhez a munkához nincs javasolt kiosztás.",
       "limits": "Vállalati határértékek, {{n}}. változat: egy bejegyzés legfeljebb {{m}} perces lehet.",
@@ -12939,7 +12942,14 @@
       "secondPerson": "Egy másik személynek össze kell vetnie a bejegyzést a forrással. Addig nem számít.",
       "verifyHint": "Vesse össze minden értéket a forrással. Hagyja jóvá a bejegyzést, vagy küldje vissza indoklással.",
       "observationLimits": "Egy megfigyelés legfeljebb {{m}} perces lehet, és egynek legfeljebb {{s}} perccel a kezdés előtt kell készülnie.",
-      "boundArea": "A bejegyzés működési területe"
+      "boundArea": "A bejegyzés működési területe",
+      "askWithdraw": "Visszavonás kérése",
+      "requested": "Visszavonás kérve",
+      "refused": "Visszavonás elutasítva",
+      "confirmWithdraw": "Visszavonás megerősítése",
+      "refuseWithdraw": "Bejegyzés megtartása",
+      "pendingHint": "Kérték ennek a bejegyzésnek a visszavonását. Addig számít, amíg egy másik személy meg nem erősíti.",
+      "confirmBlocked": "Aki a visszavonást kérte, és aki a bejegyzést írta, nem erősítheti meg."
     },
     "EvidenceWithdrawal_tsx_copy": {
       "title": "Piszkozat visszavonása",
@@ -12947,7 +12957,7 @@
       "reason": "Indok",
       "action": "Piszkozat visszavonása",
       "withdrawn": "Visszavonva",
-      "notAllowed": "A piszkozatot csak az vonhatja vissza, aki elkezdte, és csak ha még senki nem küldte be vagy vizsgálta meg.",
+      "notAllowed": "A piszkozatot csak az vonhatja vissza, aki elkezdte, és csak ha más nem írt bele, és senki sem küldte be vagy vizsgálta felül.",
       "done": "A piszkozat visszavonva.",
       "failed": "Nem érkezett egyértelmű válasz. Nyomja meg újra a gombot: ugyanaz a kérés nem kerül kétszer rögzítésre."
     }

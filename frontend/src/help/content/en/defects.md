@@ -36,6 +36,7 @@ The defects and temporary measures page holds the **recorded defects, restrictio
 - **Critical rule applies:** a critical defect cannot close without a safeguard.
 - **Active / Expired — blocking / Lifted / Ended at closure:** the state of a safeguard or restriction. An expired temporary measure must be renewed or lifted.
 - **Critical defect without an active safeguard / Criticality unknown and no safeguard:** alerts. These defects also appear under **Condition alerts** on the [PMS command center](/app/pms-command-center).
+- **A defect was made less critical, and no other person has assessed it:** whoever declared or assessed the higher criticality cannot lower it alone. Departure and tug readiness stay unknown until a person who wrote no declaration assesses the defect as it is now.
 - **Unknown:** criticality has not been assessed. Unknown does not mean "Low" or "Non-critical".
 
 ## What you cannot do / caution

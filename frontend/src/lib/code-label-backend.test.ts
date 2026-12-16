@@ -16,7 +16,7 @@ const reasonFiles = ['Poseidon.Api/TugReadinessAssessor.cs', 'Poseidon.Api/TugCr
   'Poseidon.Domain/TugReadinessEngine.cs']
 // Literals in those files that are not reasons shown to a reader (audit operation names, provenance, closed state words with their own labels).
 const notReasons = new Set(['DirectoryRead', 'HumanAttested', 'DeclaredUnverified', 'UserDeclaredUnverified', 'CleanTransport', 'CrewRoleAssessment', 'RecordedTugAssignment',
-  'CurrentDraftPlanGeometry', 'BoundaryTouch', 'NotDue'])
+  'CurrentDraftPlanGeometry', 'BoundaryTouch', 'NotDue', 'MaintenanceSave'])
 const literals = (text: string) => [...text.matchAll(/"([A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+)"/g)].map(m => m[1])
 
 describe('backend reason codes have labels', () => {

@@ -7660,7 +7660,10 @@
       "rm_FROM_DUTY": "Od začátku nebo konce práce",
       "rm_ANY_MOMENT": "Končící v libovolném okamžiku",
       "restMethodHint": "U obou metod se celkový odpočinek kontroluje v každých 24 hodinách a každých 7 dnech. Metoda určuje jen to, ve kterých 24 hodinách se posuzuje rozdělení odpočinku. Od začátku nebo konce práce: 24 hodin dopředu od každého začátku práce a 24 hodin zpět od každého konce. Končící v libovolném okamžiku: všech možných 24 hodin; pokud rozdělení poruší jen okraj 24 hodin, výsledek zůstane neznámý, dokud jej nezkontroluje člověk. Systém neví, kterou metodu vaše vlajka uznává: přečtěte si její pokyn a zadejte odkaz.",
-      "mi_count_method": "Zvolte, jak se počítá 24 hodin, a zadejte pokyn vlajky, každé jednou."
+      "mi_count_method": "Zvolte, jak se počítá 24 hodin, a zadejte pokyn vlajky, každé jednou.",
+      "ar_REST_SHORTEST_PERIOD_HOURS": "Nejkratší doba, která se počítá jako odpočinek (hodiny)",
+      "mi_shortest_period": "Zadejte jednou nejkratší dobu, která se počítá jako odpočinek, od 1 do 6 hodin.",
+      "restShortestHint": "Zadejte také nejkratší dobu, která se počítá jako odpočinek, od 1 do 6 hodin. Norma A2.3 MLC 2006 říká, že krátké přestávky nejsou odpočinek, ale délku neuvádí: číslo je volbou vaší společnosti, ne citovanou zákonnou hodnotou. Každá kratší doba se ve všech kontrolách počítá jako práce. Pokyny státu vlajky se týkají i této volby."
     },
     "HrRule_tsx_copy": {
       "settings": "Nastavení",
@@ -12929,7 +12932,7 @@
       "valueHint": "Hodnotu nechte prázdnou, když ji zdroj neuvádí. Prázdná hodnota zůstává neznámá.",
       "invalid": "Zkontrolujte tuto hodnotu.",
       "timeRule": "Platnost končí po začátku a trvá nejvýše 16 dní. Pozorování nekončí po vydání a předpověď nekončí před ním. Náraz není nižší než vítr.",
-      "withdrawHint": "Záznam zůstává v historii. Kontrola připravenosti ho už nepoužívá.",
+      "withdrawHint": "Záznam se dál počítá, dokud stažení nepotvrdí jiná osoba, která ho nepsala. Zůstává v historii.",
       "check": "Kontrola plánovaného času",
       "noAssignment": "Pro tuto práci není navrženo přidělení.",
       "limits": "Limity společnosti, verze {{n}}: záznam smí být starý nejvýše {{m}} minut.",
@@ -12939,7 +12942,14 @@
       "secondPerson": "Záznam musí se zdrojem porovnat jiná osoba. Do té doby se nepočítá.",
       "verifyHint": "Porovnejte každou hodnotu se zdrojem. Záznam ověřte, nebo ho vraťte s důvodem.",
       "observationLimits": "Pozorování smí být staré nejvýše {{m}} minut a jedno musí být nejvýše {{s}} minut před začátkem.",
-      "boundArea": "Oblast provozu záznamu"
+      "boundArea": "Oblast provozu záznamu",
+      "askWithdraw": "Požádat o stažení",
+      "requested": "Stažení vyžádáno",
+      "refused": "Stažení zamítnuto",
+      "confirmWithdraw": "Potvrdit stažení",
+      "refuseWithdraw": "Ponechat záznam",
+      "pendingHint": "O stažení tohoto záznamu bylo požádáno. Počítá se dál, dokud ho nepotvrdí jiná osoba.",
+      "confirmBlocked": "Kdo o stažení požádal a kdo záznam psal, nemůže stažení potvrdit."
     },
     "EvidenceWithdrawal_tsx_copy": {
       "title": "Stáhnout koncept",
@@ -12947,7 +12957,7 @@
       "reason": "Důvod",
       "action": "Stáhnout koncept",
       "withdrawn": "Staženo",
-      "notAllowed": "Koncept může stáhnout jen osoba, která jej založila, a jen pokud jej nikdo neodeslal ani neposoudil.",
+      "notAllowed": "Koncept může stáhnout jen ten, kdo ho založil, a jen pokud do něj nikdo jiný nepsal a nikdo ho neodeslal ani neprověřil.",
       "done": "Koncept je stažen.",
       "failed": "Nepřišla jasná odpověď. Stiskněte tlačítko znovu: stejný požadavek se nezaznamená dvakrát."
     }

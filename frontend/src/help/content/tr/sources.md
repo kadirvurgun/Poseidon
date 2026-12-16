@@ -40,7 +40,7 @@ Kaynak taslakları sayfası, kuruluşunuzun dayandığı mevzuat ve kural kaynak
 - Klas, bayrak, şirket ve yerel kural kaynaklarını birbirinin yerine varsaymayın; her birini ayrı kaynak olarak kaydedin (13.03 §8).
 - Bu sayfa bir kaynağı resmî olarak kabul etmez ve kimseye uyum, izin veya hazırlık sonucu vermez. Kaynak kabulü ve bağımsız inceleme insan yetkisindedir.
 - Yürürlük tarihi ve özet değerleri hukuki yetki vermez.
-- Yanlışlıkla girilen kanıt taslağını geri almak için **Kontroller ve kanıtlar** görünümünde taslağı seçin, gerekçe yazın ve **Taslağı geri çek** düğmesini kullanın. Bunu yalnız taslağı başlatan kişi, kimse göndermeden veya incelemeden önce yapabilir. Sürümleri saklanır ve artık sayılmaz.
+- Yanlışlıkla girilen kanıt taslağını geri almak için **Kontroller ve kanıtlar** görünümünde taslağı seçin, gerekçe yazın ve **Taslağı geri çek** düğmesini kullanın. Bunu yalnız taslağı başlatan kişi yapabilir; başka kimse ona yazmamış, kimse onu göndermemiş veya incelememiş olmalıdır. Sürümleri saklanır ve artık sayılmaz.
 
 ## Sorun olursa
 - **Yetkiniz yok.** Rolünüzü ve tenant kapsamınızı kontrol edin; gerekiyorsa Tenant Admin'e başvurun (13.03 §10).

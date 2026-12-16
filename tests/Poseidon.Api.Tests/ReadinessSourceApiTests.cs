@@ -153,9 +153,36 @@ public sealed partial class DirectoryWorkspaceTests
         rest = await Checked(await RiskOk<TugWeatherDto>(await Correct(rest.Inputs with { WindKnots = 10, GustKnots = 15, CurrentKnots = null }, rest.Version))); await Says("UNKNOWN", ["WeatherValueMissing:WaterCurrent"]);
         rest = await Checked(await RiskOk<TugWeatherDto>(await Correct(rest.Inputs with { CurrentKnots = 1, IssuedAt = DateTimeOffset.UtcNow.AddHours(-13) }, rest.Version))); Assert.False(rest.Fresh); await Says("UNKNOWN", ["WeatherRecordStale"]);
 
+        // Second safety QA, B1 and M2. A gale that a second person verified for a sister request of the same tug counts here too, and one person does not take it away.
+        var sister = await SubmittedJob(c); now = DateTimeOffset.UtcNow; var bad = await RiskOk<TugWeatherDto>(await Send(c, path, new TugWeatherCreateCommand(Guid.NewGuid(), sister.Id, Forecast(now.AddMinutes(-10), now) with { IssuedAt = now, Kind = TugWeatherPolicy.Observation, Source = "FICTIONAL other tug", WindKnots = 60, GustKnots = 60 })));
+        async Task<HttpResponseMessage> Ask(TugWeatherDto r) => await Send(c, $"tug-weather/{r.Id}/withdraw?vesselId={Tug.Id}", new TugWeatherWithdrawCommand(r.Version, "FICTIONAL recorded for the wrong job"));
+        async Task<HttpResponseMessage> Settle(TugWeatherDto r, string decision = "CONFIRM") => await Send(c, $"tug-weather/{r.Id}/withdraw/decision?vesselId={Tug.Id}", new TugWeatherWithdrawDecisionCommand(r.Version, decision, "FICTIONAL looked at the log book"));
+        await Says("UNKNOWN", ["WeatherRecordAwaitingVerification", "WeatherRecordStale"]);
+        // Not verified yet: its writer asks for the withdrawal, and it is still a question.
+        bad = await RiskOk<TugWeatherDto>(await Ask(bad)); Assert.Equal(("DRAFT", false, author, false, true), (bad.State, bad.CanWrite, bad.Withdrawal!.ActorId, bad.Withdrawal.CanConfirm, bad.Withdrawal.CanRefuse)); await Says("UNKNOWN", ["WeatherRecordAwaitingVerification", "WeatherRecordStale"]);
+        await AssertCode(await Ask(bad), HttpStatusCode.Conflict, "invalid_state"); await AssertCode(await Settle(bad), HttpStatusCode.Forbidden, "separation_of_duties"); await AssertCode(await Settle(bad, "YES"), HttpStatusCode.BadRequest, "invalid_request");
+        // Whoever may write takes a request back; nobody reviews or corrects the record while it waits.
+        await As(checker); Assert.Equal((true, true), ((await c.GetFromJsonAsync<TugWeatherDto>($"/api/v1/tug-weather/{bad.Id}?vesselId={Tug.Id}", Ct))!.Withdrawal is { } w ? (w.CanConfirm, w.CanRefuse) : default)); await AssertCode(await Review(bad), HttpStatusCode.Conflict, "invalid_state");
+        bad = await RiskOk<TugWeatherDto>(await Settle(bad, "REFUSE")); Assert.Null(bad.Withdrawal); await AssertCode(await Settle(bad), HttpStatusCode.Conflict, "invalid_state"); await As(author);
+        bad = await Checked(bad); await Says("FAIL", ["WeatherAboveLimit:Gust", "WeatherAboveLimit:Wind", "WeatherRecordStale"]);
+        // Verified: it counts in full until somebody who neither asked for it nor wrote it confirms. The checker may; a checker who asked may not.
+        await As(checker); bad = await RiskOk<TugWeatherDto>(await Ask(bad)); await Says("FAIL", ["WeatherAboveLimit:Gust", "WeatherAboveLimit:Wind", "WeatherRecordStale"]); await AssertCode(await Settle(bad), HttpStatusCode.Forbidden, "separation_of_duties");
+        await As(author); await AssertCode(await Settle(bad), HttpStatusCode.Forbidden, "separation_of_duties");
+        // The database says the same: no withdrawal without a request, by its requester or by a writer, and no head that says something else than its history.
+        async Task Refused(string action, string state, Guid by, string says)
+        {
+            await using var d = Db(); var e = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => d.Database.ExecuteSqlAsync($"""
+                INSERT INTO tug."WeatherRevisions" SELECT (r).* FROM (SELECT jsonb_populate_record(x, jsonb_build_object('Revision', x."Revision"+1, 'Action', {action}, 'State', {state}, 'ActorId', {by}, 'Reason', 'FICTIONAL reason')) AS r
+                FROM tug."WeatherRevisions" x WHERE x."RecordId"={bad.Id} ORDER BY x."Revision" DESC LIMIT 1) s
+                """, Ct)); Assert.Contains(says, e.MessageText);
+        }
+        foreach (var who in new[] { author, checker }) await Refused("WITHDRAW", "WITHDRAWN", who, "cannot confirm it"); await Refused("CORRECT", "DRAFT", author, "asked for first");
+        await using (var d = Db()) Assert.Contains("what its newest revision says", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => d.Database.ExecuteSqlAsync($"""UPDATE tug."WeatherRecords" SET "State"='WITHDRAWN' WHERE "Id"={bad.Id}""", Ct))).MessageText);
+        await As(Guid.NewGuid()); bad = await RiskOk<TugWeatherDto>(await Settle(bad)); Assert.Equal("WITHDRAWN", bad.State); Assert.Null(bad.Withdrawal); await Refused("REQUEST_WITHDRAWAL", "WITHDRAWN", author, "until it is withdrawn"); await As(author); await Says("UNKNOWN", ["WeatherRecordStale"]);
+
         // The grid shows the same check for the chosen request; a withdrawn record no longer counts and cannot change.
         var page = (await c.GetFromJsonAsync<TugWeatherPageDto>($"/api/v1/tug-weather?job={job.Id}", Ct))!; Assert.Equal((3, 720, 60, 120), (page.Total, page.MaximumAgeMinutes, page.ObservationAgeMinutes, page.StartWithinMinutes)); Assert.Equal("UNKNOWN", Assert.Single(page.Assessments).Result);
-        rest = await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather/{rest.Id}/withdraw?vesselId={Tug.Id}", new TugWeatherWithdrawCommand(rest.Version, "FICTIONAL recorded for the wrong job"))); Assert.Equal(("WITHDRAWN", false), (rest.State, rest.CanWrite));
+        await Refused("WITHDRAW", "WITHDRAWN", Guid.NewGuid(), "until it is withdrawn"); rest = await RiskOk<TugWeatherDto>(await Ask(rest)); Assert.Equal("VERIFIED", rest.State); await As(checker); rest = await RiskOk<TugWeatherDto>(await Settle(rest)); await As(author); Assert.Equal(("WITHDRAWN", false), (rest.State, rest.CanWrite));
         Assert.Equal(["WeatherWindowNotCovered"], (await Weather()).Reasons); await AssertCode(await Correct(rest.Inputs, rest.Version), HttpStatusCode.Conflict, "invalid_state");
 
         // Nobody measures the future, impossible values name their field, and a request of another tug is not found.

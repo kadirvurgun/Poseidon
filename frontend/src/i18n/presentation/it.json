@@ -238,7 +238,8 @@
       "offline_policy_setting_unreadable": "La revisione salvata della politica offline non è leggibile e non può essere decisa; proponi una nuova revisione.",
       "evidence_withdrawn": "Questa bozza è stata ritirata. Inizi un nuovo record.",
       "evidence_not_a_draft": "Questo record è già stato inviato o esaminato e non può essere ritirato.",
-      "evidence_author_required": "Solo la persona che ha iniziato questa bozza può ritirarla."
+      "evidence_author_required": "Solo la persona che ha iniziato questa bozza può ritirarla.",
+      "weather_removed_by_decider": "Hai partecipato al ritiro di maltempo per questo lavoro. Un'altra persona autorizzata deve dare il GO."
     }
   },
   "code": {
@@ -556,7 +557,13 @@
     "WEATHER_OBSERVATION_NOT_NEAR_START": "Nessuna osservazione è abbastanza vicina all’inizio",
     "CREW_REST_RULE": "Ore di riposo",
     "NOT_FITTED": "Non installata",
-    "WORK_REST_COUNT_METHOD_NOT_SET": "La regola di riposo approvata non dice come si contano le 24 ore"
+    "WORK_REST_COUNT_METHOD_NOT_SET": "La regola di riposo approvata non dice come si contano le 24 ore",
+    "WORK_REST_SHORTEST_PERIOD_NOT_SET": "La regola di riposo approvata non dice quale periodo più breve conta come riposo",
+    "WEATHER_ADVERSE_FOR_OTHER_REQUEST": "È registrato maltempo per un'altra richiesta di questo rimorchiatore alla stessa ora",
+    "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "La criticità di un difetto è stata abbassata e nessun'altra persona l'ha valutata",
+    "ASSESSED_CRITICAL_DEFECT_OPEN": "È aperto un difetto valutato come critico",
+    "CRITICALITY_LOWERED_UNCONFIRMED": "La criticità di un difetto è stata abbassata e nessun'altra persona l'ha valutata",
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Un rilievo di un'esercitazione è stato tolto e nessun'altra persona l'ha esaminato"
   },
   "pattern": {
     "pageInfo": "Informazioni su questa pagina",

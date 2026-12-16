@@ -238,7 +238,8 @@
       "offline_policy_setting_unreadable": "Uloženou revizi offline politiky nelze přečíst ani o ní rozhodnout; navrhněte novou revizi.",
       "evidence_withdrawn": "Tento koncept byl stažen. Založte nový záznam.",
       "evidence_not_a_draft": "Tento záznam byl již odeslán nebo posouzen, nelze jej stáhnout.",
-      "evidence_author_required": "Tento koncept může stáhnout jen osoba, která jej založila."
+      "evidence_author_required": "Tento koncept může stáhnout jen osoba, která jej založila.",
+      "weather_removed_by_decider": "Podíleli jste se na stažení špatného počasí pro tuto práci. GO musí dát jiná oprávněná osoba."
     }
   },
   "code": {
@@ -556,7 +557,13 @@
     "WEATHER_OBSERVATION_NOT_NEAR_START": "Žádné pozorování není dost blízko začátku",
     "CREW_REST_RULE": "Doby odpočinku",
     "NOT_FITTED": "Není namontováno",
-    "WORK_REST_COUNT_METHOD_NOT_SET": "Schválené pravidlo odpočinku neříká, jak se počítá 24 hodin"
+    "WORK_REST_COUNT_METHOD_NOT_SET": "Schválené pravidlo odpočinku neříká, jak se počítá 24 hodin",
+    "WORK_REST_SHORTEST_PERIOD_NOT_SET": "Schválené pravidlo odpočinku neříká, která nejkratší doba se počítá jako odpočinek",
+    "WEATHER_ADVERSE_FOR_OTHER_REQUEST": "Pro jinou žádost tohoto remorkéru je ve stejnou dobu zapsáno špatné počasí",
+    "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Kritičnost závady byla snížena a nikdo jiný ji neposoudil",
+    "ASSESSED_CRITICAL_DEFECT_OPEN": "Je otevřená závada posouzená jako kritická",
+    "CRITICALITY_LOWERED_UNCONFIRMED": "Kritičnost závady byla snížena a nikdo jiný ji neposoudil",
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Zjištění z cvičení bylo odstraněno a nikdo jiný ho neprověřil"
   },
   "pattern": {
     "pageInfo": "O této stránce",

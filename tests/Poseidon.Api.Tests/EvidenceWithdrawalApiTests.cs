@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Poseidon.Api;
+using Poseidon.Domain;
 using Poseidon.Persistence;
 using Xunit;
 
@@ -53,5 +54,31 @@ public sealed partial class DirectoryWorkspaceTests
         // Once a revision was submitted the record is no draft any more, also when a later correction is.
         var sent = await Draft(); await using (var db = Db()) await db.Database.ExecuteSqlAsync($"INSERT INTO core.\"ControlEvidenceRevisions\" SELECT (r).* FROM (SELECT jsonb_populate_record(x, jsonb_build_object('Revision', 2, 'Lifecycle', 'SUBMITTED', 'ReasonCode', 'SUBMIT')) AS r FROM core.\"ControlEvidenceRevisions\" x WHERE x.\"Id\"={sent.Id}) s", Ct);
         await AssertCode(await Take(sent.Id, new EvidenceWithdrawCommand(sent.Version, sent.Revision, command.Reason)), HttpStatusCode.Conflict, "evidence_not_a_draft");
+    }
+
+    // Second safety QA, M1 and the link of a risk assessment.
+    [Fact]
+    [Trait("Requirement", "NP-01")]
+    public async Task What_another_person_wrote_into_a_draft_is_not_withdrawn_with_it_and_a_withdrawn_draft_is_no_new_link()
+    {
+        await using var host = Host(); using var c = Client(host); await Token(c); Guid author = Guid.NewGuid(), other = Guid.NewGuid();
+        async Task As(Guid actor) { Be(host.Services, actor); await Token(c); }
+        async Task<ControlEvidenceDto> Written(Guid? id = null, uint? version = null, string title = "FICTIONAL draft") { using var r = await Send(c, GraphRoute(id == null ? "evidence" : $"evidence/{id}"), GraphCommand(version ?? 0, new(Title: title)), update: id != null); Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync(Ct)); return (await r.Content.ReadFromJsonAsync<ControlEvidenceDto>(Ct))!; }
+        Task<HttpResponseMessage> Take(ControlEvidenceDto x) => Send(c, GraphRoute($"evidence/{x.Id}/withdraw"), new EvidenceWithdrawCommand(x.Version, x.Revision, "FICTIONAL entered for the wrong vessel"));
+        // Another person adds an adverse finding to the draft: nobody takes it back alone, neither the first author nor the second.
+        await As(author); var shared = await Written(); await As(other); shared = await Written(shared.Id, shared.Version, "FICTIONAL draft with a crack in the hull"); Assert.Equal(2, shared.Revision);
+        foreach (var who in new[] { author, other })
+        {
+            await As(who); Assert.False((await c.GetFromJsonAsync<JsonElement>("/api/v1/" + GraphRoute("evidence"), Ct)).GetProperty("withdrawals").Deserialize<EvidenceWithdrawal[]>(JsonSerializerOptions.Web)!.Single(x => x.Id == shared.Id).CanWithdraw);
+            await AssertCode(await Take(shared), HttpStatusCode.Forbidden, "evidence_author_required");
+        }
+        // Two revisions of one person are still the draft of that person. Withdrawn, it can be no new link of a risk assessment; before it could.
+        await As(author); var own = await Written(); own = await Written(own.Id, own.Version, "FICTIONAL second version");
+        var hazard = new RiskHazard(Guid.NewGuid(), "Rig staging", "FICTIONAL fall from height", ["Injury"], new("L2", "S2", "FICTIONAL rationale"), [new(Guid.NewGuid(), "FICTIONAL harness", "EXISTING", "Bosun", true, ["BAR-1"])], ["BAR-1"], new("L1", "S2", "FICTIONAL rationale"));
+        var content = new RiskAssessmentContent("FICTIONAL mast work", "FICTIONAL port maintenance", "MAINTENANCE", "FICTIONAL scope", null, [hazard], true, [new(Guid.NewGuid(), "FICTIONAL wind above limit")], [new(author, "PREPARER")]);
+        async Task<HttpResponseMessage> Assessment() => await Send(c, RiskPath(), new RiskAssessmentCreateCommand(Guid.NewGuid(), "FICTIONAL-L-" + Guid.NewGuid().ToString("N")[..6], content, [new("Evidence", own.Id)]));
+        using (var r = await Assessment()) Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync(Ct));
+        using (var r = await Take(own)) Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync(Ct));
+        using (var r = await Assessment()) { Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode); Assert.Contains("evidence_ref", await r.Content.ReadAsStringAsync(Ct)); }
     }
 }

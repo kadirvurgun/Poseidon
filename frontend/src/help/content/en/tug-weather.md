@@ -28,18 +28,21 @@ You write down a weather forecast or an observation for a towage job, from a sou
 6. Another person opens it, compares it with the source, gives a reason and presses **Verify** or **Return**.
 7. Choose the job in the filter to see **Check of the planned time**.
 8. If a value was wrong, open the record, press **Correct** and give a reason. The earlier version stays in **History**, and the new version must be verified again.
-9. If the record belongs to another job, press **Withdraw** and give a reason.
+9. If the record belongs to another job, press **Ask for withdrawal** and give a reason. The record goes on counting. Another person, who neither asked for it nor wrote the record, opens it and chooses **Confirm the withdrawal** or **Keep the record**.
 
 ## What the states mean
 - **Pass:** verified forecasts that are not too old cover the whole planned time, a verified current observation was made close enough to the start, and every value is within the approved limits. A value equal to the limit is within it.
 - **Fail:** a value is above a limit, or the visibility is below its limit.
 - **Unknown:** a gap in time, no current observation, a record that waits for verification or is too old, an empty value or a missing limit.
 - **Draft / Verified / Returned / Withdrawn:** only a verified record is used by the check.
+- **Withdrawal requested:** somebody asked to take the record away. Until another person confirms, it counts exactly as before, and nobody can correct or verify it.
 - **Not for the present request:** the job was changed after the record was written, or its area is another one. Write the weather for the present job.
+- **Bad weather is recorded for another request of this tug at the same time:** bad weather that is recorded for an earlier version of the job or for another job of the tug is never left out. In the same area or at the same place it counts in full. For this job at another place the check stays Unknown.
 - **Older than allowed:** more minutes have passed since the issue time than the company allows.
 
 ## What you cannot do / caution
-- You cannot delete a record. Correct or withdraw it.
+- You cannot delete a record. Correct it, or ask for its withdrawal. One person alone never takes a record away, also not an unverified one.
+- Whoever asked for or confirmed the withdrawal of bad weather cannot give the GO for that job. A correction that hides a verified value stays Unknown until a second person verifies it.
 - If several sources or places are recorded for the same time, the worst value counts. Only the newest issue of the same source, place and type counts.
 - Values for different places do not complete each other.
 - An observation says only what was seen. It cannot cover the time after it was issued.

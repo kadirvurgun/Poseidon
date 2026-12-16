@@ -1,7 +1,7 @@
 namespace Poseidon.Domain;
 
 // The rest rule of the company: hours in exact seconds. RecordAge is how far behind now the verified record may end.
-public sealed record CrewRestRule(Guid Id, long Revision, long DaySeconds, long WeekSeconds, int Parts, long LongestPartSeconds, long GapSeconds, long RecordAgeSeconds, string Method);
+public sealed record CrewRestRule(Guid Id, long Revision, long DaySeconds, long WeekSeconds, int Parts, long LongestPartSeconds, long GapSeconds, long RecordAgeSeconds, string Method, long ShortestSeconds);
 
 // 58.04 paragraph 122-161 with the limits of MLC 2006 Standard A2.3 and STCW Code A-VIII/1: at least 10 hours of rest in any 24 hours and 77 in any 7 days, the hours of a day
 // in at most two periods of which one has 6 hours, and at most 14 hours between two periods. The company writes the rule and a second person approves it; it may be
@@ -11,15 +11,17 @@ public sealed record CrewRestRule(Guid Id, long Revision, long DaySeconds, long 
 // FROM_DUTY counts 24 hours forward from each start of work after rest and 24 hours back from each end of work before rest. The Norwegian Maritime Authority publishes "from the time you go
 // on duty and 24 hours forward in time, or from the time you go off duty and 24 hours back in time"; UK MSN 1877 Amendment 2 paragraph 4.2.5 counts "from the start of the main period of work,
 // but may be counted from the start of any period of work". ANY_MOMENT counts 24 hours that end at any moment and leaves a division that only the edge breaks to a person.
-// No method or no reference: no rule. There is no default, and no method is called legally confirmed here.
+// MLC A2.3 1(b): hours of rest do not include short breaks. The convention names no length, so the company chooses the shortest period that counts as rest, with the same flag reference; a shorter
+// period is work in every check. The number is the choice of the company and never a quoted legal value.
+// No method, no reference or no shortest period: no rule. There is no default, and no method is called legally confirmed here.
 public static class CrewRestRulePolicy
 {
     public const string Day = "REST_24H_MIN_HOURS", Week = "REST_7D_MIN_HOURS", Parts = "REST_PARTS_MAX", Longest = "REST_LONGEST_PART_MIN_HOURS", Gap = "REST_GAP_MAX_HOURS", RecordAge = "RECORD_MAX_AGE_HOURS",
-        CountMethod = "REST_COUNT_METHOD", CountReference = "REST_COUNT_REFERENCE", FromDuty = "FROM_DUTY", AnyMoment = "ANY_MOMENT";
-    private static readonly string[] Limits = [Day, Week, Parts, Longest, Gap, RecordAge];
+        CountMethod = "REST_COUNT_METHOD", CountReference = "REST_COUNT_REFERENCE", FromDuty = "FROM_DUTY", AnyMoment = "ANY_MOMENT", Shortest = "REST_SHORTEST_PERIOD_HOURS";
+    private static readonly string[] Limits = [Day, Week, Parts, Longest, Gap, RecordAge, Shortest];
     public static readonly string[] Areas = [.. Limits, CountMethod, CountReference], Methods = [FromDuty, AnyMoment];
     // MLC A2.3.12 asks for daily records, so a record that ends more than a day ago is never a current one.
-    private static (decimal Min, decimal Max) Range(string area) => area switch { Day => (10, 24), Week => (77, 168), Parts => (1, 2), Longest => (6, 24), Gap => (1, 14), _ => (1, 24) };
+    private static (decimal Min, decimal Max) Range(string area) => area switch { Day => (10, 24), Week => (77, 168), Parts => (1, 2), Longest => (6, 24), Gap => (1, 14), Shortest => (1, 6), _ => (1, 24) };
     // What an item of the rule may say: a limit in its range, one of the two methods, or a reference in words.
     public static bool Valid(string? area, string? text) => area == CountMethod ? Methods.Contains(text, StringComparer.Ordinal) : area == CountReference ? !string.IsNullOrWhiteSpace(text) : Limit(area, text, out _);
     // Hours in steps of a quarter; the number of periods is whole.
@@ -30,6 +32,8 @@ public static class CrewRestRulePolicy
     }
     // The method and the reference are both given, once.
     public static bool HasMethod(IEnumerable<(string? Area, string? Text)> items) { var all = items.ToArray(); return new[] { CountMethod, CountReference }.All(a => all.Where(x => x.Area == a).ToArray() is [var one] && Valid(a, one.Text)); }
+    // The shortest period that counts as rest is given once and in its range.
+    public static bool HasShortest(IEnumerable<(string? Area, string? Text)> items) => items.Where(x => x.Area == Shortest).ToArray() is [var one] && Valid(Shortest, one.Text);
     // Null: a limit or the counting method is missing, given twice or outside the range, or the limits contradict each other.
     public static CrewRestRule? Rule(Guid id, long revision, IEnumerable<(string? Area, string? Text)> items)
     {
@@ -37,12 +41,12 @@ public static class CrewRestRulePolicy
         for (var i = 0; i < Limits.Length; i++) { var own = all.Where(x => x.Area == Limits[i]).ToArray(); if (own.Length != 1 || !Limit(own[0].Area, own[0].Text, out v[i])) return null; }
         if (v[3] > v[0] || v[1] < v[0]) return null;
         static long Seconds(decimal hours) => (long)(hours * 3600);
-        return new(id, revision, Seconds(v[0]), Seconds(v[1]), (int)v[2], Seconds(v[3]), Seconds(v[4]), Seconds(v[5]), all.Single(x => x.Area == CountMethod).Text!);
+        return new(id, revision, Seconds(v[0]), Seconds(v[1]), (int)v[2], Seconds(v[3]), Seconds(v[4]), Seconds(v[5]), all.Single(x => x.Area == CountMethod).Text!, Seconds(v[6]));
     }
 
     private const long L24 = 86400, L7 = 604800;
     public static readonly long LookbackSeconds = L7;
-    public const string Compliant = "WORK_REST_WITHIN_APPROVED_RULE", NoRule = "WORK_REST_RULE_NOT_APPROVED", NoMethod = "WORK_REST_COUNT_METHOD_NOT_SET", NoRecord = "WORK_REST_SOURCE_UNAVAILABLE", Incomplete = "WORK_REST_RECORD_INCOMPLETE", Stale = "WORK_REST_RECORD_STALE",
+    public const string Compliant = "WORK_REST_WITHIN_APPROVED_RULE", NoRule = "WORK_REST_RULE_NOT_APPROVED", NoMethod = "WORK_REST_COUNT_METHOD_NOT_SET", NoShortest = "WORK_REST_SHORTEST_PERIOD_NOT_SET", NoRecord = "WORK_REST_SOURCE_UNAVAILABLE", Incomplete = "WORK_REST_RECORD_INCOMPLETE", Stale = "WORK_REST_RECORD_STALE",
         DayShort = "WORK_REST_BELOW_24H_MINIMUM", WeekShort = "WORK_REST_BELOW_7D_MINIMUM", Divided = "WORK_REST_PERIODS_NOT_ALLOWED", LongWork = "WORK_REST_GAP_TOO_LONG", Review = "WORK_REST_DIVISION_REVIEW_REQUIRED";
 
     // Every 24 hours and every 7 days that end in [from, to]. A known breach is NON_COMPLIANT also when other time is missing; COMPLIANT needs a complete verified record.
@@ -50,9 +54,14 @@ public static class CrewRestRulePolicy
     public static CrewWorkRestFact Evaluate(IEnumerable<DutySegment> verified, CrewRestRule? rule, DateTimeOffset from, DateTimeOffset to)
     {
         if (rule == null) return new(CrewWorkRestStates.Unknown, NoRule);
-        var known = CrewWorkRestPolicy.Disjoint(verified); if (known.Length == 0) return new(CrewWorkRestStates.Unknown, NoRecord);
+        var recorded = CrewWorkRestPolicy.Disjoint(verified); if (recorded.Length == 0) return new(CrewWorkRestStates.Unknown, NoRecord);
+        // A short period that missing time touches may be longer in reality. Counted as work it must not hide a breach, and counted as rest it must not make one: where the two answers differ, nobody knows.
+        var known = Counted(recorded, rule, false); var longer = Counted(recorded, rule, true);
         long b = to.ToUnixTimeSeconds(), end = Math.Min(b, known.Max(s => s.End)), a = Math.Min(from.ToUnixTimeSeconds(), end);
-        var found = Judge(known, rule, a, end);
+        // A rest that goes on at the end of the record is not short yet: the time to come may still complete it.
+        long? resting = recorded[^1] is { Kind: CrewWorkRestPolicy.Rest } last ? last.Start : null;
+        var found = Judge(known, rule, a, end, resting);
+        if (!known.SequenceEqual(longer)) { var best = Judge(longer, rule, a, end); if (best.Breach != null && found.Breach != null) found = best; else if (best.Breach != found.Breach) found = (null, false, false); else found = (found.Breach, found.Complete && best.Complete, found.Review || best.Review); }
         if (found.Breach != null) return new(CrewWorkRestStates.NonCompliant, found.Breach);
         if (b - end > rule.RecordAgeSeconds) return new(CrewWorkRestStates.Unknown, Stale);
         if (!found.Complete) return new(CrewWorkRestStates.Unknown, Incomplete);
@@ -61,7 +70,21 @@ public static class CrewRestRulePolicy
         return new(CrewWorkRestStates.Compliant, Compliant);
     }
 
-    private static (string? Breach, bool Complete, bool Review) Judge((long Start, long End, string Kind)[] known, CrewRestRule rule, long a, long b)
+    // The record as the rule counts it: a rest shorter than the shortest period is work. Open = a short rest next to missing time, which is counted as rest instead.
+    private static (long Start, long End, string Kind)[] Counted((long Start, long End, string Kind)[] known, CrewRestRule rule, bool open)
+    {
+        var result = new List<(long Start, long End, string Kind)>();
+        for (var i = 0; i < known.Length; i++)
+        {
+            var k = known[i]; var whole = i > 0 && known[i - 1].End == k.Start && i + 1 < known.Length && known[i + 1].Start == k.End;
+            if (k.Kind == CrewWorkRestPolicy.Rest && k.End - k.Start < rule.ShortestSeconds && (whole || !open)) k.Kind = CrewWorkRestPolicy.Work;
+            if (result.Count > 0 && result[^1].End == k.Start && result[^1].Kind == k.Kind) result[^1] = (result[^1].Start, k.End, k.Kind); else result.Add(k);
+        }
+        return [.. result];
+    }
+    public static DutySegment[] Counted(IEnumerable<DutySegment> verified, CrewRestRule rule) => [.. Counted(CrewWorkRestPolicy.Disjoint(verified), rule, false).Select(k => new DutySegment(DateTimeOffset.FromUnixTimeSeconds(k.Start), DateTimeOffset.FromUnixTimeSeconds(k.End), k.Kind))];
+
+    private static (string? Breach, bool Complete, bool Review) Judge((long Start, long End, string Kind)[] known, CrewRestRule rule, long a, long b, long? resting = null)
     {
         var rest = known.Where(s => s.Kind == CrewWorkRestPolicy.Rest).OrderBy(s => s.Start).Select(s => (s.Start, s.End)).ToArray(); var complete = true; var review = false;
         long Covered(long s, long e) => known.Sum(k => Math.Max(0, Math.Min(k.End, e) - Math.Max(k.Start, s)));
@@ -86,7 +109,7 @@ public static class CrewRestRulePolicy
             if (whole.Take(rule.Parts).Sum() < rule.DaySeconds || whole[0] < rule.LongestPartSeconds) return (Divided, complete, review);
             review = true;
         }
-        if (rule.Method == FromDuty) { if (FromDutyBreach(known, rest, rule, a, b) is { } found) return (found, complete, review); }
+        if (rule.Method == FromDuty) { if (FromDutyBreach(known, rest, rule, a, b, resting) is { } found) return (found, complete, review); }
         return (null, complete, review);
     }
 
@@ -95,7 +118,7 @@ public static class CrewRestRulePolicy
     // 24 hours from each start of work after rest, and 24 hours back from each end of work before rest. Looked at are those that end in [a, b], and those that reach into the 24 hours before a when
     // these are not well divided themselves: a person who rested well since is not judged by the day before. From a start of work less than 24 hours ago the rest of the time is still open; it is a
     // breach as soon as no rest in the open time could make the division right. Time without a record is missing and is never a breach here.
-    private static string? FromDutyBreach((long Start, long End, string Kind)[] known, (long Start, long End)[] rest, CrewRestRule rule, long a, long b)
+    private static string? FromDutyBreach((long Start, long End, string Kind)[] known, (long Start, long End)[] rest, CrewRestRule rule, long a, long b, long? resting)
     {
         long Covered(long s, long e) => known.Sum(k => Math.Max(0, Math.Min(k.End, e) - Math.Max(k.Start, s)));
         long[] Pieces(long s, long e) => [.. rest.Select(r => Math.Min(r.End, e) - Math.Max(r.Start, s)).Where(x => x > 0).OrderDescending()];
@@ -109,7 +132,7 @@ public static class CrewRestRulePolicy
             // The open time counts as rest, joined to the rest that goes on now.
             if (Covered(after.Start, b) < b - after.Start) continue;
             var open = rest.Where(r => r.End > after.Start && r.Start < b).Select(r => (Start: Math.Max(r.Start, after.Start), End: Math.Min(r.End, b))).ToList();
-            if (open.Count > 0 && open[^1].End == b) open[^1] = (open[^1].Start, end); else open.Add((b, end));
+            if (open.Count > 0 && open[^1].End == b) open[^1] = (open[^1].Start, end); else open.Add((Math.Max(resting ?? b, after.Start), end));
             if (!Fits([.. open.Select(r => r.End - r.Start).OrderDescending()], rule)) return Divided;
         }
         return null;

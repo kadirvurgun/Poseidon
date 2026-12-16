@@ -18,6 +18,8 @@ public sealed record DefectLifecycleCommand([property: JsonRequired] long Expect
 
 public sealed record DefectLifecycleEntry(Guid Id, long Sequence, string Kind, string StageAfter, long DefectRevision, string? Criticality,
     string? MeasureKind, bool Temporary, DateTimeOffset? ExpiresAt, Guid? MeasureId, string? Outcome, Guid ActorId, DateTimeOffset RecordedAt);
+// What a declaration (Revision = its revision) or an assessment (Revision = the assessed declaration) says about the criticality, and who said it.
+public sealed record DefectCriticalityStep(long Revision, Guid Actor, string? Criticality);
 public sealed record DefectMeasureView(Guid Id, string Kind, bool Temporary, DateTimeOffset? ExpiresAt, string State, Guid ActorId, DateTimeOffset RecordedAt);
 public sealed record DefectLifecycleAlert(string Code, bool Blocking, Guid? MeasureId, DateTimeOffset? At);
 public sealed record DefectLifecycleEvaluation(string Stage, bool Critical, string? AssessedCriticality, DefectMeasureView[] Measures,
@@ -83,6 +85,20 @@ public static class DefectLifecyclePolicy
                     None(c.Criticality, c.MeasureKind, c.Temporary, c.ExpiresAt, c.Outcome, c.DefectRevision);
             default: return false;
         }
+    }
+
+    // One person may not make a critical defect harmless. The declared or assessed criticality was higher than now, and since then nobody who wrote no declaration assessed the declaration as it is now.
+    // Who lowers the own earlier assessment is not that other person either. An unknown criticality is no statement: filling it in lowers nothing. Assessments come in their order.
+    public static string? Worse(string? declared, string? assessed) => Criticalities.FirstOrDefault(c => c == declared || c == assessed);
+    public static bool Lowered(DefectCriticalityStep[] declared, DefectCriticalityStep[] assessed)
+    {
+        static int Rank(string? c) => c switch { "Critical" => 4, "High" => 3, "Medium" => 2, "Low" => 1, _ => 0 };
+        if (declared.Length == 0) return false;
+        var now = declared.MaxBy(d => d.Revision)!; var writers = declared.Select(d => d.Actor).ToHashSet();
+        var settled = Array.FindLastIndex(assessed, x => !writers.Contains(x.Actor) && !assessed.TakeWhile(y => !ReferenceEquals(x, y)).Any(y => y.Actor == x.Actor && Rank(y.Criticality) > Rank(x.Criticality)));
+        var since = settled < 0 ? 0 : assessed[settled].Revision; var current = Math.Max(Rank(now.Criticality), assessed.Length == 0 ? 0 : Rank(assessed[^1].Criticality));
+        if (since == now.Revision) return assessed.Skip(settled).Any(x => Rank(x.Criticality) > current);
+        return declared.Where(d => d.Revision >= since).Any(d => Rank(d.Criticality) > current) || assessed.Skip(Math.Max(settled, 0)).Any(x => Rank(x.Criticality) > current);
     }
 
     // Evaluated on every read with the server clock: expiry monitoring never depends on a scheduler.

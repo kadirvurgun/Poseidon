@@ -7660,7 +7660,10 @@
       "rm_FROM_DUTY": "Ab Beginn oder Ende der Arbeit",
       "rm_ANY_MOMENT": "Endend zu jedem Zeitpunkt",
       "restMethodHint": "Bei beiden Methoden wird die gesamte Ruhezeit in jeden 24 Stunden und jeden 7 Tagen geprüft. Die Methode bestimmt nur, in welchen 24 Stunden die Aufteilung der Ruhe beurteilt wird. Ab Beginn oder Ende der Arbeit: 24 Stunden vorwärts ab jedem Arbeitsbeginn und 24 Stunden zurück ab jedem Arbeitsende. Endend zu jedem Zeitpunkt: alle möglichen 24 Stunden; stört nur der Rand der 24 Stunden die Aufteilung, bleibt das Ergebnis unbekannt, bis eine Person es prüft. Das System weiß nicht, welche Methode Ihre Flagge anerkennt: Lesen Sie deren Vorgabe und tragen Sie die Fundstelle ein.",
-      "mi_count_method": "Wählen Sie, wie die 24 Stunden gezählt werden, und tragen Sie die Vorgabe der Flagge ein, jeweils einmal."
+      "mi_count_method": "Wählen Sie, wie die 24 Stunden gezählt werden, und tragen Sie die Vorgabe der Flagge ein, jeweils einmal.",
+      "ar_REST_SHORTEST_PERIOD_HOURS": "Kürzeste Zeit, die als Ruhe zählt (Stunden)",
+      "mi_shortest_period": "Geben Sie die kürzeste Zeit, die als Ruhe zählt, einmal ein, von 1 bis 6 Stunden.",
+      "restShortestHint": "Geben Sie auch die kürzeste Zeit ein, die als Ruhe zählt, von 1 bis 6 Stunden. MLC 2006 Norm A2.3 sagt, dass kurze Pausen keine Ruhezeit sind, nennt aber keine Länge: Die Zahl ist die Wahl Ihres Unternehmens, kein zitierter gesetzlicher Wert. Jede kürzere Zeit zählt in allen Prüfungen als Arbeit. Die Vorgabe der Flagge gilt auch für diese Wahl."
     },
     "HrRule_tsx_copy": {
       "settings": "Einstellungen",
@@ -12929,7 +12932,7 @@
       "valueHint": "Lassen Sie einen Wert leer, wenn die Quelle ihn nicht nennt. Ein leerer Wert bleibt unbekannt.",
       "invalid": "Prüfen Sie diesen Wert.",
       "timeRule": "Die Gültigkeit endet nach ihrem Beginn und dauert höchstens 16 Tage. Eine Beobachtung endet nicht nach ihrer Ausgabe, eine Prognose nicht davor. Die Böe liegt nicht unter dem Wind.",
-      "withdrawHint": "Der Eintrag bleibt im Verlauf. Die Bereitschaftsprüfung verwendet ihn nicht mehr.",
+      "withdrawHint": "Der Datensatz zählt weiter, bis eine andere Person, die ihn nicht geschrieben hat, die Rücknahme bestätigt. Er bleibt im Verlauf.",
       "check": "Prüfung der geplanten Zeit",
       "noAssignment": "Für diesen Auftrag ist keine Zuweisung vorgeschlagen.",
       "limits": "Firmengrenzwerte, Version {{n}}: Ein Eintrag darf höchstens {{m}} Minuten alt sein.",
@@ -12939,7 +12942,14 @@
       "secondPerson": "Eine andere Person muss diesen Eintrag mit der Quelle vergleichen. Bis dahin zählt er nicht.",
       "verifyHint": "Vergleichen Sie jeden Wert mit der Quelle. Bestätigen Sie den Eintrag oder geben Sie ihn mit Begründung zurück.",
       "observationLimits": "Eine Beobachtung darf höchstens {{m}} Minuten alt sein, und eine muss höchstens {{s}} Minuten vor Beginn erfolgt sein.",
-      "boundArea": "Einsatzgebiet des Eintrags"
+      "boundArea": "Einsatzgebiet des Eintrags",
+      "askWithdraw": "Rücknahme beantragen",
+      "requested": "Rücknahme beantragt",
+      "refused": "Rücknahme abgelehnt",
+      "confirmWithdraw": "Rücknahme bestätigen",
+      "refuseWithdraw": "Datensatz behalten",
+      "pendingHint": "Die Rücknahme dieses Datensatzes wurde beantragt. Er zählt weiter, bis eine andere Person sie bestätigt.",
+      "confirmBlocked": "Wer die Rücknahme beantragt oder den Datensatz geschrieben hat, kann sie nicht bestätigen."
     },
     "EvidenceWithdrawal_tsx_copy": {
       "title": "Entwurf zurückziehen",
@@ -12947,7 +12957,7 @@
       "reason": "Begründung",
       "action": "Entwurf zurückziehen",
       "withdrawn": "Zurückgezogen",
-      "notAllowed": "Nur die Person, die den Entwurf begonnen hat, kann ihn zurückziehen, und nur wenn niemand ihn eingereicht oder geprüft hat.",
+      "notAllowed": "Nur die Person, die den Entwurf begonnen hat, kann ihn zurückziehen, und nur wenn niemand sonst darin geschrieben und niemand ihn eingereicht oder geprüft hat.",
       "done": "Der Entwurf ist zurückgezogen.",
       "failed": "Es kam keine eindeutige Antwort. Drücken Sie die Schaltfläche erneut: Dieselbe Anfrage wird nicht zweimal erfasst."
     }

@@ -150,6 +150,14 @@ public sealed partial class DirectoryWorkspaceTests
         return found;
     }
 
+    // Another person assesses the declaration as it is now.
+    private async Task Judged(HttpClient c, Func<Task> other, DefectRecordDto defect, Guid vessel, string criticality = "Low")
+    {
+        await other(); var current = await c.GetFromJsonAsync<DefectLifecycleDto>("/api/v1/" + Lifecycle(defect.Id, "", vessel), Ct); var revision = current!.Revision;
+        if (revision == 0) revision = (await TechOk<DefectLifecycleDto>(await Send(c, Lifecycle(defect.Id, "/start", vessel), new DefectLifecycleCommand(0, DefectRevision: defect.Revision)))).Revision;
+        await TechOk<DefectLifecycleDto>(await Send(c, Lifecycle(defect.Id, "/assess", vessel), new DefectLifecycleCommand(revision, criticality, Text: "FICTIONAL looked at the place on board")));
+    }
+
     // A dated vessel certificate with its scanned document, declared as available.
     private async Task<CertificateDto> FullCertificate(HttpClient c)
     {
@@ -208,17 +216,21 @@ public sealed partial class DirectoryWorkspaceTests
             // Each company rule.
             await Without("CREW_MEMBER_", () => EndRule(c, host.Services, CompanyRulePolicy.CrewRest), () => OpenRule(c, host.Services, CompanyRulePolicy.CrewRest), "WORK_REST_");
             // A rest rule that was approved before the counting method existed: the rule is there, nobody is judged, and the reason says what is missing.
-            async Task OldRule(bool method)
+            async Task OldRule(bool whole, params string[] without)
             {
                 await using var db = Db(); var current = await db.CompanyRules.Where(r => r.Kind == CompanyRulePolicy.CrewRest && r.State == "APPROVED").OrderByDescending(r => r.SavedAt).FirstAsync(Ct);
                 var content = JsonSerializer.Deserialize<CompanyRuleContent>(current.ContentJson, JsonSerializerOptions.Web)!; keptRest ??= current.ContentJson;
-                var json = method ? keptRest : JsonSerializer.Serialize(content with { Items = [.. content.Items.Where(i => i.Area is not (CrewRestRulePolicy.CountMethod or CrewRestRulePolicy.CountReference))] }, JsonSerializerOptions.Web);
+                var json = whole ? keptRest : JsonSerializer.Serialize(content with { Items = [.. content.Items.Where(i => !without.Contains(i.Area))] }, JsonSerializerOptions.Web);
                 await using var stored = await db.Database.BeginTransactionAsync(Ct);
                 await db.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica", Ct); // approved rules are immutable; this stands for one stored before the method existed
                 await db.Database.ExecuteSqlAsync($"UPDATE config.\"CompanyRules\" SET \"ContentJson\"={json} WHERE \"Id\"={current.Id}", Ct);
                 await stored.CommitAsync(Ct);
             }
-            await Without("CREW_MEMBER_", () => OldRule(false), () => OldRule(true), "WORK_REST_COUNT_METHOD_NOT_SET");
+            await Without("CREW_MEMBER_", () => OldRule(false, CrewRestRulePolicy.CountMethod, CrewRestRulePolicy.CountReference), () => OldRule(true), "WORK_REST_COUNT_METHOD_NOT_SET");
+            await Without("CREW_MEMBER_", () => OldRule(false, CrewRestRulePolicy.Shortest), () => OldRule(true), "WORK_REST_SHORTEST_PERIOD_NOT_SET");
+            // The company lets its administrator approve the own rules: a rule of the hours of rest that one person approved judges nobody.
+            async Task Own(bool self) { await using var db = Db(); await using var stored = await db.Database.BeginTransactionAsync(Ct); await db.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica", Ct); await db.Database.ExecuteSqlAsync($"UPDATE config.\"CompanyRules\" SET \"SelfApproved\"={self} WHERE \"Kind\"={CompanyRulePolicy.CrewRest} AND \"State\"='APPROVED'", Ct); await stored.CommitAsync(Ct); }
+            await Without("CREW_MEMBER_", () => Own(true), () => Own(false), "WORK_REST_");
             // An evidence draft that its author does not finish blocks; the author takes it back and the facts are complete again.
             (Guid Id, uint Version, long Revision) draft = default;
             await Without("DATA_TRUST_", async () =>
@@ -242,9 +254,23 @@ public sealed partial class DirectoryWorkspaceTests
                 using var saved = await Send(c, $"maintenance-plans?vessel={ship}", FullPlan(plan, plan.OwnerRoleId!.Value, daysAgo)); Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
             }
             await Without("CRITICAL_OVERDUE_JOBS:MAINTENANCE_OVERDUE", () => Planned(90), () => Planned(2));
+            // A critical defect that the same person calls low: another person assesses it first.
+            DefectRecordDto? crack = null; async Task Crack(string criticality)
+            {
+                await As(author); using var saved = await DefectSend(c, DefectDraft(crack?.Id) with { ExpectedVersion = crack?.Version ?? 0, Fields = new() { ["criticality"] = new("Known", criticality) } }, update: crack != null, vessel: ship);
+                Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct)); crack = (await saved.Content.ReadFromJsonAsync<DefectRecordDto>(Ct))!;
+            }
+            await Without("CONDITION_ALERTS:DEFECT_LIFECYCLE_NOT_STARTED", () => Crack("Critical"));
+            await Without("CONDITION_ALERTS:CRITICALITY_LOWERED_UNCONFIRMED", () => Crack("Low"), () => Judged(c, () => As(second), crack!, ship));
             // A drill that goes back to review, and a muster list that is withdrawn.
             var (list, drill) = drills["FIRE"];
             await Without("DRILL_NEVER_HELD:FIRE", async () => { await As(second); drill = await RecordStep(c, drill, "REOPEN", RecordReason); }, async () => { await As(author); drill = await RecordStep(c, drill, "SUBMIT"); await As(second); drill = await RecordStep(c, drill, "ACCEPT", RecordReason); });
+            // A critical finding of a held drill that nobody reviewed: its writer takes the drill back, and the finding is still a question until a later drill was reviewed.
+            SafetyRecordDto bad = null!;
+            await Without("DRILL_CRITICAL_FINDING_OPEN:FIRE", async () => { await As(author); bad = await RecordCreate(c, ship, SafetyRecordPolicy.Drill, new(Drill: drill.Content.Drill! with { StartedAt = null, EndedAt = null, Outcome = null, Result = null, FindingsComplete = null })); bad = await RecordStep(c, bad, "EXECUTE");
+                bad = await RecordSave(c, bad, new(Drill: drill.Content.Drill! with { Findings = [new("FICTIONAL fire pump did not start", "CRITICAL", null, null)] })); });
+            await Without("DRILL_FINDING_REMOVED_UNCONFIRMED:FIRE", async () => { await As(author); bad = await RecordSave(c, bad, new(Drill: drill.Content.Drill! with { Findings = [] })); });
+            await Without("DRILL_FINDING_REMOVED_UNCONFIRMED:FIRE", async () => { await As(author); bad = await RecordStep(c, bad, "WITHDRAW", RecordReason); });
             await Without("MUSTER_LIST_NOT_APPROVED:FIRE", async () => { await As(second); list = await RecordStep(c, list, "WITHDRAW", RecordReason); }, async () => { await FullEmergency(c, host.Services, crew.Assignment, author, second, "FIRE"); });
             // The position asks for no medical certificate: the paper of the person is still there and the crew engine finds nothing, but nobody was asked about fitness.
             Guid? medical = null; async Task Medical(string state)
@@ -308,7 +334,7 @@ public sealed partial class DirectoryWorkspaceTests
             async Task Confirmed(TowEquipmentDto x) { await As(chief); await RiskOk<TowEquipmentVerificationDto>(await Send(c, $"tug-tow-equipment/{x.Id}/verifications?vessel={tug}", new TowEquipmentVerifyCommand(x.Version, x.Revision, TowEquipmentPolicy.Verified, ChiefEngineerGrant, FullReason))); }
             TowEquipmentItem[] gear; await using (var db = Db()) gear = await db.TowEquipmentItems.AsNoTracking().Where(x => x.VesselId == tug).ToArrayAsync(Ct); TowEquipmentDto hook = null!, machine = null!;
             foreach (var kind in TowEquipmentPolicy.Kinds) { var x = gear.SingleOrDefault(g => g.Kind == kind); var absent = await Declared(x?.Id ?? Guid.NewGuid(), x?.Version, new(kind, "FICTIONAL " + kind, null, null, null, TowEquipmentPolicy.NotFitted, null, null, null, null)); await Confirmed(absent); if (kind == TowEquipmentPolicy.TowHook) hook = absent; }
-            foreach (var x in assets) { machine = await Declared(Guid.NewGuid(), null, new(TowEquipmentPolicy.OtherEquipment, "FICTIONAL equipment", null, today.AddDays(-10), today.AddDays(100), TowEquipmentPolicy.Serviceable, true, x.Id, null, null)); await Confirmed(machine); }
+            var machines = new Dictionary<Guid, TowEquipmentDto>(); foreach (var x in assets) { machine = await Declared(Guid.NewGuid(), null, new(TowEquipmentPolicy.OtherEquipment, "FICTIONAL equipment", null, today.AddDays(-10), today.AddDays(100), TowEquipmentPolicy.Serviceable, true, x.Id, null, null)); await Confirmed(machine); machines[x.Id] = machine; }
             async Task<DefectRecordDto> Rated(string criticality, DefectRecordDto? row = null)
             {
                 await As(author); using var saved = await DefectSend(c, DefectDraft(row?.Id) with { ExpectedVersion = row?.Version ?? 0, Fields = new() { ["criticality"] = new("Known", criticality) } }, update: row != null, vessel: tug); Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
@@ -330,13 +356,16 @@ public sealed partial class DirectoryWorkspaceTests
             briefing = await RiskOk<TowageBriefingDto>(await Send(c, TowagePath("towage-risk-briefings", $"/{briefing.Id}/issue"), new TowageBriefingIssueCommand(briefing.Version, briefing.Hash, TugMasterGrant))); await As(deck);
             briefing = await RiskOk<TowageBriefingDto>(await Send(c, TowagePath("towage-risk-briefings", $"/{briefing.Id}/acknowledgements"), new TowageBriefingAcknowledgeCommand(briefing.Revision, briefing.Hash, "ACK")));
             // The forecast for the whole job and what is seen now.
-            async Task<TugWeatherDto> Weather(string kind)
+            async Task<TugWeatherDto> Weather(string kind, string source = "FICTIONAL source", decimal wind = 10)
             {
                 await As(author); var at = DateTimeOffset.UtcNow; var seen = kind == TugWeatherPolicy.Observation;
-                var row = await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather?vesselId={tug}", new TugWeatherCreateCommand(Guid.NewGuid(), job.Id, new(kind, "FICTIONAL source", seen ? at : at.AddMinutes(-5), seen ? at.AddMinutes(-5) : at, seen ? at : at.AddHours(3), "FICTIONAL bay", 10, 15, 0.5m, 5, 1, null))));
+                var row = await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather?vesselId={tug}", new TugWeatherCreateCommand(Guid.NewGuid(), job.Id, new(kind, source, seen ? at : at.AddMinutes(-5), seen ? at.AddMinutes(-5) : at, seen ? at : at.AddHours(3), "FICTIONAL bay", wind, wind + 5, 0.5m, 5, 1, null))));
                 await As(second); return await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather/{row.Id}/review?vesselId={tug}", new TugWeatherReviewCommand(row.Version, "VERIFY", FullReason)));
             }
-            async Task Gone(TugWeatherDto row) { await As(author); await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather/{row.Id}/withdraw?vesselId={tug}", new TugWeatherWithdrawCommand(row.Version, FullReason))); }
+            // Who asks for the withdrawal and who wrote the record do not confirm it.
+            async Task<TugWeatherDto> Asked(TugWeatherDto row) => await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather/{row.Id}/withdraw?vesselId={tug}", new TugWeatherWithdrawCommand(row.Version, FullReason)));
+            async Task<HttpResponseMessage> Settle(TugWeatherDto row, string decision = "CONFIRM") => await Send(c, $"tug-weather/{row.Id}/withdraw/decision?vesselId={tug}", new TugWeatherWithdrawDecisionCommand(row.Version, decision, FullReason));
+            async Task Gone(TugWeatherDto row) { await As(author); row = await Asked(row); await As(second); await RiskOk<TugWeatherDto>(await Settle(row)); }
             var forecast = await Weather(TugWeatherPolicy.Forecast); var observed = await Weather(TugWeatherPolicy.Observation);
 
             async Task<TugReadinessView> View() => (await c.GetFromJsonAsync<TugReadinessView>($"/api/v1/tug-readiness?vessel={tug}&assignment={proposal.Id}", Ct))!;
@@ -366,15 +395,29 @@ public sealed partial class DirectoryWorkspaceTests
             await Without("crew_competence:", () => EndRule(c, services, CompanyRulePolicy.CrewRest), () => OpenRule(c, services, CompanyRulePolicy.CrewRest));
             await Without("weather:WeatherLimitSettingMissing", () => EndRule(c, services, CompanyRulePolicy.TugWeather), () => OpenRule(c, services, CompanyRulePolicy.TugWeather));
             await Without("weather:WeatherObservationMissing", () => Gone(observed), async () => observed = await Weather(TugWeatherPolicy.Observation)); await Without("weather:WeatherWindowNotCovered", () => Gone(forecast), async () => forecast = await Weather(TugWeatherPolicy.Forecast));
+            // A verified gale of a second source. Its author asks for the withdrawal, corrects it or writes it for another time: it goes on counting until another person has settled it.
+            var gale = await Weather(TugWeatherPolicy.Observation, "FICTIONAL other tug", 60); await Without("weather:WeatherAboveLimit:Wind", () => Task.CompletedTask);
+            await Without("weather:WeatherAboveLimit:Wind", async () => { await As(author); gale = await Asked(gale); Assert.Equal(("VERIFIED", false), (gale.State, gale.CanWrite)); await AssertCode(await Settle(gale), HttpStatusCode.Forbidden, "separation_of_duties"); });
+            await As(author); gale = await RiskOk<TugWeatherDto>(await Settle(gale, "REFUSE"));
+            await Without("weather:WeatherRecordAwaitingVerification", async () => { await As(author); var past = DateTimeOffset.UtcNow.AddDays(-3); gale = await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather/{gale.Id}/corrections?vesselId={tug}", new TugWeatherCorrectCommand(gale.Version, gale.Inputs with { WindKnots = 10, GustKnots = 15, IssuedAt = past, ValidFrom = past.AddMinutes(-5), ValidTo = past }, FullReason))); },
+                async () => { await As(second); gale = await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather/{gale.Id}/review?vesselId={tug}", new TugWeatherReviewCommand(gale.Version, "VERIFY", FullReason))); });
             // Equipment that changed after the verification, a plan that is due, and an open critical defect.
             await Without("tow_equipment:TowHook:ChiefEngineerVerificationMissing", async () => hook = await Declared(hook.Id, hook.Version, hook.Inputs with { Notes = "FICTIONAL new note" }), () => Confirmed(hook));
-            await Without("equipment:Equipment:EquipmentConditionQualificationRequired", async () => machine = await Declared(machine.Id, machine.Version, machine.Inputs with { Notes = "FICTIONAL new note" }), () => Confirmed(machine));
+            await Without("equipment:Equipment:EquipmentConditionQualificationRequired", async () => machine = await Declared(machine.Id, machine.Version, machine.Inputs with { Notes = "FICTIONAL new note" }), async () => { await Confirmed(machine); machines[machine.Inputs.AssetId!.Value] = machine; });
             async Task Planned(int daysAgo)
             {
                 await As(author); MaintenancePlan row; await using (var db = Db()) row = await db.MaintenancePlans.AsNoTracking().FirstAsync(x => x.VesselId == tug, Ct); using var saved = await Send(c, $"maintenance-plans?vessel={tug}", FullPlan(row, row.OwnerRoleId!.Value, daysAgo)); Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
             }
-            await Without("pms:MaintenancePlan:", () => Planned(90), () => Planned(2));
-            await Without("pms:DeclaredCriticalDefectOpen", async () => defect = await Rated("Critical", defect), async () => defect = await Rated("Low", defect));
+            await Without("pms:MaintenancePlan:", () => Planned(90));
+            // The person who made the plan due makes it not due: the Chief Engineer looks at the equipment again.
+            Guid worked; await using (var db = Db()) worked = (await db.MaintenancePlans.AsNoTracking().FirstAsync(x => x.VesselId == tug, Ct)).AssetId;
+            await Without("equipment:Equipment:EquipmentConditionQualificationRequired", () => Planned(2), () => Confirmed(machines[worked]));
+            await Without("pms:DeclaredCriticalDefectOpen", async () => defect = await Rated("Critical", defect));
+            await Without("pms:DefectCriticalityLoweredUnconfirmed", async () => defect = await Rated("Low", defect), () => Judged(c, () => As(second), defect, tug));
+            // The Tug Master takes part in the withdrawal of bad weather: the facts are complete, and somebody else has to decide. The database refuses it too.
+            gale = await Weather(TugWeatherPolicy.Observation, "FICTIONAL third tug", 60); await As(master); gale = await Asked(gale); await As(second); Assert.Equal("WITHDRAWN", (await RiskOk<TugWeatherDto>(await Settle(gale))).State);
+            await Ready(); await AssertCode(await Go(await View()), HttpStatusCode.Forbidden, "weather_removed_by_decider");
+            await using (var db = Db()) Assert.Contains("cannot give the GO", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"INSERT INTO tug.\"ReadinessDecisions\" SELECT (r).* FROM (SELECT jsonb_populate_record(d, jsonb_build_object('Id', gen_random_uuid())) AS r FROM tug.\"ReadinessDecisions\" d WHERE d.\"Id\"={given.Id}) s", Ct))).MessageText);
             // A position without a medical requirement, a briefing and a towage plan that are open again.
             await Without("crew_competence:", async () =>
             {

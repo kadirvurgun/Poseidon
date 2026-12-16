@@ -238,7 +238,8 @@
       "offline_policy_setting_unreadable": "Tallennettua offline-käytännön versiota ei voi lukea eikä siitä voi päättää; ehdota uutta versiota.",
       "evidence_withdrawn": "Tämä luonnos on peruttu. Aloita uusi tietue.",
       "evidence_not_a_draft": "Tämä tietue on jo lähetetty tai tarkastettu, joten sitä ei voi perua.",
-      "evidence_author_required": "Vain tämän luonnoksen aloittanut henkilö voi perua sen."
+      "evidence_author_required": "Vain tämän luonnoksen aloittanut henkilö voi perua sen.",
+      "weather_removed_by_decider": "Osallistuit tämän työn huonon sään peruutukseen. Toisen valtuutetun henkilön on annettava GO."
     }
   },
   "code": {
@@ -556,7 +557,13 @@
     "WEATHER_OBSERVATION_NOT_NEAR_START": "Yksikään havainto ei ole riittävän lähellä alkua",
     "CREW_REST_RULE": "Lepoajat",
     "NOT_FITTED": "Ei asennettu",
-    "WORK_REST_COUNT_METHOD_NOT_SET": "Hyväksytty leposääntö ei kerro, miten 24 tuntia lasketaan"
+    "WORK_REST_COUNT_METHOD_NOT_SET": "Hyväksytty leposääntö ei kerro, miten 24 tuntia lasketaan",
+    "WORK_REST_SHORTEST_PERIOD_NOT_SET": "Hyväksytty lepoaikasääntö ei kerro, mikä on lyhin lepoajaksi laskettava aika",
+    "WEATHER_ADVERSE_FOR_OTHER_REQUEST": "Tämän hinaajan toiselle pyynnölle on kirjattu huono sää samaan aikaan",
+    "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Vian kriittisyyttä alennettiin, eikä kukaan muu ole arvioinut sitä",
+    "ASSESSED_CRITICAL_DEFECT_OPEN": "Kriittiseksi arvioitu vika on avoinna",
+    "CRITICALITY_LOWERED_UNCONFIRMED": "Vian kriittisyyttä alennettiin, eikä kukaan muu ole arvioinut sitä",
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Harjoituksen havainto poistettiin, eikä kukaan muu ole tarkastanut sitä"
   },
   "pattern": {
     "pageInfo": "Tietoa tästä sivusta",

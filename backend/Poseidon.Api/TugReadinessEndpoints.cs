@@ -110,6 +110,7 @@ public static class TugReadinessEndpoints
             if (assessment.Outcome.Hash != command.ExpectedAssessmentHash) return await TugReadinessHttp.Fail(h, Decide, 409, "assessment_stale", p.Id);
             var refusal = TugReadinessDecisionPolicy.Refusal(command.Decision, assessment.Outcome.State, command.Reason);
             if (refusal != null) return await TugReadinessHttp.Fail(h, Decide, refusal == "tug_go_not_permitted" ? 422 : 400, refusal, p.Id);
+            if (command.Decision == "GO" && await TugWeatherReader.TookAdverseAway(db, p, a.Id, ct)) return await TugReadinessHttp.Fail(h, Decide, 403, "weather_removed_by_decider", p.Id);
             var decision = new TugReadinessDecision { TenantId = a.TenantId, VesselId = vessel, Id = Guid.NewGuid(), AssignmentId = p.Id, AssignmentRevision = p.Revision,
                 TugId = p.TugId, Decision = command.Decision, AssessedState = assessment.Outcome.State, AssessmentHash = assessment.Outcome.Hash, Reason = command.Reason,
                 ActorId = a.Id, AuthorityId = grant.Id, Duty = grant.Duty, RecordedAt = now };

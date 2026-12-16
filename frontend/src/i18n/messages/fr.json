@@ -7660,7 +7660,10 @@
       "rm_FROM_DUTY": "À partir du début ou de la fin du travail",
       "rm_ANY_MOMENT": "Se terminant à tout moment",
       "restMethodHint": "Avec les deux méthodes, le repos total est vérifié sur chaque période de 24 heures et de 7 jours. La méthode décide seulement des 24 heures utilisées pour juger la répartition du repos. À partir du début ou de la fin du travail : 24 heures en avant de chaque début de travail et 24 heures en arrière de chaque fin de travail. Se terminant à tout moment : toutes les périodes de 24 heures possibles ; si seul le bord des 24 heures rompt la répartition, le résultat reste inconnu jusqu'à ce qu'une personne le vérifie. Le système ne sait pas quelle méthode votre pavillon accepte : lisez sa consigne et saisissez la référence.",
-      "mi_count_method": "Choisissez comment les 24 heures sont comptées et saisissez la consigne du pavillon, une fois chacune."
+      "mi_count_method": "Choisissez comment les 24 heures sont comptées et saisissez la consigne du pavillon, une fois chacune.",
+      "ar_REST_SHORTEST_PERIOD_HOURS": "Durée la plus courte comptée comme repos (heures)",
+      "mi_shortest_period": "Saisissez une seule fois la durée la plus courte comptée comme repos, de 1 à 6 heures.",
+      "restShortestHint": "Saisissez aussi la durée la plus courte comptée comme repos, de 1 à 6 heures. La norme A2.3 de la MLC 2006 dit que les courtes pauses ne sont pas du repos, mais ne donne pas de durée : ce nombre est le choix de votre compagnie, pas une valeur légale citée. Toute durée plus courte compte comme travail dans tous les contrôles. Les directives du pavillon couvrent aussi ce choix."
     },
     "HrRule_tsx_copy": {
       "settings": "Paramètres",
@@ -12929,7 +12932,7 @@
       "valueHint": "Laissez une valeur vide si la source ne la donne pas. Une valeur vide reste inconnue.",
       "invalid": "Vérifiez cette valeur.",
       "timeRule": "La validité finit après son début et dure au plus 16 jours. Une observation ne finit pas après son émission, une prévision ne finit pas avant. La rafale n’est pas inférieure au vent.",
-      "withdrawHint": "Le relevé reste dans l’historique. Le contrôle de préparation ne l’utilise plus.",
+      "withdrawHint": "L'enregistrement continue de compter jusqu'à ce qu'une autre personne, qui ne l'a pas écrit, confirme le retrait. Il reste dans l'historique.",
       "check": "Contrôle de la période prévue",
       "noAssignment": "Aucune affectation n’est proposée pour ce travail.",
       "limits": "Limites de la compagnie, version {{n}} : un relevé peut dater d’au plus {{m}} minutes.",
@@ -12939,7 +12942,14 @@
       "secondPerson": "Une autre personne doit comparer ce relevé à sa source. D’ici là, il ne compte pas.",
       "verifyHint": "Comparez chaque valeur à la source. Vérifiez le relevé ou renvoyez-le avec un motif.",
       "observationLimits": "Une observation peut dater de {{m}} minutes au plus, et une doit être faite au plus {{s}} minutes avant le début.",
-      "boundArea": "Zone d’opération du relevé"
+      "boundArea": "Zone d’opération du relevé",
+      "askWithdraw": "Demander le retrait",
+      "requested": "Retrait demandé",
+      "refused": "Retrait refusé",
+      "confirmWithdraw": "Confirmer le retrait",
+      "refuseWithdraw": "Garder l'enregistrement",
+      "pendingHint": "Le retrait de cet enregistrement a été demandé. Il continue de compter jusqu'à ce qu'une autre personne confirme.",
+      "confirmBlocked": "La personne qui a demandé le retrait et celles qui ont écrit l'enregistrement ne peuvent pas le confirmer."
     },
     "EvidenceWithdrawal_tsx_copy": {
       "title": "Retirer le brouillon",
@@ -12947,7 +12957,7 @@
       "reason": "Motif",
       "action": "Retirer le brouillon",
       "withdrawn": "Retiré",
-      "notAllowed": "Seule la personne qui a commencé le brouillon peut le retirer, et seulement si personne ne l'a soumis ou examiné.",
+      "notAllowed": "Seule la personne qui a commencé le brouillon peut le retirer, et seulement si personne d'autre n'y a écrit et si personne ne l'a soumis ou examiné.",
       "done": "Le brouillon est retiré.",
       "failed": "Aucune réponse claire. Appuyez de nouveau sur le bouton : la même demande n'est pas enregistrée deux fois."
     }

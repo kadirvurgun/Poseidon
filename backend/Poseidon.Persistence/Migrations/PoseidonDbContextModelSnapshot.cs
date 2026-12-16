@@ -24937,8 +24937,8 @@ namespace Poseidon.Persistence.Migrations
 
                     b.Property<string>("Action")
                         .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
 
                     b.Property<Guid>("ActorId")
                         .HasColumnType("uuid");
@@ -24978,6 +24978,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<string>("Reason")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("RemovesAdverse")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset>("SavedAt")
                         .HasColumnType("timestamp with time zone");
@@ -25019,7 +25022,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("WeatherRevisions", "tug", t =>
                         {
-                            t.HasCheckConstraint("CK_TugWeatherRevision_Action", "\"Action\" IN ('CREATE','CORRECT','VERIFY','RETURN','WITHDRAW') AND (\"Revision\" = 1) = (\"Action\" = 'CREATE') AND \"State\" = CASE \"Action\" WHEN 'VERIFY' THEN 'VERIFIED' WHEN 'RETURN' THEN 'RETURNED' WHEN 'WITHDRAW' THEN 'WITHDRAWN' ELSE 'DRAFT' END AND (\"Action\" = 'CREATE' OR char_length(\"Reason\") >= 10)");
+                            t.HasCheckConstraint("CK_TugWeatherRevision_Action", "\"Action\" IN ('CREATE','CORRECT','VERIFY','RETURN','REQUEST_WITHDRAWAL','WITHDRAW','REFUSE_WITHDRAWAL') AND (\"Revision\" = 1) = (\"Action\" = 'CREATE') AND \"State\" = CASE \"Action\" WHEN 'VERIFY' THEN 'VERIFIED' WHEN 'RETURN' THEN 'RETURNED' WHEN 'WITHDRAW' THEN 'WITHDRAWN' WHEN 'REQUEST_WITHDRAWAL' THEN \"State\" WHEN 'REFUSE_WITHDRAWAL' THEN \"State\" ELSE 'DRAFT' END AND (\"State\" <> 'WITHDRAWN' OR \"Action\" = 'WITHDRAW') AND (NOT \"RemovesAdverse\" OR \"Action\" IN ('CORRECT','VERIFY','REQUEST_WITHDRAWAL','WITHDRAW')) AND (\"Action\" = 'CREATE' OR char_length(\"Reason\") >= 10)");
 
                             t.HasCheckConstraint("CK_TugWeatherRevision_Values", "\"Revision\" > 0 AND \"JobRevision\" > 0 AND \"Kind\" IN ('FORECAST','OBSERVATION') AND \"State\" IN ('DRAFT','VERIFIED','RETURNED','WITHDRAWN') AND \"ValidTo\" > \"ValidFrom\" AND (\"Kind\" <> 'OBSERVATION' OR \"ValidTo\" <= \"IssuedAt\") AND (\"WindKnots\" IS NULL OR \"WindKnots\" BETWEEN 0 AND 250) AND (\"GustKnots\" IS NULL OR \"GustKnots\" BETWEEN 0 AND 250) AND (\"WaveMetres\" IS NULL OR \"WaveMetres\" BETWEEN 0 AND 40) AND (\"VisibilityMiles\" IS NULL OR \"VisibilityMiles\" BETWEEN 0 AND 100) AND (\"CurrentKnots\" IS NULL OR \"CurrentKnots\" BETWEEN 0 AND 250) AND (\"GustKnots\" IS NULL OR \"WindKnots\" IS NULL OR \"GustKnots\" >= \"WindKnots\")");
                         });

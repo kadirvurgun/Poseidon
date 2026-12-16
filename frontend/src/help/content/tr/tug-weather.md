@@ -28,18 +28,21 @@ Bir römorkaj işi için hava tahminini veya gözlemi, adını yazdığınız bi
 6. Başka bir kişi kaydı açar, kaynağıyla karşılaştırır, gerekçe yazar ve **Doğrula** veya geri gönderme düğmesine basar.
 7. **Planlanan sürenin kontrolü** bölümünü görmek için süzgeçten işi seçin.
 8. Bir değer yanlışsa kaydı açın, **Düzelt** düğmesine basın ve gerekçe yazın. Önceki sürüm **Geçmiş** bölümünde kalır; yeni sürüm yeniden doğrulanmalıdır.
-9. Kayıt başka bir işe aitse **Geri çek** düğmesine basın ve gerekçe yazın.
+9. Kayıt başka bir işe aitse **Geri çekme iste** düğmesine basın ve gerekçe yazın. Kayıt sayılmaya devam eder. Geri çekmeyi istememiş ve kaydı yazmamış başka bir kişi kaydı açar, **Geri çekmeyi onayla** veya **Kaydı koru** düğmesini seçer.
 
 ## Durumlar ne anlama gelir
 - **Geçti:** izin verilenden eski olmayan doğrulanmış öngörüler planlanan sürenin tümünü kapsıyor, başlangıca yeterince yakın doğrulanmış güncel bir gözlem var ve her değer onaylı sınırlar içinde. Sınıra eşit değer sınır içindedir.
 - **Kaldı:** bir değer sınırın üstünde veya görüş sınırının altında.
 - **Bilinmiyor:** sürede boşluk, güncel gözlem eksikliği, doğrulama bekleyen veya çok eski kayıt, boş değer veya eksik sınır var.
 - **Taslak / Doğrulandı / Geri gönderildi / Geri çekildi:** kontrol yalnız doğrulanmış kaydı kullanır.
+- **Geri çekme istendi:** biri kaydın kaldırılmasını istedi. Başka bir kişi onaylayana kadar eskisi gibi sayılır; bu sürede kimse onu düzeltemez veya doğrulayamaz.
+- **Bu römorkörün aynı zamandaki başka bir isteği için kötü hava kaydı var:** işin önceki sürümü veya römorkörün başka bir işi için yazılmış kötü hava asla atlanmaz. Aynı bölgede veya aynı yerdeyse tam sayılır. Bu iş için başka bir yerdeyse kontrol Bilinmiyor kalır.
 - **Güncel iş için geçerli değil:** kayıt yazıldıktan sonra iş değişti veya bölgesi farklı. Havayı güncel iş için yeniden yazın.
 - **İzin verilenden eski:** yayın zamanından bu yana şirketin izin verdiğinden fazla dakika geçti.
 
 ## Yapamazsınız / dikkat
-- Kayıt silinemez. Düzeltin veya geri çekin.
+- Kayıt silinemez. Düzeltin veya geri çekilmesini isteyin. Tek kişi, doğrulanmamış olanı da içinde olmak üzere hiçbir kaydı tek başına kaldıramaz.
+- Kötü havanın geri çekilmesini isteyen veya onaylayan kişi o iş için GO veremez. Doğrulanmış bir değeri gizleyen düzeltme, ikinci bir kişi doğrulayana kadar Bilinmiyor kalır.
 - Aynı süre için birden çok kaynak veya yer kayıtlıysa en kötü değer sayılır. Aynı kaynak, yer ve türün yalnız en yeni yayını sayılır.
 - Farklı yerlerin değerleri birbirini tamamlamaz.
 - Gözlem yalnız görüleni anlatır. Yayın zamanından sonrasını kapsayamaz.

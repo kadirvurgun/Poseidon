@@ -8,6 +8,7 @@
     "TugWeatherCorrect": "PREPARATION_COMMAND",
     "TugWeatherReview": "PREPARATION_COMMAND",
     "TugWeatherWithdraw": "PREPARATION_COMMAND",
+    "TugWeatherWithdrawDecide": "PREPARATION_COMMAND",
     "SafetyEventFileStage": "PREPARATION_COMMAND",
     "SafetyEventFileWithdraw": "PREPARATION_COMMAND",
     "SafetyEventFileUpload": "PREPARATION_COMMAND",

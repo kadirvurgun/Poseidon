@@ -142,7 +142,7 @@ public sealed class TugWeatherPolicyTests
         Guid author = Guid.NewGuid(), other = Guid.NewGuid();
         Assert.Null(TugWeatherPolicy.Review(TugWeatherPolicy.Draft, "VERIFY", other, [author])); Assert.Equal("separation_of_duties", TugWeatherPolicy.Review(TugWeatherPolicy.Draft, "VERIFY", author, [other, author])); Assert.Equal("separation_of_duties", TugWeatherPolicy.Review(TugWeatherPolicy.Draft, "RETURN", Guid.Empty, []));
         Assert.Equal("invalid_state", TugWeatherPolicy.Review(TugWeatherPolicy.Returned, "VERIFY", other, [author])); Assert.Equal("invalid_request", TugWeatherPolicy.Review(TugWeatherPolicy.Draft, "APPROVE", other, [author]));
-        Assert.Equal(TugWeatherPolicy.Draft, TugWeatherPolicy.After("CORRECT")); Assert.Equal(TugWeatherPolicy.Verified, TugWeatherPolicy.After("VERIFY"));
+        Assert.Equal(TugWeatherPolicy.Draft, TugWeatherPolicy.After("CORRECT", "VERIFIED")); Assert.Equal(TugWeatherPolicy.Verified, TugWeatherPolicy.After("VERIFY", "DRAFT"));
     }
 
     // QA finding 8: paragraph 173.
@@ -155,5 +155,44 @@ public sealed class TugWeatherPolicyTests
         Assert.Equal(["WeatherObservationMissing", "WeatherWindowNotCovered"], All([Reading(location: "FICTIONAL quay"), Seen]).Select(c => c.Reason).Order());
         Assert.Contains(All([Reading(to: Start.AddHours(3)), Reading(from: Start.AddHours(3), location: "FICTIONAL quay"), Seen, Seen with { Id = Guid.NewGuid(), Location = "FICTIONAL quay" }]), c => c.Reason == "WeatherWindowNotCovered");
         Assert.Null(Go(All([Reading(location: "fictional  BAY"), Seen])));
+    }
+
+    // Second safety QA, M2: a verified gale is not over because the request got a new revision, another area or a sister request.
+    [Fact]
+    public void Current_adverse_weather_of_another_revision_or_request_is_never_ignored_in_silence()
+    {
+        var gale = Seen with { Id = Guid.NewGuid(), Source = "FICTIONAL other tug", WindKnots = 60, GustKnots = 70, JobRevision = 3 }; var storm = Reading(source: "FICTIONAL other office") with { WindKnots = 60, GustKnots = 70, JobRevision = 3 };
+        TugWeatherReading[] fine = [Reading(), Seen]; Assert.Null(Go(All(fine)));
+        foreach (var bad in new[] { gale, storm })
+        {
+            foreach (var same in new[] { bad, bad with { OtherJob = true, JobRevision = 4 }, bad with { Area = null }, bad with { Area = "FICTIONAL anchorage" }, bad with { Location = "FICTIONAL quay" }, bad with { OtherJob = true, Location = "FICTIONAL quay" } })
+                Assert.Contains(All([.. fine, same]), c => c is { Result: "FAIL", Reason: "WeatherAboveLimit:Wind" } && c.SourceId == bad.Id);
+            // Not verified: a question. At another place in another area: a question for this request, and no matter of another request of the tug.
+            Assert.Equal(("UNKNOWN", "WeatherRecordAwaitingVerification"), Only(All([.. fine, bad with { State = TugWeatherPolicy.Draft }])));
+            var away = bad with { Location = "FICTIONAL quay", Area = "FICTIONAL anchorage" }; Assert.Equal(("UNKNOWN", "WeatherAdverseForOtherRequest"), Only(All([.. fine, away]))); Assert.Null(Go(All([.. fine, away with { OtherJob = true }])));
+            // A withdrawn one is gone, and one within the limits changes nothing.
+            Assert.Null(Go(All([.. fine, bad with { State = TugWeatherPolicy.Withdrawn }]))); Assert.Null(Go(All([.. fine, bad with { WindKnots = 10, GustKnots = 15 }])));
+        }
+        // The same source has said something newer about the same place, and a second person verified it.
+        Assert.Null(Go(All([.. fine, gale with { Source = Seen.Source, ValidTo = Seen.ValidTo.AddMinutes(-1) }]))); Assert.Null(Go(All([.. fine, storm with { Source = "FICTIONAL office", IssuedAt = Now.AddHours(-2) }])));
+        Assert.NotNull(Go(All([.. fine, gale with { Source = Seen.Source, ValidTo = Seen.ValidTo.AddMinutes(1) }])));
+        static (string, string) Only(TugReadinessCheck[] c) { var one = Assert.Single(c); return (one.Result, one.Reason); }
+    }
+
+    // Second safety QA, B1: what stands until a second person has settled it.
+    [Fact]
+    public void One_person_takes_no_statement_away()
+    {
+        (long Revision, string Action)[] S(params string[] actions) => TugWeatherPolicy.Standing(actions.Select((a, i) => ((long)i + 1, a)), x => x);
+        Assert.Equal([1L], S("CREATE").Select(x => x.Revision)); Assert.Equal([2L, 3L], S("CREATE", "VERIFY", "CORRECT").Select(x => x.Revision)); Assert.Equal([2L, 3L, 5L], S("CREATE", "VERIFY", "CORRECT", "RETURN", "CORRECT").Select(x => x.Revision));
+        Assert.Equal([4L], S("CREATE", "VERIFY", "CORRECT", "VERIFY", "REQUEST_WITHDRAWAL").Select(x => x.Revision)); Assert.Equal([1L, 2L], S("CREATE", "CORRECT", "REQUEST_WITHDRAWAL", "REFUSE_WITHDRAWAL").Select(x => x.Revision));
+        // The corrected record is moved out of the window; its verified statement still asks.
+        Assert.Contains(All([Reading(), Seen, Reading(End, End.AddHours(1)) with { State = TugWeatherPolicy.Draft }, Reading(source: "FICTIONAL other office") with { Superseded = true, WindKnots = 60, GustKnots = 70 }]), c => c.Reason == "WeatherRecordAwaitingVerification");
+        Guid asked = Guid.NewGuid(), author = Guid.NewGuid(), other = Guid.NewGuid(); const string request = TugWeatherPolicy.RequestWithdrawal;
+        Assert.Null(TugWeatherPolicy.Withdrawal(request, asked, "CONFIRM", other, [author])); foreach (var who in new[] { asked, author, Guid.Empty }) Assert.Equal("separation_of_duties", TugWeatherPolicy.Withdrawal(request, asked, "CONFIRM", who, [author]));
+        Assert.Null(TugWeatherPolicy.Withdrawal(request, asked, "REFUSE", asked, [asked])); Assert.Equal("invalid_state", TugWeatherPolicy.Withdrawal("VERIFY", asked, "CONFIRM", other, [author])); Assert.Equal("invalid_request", TugWeatherPolicy.Withdrawal(request, asked, "WITHDRAW", other, [author]));
+        foreach (var state in new[] { "DRAFT", "VERIFIED", "RETURNED" }) { Assert.Equal(state, TugWeatherPolicy.After(request, state)); Assert.Equal(state, TugWeatherPolicy.After("REFUSE_WITHDRAWAL", state)); Assert.Equal("WITHDRAWN", TugWeatherPolicy.After("WITHDRAW", state)); }
+        var limits = Rule.Limits["Harbour Towage"]; var x = new TugWeatherInputs(TugWeatherPolicy.Forecast, "FICTIONAL", Now, Start, End, "FICTIONAL", 10, 15, 0.5m, 5, 1, null);
+        Assert.False(TugWeatherPolicy.Adverse(x, limits)); Assert.True(TugWeatherPolicy.Adverse(x, null)); Assert.True(TugWeatherPolicy.Adverse(x with { WaveMetres = null }, limits)); Assert.True(TugWeatherPolicy.Adverse(x with { VisibilityMiles = 0.5m }, limits));
     }
 }

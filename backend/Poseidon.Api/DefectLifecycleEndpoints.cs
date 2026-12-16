@@ -143,4 +143,14 @@ internal static class DefectLifecycleReader
         defects.Count == 0 ? [] : (await db.DefectLifecycleRecords.AsNoTracking().Where(r => r.VesselId == vessel && defects.Contains(r.DefectId) && r.Kind == "CLOSE" &&
             db.DefectLifecycles.Any(l => l.VesselId == vessel && l.DefectId == r.DefectId && l.Stage == DefectLifecyclePolicy.Closed))
             .Select(r => new { r.DefectId, r.DefectRevision }).ToArrayAsync(ct)).ToDictionary(r => r.DefectId, r => r.DefectRevision);
+    // What the last assessment says, and whether the criticality was higher and was lowered without the assessment of another person: nobody may read the lower one as settled.
+    internal static async Task<Dictionary<Guid, (bool Lowered, string? Assessed)>> Criticality(PoseidonDbContext db, Guid vessel, Guid[] ids, CancellationToken ct)
+    {
+        if (ids.Length == 0) return [];
+        var revisions = (await db.DefectRevisions.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.DefectId)).Select(r => new { r.DefectId, r.Revision, r.ActorId, r.FieldsJson }).ToArrayAsync(ct)).ToLookup(r => r.DefectId);
+        var assessed = (await db.DefectLifecycleRecords.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.DefectId) && r.Kind == "ASSESS").Select(r => new { r.DefectId, r.Sequence, r.DefectRevision, r.ActorId, r.Criticality }).ToArrayAsync(ct)).ToLookup(r => r.DefectId);
+        static string? Declared(string json) { try { return DefectPolicy.ReadFields(json).TryGetValue("criticality", out var c) && c.State == "Known" ? c.Value : null; } catch (InvalidDataException) { return null; } }
+        return ids.ToDictionary(id => id, id => (DefectLifecyclePolicy.Lowered([.. revisions[id].Select(r => new DefectCriticalityStep(r.Revision, r.ActorId, Declared(r.FieldsJson)))],
+            [.. assessed[id].OrderBy(r => r.Sequence).Select(r => new DefectCriticalityStep(r.DefectRevision, r.ActorId, r.Criticality))]), assessed[id].OrderBy(r => r.Sequence).LastOrDefault()?.Criticality));
+    }
 }

@@ -61,8 +61,9 @@ public static class CrewWorkRestEndpoints
         // Without an approved company rule only the stated minimums are shown, and no verdict.
         var (rule, why) = await LedgerCrewWorkRestSource.Rule(db, ct);
         var rows = crew.Members.Select(m => {
-            var result = CrewWorkRestPolicy.Evaluate(segments.GetValueOrDefault(m.PersonId) ?? [], from, to);
-            return new WorkRestRow(m, result, result.State == CrewWorkRestPolicy.NoRecord ? "NO_RECORD" : result.UnknownSeconds == 0 && result.Measurements.All(x => x.CompleteCoverage) ? "COMPLETE" : "INCOMPLETE", rule != null ? CrewRestRulePolicy.Evaluate(segments.GetValueOrDefault(m.PersonId) ?? [], rule, from, to) : why == CrewRestRulePolicy.NoMethod ? new(CrewWorkRestStates.Unknown, why) : null);
+            // The hours that are shown are counted as the rule counts them: a rest shorter than its shortest period is work.
+            var own = segments.GetValueOrDefault(m.PersonId) ?? []; var result = CrewWorkRestPolicy.Evaluate(rule == null ? own : CrewRestRulePolicy.Counted(own, rule), from, to);
+            return new WorkRestRow(m, result, result.State == CrewWorkRestPolicy.NoRecord ? "NO_RECORD" : result.UnknownSeconds == 0 && result.Measurements.All(x => x.CompleteCoverage) ? "COMPLETE" : "INCOMPLETE", rule != null ? CrewRestRulePolicy.Evaluate(own, rule, from, to) : why is CrewRestRulePolicy.NoMethod or CrewRestRulePolicy.NoShortest ? new(CrewWorkRestStates.Unknown, why) : null);
         }).ToArray();
         await Audit(h, ReadAction, "Success", vessel);
         return Results.Ok(new WorkRestView(vessel, from, to, now, rows, ledgers.Take(500).Select(Dto).ToArray(), crew.Truncated || ledgers.Length > 500, CrewWorkRestPolicy.StatedMinimums, rule == null ? "REVIEW" : "APPROVED",
@@ -149,12 +150,12 @@ public static class CrewWorkRestEndpoints
 // person on every vessel. No approved rule, a missing hour or a record that ends too long ago stays UNKNOWN; a known breach is NON_COMPLIANT.
 public sealed class LedgerCrewWorkRestSource(PoseidonDbContext db, TimeProvider time) : ICrewWorkRestSource
 {
-    // An approved rule from before the counting method existed, or one without it, judges nobody; the reason says so.
+    // An approved rule from before the counting method or the shortest period existed, or one without them, judges nobody; the reason says so.
     internal static async Task<(CrewRestRule? Rule, string Reason)> Rule(PoseidonDbContext db, CancellationToken ct)
     {
         if (await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CrewRest, ct) is not { } current) return (null, CrewRestRulePolicy.NoRule);
         var items = CompanyRuleEndpoints.Content(current).Items.Select(i => (i.Area, i.Text)).ToArray();
-        return (CrewRestRulePolicy.Rule(current.Id, current.Revision, items), CrewRestRulePolicy.HasMethod(items) ? CrewRestRulePolicy.NoRule : CrewRestRulePolicy.NoMethod);
+        return (CrewRestRulePolicy.Rule(current.Id, current.Revision, items), !CrewRestRulePolicy.HasMethod(items) ? CrewRestRulePolicy.NoMethod : !CrewRestRulePolicy.HasShortest(items) ? CrewRestRulePolicy.NoShortest : CrewRestRulePolicy.NoRule);
     }
 
     public async Task<CrewWorkRestFact> ReadAsync(Guid vesselId, Guid assignmentId, CrewEligibilityWindow window, CancellationToken ct)
@@ -167,7 +168,7 @@ public sealed class LedgerCrewWorkRestSource(PoseidonDbContext db, TimeProvider 
         // One more day back: a record may end before the window begins, and its own seven days are judged then.
         var segments = (await CrewWorkRestEndpoints.Verified(db, db.CrewDutyLedgers.AsNoTracking(), [person], from.AddDays(-1), to, ct)).GetValueOrDefault(person) ?? [];
         var (rule, why) = await Rule(db, ct); if (rule != null) return CrewRestRulePolicy.Evaluate(segments, rule, from, to);
-        if (why == CrewRestRulePolicy.NoMethod) return new(CrewWorkRestStates.Unknown, why);
+        if (why is CrewRestRulePolicy.NoMethod or CrewRestRulePolicy.NoShortest) return new(CrewWorkRestStates.Unknown, why);
         return new(CrewWorkRestStates.Unknown, CrewWorkRestPolicy.Evaluate(segments, from, to).State switch {
             CrewWorkRestPolicy.Below => "WORK_REST_BELOW_STATED_MINIMUM",
             CrewWorkRestPolicy.Incomplete => "WORK_REST_RECORD_INCOMPLETE",

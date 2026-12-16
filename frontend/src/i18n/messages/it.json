@@ -7660,7 +7660,10 @@
       "rm_FROM_DUTY": "Dall'inizio o dalla fine del lavoro",
       "rm_ANY_MOMENT": "Che terminano in qualsiasi momento",
       "restMethodHint": "Con entrambi i metodi il riposo totale è controllato in ogni periodo di 24 ore e di 7 giorni. Il metodo decide solo quali 24 ore si usano per giudicare la suddivisione del riposo. Dall'inizio o dalla fine del lavoro: 24 ore in avanti da ogni inizio del lavoro e 24 ore indietro da ogni fine. Che terminano in qualsiasi momento: tutte le 24 ore possibili; se solo il bordo delle 24 ore rompe la suddivisione, il risultato resta sconosciuto finché una persona non lo controlla. Il sistema non sa quale metodo accetta la Sua bandiera: legga la sua indicazione e inserisca il riferimento.",
-      "mi_count_method": "Scelga come si contano le 24 ore e inserisca l'indicazione della bandiera, una volta ciascuna."
+      "mi_count_method": "Scelga come si contano le 24 ore e inserisca l'indicazione della bandiera, una volta ciascuna.",
+      "ar_REST_SHORTEST_PERIOD_HOURS": "Periodo più breve che conta come riposo (ore)",
+      "mi_shortest_period": "Inserisci una sola volta il periodo più breve che conta come riposo, da 1 a 6 ore.",
+      "restShortestHint": "Inserisci anche il periodo più breve che conta come riposo, da 1 a 6 ore. La norma A2.3 della MLC 2006 dice che le brevi pause non sono riposo, ma non indica una durata: il numero è una scelta della compagnia, non un valore di legge citato. Ogni periodo più breve conta come lavoro in tutti i controlli. Le indicazioni della bandiera riguardano anche questa scelta."
     },
     "HrRule_tsx_copy": {
       "settings": "Impostazioni",
@@ -12929,7 +12932,7 @@
       "valueHint": "Lasci vuoto un valore che la fonte non fornisce. Un valore vuoto resta sconosciuto.",
       "invalid": "Controlli questo valore.",
       "timeRule": "La validità finisce dopo l’inizio e dura al massimo 16 giorni. Un’osservazione non finisce dopo l’emissione, una previsione non finisce prima. La raffica non è inferiore al vento.",
-      "withdrawHint": "La registrazione resta nello storico. Il controllo di prontezza non la usa più.",
+      "withdrawHint": "Il record continua a contare finché un'altra persona, che non l'ha scritto, conferma il ritiro. Resta nella cronologia.",
       "check": "Controllo del periodo pianificato",
       "noAssignment": "Nessuna assegnazione è proposta per questo lavoro.",
       "limits": "Limiti aziendali, versione {{n}}: una registrazione può avere al massimo {{m}} minuti.",
@@ -12939,7 +12942,14 @@
       "secondPerson": "Un’altra persona deve confrontare questo dato con la fonte. Fino ad allora non conta.",
       "verifyHint": "Confronti ogni valore con la fonte. Verifichi il dato o lo restituisca con un motivo.",
       "observationLimits": "Un’osservazione può avere al massimo {{m}} minuti, e una deve essere fatta al massimo {{s}} minuti prima dell’inizio.",
-      "boundArea": "Area operativa del dato"
+      "boundArea": "Area operativa del dato",
+      "askWithdraw": "Chiedi il ritiro",
+      "requested": "Ritiro richiesto",
+      "refused": "Ritiro rifiutato",
+      "confirmWithdraw": "Conferma il ritiro",
+      "refuseWithdraw": "Mantieni il record",
+      "pendingHint": "È stato chiesto il ritiro di questo record. Continua a contare finché un'altra persona conferma.",
+      "confirmBlocked": "Chi ha chiesto il ritiro e chi ha scritto il record non possono confermarlo."
     },
     "EvidenceWithdrawal_tsx_copy": {
       "title": "Ritira la bozza",
@@ -12947,7 +12957,7 @@
       "reason": "Motivo",
       "action": "Ritira bozza",
       "withdrawn": "Ritirata",
-      "notAllowed": "Solo la persona che ha iniziato la bozza può ritirarla, e solo se nessuno l'ha inviata o esaminata.",
+      "notAllowed": "Solo chi ha iniziato la bozza può ritirarla, e solo se nessun altro vi ha scritto e nessuno l'ha inviata o esaminata.",
       "done": "La bozza è ritirata.",
       "failed": "Nessuna risposta chiara. Prema di nuovo il pulsante: la stessa richiesta non viene registrata due volte."
     }

@@ -37,6 +37,7 @@ Mürettebatın gerçekleşen çalışma ve dinlenme sürelerini kaydeder ve baş
 - **24 saat nasıl sayılıyor:** onaylı dinlenme kuralı iki yöntemden birini ve dayandığı bayrak rehberini yazmalıdır. İkisinde de toplam dinlenme her 24 saatte ve her 7 günde denetlenir. Yöntem yalnız, dinlenmenin en çok iki parça olduğuna ve birinin yeterince uzun olduğuna hangi 24 saatte bakılacağını belirler. Sistem bayrağınızın hangi yöntemi kabul ettiğini bilmez.
 - **İşin başından veya sonundan:** her iş başlangıcından 24 saat ileri, her iş bitişinden 24 saat geri.
 - **Herhangi bir anda biten:** olası her 24 saat. Bir dinlenmeyi yalnız 24 saatin kenarı üçüncü parçaya bölüyorsa sonuç **Dinlenmenin nasıl bölündüğüne bir kişi bakmalı** olur ve bilinmiyor kalır.
+- **Dinlenme sayılan en kısa süre:** onaylı dinlenme kuralı bunu da yazmalıdır; 1 ile 6 saat arası. MLC 2006 Standart A2.3 kısa molaların dinlenme olmadığını söyler, ama süre vermez: bu sayı şirketinizin seçimidir, mevzuattan alıntı değildir. Dinlenme diye yazılmış daha kısa süre her kontrolde çalışma sayılır. Süre yazılmamışsa sonuç **Onaylı dinlenme kuralı hangi en kısa sürenin dinlenme sayıldığını söylemiyor** olur ve bilinmiyor kalır.
 - **Onaylı dinlenme kuralı 24 saatin nasıl sayıldığını söylemiyor:** eski kuralda yöntem yok. Yöntemi yazan yeni sürümü ikinci bir kişi onaylayana kadar sonuç bilinmiyor kalır.
 
 ## Yapamazsınız / dikkat

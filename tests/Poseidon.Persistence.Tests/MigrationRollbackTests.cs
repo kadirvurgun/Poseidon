@@ -59,6 +59,8 @@ public sealed class MigrationRollbackTests
         var check = Assert.Single(newest.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", check, StringComparison.Ordinal));
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
+        // Going back over the weather package loses history and brings withdrawn drafts back to life: it refuses first while either exists (second safety QA).
+        var refusal = Assert.IsType<SqlOperation>(newest.DownOperations[0]).Sql; Assert.Contains("tug_weather_rollback_refused", refusal, StringComparison.Ordinal); Assert.Contains("evidence_withdrawal_rollback_refused", refusal, StringComparison.Ordinal);
         // Going back over the inventory rule kind keeps its rows, and so does going back over the weather limits (NP-02): the older list holds for new and changed rows only.
         foreach (var (last, kind) in new (Migration, string)[] { (newest, "TUG_WEATHER_LIMITS"), (newest, "CREW_REST_RULE"), (new Migrations.CyberInventoryRuleKind { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, "CYBER_INVENTORY_RULE") })
         {

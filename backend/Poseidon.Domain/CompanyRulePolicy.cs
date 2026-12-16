@@ -169,10 +169,11 @@ public static class CompanyRulePolicy
         if (kind == PtwGasLimits && (PermitToWorkPolicy.GasLimitAreas.Any(a => c.Items.Count(i => i.Area == a) != 1) || PermitToWorkPolicy.Limits(c.Items.Select(i => (i.Area, i.Text))) == null)) missing.Add("limits");
         // Either all five limits of a type of work or none of it; a type without limits stays unknown.
         if (kind == TugWeather && (TugWeatherPolicy.Limits(c.Items.Select(i => (i.Area, i.Text))) == null || TugWeatherPolicy.Times(c.Items.Select(i => (i.Area, i.Text))) == null) ||
-            kind == CrewRest && CrewRestRulePolicy.Rule(Guid.Empty, 0, c.Items.Select(i => (i.Area, i.Text)).Where(i => i.Area is not (CrewRestRulePolicy.CountMethod or CrewRestRulePolicy.CountReference))
-                .Append((CrewRestRulePolicy.CountMethod, CrewRestRulePolicy.AnyMoment)).Append((CrewRestRulePolicy.CountReference, "-"))) == null) missing.Add("limits");
+            kind == CrewRest && CrewRestRulePolicy.Rule(Guid.Empty, 0, c.Items.Select(i => (i.Area, i.Text)).Where(i => i.Area is not (CrewRestRulePolicy.CountMethod or CrewRestRulePolicy.CountReference or CrewRestRulePolicy.Shortest))
+                .Append((CrewRestRulePolicy.CountMethod, CrewRestRulePolicy.AnyMoment)).Append((CrewRestRulePolicy.CountReference, "-")).Append((CrewRestRulePolicy.Shortest, "1"))) == null) missing.Add("limits");
         // How the 24 hours are counted is chosen by the company, with the guidance it follows; nothing is chosen for it.
         if (kind == CrewRest && !CrewRestRulePolicy.HasMethod(c.Items.Select(i => (i.Area, i.Text)))) missing.Add("count_method");
+        if (kind == CrewRest && !CrewRestRulePolicy.HasShortest(c.Items.Select(i => (i.Area, i.Text)))) missing.Add("shortest_period");
         if (kind is Cargo or Culture or Copilot or CyberControls && c.AcceptableAreas.Length == 0) missing.Add("covered");
         if (kind == Copilot && c.RequiredInputs.Length == 0) missing.Add("answer_service");
         if (Aged(kind) && c.PeriodMonths == null) missing.Add("period");
@@ -188,6 +189,9 @@ public static class CompanyRulePolicy
 
     // The person who approves never wrote the draft. A withdrawn rule closes its step again; records keep the version they used.
     // selfApproval (SYSADMIN-02, SystemAdministratorSelfApproval): the tenant's system administrator may approve its own rule.
+    // The rules a departure or a GO rests on are always approved by a second person, also where the company lets its administrator approve the own rules: one person could otherwise loosen a limit and then
+    // decide below it. Such a rule that one person approved earlier judges nothing.
+    public static bool SecondPersonOnly(string kind) => kind is TugWeather or CrewRest or Drills or Certificates;
     public static string? Decide(string state, string decision, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, string[] missing, bool selfApproval = false) =>
         decision is not ("APPROVE" or "WITHDRAW") || !RiskPolicy.Reason(reason) ? "invalid_request" : decision == "WITHDRAW" ? state is Draft or Approved ? null : "invalid_state" :
         state != Draft ? "invalid_state" : actor == Guid.Empty || authors.Contains(actor) && !selfApproval ? "separation_of_duties" : missing.Length > 0 ? "rule_incomplete" : null;

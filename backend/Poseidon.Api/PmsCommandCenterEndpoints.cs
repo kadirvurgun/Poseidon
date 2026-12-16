@@ -106,6 +106,7 @@ public static class PmsCommandCenterEndpoints
                 var records = (await db.DefectLifecycleRecords.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.DefectId)).ToArrayAsync(ct))
                     .GroupBy(r => r.DefectId).ToDictionary(g => g.Key, g => g.Select(r => new DefectLifecycleEntry(r.Id, r.Sequence, r.Kind, r.StageAfter, r.DefectRevision,
                         r.Criticality, r.MeasureKind, r.Temporary, r.ExpiresAt, r.MeasureId, r.Outcome, r.ActorId, r.RecordedAt)).ToArray());
+                var rated = await DefectLifecycleReader.Criticality(db, vessel, ids, ct);
                 var items = new List<PmsCommandItem>(); var quiet = 0;
                 foreach (var d in defects)
                 {
@@ -117,6 +118,8 @@ public static class PmsCommandCenterEndpoints
                     var item = lifecycle?.Stage == DefectLifecyclePolicy.Closed && closedAt != null && closedAt.DefectRevision != d.Revision
                         ? new PmsCommandItem("Defect", d.Id, d.Revision, "REVIEW", [new("DECLARATION_CHANGED_AFTER_CLOSURE")], d.SavedAt, PmsCommandCenterPolicy.Current)
                         : PmsCommandCenterPolicy.DefectAlert(d.Id, d.Revision, lifecycle, declared, d.SavedAt);
+                    // One person lowered the criticality: it stays on the list until another person has assessed it.
+                    if (item == null && rated[d.Id].Lowered && lifecycle?.Stage != DefectLifecyclePolicy.Closed) item = new("Defect", d.Id, d.Revision, "REVIEW", [new("CRITICALITY_LOWERED_UNCONFIRMED")], d.SavedAt, PmsCommandCenterPolicy.Current);
                     if (item == null) quiet++; else items.Add(item);
                 }
                 sections.Add(PmsCommandCenterPolicy.Section("condition_alerts", items, quiet, now));

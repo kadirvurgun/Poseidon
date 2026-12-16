@@ -8,9 +8,10 @@ public sealed record TugWeatherInputs([property: JsonRequired] string Kind, [pro
     [property: JsonRequired] DateTimeOffset ValidTo, [property: JsonRequired] string Location, decimal? WindKnots, decimal? GustKnots, decimal? WaveMetres, decimal? VisibilityMiles, decimal? CurrentKnots, string? Notes)
 { public override string ToString() => nameof(TugWeatherInputs); }
 // One current record as the check reads it, wherever it came from (a person today, a provider adapter later).
-// JobRevision and Area: the revision of the request and its operation area when the record was written.
+// JobRevision and Area: the revision of the request and its operation area when the record was written. OtherJob: written for another request of the same vessel.
+// Superseded: an earlier statement of the record that a later, not yet verified one wants to replace. It stands until a second person has verified the new one.
 public sealed record TugWeatherReading(Guid Id, long Revision, string State, long JobRevision, string? Area, string Kind, string Source, string Location, DateTimeOffset IssuedAt, DateTimeOffset ValidFrom, DateTimeOffset ValidTo,
-    decimal? WindKnots, decimal? GustKnots, decimal? WaveMetres, decimal? VisibilityMiles, decimal? CurrentKnots);
+    decimal? WindKnots, decimal? GustKnots, decimal? WaveMetres, decimal? VisibilityMiles, decimal? CurrentKnots, bool OtherJob = false, bool Superseded = false);
 public sealed record TugWeatherLimits(decimal WindKnots, decimal GustKnots, decimal WaveMetres, decimal VisibilityMiles, decimal CurrentKnots);
 public sealed record TugWeatherJob(string? Type, string? Area, long Revision);
 // MaximumAge: of a forecast since it was issued. ObservationAge: since the observation ended. StartWithin: how long before the planned start an observation may end.
@@ -24,7 +25,9 @@ public static class TugWeatherPolicy
     public const string Forecast = "FORECAST", Observation = "OBSERVATION";
     public static readonly string[] Kinds = [Forecast, Observation];
     public const string Draft = "DRAFT", Verified = "VERIFIED", Returned = "RETURNED", Withdrawn = "WITHDRAWN";
-    public static readonly string[] States = [Draft, Verified, Returned, Withdrawn], Actions = ["CREATE", "CORRECT", "VERIFY", "RETURN", "WITHDRAW"];
+    public static readonly string[] States = [Draft, Verified, Returned, Withdrawn], Actions = ["CREATE", "CORRECT", "VERIFY", "RETURN", RequestWithdrawal, "WITHDRAW", RefuseWithdrawal];
+    // WITHDRAW is the confirmation by a second person of what the first one asked for; until then the record counts as before.
+    public const string RequestWithdrawal = "REQUEST_WITHDRAWAL", RefuseWithdrawal = "REFUSE_WITHDRAWAL";
     public const int SourceMax = 200, LocationMax = 200, NotesMax = 2000, MaxRecords = 200, MaxSpanDays = 16, MaxObservationMinutes = 1440;
     public const decimal MaxKnots = 250, MaxMetres = 40, MaxMiles = 100;
     public const string Wind = "WIND_MAX", Gust = "GUST_MAX", Wave = "WAVE_MAX", Visibility = "VISIBILITY_MIN", Current = "CURRENT_MAX";
@@ -85,6 +88,19 @@ public static class TugWeatherPolicy
 
     private static string Norm(string text) => string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
 
+    // Every limit that the values go beyond, by its reason. Without limits nothing can be said.
+    private static string[] Excess(TugWeatherReading r, TugWeatherLimits? l) => l == null ? [] : [.. new (bool Over, string Reason)[] { (r.WindKnots > l.WindKnots, "WeatherAboveLimit:Wind"), (r.GustKnots > l.GustKnots, "WeatherAboveLimit:Gust"),
+        (r.WaveMetres > l.WaveMetres, "WeatherAboveLimit:Wave"), (r.VisibilityMiles < l.VisibilityMiles, "WeatherBelowLimit:Visibility"), (r.CurrentKnots > l.CurrentKnots, "WeatherAboveLimit:WaterCurrent") }.Where(x => x.Over).Select(x => x.Reason)];
+    // Whether taking this statement away could hide bad weather: it goes beyond a limit, or nobody can say that it does not.
+    public static bool Adverse(TugWeatherInputs x, TugWeatherLimits? l) => l == null || x.WindKnots is not { } wind || x.GustKnots is not { } gust || x.WaveMetres is not { } wave || x.VisibilityMiles is not { } sight || x.CurrentKnots is not { } current ||
+        wind > l.WindKnots || gust > l.GustKnots || wave > l.WaveMetres || sight < l.VisibilityMiles || current > l.CurrentKnots;
+    // The statements of one record that still stand, oldest first: everything since the last one that a second person verified, and that one. The newest is what the record says now.
+    public static T[] Standing<T>(IEnumerable<T> history, Func<T, (long Revision, string Action)> of)
+    {
+        var all = history.OrderBy(r => of(r).Revision).ToArray(); var verified = all.LastOrDefault(r => of(r).Action == "VERIFY"); var from = verified == null ? 0 : of(verified).Revision;
+        return [.. all.Where(r => of(r).Revision >= from && of(r).Action is "CREATE" or "CORRECT" or "VERIFY")];
+    }
+
     // Readings null: a source could not be read. PASS needs both halves of 60.02 paragraph 179 and 194, for every place that is named: a fresh forecast over the whole planned
     // window, and a current observation near the start. Records of one place never fill a hole of another place. Only a record that a second person verified counts, and only for the
     // request revision and the area it was written for.
@@ -97,14 +113,27 @@ public static class TugWeatherPolicy
         else if (!rule.Limits.TryGetValue(job.Type, out limits)) result.Add(Check(U, "WeatherLimitMissingForOperation") with { SourceId = rule.Id, SourceRevision = rule.Revision });
         if (string.IsNullOrWhiteSpace(job.Area)) result.Add(Check(U, "WeatherAreaMissing"));
         if (readings == null) return [.. result, Check(U, "WeatherSourceUnavailable")];
-        if (readings.Count > MaxRecords) return [.. result, Check(U, "WeatherRecordLimitExceeded")];
+        if (readings.Count(r => !r.Superseded) > MaxRecords) return [.. result, Check(U, "WeatherRecordLimitExceeded")];
         if (end <= start) return [.. result, Check(U, "WeatherWindowInvalid")];
 
         // Without an approved setting there is no allowed age, so nothing can be called fresh.
         var forecastAge = TimeSpan.FromMinutes(rule?.MaximumAgeMinutes ?? 0); var observationAge = TimeSpan.FromMinutes(rule?.ObservationAgeMinutes ?? MaxObservationMinutes);
         bool Touches(TugWeatherReading r) => r.Kind == Forecast ? r.ValidFrom < end && r.ValidTo > start : r.Kind != Observation || now - r.ValidTo <= observationAge;
-        bool Own(TugWeatherReading r) => r.JobRevision == job.Revision && r.Area != null && job.Area != null && Norm(r.Area) == Norm(job.Area);
-        var touching = readings.Where(r => r.State != Withdrawn && Touches(r)).ToArray(); var own = touching.Where(Own).ToArray();
+        bool Own(TugWeatherReading r) => !r.OtherJob && r.JobRevision == job.Revision && r.Area != null && job.Area != null && Norm(r.Area) == Norm(job.Area);
+        var current = readings.Where(r => r.State != Withdrawn && Touches(r)).ToArray(); var own = current.Where(r => Own(r) && !r.Superseded).ToArray(); var touching = current.Where(r => !r.OtherJob && !r.Superseded).ToArray();
+        // A correction that nobody verified takes nothing back: what the record said before is still an open question.
+        foreach (var r in current.Where(r => r.Superseded && Own(r))) result.Add(Check(U, "WeatherRecordAwaitingVerification", r));
+        // A gale does not end because the request got a new revision or the tug another request. At the same place or in the same area it counts in full; for this request elsewhere it is a question.
+        var places = own.Select(r => Norm(r.Location)).ToHashSet(StringComparer.Ordinal);
+        bool Replaced(TugWeatherReading r) => readings.Any(n => n is { State: Verified, Superseded: false } && n.Kind == r.Kind && Norm(n.Source) == Norm(r.Source) && Norm(n.Location) == Norm(r.Location) && (r.Kind == Observation ? n.ValidTo > r.ValidTo :
+            n.IssuedAt > r.IssuedAt && n.ValidFrom <= (r.ValidFrom > start ? r.ValidFrom : start) && n.ValidTo >= (r.ValidTo < end ? r.ValidTo : end)));
+        foreach (var r in current.Where(r => !Own(r) && Excess(r, limits).Length > 0 && (r.Kind != Forecast || now - r.IssuedAt <= forecastAge) && !Replaced(r)))
+        {
+            var here = r.Area == null || job.Area == null || Norm(r.Area) == Norm(job.Area) || places.Contains(Norm(r.Location));
+            if (here && r.State == Verified && !r.Superseded) result.AddRange(Excess(r, limits).Select(reason => Check(TugReadinessEngine.Fail, reason, r)));
+            else if (here) result.Add(Check(U, "WeatherRecordAwaitingVerification", r));
+            else if (!r.OtherJob) result.Add(Check(U, "WeatherAdverseForOtherRequest", r));
+        }
         // Something that nobody checked yet may say that it is worse than the verified records do.
         foreach (var r in own.Where(r => r.State != Verified || !Kinds.Contains(r.Kind, StringComparer.Ordinal))) result.Add(Check(U, "WeatherRecordAwaitingVerification", r));
         var verified = own.Where(r => r.State == Verified && Kinds.Contains(r.Kind, StringComparer.Ordinal)).ToArray();
@@ -117,10 +146,9 @@ public static class TugWeatherPolicy
         void Values(TugWeatherReading r)
         {
             used.Add(r);
-            foreach (var (metric, value, over) in new (string, decimal?, bool)[] { ("Wind", r.WindKnots, r.WindKnots > limits?.WindKnots), ("Gust", r.GustKnots, r.GustKnots > limits?.GustKnots), ("Wave", r.WaveMetres, r.WaveMetres > limits?.WaveMetres),
-                ("Visibility", r.VisibilityMiles, r.VisibilityMiles < limits?.VisibilityMiles), ("WaterCurrent", r.CurrentKnots, r.CurrentKnots > limits?.CurrentKnots) })
+            foreach (var (metric, value) in new (string, decimal?)[] { ("Wind", r.WindKnots), ("Gust", r.GustKnots), ("Wave", r.WaveMetres), ("Visibility", r.VisibilityMiles), ("WaterCurrent", r.CurrentKnots) })
                 if (value == null) result.Add(Check(U, "WeatherValueMissing:" + metric, r));
-                else if (over) result.Add(Check(TugReadinessEngine.Fail, metric == "Visibility" ? "WeatherBelowLimit:Visibility" : "WeatherAboveLimit:" + metric, r));
+            result.AddRange(Excess(r, limits).Select(reason => Check(TugReadinessEngine.Fail, reason, r)));
         }
         foreach (var place in verified.GroupBy(r => Norm(r.Location)).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
@@ -138,15 +166,15 @@ public static class TugWeatherPolicy
                 foreach (var r in fresh) Values(r);
             }
             // An observation is as old as the moment it ends at, not as the moment it was written down.
-            var seen = readings.Where(r => r.Kind == Observation && r.State == Verified && Own(r) && Norm(r.Location) == place.Key && r.ValidTo <= now && r.IssuedAt <= now)
+            var seen = readings.Where(r => r.Kind == Observation && r is { State: Verified, Superseded: false } && Own(r) && Norm(r.Location) == place.Key && r.ValidTo <= now && r.IssuedAt <= now)
                 .GroupBy(r => Norm(r.Source)).Select(g => g.OrderByDescending(r => r.ValidTo).ThenByDescending(r => r.IssuedAt).ThenBy(r => r.Id).First()).ToArray();
             if (seen.Length == 0) { result.Add(Check(U, "WeatherObservationMissing")); continue; }
             if (rule == null) continue;
-            var newest = seen.OrderByDescending(r => r.ValidTo).ThenBy(r => r.Id).First(); var current = seen.Where(r => now - r.ValidTo <= observationAge).ToArray();
-            if (current.Length == 0) { result.Add(Check(U, "WeatherObservationStale", newest)); continue; }
-            if (current.All(r => r.ValidTo < start - TimeSpan.FromMinutes(rule.StartWithinMinutes))) { result.Add(Check(U, "WeatherObservationNotNearStart", newest)); continue; }
+            var newest = seen.OrderByDescending(r => r.ValidTo).ThenBy(r => r.Id).First(); var live = seen.Where(r => now - r.ValidTo <= observationAge).ToArray();
+            if (live.Length == 0) { result.Add(Check(U, "WeatherObservationStale", newest)); continue; }
+            if (live.All(r => r.ValidTo < start - TimeSpan.FromMinutes(rule.StartWithinMinutes))) { result.Add(Check(U, "WeatherObservationNotNearStart", newest)); continue; }
             // One of them is near the start; a worse one from another source that is still current counts too.
-            foreach (var r in current) Values(r);
+            foreach (var r in live) Values(r);
         }
         return result.Count > 0 ? [.. result.Distinct()] :
             // A decision is bound to every record and to the version of the limits it rests on: a correction or a new limit makes it stale.
@@ -157,5 +185,8 @@ public static class TugWeatherPolicy
     public static bool Authored(string action) => action is "CREATE" or "CORRECT";
     public static string? Review(string state, string decision, Guid actor, IReadOnlyCollection<Guid> authors) => decision is not ("VERIFY" or "RETURN") ? "invalid_request" : state != Draft ? "invalid_state" :
         actor == Guid.Empty || authors.Contains(actor) ? "separation_of_duties" : null;
-    public static string After(string action) => action switch { "VERIFY" => Verified, "RETURN" => Returned, "WITHDRAW" => Withdrawn, _ => Draft };
+    public static string After(string action, string state) => action switch { "VERIFY" => Verified, "RETURN" => Returned, "WITHDRAW" => Withdrawn, RequestWithdrawal or RefuseWithdrawal => state, _ => Draft };
+    // One person never takes a record away: who asked for it or wrote any revision of it does not confirm it. Everybody who may write can refuse, also the one who asked.
+    public static string? Withdrawal(string lastAction, Guid requester, string decision, Guid actor, IReadOnlyCollection<Guid> authors) => decision is not ("CONFIRM" or "REFUSE") ? "invalid_request" : lastAction != RequestWithdrawal ? "invalid_state" :
+        actor == Guid.Empty || decision == "CONFIRM" && (actor == requester || authors.Contains(actor)) ? "separation_of_duties" : null;
 }

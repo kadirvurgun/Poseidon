@@ -7660,7 +7660,10 @@
       "rm_FROM_DUTY": "From the start or the end of work",
       "rm_ANY_MOMENT": "Ending at any moment",
       "restMethodHint": "With both methods the total rest is checked in every 24 hours and every 7 days. The method only decides which 24 hours are used to judge how the rest is divided. From the start or the end of work: 24 hours forward from each start of work and 24 hours back from each end of work. Ending at any moment: every possible 24 hours; if only the edge of the 24 hours breaks the division, the result stays unknown until a person checks it. The system does not know which method your flag accepts: read its guidance and enter the reference.",
-      "mi_count_method": "Choose how the 24 hours are counted and enter the flag guidance, each once."
+      "mi_count_method": "Choose how the 24 hours are counted and enter the flag guidance, each once.",
+      "ar_REST_SHORTEST_PERIOD_HOURS": "Shortest period that counts as rest (hours)",
+      "mi_shortest_period": "Enter the shortest period that counts as rest once, from 1 to 6 hours.",
+      "restShortestHint": "Also enter the shortest period that counts as rest, from 1 to 6 hours. MLC 2006 Standard A2.3 says that short breaks are not rest but gives no length: the number is your company's choice, not a quoted legal value. Every shorter period counts as work in all checks. The flag guidance covers this choice too."
     },
     "HrRule_tsx_copy": {
       "settings": "Settings",
@@ -12929,7 +12932,7 @@
       "valueHint": "Leave a value empty when the source does not give it. An empty value stays unknown.",
       "invalid": "Check this value.",
       "timeRule": "The valid time ends after it starts and lasts at most 16 days. An observation cannot end after it was issued, and a forecast cannot end before it was issued. The gust is not below the wind.",
-      "withdrawHint": "The record stays in the history. The readiness check no longer uses it.",
+      "withdrawHint": "The record goes on counting until another person, who did not write it, confirms the withdrawal. It stays in the history.",
       "check": "Check of the planned time",
       "noAssignment": "No assignment is proposed for this job.",
       "limits": "Company limits, version {{n}}: a record may be at most {{m}} minutes old.",
@@ -12939,7 +12942,14 @@
       "secondPerson": "Another person must compare this record with its source. Until then it does not count.",
       "verifyHint": "Compare every value with the source. Verify the record, or return it with a reason.",
       "observationLimits": "An observation may be at most {{m}} minutes old, and one must be made at most {{s}} minutes before the start.",
-      "boundArea": "Operation area of the record"
+      "boundArea": "Operation area of the record",
+      "askWithdraw": "Ask for withdrawal",
+      "requested": "Withdrawal requested",
+      "refused": "Withdrawal refused",
+      "confirmWithdraw": "Confirm the withdrawal",
+      "refuseWithdraw": "Keep the record",
+      "pendingHint": "Somebody asked for the withdrawal of this record. It goes on counting until another person confirms.",
+      "confirmBlocked": "The person who asked for the withdrawal and the people who wrote the record cannot confirm it."
     },
     "EvidenceWithdrawal_tsx_copy": {
       "title": "Withdraw the draft",
@@ -12947,7 +12957,7 @@
       "reason": "Reason",
       "action": "Withdraw draft",
       "withdrawn": "Withdrawn",
-      "notAllowed": "Only the person who started the draft can withdraw it, and only if nobody has submitted or reviewed it.",
+      "notAllowed": "Only the person who started the draft can withdraw it, and only if nobody else wrote in it and nobody has submitted or reviewed it.",
       "done": "The draft is withdrawn.",
       "failed": "There was no clear answer. Press the button again: the same request is not recorded twice."
     }

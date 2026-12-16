@@ -1,7 +1,8 @@
 namespace Poseidon.Domain;
 
 // One emergency as the departure gate sees it, read by the owning module. Days are calendar days (UTC). Ids are the records a person opens to resolve a reason.
-public sealed record EmergencyFinding(Guid DrillId, long DrillRevision, string Criticality, bool Closed);
+// Removed: the finding was written down for a held drill and is gone or weaker now, and no other person has reviewed that yet.
+public sealed record EmergencyFinding(Guid DrillId, long DrillRevision, string Criticality, bool Closed, bool Removed = false);
 // The person of one duty of the approved list: the assignment as the crew module holds it now. "To" is the first day the person is gone (CrewEligibilityEvaluator).
 public sealed record EmergencyDutyFact(string Code, bool Critical, Guid? Assignment, bool Found, DateOnly? From, DateOnly? To);
 // A drill that is planned and not held yet. Day is the last day of its planned time.
@@ -23,6 +24,10 @@ public static class EmergencyReadinessPolicy
     public const string MusterKind = "MusterList", DrillKind = "Drill", RuleKind = "DrillIntervalRule", CrewKind = "CrewAssignment";
     // SOLAS III/19.3.2: the two drills every member of the crew takes part in.
     public static readonly string[] CrewDrills = ["FIRE", "ABANDON_SHIP"];
+
+    // Findings of earlier versions that were open and are not there any more as they were. versions: what the record said since it was last accepted, that version included.
+    public static DrillFinding[] Removed(IEnumerable<DrillContent?> versions, DrillContent? now, Func<DrillFinding, bool> closed) => [.. versions.SelectMany(v => v?.Findings ?? []).Where(f => f.Criticality != "NONCRITICAL" && !closed(f) &&
+        !(now?.Findings ?? []).Any(n => n.Text == f.Text && !closed(n) && (n.Criticality == "CRITICAL" || n.Criticality == f.Criticality))).DistinctBy(f => (f.Text, f.Criticality))];
 
     public static DepartureCheck[] Unreadable(string reason) => [new(Category, U, reason, MusterKind)];
 
@@ -66,7 +71,8 @@ public static class EmergencyReadinessPolicy
             }
             // A finding stays open until its safety event is closed, also when a later drill went well.
             foreach (var f in s.Findings.Where(f => !f.Closed && f.Criticality != "NONCRITICAL"))
-                Add(f.Criticality == "CRITICAL" ? F : U, f.Criticality == "CRITICAL" ? "DRILL_CRITICAL_FINDING_OPEN" : "DRILL_FINDING_CRITICALITY_UNDETERMINED", DrillKind, f.DrillId, f.DrillRevision);
+                if (f.Removed) Add(U, "DRILL_FINDING_REMOVED_UNCONFIRMED", DrillKind, f.DrillId, f.DrillRevision);
+                else Add(f.Criticality == "CRITICAL" ? F : U, f.Criticality == "CRITICAL" ? "DRILL_CRITICAL_FINDING_OPEN" : "DRILL_FINDING_CRITICALITY_UNDETERMINED", DrillKind, f.DrillId, f.DrillRevision);
             if (checks.Skip(before).All(c => c.Result == P)) Add(P, "EMERGENCY_PREPAREDNESS_CURRENT", DrillKind, s.DrillId, s.DrillRevision);
         }
         checks.Add(Crew(facts.Crew));

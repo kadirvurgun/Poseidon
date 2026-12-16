@@ -7660,7 +7660,10 @@
       "rm_FROM_DUTY": "Desde el inicio o el final del trabajo",
       "rm_ANY_MOMENT": "Que terminan en cualquier momento",
       "restMethodHint": "Con ambos métodos el descanso total se comprueba en cada 24 horas y en cada 7 días. El método solo decide qué 24 horas se usan para juzgar cómo se divide el descanso. Desde el inicio o el final del trabajo: 24 horas hacia delante desde cada inicio de trabajo y 24 horas hacia atrás desde cada final. Que terminan en cualquier momento: todas las 24 horas posibles; si solo el borde de las 24 horas rompe la división, el resultado queda desconocido hasta que una persona lo compruebe. El sistema no sabe qué método acepta su pabellón: lea su guía e introduzca la referencia.",
-      "mi_count_method": "Elija cómo se cuentan las 24 horas e introduzca la guía del pabellón, una vez cada una."
+      "mi_count_method": "Elija cómo se cuentan las 24 horas e introduzca la guía del pabellón, una vez cada una.",
+      "ar_REST_SHORTEST_PERIOD_HOURS": "Período más corto que cuenta como descanso (horas)",
+      "mi_shortest_period": "Introduzca una sola vez el período más corto que cuenta como descanso, de 1 a 6 horas.",
+      "restShortestHint": "Introduzca también el período más corto que cuenta como descanso, de 1 a 6 horas. La norma A2.3 del MLC 2006 dice que las pausas breves no son descanso, pero no da una duración: el número es una elección de su empresa, no un valor legal citado. Todo período más corto cuenta como trabajo en todos los controles. La orientación del Estado de bandera también cubre esta elección."
     },
     "HrRule_tsx_copy": {
       "settings": "Configuración",
@@ -12929,7 +12932,7 @@
       "valueHint": "Deje vacío un valor si la fuente no lo da. Un valor vacío sigue siendo desconocido.",
       "invalid": "Revise este valor.",
       "timeRule": "La validez termina después de empezar y dura como máximo 16 días. Una observación no termina después de su emisión y una previsión no termina antes. La racha no es menor que el viento.",
-      "withdrawHint": "El registro queda en el historial. El control de preparación ya no lo usa.",
+      "withdrawHint": "El registro sigue contando hasta que otra persona, que no lo escribió, confirme la retirada. Permanece en el historial.",
       "check": "Control del tiempo planificado",
       "noAssignment": "No hay ninguna asignación propuesta para este trabajo.",
       "limits": "Límites de la empresa, versión {{n}}: un registro puede tener como máximo {{m}} minutos.",
@@ -12939,7 +12942,14 @@
       "secondPerson": "Otra persona debe comparar este registro con su fuente. Hasta entonces no cuenta.",
       "verifyHint": "Compare cada valor con la fuente. Verifique el registro o devuélvalo con un motivo.",
       "observationLimits": "Una observación puede tener como máximo {{m}} minutos, y una debe hacerse como máximo {{s}} minutos antes del inicio.",
-      "boundArea": "Zona de operación del registro"
+      "boundArea": "Zona de operación del registro",
+      "askWithdraw": "Pedir la retirada",
+      "requested": "Retirada solicitada",
+      "refused": "Retirada rechazada",
+      "confirmWithdraw": "Confirmar la retirada",
+      "refuseWithdraw": "Conservar el registro",
+      "pendingHint": "Se ha pedido la retirada de este registro. Sigue contando hasta que otra persona la confirme.",
+      "confirmBlocked": "Quien pidió la retirada y quienes escribieron el registro no pueden confirmarla."
     },
     "EvidenceWithdrawal_tsx_copy": {
       "title": "Retirar el borrador",
@@ -12947,7 +12957,7 @@
       "reason": "Motivo",
       "action": "Retirar borrador",
       "withdrawn": "Retirado",
-      "notAllowed": "Solo la persona que inició el borrador puede retirarlo, y solo si nadie lo ha enviado ni revisado.",
+      "notAllowed": "Solo la persona que inició el borrador puede retirarlo, y solo si nadie más escribió en él y nadie lo ha enviado ni revisado.",
       "done": "El borrador está retirado.",
       "failed": "No hubo una respuesta clara. Pulse de nuevo el botón: la misma solicitud no se registra dos veces."
     }

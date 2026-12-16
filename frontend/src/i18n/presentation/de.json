@@ -238,7 +238,8 @@
       "offline_policy_setting_unreadable": "Die gespeicherte Offline-Richtlinienrevision kann nicht gelesen und nicht entschieden werden; schlagen Sie eine neue Revision vor.",
       "evidence_withdrawn": "Dieser Entwurf wurde zurückgezogen. Beginnen Sie einen neuen Datensatz.",
       "evidence_not_a_draft": "Dieser Datensatz wurde bereits eingereicht oder geprüft und kann nicht zurückgezogen werden.",
-      "evidence_author_required": "Nur die Person, die diesen Entwurf begonnen hat, kann ihn zurückziehen."
+      "evidence_author_required": "Nur die Person, die diesen Entwurf begonnen hat, kann ihn zurückziehen.",
+      "weather_removed_by_decider": "Sie waren an der Rücknahme von schlechtem Wetter für diesen Auftrag beteiligt. Eine andere befugte Person muss das GO geben."
     }
   },
   "code": {
@@ -556,7 +557,13 @@
     "WEATHER_OBSERVATION_NOT_NEAR_START": "Keine Beobachtung liegt nahe genug am Beginn",
     "CREW_REST_RULE": "Ruhezeiten",
     "NOT_FITTED": "Nicht eingebaut",
-    "WORK_REST_COUNT_METHOD_NOT_SET": "Die genehmigte Ruhezeitregel sagt nicht, wie die 24 Stunden gezählt werden"
+    "WORK_REST_COUNT_METHOD_NOT_SET": "Die genehmigte Ruhezeitregel sagt nicht, wie die 24 Stunden gezählt werden",
+    "WORK_REST_SHORTEST_PERIOD_NOT_SET": "Die genehmigte Ruhezeitregel sagt nicht, welche kürzeste Zeit als Ruhe zählt",
+    "WEATHER_ADVERSE_FOR_OTHER_REQUEST": "Für einen anderen Auftrag dieses Schleppers ist zur selben Zeit schlechtes Wetter erfasst",
+    "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Ein Mangel wurde weniger kritisch eingestuft, und keine andere Person hat ihn bewertet",
+    "ASSESSED_CRITICAL_DEFECT_OPEN": "Ein als kritisch bewerteter Mangel ist offen",
+    "CRITICALITY_LOWERED_UNCONFIRMED": "Ein Mangel wurde weniger kritisch eingestuft, und keine andere Person hat ihn bewertet",
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Eine Übungsfeststellung wurde entfernt, und keine andere Person hat sie geprüft"
   },
   "pattern": {
     "pageInfo": "Über diese Seite",

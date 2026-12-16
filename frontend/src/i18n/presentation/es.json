@@ -238,7 +238,8 @@
       "offline_policy_setting_unreadable": "La revisión guardada de la política sin conexión no se puede leer ni decidir; proponga una nueva revisión.",
       "evidence_withdrawn": "Este borrador fue retirado. Inicie un registro nuevo.",
       "evidence_not_a_draft": "Este registro ya se envió o revisó, por lo que no se puede retirar.",
-      "evidence_author_required": "Solo la persona que inició este borrador puede retirarlo."
+      "evidence_author_required": "Solo la persona que inició este borrador puede retirarlo.",
+      "weather_removed_by_decider": "Usted participó en la retirada de mal tiempo de este trabajo. Otra persona autorizada debe dar el GO."
     }
   },
   "code": {
@@ -556,7 +557,13 @@
     "WEATHER_OBSERVATION_NOT_NEAR_START": "Ninguna observación está lo bastante cerca del inicio",
     "CREW_REST_RULE": "Horas de descanso",
     "NOT_FITTED": "No instalado",
-    "WORK_REST_COUNT_METHOD_NOT_SET": "La regla de descanso aprobada no dice cómo se cuentan las 24 horas"
+    "WORK_REST_COUNT_METHOD_NOT_SET": "La regla de descanso aprobada no dice cómo se cuentan las 24 horas",
+    "WORK_REST_SHORTEST_PERIOD_NOT_SET": "La regla de descanso aprobada no dice qué período más corto cuenta como descanso",
+    "WEATHER_ADVERSE_FOR_OTHER_REQUEST": "Hay mal tiempo registrado para otra solicitud de este remolcador a la misma hora",
+    "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Se rebajó la criticidad de un defecto y ninguna otra persona lo ha evaluado",
+    "ASSESSED_CRITICAL_DEFECT_OPEN": "Hay abierto un defecto evaluado como crítico",
+    "CRITICALITY_LOWERED_UNCONFIRMED": "Se rebajó la criticidad de un defecto y ninguna otra persona lo ha evaluado",
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Se quitó una observación de un ejercicio y ninguna otra persona la ha revisado"
   },
   "pattern": {
     "pageInfo": "Acerca de esta página",

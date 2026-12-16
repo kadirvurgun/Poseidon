@@ -238,7 +238,8 @@
       "offline_policy_setting_unreadable": "تعذّرت قراءة مراجعة سياسة العمل دون اتصال المخزَّنة ولا يمكن البت فيها؛ اقترح مراجعة جديدة.",
       "evidence_withdrawn": "سُحبت هذه المسودة. ابدأ سجلًا جديدًا.",
       "evidence_not_a_draft": "سبق إرسال هذا السجل أو مراجعته، فلا يمكن سحبه.",
-      "evidence_author_required": "لا يسحب هذه المسودة إلا الشخص الذي بدأها."
+      "evidence_author_required": "لا يسحب هذه المسودة إلا الشخص الذي بدأها.",
+      "weather_removed_by_decider": "شاركتَ في سحب سجل طقس سيئ لهذا العمل. يجب أن يعطي GO شخص مخول آخر."
     }
   },
   "code": {
@@ -556,7 +557,13 @@
     "WEATHER_OBSERVATION_NOT_NEAR_START": "لا توجد مشاهدة قريبة بما يكفي من البداية",
     "CREW_REST_RULE": "ساعات الراحة",
     "NOT_FITTED": "غير مركّبة",
-    "WORK_REST_COUNT_METHOD_NOT_SET": "قاعدة الراحة المعتمدة لا تذكر كيف تُحسب الـ 24 ساعة"
+    "WORK_REST_COUNT_METHOD_NOT_SET": "قاعدة الراحة المعتمدة لا تذكر كيف تُحسب الـ 24 ساعة",
+    "WORK_REST_SHORTEST_PERIOD_NOT_SET": "قاعدة الراحة المعتمدة لا تذكر أقصر مدة تُحسب راحة",
+    "WEATHER_ADVERSE_FOR_OTHER_REQUEST": "سُجل طقس سيئ لطلب آخر لهذه القاطرة في الوقت نفسه",
+    "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "خُفضت درجة خطورة عطل ولم يقيّمه شخص آخر",
+    "ASSESSED_CRITICAL_DEFECT_OPEN": "يوجد عطل مفتوح قُيّم على أنه حرج",
+    "CRITICALITY_LOWERED_UNCONFIRMED": "خُفضت درجة خطورة عطل ولم يقيّمه شخص آخر",
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "أُزيلت ملاحظة تدريب ولم يراجعها شخص آخر"
   },
   "pattern": {
     "pageInfo": "حول هذه الصفحة",

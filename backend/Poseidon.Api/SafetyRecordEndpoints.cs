@@ -61,6 +61,7 @@ public static class SafetyRecordEndpoints
         _ => Has(a, SafetyRecordPolicy.SupportPermission) && HumanMembership.Is(h, a)
     };
     internal static SafetyRecordContent Content(SafetyRecord r) => JsonSerializer.Deserialize<SafetyRecordContent>(r.ContentJson, RiskCommands.Json) ?? throw new InvalidDataException("safety_record_unavailable");
+    internal static DrillContent? Drill(string json) => (JsonSerializer.Deserialize<SafetyRecordContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("safety_record_unavailable")).Drill;
     private static string Hash(SafetyRecord r) => RegisterStorage.Hash(JsonSerializer.Serialize(new { r.Id, r.Kind, content = r.ContentJson }, RiskCommands.Json));
 
     private sealed class Access { public Func<TrustedActor?, bool> Needed = Reads; }

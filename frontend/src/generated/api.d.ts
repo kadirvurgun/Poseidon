@@ -10634,6 +10634,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tug-weather/{id}/withdraw/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugWeatherWithdrawDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/safety-event-offline": {
         parameters: {
             query?: never;
@@ -37875,6 +37891,7 @@ export interface components {
             boundArea: null | string;
             currentRequest: boolean;
             history: null | components["schemas"]["TugWeatherHistoryDto"][];
+            withdrawal?: null | components["schemas"]["TugWeatherWithdrawalDto"];
         };
         TugWeatherHistoryDto: {
             /** Format: int64 */
@@ -37952,9 +37969,24 @@ export interface components {
             decision: string;
             reason: string;
         };
+        TugWeatherWithdrawalDto: {
+            /** Format: uuid */
+            actorId: string;
+            reason: string;
+            /** Format: date-time */
+            requestedAt: string;
+            canConfirm: boolean;
+            canRefuse: boolean;
+        };
         TugWeatherWithdrawCommand: {
             /** Format: uint32 */
             expectedVersion: number;
+            reason: string;
+        };
+        TugWeatherWithdrawDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
             reason: string;
         };
         UatCatalogView: {
@@ -63178,6 +63210,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TugWeatherWithdrawCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+        };
+    };
+    TugWeatherWithdrawDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherWithdrawDecisionCommand"];
             };
         };
         responses: {

@@ -7660,7 +7660,10 @@
       "rm_FROM_DUTY": "İşin başından veya sonundan",
       "rm_ANY_MOMENT": "Herhangi bir anda biten",
       "restMethodHint": "İki yöntemde de toplam dinlenme her 24 saatte ve her 7 günde denetlenir. Yöntem yalnız dinlenmenin nasıl bölündüğüne hangi 24 saatte bakılacağını belirler. İşin başından veya sonundan: her iş başlangıcından 24 saat ileri, her iş bitişinden 24 saat geri. Herhangi bir anda biten: olası her 24 saat; bölünmeyi yalnız 24 saatin kenarı bozuyorsa sonuç, bir kişi bakana kadar bilinmiyor kalır. Sistem bayrağınızın hangi yöntemi kabul ettiğini bilmez: rehberini okuyun ve dayanağını yazın.",
-      "mi_count_method": "24 saatin nasıl sayıldığını seçin ve bayrak rehberini yazın; her birini bir kez."
+      "mi_count_method": "24 saatin nasıl sayıldığını seçin ve bayrak rehberini yazın; her birini bir kez.",
+      "ar_REST_SHORTEST_PERIOD_HOURS": "Dinlenme sayılan en kısa süre (saat)",
+      "mi_shortest_period": "Dinlenme sayılan en kısa süreyi bir kez girin; 1 ile 6 saat arasında olmalı.",
+      "restShortestHint": "Dinlenme sayılan en kısa süreyi de girin: 1 ile 6 saat arası. MLC 2006 Standart A2.3 kısa molaların dinlenme olmadığını söyler, ama süre vermez: bu sayı şirketinizin seçimidir, mevzuattan alıntı değildir. Daha kısa her süre bütün kontrollerde çalışma sayılır. Bayrak rehberi bu seçimi de kapsar."
     },
     "HrRule_tsx_copy": {
       "settings": "Ayarlar",
@@ -12929,7 +12932,7 @@
       "valueHint": "Kaynak bir değeri vermiyorsa alanı boş bırakın. Boş değer bilinmiyor olarak kalır.",
       "invalid": "Bu değeri kontrol edin.",
       "timeRule": "Geçerlilik, başladıktan sonra biter ve en çok 16 gün sürer. Gözlem yayın zamanından sonra, tahmin yayın zamanından önce bitemez. Hamle rüzgâr, rüzgârdan düşük olamaz.",
-      "withdrawHint": "Kayıt geçmişte kalır. Hazırlık kontrolü onu artık kullanmaz.",
+      "withdrawHint": "Kaydı yazmamış başka bir kişi onaylayana kadar kayıt sayılmaya devam eder. Geçmişte kalır.",
       "check": "Planlanan sürenin kontrolü",
       "noAssignment": "Bu iş için önerilmiş atama yok.",
       "limits": "Şirket sınırları, sürüm {{n}}: bir kayıt en çok {{m}} dakika eski olabilir.",
@@ -12939,7 +12942,14 @@
       "secondPerson": "Bu kaydı kaynağıyla başka bir kişi karşılaştırmalı. O zamana kadar sayılmaz.",
       "verifyHint": "Her değeri kaynağıyla karşılaştırın. Kaydı doğrulayın veya gerekçesiyle geri gönderin.",
       "observationLimits": "Gözlem en çok {{m}} dakikalık olabilir; başlangıçtan en çok {{s}} dakika önce yapılmış bir gözlem gerekir.",
-      "boundArea": "Kaydın operasyon bölgesi"
+      "boundArea": "Kaydın operasyon bölgesi",
+      "askWithdraw": "Geri çekme iste",
+      "requested": "Geri çekme istendi",
+      "refused": "Geri çekme reddedildi",
+      "confirmWithdraw": "Geri çekmeyi onayla",
+      "refuseWithdraw": "Kaydı koru",
+      "pendingHint": "Bu kaydın geri çekilmesi istendi. Başka bir kişi onaylayana kadar sayılmaya devam eder.",
+      "confirmBlocked": "Geri çekmeyi isteyen kişi ve kaydı yazanlar bunu onaylayamaz."
     },
     "EvidenceWithdrawal_tsx_copy": {
       "title": "Taslağı geri çek",
@@ -12947,7 +12957,7 @@
       "reason": "Gerekçe",
       "action": "Taslağı geri çek",
       "withdrawn": "Geri çekildi",
-      "notAllowed": "Taslağı yalnız başlatan kişi geri çekebilir; bunun için kimsenin onu göndermemiş veya incelememiş olması gerekir.",
+      "notAllowed": "Taslağı yalnız başlatan kişi geri çekebilir; bunun için başka kimsenin ona yazmamış, kimsenin onu göndermemiş veya incelememiş olması gerekir.",
       "done": "Taslak geri çekildi.",
       "failed": "Kesin bir yanıt alınamadı. Düğmeye yeniden basın: aynı istek iki kez kaydedilmez."
     }

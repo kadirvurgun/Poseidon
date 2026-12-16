@@ -82,9 +82,10 @@ namespace Poseidon.Persistence.Migrations
                     Revision = table.Column<long>(type: "bigint", nullable: false),
                     VesselId = table.Column<Guid>(type: "uuid", nullable: false),
                     State = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
-                    Action = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    Action = table.Column<string>(type: "character varying(24)", maxLength: 24, nullable: false),
                     ActorId = table.Column<Guid>(type: "uuid", nullable: false),
                     Reason = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    RemovesAdverse = table.Column<bool>(type: "boolean", nullable: false),
                     SavedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     JobRevision = table.Column<long>(type: "bigint", nullable: false),
                     OperationArea = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true),
@@ -104,7 +105,7 @@ namespace Poseidon.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_WeatherRevisions", x => new { x.TenantId, x.RecordId, x.Revision });
-                    table.CheckConstraint("CK_TugWeatherRevision_Action", "\"Action\" IN ('CREATE','CORRECT','VERIFY','RETURN','WITHDRAW') AND (\"Revision\" = 1) = (\"Action\" = 'CREATE') AND \"State\" = CASE \"Action\" WHEN 'VERIFY' THEN 'VERIFIED' WHEN 'RETURN' THEN 'RETURNED' WHEN 'WITHDRAW' THEN 'WITHDRAWN' ELSE 'DRAFT' END AND (\"Action\" = 'CREATE' OR char_length(\"Reason\") >= 10)");
+                    table.CheckConstraint("CK_TugWeatherRevision_Action", "\"Action\" IN ('CREATE','CORRECT','VERIFY','RETURN','REQUEST_WITHDRAWAL','WITHDRAW','REFUSE_WITHDRAWAL') AND (\"Revision\" = 1) = (\"Action\" = 'CREATE') AND \"State\" = CASE \"Action\" WHEN 'VERIFY' THEN 'VERIFIED' WHEN 'RETURN' THEN 'RETURNED' WHEN 'WITHDRAW' THEN 'WITHDRAWN' WHEN 'REQUEST_WITHDRAWAL' THEN \"State\" WHEN 'REFUSE_WITHDRAWAL' THEN \"State\" ELSE 'DRAFT' END AND (\"State\" <> 'WITHDRAWN' OR \"Action\" = 'WITHDRAW') AND (NOT \"RemovesAdverse\" OR \"Action\" IN ('CORRECT','VERIFY','REQUEST_WITHDRAWAL','WITHDRAW')) AND (\"Action\" = 'CREATE' OR char_length(\"Reason\") >= 10)");
                     table.CheckConstraint("CK_TugWeatherRevision_Values", "\"Revision\" > 0 AND \"JobRevision\" > 0 AND \"Kind\" IN ('FORECAST','OBSERVATION') AND \"State\" IN ('DRAFT','VERIFIED','RETURNED','WITHDRAWN') AND \"ValidTo\" > \"ValidFrom\" AND (\"Kind\" <> 'OBSERVATION' OR \"ValidTo\" <= \"IssuedAt\") AND (\"WindKnots\" IS NULL OR \"WindKnots\" BETWEEN 0 AND 250) AND (\"GustKnots\" IS NULL OR \"GustKnots\" BETWEEN 0 AND 250) AND (\"WaveMetres\" IS NULL OR \"WaveMetres\" BETWEEN 0 AND 40) AND (\"VisibilityMiles\" IS NULL OR \"VisibilityMiles\" BETWEEN 0 AND 100) AND (\"CurrentKnots\" IS NULL OR \"CurrentKnots\" BETWEEN 0 AND 250) AND (\"GustKnots\" IS NULL OR \"WindKnots\" IS NULL OR \"GustKnots\" >= \"WindKnots\")");
                     table.ForeignKey(
                         name: "FK_TugWeatherRevisions_Record",
@@ -145,7 +146,7 @@ namespace Poseidon.Persistence.Migrations
                 table: "WeatherRevisions",
                 columns: new[] { "TenantId", "VesselId", "RecordId" });
 
-            // The author may withdraw an evidence draft that was never submitted; before this step such a record is a draft again, which blocks and never counts.
+            // The author may withdraw an evidence draft that was never submitted; the step back is refused while such a record exists.
             migrationBuilder.AddColumn<string>(
                 name: "WithdrawalReason",
                 schema: "core",
@@ -175,9 +176,20 @@ namespace Poseidon.Persistence.Migrations
                 sql: "(\"WithdrawnAt\" IS NULL AND \"WithdrawnBy\" IS NULL AND \"WithdrawalReason\" IS NULL) OR (\"Kind\" = 'Evidence' AND \"WithdrawnAt\" IS NOT NULL AND \"WithdrawnBy\" IS NOT NULL AND \"WithdrawalReason\" IS NOT NULL AND length(btrim(\"WithdrawalReason\")) > 0)");
 
             // The history of a weather record is evidence: no statement changes or removes it. Who wrote a revision of a record never verifies it (60.02 paragraph 180).
+            // A record leaves only when a second person, who neither asked for it nor wrote it, confirms the request. Who took bad weather away does not give the GO for the job.
             migrationBuilder.Sql("""
                 CREATE FUNCTION tug.guard_weather_review() RETURNS trigger LANGUAGE plpgsql AS $$
+                DECLARE last tug."WeatherRevisions"%ROWTYPE;
                 BEGIN
+                  SELECT * INTO last FROM tug."WeatherRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."RecordId" ORDER BY r."Revision" DESC LIMIT 1;
+                  IF NEW."Revision" <> COALESCE(last."Revision",0)+1 OR last."State"='WITHDRAWN'
+                  THEN RAISE EXCEPTION 'A weather record grows by one revision until it is withdrawn' USING ERRCODE='55000'; END IF;
+                  IF last."Action"='REQUEST_WITHDRAWAL' AND NEW."Action" NOT IN ('WITHDRAW','REFUSE_WITHDRAWAL') OR NEW."Action" IN ('WITHDRAW','REFUSE_WITHDRAWAL') AND last."Action" IS DISTINCT FROM 'REQUEST_WITHDRAWAL'
+                     OR NEW."Action" IN ('REQUEST_WITHDRAWAL','REFUSE_WITHDRAWAL') AND NEW."State" IS DISTINCT FROM last."State"
+                  THEN RAISE EXCEPTION 'A withdrawal of a weather record is asked for first and then decided' USING ERRCODE='55000'; END IF;
+                  IF NEW."Action"='WITHDRAW' AND (last."ActorId"=NEW."ActorId" OR EXISTS (SELECT 1 FROM tug."WeatherRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."RecordId"
+                     AND r."Action" IN ('CREATE','CORRECT') AND r."ActorId"=NEW."ActorId"))
+                  THEN RAISE EXCEPTION 'Who asked for the withdrawal of a weather record or wrote it cannot confirm it' USING ERRCODE='55000'; END IF;
                   IF NEW."Action" IN ('VERIFY','RETURN') AND EXISTS (SELECT 1 FROM tug."WeatherRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."RecordId"
                      AND r."Action" IN ('CREATE','CORRECT') AND r."ActorId"=NEW."ActorId")
                   THEN RAISE EXCEPTION 'The author of a weather record cannot verify it' USING ERRCODE='55000'; END IF;
@@ -186,12 +198,41 @@ namespace Poseidon.Persistence.Migrations
                 CREATE TRIGGER "WeatherRevisions_Independent" BEFORE INSERT ON tug."WeatherRevisions" FOR EACH ROW EXECUTE FUNCTION tug.guard_weather_review();
                 CREATE TRIGGER "WeatherRevisions_Immutable" BEFORE UPDATE OR DELETE OR TRUNCATE ON tug."WeatherRevisions" FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();
                 CREATE TRIGGER "WeatherRecords_NoDelete" BEFORE DELETE OR TRUNCATE ON tug."WeatherRecords" FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();
+                CREATE FUNCTION tug.guard_weather_record() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                  IF NOT EXISTS (SELECT 1 FROM tug."WeatherRecords" w JOIN tug."WeatherRevisions" r ON r."TenantId"=w."TenantId" AND r."RecordId"=w."Id" AND r."Revision"=w."Revision" WHERE w."TenantId"=NEW."TenantId" AND w."Id"=NEW."Id"
+                     AND r."State"=w."State" AND r."JobRevision"=w."JobRevision" AND r."Kind"=w."Kind" AND r."Source"=w."Source" AND r."Location"=w."Location" AND (r."IssuedAt",r."ValidFrom",r."ValidTo")=(w."IssuedAt",w."ValidFrom",w."ValidTo")
+                     AND (r."OperationArea",r."WindKnots",r."GustKnots",r."WaveMetres",r."VisibilityMiles",r."CurrentKnots",r."Notes") IS NOT DISTINCT FROM (w."OperationArea",w."WindKnots",w."GustKnots",w."WaveMetres",w."VisibilityMiles",w."CurrentKnots",w."Notes"))
+                     OR TG_OP='UPDATE' AND NEW."JobId"<>OLD."JobId"
+                  THEN RAISE EXCEPTION 'A weather record says what its newest revision says' USING ERRCODE='55000'; END IF;
+                  RETURN NULL;
+                END; $$;
+                CREATE CONSTRAINT TRIGGER "WeatherRecords_Revision" AFTER INSERT OR UPDATE ON tug."WeatherRecords" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tug.guard_weather_record();
+                CREATE FUNCTION tug.guard_go_weather() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                  IF NEW."Decision"='GO' AND EXISTS (SELECT 1 FROM tug."AssignmentProposals" p JOIN tug."WeatherRecords" w ON w."TenantId"=p."TenantId" AND w."VesselId" IN (p."VesselId",p."TugId")
+                     JOIN tug."WeatherRevisions" r ON r."TenantId"=w."TenantId" AND r."RecordId"=w."Id"
+                     WHERE p."TenantId"=NEW."TenantId" AND p."Id"=NEW."AssignmentId" AND r."RemovesAdverse" AND r."ActorId"=NEW."ActorId" AND (r."Action"<>'REQUEST_WITHDRAWAL' OR w."State"='WITHDRAWN')
+                     AND (w."JobId"=p."JobId" OR EXISTS (SELECT 1 FROM tug."WeatherRevisions" o WHERE o."TenantId"=w."TenantId" AND o."RecordId"=w."Id" AND o."ValidFrom"<p."PlannedEnd" AND o."ValidTo">p."PlannedStart"-interval '1 day')))
+                  THEN RAISE EXCEPTION 'Who took adverse weather away cannot give the GO' USING ERRCODE='55000'; END IF;
+                  RETURN NEW;
+                END; $$;
+                CREATE TRIGGER "ReadinessDecisions_Weather" BEFORE INSERT ON tug."ReadinessDecisions" FOR EACH ROW EXECUTE FUNCTION tug.guard_go_weather();
                 """);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Weather history is evidence of decisions, and a withdrawn evidence draft would be a live draft again in the earlier schema. Stop before anything changes.
+            migrationBuilder.Sql("""
+                DO $$ BEGIN
+                  IF EXISTS (SELECT 1 FROM tug."WeatherRevisions") THEN RAISE EXCEPTION 'tug_weather_rollback_refused: weather history exists' USING ERRCODE='55000'; END IF;
+                  IF EXISTS (SELECT 1 FROM core."ControlEvidenceHeads" WHERE "WithdrawnAt" IS NOT NULL) THEN RAISE EXCEPTION 'evidence_withdrawal_rollback_refused: withdrawn evidence drafts exist' USING ERRCODE='55000'; END IF;
+                END $$;
+                DROP TRIGGER "ReadinessDecisions_Weather" ON tug."ReadinessDecisions"; DROP FUNCTION tug.guard_go_weather();
+                """);
+
             migrationBuilder.DropCheckConstraint(
                 name: "CK_ControlEvidenceHeads_Withdrawal",
                 schema: "core",
@@ -220,7 +261,7 @@ namespace Poseidon.Persistence.Migrations
                 name: "WeatherRecords",
                 schema: "tug");
 
-            migrationBuilder.Sql("DROP FUNCTION tug.guard_weather_review();");
+            migrationBuilder.Sql("DROP FUNCTION tug.guard_weather_review(); DROP FUNCTION tug.guard_weather_record();");
 
             migrationBuilder.DropCheckConstraint(
                 name: "CK_TowEquipment_Condition",

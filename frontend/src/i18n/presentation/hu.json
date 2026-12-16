@@ -238,7 +238,8 @@
       "offline_policy_setting_unreadable": "A tárolt offline szabályzatváltozat nem olvasható és nem lehet dönteni róla; javasoljon új változatot.",
       "evidence_withdrawn": "Ezt a piszkozatot visszavonták. Kezdjen új bejegyzést.",
       "evidence_not_a_draft": "Ezt a bejegyzést már beküldték vagy megvizsgálták, ezért nem vonható vissza.",
-      "evidence_author_required": "Ezt a piszkozatot csak az vonhatja vissza, aki elkezdte."
+      "evidence_author_required": "Ezt a piszkozatot csak az vonhatja vissza, aki elkezdte.",
+      "weather_removed_by_decider": "Ön részt vett a munkához tartozó rossz idő visszavonásában. A GO döntést másik jogosult személynek kell meghoznia."
     }
   },
   "code": {
@@ -556,7 +557,13 @@
     "WEATHER_OBSERVATION_NOT_NEAR_START": "Egyik megfigyelés sincs elég közel a kezdéshez",
     "CREW_REST_RULE": "Pihenőidő",
     "NOT_FITTED": "Nincs felszerelve",
-    "WORK_REST_COUNT_METHOD_NOT_SET": "A jóváhagyott pihenési szabály nem mondja meg, hogyan számoljuk a 24 órát"
+    "WORK_REST_COUNT_METHOD_NOT_SET": "A jóváhagyott pihenési szabály nem mondja meg, hogyan számoljuk a 24 órát",
+    "WORK_REST_SHORTEST_PERIOD_NOT_SET": "A jóváhagyott pihenőszabály nem mondja meg, mi a pihenőnek számító legrövidebb idő",
+    "WEATHER_ADVERSE_FOR_OTHER_REQUEST": "A vontató egy másik kéréséhez ugyanerre az időre rossz idő van rögzítve",
+    "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Egy hiba kritikusságát csökkentették, és más nem értékelte",
+    "ASSESSED_CRITICAL_DEFECT_OPEN": "Nyitott egy kritikusnak értékelt hiba",
+    "CRITICALITY_LOWERED_UNCONFIRMED": "Egy hiba kritikusságát csökkentették, és más nem értékelte",
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Egy gyakorlat megállapítását eltávolították, és más nem vizsgálta felül"
   },
   "pattern": {
     "pageInfo": "Az oldalról",

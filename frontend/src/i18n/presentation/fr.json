@@ -238,7 +238,8 @@
       "offline_policy_setting_unreadable": "La révision enregistrée de la politique hors ligne est illisible et ne peut pas être décidée ; proposez une nouvelle révision.",
       "evidence_withdrawn": "Ce brouillon a été retiré. Commencez un nouvel enregistrement.",
       "evidence_not_a_draft": "Cet enregistrement a déjà été soumis ou examiné ; il ne peut pas être retiré.",
-      "evidence_author_required": "Seule la personne qui a commencé ce brouillon peut le retirer."
+      "evidence_author_required": "Seule la personne qui a commencé ce brouillon peut le retirer.",
+      "weather_removed_by_decider": "Vous avez participé au retrait d'un mauvais temps pour ce travail. Une autre personne autorisée doit donner le GO."
     }
   },
   "code": {
@@ -556,7 +557,13 @@
     "WEATHER_OBSERVATION_NOT_NEAR_START": "Aucune observation n’est assez proche du début",
     "CREW_REST_RULE": "Heures de repos",
     "NOT_FITTED": "Non installé",
-    "WORK_REST_COUNT_METHOD_NOT_SET": "La règle de repos approuvée ne dit pas comment les 24 heures sont comptées"
+    "WORK_REST_COUNT_METHOD_NOT_SET": "La règle de repos approuvée ne dit pas comment les 24 heures sont comptées",
+    "WORK_REST_SHORTEST_PERIOD_NOT_SET": "La règle de repos approuvée ne dit pas quelle durée la plus courte compte comme repos",
+    "WEATHER_ADVERSE_FOR_OTHER_REQUEST": "Du mauvais temps est enregistré pour une autre demande de ce remorqueur au même moment",
+    "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "La criticité d'une défaillance a été abaissée et aucune autre personne ne l'a évaluée",
+    "ASSESSED_CRITICAL_DEFECT_OPEN": "Une défaillance évaluée comme critique est ouverte",
+    "CRITICALITY_LOWERED_UNCONFIRMED": "La criticité d'une défaillance a été abaissée et aucune autre personne ne l'a évaluée",
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Un constat d'exercice a été supprimé et aucune autre personne ne l'a examiné"
   },
   "pattern": {
     "pageInfo": "À propos de cette page",

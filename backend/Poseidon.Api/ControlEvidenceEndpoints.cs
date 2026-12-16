@@ -468,12 +468,12 @@ public static class ControlEvidenceEndpoints
         return Results.Ok(new { controlId = id, vesselId = vessel, controlRevision = effective, latestRevision = control.Revision, successorPending = SuccessorPending(control),
             items, offset, hasMore = rows.Length > 25 });
     }
-    // Null: this person may withdraw the record. Only a draft that nobody ever submitted or reviewed, and only by the person who started it.
+    // Null: this person may withdraw the record. Only a draft that nobody ever submitted or reviewed, and only when no other person wrote any version of it: what somebody else found does not go with it.
     private static async Task<string?> WithdrawRefusal(PoseidonDbContext db, Guid vessel, Guid id, Guid actor, CancellationToken ct)
     {
         var revisions = await db.ControlEvidenceRevisions.AsNoTracking().Where(r => r.VesselId == vessel && r.Kind == "Evidence" && r.Id == id).OrderBy(r => r.Revision).Select(r => new { r.ActorId, r.Lifecycle }).ToArrayAsync(ct);
         if (revisions.Length == 0 || revisions.Any(r => r.Lifecycle != "DRAFT") || await db.HumanReviewEvents.AsNoTracking().AnyAsync(e => e.VesselId == vessel && e.EvidenceId == id, ct)) return "evidence_not_a_draft";
-        return revisions[0].ActorId == actor ? null : "evidence_author_required";
+        return revisions.All(r => r.ActorId == actor) ? null : "evidence_author_required";
     }
 
     private static async Task<IResult> Withdraw(HttpContext h, Guid id)

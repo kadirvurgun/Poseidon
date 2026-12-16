@@ -99,6 +99,21 @@ public sealed class EmergencyReadinessPolicyTests
         Assert.Contains(EmergencyReadinessPolicy.Checks(facts, Today.AddDays(-9), To, Today), c => c.Reason == "MUSTER_CRITICAL_PERSON_NOT_ON_BOARD:FIRE");
     }
 
+    // Second safety QA, B1: what one person takes out of a held drill stays a question, and only an independent review answers it.
+    [Fact]
+    public void A_finding_that_one_person_removed_or_weakened_is_still_a_question()
+    {
+        static DrillFinding F(string text, string criticality) => new(text, criticality, null, null); static bool Open(DrillFinding f) => false;
+        static DrillContent D(params DrillFinding[] findings) => new("FIRE", null, null, null, null, null, null, null, [], [], null, null, null, null, findings, true, null, [], null);
+        var pump = F("FICTIONAL pump", "CRITICAL"); var before = D(pump, F("FICTIONAL paint", "NONCRITICAL"));
+        Assert.Empty(EmergencyReadinessPolicy.Removed([before], before, Open)); Assert.Empty(EmergencyReadinessPolicy.Removed([before], null, f => f.Text == pump.Text));
+        Assert.Equal([pump], EmergencyReadinessPolicy.Removed([before], D(), Open)); Assert.Equal([pump], EmergencyReadinessPolicy.Removed([before, D()], null, Open));
+        Assert.Equal([pump], EmergencyReadinessPolicy.Removed([before], D(F("FICTIONAL pump", "NONCRITICAL")), Open)); Assert.Equal([pump], EmergencyReadinessPolicy.Removed([before], D(F("FICTIONAL pump", "UNDETERMINED")), Open));
+        Assert.Empty(EmergencyReadinessPolicy.Removed([D(F("FICTIONAL pump", "UNDETERMINED"))], before, Open));
+        var o = Outcome(Complete(s => s with { Findings = [new(Guid.NewGuid(), 1, "CRITICAL", false, true)] })); Assert.Equal("departure_release_not_permitted", Release(o));
+        var why = Assert.Single(o.Why); Assert.Equal(("UNKNOWN", "DRILL_FINDING_REMOVED_UNCONFIRMED:FIRE"), (why.Result, why.Reason));
+    }
+
     [Fact]
     public void An_unreadable_source_is_one_unknown_check()
     { var c = Assert.Single(EmergencyReadinessPolicy.Unreadable("EMERGENCY_ACCESS_REQUIRED")); Assert.Equal(("emergency", "UNKNOWN"), (c.Category, c.Result)); }

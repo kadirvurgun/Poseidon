@@ -238,7 +238,8 @@
       "offline_policy_setting_unreadable": "無法讀取已儲存的離線政策修訂，也無法對其作出決定；請提出新的修訂。",
       "evidence_withdrawn": "此草稿已撤回。請新建記錄。",
       "evidence_not_a_draft": "此記錄已提交或審核過，不能撤回。",
-      "evidence_author_required": "只有建立此草稿的人可以撤回。"
+      "evidence_author_required": "只有建立此草稿的人可以撤回。",
+      "weather_removed_by_decider": "您參與了撤回此作業的惡劣天氣記錄。GO 必須由另一位獲授權的人作出。"
     }
   },
   "code": {
@@ -556,7 +557,13 @@
     "WEATHER_OBSERVATION_NOT_NEAR_START": "沒有足夠接近開始時間的觀測",
     "CREW_REST_RULE": "休息時間",
     "NOT_FITTED": "未安裝",
-    "WORK_REST_COUNT_METHOD_NOT_SET": "已核准的休息規則沒有說明 24 小時如何計算"
+    "WORK_REST_COUNT_METHOD_NOT_SET": "已核准的休息規則沒有說明 24 小時如何計算",
+    "WORK_REST_SHORTEST_PERIOD_NOT_SET": "已核准的休息規則沒有說明計為休息的最短時段",
+    "WEATHER_ADVERSE_FOR_OTHER_REQUEST": "此拖船的另一項申請在同一時間記錄了惡劣天氣",
+    "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "某缺陷的嚴重程度被降低，但沒有其他人評估過",
+    "ASSESSED_CRITICAL_DEFECT_OPEN": "有一項評估為嚴重的缺陷未關閉",
+    "CRITICALITY_LOWERED_UNCONFIRMED": "某缺陷的嚴重程度被降低，但沒有其他人評估過",
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "一項演習發現被移除，但沒有其他人審核過"
   },
   "pattern": {
     "pageInfo": "關於此頁面",
