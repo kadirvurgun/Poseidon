@@ -29,7 +29,9 @@ export const weatherArea = (work: string, metric: string) => `${work.toUpperCase
 export const weatherTimes = ['OBSERVATION_MAX_AGE_MINUTES', 'OBSERVATION_BEFORE_START_MINUTES'] as const
 export const weatherLimitAreas = [...towageWork.flatMap(w => weatherMetrics.map(m => weatherArea(w, m))), ...weatherTimes]
 // 58.04 (MLC 2006 A2.3, STCW A-VIII/1): the hours of rest of the company, one value per area (CrewRestRulePolicy.Areas); the server refuses a looser value.
-export const restAreas = ['REST_24H_MIN_HOURS', 'REST_7D_MIN_HOURS', 'REST_PARTS_MAX', 'REST_LONGEST_PART_MIN_HOURS', 'REST_GAP_MAX_HOURS', 'RECORD_MAX_AGE_HOURS'] as const
+export const restAreas = ['REST_24H_MIN_HOURS', 'REST_7D_MIN_HOURS', 'REST_PARTS_MAX', 'REST_LONGEST_PART_MIN_HOURS', 'REST_GAP_MAX_HOURS', 'RECORD_MAX_AGE_HOURS', 'REST_COUNT_METHOD', 'REST_COUNT_REFERENCE'] as const
+// How the 24 hours are counted when the division of the rest is judged. The company chooses; nothing is preselected.
+export const restMethods = ['FROM_DUTY', 'ANY_MOMENT'] as const
 export const ruleKey = /^[A-Z0-9][A-Z0-9_-]{0,39}$/
 export type RuleKind = typeof ruleKinds[number]
 const ruleStates = ['DRAFT', 'APPROVED', 'SUPERSEDED', 'WITHDRAWN'] as const

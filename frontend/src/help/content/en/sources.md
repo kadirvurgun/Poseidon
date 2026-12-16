@@ -40,6 +40,7 @@ The Source drafts page keeps the regulatory and rule sources your organisation r
 - Do not assume class, flag, company and local rule sources stand in for each other; record each as its own source (13.03 §8).
 - This page does not officially admit a source and gives no one a compliance, permit or readiness result. Source admission and independent review are human authority.
 - Effective dates and hashes confer no legal authority.
+- To take back an evidence draft entered by mistake, open **Controls and evidence**, choose the draft and use **Withdraw draft** with a reason. Only the person who started it can do this, and only before anybody submitted or reviewed it. Its versions stay and it no longer counts.
 
 ## If something goes wrong
 - **Permission denied.** Check your role and tenant scope; ask the Tenant Admin if needed (13.03 §10).

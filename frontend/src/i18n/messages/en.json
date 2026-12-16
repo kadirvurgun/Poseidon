@@ -7644,7 +7644,7 @@
       "mi_limits": "A type of work needs all five limits, each given once, and the gust limit is not below the wind limit",
       "limitMax": "upper limit",
       "limitMin": "lower limit",
-      "restHint": "Give all six limits. The rule may be stricter than MLC 2006 Standard A2.3 and STCW Code A-VIII/1, never looser.",
+      "restHint": "Give all six limits, the counting method and the flag guidance. The rule may be stricter than MLC 2006 Standard A2.3 and STCW Code A-VIII/1, never looser.",
       "ar_REST_24H_MIN_HOURS": "Least rest in 24 hours (hours)",
       "ar_REST_7D_MIN_HOURS": "Least rest in 7 days (hours)",
       "ar_REST_PARTS_MAX": "Most rest periods in a day",
@@ -7654,7 +7654,13 @@
       "ar_OBSERVATION_MAX_AGE_MINUTES": "Oldest observation the check may use (minutes)",
       "ar_OBSERVATION_BEFORE_START_MINUTES": "Latest observation before the start (minutes)",
       "observationHint": "Also say how old an observation may be and how close to the start it must be made.",
-      "kind_CREW_REST_RULE": "Hours of rest"
+      "kind_CREW_REST_RULE": "Hours of rest",
+      "ar_REST_COUNT_METHOD": "How the 24 hours are counted",
+      "ar_REST_COUNT_REFERENCE": "Flag guidance for this choice",
+      "rm_FROM_DUTY": "From the start or the end of work",
+      "rm_ANY_MOMENT": "Ending at any moment",
+      "restMethodHint": "With both methods the total rest is checked in every 24 hours and every 7 days. The method only decides which 24 hours are used to judge how the rest is divided. From the start or the end of work: 24 hours forward from each start of work and 24 hours back from each end of work. Ending at any moment: every possible 24 hours; if only the edge of the 24 hours breaks the division, the result stays unknown until a person checks it. The system does not know which method your flag accepts: read its guidance and enter the reference.",
+      "mi_count_method": "Choose how the 24 hours are counted and enter the flag guidance, each once."
     },
     "HrRule_tsx_copy": {
       "settings": "Settings",
@@ -12934,6 +12940,16 @@
       "verifyHint": "Compare every value with the source. Verify the record, or return it with a reason.",
       "observationLimits": "An observation may be at most {{m}} minutes old, and one must be made at most {{s}} minutes before the start.",
       "boundArea": "Operation area of the record"
+    },
+    "EvidenceWithdrawal_tsx_copy": {
+      "title": "Withdraw the draft",
+      "hint": "Take back a draft that was entered by mistake. It no longer counts in data quality or departure readiness. All its versions stay, and it cannot be opened again.",
+      "reason": "Reason",
+      "action": "Withdraw draft",
+      "withdrawn": "Withdrawn",
+      "notAllowed": "Only the person who started the draft can withdraw it, and only if nobody has submitted or reviewed it.",
+      "done": "The draft is withdrawn.",
+      "failed": "There was no clear answer. Press the button again: the same request is not recorded twice."
     }
   },
   "pairs": {

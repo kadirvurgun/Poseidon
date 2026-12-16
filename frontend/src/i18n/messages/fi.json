@@ -7644,7 +7644,7 @@
       "mi_limits": "Työlaji tarvitsee kaikki viisi rajaa, kunkin kerran, eikä puuskaraja ole tuulirajaa pienempi",
       "limitMax": "yläraja",
       "limitMin": "alaraja",
-      "restHint": "Anna kaikki kuusi rajaa. Sääntö voi olla tiukempi kuin MLC 2006 -standardi A2.3 ja STCW-koodi A-VIII/1, ei koskaan väljempi.",
+      "restHint": "Anna kaikki kuusi rajaa, laskentatapa ja lippuvaltion ohje. Sääntö voi olla tiukempi kuin MLC 2006:n normi A2.3 ja STCW-koodin A-VIII/1, ei koskaan löysempi.",
       "ar_REST_24H_MIN_HOURS": "Vähimmäislepo 24 tunnissa (tuntia)",
       "ar_REST_7D_MIN_HOURS": "Vähimmäislepo 7 päivässä (tuntia)",
       "ar_REST_PARTS_MAX": "Lepojaksoja enintään vuorokaudessa",
@@ -7654,7 +7654,13 @@
       "ar_OBSERVATION_MAX_AGE_MINUTES": "Vanhin käytettävä havainto (minuuttia)",
       "ar_OBSERVATION_BEFORE_START_MINUTES": "Viimeinen havainto ennen alkua (minuuttia)",
       "observationHint": "Kerro myös, kuinka vanha havainto saa olla ja kuinka lähellä alkua se on tehtävä.",
-      "kind_CREW_REST_RULE": "Lepoajat"
+      "kind_CREW_REST_RULE": "Lepoajat",
+      "ar_REST_COUNT_METHOD": "Miten 24 tuntia lasketaan",
+      "ar_REST_COUNT_REFERENCE": "Lippuvaltion ohje tähän valintaan",
+      "rm_FROM_DUTY": "Työn alusta tai lopusta",
+      "rm_ANY_MOMENT": "Päättyen mihin hetkeen tahansa",
+      "restMethodHint": "Molemmilla tavoilla kokonaislepo tarkistetaan jokaisesta 24 tunnista ja jokaisesta 7 päivästä. Tapa ratkaisee vain sen, mistä 24 tunnista levon jakaminen arvioidaan. Työn alusta tai lopusta: 24 tuntia eteenpäin jokaisesta työn alusta ja 24 tuntia taaksepäin jokaisesta työn lopusta. Päättyen mihin hetkeen tahansa: kaikki mahdolliset 24 tuntia; jos vain 24 tunnin reuna rikkoo jaon, tulos jää tuntemattomaksi, kunnes ihminen tarkistaa sen. Järjestelmä ei tiedä, minkä tavan lippuvaltionne hyväksyy: lue sen ohje ja kirjoita viite.",
+      "mi_count_method": "Valitse, miten 24 tuntia lasketaan, ja kirjoita lippuvaltion ohje, kumpikin kerran."
     },
     "HrRule_tsx_copy": {
       "settings": "Asetukset",
@@ -12934,6 +12940,16 @@
       "verifyHint": "Vertaa jokaista arvoa lähteeseen. Vahvista tieto tai palauta se perustellen.",
       "observationLimits": "Havainto saa olla enintään {{m}} minuuttia vanha, ja yhden on oltava enintään {{s}} minuuttia ennen alkua.",
       "boundArea": "Tiedon toiminta-alue"
+    },
+    "EvidenceWithdrawal_tsx_copy": {
+      "title": "Peru luonnos",
+      "hint": "Ota takaisin vahingossa tehty luonnos. Sitä ei enää lasketa tietojen laatuun eikä lähtövalmiuteen. Kaikki versiot säilyvät, eikä luonnosta voi avata uudelleen.",
+      "reason": "Perustelu",
+      "action": "Peru luonnos",
+      "withdrawn": "Peruttu",
+      "notAllowed": "Vain luonnoksen aloittanut henkilö voi perua sen, ja vain jos kukaan ei ole lähettänyt tai tarkastanut sitä.",
+      "done": "Luonnos on peruttu.",
+      "failed": "Selvää vastausta ei saatu. Paina painiketta uudelleen: samaa pyyntöä ei kirjata kahdesti."
     }
   },
   "pairs": {

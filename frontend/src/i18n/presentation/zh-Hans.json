@@ -235,7 +235,10 @@
       "assessment_state_locked": "该评估在服务器上已不再是草稿（已提交、审查或批准），因此未应用离线更改。",
       "offline_replay_refused": "服务器拒绝应用此离线记录，因为它会改变评估的状态或批准。没有任何更改。",
       "offline_effectiveness_online": "声明控制措施有效需要网络连接和人员操作；离线记录未被应用。",
-      "offline_policy_setting_unreadable": "无法读取已存储的离线策略修订，也无法对其作出决定；请提出新的修订。"
+      "offline_policy_setting_unreadable": "无法读取已存储的离线策略修订，也无法对其作出决定；请提出新的修订。",
+      "evidence_withdrawn": "此草稿已撤回。请新建记录。",
+      "evidence_not_a_draft": "此记录已提交或审核过，不能撤回。",
+      "evidence_author_required": "只有创建此草稿的人可以撤回。"
     }
   },
   "code": {
@@ -552,7 +555,8 @@
     "WEATHER_OBSERVATION_STALE": "观测太旧",
     "WEATHER_OBSERVATION_NOT_NEAR_START": "没有足够接近开始时间的观测",
     "CREW_REST_RULE": "休息时间",
-    "NOT_FITTED": "未安装"
+    "NOT_FITTED": "未安装",
+    "WORK_REST_COUNT_METHOD_NOT_SET": "已批准的休息规则没有说明 24 小时如何计算"
   },
   "pattern": {
     "pageInfo": "关于此页面",

@@ -130,4 +130,13 @@ it('refuses a list without the catalogue of the answer service', async () => {
   vi.stubGlobal('fetch', vi.fn(async (input: string) => { const path = String(input).replace(/^.*\/api\/v1\//, ''); return new Response(JSON.stringify(path === 'auth/session' ? session : { items: [], people: [], roles: [], canDraft: true, canApprove: true }), { headers: { 'Content-Type': 'application/json' } }) }))
   render(<CompanyRulesPanel language="en" user={session as unknown as Session} offline={false}/>); expect(await screen.findByRole('alert')).toBeInTheDocument()
 })
-
+it('asks how the 24 hours of the rest rule are counted, with nothing chosen in advance', async () => {
+  const sent = await start(); await openKind('Hours of rest'); const form = await screen.findByRole('form', { name: 'Enter a new version: Hours of rest', hidden: true })
+  const last = (name: RegExp) => within(form).getAllByLabelText(name).at(-1)!, add = () => fireEvent.click(within(form).getByRole('button', { name: 'Add limit', hidden: true }))
+  add(); fireEvent.change(last(/^Area/), { target: { value: 'REST_COUNT_METHOD' } })
+  const method = last(/^How the 24 hours are counted/); expect(method).toHaveValue(''); expect(method).toHaveAccessibleDescription(/does not know which method your flag accepts/)
+  fireEvent.change(method, { target: { value: 'FROM_DUTY' } })
+  add(); fireEvent.change(last(/^Area/), { target: { value: 'REST_COUNT_REFERENCE' } }); fireEvent.change(last(/^Flag guidance for this choice/), { target: { value: 'FICTIONAL guidance' } })
+  fireEvent.submit(form)
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ kind: 'CREW_REST_RULE', content: { items: [{ area: 'REST_COUNT_METHOD', text: 'FROM_DUTY' }, { area: 'REST_COUNT_REFERENCE', text: 'FICTIONAL guidance' }] } }))
+})

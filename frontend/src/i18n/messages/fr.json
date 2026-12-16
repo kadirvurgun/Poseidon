@@ -7644,7 +7644,7 @@
       "mi_limits": "Un type de travail exige les cinq limites, chacune une fois, et la limite de rafale n’est pas inférieure à celle du vent",
       "limitMax": "limite supérieure",
       "limitMin": "limite inférieure",
-      "restHint": "Indiquez les six limites. La règle peut être plus stricte que la norme A2.3 de la MLC 2006 et le Code STCW A-VIII/1, jamais plus souple.",
+      "restHint": "Indiquez les six limites, la méthode de comptage et la consigne du pavillon. La règle peut être plus stricte que la norme A2.3 de la MLC 2006 et le code STCW A-VIII/1, jamais plus souple.",
       "ar_REST_24H_MIN_HOURS": "Repos minimal sur 24 heures (heures)",
       "ar_REST_7D_MIN_HOURS": "Repos minimal sur 7 jours (heures)",
       "ar_REST_PARTS_MAX": "Nombre maximal de périodes de repos par jour",
@@ -7654,7 +7654,13 @@
       "ar_OBSERVATION_MAX_AGE_MINUTES": "Observation la plus ancienne utilisable (minutes)",
       "ar_OBSERVATION_BEFORE_START_MINUTES": "Dernière observation avant le début (minutes)",
       "observationHint": "Indiquez aussi l’âge maximal d’une observation et sa proximité avec le début.",
-      "kind_CREW_REST_RULE": "Heures de repos"
+      "kind_CREW_REST_RULE": "Heures de repos",
+      "ar_REST_COUNT_METHOD": "Comment les 24 heures sont comptées",
+      "ar_REST_COUNT_REFERENCE": "Consigne du pavillon pour ce choix",
+      "rm_FROM_DUTY": "À partir du début ou de la fin du travail",
+      "rm_ANY_MOMENT": "Se terminant à tout moment",
+      "restMethodHint": "Avec les deux méthodes, le repos total est vérifié sur chaque période de 24 heures et de 7 jours. La méthode décide seulement des 24 heures utilisées pour juger la répartition du repos. À partir du début ou de la fin du travail : 24 heures en avant de chaque début de travail et 24 heures en arrière de chaque fin de travail. Se terminant à tout moment : toutes les périodes de 24 heures possibles ; si seul le bord des 24 heures rompt la répartition, le résultat reste inconnu jusqu'à ce qu'une personne le vérifie. Le système ne sait pas quelle méthode votre pavillon accepte : lisez sa consigne et saisissez la référence.",
+      "mi_count_method": "Choisissez comment les 24 heures sont comptées et saisissez la consigne du pavillon, une fois chacune."
     },
     "HrRule_tsx_copy": {
       "settings": "Paramètres",
@@ -12934,6 +12940,16 @@
       "verifyHint": "Comparez chaque valeur à la source. Vérifiez le relevé ou renvoyez-le avec un motif.",
       "observationLimits": "Une observation peut dater de {{m}} minutes au plus, et une doit être faite au plus {{s}} minutes avant le début.",
       "boundArea": "Zone d’opération du relevé"
+    },
+    "EvidenceWithdrawal_tsx_copy": {
+      "title": "Retirer le brouillon",
+      "hint": "Reprenez un brouillon saisi par erreur. Il ne compte plus dans la qualité des données ni dans la préparation au départ. Toutes ses versions restent, et il ne peut pas être rouvert.",
+      "reason": "Motif",
+      "action": "Retirer le brouillon",
+      "withdrawn": "Retiré",
+      "notAllowed": "Seule la personne qui a commencé le brouillon peut le retirer, et seulement si personne ne l'a soumis ou examiné.",
+      "done": "Le brouillon est retiré.",
+      "failed": "Aucune réponse claire. Appuyez de nouveau sur le bouton : la même demande n'est pas enregistrée deux fois."
     }
   },
   "pairs": {

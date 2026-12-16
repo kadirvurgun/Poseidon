@@ -7644,7 +7644,7 @@
       "mi_limits": "Bir iş türü için beş sınırın her biri bir kez girilmeli ve hamle sınırı rüzgâr sınırından düşük olmamalı",
       "limitMax": "üst sınır",
       "limitMin": "alt sınır",
-      "restHint": "Altı sınırın hepsini girin. Kural, MLC 2006 Standart A2.3 ve STCW Kod A-VIII/1'den daha sıkı olabilir, daha gevşek olamaz.",
+      "restHint": "Altı sınırın hepsini, sayma yöntemini ve bayrak rehberini girin. Kural, MLC 2006 Standart A2.3 ve STCW Kod A-VIII/1'den daha sıkı olabilir, daha gevşek olamaz.",
       "ar_REST_24H_MIN_HOURS": "24 saatte en az dinlenme (saat)",
       "ar_REST_7D_MIN_HOURS": "7 günde en az dinlenme (saat)",
       "ar_REST_PARTS_MAX": "Bir günde en çok dinlenme bölümü",
@@ -7654,7 +7654,13 @@
       "ar_OBSERVATION_MAX_AGE_MINUTES": "Kontrolün kullanabileceği en eski gözlem (dakika)",
       "ar_OBSERVATION_BEFORE_START_MINUTES": "Başlangıçtan önceki son gözlem en çok (dakika)",
       "observationHint": "Gözlemin en çok ne kadar eski olabileceğini ve başlangıca ne kadar yakın yapılması gerektiğini de girin.",
-      "kind_CREW_REST_RULE": "Dinlenme süreleri"
+      "kind_CREW_REST_RULE": "Dinlenme süreleri",
+      "ar_REST_COUNT_METHOD": "24 saat nasıl sayılıyor",
+      "ar_REST_COUNT_REFERENCE": "Bu seçimin dayandığı bayrak rehberi",
+      "rm_FROM_DUTY": "İşin başından veya sonundan",
+      "rm_ANY_MOMENT": "Herhangi bir anda biten",
+      "restMethodHint": "İki yöntemde de toplam dinlenme her 24 saatte ve her 7 günde denetlenir. Yöntem yalnız dinlenmenin nasıl bölündüğüne hangi 24 saatte bakılacağını belirler. İşin başından veya sonundan: her iş başlangıcından 24 saat ileri, her iş bitişinden 24 saat geri. Herhangi bir anda biten: olası her 24 saat; bölünmeyi yalnız 24 saatin kenarı bozuyorsa sonuç, bir kişi bakana kadar bilinmiyor kalır. Sistem bayrağınızın hangi yöntemi kabul ettiğini bilmez: rehberini okuyun ve dayanağını yazın.",
+      "mi_count_method": "24 saatin nasıl sayıldığını seçin ve bayrak rehberini yazın; her birini bir kez."
     },
     "HrRule_tsx_copy": {
       "settings": "Ayarlar",
@@ -12934,6 +12940,16 @@
       "verifyHint": "Her değeri kaynağıyla karşılaştırın. Kaydı doğrulayın veya gerekçesiyle geri gönderin.",
       "observationLimits": "Gözlem en çok {{m}} dakikalık olabilir; başlangıçtan en çok {{s}} dakika önce yapılmış bir gözlem gerekir.",
       "boundArea": "Kaydın operasyon bölgesi"
+    },
+    "EvidenceWithdrawal_tsx_copy": {
+      "title": "Taslağı geri çek",
+      "hint": "Yanlışlıkla girilen taslağı geri alın. Artık veri kalitesinde ve kalkış hazırlığında sayılmaz. Bütün sürümleri saklanır ve yeniden açılamaz.",
+      "reason": "Gerekçe",
+      "action": "Taslağı geri çek",
+      "withdrawn": "Geri çekildi",
+      "notAllowed": "Taslağı yalnız başlatan kişi geri çekebilir; bunun için kimsenin onu göndermemiş veya incelememiş olması gerekir.",
+      "done": "Taslak geri çekildi.",
+      "failed": "Kesin bir yanıt alınamadı. Düğmeye yeniden basın: aynı istek iki kez kaydedilmez."
     }
   },
   "pairs": {

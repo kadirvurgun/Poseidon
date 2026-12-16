@@ -7644,7 +7644,7 @@
       "mi_limits": "每种作业类型须有全部五项限值且各一次，阵风限值不低于风限值",
       "limitMax": "上限",
       "limitMin": "下限",
-      "restHint": "请填写全部六项限值。规则可以比 MLC 2006 标准 A2.3 和 STCW 规则 A-VIII/1 更严，不能更宽。",
+      "restHint": "请填写全部六项限值、计算方法和船旗国指南。规则可以比 MLC 2006 标准 A2.3 和 STCW 规则 A-VIII/1 更严，绝不能更宽。",
       "ar_REST_24H_MIN_HOURS": "24 小时内最少休息（小时）",
       "ar_REST_7D_MIN_HOURS": "7 天内最少休息（小时）",
       "ar_REST_PARTS_MAX": "每天最多休息段数",
@@ -7654,7 +7654,13 @@
       "ar_OBSERVATION_MAX_AGE_MINUTES": "可使用的最旧观测（分钟）",
       "ar_OBSERVATION_BEFORE_START_MINUTES": "开始前的最后观测（分钟）",
       "observationHint": "还请说明观测最多可有多旧，以及必须多接近开始时间。",
-      "kind_CREW_REST_RULE": "休息时间"
+      "kind_CREW_REST_RULE": "休息时间",
+      "ar_REST_COUNT_METHOD": "24 小时如何计算",
+      "ar_REST_COUNT_REFERENCE": "此选择所依据的船旗国指南",
+      "rm_FROM_DUTY": "从工作开始或结束起算",
+      "rm_ANY_MOMENT": "在任意时刻结束",
+      "restMethodHint": "两种方法都会检查每个 24 小时和每个 7 天内的总休息时间。方法只决定用哪些 24 小时来判断休息如何分段。从工作开始或结束起算：从每次工作开始向后 24 小时，以及从每次工作结束向前 24 小时。在任意时刻结束：所有可能的 24 小时；如果只是 24 小时的边界破坏了分段，结果保持未知，直到有人检查。系统不知道您的船旗国接受哪种方法：请阅读其指南并填写出处。",
+      "mi_count_method": "请选择 24 小时如何计算，并填写船旗国指南，各一次。"
     },
     "HrRule_tsx_copy": {
       "settings": "设置",
@@ -12934,6 +12940,16 @@
       "verifyHint": "请把每个数值与来源核对。核实记录，或说明理由后退回。",
       "observationLimits": "观测最多可有 {{m}} 分钟，并且必须有一次观测在开始前 {{s}} 分钟以内。",
       "boundArea": "记录的作业区域"
+    },
+    "EvidenceWithdrawal_tsx_copy": {
+      "title": "撤回草稿",
+      "hint": "撤回误录入的草稿。它不再计入数据质量和离港准备情况。所有版本都会保留，且不能重新打开。",
+      "reason": "理由",
+      "action": "撤回草稿",
+      "withdrawn": "已撤回",
+      "notAllowed": "只有创建草稿的人可以撤回，而且必须没有人提交或审核过它。",
+      "done": "草稿已撤回。",
+      "failed": "没有得到明确答复。请再按一次按钮：同一请求不会记录两次。"
     }
   },
   "pairs": {

@@ -7644,7 +7644,7 @@
       "mi_limits": "Um tipo de trabalho precisa dos cinco limites, cada um uma vez, e o limite de rajada não é menor que o de vento",
       "limitMax": "limite superior",
       "limitMin": "limite inferior",
-      "restHint": "Informe os seis limites. A regra pode ser mais rígida que a Norma A2.3 da MLC 2006 e o Código STCW A-VIII/1, nunca mais branda.",
+      "restHint": "Informe os seis limites, o método de contagem e a orientação da bandeira. A regra pode ser mais rígida que a norma A2.3 da MLC 2006 e o Código STCW A-VIII/1, nunca mais branda.",
       "ar_REST_24H_MIN_HOURS": "Descanso mínimo em 24 horas (horas)",
       "ar_REST_7D_MIN_HOURS": "Descanso mínimo em 7 dias (horas)",
       "ar_REST_PARTS_MAX": "Máximo de períodos de descanso por dia",
@@ -7654,7 +7654,13 @@
       "ar_OBSERVATION_MAX_AGE_MINUTES": "Observação mais antiga que pode ser usada (minutos)",
       "ar_OBSERVATION_BEFORE_START_MINUTES": "Última observação antes do início (minutos)",
       "observationHint": "Informe também a idade máxima de uma observação e quão perto do início ela deve ser feita.",
-      "kind_CREW_REST_RULE": "Horas de descanso"
+      "kind_CREW_REST_RULE": "Horas de descanso",
+      "ar_REST_COUNT_METHOD": "Como as 24 horas são contadas",
+      "ar_REST_COUNT_REFERENCE": "Orientação da bandeira para esta escolha",
+      "rm_FROM_DUTY": "Do início ou do fim do trabalho",
+      "rm_ANY_MOMENT": "Terminando a qualquer momento",
+      "restMethodHint": "Nos dois métodos o descanso total é verificado em cada 24 horas e em cada 7 dias. O método só decide quais 24 horas são usadas para avaliar como o descanso é dividido. Do início ou do fim do trabalho: 24 horas para a frente de cada início de trabalho e 24 horas para trás de cada fim. Terminando a qualquer momento: todas as 24 horas possíveis; se só a borda das 24 horas quebra a divisão, o resultado fica desconhecido até que uma pessoa verifique. O sistema não sabe qual método a sua bandeira aceita: leia a orientação dela e informe a referência.",
+      "mi_count_method": "Escolha como as 24 horas são contadas e informe a orientação da bandeira, uma vez cada."
     },
     "HrRule_tsx_copy": {
       "settings": "Configurações",
@@ -12934,6 +12940,16 @@
       "verifyHint": "Compare cada valor com a fonte. Verifique o registro ou devolva-o com um motivo.",
       "observationLimits": "Uma observação pode ter no máximo {{m}} minutos, e uma deve ser feita no máximo {{s}} minutos antes do início.",
       "boundArea": "Área de operação do registro"
+    },
+    "EvidenceWithdrawal_tsx_copy": {
+      "title": "Retirar o rascunho",
+      "hint": "Retire um rascunho inserido por engano. Ele deixa de contar na qualidade dos dados e na prontidão para a saída. Todas as versões permanecem e ele não pode ser reaberto.",
+      "reason": "Motivo",
+      "action": "Retirar rascunho",
+      "withdrawn": "Retirado",
+      "notAllowed": "Somente a pessoa que iniciou o rascunho pode retirá-lo, e somente se ninguém o enviou ou revisou.",
+      "done": "O rascunho foi retirado.",
+      "failed": "Não houve uma resposta clara. Pressione o botão de novo: a mesma solicitação não é registrada duas vezes."
     }
   },
   "pairs": {

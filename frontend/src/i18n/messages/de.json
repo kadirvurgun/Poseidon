@@ -7644,7 +7644,7 @@
       "mi_limits": "Eine Arbeitsart braucht alle fünf Grenzwerte je einmal, und der Böengrenzwert liegt nicht unter dem Windgrenzwert",
       "limitMax": "oberer Grenzwert",
       "limitMin": "unterer Grenzwert",
-      "restHint": "Geben Sie alle sechs Grenzwerte an. Die Regel darf strenger sein als MLC 2006 Norm A2.3 und STCW-Code A-VIII/1, nie lockerer.",
+      "restHint": "Geben Sie alle sechs Grenzwerte, die Zählmethode und die Vorgabe der Flagge an. Die Regel darf strenger sein als MLC 2006 Norm A2.3 und STCW-Code A-VIII/1, nie lockerer.",
       "ar_REST_24H_MIN_HOURS": "Mindestruhe in 24 Stunden (Stunden)",
       "ar_REST_7D_MIN_HOURS": "Mindestruhe in 7 Tagen (Stunden)",
       "ar_REST_PARTS_MAX": "Höchstzahl der Ruheabschnitte pro Tag",
@@ -7654,7 +7654,13 @@
       "ar_OBSERVATION_MAX_AGE_MINUTES": "Älteste verwendbare Beobachtung (Minuten)",
       "ar_OBSERVATION_BEFORE_START_MINUTES": "Späteste Beobachtung vor Beginn (Minuten)",
       "observationHint": "Geben Sie auch an, wie alt eine Beobachtung sein darf und wie nahe am Beginn sie liegen muss.",
-      "kind_CREW_REST_RULE": "Ruhezeiten"
+      "kind_CREW_REST_RULE": "Ruhezeiten",
+      "ar_REST_COUNT_METHOD": "Wie die 24 Stunden gezählt werden",
+      "ar_REST_COUNT_REFERENCE": "Vorgabe der Flagge zu dieser Wahl",
+      "rm_FROM_DUTY": "Ab Beginn oder Ende der Arbeit",
+      "rm_ANY_MOMENT": "Endend zu jedem Zeitpunkt",
+      "restMethodHint": "Bei beiden Methoden wird die gesamte Ruhezeit in jeden 24 Stunden und jeden 7 Tagen geprüft. Die Methode bestimmt nur, in welchen 24 Stunden die Aufteilung der Ruhe beurteilt wird. Ab Beginn oder Ende der Arbeit: 24 Stunden vorwärts ab jedem Arbeitsbeginn und 24 Stunden zurück ab jedem Arbeitsende. Endend zu jedem Zeitpunkt: alle möglichen 24 Stunden; stört nur der Rand der 24 Stunden die Aufteilung, bleibt das Ergebnis unbekannt, bis eine Person es prüft. Das System weiß nicht, welche Methode Ihre Flagge anerkennt: Lesen Sie deren Vorgabe und tragen Sie die Fundstelle ein.",
+      "mi_count_method": "Wählen Sie, wie die 24 Stunden gezählt werden, und tragen Sie die Vorgabe der Flagge ein, jeweils einmal."
     },
     "HrRule_tsx_copy": {
       "settings": "Einstellungen",
@@ -12934,6 +12940,16 @@
       "verifyHint": "Vergleichen Sie jeden Wert mit der Quelle. Bestätigen Sie den Eintrag oder geben Sie ihn mit Begründung zurück.",
       "observationLimits": "Eine Beobachtung darf höchstens {{m}} Minuten alt sein, und eine muss höchstens {{s}} Minuten vor Beginn erfolgt sein.",
       "boundArea": "Einsatzgebiet des Eintrags"
+    },
+    "EvidenceWithdrawal_tsx_copy": {
+      "title": "Entwurf zurückziehen",
+      "hint": "Nehmen Sie einen versehentlich angelegten Entwurf zurück. Er zählt nicht mehr bei der Datenqualität und der Auslaufbereitschaft. Alle Fassungen bleiben erhalten, und er kann nicht wieder geöffnet werden.",
+      "reason": "Begründung",
+      "action": "Entwurf zurückziehen",
+      "withdrawn": "Zurückgezogen",
+      "notAllowed": "Nur die Person, die den Entwurf begonnen hat, kann ihn zurückziehen, und nur wenn niemand ihn eingereicht oder geprüft hat.",
+      "done": "Der Entwurf ist zurückgezogen.",
+      "failed": "Es kam keine eindeutige Antwort. Drücken Sie die Schaltfläche erneut: Dieselbe Anfrage wird nicht zweimal erfasst."
     }
   },
   "pairs": {

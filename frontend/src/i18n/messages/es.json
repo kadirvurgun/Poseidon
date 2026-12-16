@@ -7644,7 +7644,7 @@
       "mi_limits": "Un tipo de trabajo necesita los cinco límites, cada uno una vez, y el límite de racha no es menor que el de viento",
       "limitMax": "límite superior",
       "limitMin": "límite inferior",
-      "restHint": "Indique los seis límites. La regla puede ser más estricta que la norma A2.3 del MLC 2006 y el Código STCW A-VIII/1, nunca más laxa.",
+      "restHint": "Indique los seis límites, el método de cómputo y la guía del pabellón. La regla puede ser más estricta que la norma A2.3 del MLC 2006 y el Código STCW A-VIII/1, nunca más laxa.",
       "ar_REST_24H_MIN_HOURS": "Descanso mínimo en 24 horas (horas)",
       "ar_REST_7D_MIN_HOURS": "Descanso mínimo en 7 días (horas)",
       "ar_REST_PARTS_MAX": "Máximo de períodos de descanso al día",
@@ -7654,7 +7654,13 @@
       "ar_OBSERVATION_MAX_AGE_MINUTES": "Observación más antigua utilizable (minutos)",
       "ar_OBSERVATION_BEFORE_START_MINUTES": "Última observación antes del inicio (minutos)",
       "observationHint": "Indique también la antigüedad máxima de una observación y su cercanía al inicio.",
-      "kind_CREW_REST_RULE": "Horas de descanso"
+      "kind_CREW_REST_RULE": "Horas de descanso",
+      "ar_REST_COUNT_METHOD": "Cómo se cuentan las 24 horas",
+      "ar_REST_COUNT_REFERENCE": "Guía del pabellón para esta elección",
+      "rm_FROM_DUTY": "Desde el inicio o el final del trabajo",
+      "rm_ANY_MOMENT": "Que terminan en cualquier momento",
+      "restMethodHint": "Con ambos métodos el descanso total se comprueba en cada 24 horas y en cada 7 días. El método solo decide qué 24 horas se usan para juzgar cómo se divide el descanso. Desde el inicio o el final del trabajo: 24 horas hacia delante desde cada inicio de trabajo y 24 horas hacia atrás desde cada final. Que terminan en cualquier momento: todas las 24 horas posibles; si solo el borde de las 24 horas rompe la división, el resultado queda desconocido hasta que una persona lo compruebe. El sistema no sabe qué método acepta su pabellón: lea su guía e introduzca la referencia.",
+      "mi_count_method": "Elija cómo se cuentan las 24 horas e introduzca la guía del pabellón, una vez cada una."
     },
     "HrRule_tsx_copy": {
       "settings": "Configuración",
@@ -12934,6 +12940,16 @@
       "verifyHint": "Compare cada valor con la fuente. Verifique el registro o devuélvalo con un motivo.",
       "observationLimits": "Una observación puede tener como máximo {{m}} minutos, y una debe hacerse como máximo {{s}} minutos antes del inicio.",
       "boundArea": "Zona de operación del registro"
+    },
+    "EvidenceWithdrawal_tsx_copy": {
+      "title": "Retirar el borrador",
+      "hint": "Retire un borrador introducido por error. Ya no cuenta en la calidad de los datos ni en la preparación para la salida. Todas sus versiones se conservan y no se puede volver a abrir.",
+      "reason": "Motivo",
+      "action": "Retirar borrador",
+      "withdrawn": "Retirado",
+      "notAllowed": "Solo la persona que inició el borrador puede retirarlo, y solo si nadie lo ha enviado ni revisado.",
+      "done": "El borrador está retirado.",
+      "failed": "No hubo una respuesta clara. Pulse de nuevo el botón: la misma solicitud no se registra dos veces."
     }
   },
   "pairs": {

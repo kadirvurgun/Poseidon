@@ -7644,7 +7644,7 @@
       "mi_limits": "Egy munkafajtához mind az öt határérték kell, egyszer-egyszer, és a széllökés határértéke nem kisebb a szélénél",
       "limitMax": "felső határérték",
       "limitMin": "alsó határérték",
-      "restHint": "Adja meg mind a hat határértéket. A szabály szigorúbb lehet az MLC 2006 A2.3 szabványnál és az STCW Kódex A-VIII/1 szakaszánál, enyhébb soha.",
+      "restHint": "Adja meg mind a hat határértéket, a számolási módszert és a lobogó útmutatóját. A szabály lehet szigorúbb az MLC 2006 A2.3 normánál és az STCW kódex A-VIII/1 szakaszánál, de enyhébb soha.",
       "ar_REST_24H_MIN_HOURS": "Legkevesebb pihenő 24 óra alatt (óra)",
       "ar_REST_7D_MIN_HOURS": "Legkevesebb pihenő 7 nap alatt (óra)",
       "ar_REST_PARTS_MAX": "Legtöbb pihenőszakasz naponta",
@@ -7654,7 +7654,13 @@
       "ar_OBSERVATION_MAX_AGE_MINUTES": "A legrégebbi használható megfigyelés (perc)",
       "ar_OBSERVATION_BEFORE_START_MINUTES": "Utolsó megfigyelés a kezdés előtt (perc)",
       "observationHint": "Adja meg azt is, milyen régi lehet egy megfigyelés, és milyen közel kell lennie a kezdéshez.",
-      "kind_CREW_REST_RULE": "Pihenőidő"
+      "kind_CREW_REST_RULE": "Pihenőidő",
+      "ar_REST_COUNT_METHOD": "Hogyan számoljuk a 24 órát",
+      "ar_REST_COUNT_REFERENCE": "A lobogó útmutatója ehhez a választáshoz",
+      "rm_FROM_DUTY": "A munka kezdetétől vagy végétől",
+      "rm_ANY_MOMENT": "Bármely pillanatban végződő",
+      "restMethodHint": "Mindkét módszernél minden 24 órában és minden 7 napban ellenőrizzük a teljes pihenést. A módszer csak azt dönti el, mely 24 órában ítéljük meg a pihenés felosztását. A munka kezdetétől vagy végétől: minden munkakezdéstől 24 óra előre és minden munkavégtől 24 óra vissza. Bármely pillanatban végződő: minden lehetséges 24 óra; ha csak a 24 óra széle bontja meg a felosztást, az eredmény ismeretlen marad, amíg egy személy meg nem nézi. A rendszer nem tudja, melyik módszert fogadja el a lobogója: olvassa el az útmutatóját, és írja be a hivatkozást.",
+      "mi_count_method": "Válassza ki, hogyan számoljuk a 24 órát, és írja be a lobogó útmutatóját, mindkettőt egyszer."
     },
     "HrRule_tsx_copy": {
       "settings": "Beállítások",
@@ -12934,6 +12940,16 @@
       "verifyHint": "Vesse össze minden értéket a forrással. Hagyja jóvá a bejegyzést, vagy küldje vissza indoklással.",
       "observationLimits": "Egy megfigyelés legfeljebb {{m}} perces lehet, és egynek legfeljebb {{s}} perccel a kezdés előtt kell készülnie.",
       "boundArea": "A bejegyzés működési területe"
+    },
+    "EvidenceWithdrawal_tsx_copy": {
+      "title": "Piszkozat visszavonása",
+      "hint": "Vonja vissza a tévedésből felvett piszkozatot. Többé nem számít az adatminőségben és az indulási készültségben. Minden változata megmarad, és nem nyitható meg újra.",
+      "reason": "Indok",
+      "action": "Piszkozat visszavonása",
+      "withdrawn": "Visszavonva",
+      "notAllowed": "A piszkozatot csak az vonhatja vissza, aki elkezdte, és csak ha még senki nem küldte be vagy vizsgálta meg.",
+      "done": "A piszkozat visszavonva.",
+      "failed": "Nem érkezett egyértelmű válasz. Nyomja meg újra a gombot: ugyanaz a kérés nem kerül kétszer rögzítésre."
     }
   },
   "pairs": {

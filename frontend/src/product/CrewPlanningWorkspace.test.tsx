@@ -104,6 +104,10 @@ it('shows the judgement of the approved rest rule in words and refuses one witho
   const measured = rest('INCOMPLETE_RECORD', [measurement('UNKNOWN')]), verdict = { state: 'NON_COMPLIANT', reason: 'WORK_REST_GAP_TOO_LONG' }, judged = { ...measured, rows: [{ ...measured.rows[0], verdict }] }
   routes = { '/crew/work-rest': judged }; await expect(crewPlanningApi.workRest(vessel, null, signal())).rejects.toThrow()
   routes = { '/crew/work-rest': { ...judged, ruleState: 'APPROVED' } }; expect((await crewPlanningApi.workRest(vessel, null, signal())).rows[0].verdict).toEqual(verdict)
+  // An older approved rule without a counting method: the rule needs review again and every row says exactly why.
+  const noMethod = { state: 'UNKNOWN', reason: 'WORK_REST_COUNT_METHOD_NOT_SET' }
+  routes = { '/crew/work-rest': { ...measured, rows: [{ ...measured.rows[0], verdict: noMethod }] } }; expect((await crewPlanningApi.workRest(vessel, null, signal())).rows[0].verdict).toEqual(noMethod)
+  routes = { '/crew/work-rest': { ...measured, rows: [{ ...measured.rows[0], verdict: { ...noMethod, state: 'COMPLIANT' } }] } }; await expect(crewPlanningApi.workRest(vessel, null, signal())).rejects.toThrow()
 })
 it('sends a work and rest record in UTC and stops overlapping periods before sending', async () => {
   const user = userEvent.setup()

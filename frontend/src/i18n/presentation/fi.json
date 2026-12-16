@@ -235,7 +235,10 @@
       "assessment_state_locked": "Arviointi ei ole enää luonnos palvelimella (lähetetty, tarkastettu tai hyväksytty), joten offline-muutosta ei sovellettu.",
       "offline_replay_refused": "Palvelin kieltäytyi soveltamasta tätä offline-tietuetta, koska se olisi muuttanut arvioinnin tilaa tai hyväksyntää. Mitään ei muutettu.",
       "offline_effectiveness_online": "Hallintatoimenpiteen ilmoittaminen tehokkaaksi vaatii yhteyden ja henkilön; offline-tietuetta ei sovellettu.",
-      "offline_policy_setting_unreadable": "Tallennettua offline-käytännön versiota ei voi lukea eikä siitä voi päättää; ehdota uutta versiota."
+      "offline_policy_setting_unreadable": "Tallennettua offline-käytännön versiota ei voi lukea eikä siitä voi päättää; ehdota uutta versiota.",
+      "evidence_withdrawn": "Tämä luonnos on peruttu. Aloita uusi tietue.",
+      "evidence_not_a_draft": "Tämä tietue on jo lähetetty tai tarkastettu, joten sitä ei voi perua.",
+      "evidence_author_required": "Vain tämän luonnoksen aloittanut henkilö voi perua sen."
     }
   },
   "code": {
@@ -552,7 +555,8 @@
     "WEATHER_OBSERVATION_STALE": "Havainto on liian vanha",
     "WEATHER_OBSERVATION_NOT_NEAR_START": "Yksikään havainto ei ole riittävän lähellä alkua",
     "CREW_REST_RULE": "Lepoajat",
-    "NOT_FITTED": "Ei asennettu"
+    "NOT_FITTED": "Ei asennettu",
+    "WORK_REST_COUNT_METHOD_NOT_SET": "Hyväksytty leposääntö ei kerro, miten 24 tuntia lasketaan"
   },
   "pattern": {
     "pageInfo": "Tietoa tästä sivusta",

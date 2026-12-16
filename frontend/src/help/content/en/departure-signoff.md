@@ -50,6 +50,7 @@ This page shows an **advisory readiness assessment** for the selected ship and p
 - **You are offline:** the assessment may be out of date and sign-off is disabled. Refresh once you are back online (13.03 §10).
 - **You do not have access to departure readiness for this vessel:** check your role and vessel context; contact your tenant administrator if needed.
 - **Unexpected readiness:** open the "Why" list; if a source looks wrong, raise it with the control owner or subject matter expert.
+- **No medical requirement is defined for a position:** the crew result stays unknown. Enter and approve the medical certificate requirement for that position, then refresh.
 - **The outcome is uncertain:** "Retry" sends the same command. Do not write a new decision.
 - **The decision history changed / The assessment changed:** use "Reload", review the current assessment, then decide.
 - **The command was not accepted:** report it to support with a screenshot, the time and your steps.

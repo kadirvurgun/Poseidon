@@ -40,6 +40,7 @@ The Requirement drafts page keeps the **requirements** derived from a source rev
 - An applicability preview establishes no compliance, readiness, permit or legal approval: "PREVIEW / DRAFT. Predictions do not establish compliance, readiness, permits or legal approval."
 - A lifecycle change goes through **Request human review**; source admission and a qualified independent reviewer decide. The system never closes it on its own.
 - Do not assume class, flag, company and local rule sources stand in for each other (13.03 §8).
+- To take back an evidence draft entered by mistake, open **Controls and evidence**, choose the draft and use **Withdraw draft** with a reason. Only the person who started it can do this, and only before anybody submitted or reviewed it. Its versions stay and it no longer counts.
 
 ## If something goes wrong
 - **Source selection unavailable.** Press **Retry sources**.

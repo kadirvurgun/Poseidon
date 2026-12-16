@@ -50,6 +50,7 @@ Bu sayfa, seçilen gemi ve planlanan kalkış aralığı için **tavsiye niteli�
 - **Çevrimdışısınız:** değerlendirme güncel olmayabilir ve onay devre dışıdır. Bağlantı gelince yenileyin (13.03 §10).
 - **Bu geminin kalkış hazırlığına erişiminiz yok:** rol ve gemi bağlamınızı kontrol edin; gerekirse kiracı yöneticisine başvurun.
 - **Beklenmeyen hazırlık durumu:** "Neden" listesini açın; kaynak yanlış görünüyorsa kontrol sahibine ya da alan uzmanına iletin.
+- **Bir pozisyon için sağlık belgesi gereksinimi tanımlı değil:** mürettebat sonucu bilinmiyor kalır. O pozisyonun sağlık belgesi gereksinimini girip onaylatın, sonra yenileyin.
 - **Sonuç belirsiz:** "Tekrar dene" aynı komutu gönderir. Yeni bir karar yazmayın.
 - **Karar geçmişi değişti / Değerlendirme değişti:** "Yeniden yükle" ile güncel değerlendirmeyi inceleyip öyle karar verin.
 - **Komut kabul edilmedi:** ekran görüntüsü, zaman ve adımlarla destek ekibine bildirin.

@@ -7644,7 +7644,7 @@
       "mi_limits": "Un tipo di lavoro richiede tutti e cinque i limiti, ciascuno una volta, e il limite di raffica non è inferiore a quello del vento",
       "limitMax": "limite superiore",
       "limitMin": "limite inferiore",
-      "restHint": "Indichi tutti e sei i limiti. La regola può essere più severa della norma A2.3 della MLC 2006 e del Codice STCW A-VIII/1, mai meno severa.",
+      "restHint": "Indichi tutti e sei i limiti, il metodo di conteggio e l'indicazione della bandiera. La regola può essere più severa dello standard A2.3 della MLC 2006 e del codice STCW A-VIII/1, mai meno severa.",
       "ar_REST_24H_MIN_HOURS": "Riposo minimo in 24 ore (ore)",
       "ar_REST_7D_MIN_HOURS": "Riposo minimo in 7 giorni (ore)",
       "ar_REST_PARTS_MAX": "Numero massimo di periodi di riposo al giorno",
@@ -7654,7 +7654,13 @@
       "ar_OBSERVATION_MAX_AGE_MINUTES": "Osservazione più vecchia utilizzabile (minuti)",
       "ar_OBSERVATION_BEFORE_START_MINUTES": "Ultima osservazione prima dell’inizio (minuti)",
       "observationHint": "Indichi anche l’età massima di un’osservazione e quanto deve essere vicina all’inizio.",
-      "kind_CREW_REST_RULE": "Ore di riposo"
+      "kind_CREW_REST_RULE": "Ore di riposo",
+      "ar_REST_COUNT_METHOD": "Come si contano le 24 ore",
+      "ar_REST_COUNT_REFERENCE": "Indicazione della bandiera per questa scelta",
+      "rm_FROM_DUTY": "Dall'inizio o dalla fine del lavoro",
+      "rm_ANY_MOMENT": "Che terminano in qualsiasi momento",
+      "restMethodHint": "Con entrambi i metodi il riposo totale è controllato in ogni periodo di 24 ore e di 7 giorni. Il metodo decide solo quali 24 ore si usano per giudicare la suddivisione del riposo. Dall'inizio o dalla fine del lavoro: 24 ore in avanti da ogni inizio del lavoro e 24 ore indietro da ogni fine. Che terminano in qualsiasi momento: tutte le 24 ore possibili; se solo il bordo delle 24 ore rompe la suddivisione, il risultato resta sconosciuto finché una persona non lo controlla. Il sistema non sa quale metodo accetta la Sua bandiera: legga la sua indicazione e inserisca il riferimento.",
+      "mi_count_method": "Scelga come si contano le 24 ore e inserisca l'indicazione della bandiera, una volta ciascuna."
     },
     "HrRule_tsx_copy": {
       "settings": "Impostazioni",
@@ -12934,6 +12940,16 @@
       "verifyHint": "Confronti ogni valore con la fonte. Verifichi il dato o lo restituisca con un motivo.",
       "observationLimits": "Un’osservazione può avere al massimo {{m}} minuti, e una deve essere fatta al massimo {{s}} minuti prima dell’inizio.",
       "boundArea": "Area operativa del dato"
+    },
+    "EvidenceWithdrawal_tsx_copy": {
+      "title": "Ritira la bozza",
+      "hint": "Ritiri una bozza inserita per errore. Non conta più nella qualità dei dati né nella prontezza alla partenza. Tutte le versioni restano e non può essere riaperta.",
+      "reason": "Motivo",
+      "action": "Ritira bozza",
+      "withdrawn": "Ritirata",
+      "notAllowed": "Solo la persona che ha iniziato la bozza può ritirarla, e solo se nessuno l'ha inviata o esaminata.",
+      "done": "La bozza è ritirata.",
+      "failed": "Nessuna risposta chiara. Prema di nuovo il pulsante: la stessa richiesta non viene registrata due volte."
     }
   },
   "pairs": {

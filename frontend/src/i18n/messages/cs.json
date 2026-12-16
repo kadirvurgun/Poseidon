@@ -7644,7 +7644,7 @@
       "mi_limits": "Druh práce potřebuje všech pět limitů, každý jednou, a limit nárazu není nižší než limit větru",
       "limitMax": "horní limit",
       "limitMin": "dolní limit",
-      "restHint": "Uveďte všech šest limitů. Pravidlo může být přísnější než norma A2.3 MLC 2006 a Kodex STCW A-VIII/1, nikdy mírnější.",
+      "restHint": "Uveďte všech šest limitů, metodu počítání a pokyn vlajky. Pravidlo může být přísnější než norma A2.3 MLC 2006 a předpis STCW A-VIII/1, nikdy mírnější.",
       "ar_REST_24H_MIN_HOURS": "Nejméně odpočinku za 24 hodin (hodiny)",
       "ar_REST_7D_MIN_HOURS": "Nejméně odpočinku za 7 dní (hodiny)",
       "ar_REST_PARTS_MAX": "Nejvíce částí odpočinku za den",
@@ -7654,7 +7654,13 @@
       "ar_OBSERVATION_MAX_AGE_MINUTES": "Nejstarší použitelné pozorování (minuty)",
       "ar_OBSERVATION_BEFORE_START_MINUTES": "Poslední pozorování před začátkem (minuty)",
       "observationHint": "Uveďte také, jak staré smí pozorování být a jak blízko začátku musí být.",
-      "kind_CREW_REST_RULE": "Doby odpočinku"
+      "kind_CREW_REST_RULE": "Doby odpočinku",
+      "ar_REST_COUNT_METHOD": "Jak se počítá 24 hodin",
+      "ar_REST_COUNT_REFERENCE": "Pokyn vlajky k této volbě",
+      "rm_FROM_DUTY": "Od začátku nebo konce práce",
+      "rm_ANY_MOMENT": "Končící v libovolném okamžiku",
+      "restMethodHint": "U obou metod se celkový odpočinek kontroluje v každých 24 hodinách a každých 7 dnech. Metoda určuje jen to, ve kterých 24 hodinách se posuzuje rozdělení odpočinku. Od začátku nebo konce práce: 24 hodin dopředu od každého začátku práce a 24 hodin zpět od každého konce. Končící v libovolném okamžiku: všech možných 24 hodin; pokud rozdělení poruší jen okraj 24 hodin, výsledek zůstane neznámý, dokud jej nezkontroluje člověk. Systém neví, kterou metodu vaše vlajka uznává: přečtěte si její pokyn a zadejte odkaz.",
+      "mi_count_method": "Zvolte, jak se počítá 24 hodin, a zadejte pokyn vlajky, každé jednou."
     },
     "HrRule_tsx_copy": {
       "settings": "Nastavení",
@@ -12934,6 +12940,16 @@
       "verifyHint": "Porovnejte každou hodnotu se zdrojem. Záznam ověřte, nebo ho vraťte s důvodem.",
       "observationLimits": "Pozorování smí být staré nejvýše {{m}} minut a jedno musí být nejvýše {{s}} minut před začátkem.",
       "boundArea": "Oblast provozu záznamu"
+    },
+    "EvidenceWithdrawal_tsx_copy": {
+      "title": "Stáhnout koncept",
+      "hint": "Vezměte zpět koncept zadaný omylem. Nepočítá se už do kvality dat ani do připravenosti k odplutí. Všechny verze zůstávají a koncept nelze znovu otevřít.",
+      "reason": "Důvod",
+      "action": "Stáhnout koncept",
+      "withdrawn": "Staženo",
+      "notAllowed": "Koncept může stáhnout jen osoba, která jej založila, a jen pokud jej nikdo neodeslal ani neposoudil.",
+      "done": "Koncept je stažen.",
+      "failed": "Nepřišla jasná odpověď. Stiskněte tlačítko znovu: stejný požadavek se nezaznamená dvakrát."
     }
   },
   "pairs": {

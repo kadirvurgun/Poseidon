@@ -235,7 +235,10 @@
       "assessment_state_locked": "La evaluación ya no es borrador en el servidor (se envió, revisó o aprobó), por lo que no se aplicó el cambio sin conexión.",
       "offline_replay_refused": "El servidor se negó a aplicar este registro sin conexión porque habría cambiado el estado o la aprobación de la evaluación. No se cambió nada.",
       "offline_effectiveness_online": "Declarar eficaz una medida de control requiere conexión y una persona; el registro sin conexión no se aplicó.",
-      "offline_policy_setting_unreadable": "La revisión guardada de la política sin conexión no se puede leer ni decidir; proponga una nueva revisión."
+      "offline_policy_setting_unreadable": "La revisión guardada de la política sin conexión no se puede leer ni decidir; proponga una nueva revisión.",
+      "evidence_withdrawn": "Este borrador fue retirado. Inicie un registro nuevo.",
+      "evidence_not_a_draft": "Este registro ya se envió o revisó, por lo que no se puede retirar.",
+      "evidence_author_required": "Solo la persona que inició este borrador puede retirarlo."
     }
   },
   "code": {
@@ -552,7 +555,8 @@
     "WEATHER_OBSERVATION_STALE": "La observación es demasiado antigua",
     "WEATHER_OBSERVATION_NOT_NEAR_START": "Ninguna observación está lo bastante cerca del inicio",
     "CREW_REST_RULE": "Horas de descanso",
-    "NOT_FITTED": "No instalado"
+    "NOT_FITTED": "No instalado",
+    "WORK_REST_COUNT_METHOD_NOT_SET": "La regla de descanso aprobada no dice cómo se cuentan las 24 horas"
   },
   "pattern": {
     "pageInfo": "Acerca de esta página",
