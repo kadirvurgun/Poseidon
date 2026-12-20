@@ -94,6 +94,8 @@ public static class DemoFixtureCommand
         await UatMasterDataFixtures.AddMissingAsync(db, seed, ct);
         // RAD-005: three FICTIONAL digital infrastructure entries per vessel, none checked, so each stays REVIEW_REQUIRED (DigitalAssetFixtures).
         await DigitalAssetFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // PS-VDR-AN-01: one FICTIONAL incomplete VDR profile per vessel, applicability REVIEW_REQUIRED; no test, task, package or review (VdrFixtures).
+        await VdrFixtures.AddMissingAsync(db, seed.Vessels, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

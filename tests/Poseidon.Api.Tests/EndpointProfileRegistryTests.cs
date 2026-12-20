@@ -293,7 +293,8 @@ public sealed partial class DirectoryWorkspaceTests
         "hse.safety_event.read", "hse.safety_event.report", "hse.safety_event.triage", "hse.safety_event.identity.read", "hse.safety_event.investigate", "hse.safety_event.review", "hse.safety_action.write", "hse.safety_action.verify", "hse.safety_action.effectiveness",
         "assurance.inspection.read", "assurance.inspection.import", "assurance.import.accept", "assurance.evidence.write", "assurance.finding.link", "assurance.mapping.write",
         "uat.read", "uat.record", "uat.threshold.record", "uat.attest", "pilot.gate.read", "pilot.gate.support.record", "pilot.gate.decide",
-        "pilot.program.read", "pilot.program.manage", "pilot.program.record", "pilot.program.triage", "pilot.program.decide", "role.draft", "role.publish"];
+        "pilot.program.read", "pilot.program.manage", "pilot.program.record", "pilot.program.triage", "pilot.program.decide", "role.draft", "role.publish",
+        "vdr.profile.read", "vdr.profile.edit", "vdr.applicability.assess", "vdr.task.open", "vdr.task.report", "vdr.task.verify", "vdr.package.import", "vdr.timeline.read", "vdr.finding.draft", "vdr.dashboard.read", "vdr.exception.review"];
 
     private async Task<HttpResponseMessage> ProfileSend(WebApplicationFactory<Program> host, HttpClient client, EndpointProfileEntry entry,
         string path, bool csrf, bool key)
