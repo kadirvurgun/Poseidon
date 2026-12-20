@@ -1,7 +1,7 @@
 ---
 key: master-sms-review
 title: Kaptanın SMS gözden geçirmesi
-roles: [Kaptan, DPA / HSEQ]
+roles: [Master, DPA / HSEQ]
 permissions: [hse.sms_review.read, hse.sms_review.write]
 related: [management-review, safety-register, emergency-readiness]
 screenshots: []

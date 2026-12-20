@@ -35,7 +35,7 @@ export const roleChapters = Object.freeze([
   { id: 'dpa', matches: ['DPA / HSEQ', 'DPA'] },
   { id: 'chief-engineer', matches: ['Chief Engineer', 'Chief Engineer / Technical Superintendent', 'Technical Superintendent'] },
   { id: 'crew', matches: ['Crew / OOW', 'Crew', 'Crew / OOW / Engineer'] },
-  { id: 'shore-ops', matches: ['Tug Operations Coordinator', 'Shore Operations'] },
+  { id: 'shore-ops', matches: ['Tug Operations Coordinator', 'Shore Operations', 'Purchasing', 'HR', 'Management'] },
   { id: 'regulatory', matches: ['Regulatory / Assurance'] },
   { id: 'admin', matches: ['Tenant Admin', 'Product Owner', 'Support / Engineering', 'Platform Operator'] },
 ] as const)
