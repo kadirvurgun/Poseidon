@@ -102,6 +102,11 @@ import { PurchaseRfqWorkspace } from './product/PurchaseRfqWorkspace';
 import { PurchaseOrderWorkspace } from './product/PurchaseOrderWorkspace';
 import { PurchaseLimitWorkspace } from './product/PurchaseLimitWorkspace';
 import { StockLedgerWorkspace, StockLocationsWorkspace } from './product/StockWorkspace';
+import { FinanceBudgetWorkspace } from './product/FinanceBudgetWorkspace';
+import { FinanceInvoiceWorkspace } from './product/FinanceInvoiceWorkspace';
+import { FinanceSettingsWorkspace } from './product/FinanceSettingsWorkspace';
+import { SupplierPortalLinksWorkspace } from './product/SupplierPortalLinksWorkspace';
+import { SupplierPortalPage } from './product/SupplierPortalPage';
 import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
 import { DueNoticeWorkspace } from './product/DueNoticeWorkspace';
 import { DueNoticeDeliveries } from './product/DueNoticeDeliveries';
@@ -232,6 +237,13 @@ const appRoutes: readonly AppRouteRule[] = [
     ['PurchaseRfqWorkspace', path => /^\/app\/purchase-rfqs(?:\/|$)/.test(path), () => <PurchaseRfqWorkspace />],
     ['PurchaseOrderWorkspace', path => /^\/app\/purchase-orders(?:\/|$)/.test(path), () => <PurchaseOrderWorkspace />],
     ['PurchaseLimitWorkspace', path => /^\/app\/purchase-approval-limits(?:\/|$)/.test(path), () => <PurchaseLimitWorkspace />],
+    // NP-13: finance (budgets, invoices with payments, settings) and the supplier portal.
+    ['FinanceBudgetWorkspace', path => /^\/app\/finance-budgets(?:\/|$)/.test(path), () => <FinanceBudgetWorkspace />],
+    ['FinanceInvoiceWorkspace', path => /^\/app\/finance-invoices(?:\/|$)/.test(path), () => <FinanceInvoiceWorkspace />],
+    ['FinanceSettingsWorkspace', path => /^\/app\/finance-settings(?:\/|$)/.test(path), () => <FinanceSettingsWorkspace />],
+    ['SupplierPortalLinksWorkspace', path => /^\/app\/supplier-portal-links(?:\/|$)/.test(path), () => <SupplierPortalLinksWorkspace />],
+    // NP-13: the public supplier portal (no sign-in; the link secret is in the address fragment).
+    ['SupplierPortalPage', path => /^\/app\/supplier-portal\/?$/.test(path), () => <SupplierPortalPage />],
     // MD-03: the tenant training type catalog (Tanımlamalar).
     ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
     // NP-03: due date reminder rules and what became of every reminder.

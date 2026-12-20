@@ -122,6 +122,10 @@ public static class WorkspaceEndpoints
         if (SupplyAccess.ReadsStock(actor)) destinations = [.. destinations, new("stock-ledger", "/app/stock-ledger"), new("stock-locations", "/app/stock-locations")];
         if (SupplyAccess.ReadsPurchases(actor)) destinations = [.. destinations, new("purchase-requisitions", "/app/purchase-requisitions"), new("purchase-rfqs", "/app/purchase-rfqs"), new("purchase-orders", "/app/purchase-orders")];
         if (SupplyAccess.ReadsPurchases(actor) || SupplyAccess.Has(actor, CompanyRulePolicy.ReadPermission)) destinations = [.. destinations, new("purchase-approval-limits", "/app/purchase-approval-limits")];
+        // NP-13: the same predicates as GET /api/v1/finance/*.
+        if (Finance.Reads(actor)) destinations = [.. destinations, new("finance-budgets", "/app/finance-budgets"), new("finance-invoices", "/app/finance-invoices")];
+        if (SupplyAccess.Has(actor, FinancePolicy.PortalPermission)) destinations = [.. destinations, new("supplier-portal-links", "/app/supplier-portal-links")];
+        if (Finance.Reads(actor) || SupplyAccess.Has(actor, CompanyRulePolicy.ReadPermission)) destinations = [.. destinations, new("finance-settings", "/app/finance-settings")];
         if (RiskAssessmentEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-register", "/app/risk-register"), new("risk-periodic-review", "/app/risk-periodic-review"),
             new("risk-control-matrix", "/app/risk-control-matrix")];
         if (SafetyEventAccess.Reader(actor)) destinations = [.. destinations, new("action-plan", "/app/action-plan")];

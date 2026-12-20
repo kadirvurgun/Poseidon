@@ -72,6 +72,8 @@ const screens: Record<string, RouteEntry> = {
   'training-types': none, 'due-notices': none,
   // NP-12: every purchasing and stock page owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
   'supplier-master': none, 'stock-ledger': none, 'stock-locations': none, 'purchase-requisitions': none, 'purchase-rfqs': none, 'purchase-orders': none, 'purchase-approval-limits': none,
+  // NP-13: finance and supplier portal pages own their address; the public supplier portal reads its link from the fragment.
+  'finance-budgets': none, 'finance-invoices': none, 'supplier-portal-links': none, 'finance-settings': none, 'supplier-portal': none,
   'equipment-types': none,
   // RAD-005: the digital infrastructure inventory owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
   'digital-assets': none,

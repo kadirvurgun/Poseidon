@@ -114,6 +114,8 @@ function safeChangeValue(field: string, value: unknown): boolean {
 // Metadata emitted by ActorResolver's closed permission filter through
 // TrustedActor.AuditCapabilities (FoundationIdentity.cs), not client authority.
 const auditCapabilities = new Set([
+  // NP-13 finance and supplier portal.
+  'finance.read', 'finance.budget.write', 'finance.budget.approve', 'finance.invoice.write', 'finance.invoice.approve', 'finance.payment.write', 'supplier.portal.manage',
   // NP-12 purchasing and stock.
   'purchase.read', 'purchase.price.read', 'purchase.request', 'purchase.request.approve', 'purchase.buy', 'purchase.order.approve', 'supplier.write', 'stock.read', 'stock.write',
   'finance.read', 'finance.budget.write', 'finance.budget.approve', 'finance.invoice.write', 'finance.invoice.approve', 'finance.payment.write', 'supplier.portal.manage',
