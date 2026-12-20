@@ -1,40 +1,44 @@
 import { localizedLabel, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { useId } from 'react';
-import { EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns';
-import { downtimeCodeLabel, downtimeFactLabel, downtimeGroups, type DowntimeFact, type DowntimeFieldDefinition, type DowntimeFields } from './downtime-fields';
+import { EnterpriseFactField, EnterpriseFormGrid, EnterpriseSectionNotes } from './EnterprisePatterns';
+import { sectionNotes } from './fact-notes';
+import { downtimeValue } from './downtime-value';
+import { downtimeCodeLabel, downtimeFactLabel, downtimeGroups, type DowntimeFieldDefinition, type DowntimeFields } from './downtime-fields';
 import { RecordReferenceSelect } from './RecordReferences';
+import { DateTimeInput } from '../components/DateTimeInput';
+import { fromLocalInputValue, toLocalInputValue } from '../lib/datetime';
+import { presentationText } from '../i18n/presentation';
 import './downtime-workspace.css';
-export function DowntimeFieldsForm({ vessel, fields, schema, language, disabled, errors = {}, onChange }: {
+// A moment is picked in the local zone, which the input names, and is sent as ISO text with its offset. A recorded value with seconds or another
+// offset stands beside the input as it is stored and stays untouched until a person picks another moment.
+function InstantInput({ value, language, ...input }: { id: string; value: string | null; language: AppLocale; disabled: boolean; 'aria-invalid': boolean; 'aria-describedby'?: string; onChange: (value: string) => void }) {
+    const exactId = useId(), exact = !!value && fromLocalInputValue(toLocalInputValue(value)) !== value;
+    return <><DateTimeInput {...input} value={value} aria-describedby={[input['aria-describedby'], exact && exactId].filter(Boolean).join(' ') || undefined}/>
+        {exact && <small id={exactId} data-state="stored-exact"><bdi>{presentationText('datetime.storedExact', { value }, language)}</bdi></small>}</>;
+}
+export function DowntimeFieldsForm({ vessel, fields, schema, language, disabled, errors = {}, idPrefix, onChange }: {
     vessel: string;
     fields: DowntimeFields;
     schema: DowntimeFieldDefinition[];
     language: AppLocale;
     disabled: boolean;
     errors?: Record<string, string[]>;
+    /** Fixed field ids, so that the error summary of the screen can lead to a field. */
+    idPrefix?: string;
     onChange: (fields: DowntimeFields) => void;
 }) {
-    const id = useId(), en = language === 'en';
-    return <div className="downtime-fields"><p className="downtime-hint">{localizedText(en, "pairs.m_06259a1559d7bbff")}</p>{downtimeGroups.map(group => <EnterpriseFormGrid key={group.en} disabled={disabled}><legend>{localizedLabel(group, en)}</legend>{group.fields.map(info => {
-                const field = schema.find(field => field.key === info.key), fact = fields[info.key], label = localizedLabel(info, en), fieldId = id + '-' + info.key;
+    const ownId = useId(), id = idPrefix ?? ownId, en = language === 'en', definition = (key: string) => schema.find(field => field.key === key);
+    const help = (key: string) => { const type = definition(key)?.type; return type === 'Number' ? (localizedText(en, "pairs.m_27947dcf8e1c7ebb")) : null; };
+    return <div className="downtime-fields form-sections"><p className="form-section__description">{localizedText(en, "pairs.m_06259a1559d7bbff")}</p>{downtimeGroups.map((group, at) => { const notes = sectionNotes(`${id}-section-${at}`, group.fields.map(info => [info.key as string, help(info.key)] as const));
+            return <EnterpriseFormGrid key={group.en} columns disabled={disabled}><legend>{localizedLabel(group, en)}</legend><EnterpriseSectionNotes notes={notes.notes}/>{group.fields.map(info => {
+                const field = definition(info.key), fact = fields[info.key], label = localizedLabel(info, en), fieldId = id + '-' + info.key;
                 if (!field)
                     return <p role="alert" key={info.key}>{localizedText(en, "pairs.m_31bd810f3ae41f5a")}{label}</p>;
-                const invalid = !!(errors[info.key]?.length || errors['fields.' + info.key]?.length), update = (value: DowntimeFact) => { if (!disabled)
-                    onChange({ ...fields, [info.key]: value }); };
-                const hint = field.type === 'Instant' ? (localizedText(en, "pairs.m_05c5d3dbc20e638c")) : field.type === 'Number' ? (localizedText(en, "pairs.m_27947dcf8e1c7ebb")) : null;
-                const input = { id: fieldId, value: fact.value ?? '', disabled: disabled || fact.state !== 'Known', 'aria-invalid': invalid, 'aria-describedby': [hint ? fieldId + '-help' : '', invalid ? fieldId + '-error' : ''].filter(Boolean).join(' ') || undefined, onChange: (event: {
-                        target: {
-                            value: string;
-                        };
-                    }) => update({ state: 'Known', value: event.target.value }) };
-                return <div key={info.key} className={'downtime-field' + (field.type === 'Narrative' ? ' downtime-field-wide' : '')}>
-      <EnterpriseField htmlFor={fieldId + '-state'} label={label + (localizedText(en, "pairs.m_08c5c606755993dd"))}><select id={fieldId + '-state'} value={fact.state} disabled={disabled} onChange={event => { const state = event.target.value; if (state === 'Missing' || state === 'Unknown')
-                    update({ state, value: null });
-                else if (state === 'Known')
-                    update({ state, value: fact.value ?? '' }); }}><option value="Missing">{downtimeFactLabel('Missing', en)}</option><option value="Unknown">{downtimeFactLabel('Unknown', en)}</option><option value="Known">{downtimeFactLabel('Known', en)}</option></select></EnterpriseField>
-      <EnterpriseField htmlFor={fieldId} label={label}>{field.type === 'Reference' ? <RecordReferenceSelect id={fieldId} vessel={vessel} kind="Downtime" field={info.key} label={label} value={fact.value} disabled={input.disabled} invalid={invalid} describedBy={input['aria-describedby']} onChange={value => update({ state: 'Known', value })}/> : field.type === 'Narrative' ? <textarea {...input} maxLength={4000} rows={3}/> : field.type === 'Code' ? <select {...input}><option value="">{localizedText(en, "pairs.m_5937f0fbabdf68cc")}</option>{field.options.map(option => <option key={option} value={option}>{downtimeCodeLabel(option, en)}</option>)}</select> : <input {...input} type="text" inputMode={field.type === 'Number' ? 'decimal' : undefined} maxLength={field.type === 'Number' ? 48 : 256}/>}
-        {hint && <p id={fieldId + '-help'} className="downtime-hint">{hint}</p>}{invalid && <p id={fieldId + '-error'} className="field-error">{localizedText(en, "pairs.m_a6e667fd999725c3")}</p>}
-      </EnterpriseField>
-    </div>;
-            })}</EnterpriseFormGrid>)}</div>;
+                const invalid = !!(errors[info.key]?.length || errors['fields.' + info.key]?.length), note = notes.of(info.key);
+                return <EnterpriseFactField key={info.key} id={fieldId} label={label} stateLabel={label + (localizedText(en, "pairs.m_08c5c606755993dd"))} size={field.type === 'Narrative' ? 'full' : 'medium'} rowStart={info.key === 'start_at'} disabled={disabled}
+        fact={fact} words={state => downtimeFactLabel(state, en)} onFact={value => onChange({ ...fields, [info.key]: value })} invalid={invalid} hint={note.hint} note={note} error={localizedText(en, "pairs.m_a6e667fd999725c3")} show={value => downtimeValue(info.key, value, en)}>{(input, set) =>
+        field.type === 'Reference' ? <RecordReferenceSelect id={fieldId} vessel={vessel} kind="Downtime" field={info.key} label={label} known={fact.state === 'Known'} value={fact.value} disabled={input.disabled} invalid={invalid} describedBy={input['aria-describedby']} onChange={set}/> : field.type === 'Narrative' ? <textarea {...input} maxLength={4000} rows={3}/> : field.type === 'Code' ? <select {...input}><option value="">{localizedText(en, "pairs.m_5937f0fbabdf68cc")}</option>{field.options.map(option => <option key={option} value={option}>{downtimeCodeLabel(option, en)}</option>)}</select> : field.type === 'Instant' ? <InstantInput id={fieldId} value={fact.value} language={language} disabled={input.disabled} aria-invalid={invalid} aria-describedby={input['aria-describedby']} onChange={set}/> : <input {...input} type="text" inputMode={field.type === 'Number' ? 'decimal' : undefined} maxLength={field.type === 'Number' ? 48 : 256}/>}
+      </EnterpriseFactField>;
+            })}</EnterpriseFormGrid>; })}</div>;
 }

@@ -1,11 +1,14 @@
 import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, configure, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkOrderWorkspace } from './WorkOrderWorkspace';
 import { workOrderSourceVersion } from './work-order-fields';
 import type { WorkOrderRecord } from './work-order-api';
 import { workOrderActor, workOrderPlanFixture, workOrderPlanPinFixture, workOrderCapsFixture, workOrderId, workOrderRecordFixture, workOrderTenant, workOrderVessel } from './work-order-test-fixtures';
+// Measured alone on 20.12.2026 with --maxWorkers=2: the slowest test takes 2.3 s (17.4 s for the file); a first findBy waits up to about 1.5 s for its record.
+// Under the full suite both run two to three times slower, so the waits and the test limit get room here. Nothing is skipped.
+configure({ asyncUtilTimeout: 5000 }); vi.setConfig({ testTimeout: 15000 });
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 function transport() {
     const state = { actor: workOrderActor, writable: true, writeStatus: 200, refusal: null as unknown, readStatus: 200, planStatus: 200, sessionDenied: false, denyAfterReceipt: false, linked: false, cancelled: false, canCancel: true };
@@ -67,7 +70,7 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
     it('saves an incomplete unassessed declaration then establishes current edit rights from owning GET', async () => {
         const { fetch } = transport(), user = await open();
         await editNew(user);
-        await user.click(screen.getByRole('button', { name: 'Save unassessed draft' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Draft outcome recorded for revision/);
         const body = JSON.parse(writes(fetch)[0][1]!.body as string);
         expect(body).toMatchObject({ expectedVersion: 0, plan: null, sourceVersion: workOrderSourceVersion, fields: { work_order_no: { state: 'Known', value: 'PRIVATE retained work order' }, equipment_id: { state: 'Missing', value: null }, actual_finish: { state: 'Missing', value: null } } });
@@ -87,7 +90,7 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled());
         await editNew(user);
-        await user.click(screen.getByRole('button', { name: 'Save unassessed draft' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Work order records or current access are unavailable/);
         const body = JSON.parse(writes(fetch)[0][1]!.body as string);
         expect(window.location.search).toBe('?id=' + body.id);
@@ -124,7 +127,7 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
         state.writeStatus = 503;
         const user = await open();
         await editNew(user);
-        await user.click(screen.getByRole('button', { name: 'Save unassessed draft' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByRole('button', { name: 'Retry exact work order command' });
         state.actor = workOrderId;
         act(() => requestWorkspaceRevalidation());
@@ -145,7 +148,7 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
         state.denyAfterReceipt = true;
         const user = await open();
         await editNew(user);
-        await user.click(screen.getByRole('button', { name: 'Save unassessed draft' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Work order records or current access are unavailable/);
         // U-07: leaving is never locked by an unresolved result; the frozen command stays in the page.
         expect(screen.getByRole('button', { name: 'Back to work orders' })).toBeEnabled();
@@ -171,7 +174,7 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
         expect(screen.queryByText('Synthetic plan equipment')).not.toBeInTheDocument();
         await user.selectOptions(screen.getByLabelText('Work description value state'), 'Known');
         await user.type(screen.getByLabelText('Work description'), 'Retain exact equipment provenance');
-        await user.click(screen.getByRole('button', { name: 'Save unassessed draft' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Draft outcome recorded for revision/);
         expect(JSON.parse(writes(fetch)[0][1]!.body as string).plan).toEqual(workOrderPlanPinFixture());
     });
@@ -184,7 +187,7 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
         const user = userEvent.setup();
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         await screen.findByText(/This maintenance plan context cannot be captured/);
-        expect(screen.getByRole('button', { name: 'Save unassessed draft' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
         expect(writes(fetch)).toHaveLength(0);
     });
     const english = async () => { render(<WorkOrderWorkspace />); const user = userEvent.setup(); await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); return user; };
@@ -227,6 +230,6 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
 it.each([['equipment_differs_from_plan', 'equipment_id', /: The equipment is not the equipment of the linked maintenance plan/], ['job_differs_from_plan', 'job_id', /: The job is not the job of the linked maintenance plan/], ['linked_resource_unavailable', 'assigned_to', /: The linked record is not available to you/]] as const)('names the link that does not belong to the linked plan: %s', async (code, field, shown) => {
     const { state } = transport(); state.writeStatus = 422; const user = await open(); await editNew(user);
     state.refusal = { code, errors: { [field]: [code] } };
-    await user.click(screen.getByRole('button', { name: 'Save unassessed draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText(shown)).toHaveAttribute('role', 'alert'); expect(screen.getByLabelText('Work order number')).toHaveValue('PRIVATE retained work order');
 });

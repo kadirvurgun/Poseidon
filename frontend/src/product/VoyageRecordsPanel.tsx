@@ -6,9 +6,10 @@ import { localizedCopy, localizedText } from '../i18n/messages'
 import { session as readSession } from './api'
 import { fill } from './AnalyticsShell'
 import { checkAnswers, type RuleRef } from './company-rule-api'
-import { answerBody, answered, draftOf, ruleCopyOf, RuleAnswerList, RuleAnswers, RuleLine, type AnswerDraft } from './CompanyRuleParts'
+import { answerBody, openAnswers, draftOf, ruleCopyOf, RuleAnswerList, RuleAnswers, RuleLine, type AnswerDraft } from './CompanyRuleParts'
 import { Confirm, History, memberText, Missing, planningCopy, RecordState, say, showInstant, Steps, type Ctx } from './crew-planning-shared'
 import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, wall, type Field } from './hr-shared'
+import { openField, useFormRules } from './form-rules'
 import { useOnline } from './UatWorkspace'
 import { departments, navigationStates, voyageApi, voyageCommand, type Arrival, type ArrivalRow, type Handover, type HandoverList, type HandoverView, type PortCall, type Voyage, type VoyageView } from './voyage-records-api'
 import './hr.css'
@@ -17,6 +18,8 @@ import { planningCommand } from './crew-planning-api'
 import { RecordHead } from './OperationRecordView'
 import { CancelledBadge, useRecordCancellation } from './RecordCancellation'
 import type { RecordNav } from './operation-record-route'
+import { releaseLeaveGuards } from './leave-guard'
+import { patternText } from '../components/patterns'
 
 // SCREENS-VOYAGE (60.01 section 8, 9 and 11): the records behind watch-handover, voyage-live and arrival-readiness. Every value is a
 // declaration of a named account. Nothing here is a live position or a fitness result, and no state has a "safe" colour.
@@ -55,13 +58,13 @@ export function VoyageRecordsPanel({ screen, vessel, language, nav }: { screen: 
   const at = useRef(nav)
   useEffect(() => { at.current = nav })
   // After a save, a new record and a closed form go to the record view; the steps of the view stay on it.
-  const saved = useCallback((id: string) => { refresh(); const n = at.current; if (n.record === 'new') n.go(n.href(id)); else if (n.mode !== 'view') n.go(n.href(n.record)) }, [refresh])
+  const saved = useCallback((id: string) => { refresh(); const n = at.current; releaseLeaveGuards(); if (n.record === 'new') n.go(n.href(id)); else if (n.mode !== 'view') n.go(n.href(n.record)) }, [refresh])
   const cmd = useHrCommand(user, offline, saved)
   const ctx: View = { t: v, v, nav, language, vessel, window: null, reload, refresh, disabled: cmd.busy || offline || user === null || cmd.notice === 'uncertain', run: cmd.run, go: nav.go }
   const title = dashboard[language][`sec_${ownSections[screen]}`]
   const Body = { 'watch-handover': HandoverRecord, 'voyage-live': VoyageRecord, 'arrival-readiness': ArrivalRecord }[screen]
-  return <section className="technical-panel hr-workspace" aria-label={title} data-testid="voyage-records">
-    <HrNotice t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
+  return <section className="technical-panel hr-workspace record-plain" aria-label={title} data-testid="voyage-records">
+    <HrNotice focus t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
     <Body ctx={ctx}/>
   </section>
@@ -89,7 +92,7 @@ function HandoverDetail({ ctx, item: w, list, history }: { ctx: View; item: Hand
   if (nav.mode === 'edit' && canEdit) return <>{head}<HandoverForm ctx={ctx} list={list} item={w}/></>
   return <div data-record={w.id}>{head}{cancel.node}
     <p className="technical-note">{v.handoverNote}</p><p className="technical-note" data-unproven={list.unprovenSources.length}>{v.unproven}</p>
-    <Facts items={[[v.f_outgoingAssignmentId, officer(v, list, c.outgoingAssignmentId)], [v.f_incomingAssignmentId, officer(v, list, c.incomingAssignmentId)],
+    <Facts page items={[[v.f_outgoingAssignmentId, officer(v, list, c.outgoingAssignmentId)], [v.f_incomingAssignmentId, officer(v, list, c.incomingAssignmentId)],
       [v.f_navigationState, c.navigationState ? say(v, 'nav_' + c.navigationState) : v.notRecorded], [v.f_traffic, note(c.traffic, v)], [v.f_visibility, note(c.visibility, v)], [v.f_machinery, note(c.machinery, v)],
       [v.f_openOperations, note(c.openOperations, v)], [v.f_standingOrders, note(c.standingOrders, v)], [v.f_notes, note(c.notes, v)],
       ...(signed && w.state === 'ACCEPTED' ? [[v.f_takenOverAt, showInstant(language, signed.takenOverAt, v)] as [string, ReactNode]] : [])]}/>
@@ -107,16 +110,16 @@ const officer = (v: Copy, list: HandoverList, id: string | null) => { const m = 
 
 // The relieving officer signs in person: the standing orders are acknowledged here, never by the outgoing officer.
 function AcceptForm({ ctx, item: w }: { ctx: View; item: Handover }) {
-  const { v, vessel } = ctx, [read, setRead] = useState(false)
-  return <HrForm t={v} id={'accept-' + w.id} label={v.a_ACCEPT} submit={v.a_ACCEPT} zone="UTC" disabled={ctx.disabled || !read} fields={[{ name: 'takenOverAt', kind: 'time', hint: v.takenOverHint }]}
-    onSubmit={x => void ctx.run(voyageCommand(vessel, `watch-handovers/${w.id}/state`, { expectedVersion: w.version, action: 'ACCEPT', standingOrdersAcknowledged: true, takenOverAt: x.takenOverAt }))}>
-    <label><input type="checkbox" checked={read} onChange={e => setRead(e.target.checked)}/> {v.acknowledge}</label></HrForm>
+  const { v, vessel } = ctx, [read, setRead] = useState(false), box = 'accept-orders-' + w.id, check = useFormRules([!read && openField(box, v.acknowledge, 'required', ctx.language)], ctx.language)
+  return <HrForm t={v} id={'accept-' + w.id} label={v.a_ACCEPT} submit={v.a_ACCEPT} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'takenOverAt', kind: 'time', hint: v.takenOverHint }]}
+    onSubmit={x => { if (check.pass()) void ctx.run(voyageCommand(vessel, `watch-handovers/${w.id}/state`, { expectedVersion: w.version, action: 'ACCEPT', standingOrdersAcknowledged: true, takenOverAt: x.takenOverAt })) }}>{check.summary}
+    <label><input id={box} {...check.field(box)} type="checkbox" checked={read} onChange={e => setRead(e.target.checked)}/> {v.acknowledge}</label>{check.error(box)}</HrForm>
 }
 
 function HandoverForm({ ctx, list, item }: { ctx: View; list: HandoverList; item?: Handover }) {
   const { v, vessel } = ctx, c = item?.content, [id] = useState(() => item?.id ?? crypto.randomUUID())
   const crew = list.crew.map(m => [m.assignmentId, memberText(v, m)] as const), area = (name: 'traffic' | 'visibility' | 'machinery' | 'openOperations' | 'standingOrders' | 'notes'): Field =>
-    ({ name, kind: 'area', max: 2000, initial: c?.[name] ?? '', hint: name === 'openOperations' || name === 'machinery' || name === 'standingOrders' ? v.noneHint : undefined })
+    ({ name, kind: 'area', size: 'medium', max: 2000, initial: c?.[name] ?? '', hint: name === 'openOperations' || name === 'machinery' || name === 'standingOrders' ? v.noneHint : undefined })
   // Officers that are no longer in the list stay selected, so that saving never drops a recorded person.
   const people = (value: string | null | undefined) => value && !crew.some(x => x[0] === value) ? [...crew, [value, value.slice(0, 8)] as const] : crew
   const fields: Field[] = [{ name: 'department', kind: 'select', required: true, options: departments.map(x => [x, v[`dep_${x}`]]), initial: c?.department },
@@ -124,7 +127,7 @@ function HandoverForm({ ctx, list, item }: { ctx: View; list: HandoverList; item
     ...(list.crewState === 'AVAILABLE' ? [{ name: 'outgoingAssignmentId', kind: 'select', options: people(c?.outgoingAssignmentId), initial: c?.outgoingAssignmentId ?? '' },
       { name: 'incomingAssignmentId', kind: 'select', options: people(c?.incomingAssignmentId), initial: c?.incomingAssignmentId ?? '' }] satisfies Field[] : []),
     { name: 'navigationState', kind: 'select', options: navigationStates.map(x => [x, say(v, 'nav_' + x)]), initial: c?.navigationState ?? '' }, ...(['traffic', 'visibility', 'machinery', 'openOperations', 'standingOrders', 'notes'] as const).map(area)]
-  return <HrForm open t={v} id={'handover-' + (item?.id ?? 'new')} label={item ? v.edit : v.newHandover} submit={v.save} zone="UTC" fields={fields} disabled={ctx.disabled} onSubmit={x => void ctx.run(voyageCommand(vessel, 'watch-handovers',
+  return <HrForm page onCancel={() => ctx.go(item ? ctx.nav.href(item.id) : ctx.nav.back)} sections={[{ title: patternText('details'), fields: ['department', 'watchStart', 'watchEnd', 'outgoingAssignmentId', 'incomingAssignmentId', 'navigationState'] }, { fields: ['traffic'] }]} t={v} id={'handover-' + (item?.id ?? 'new')} label={item ? v.edit : v.newHandover} submit={v.save} zone="UTC" fields={fields} disabled={ctx.disabled} onSubmit={x => void ctx.run(voyageCommand(vessel, 'watch-handovers',
     { id, expectedVersion: item?.version ?? null, content: { outgoingAssignmentId: c?.outgoingAssignmentId ?? null, incomingAssignmentId: c?.incomingAssignmentId ?? null, ...x } }))}>
     {list.crewState === 'WITHHELD' && <p className="technical-note">{v.crewWithheld}</p>}</HrForm>
 }
@@ -138,6 +141,9 @@ function VoyageRecord({ ctx }: { ctx: View }) {
   if (!detail) return <>{back}<p className="technical-note">{v.voyageNote}</p>{list.canWrite ? <VoyageForm ctx={ctx}/> : <p role="alert">{v.forbidden}</p>}</>
   return <VoyageDetail key={detail.voyage.revision} ctx={ctx} detail={detail} rule={list.closureRule}/>
 }
+/** The planned times in one row and the actual times in the next, as the form has them. */
+const pairs = ([plannedDeparture, actualDeparture, plannedArrival, actualArrival]: [string, ReactNode][]): [string, ReactNode, undefined, boolean][] =>
+  [plannedDeparture, plannedArrival, actualDeparture, actualArrival].map(([label, value], i) => [label, value, undefined, i % 2 === 0])
 const times = (ctx: View, x: Pick<Voyage, 'content' | 'actualDepartureAt' | 'actualArrivalAt'>): [string, ReactNode][] => { const { v, language } = ctx, at = (iso: string | null) => showInstant(language, iso, v)
   return [[v.f_plannedDepartureAt, at(x.content.plannedDepartureAt)], [v.f_actualDepartureAt, at(x.actualDepartureAt)], [v.f_plannedArrivalAt, at(x.content.plannedArrivalAt)], [v.f_actualArrivalAt, at(x.actualArrivalAt)]] }
 
@@ -156,7 +162,7 @@ function VoyageDetail({ ctx, detail, rule }: { ctx: View; detail: VoyageView; ru
     onSubmit={y => void ctx.run(planningCommand(step, { expectedVersion: x.version, action: 'CANCEL', reason: y.reason }))}/></>
   return <div data-record={x.id}>{head}
     <p className="technical-note">{v.voyageNote}</p><RuleLine rule={rule} kind="VOYAGE_CLOSURE_RULE" language={language} go={ctx.go}/>
-    <Facts items={[...times(ctx, x), [v.f_notes, note(x.content.notes, v)]]}/>
+    <Facts page items={[[v.f_code, <bdi key="code">{x.content.code}</bdi>], [v.f_fromPort, note(x.content.fromPort, v)], [v.f_toPort, note(x.content.toPort, v)], ...pairs(times(ctx, x)), [v.f_notes, note(x.content.notes, v), 'full']]}/>
     {x.state === 'DRAFT' && <Missing t={v} fields={x.missingFields} label={v.missing}/>}
     {canWrite && <>
       {x.state === 'DRAFT' && x.missingFields.length === 0 && <Steps ctx={ctx} id={x.id} path={step} version={x.version} actions={['PLAN']}/>}
@@ -187,21 +193,21 @@ function PortCallForm({ ctx, path, call, list, next }: { ctx: View; path: string
   const { v } = ctx, c = call?.content, [id] = useState(() => call?.id ?? crypto.randomUUID()), ports = (list?.items ?? []).map((i): [string, string] => [i.key, `${i.text} (${i.key})`])
   if (call && !ports.some(([code]) => code === call.content.portCode)) ports.unshift([call.content.portCode, `${call.portName} (${call.content.portCode})`])
   return <HrForm t={v} id={'port-call-' + (call?.id ?? 'new')} label={call ? v.edit : v.addPortCall} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'sequence', kind: 'number', required: true, min: 1, max: 1000, initial: String(c?.sequence ?? next) },
-    { name: 'portCode', kind: 'select', required: true, options: ports, initial: c?.portCode }, { name: 'terminal', max: 200, initial: c?.terminal ?? '' }, { name: 'plannedArrivalAt', kind: 'time', initial: wall(c?.plannedArrivalAt ?? null, 'UTC'), iso: c?.plannedArrivalAt },
+    { name: 'portCode', kind: 'select', required: true, options: ports, initial: c?.portCode }, { name: 'terminal', max: 200, initial: c?.terminal ?? '' }, { name: 'plannedArrivalAt', rowStart: true, kind: 'time', initial: wall(c?.plannedArrivalAt ?? null, 'UTC'), iso: c?.plannedArrivalAt },
     { name: 'plannedDepartureAt', kind: 'time', initial: wall(c?.plannedDepartureAt ?? null, 'UTC'), iso: c?.plannedDepartureAt }, { name: 'notes', kind: 'area', max: 2000, initial: c?.notes ?? '' }]}
     onSubmit={y => void ctx.run(voyageCommand(ctx.vessel, path, { id, expectedVersion: call?.version ?? null, content: { ...y, sequence: Number(y.sequence) }, withdraw: false, reason: null }))}/>
 }
 // The company rule asks, a person who did not write this voyage answers. A required question that is not settled keeps the voyage open.
 function CloseForm({ ctx, item: x, rule }: { ctx: View; item: Voyage; rule: RuleRef }) {
-  const { v, vessel, language } = ctx, [draft, setDraft] = useState<AnswerDraft>({})
-  return <HrForm t={v} id={'close-' + x.id} label={v.closeVoyage} submit={v.closeVoyage} disabled={ctx.disabled || !answered(rule.items, draft)} fields={[{ ...reasonField(v), max: 1000 }]}
-    onSubmit={y => void ctx.run(voyageCommand(vessel, `voyages/${x.id}/closure`, { expectedVersion: x.version, ruleId: rule.id, answers: answerBody(rule.items, draft), reason: y.reason }))}>
-    <RuleAnswers id={'close-' + x.id} items={rule.items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/></HrForm>
+  const { v, vessel, language } = ctx, [draft, setDraft] = useState<AnswerDraft>({}), check = useFormRules(openAnswers('close-' + x.id, rule.items, draft, language), language)
+  return <HrForm t={v} id={'close-' + x.id} label={v.closeVoyage} submit={v.closeVoyage} disabled={ctx.disabled} fields={[{ ...reasonField(v), max: 1000 }]}
+    onSubmit={y => { if (check.pass()) void ctx.run(voyageCommand(vessel, `voyages/${x.id}/closure`, { expectedVersion: x.version, ruleId: rule.id, answers: answerBody(rule.items, draft), reason: y.reason })) }}>{check.summary}
+    <RuleAnswers check={check} id={'close-' + x.id} items={rule.items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/></HrForm>
 }
 function VoyageForm({ ctx, item }: { ctx: View; item?: Voyage }) {
   const { v, vessel } = ctx, c = item?.content, [id] = useState(() => item?.id ?? crypto.randomUUID())
-  return <HrForm open t={v} id={'voyage-' + (item?.id ?? 'new')} label={item ? v.edit : v.newVoyage} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'code', required: true, max: 64, initial: c?.code},
-    { name: 'fromPort', initial: c?.fromPort ?? '' }, { name: 'toPort', initial: c?.toPort ?? '' }, { name: 'plannedDepartureAt', kind: 'time', initial: wall(c?.plannedDepartureAt ?? null, 'UTC'), iso: c?.plannedDepartureAt },
+  return <HrForm page onCancel={() => ctx.go(item ? ctx.nav.href(item.id) : ctx.nav.back)} sections={[{ title: patternText('details'), fields: ['code', 'fromPort', 'toPort', 'plannedDepartureAt', 'plannedArrivalAt', 'notes'] }]} t={v} id={'voyage-' + (item?.id ?? 'new')} label={item ? v.edit : v.newVoyage} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'code', required: true, max: 64, initial: c?.code},
+    { name: 'fromPort', initial: c?.fromPort ?? '' }, { name: 'toPort', initial: c?.toPort ?? '' }, { name: 'plannedDepartureAt', rowStart: true, kind: 'time', initial: wall(c?.plannedDepartureAt ?? null, 'UTC'), iso: c?.plannedDepartureAt },
     { name: 'plannedArrivalAt', kind: 'time', initial: wall(c?.plannedArrivalAt ?? null, 'UTC'), iso: c?.plannedArrivalAt }, { name: 'notes', kind: 'area', max: 2000, initial: c?.notes ?? '' }]}
     onSubmit={x => void ctx.run(voyageCommand(vessel, 'voyages', { id, expectedVersion: item?.version ?? null, content: x }))}/>
 }
@@ -232,10 +238,10 @@ function ArrivalRecord({ ctx }: { ctx: View }) {
 }
 // One answer for every item of the company checklist; an unknown point stays unknown.
 function AssessForm({ ctx, row, rule }: { ctx: View; row: ArrivalRow; rule: RuleRef }) {
-  const { v, vessel, language } = ctx, last = row.assessments[0], [draft, setDraft] = useState<AnswerDraft>(() => last?.rule?.id === rule.id ? draftOf(last.answers) : {})
-  return <HrForm t={v} id={'assess-' + row.voyage.id} label={v.assess} submit={v.assess} disabled={ctx.disabled || !answered(rule.items, draft)} fields={[]}
-    onSubmit={() => void ctx.run(voyageCommand(vessel, `voyages/${row.voyage.id}/arrival-assessments`, { expectedVersion: row.voyage.version, ruleId: rule.id, answers: answerBody(rule.items, draft) }))}>
-    <RuleAnswers id={'assess-' + row.voyage.id} items={rule.items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/></HrForm>
+  const { v, vessel, language } = ctx, last = row.assessments[0], [draft, setDraft] = useState<AnswerDraft>(() => last?.rule?.id === rule.id ? draftOf(last.answers) : {}), check = useFormRules(openAnswers('assess-' + row.voyage.id, rule.items, draft, language), language)
+  return <HrForm t={v} id={'assess-' + row.voyage.id} label={v.assess} submit={v.assess} disabled={ctx.disabled} fields={[]}
+    onSubmit={() => { if (check.pass()) void ctx.run(voyageCommand(vessel, `voyages/${row.voyage.id}/arrival-assessments`, { expectedVersion: row.voyage.version, ruleId: rule.id, answers: answerBody(rule.items, draft) })) }}>{check.summary}
+    <RuleAnswers check={check} id={'assess-' + row.voyage.id} items={rule.items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/></HrForm>
 }
 // The release is offered only when the server would accept it; every open point then needs its own safeguard of the Master who signs.
 function DecideForm({ ctx, row, data }: { ctx: View; row: ArrivalRow; data: Arrival }) {

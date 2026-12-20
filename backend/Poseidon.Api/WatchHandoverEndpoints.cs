@@ -55,12 +55,15 @@ public static partial class WatchHandoverEndpoints
     private static WatchHandoverContent Content(WatchHandoverRevision r) => new(r.Department, r.WatchStart, r.WatchEnd, r.OutgoingAssignmentId, r.IncomingAssignmentId, r.NavigationState,
         r.Traffic, r.Visibility, r.Machinery, r.OpenOperations, r.StandingOrders, r.Notes);
     private static string[] Missing(WatchHandoverRevision r) => WatchHandoverPolicy.Missing(r.WatchStart, r.WatchEnd, r.NavigationState, r.Machinery, r.OpenOperations, r.StandingOrders);
-    private static WatchHandoverDto Dto(WatchHandover w, WatchHandoverRevision r, bool prepared) => new(w.Id, w.State, w.Revision, w.AcceptedRevision, w.Version, Content(r), Missing(r), prepared, w.SavedAt);
+    private static WatchHandoverDto Dto(WatchHandover w, WatchHandoverRevision r, bool prepared, bool cancelled) => new(w.Id, w.State, w.Revision, w.AcceptedRevision, w.Version, Content(r), Missing(r), prepared, w.SavedAt, cancelled);
 
     // Handovers whose text this account ever wrote, offered or corrected, also before an earlier acceptance.
     private static async Task<HashSet<Guid>> Prepared(PoseidonDbContext db, Guid[] ids, Guid actor, CancellationToken ct) =>
         (await db.WatchHandoverRevisions.AsNoTracking().Where(r => ids.Contains(r.HandoverId) && r.ActorId == actor).Select(r => new { r.HandoverId, r.Action }).Distinct().ToArrayAsync(ct))
             .GroupBy(r => r.HandoverId).Where(g => !WatchHandoverPolicy.Independent(g.Select(r => (actor, r.Action)), actor)).Select(g => g.Key).ToHashSet();
+
+    private static async Task<HashSet<Guid>> Cancelled(PoseidonDbContext db, Guid[] ids, CancellationToken ct) =>
+        (await db.CancelledIds(RecordCancellationPolicy.WatchHandover).Where(id => ids.Contains(id)).ToArrayAsync(ct)).ToHashSet();
 
     private static async Task<IResult> Overview(Guid vessel, HttpContext h, PoseidonDbContext db)
     {
@@ -72,11 +75,12 @@ public static partial class WatchHandoverEndpoints
                           select new { Head = w, Current = r }).Take(VoyageAccess.Limit + 1).ToArrayAsync(ct);
         var shown = rows.Take(VoyageAccess.Limit).ToArray();
         var prepared = await Prepared(db, shown.Select(x => x.Head.Id).ToArray(), actor!.Id, ct);
+        var cancelled = await Cancelled(db, shown.Select(x => x.Head.Id).ToArray(), ct);
         // Names belong to the crew module. Without its read right the officers stay unnamed and the two signatures still count.
         var today = DateOnly.FromDateTime(Now(h).UtcDateTime); var crew = CrewRead(actor);
         var members = crew ? (await CrewPlanningEndpoints.Members(h, db, actor, vessel, new(today.AddDays(-30), today.AddDays(1)), ct)).Members : [];
         await Audit(h, ReadAction, "Success", vessel);
-        return Results.Ok(new WatchHandoverList(vessel, shown.Select(x => Dto(x.Head, x.Current, prepared.Contains(x.Head.Id))).ToArray(), rows.Length > shown.Length, crew ? "AVAILABLE" : "WITHHELD", members,
+        return Results.Ok(new WatchHandoverList(vessel, shown.Select(x => Dto(x.Head, x.Current, prepared.Contains(x.Head.Id), cancelled.Contains(x.Head.Id))).ToArray(), rows.Length > shown.Length, crew ? "AVAILABLE" : "WITHHELD", members,
             Prepares(actor, vessel), Prepares(actor, vessel) && Signs(h, actor), Accepts(actor, vessel) && Signs(h, actor), WatchHandoverPolicy.Departments, WatchHandoverPolicy.NavigationStates, WatchHandoverPolicy.UnprovenSources));
     }
 
@@ -87,11 +91,11 @@ public static partial class WatchHandoverEndpoints
         var head = await db.WatchHandovers.AsNoTracking().SingleOrDefaultAsync(w => w.VesselId == vessel && w.Id == id, ct);
         if (head == null) return await Fail(h, ReadAction, 404, "resource_not_found");
         var history = await db.WatchHandoverRevisions.AsNoTracking().Where(r => r.HandoverId == id && r.Revision <= head.Revision).OrderByDescending(r => r.Revision).Take(VoyageAccess.Limit + 1).ToArrayAsync(ct);
-        var prepared = await Prepared(db, [id], actor!.Id, ct);
+        var prepared = await Prepared(db, [id], actor!.Id, ct); var cancelled = (await Cancelled(db, [id], ct)).Count > 0;
         await Audit(h, ReadAction, "Success", id);
-        return Results.Ok(new WatchHandoverView(Dto(head, history[0], prepared.Contains(id)), history.Take(VoyageAccess.Limit).Select(r => new WatchHandoverRevisionDto(r.Revision, r.State, r.Action, r.Reason,
+        return Results.Ok(new WatchHandoverView(Dto(head, history[0], prepared.Contains(id), cancelled), history.Take(VoyageAccess.Limit).Select(r => new WatchHandoverRevisionDto(r.Revision, r.State, r.Action, r.Reason,
             r.StandingOrdersAcknowledged, r.TakenOverAt, r.ActorId, r.ActorId == actor.Id, r.SavedAt, Content(r))).ToArray(), history.Length > VoyageAccess.Limit,
-            Prepares(actor, vessel), Prepares(actor, vessel) && Signs(h, actor), Accepts(actor, vessel) && Signs(h, actor)));
+            !cancelled && Prepares(actor, vessel), !cancelled && Prepares(actor, vessel) && Signs(h, actor), !cancelled && Accepts(actor, vessel) && Signs(h, actor)));
     }
 
     private static bool Valid(WatchHandoverContent c) => WatchHandoverPolicy.Departments.Contains(c.Department) && VoyageAccess.Utc(c.WatchStart, c.WatchEnd) && WatchHandoverPolicy.Window(c.WatchStart, c.WatchEnd) &&

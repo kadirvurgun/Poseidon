@@ -17,9 +17,11 @@
 .risk-workspace .risk-check { display:inline-flex; gap:6px; align-items:center; margin-inline-end:12px; }
 .risk-workspace .risk-facts { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:6px 16px; }
 .risk-workspace .risk-facts dd { margin:0; overflow-wrap:anywhere; white-space:pre-wrap; }
-.risk-workspace .risk-hazard-edit, .risk-workspace .risk-rating { border:1px solid var(--border); border-radius:max(0px, calc(8px + var(--radius-delta))); padding:12px; margin-block:12px; min-width:0; }
+.risk-workspace .risk-rating { border:1px solid var(--border); border-radius:max(0px, calc(8px + var(--radius-delta))); padding:12px; margin-block:12px; min-width:0; }
 .risk-workspace .risk-control-edit, .risk-workspace .risk-link-edit { display:flex; flex-wrap:wrap; gap:8px; align-items:end; }
 .risk-workspace .risk-revision { border-top:1px solid var(--border); padding-top:12px; margin-top:12px; }
+/* DESIGN-06: a decision form inside a panel brings no second box; a line parts it from what stands above. */
+.risk-workspace .risk-decision.form-sheet, .risk-workspace .risk-decision.ptw-simops { margin-block:20px 0; padding:20px 0 0; border:0; border-block-start:1px solid var(--border); border-radius:0; }
 .risk-workspace .risk-decision { margin-block:12px; padding:12px; border:1px dashed var(--border); border-radius:max(0px, calc(8px + var(--radius-delta))); }
 .risk-workspace code { white-space:normal; overflow-wrap:anywhere; }
 @media(max-width:800px) { .risk-workspace .risk-layout { grid-template-columns:minmax(0,1fr); } .risk-workspace .risk-panel { padding:14px; } }

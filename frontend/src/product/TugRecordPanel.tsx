@@ -6,18 +6,20 @@ import { localizedCopy } from '../i18n/messages'
 import { fill } from './AnalyticsShell'
 import { type Session } from './api'
 import { checkAnswers } from './company-rule-api'
-import { answerBody, answered, ruleCopyOf, RuleAnswerList, RuleAnswers, RuleLine, type AnswerDraft } from './CompanyRuleParts'
+import { answerBody, openAnswers, ruleCopyOf, RuleAnswerList, RuleAnswers, RuleLine, type AnswerDraft } from './CompanyRuleParts'
+import { RecordFormSection } from '../components/patterns'
 import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { Facts, hrCopy, HrNotice, HrState, showTime, useHrCommand, useHrData } from './hr-shared'
 import { closureCommand, closureOutcomes, sendClosure, tugRecordApi, type JobRecord } from './tug-record-api'
 import { tugRecordCopy, useTugNames } from './tug-names'
 import './hr.css'
 import { navigateTo } from './app-navigation';
+import { openField, useFormRules, useSavedSteps } from './form-rules';
 
 // One tug job on one page: what was planned, who led it, what was recorded, and its closing by a second person with the rule of the company.
 const readiness = localizedCopy('TugReadiness_tsx_copy'), towage = localizedCopy('Towage_tsx_copy'), ops = localizedCopy('FieldOps_tsx_copy'), shifts = localizedCopy('HrShift_tsx_copy'), shell = localizedCopy('ProductApp_tsx_copy'), technical = localizedCopy('TechnicalRecords_tsx_copy')
 const word = (t: object, key: string) => (t as Readonly<Record<string, string>>)[key] ?? key.replace(/^[a-z]+_/, '')
-export function TugRecordPanel({ vessel, job, version, language, user, offline, onChanged }: { vessel: string; job: string; version: number; language: Locale; user: Session | null; offline: boolean; onChanged: () => void }) {
+export function TugRecordPanel({ vessel, job, version, language, user, offline, onChanged, unsaved = false }: { unsaved?: boolean; vessel: string; job: string; version: number; language: Locale; user: Session | null; offline: boolean; onChanged: () => void }) {
   const t = tugRecordCopy(language), h = hrCopy[language], r = readiness[language], w = towage[language], o = ops[language], c = ruleCopyOf(language), names = useTugNames()
   const [reload, setReload] = useState(0)
   const refresh = useCallback(() => setReload(n => n + 1), [])
@@ -54,33 +56,34 @@ export function TugRecordPanel({ vessel, job, version, language, user, offline, 
       {(s.note ?? s.reason) && <p><bdi>{s.note ?? s.reason}</bdi></p>}{s.rule && s.action === 'REQUEST' && <><small>{fill(c.definedBy, { title: s.rule.title, n: s.rule.revision, date: at(s.rule.approvedAt) })}</small><RuleAnswerList items={s.rule.items} answers={s.answers} language={language}/></>}
       {s.deviations.length > 0 && <ul>{s.deviations.map(d => <li key={d.executionId} data-deviation={d.kind}>{names.tug(d.tugId)} · {word(t, 'd_' + d.kind)}{d.reason && <> (<bdi>{d.reason}</bdi>)</>}: <bdi>{d.answer}</bdi></li>)}</ul>}</li>)}</ol>}
     {v.cannotRequest && <p role="status" data-state="cannot-request">{word(t, 'cannot_' + v.cannotRequest)}</p>}
-    {v.canRequest && <Ask key={v.version + (v.rule?.id ?? '')} v={v} language={language} disabled={disabled || v.blockers.length > 0} run={cmd.run}/>}
-    {(v.canDecide || v.canWithdraw) && <Answer key={v.steps.length} v={v} language={language} disabled={disabled} run={cmd.run}/>}
+    {v.canRequest && <Ask key={v.version + (v.rule?.id ?? '')} v={v} language={language} disabled={disabled || v.blockers.length > 0} unsaved={unsaved} run={cmd.run}/>}
+    {(v.canDecide || v.canWithdraw) && <Answer key={v.steps.length} v={v} language={language} disabled={disabled} unsaved={unsaved} run={cmd.run}/>}
     {v.status === 'Submitted' && v.steps.at(-1)?.action === 'REQUEST' && !v.canDecide && <p role="status" data-state="waiting">{v.cannotDecide ? word(t, 'cannot_' + v.cannotDecide) : t.waiting}</p>}
   </section>
 }
 const stepWords = (language: Locale) => ({ REQUEST: shifts[language].a_RequestClose, CLOSE: shell[language].close, RETURN: towage[language].returnPlan, WITHDRAW: tugRecordCopy(language).withdrawRequest })
-type Part = { v: JobRecord; language: Locale; disabled: boolean; run: ReturnType<typeof useHrCommand>['run'] }
+type Part = { v: JobRecord; language: Locale; disabled: boolean; unsaved: boolean; run: ReturnType<typeof useHrCommand>['run'] }
 
-function Ask({ v, language, disabled, run }: Part) {
+function Ask({ v, language, disabled, unsaved, run }: Part) {
   const t = tugRecordCopy(language), o = ops[language], h = hrCopy[language], [outcome, setOutcome] = useState(''), [note, setNote] = useState(''), [draft, setDraft] = useState<AnswerDraft>({}), items = v.rule!.items, label = stepWords(language).REQUEST
   const names = useTugNames(), [stated, setStated] = useState<Record<string, string>>({}), deviations = v.deviations.map(d => ({ executionId: d.executionId, text: (stated[d.executionId] ?? '').trim() }))
-  const ready = !disabled && outcome !== '' && note.trim().length >= 10 && answered(items, draft) && deviations.every(d => d.text.length >= 10)
-  return <form aria-label={label} onSubmit={e => { e.preventDefault(); if (ready) void run(closureCommand.request(v, outcome, note.trim(), answerBody(items, draft), deviations)) }}>
-    <EnterpriseField label={ops[language].result} htmlFor="tug-close-outcome"><select id="tug-close-outcome" required value={outcome} onChange={e => setOutcome(e.target.value)}><option value="">{h.choose}</option>{closureOutcomes.map(x => <option key={x} value={x}>{word(o, 'state_' + x)}</option>)}</select></EnterpriseField>
-    <EnterpriseField label={t.closureText} htmlFor="tug-close-note"><textarea id="tug-close-note" required minLength={10} maxLength={2000} rows={3} value={note} onChange={e => setNote(e.target.value)}/></EnterpriseField>
-    {v.deviations.map(d => <EnterpriseField key={d.executionId} label={names.tug(d.tugId) + ' · ' + word(t, 'd_' + d.kind)} htmlFor={'tug-close-d-' + d.executionId}>
-      <textarea id={'tug-close-d-' + d.executionId} required minLength={10} maxLength={2000} rows={2} aria-describedby="tug-close-d-hint" value={stated[d.executionId] ?? ''} onChange={e => setStated(x => ({ ...x, [d.executionId]: e.target.value }))}/></EnterpriseField>)}
-    {v.deviations.length > 0 && <small id="tug-close-d-hint">{t.deviationHint}</small>}
-    <RuleAnswers id="tug-close" items={items} options={checkAnswers} draft={draft} onChange={setDraft} language={language}/>
-    <EnterpriseActions layout="form" aria-label={label}><Button type="submit" disabled={!ready}>{label}</Button></EnterpriseActions></form>
+  const steps = useSavedSteps(unsaved, language), short = (id: string, name: string, text: string) => text.trim().length < 10 && openField(id, name, text.trim() ? 10 : 'required', language), dName = (d: (typeof v.deviations)[number]) => names.tug(d.tugId) + ' · ' + word(t, 'd_' + d.kind)
+  const check = useFormRules([!outcome && openField('tug-close-outcome', o.result, 'required', language), short('tug-close-note', t.closureText, note), ...v.deviations.map(d => short('tug-close-d-' + d.executionId, dName(d), stated[d.executionId] ?? '')), ...openAnswers('tug-close', items, draft, language)], language)
+  return <form className="form-sheet" noValidate aria-label={label} onSubmit={e => { e.preventDefault(); if (!disabled && !unsaved && check.pass()) void run(closureCommand.request(v, outcome, note.trim(), answerBody(items, draft), deviations)) }}>{check.summary}
+    <RecordFormSection columns title={label} description={v.deviations.length > 0 && <span id="tug-close-d-hint">{t.deviationHint}</span>}><EnterpriseField required label={ops[language].result} htmlFor="tug-close-outcome"><select id="tug-close-outcome" {...check.field('tug-close-outcome')} required value={outcome} onChange={e => setOutcome(e.target.value)}><option value="">{h.choose}</option>{closureOutcomes.map(x => <option key={x} value={x}>{word(o, 'state_' + x)}</option>)}</select>{check.error('tug-close-outcome')}</EnterpriseField>
+    <EnterpriseField required size="full" label={t.closureText} htmlFor="tug-close-note"><textarea id="tug-close-note" {...check.field('tug-close-note')} required minLength={10} maxLength={2000} rows={3} value={note} onChange={e => setNote(e.target.value)}/>{check.error('tug-close-note')}</EnterpriseField>
+    {v.deviations.map(d => <EnterpriseField required size="full" key={d.executionId} label={dName(d)} htmlFor={'tug-close-d-' + d.executionId}>
+      <textarea id={'tug-close-d-' + d.executionId} required minLength={10} maxLength={2000} rows={2} {...check.field('tug-close-d-' + d.executionId, 'tug-close-d-hint')} value={stated[d.executionId] ?? ''} onChange={e => setStated(x => ({ ...x, [d.executionId]: e.target.value }))}/>{check.error('tug-close-d-' + d.executionId)}</EnterpriseField>)}</RecordFormSection>
+    <RuleAnswers id="tug-close" items={items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} check={check}/>
+    <EnterpriseActions layout="form" aria-label={label}>{steps.reason}<Button type="submit" disabled={disabled} {...steps.step()}>{label}</Button></EnterpriseActions></form>
 }
-function Answer({ v, language, disabled, run }: Part) {
-  const h = hrCopy[language], s = stepWords(language), [reason, setReason] = useState(''), ready = !disabled && reason.trim().length >= 10
-  return <form aria-label={tugRecordCopy(language).closing} onSubmit={e => e.preventDefault()}>
-    <EnterpriseField label={h.f_reason} htmlFor="tug-close-reason"><textarea id="tug-close-reason" required minLength={10} maxLength={1000} rows={3} aria-describedby="tug-close-hint" value={reason} onChange={e => setReason(e.target.value)}/><small id="tug-close-hint">{h.reasonHint}</small></EnterpriseField>
-    <EnterpriseActions layout="form" aria-label={tugRecordCopy(language).closing}>
-      {v.canWithdraw && <Button type="button" variant="outline" disabled={!ready} onClick={() => void run(closureCommand.withdraw(v, reason.trim()))}>{s.WITHDRAW}</Button>}
-      {v.canDecide && <><Button type="button" variant="outline" disabled={!ready} onClick={() => void run(closureCommand.decide(v, 'RETURN', reason.trim()))}>{s.RETURN}</Button>
-        <Button type="button" disabled={!ready || v.blockers.length > 0} onClick={() => void run(closureCommand.decide(v, 'CLOSE', reason.trim()))}>{s.CLOSE}</Button></>}</EnterpriseActions></form>
+function Answer({ v, language, disabled, unsaved, run }: Part) {
+  const h = hrCopy[language], s = stepWords(language), [reason, setReason] = useState(''), steps = useSavedSteps(unsaved, language)
+  const check = useFormRules([reason.trim().length < 10 && openField('tug-close-reason', h.f_reason, reason.trim() ? 10 : 'required', language)], language), press = (send: () => void) => steps.step(() => { if (check.pass()) send() })
+  return <form className="form-sheet" noValidate aria-label={tugRecordCopy(language).closing} onSubmit={e => e.preventDefault()}>{check.summary}
+    <div className="form-grid"><EnterpriseField required size="full" label={h.f_reason} htmlFor="tug-close-reason"><textarea id="tug-close-reason" required minLength={10} maxLength={1000} rows={3} {...check.field('tug-close-reason', 'tug-close-hint')} value={reason} onChange={e => setReason(e.target.value)}/><small id="tug-close-hint">{h.reasonHint}</small>{check.error('tug-close-reason')}</EnterpriseField></div>
+    <EnterpriseActions layout="form" aria-label={tugRecordCopy(language).closing}>{steps.reason}
+      {v.canWithdraw && <Button type="button" variant="outline" disabled={disabled} {...press(() => void run(closureCommand.withdraw(v, reason.trim())))}>{s.WITHDRAW}</Button>}
+      {v.canDecide && <><Button type="button" variant="outline" disabled={disabled} {...press(() => void run(closureCommand.decide(v, 'RETURN', reason.trim())))}>{s.RETURN}</Button>
+        <Button type="button" disabled={disabled || v.blockers.length > 0} {...press(() => void run(closureCommand.decide(v, 'CLOSE', reason.trim())))}>{s.CLOSE}</Button></>}</EnterpriseActions></form>
 }

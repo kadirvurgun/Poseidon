@@ -24,7 +24,7 @@ Sertifika yenileme sayfası, bir sertifikanın yenilenme hazırlığını ve iç
 ## Adım adım
 1. Bir satıra veya **Görüntüle** düğmesine basarak yenilemeyi okuyun; **Düzenle** formunu, iptal komutu gerekçeli iptal adımını açar. Tamamlanmış veya iptal edilmiş bir yenileme yalnız görüntülenir. Yeni bir yenileme için [Sertifika merkezi](/app/certificate-command-center) sayfasında sertifikadaki **Yenileme hazırla** komutunu kullanın.
 2. **Sertifika yenileme formu** alanlarını doldurun: **Beyan edilen yenileme hedef tarihi**, sörvey penceresi, **Planlanan konum**, **Atanmış yenileme sorumlusu rolü** ve **Sörvey gereklilik beyanı**, **Belge gereklilik beyanı**, **İşlem gereklilik beyanı**. Bilmediğiniz değeri **Bilinmiyor** bırakın.
-3. Taslağı **Doğrulanmamış taslağı kaydet** düğmesiyle kaydedin.
+3. Taslağı **Taslağı kaydet** düğmesiyle kaydedin.
 4. **Yenileme iş akışı** bölümünde **Kullanılabilir adımlar** listesinden rolünüze açık adımı seçin, örneğin **Gereksinimlerin tamamlandığını onayla**, **Başvuruyu kaydet** veya **Otorite kararını bekle**. Gerekli alanları doldurup **Adımı kaydet** düğmesine basın.
 5. Otorite yeni sertifikayı düzenlediğinde **Düzenlenen yeni sertifikayı kaydet** adımıyla yeni sertifikayı seçin. Kanıt olarak onun kendi belgesi kullanılır.
 6. Doğrulayıcı **Yeni sertifikayı doğrula** adımında **Düzenleyen eşleşiyor**, **Sertifika numarası eşleşiyor**, **Konu eşleşiyor**, **Tarihler eşleşiyor** ve **Kapsam eşleşiyor** alanlarını kaynakla karşılaştırarak işaretler.

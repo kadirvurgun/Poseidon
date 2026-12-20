@@ -85819,7 +85819,8 @@
           "unit",
           "grouping",
           "qualifications",
-          "sourceVersion"
+          "sourceVersion",
+          "cancelled"
         ],
         "type": "object",
         "properties": {
@@ -85860,6 +85861,10 @@
           },
           "sourceVersion": {
             "type": "string"
+          },
+          "cancelled": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -113301,7 +113306,8 @@
           "truncated",
           "durationUnit",
           "qualifications",
-          "sourceVersion"
+          "sourceVersion",
+          "cancelled"
         ],
         "type": "object",
         "properties": {
@@ -113339,6 +113345,10 @@
           },
           "sourceVersion": {
             "type": "string"
+          },
+          "cancelled": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -146921,7 +146931,8 @@
           "content",
           "missingFields",
           "preparedByYou",
-          "savedAt"
+          "savedAt",
+          "cancelled"
         ],
         "type": "object",
         "properties": {
@@ -146962,6 +146973,9 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "cancelled": {
+            "type": "boolean"
           }
         }
       },

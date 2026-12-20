@@ -58,26 +58,30 @@ export function linkRefusal(problem: { code: string; errors: Record<string, stri
   return text && names ? (names.length ? `${names.join(', ')}: ` : '') + text : null
 }
 
-type SelectProps = { id: string; vessel: string; kind: ReferenceKind; field: string; label: string; value: string | null; depends?: ReferenceDepends; disabled: boolean; invalid?: boolean; describedBy?: string; onChange: (value: string) => void }
+type SelectProps = { id: string; vessel: string; kind: ReferenceKind; field: string; label: string; value: string | null; depends?: ReferenceDepends
+  /** A field that may stay open: the choices are read once it is marked Known, holds a link or a person comes to it. Left out, they are read at once. */
+  known?: boolean; disabled: boolean; invalid?: boolean; describedBy?: string; onChange: (value: string) => void }
 export function RecordReferenceSelect(props: SelectProps) {
   const { id, field, value, invalid, describedBy } = props, names = useContext(Names), [language] = useAppLanguage()
   if (!props.disabled) return <Choice {...props}/>
   return <select id={id} disabled value={value ?? ''} aria-invalid={invalid} aria-describedby={describedBy}><option value="">—</option>{value && <option value={value}>{nameText(names, field, value, language)}</option>}</select>
 }
-function Choice({ id, vessel, kind, field, label, value, depends = {}, invalid, describedBy, onChange }: SelectProps) {
+function Choice({ id, vessel, kind, field, label, value, depends = {}, known: marked = true, invalid, describedBy, onChange }: SelectProps) {
   const [language] = useAppLanguage(), t = copy[language], names = useContext(Names)
   const [text, setText] = useState(''), [search, setSearch] = useState(''), [attempt, setAttempt] = useState(0), [chosen, setChosen] = useState<{ token: string; label: string } | null>(null)
+  // Until the choices are wanted the field asks for nothing and warns about nothing.
+  const [touched, setTouched] = useState(false), wanted = marked || touched || !!value, want = () => setTouched(true)
   useEffect(() => { const timer = setTimeout(() => setSearch(text.trim()), 300); return () => clearTimeout(timer) }, [text])
-  const { data, loading } = useHrData(JSON.stringify([vessel, kind, field, search, depends, attempt]), signal => recordReferenceApi.options(vessel, kind, field, search, depends, signal))
+  const { data, loading } = useHrData(wanted ? JSON.stringify([vessel, kind, field, search, depends, attempt]) : null, signal => recordReferenceApi.options(vessel, kind, field, search, depends, signal))
   const listed = data?.items.some(i => i.token === value), selected = value && !listed ? chosen?.token === value ? chosen.label : nameText(names, field, value, language) : null
-  const note = loading ? t.loading : !data ? null : data.state === 'ACCESS_REQUIRED' ? t.accessRequired : data.state === 'LIST_NOT_APPROVED' ? null : !data.items.length ? search ? t.noMatch : t.empty : data.hasMore ? t.more : null
-  return <div className="record-reference" data-reference-field={field}>
+  const note = !wanted ? null : loading ? t.loading : !data ? null : data.state === 'ACCESS_REQUIRED' ? t.accessRequired : data.state === 'LIST_NOT_APPROVED' ? null : !data.items.length ? search ? t.noMatch : t.empty : data.hasMore ? t.more : null
+  return <div className="record-reference" data-reference-field={field} onFocus={want} onPointerDown={want}>
     <input type="search" maxLength={100} aria-label={fill(t.search, { field: label })} placeholder={fill(t.search, { field: label })} value={text} onChange={e => setText(e.target.value)}/>
-    <select id={id} value={value ?? ''} aria-invalid={invalid} aria-busy={loading} aria-describedby={[describedBy, note ? id + '-note' : ''].filter(Boolean).join(' ') || undefined}
+    <select id={id} value={value ?? ''} aria-invalid={invalid} aria-busy={wanted && loading} aria-describedby={[describedBy, note ? id + '-note' : ''].filter(Boolean).join(' ') || undefined}
       onChange={e => { const next = data?.items.find(i => i.token === e.target.value); if (next) setChosen({ token: next.token, label: next.label }); onChange(e.target.value) }}>
       <option value="">{t.choose}</option>{value && !listed && <option value={value}>{selected}</option>}{data?.items.map(i => <option key={i.token} value={i.token}>{i.label}</option>)}</select>
     {note && <p id={id + '-note'} role="status" className="technical-note">{note}</p>}
-    {!loading && !data && <p role="alert">{t.failed} <Button type="button" variant="outline" size="sm" onClick={() => setAttempt(n => n + 1)}>{t.retry}</Button></p>}
+    {wanted && !loading && !data && <p role="alert">{t.failed} <Button type="button" variant="outline" size="sm" onClick={() => setAttempt(n => n + 1)}>{t.retry}</Button></p>}
     {data?.state === 'LIST_NOT_APPROVED' && <RuleLine rule={null} kind={data.companyList!} language={language} go={href => navigateTo(href)}/>}
   </div>
 }

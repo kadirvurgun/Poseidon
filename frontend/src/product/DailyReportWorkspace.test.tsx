@@ -147,6 +147,8 @@ describe('T-OPS2 daily source interactions (authored; execution deferred)', () =
     const user = userEvent.setup(); render(<DailyReportWorkspace />); await english(); const form = await newDraft()
         await user.type(within(form).getByLabelText('Log date'), '2026-10-30')
     expect(within(form).getByLabelText('Evidence reference')).toBeDisabled()
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('field=officer_of_watch'))).toBe(false)
+    await user.click(within(form).getByLabelText('Officer of watch reference'))
     // Candidates are requested for the back-dated log's own date, not today.
     await waitFor(() => expect(fetch.mock.calls.some(([url]) => String(url).includes('field=officer_of_watch&date=2026-10-30'))).toBe(true))
     const picker = within(form).getByLabelText('Officer of watch reference')
@@ -165,7 +167,8 @@ describe('T-OPS2 daily source interactions (authored; execution deferred)', () =
     caps.schema = caps.schema.map(field => field.key === 'officer_of_watch' ? { ...field, referenceUnavailable: false } : field)
     const fetch = transport('Deck', { caps, references: () => json({ vesselId: dailyVessel, kind: 'Deck', field: 'officer_of_watch', state: 'ACCESS_REQUIRED', companyList: null, items: [], hasMore: false }) })
     render(<DailyReportWorkspace />); await english(); const form = await newDraft()
-        expect(await within(form).findByText('You may not read the records this field links to.')).toBeInTheDocument()
+        await userEvent.click(within(form).getByLabelText('Officer of watch reference'))
+    expect(await within(form).findByText('You may not read the records this field links to.')).toBeInTheDocument()
     expect(within(within(form).getByLabelText('Officer of watch reference')).getAllByRole('option')).toHaveLength(1); expect(fetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(0)
   })
   it('does not convert failure or offline state into an empty healthy record set', async () => {

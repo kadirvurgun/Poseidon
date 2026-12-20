@@ -66,6 +66,21 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.False(await after.CommandReceipts.IgnoreQueryFilters().AnyAsync(r => r.Action == "VesselDelete" && (r.ResourceId == used.Id || r.ResourceId == foreign.Id), Ct));
     }
 
+    // QA M1: a parameter names its vessel only in ScopeId, without a foreign key. Deleting the vessel would leave the parameter behind.
+    [Fact]
+    [Trait("Category", "Integration")]
+    [Trait("Requirement", "MD-01")]
+    public async Task A_vessel_with_a_pending_parameter_is_in_use()
+    {
+        await using var host = Host(); using var client = Client(host); await Token(client);
+        var vessel = await RegistryVessel(client, "DEF-PARAM", "Ship"); ParameterActor(host, actorId, ConfigPermissions); await Token(client);
+        using (var proposed = await Send(client, "parameter-changes", new { expectedVersion = 0, key = "mobile.offline.idleLockSeconds", definitionVersion = 1, scopeKind = "VESSEL", scopeId = vessel.Id, valueMode = "VALUE", value = 300, reason = "FICTIONAL vessel value" }))
+            Assert.Equal(HttpStatusCode.OK, proposed.StatusCode);
+        await using (var db = Db()) Assert.NotNull((await db.ParameterRoots.SingleAsync(r => r.ScopeKind == "VESSEL" && r.ScopeId == vessel.Id, Ct)).PendingRevisionId);
+        await Refused(await SendDelete(client, $"vessels/{vessel.Id}", vessel.Version), HttpStatusCode.Conflict, "resource_in_use");
+        await using var after = Db(); Assert.True(await after.Vessels.AnyAsync(v => v.Id == vessel.Id, Ct)); Assert.True(await after.ParameterRoots.AnyAsync(r => r.ScopeId == vessel.Id, Ct));
+    }
+
     private static HttpRequestMessage WithKey(HttpMethod method, string path, object body)
     {
         var message = new HttpRequestMessage(method, path) { Content = JsonContent.Create(body) };
@@ -156,5 +171,38 @@ public sealed class VesselReferenceModelTests
         Assert.DoesNotContain(columns, c => c.Entity == typeof(AuditEvent) || c.Entity == typeof(SecurityEvent) || c.Entity == typeof(CommandReceipt) || c.Entity == typeof(Vessel));
         var mapped = db.Model.GetEntityTypes().Where(e => !e.IsOwned() && e.FindProperty("VesselId") != null && e.ClrType != typeof(AuditEvent) && e.ClrType != typeof(SecurityEvent)).Select(e => e.ClrType);
         Assert.All(mapped, t => Assert.Contains(columns, c => c.Entity == t));
+    }
+
+    // A vessel id under another name (a scope, a subject, a tug) has no foreign key to find it by. Such a column is covered or listed with
+    // the reason why it is not use; a new one fails here until somebody decides.
+    [Fact]
+    [Trait("Requirement", "MD-01")]
+    public void Every_column_that_can_hold_a_vessel_id_is_covered_or_listed_with_a_reason()
+    {
+        var options = new DbContextOptionsBuilder<PoseidonDbContext>(); options.UseNpgsql(_ => { });
+        using var db = new PoseidonDbContext(options.Options, Guid.NewGuid(), new("synthetic-projection", "System", "synthetic-projection"));
+        Assert.Empty(VesselReferences.Undecided(db.Model).Select(c => c.Entity.Name + "." + c.Property));
+        var columns = VesselReferences.Columns(db.Model).Select(c => (c.Entity, c.Property)).ToHashSet();
+        foreach (var covered in new[] { (typeof(ParameterRoot), "ScopeId"), (typeof(TowagePlanDecision), "TugId"), (typeof(TugAssignmentResponse), "TugId"), (typeof(TugReadinessDecision), "TugId"), (typeof(ImportProvenance), "TargetId") })
+            Assert.Contains(covered, columns);
+        // The list holds no reason for a column that is gone or is covered after all.
+        Assert.All(VesselReferences.NotUse, x => {
+            Assert.NotNull(db.Model.FindEntityType(x.Key.Entity)?.FindProperty(x.Key.Property)); Assert.DoesNotContain(x.Key, columns); Assert.True(x.Value.Length > 20); });
+    }
+
+    // The search really finds a new column: a scope id on an unknown record, without a decision, is reported.
+    [Fact]
+    [Trait("Requirement", "MD-01")]
+    public void A_new_scope_column_without_a_decision_is_found()
+    {
+        using var db = new NewScopeDb();
+        Assert.Equal(["ScopeId", "TugId"], VesselReferences.Undecided(db.Model).Select(c => c.Property).Order(StringComparer.Ordinal));
+        Assert.Equal("VesselId", Assert.Single(VesselReferences.Columns(db.Model)).Property);
+    }
+    private sealed class NewScope { public Guid Id { get; set; } public Guid ScopeId { get; set; } public Guid? TugId { get; set; } public Guid VesselId { get; set; } public Guid ActorId { get; set; } }
+    private sealed class NewScopeDb : DbContext
+    {
+        protected override void OnConfiguring(DbContextOptionsBuilder options) => options.UseNpgsql(_ => { });
+        protected override void OnModelCreating(ModelBuilder model) => model.Entity<NewScope>();
     }
 }

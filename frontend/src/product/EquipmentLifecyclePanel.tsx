@@ -5,6 +5,7 @@ import type { Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { ApiError, session } from './api'
 import { useCommandKey } from './EntityWorkspace'
+import { useSavedSteps } from './FormField'
 import { changeEquipmentStatus, equipmentState, type Asset, type EquipmentState } from './technical-api'
 
 // MD-04 (docs/analysis/product-ux-gap-20261211.md §3): the equipment lifecycle on the equipment record. Draft is never shown
@@ -39,7 +40,7 @@ function failure(c: Copy, error: unknown): string {
   return c.failed
 }
 
-export function EquipmentLifecyclePanel({ vessel, asset, canWrite, disabled, language, onChanged }: {
+export function EquipmentLifecyclePanel({ vessel, asset, canWrite, disabled, unsaved = false, language, onChanged }: { /** The page holds unsaved entries: the status changes wait for their save. */ unsaved?: boolean;
   vessel: string; asset: Asset; canWrite: boolean; disabled: boolean; language: Locale; onChanged: (asset: Asset) => void
 }) {
   const c = copy[language], state = equipmentState(asset.status)
@@ -48,7 +49,7 @@ export function EquipmentLifecyclePanel({ vessel, asset, canWrite, disabled, lan
   const [reasonError, setReasonError] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ tone: 'status' | 'alert'; text: string } | null>(null)
-  const command = useCommandKey()
+  const command = useCommandKey(), saved = useSavedSteps(unsaved)
 
   const send = async (targetStatus: 'Active' | 'Inactive') => {
     const text = reason.trim()
@@ -76,10 +77,10 @@ export function EquipmentLifecyclePanel({ vessel, asset, canWrite, disabled, lan
     {state === 'Inactive' && <p>{c.inactiveHint}</p>}
     {asset.statusReason && state !== 'Draft' && <dl><div><dt>{c.reason}</dt><dd>{asset.statusReason}</dd></div></dl>}
     {message && <p role={message.tone}>{message.text}</p>}
-    {canWrite && mode === 'idle' && state !== 'Unknown' && <div className="vessel-registry__actions">
-      {state === 'Draft' && <Button disabled={disabled || busy} onClick={() => void send('Active')}>{c.activate}</Button>}
-      {state === 'Active' && <Button variant="outline" disabled={disabled || busy} onClick={() => { setMode('deactivate'); setMessage(null) }}>{c.deactivate}</Button>}
-      {state === 'Inactive' && <Button variant="outline" disabled={disabled || busy} onClick={() => { setMode('reactivate'); setMessage(null) }}>{c.reactivate}</Button>}
+    {canWrite && mode === 'idle' && state !== 'Unknown' && <div className="vessel-registry__actions">{saved.note}
+      {state === 'Draft' && <Button {...saved.step(disabled || busy, () => void send('Active'))}>{c.activate}</Button>}
+      {state === 'Active' && <Button variant="outline" {...saved.step(disabled || busy, () => { setMode('deactivate'); setMessage(null) })}>{c.deactivate}</Button>}
+      {state === 'Inactive' && <Button variant="outline" {...saved.step(disabled || busy, () => { setMode('reactivate'); setMessage(null) })}>{c.reactivate}</Button>}
     </div>}
     {canWrite && mode !== 'idle' && <div className="equipment-lifecycle__reason">
       <label htmlFor={`equipment-reason-${asset.id}`}>{c.reason}</label>
@@ -87,9 +88,9 @@ export function EquipmentLifecyclePanel({ vessel, asset, canWrite, disabled, lan
         aria-describedby={reasonError ? `equipment-reason-error-${asset.id}` : undefined}
         onChange={e => { setReason(e.target.value); setReasonError(false) }}/>
       {reasonError && <p id={`equipment-reason-error-${asset.id}`} role="alert">{c.reasonRequired}</p>}
-      <div className="vessel-registry__actions">
-        <Button variant={mode === 'deactivate' ? 'destructive' : 'default'} disabled={disabled || busy}
-          onClick={() => void send(mode === 'deactivate' ? 'Inactive' : 'Active')}>{mode === 'deactivate' ? c.deactivate : c.reactivate}</Button>
+      <div className="vessel-registry__actions">{saved.note}
+        <Button variant={mode === 'deactivate' ? 'destructive' : 'default'}
+          {...saved.step(disabled || busy, () => void send(mode === 'deactivate' ? 'Inactive' : 'Active'))}>{mode === 'deactivate' ? c.deactivate : c.reactivate}</Button>
         <Button variant="outline" disabled={busy} onClick={() => { setMode('idle'); setReason(''); setReasonError(false) }}>{c.cancel}</Button>
       </div>
     </div>}

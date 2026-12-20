@@ -8,13 +8,14 @@ import { freezeDowntimeLifecycle, freezeSofFinalize, opsLifecycleApi, reviewActi
 import { downtimeCodeLabel, downtimeFieldInfo } from './downtime-fields';
 import { shipOpsFields } from './ship-operation-fields';
 import { linkRefusal } from './RecordReferences';
+import { useSavedSteps } from './FormField';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { PersonRef } from './person-directory';
 const copy = localizedCopy('ShipOpsLifecyclePanel_tsx_copy');
 const fieldName = (fields: readonly { key: string; en: string; tr: string }[], key: string, language: AppLocale) => { const field = fields.find(f => f.key === key); return field ? localizedLabel(field, language) : key; };
-type Props = { vessel: string; id: string; revision: number; language: AppLocale; disabled?: boolean; onCommitted: () => void; onSaving?: (value: boolean) => void };
+type Props = { vessel: string; id: string; revision: number; language: AppLocale; disabled?: boolean; /** The record form above holds unsaved edits: the steps wait for the save and say so. */ unsaved?: boolean; onCommitted: () => void; onSaving?: (value: boolean) => void };
 // Shared command runner: one frozen attempt (exact key/body) per human act; an
 // unknown outcome keeps the same attempt so a retry can only replay it once.
 function useCommand(onCommitted: () => void, onSaving?: (value: boolean) => void) {
@@ -85,7 +86,8 @@ export function SofFinalizationPanel({ vessel, id, revision, language, disabled,
 }
 
 // DEV-102: downtime review/closure with separation of duties; LoH is a candidate only.
-export function DowntimeLifecyclePanel({ vessel, id, revision, language, disabled, onCommitted, onSaving }: Props) {
+export function DowntimeLifecyclePanel({ vessel, id, revision, language, disabled, unsaved = false, onCommitted, onSaving }: Props) {
+    const saved = useSavedSteps(unsaved);
     const t = copy[language], uid = useId(), command = useCommand(onCommitted, onSaving);
     const { current, online, retry } = useView<DowntimeLifecycleView>(signal => opsLifecycleApi.downtime(vessel, id, signal), `${vessel}/${id}/${revision}`);
     const [authority, setAuthority] = useState(''), [evidence, setEvidence] = useState('');
@@ -104,16 +106,17 @@ export function DowntimeLifecyclePanel({ vessel, id, revision, language, disable
                 {view.missingRequired.length > 0 && <p role="note">{t.missing.replace('{{fields}}', view.missingRequired.map(k => fieldName(downtimeFieldInfo(), k, language)).join(', '))}</p>}
                 {view.actorIsRecorder && <p role="note">{t.recorderNote}</p>}
                 <h3>{t.evidence}</h3>
-                {view.claimEvidence.length === 0 ? <p>{t.noEvidence}</p> : <ul>{view.claimEvidence.map(pin => <li key={pin.id}><SystemValue value={pin.id}/> · r{pin.revision}{view.allowedActions.includes('UNLINK_CLAIM_EVIDENCE') && <> <Button variant="outline" disabled={locked} onClick={() => act('UNLINK_CLAIM_EVIDENCE', pin)}>{t.unlink}</Button></>}</li>)}</ul>}
+                {view.claimEvidence.length === 0 ? <p>{t.noEvidence}</p> : <ul>{view.claimEvidence.map(pin => <li key={pin.id}><SystemValue value={pin.id}/> · r{pin.revision}{view.allowedActions.includes('UNLINK_CLAIM_EVIDENCE') && <> <Button variant="outline" {...saved.step(locked, () => act('UNLINK_CLAIM_EVIDENCE', pin))}>{t.unlink}</Button></>}</li>)}</ul>}
                 {view.allowedActions.includes('LINK_CLAIM_EVIDENCE') && view.evidenceOptions.length > 0 && <p>
                     <label htmlFor={uid + 'e'}>{t.selectEvidence}</label>
                     <select id={uid + 'e'} value={evidence} disabled={locked} onChange={event => setEvidence(event.target.value)}><option value="">—</option>{view.evidenceOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
-                    <Button variant="outline" disabled={locked || !evidence} onClick={() => { const o = view.evidenceOptions.find(x => x.id === evidence); if (o) act('LINK_CLAIM_EVIDENCE', { id: o.id, revision: o.revision }); }}>{t.link}</Button>
+                    <Button variant="outline" {...saved.step(locked || !evidence, () => { const o = view.evidenceOptions.find(x => x.id === evidence); if (o) act('LINK_CLAIM_EVIDENCE', { id: o.id, revision: o.revision }); })}>{t.link}</Button>
                 </p>}
                 {view.authorities.length > 0 && view.allowedActions.some(a => reviewActions.includes(a)) && <p><label htmlFor={uid}>{t.authority}</label>
                     <select id={uid} value={authority} disabled={locked} onChange={event => setAuthority(event.target.value)}><option value="">—</option>{view.authorities.map(a => <option key={a.id} value={a.id}>{a.duty}</option>)}</select></p>}
+                {saved.note && <p>{saved.note}</p>}
                 <p>{(['SUBMIT_FOR_REVIEW', 'RETURN_FOR_CORRECTION', 'VERIFY', 'CLOSE'] as const).filter(a => view.allowedActions.includes(a)).map(a =>
-                    <Button key={a} variant={a === 'SUBMIT_FOR_REVIEW' ? 'default' : 'outline'} disabled={locked || reviewActions.includes(a) && !authority || a !== 'RETURN_FOR_CORRECTION' && view.missingRequired.length > 0} onClick={() => act(a)}>{t.actions[a]}</Button>)}</p>
+                    <Button key={a} variant={a === 'SUBMIT_FOR_REVIEW' ? 'default' : 'outline'} {...saved.step(locked || reviewActions.includes(a) && !authority || a !== 'RETURN_FOR_CORRECTION' && view.missingRequired.length > 0, () => act(a))}>{t.actions[a]}</Button>)}</p>
                 {command.frozen && !command.busy && <Button variant="outline" onClick={() => void command.run(command.frozen!)}>{t.retry}</Button>}
                 <Status t={t} command={command} fields={downtimeFieldInfo()} language={language}/>
                 {view.events.length > 0 && <details><summary>{t.history}</summary><ol>{view.events.map(e => <li key={e.id}>r{e.toRevision} · {t.actions[e.action as keyof typeof t.actions] ?? e.action}{e.duty ? ' · ' + e.duty : ''} · <DateTimeText value={e.savedAt}/> · <PersonRef id={e.actorId}/></li>)}</ol></details>}

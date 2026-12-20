@@ -97,10 +97,10 @@ function CredentialView({ c, t, shared, language, canManage, self, disabled, act
   const yes = (v: boolean) => v ? shared.yes : shared.no
   if (!c.exists) return <>
     <p data-state="no-login">{t.noLogin}</p>
-    {canManage && <form className="identity-form" onSubmit={e => { e.preventDefault(); if (email.trim()) void act(signal => identityAdminApi.createCredential(accountId, email.trim(), signal), 'loginCreated') }}>
-      <div className="identity-field"><label htmlFor={`cred-email-${accountId}`}>{t.loginEmail}</label>
+    {canManage && <form className="form-sheet identity-form" onSubmit={e => { e.preventDefault(); if (email.trim()) void act(signal => identityAdminApi.createCredential(accountId, email.trim(), signal), 'loginCreated') }}>
+      <div className="form-grid"><div className="form-field identity-field"><label htmlFor={`cred-email-${accountId}`}>{t.loginEmail}</label>
         <input id={`cred-email-${accountId}`} type="email" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} required aria-describedby={`cred-email-hint-${accountId}`}/>
-        <small id={`cred-email-hint-${accountId}`} className="identity-hint">{t.loginEmailHint}</small></div>
+        <small id={`cred-email-hint-${accountId}`} className="identity-hint">{t.loginEmailHint}</small></div></div>
       <div className="identity-actions"><Button type="submit" disabled={disabled || !email.trim()}>{t.createLogin}</Button></div>
     </form>}
   </>
@@ -156,22 +156,22 @@ function ProfileEditor({ p, t, shared, canManage, companies, disabled, save }: {
   // Keep the current reference selectable even when it is no longer in the active catalog.
   const withCurrent = (list: Ref[], current: Ref | null) => current && !list.some(x => x.id === current.id) ? [current, ...list] : list
   const pid = `prof-${p.accountId}`
-  return <form className="identity-form" aria-label={t.editProfile} onSubmit={e => { e.preventDefault()
+  return <form className="form-sheet identity-form" aria-label={t.editProfile} onSubmit={e => { e.preventDefault()
     void save({ displayName: name.trim() || null, positionId: position || null, jobTitleId: title || null, companyId: company || null, expectedVersion: p.version }) }}>
-    <div className="identity-field"><label htmlFor={`${pid}-name`}>{t.displayName}</label><input id={`${pid}-name`} value={name} maxLength={200} onChange={e => setName(e.target.value)}/></div>
-    <div className="identity-field"><label htmlFor={`${pid}-pos`}>{t.position}</label>
+    <div className="form-grid"><div className="form-field identity-field"><label htmlFor={`${pid}-name`}>{t.displayName}</label><input id={`${pid}-name`} value={name} maxLength={200} onChange={e => setName(e.target.value)}/></div>
+    <div className="form-field identity-field"><label htmlFor={`${pid}-pos`}>{t.position}</label>
       <select id={`${pid}-pos`} value={position} onChange={e => setPosition(e.target.value)}><option value="">—</option>
         {withCurrent(options.value?.positions ?? [], p.position).map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
       <small className="identity-hint">{t.positionHint}</small></div>
-    <div className="identity-field"><label htmlFor={`${pid}-title`}>{t.jobTitle}</label>
+    <div className="form-field identity-field"><label htmlFor={`${pid}-title`}>{t.jobTitle}</label>
       <select id={`${pid}-title`} value={title} onChange={e => setTitle(e.target.value)}><option value="">—</option>
         {withCurrent(options.value?.titles ?? [], p.jobTitle).map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select></div>
-    <div className="identity-field"><label htmlFor={`${pid}-company`}>{t.company}</label>
+    <div className="form-field identity-field"><label htmlFor={`${pid}-company`}>{t.company}</label>
       <select id={`${pid}-company`} value={company} onChange={e => setCompany(e.target.value)}><option value="">—</option>
-        {withCurrent(companies.map(c => ({ id: c.id, name: `${c.code} · ${c.name}` })), p.company).map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select></div>
+        {withCurrent(companies.map(c => ({ id: c.id, name: `${c.code} · ${c.name}` })), p.company).map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select></div></div>
     {options.loading && <p role="status">{shared.loading}</p>}
-    <div className="identity-actions"><Button type="submit" disabled={disabled}>{shared.save}</Button>
-      <Button type="button" variant="outline" onClick={() => setEditing(false)}>{shared.cancel}</Button></div>
+    <div className="identity-actions"><Button type="button" variant="outline" onClick={() => setEditing(false)}>{shared.cancel}</Button>
+      <Button type="submit" disabled={disabled}>{shared.save}</Button></div>
   </form>
 }
 

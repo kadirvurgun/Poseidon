@@ -160,8 +160,10 @@ describe('workspace', () => {
   it('creates a draft with unanswered fields left empty', async () => {
     const writes = open(moc(), undefined, ''), user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'New' }))
-    const save = await screen.findByRole('button', { name: 'Save draft' }); expect(save).toBeDisabled()
-    await user.type(screen.getByLabelText('Change number'), 'FICTIONAL-MOC-2'); await user.click(save)
+    const save = await screen.findByRole('button', { name: 'Save draft' }); expect(save).toBeEnabled(); expect(screen.queryByText(/^Fix /)).toBeNull()
+    await user.click(save); expect(writes()).toHaveLength(0); expect(screen.getByRole('group', { name: 'Fix 1 field' })).toHaveFocus(); expect(screen.getByRole('button', { name: 'Fix 1 field' })).toBeVisible()
+    expect(screen.getByLabelText(/^Change number/)).toHaveAccessibleDescription('This field is required.')
+    await user.type(screen.getByLabelText(/^Change number/), 'FICTIONAL-MOC-2'); await user.click(save)
     const [sent] = writes()
     expect(sent.url).toContain(`hse/mocs?vesselId=${techVessel}`); expect(sent.body).toMatchObject({ mocNo: 'FICTIONAL-MOC-2', content: { type: null, temporary: null, vesselIds: [techVessel] } })
   })

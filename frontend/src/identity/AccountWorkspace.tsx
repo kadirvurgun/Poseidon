@@ -210,16 +210,16 @@ function ProfileTab({ t, shared, language, setLanguage }: { t: Copy; shared: Sha
       {!preview && profile.avatar && <Button type="button" variant="outline" disabled={disabled} onClick={() => void remove()}>{t.avatarRemove}</Button>}
     </div>
     <h2>{t.profileTitle}</h2>
-    <form className="identity-form" aria-label={t.profileTitle} onSubmit={e => { e.preventDefault(); void save() }}>
-      <div className="identity-field"><label htmlFor="account-name">{t.displayName}</label>
+    <form className="form-sheet identity-form" aria-label={t.profileTitle} onSubmit={e => { e.preventDefault(); void save() }}>
+      <div className="form-grid"><div className="form-field identity-field"><label htmlFor="account-name">{t.displayName}</label>
         <input id="account-name" value={form.displayName} maxLength={200} autoComplete="name" onChange={e => setForm({ ...form, displayName: e.target.value })}/></div>
-      <div className="identity-field"><label htmlFor="account-language">{t.language}</label>
+      <div className="form-field identity-field"><label htmlFor="account-language">{t.language}</label>
         <select id="account-language" value={form.language} onChange={e => setForm({ ...form, language: e.target.value })}>
           {locales.map(l => <option key={l} value={l} lang={l}>{nativeLocaleNames[l]}</option>)}</select>
         <small className="identity-hint">{t.languageHint}</small></div>
-      <div className="identity-field"><label htmlFor="account-zone">{t.timeZone}</label>
+      <div className="form-field identity-field"><label htmlFor="account-zone">{t.timeZone}</label>
         <select id="account-zone" value={form.timeZone} onChange={e => setForm({ ...form, timeZone: e.target.value })}>
-          {(zones.includes(form.timeZone) ? zones : [form.timeZone, ...zones]).map(z => <option key={z} value={z}>{z}</option>)}</select></div>
+          {(zones.includes(form.timeZone) ? zones : [form.timeZone, ...zones]).map(z => <option key={z} value={z}>{z}</option>)}</select></div></div>
       <div className="identity-actions"><Button type="submit" disabled={disabled}>{cmd.busy ? shared.saving : shared.save}</Button></div>
     </form>
     <h2>{t.orgTitle}</h2>
@@ -285,10 +285,10 @@ function SecurityTab({ t, shared, language }: { t: Copy; shared: SharedCopy; lan
     <section className="identity-section" aria-labelledby="sec-password">
       <h2 id="sec-password">{t.passwordTitle}</h2>
       <p className="identity-hint">{s.passwordChangedAt ? <>{t.passwordChangedAt} <DateTimeText value={s.passwordChangedAt} language={language}/></> : s.passwordSet ? t.passwordSet : t.passwordNotSet}</p>
-      <form className="identity-form" aria-label={t.passwordTitle} onSubmit={e => { e.preventDefault(); void changePassword() }}>
+      <form className="form-sheet identity-form" aria-label={t.passwordTitle} onSubmit={e => { e.preventDefault(); void changePassword() }}>
         {s.passwordSet && <PasswordField label={t.currentPasswordLabel} value={pw.current} onValueChange={v => setPw({ ...pw, current: v })} shared={shared} autoComplete="current-password"/>}
-        <PasswordField label={t.newPasswordLabel} value={pw.next} onValueChange={v => { setPw({ ...pw, next: v }); setRefused([]) }} shared={shared} autoComplete="new-password"/>
-        <PasswordField label={t.confirmPasswordLabel} value={pw.confirm} onValueChange={v => setPw({ ...pw, confirm: v })} shared={shared} autoComplete="new-password"/>
+        <div className="form-grid"><PasswordField label={t.newPasswordLabel} value={pw.next} onValueChange={v => { setPw({ ...pw, next: v }); setRefused([]) }} shared={shared} autoComplete="new-password"/>
+        <PasswordField label={t.confirmPasswordLabel} value={pw.confirm} onValueChange={v => setPw({ ...pw, confirm: v })} shared={shared} autoComplete="new-password"/></div>
         <PasswordChecklist value={pw.next} rules={rules} shared={shared} refused={refused}/>
         <div className="identity-actions"><Button type="submit" disabled={disabled}>{t.changePasswordAction}</Button></div>
       </form>
@@ -320,12 +320,12 @@ function SecurityTab({ t, shared, language }: { t: Copy; shared: SharedCopy; lan
       <p className="identity-hint">{t.recoveryRemaining.replace('{{count}}', String(s.recoveryCodesRemaining))}</p>
       {(s.totpEnabled || s.emailOtpEnabled) && <div className="identity-actions">
         <Button type="button" variant="outline" disabled={disabled} onClick={() => { setMode('regenerate'); setConfirmPassword('') }}>{t.recoveryRegenerate}</Button></div>}
-      {(mode === 'disable' || mode === 'regenerate') && <form className="identity-form" aria-label={mode === 'disable' ? t.totpDisable : t.recoveryRegenerate}
+      {(mode === 'disable' || mode === 'regenerate') && <form className="form-sheet identity-form" aria-label={mode === 'disable' ? t.totpDisable : t.recoveryRegenerate}
         onSubmit={e => { e.preventDefault(); void withPassword() }}>
         <p className="identity-note">{mode === 'disable' ? t.totpDisableNote : t.recoveryRegenerateNote}</p>
-        <PasswordField label={t.currentPasswordLabel} value={confirmPassword} onValueChange={setConfirmPassword} shared={shared} autoComplete="current-password"/>
-        <div className="identity-actions"><Button type="submit" variant={mode === 'disable' ? 'destructive' : 'default'} disabled={disabled}>{mode === 'disable' ? t.totpDisable : t.recoveryRegenerate}</Button>
-          <Button type="button" variant="outline" disabled={cmd.busy} onClick={() => { setMode(''); setConfirmPassword('') }}>{shared.cancel}</Button></div>
+        <div className="form-grid"><PasswordField label={t.currentPasswordLabel} value={confirmPassword} onValueChange={setConfirmPassword} shared={shared} autoComplete="current-password"/></div>
+        <div className="identity-actions"><Button type="button" variant="outline" disabled={cmd.busy} onClick={() => { setMode(''); setConfirmPassword('') }}>{shared.cancel}</Button>
+          <Button type="submit" variant={mode === 'disable' ? 'destructive' : 'default'} disabled={disabled}>{mode === 'disable' ? t.totpDisable : t.recoveryRegenerate}</Button></div>
       </form>}
     </section>
   </div>
@@ -430,13 +430,13 @@ function LinkedTab({ t, shared, language, initial }: { t: Copy; shared: SharedCo
     {available.length > 0 && <><h3>{t.linkNew}</h3>
       <div className="identity-actions">{available.map(p => <Button key={p.id} type="button" variant="outline" disabled={disabled} onClick={() => void start(p)}>
         <ProviderMark kind={p.kind}/>{t.linkWith.replace('{{provider}}', p.displayName)}</Button>)}</div></>}
-    {ldap && <form className="identity-form" aria-label={t.ldapTitle} onSubmit={e => { e.preventDefault(); void linkLdap() }}>
+    {ldap && <form className="form-sheet identity-form" aria-label={t.ldapTitle} onSubmit={e => { e.preventDefault(); void linkLdap() }}>
       <h3>{t.ldapTitle}</h3>
-      <div className="identity-field"><label htmlFor="ldap-username">{t.ldapUsername}</label>
+      <div className="form-grid"><div className="form-field identity-field"><label htmlFor="ldap-username">{t.ldapUsername}</label>
         <input id="ldap-username" autoComplete="username" value={ldap.username} onChange={e => setLdap({ ...ldap, username: e.target.value })}/></div>
-      <PasswordField label={t.ldapPasswordLabel} value={ldap.password} onValueChange={v => setLdap({ ...ldap, password: v })} shared={shared} autoComplete="current-password"/>
-      <div className="identity-actions"><Button type="submit" disabled={disabled}>{t.link}</Button>
-        <Button type="button" variant="outline" disabled={cmd.busy} onClick={() => setLdap(null)}>{shared.cancel}</Button></div>
+      <PasswordField label={t.ldapPasswordLabel} value={ldap.password} onValueChange={v => setLdap({ ...ldap, password: v })} shared={shared} autoComplete="current-password"/></div>
+      <div className="identity-actions"><Button type="button" variant="outline" disabled={cmd.busy} onClick={() => setLdap(null)}>{shared.cancel}</Button>
+        <Button type="submit" disabled={disabled}>{t.link}</Button></div>
     </form>}
   </div>
 }

@@ -4,6 +4,7 @@
     "noDate": "Tarih yok",
     "zoneTurkey": "TSİ",
     "inputHint": "Yerel saat ({{zone}}). Kayıtta UTC olarak saklanır.",
+    "storedExact": "Tam olarak {{value}} şeklinde kayıtlı. Siz değiştirene kadar böyle kalır.",
     "invalid": "Geçerli bir tarih ve saat seçin."
   },
   "session": {
@@ -781,7 +782,9 @@
     "clearSelection": "Seçimi temizle",
     "stepOf": "Adım {{current}} / {{total}}",
     "stepsDone": "{{count}} / {{total}} adım tamamlandı",
+    "fixField": "1 alanı düzeltin",
     "fixFields": "{{count}} alanı düzeltin",
+    "valueKept": "Bu değer kaydedilmez. “{{state}}” seçilirse geri gelir:",
     "draftPolicy": "Taslak eksik alanlarla kaydedilebilir; gönderim için zorunlu alanlar tamamlanmalıdır.",
     "summaryPanel": "Özet ve kontroller",
     "summary": "Özet",
@@ -792,6 +795,9 @@
     "lifecycle": "Kayıt akışı",
     "rowCount": "{{count}} kayıt",
     "savedAt": "Kaydedildi",
+    "nothingToSave": "Henüz bir değişiklik yok",
+    "saveDraftFirst": "Önce taslağı kaydedin",
+    "minText": "En az {{count}} karakter yazın.",
     "unsaved": "Kaydedilmemiş değişiklik var",
     "notSaved": "Henüz kaydedilmedi",
     "missingCount": "{{count}} zorunlu alan eksik",

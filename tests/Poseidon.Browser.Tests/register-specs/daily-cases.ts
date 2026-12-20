@@ -149,9 +149,9 @@ async function review(page: Page, family: Family) {
         }) => g.id === dailyAuthorityId(fixture, family.kind) && g.duty === family.duty);
         expect(authority.length === 1 && authority[0].decisions.includes('REVIEWED')).toBe(true);
         const region = reviewerPage.getByRole('region', { name: 'Human review recording', exact: true });
-        await region.getByLabel('Authorized human appointment', { exact: true }).selectOption(authority[0].id);
-        await region.getByLabel('Review entry', { exact: true }).selectOption('REVIEWED');
-        await region.getByLabel('Review rationale', { exact: true }).fill(`FICTIONAL ${fixture.runId} assigned software review; unresolved declarations retained; no safety approval`);
+        await region.getByLabel(/^Authorized human appointment/).selectOption(authority[0].id);
+        await region.getByLabel(/^Review entry/).selectOption('REVIEWED');
+        await region.getByLabel(/^Review rationale/).fill(`FICTIONAL ${fixture.runId} assigned software review; unresolved declarations retained; no safety approval`);
         let capturedBody = '', capturedKey = '';
         const observe = (request: import('@playwright/test').Request) => {
             if (request.method() === 'POST' && new URL(request.url()).pathname === `/api/v1/${family.api}/${row.id}/reviews`) {

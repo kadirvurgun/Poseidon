@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Poseidon.Domain;
 using Poseidon.Persistence;
@@ -15,6 +16,12 @@ public sealed record MaintenancePlanFleetRow(Guid Id, Guid VesselId, string Vess
 public sealed record MeasurementPointFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, string? AssetCode, string? AssetName, string? ParentCode, MeasurementPointDto Point);
 // The four states tell which part of Entry may be read: AVAILABLE, UNKNOWN or ACCESS_REQUIRED, as on the page of the vessel.
 public sealed record AssetReliabilityFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, string MaintenanceState, string HistoryState, string DefectState, string ConditionState, AssetReliabilityEntry Entry);
+
+// How many plans one opening of the fleet list calculates: all of them, and of these the ones with a meter or observation source, which cost one or two queries each. Measured 16.12.2026: 2000 plans with 300 of them take about 1 s.
+internal sealed record DuePlanScan(int Plans, int Sourced)
+{
+    internal static readonly DuePlanScan Default = new(2000, 300);
+}
 
 public static class TechnicalFleetLists
 {
@@ -42,26 +49,42 @@ public static class TechnicalFleetLists
         return await OperationFleet.Answer(h, db, action, g, ReadsEquipment, items, rows.Length > OperationFleet.Page, writes);
     }
 
+    // Whether a plan is due is calculated, so the database cannot choose the due ones. Every plan in scope is calculated up to this bound and
+    // the due ones are chosen for the page; when a plan in scope was not calculated the answer says that a due plan may be missing.
+    internal const string DueSelectionLimited = "DueSelectionLimited";
+    // A due plan first, then one that could not be calculated, then the earliest due date.
+    internal static T[] DueFirst<T>(IEnumerable<T> plans, Func<T, (string State, DateOnly? Date, string Vessel, Guid Id)> key) =>
+        [.. plans.Select(p => (Plan: p, Key: key(p))).OrderBy(x => x.Key.State == "Due" ? 0 : x.Key.State == "NotDue" ? 2 : 1).ThenBy(x => x.Key.Date ?? DateOnly.MaxValue)
+            .ThenBy(x => x.Key.Vessel, StringComparer.Ordinal).ThenBy(x => x.Key.Id).Select(x => x.Plan)];
+
+    // A plan that reads a meter or an observation; its due cannot be calculated without a query of its own.
+    private static bool Sourced(string content) => JsonSerializer.Deserialize<MaintenanceInputs>(content) is { } inputs && (inputs.ObservationId ?? inputs.MeasurementPointId) != null;
+
     private static async Task<IResult> Plans(HttpContext h, PoseidonDbContext db)
     {
         const string action = "MaintenanceRead";
         var g = await OperationFleet.Open(h, db, action, ReadsPlans, shipsOnly: false); if (g.Refusal != null) return g.Refusal;
         var ct = h.RequestAborted; var ids = g.Reach.Ids; var now = RiskCommands.Now(h); bool writes(Guid v) => TechnicalEndpoints.Write(g.Actor, v, "maintenance");
-        var picked = await db.MaintenancePlans.AsNoTracking().Where(p => ids.Contains(p.VesselId)).OrderBy(p => p.VesselId).ThenBy(p => p.Id).Select(p => new { p.Id, p.VesselId }).Take(OperationFleet.Page + 1).ToArrayAsync(ct);
-        var settings = h.RequestServices.GetRequiredService<MaintenanceObservationSettings>(); var items = new List<MaintenancePlanFleetRow>();
-        foreach (var group in picked.Take(OperationFleet.Page).GroupBy(p => p.VesselId))
+        var scan = h.RequestServices.GetService<DuePlanScan>() ?? DuePlanScan.Default;
+        var picked = await db.MaintenancePlans.AsNoTracking().Where(p => ids.Contains(p.VesselId)).OrderBy(p => p.VesselId).ThenBy(p => p.Id).Select(p => new { p.Id, p.VesselId, p.ContentJson }).Take(scan.Plans + 1).ToArrayAsync(ct);
+        var sourced = 0; var chosen = picked.Take(scan.Plans).Where(p => !Sourced(p.ContentJson) || sourced++ < scan.Sourced).ToArray(); var limited = chosen.Length < picked.Length;
+        var settings = h.RequestServices.GetRequiredService<MaintenanceObservationSettings>(); var calculated = new List<(Vessel Vessel, MaintenanceCurrentProjection Plan)>();
+        foreach (var group in chosen.GroupBy(p => p.VesselId))
+            calculated.AddRange((await MaintenanceCurrentReader.ReadOwned(group.Key, db, TechnicalEndpoints.EligibleOwners(h, group.Key), settings, now, ct, planIds: [.. group.Select(p => p.Id)], withPostponements: false))
+                .Select(p => (g.Reach.Named(group.Key), p)));
+        var shown = DueFirst(calculated, x => (x.Plan.Row.Due.State, x.Plan.Row.Due.NextDueDate, x.Vessel.Code, x.Plan.Row.Id)).Take(OperationFleet.Page).ToArray(); var items = new Dictionary<Guid, MaintenancePlanFleetRow>();
+        foreach (var group in shown.GroupBy(x => x.Vessel.Id))
         {
-            var v = g.Reach.Named(group.Key); var plans = await MaintenanceCurrentReader.ReadOwned(v.Id, db, TechnicalEndpoints.EligibleOwners(h, v.Id), settings, now, ct, planIds: [.. group.Select(p => p.Id)]);
+            var v = g.Reach.Named(group.Key); var plans = group.Select(x => x.Plan).ToArray();
+            var postponed = await MaintenancePostponementEndpoints.Summaries(db, v.Id, [.. plans.Select(p => p.Row.Id)], plans.GroupBy(p => p.Row.AssetId).ToDictionary(p => p.Key, p => p.First().Row.AssetCriticality), now, ct);
             var assetIds = plans.Select(p => p.Row.AssetId).Distinct().ToArray(); var jobIds = plans.Where(p => p.Row.JobId != null).Select(p => p.Row.JobId!.Value).Distinct().ToArray();
             var assets = await db.Assets.AsNoTracking().Where(a => a.VesselId == v.Id && assetIds.Contains(a.Id)).Select(a => new { a.Id, a.Code, a.Name }).ToDictionaryAsync(a => a.Id, ct);
             var jobs = await db.MaintenanceJobs.AsNoTracking().Where(j => j.VesselId == v.Id && jobIds.Contains(j.Id)).Select(j => new { j.Id, j.Code, j.Title }).ToDictionaryAsync(j => j.Id, ct);
-            items.AddRange(plans.Select(p => { var r = p.Row; var asset = assets.GetValueOrDefault(r.AssetId); var job = r.JobId is { } j ? jobs.GetValueOrDefault(j) : null;
-                return new MaintenancePlanFleetRow(r.Id, v.Id, v.Code, v.Name, r.Version, r.AssetId, asset?.Code, asset?.Name, job?.Code, job?.Title, r.Inputs.PlanType, r.Inputs.TriggerType, r.Due.State, r.Due.Reason,
-                    r.Due.NextDueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), r.Due.NextDueMeter, r.Postponement?.EffectiveState, r.AssetCriticality, writes(v.Id), r.SavedAt); }));
+            foreach (var p in plans) { var r = p.Row; var asset = assets.GetValueOrDefault(r.AssetId); var job = r.JobId is { } j ? jobs.GetValueOrDefault(j) : null;
+                items[r.Id] = new(r.Id, v.Id, v.Code, v.Name, r.Version, r.AssetId, asset?.Code, asset?.Name, job?.Code, job?.Title, r.Inputs.PlanType, r.Inputs.TriggerType, r.Due.State, r.Due.Reason,
+                    r.Due.NextDueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), r.Due.NextDueMeter, postponed.GetValueOrDefault(r.Id)?.EffectiveState, r.AssetCriticality, writes(v.Id), r.SavedAt); }
         }
-        // A due plan first, then one that could not be calculated, then the earliest due date.
-        var sorted = items.OrderBy(p => p.DueState == "Due" ? 0 : p.DueState == "NotDue" ? 2 : 1).ThenBy(p => p.NextDueDate ?? "9999", StringComparer.Ordinal).ThenBy(p => p.VesselCode, StringComparer.Ordinal).ThenBy(p => p.Id).ToArray();
-        return await OperationFleet.Answer(h, db, action, g, ReadsPlans, sorted, picked.Length > OperationFleet.Page, writes);
+        return await OperationFleet.Answer(h, db, action, g, ReadsPlans, [.. shown.Select(x => items[x.Plan.Row.Id])], limited || picked.Length > OperationFleet.Page, writes, limited ? [DueSelectionLimited] : []);
     }
 
     private static async Task<IResult> Points(HttpContext h, PoseidonDbContext db, MaintenanceObservationSettings settings, bool counters)

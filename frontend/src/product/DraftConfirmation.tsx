@@ -18,7 +18,7 @@ export function DraftConfirmation({ language, onStay, onDiscard, description }: 
         node?.showModal();
         return () => { node?.close(); previous?.focus(); };
     }, []);
-    return <dialog ref={dialog} aria-labelledby="draft-title" aria-describedby={description ? 'draft-description' : undefined} onCancel={e => { e.preventDefault(); onStay(); }}>
+    return <dialog ref={dialog} className="draft-confirmation" aria-labelledby="draft-title" aria-describedby={description ? 'draft-description' : undefined} onCancel={e => { e.preventDefault(); onStay(); }}>
     <h2 id="draft-title">{t.discard}</h2>
     {description && <p id="draft-description">{description}</p>}
     <EnterpriseActions aria-label={localizedText(language, "pairs.m_0b547af70a64c52f")}><Button variant="outline" autoFocus onClick={onStay}>{t.stay}</Button><Button variant="destructive" onClick={onDiscard}>{t.leave}</Button></EnterpriseActions>

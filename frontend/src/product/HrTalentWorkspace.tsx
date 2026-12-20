@@ -205,8 +205,8 @@ function PositionForm({ t, record, busy, onCancel, send }: { t: HrTalentCopy; re
     if (record) send('PUT', `position-definitions/${record.id}`, body); else send('POST', 'position-definitions', body)
   }
   const ready = title.trim() !== '' && (record ? reason.trim() !== '' : code.trim() !== '')
-  return <form className="ir-panel" aria-label={record ? t.editPosition : t.newPosition} onSubmit={e => { e.preventDefault(); if (ready) submit() }}>
-    <EnterpriseFormGrid>
+  return <form className="form-sheet form-sheet--card" aria-label={record ? t.editPosition : t.newPosition} onSubmit={e => { e.preventDefault(); if (ready) submit() }}>
+    <EnterpriseFormGrid columns>
       {!record && <Input id="hr-position-code" label={t.code} value={code} onChange={setCode} required/>}
       <Input id="hr-position-title" label={t.titleField} value={title} onChange={setTitle} required/>
       <Input id="hr-position-department" label={t.department} value={department} onChange={setDepartment}/>
@@ -332,14 +332,14 @@ function TrainingPanel({ t, language, item, me, busy, send, form: open, onForm, 
     actions={!allowed && item.allowedActions.length > 0 ? trainingSteps.filter(a => item.allowedActions.includes(a)).map(a => <Button key={a} size="sm" variant={a === 'Edit' ? 'default' : 'outline'} disabled={busy} onClick={() => onForm(a)}>{word(t, 'act_', a)}</Button>) : undefined}>
     <Facts rows={[[t.person, <Button key="p" variant="link" onClick={onPerson}>{personName(t, item.person)}</Button>], [t.state, <Status key="s" t={t} prefix="tst_" code={item.state}/>], [t.dueDate, showDay(language, item.dueDate)], [t.plannedDate, showDay(language, item.plannedDate)],
       [t.provider, item.provider], [t.completedLabel, item.completedOn ? showDay(language, item.completedOn) : t.notCompleted], [t.verifiedLabel, <Status key="v" t={t} prefix="ver_" code={item.verificationState}/>], [t.fitnessLabel, <Status key="f" t={t} prefix="fit_" code={item.fitnessForDuty}/>]]}/>
-    {allowed && <form aria-label={word(t, 'act_', allowed)} onSubmit={e => { e.preventDefault()
+    {allowed && <form className="form-sheet" aria-label={word(t, 'act_', allowed)} onSubmit={e => { e.preventDefault()
         if (allowed === 'Edit' || allowed === 'Schedule' && !recorded) save()
         else if (allowed === 'Schedule') step('status', 'Schedule')
         else if (allowed === 'Complete') step('completion', 'Complete', { completedOn: orNull(completedOn) })
         else if (allowed === 'Verify') step('verification', 'Verify')
         else step('status', 'Cancel', { reason: orNull(reason) })
         onForm(null) }}>
-      <EnterpriseFormGrid>
+      <EnterpriseFormGrid columns>
         {allowed === 'Edit' && <><Input id={`tp-title-${item.id}`} label={t.titleField} value={title} onChange={setTitle} required/><Input id={`tp-due-${item.id}`} label={t.dueDate} type="date" value={due} onChange={setDue}/>
           {/* QA MD-03 #1: a gap item of a certificate/medical/endorsement/competence requirement names no training type. */}
           {!(item.requirementId && item.trainingTypeState === 'None' && !item.trainingType) && <TrainingTypeField id={`tp-type-${item.id}`} value={type} current={item.trainingType} onChange={setType}/>}</>}
@@ -369,11 +369,11 @@ function TrainingForm({ t, gap, vessel, busy, onCancel, send }: { t: HrTalentCop
   const [person, setPerson] = useState<string | null>(gap?.personId ?? null), [title, setTitle] = useState(gap ? gap.reference : ''), [type, setType] = useState<TrainingTypeRef | null>(null)
   const [due, setDue] = useState(''), [planned, setPlanned] = useState(''), [provider, setProvider] = useState('')
   const ready = person !== null && title.trim() !== ''
-  return <form className="ir-panel" aria-label={t.newItem} onSubmit={e => { e.preventDefault(); if (ready) send('POST', 'training-plan', { personId: person, vesselId: gap ? vessel : null,
+  return <form className="form-sheet form-sheet--card" aria-label={t.newItem} onSubmit={e => { e.preventDefault(); if (ready) send('POST', 'training-plan', { personId: person, vesselId: gap ? vessel : null,
     // A gap item keeps the matrix reference as its code (the server links the requirement's own training type); a chosen type gives its code.
     requirementId: gap?.requirementId ?? null, requirementCode: type ? null : gap?.reference ?? null, ...type ? { trainingTypeId: type.id } : {}, title: orNull(title), dueDate: orNull(due), plannedDate: orNull(planned), provider: orNull(provider) }) }}>
     {gap ? <p>{t.person}: <strong>{personName(t, gap.person)}</strong> · {t.source}: {t.src_MatrixGap}</p> : <PersonPicker t={t} value={person} onChange={setPerson}/>}
-    <EnterpriseFormGrid>
+    <EnterpriseFormGrid columns>
       <Input id="tp-new-title" label={t.titleField} value={title} onChange={setTitle} required/>
       {(!gap || ['TRAINING', 'FAMILIARIZATION'].includes(gap.requirementType)) && <TrainingTypeField id="tp-new-type" value={type} current={null} onChange={setType}/>}
       <Input id="tp-new-due" label={t.dueDate} type="date" value={due} onChange={setDue}/>
@@ -407,9 +407,9 @@ function Reviews({ t, language, data, route, me, go, busy, send }: ViewProps<Qua
 function OpenReviewForm({ t, busy, onCancel, send }: { t: HrTalentCopy; busy: boolean; onCancel: () => void; send: Send }) {
   const [person, setPerson] = useState<string | null>(null), [subject, setSubject] = useState('')
   const ready = person !== null && subject.trim() !== ''
-  return <form className="ir-panel" aria-label={t.openReview} onSubmit={e => { e.preventDefault(); if (ready) send('POST', 'qualification-reviews', { personId: person, vesselId: null, positionDefinitionId: null, subject: orNull(subject) }) }}>
+  return <form className="form-sheet form-sheet--card" aria-label={t.openReview} onSubmit={e => { e.preventDefault(); if (ready) send('POST', 'qualification-reviews', { personId: person, vesselId: null, positionDefinitionId: null, subject: orNull(subject) }) }}>
     <PersonPicker t={t} value={person} onChange={setPerson}/>
-    <EnterpriseFormGrid><Input id="qr-subject" label={t.subject} value={subject} onChange={setSubject} required/></EnterpriseFormGrid>
+    <EnterpriseFormGrid columns><Input id="qr-subject" label={t.subject} value={subject} onChange={setSubject} required/></EnterpriseFormGrid>
     <EnterpriseActions><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={busy || !ready}>{t.save}</Button></EnterpriseActions>
   </form>
 }
@@ -421,9 +421,9 @@ function ReviewSide({ t, language, review, me, busy, send }: { t: HrTalentCopy; 
     <h2 id="qr-side-title">{personName(t, review.person)} · {review.subject}</h2>
     <p><Status t={t} prefix="rst_" code={review.state}/></p>
     <Facts rows={[[t.positionDefinition, review.positionCode], [t.openedBy, who(t, review.openedBy, me)], [t.openedAt, showInstant(language, review.openedAt)]]}/>
-    {review.allowedActions.includes('Decide') ? <form aria-label={t.decide} onSubmit={e => { e.preventDefault(); if (ready) send('POST', `qualification-reviews/${review.id}/decision`,
+    {review.allowedActions.includes('Decide') ? <form className="form-sheet" aria-label={t.decide} onSubmit={e => { e.preventDefault(); if (ready) send('POST', `qualification-reviews/${review.id}/decision`,
         { expectedVersion: review.version, decision, reason: orNull(reason), evidenceRefs: refs.length ? refs : null }) }}>
-      <EnterpriseFormGrid>
+      <EnterpriseFormGrid columns>
         <EnterpriseField label={t.decision} htmlFor="qr-decision"><select id="qr-decision" value={decision} onChange={e => setDecision(e.target.value)}>
           <option value="">{t.choose}</option>{reviewDecisions.map(d => <option key={d} value={d}>{word(t, 'dec_', d)}</option>)}</select></EnterpriseField>
         <Input id="qr-reason" label={t.reason} value={reason} onChange={setReason} required/>

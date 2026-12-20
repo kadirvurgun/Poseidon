@@ -4,6 +4,8 @@ import { SegmentedControl } from '../components/patterns/SegmentedControl'
 import { ChoiceTiles, QuickProgress, TabletSwitch, useManageCopy } from '../components/manage'
 import { CaptureForm, label, type Copy } from './SafetyEventsWorkspace'
 import { categories, contexts, emptyDraft, missingFields, type DraftFields } from './safety-events-api'
+import { patternText } from '../components/patterns'
+import { useLeaveGuard } from './use-leave-guard'
 import './safety-quick-capture.css'
 
 /**
@@ -21,7 +23,7 @@ function initialLayout(): Layout {
 }
 
 /** The full form or the tablet quick report; the choice is kept on this device only. */
-export function CaptureChooser(props: { t: Copy; busy: boolean; confidential?: true; category?: string | null; onCreate: (mode: string, fields: DraftFields, contact: string | null) => void }) {
+export function CaptureChooser(props: { t: Copy; busy: boolean; confidential?: true; category?: string | null; onCancel?: () => void; onCreate: (mode: string, fields: DraftFields, contact: string | null) => void }) {
   const c = useManageCopy(), [layout, setLayout] = useState<Layout>(initialLayout)
   const choose = (value: Layout) => { setLayout(value); try { localStorage.setItem(storageKey, value) } catch { /* storage unavailable */ } }
   return <div className="capture-chooser">
@@ -32,7 +34,7 @@ export function CaptureChooser(props: { t: Copy; busy: boolean; confidential?: t
 
 const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
-export function QuickCaptureForm({ t, busy, onCreate, confidential, category = null }: { t: Copy; busy: boolean; confidential?: true; category?: string | null
+export function QuickCaptureForm({ t, busy, onCreate, confidential, category = null, onCancel }: { onCancel?: () => void; t: Copy; busy: boolean; confidential?: true; category?: string | null
   onCreate: (mode: string, fields: DraftFields, contact: string | null) => void }) {
   const c = useManageCopy()
   const [fields, setFields] = useState<DraftFields>(() => ({ ...emptyDraft(), category })), [when, setWhen] = useState<When | null>(null), [other, setOther] = useState('')
@@ -43,9 +45,10 @@ export function QuickCaptureForm({ t, busy, onCreate, confidential, category = n
     else if (value === 'today') set({ occurrencePrecision: 'DATE_ONLY', occurredAt: null, occurrenceDate: todayLocal(), occurrenceUnknownReason: null })
     else set({ occurrencePrecision: 'EXACT', occurredAt: other ? new Date(other + 'Z').toISOString() : null, occurrenceDate: null, occurrenceUnknownReason: null })
   }
+  const [initial] = useState(fields), guard = useLeaveGuard(JSON.stringify(fields) !== JSON.stringify(initial))
   const missing = missingFields(fields), mode = confidential ? 'CONFIDENTIAL' : 'NAMED'
   const done = [!!fields.category, !!fields.operationContext || !!fields.locationText?.trim(), !!fields.summary?.trim()]
-  return <form className="quick-capture" aria-label={c.quickTitle} data-testid="quick-capture" onSubmit={e => { e.preventDefault(); onCreate(mode, fields, confidential ? 'IN_APP_FOLLOW_UP' : null) }}>
+  return <form className="quick-capture" aria-label={c.quickTitle} data-testid="quick-capture" onSubmit={e => { e.preventDefault(); onCreate(mode, fields, confidential ? 'IN_APP_FOLLOW_UP' : null) }}>{guard}
     <header className="quick-capture__head"><h2>{c.quickTitle}</h2><p>{c.quickIntro}</p><QuickProgress done={done}/></header>
     <ChoiceTiles number={1} legend={c.quickWhat} name="qc-category" value={fields.category as typeof categories[number] | null} disabled={busy}
       options={categories.map(v => ({ value: v, label: label(t, 'cat_' + v) }))} onChange={v => set({ category: v })}/>
@@ -62,6 +65,6 @@ export function QuickCaptureForm({ t, busy, onCreate, confidential, category = n
       <textarea id="qc-summary" rows={3} maxLength={500} value={fields.summary ?? ''} disabled={busy} onChange={e => set({ summary: e.target.value || null })}/></div>
     <TabletSwitch label={c.anonymous} description={c.anonymousClosed} checked={false} disabled/>
     {missing.length > 0 && <p role="note" className="quick-capture__missing">{c.quickDraftNote} {t.draftIncomplete}: {missing.map(m => label(t, 'f_' + m)).join(', ')}</p>}
-    <div className="quick-capture__actions"><Button type="submit" disabled={busy}>{t.saveDraft}</Button></div>
+    <div className="quick-capture__actions">{onCancel && <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{patternText('entity.cancel')}</Button>}<Button type="submit" disabled={busy}>{t.saveDraft}</Button></div>
   </form>
 }

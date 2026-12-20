@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { DefinitionPanel, type GridColumn } from '../components/patterns'
+import { FormErrorSummary } from '../components/a11y/FormErrorSummary'
+import { DefinitionPanel, FieldError, fixFieldsText, invalidProps, patternText, useFormAttempt, RecordFormActions, RecordFormSection, type FieldSize, type GridColumn } from '../components/patterns'
 import { ListGrid, occurring } from './ListGrid'
 import { formHref } from './form-target'
 import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePageHeader } from './EnterprisePatterns'
@@ -102,15 +103,17 @@ function ReadState({ t, failed, onRetry }: { t: RewardCopy; failed: ApiError | n
   return <StateMessage kind="error" title={t.readFailed} supportCode={failed.code} actions={<Button variant="outline" onClick={onRetry}>{t.retry}</Button>}>{t.readFailedText}</StateMessage>
 }
 
-function Input({ id, label, value, onChange, type = 'text', required = false }: { id: string; label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean }) {
-  return <EnterpriseField label={label} htmlFor={id}><input id={id} type={type} value={value} required={required} onChange={e => onChange(e.target.value)}/></EnterpriseField>
+// DESIGN-06: the fields of one step in the shared columns; a panel beside the grid is narrow and shows one or two of them.
+const Fields = ({ children }: { children: ReactNode }) => <div className="form-sheet"><EnterpriseFormGrid columns>{children}</EnterpriseFormGrid></div>
+function Input({ id, label, value, onChange, type = 'text', required = false, error, size = type === 'text' ? 'medium' : 'short' }: { size?: FieldSize; error?: string | null; id: string; label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean }) {
+  return <EnterpriseField size={size} required={required} label={label} htmlFor={id}><input id={id} type={type} value={value} required={required} {...invalidProps(error, `${id}-error`)} onChange={e => onChange(e.target.value)}/><FieldError id={`${id}-error`} message={error}/></EnterpriseField>
 }
 function Choice({ id, label, value, onChange, options }: { id: string; label: string; value: string; onChange: (v: string) => void; options: readonly (readonly [string, string])[] }) {
   return <EnterpriseField label={label} htmlFor={id}><select id={id} value={value} onChange={e => onChange(e.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></EnterpriseField>
 }
 function Reason({ t, id, value, onChange }: { t: RewardCopy; id: string; value: string; onChange: (v: string) => void }) {
-  return <EnterpriseField label={t.reason} htmlFor={id}><textarea id={id} rows={2} value={value} onChange={e => onChange(e.target.value)} aria-describedby={id + '-hint'}/>
-    <small id={id + '-hint'}>{t.reasonHint}</small></EnterpriseField>
+  return <Fields><EnterpriseField size="full" label={t.reason} htmlFor={id}><textarea id={id} rows={2} value={value} onChange={e => onChange(e.target.value)} aria-describedby={id + '-hint'}/>
+    <small id={id + '-hint'}>{t.reasonHint}</small></EnterpriseField></Fields>
 }
 const reasonOk = (v: string) => v.trim().length >= 10
 type Ctx = { t: RewardCopy; language: Locale; data: Workspace; me: string | null; name: (id: string) => string; busy: boolean; send: Send; go: (href: string) => void; selected: string | null }
@@ -154,14 +157,14 @@ function ProgramSide({ c, program }: { c: Ctx; program: Program }) {
       [t.budget, program.budget ? `${money(program.budget.amount, program.budget.currency)} · ${t.reserved} ${format(program.budget.reserved)} · ${t.committed} ${format(program.budget.committed)}` : null]]}/>
     {program.missing.length > 0 && <StateMessage kind="warning" title={t.missing}>{program.missing.map(m => word(t, 'missing_', m)).join(' · ')}</StateMessage>}
     {program.allowedActions.includes('editSettings') ? <form aria-label={t.editSettings} onSubmit={e => { e.preventDefault(); save() }}>
-      <EnterpriseFormGrid>
+      <Fields>
         <Choice id="rw-mode" label={t.mode} value={mode} onChange={setMode} options={modes.map(m => [m, word(t, 'mode_', m)] as const)}/>
         <Choice id="rw-privacy" label={t.privacy} value={privacy} onChange={setPrivacy} options={privacyModes.map(m => [m, word(t, 'privacy_', m)] as const)}/>
         {!ro && <Choice id="rw-rubric" label={t.rubric} value={rubric} onChange={setRubric} options={[['', t.choose], ...published.map(r => [r.id, `${r.code} r${r.revisionNo}`] as const)]}/>}
         {award && <><Input id="rw-budget-ref" label={t.budgetRef} value={budgetRef} onChange={setBudgetRef}/><Input id="rw-budget-amount" label={t.budgetAmount} value={amount} onChange={setAmount} type="number"/>
           <Input id="rw-currency" label={t.currency} value={currency} onChange={setCurrency}/></>}
         <Input id="rw-max" label={t.maxPoints} value={max} onChange={setMax} type="number"/><Input id="rw-days" label={t.appealDays} value={days} onChange={setDays} type="number"/>
-      </EnterpriseFormGrid>
+      </Fields>
       {!ro && <p className="ir-note">{t.rubricReplacesCriteria}</p>}
       <EnterpriseActions><Button type="submit" disabled={c.busy}>{t.save}</Button></EnterpriseActions>
     </form> : <p className="ir-note">{t.settingsLocked}</p>}
@@ -205,10 +208,12 @@ function DefinitionForm({ c, kind, record, onDone }: { c: Ctx; kind: 'RUBRIC' | 
         weight: decimal(r.weight) ?? 0, requiredEvidenceType: r.requiredEvidenceType })) }, catalog: null }
     : { rubric: null, catalog: { name, kind: itemKind, unitValue: decimal(unit) ?? 0, currency: currency.trim().toUpperCase(), stockMode, stockQuantity: stockMode === 'FINITE' ? decimal(quantity) : null, policyRef: orNull(policy) } }
   // Incomplete drafts are saved (POL-DEFAULT-01); the server lists what blocks submission.
+  const check = useFormAttempt(!record && code.trim() === '' ? [{ fieldId: 'rw-def-code', label: t.code, message: patternText('field.required') }] : [])
   const submit = () => { if (record) c.send('PUT', `${path}/${record.id}/draft`, { expectedVersion: record.version, ...content }); else c.send('POST', path, { code: code.trim().toUpperCase(), ...content }); onDone() }
-  return <form className="ir-panel" aria-label={kind === 'RUBRIC' ? t.newRubric : t.newCatalog} onSubmit={e => { e.preventDefault(); submit() }}>
-    <EnterpriseFormGrid>
-      {!record && <Input id="rw-def-code" label={t.code} value={code} onChange={setCode} required/>}
+  return <form className="form-sheet" aria-label={kind === 'RUBRIC' ? t.newRubric : t.newCatalog} noValidate onSubmit={e => { e.preventDefault(); if (check.pass()) submit() }}>
+    <FormErrorSummary title={fixFieldsText(patternText, check.shown.length)} errors={check.shown} attempt={check.attempt}/>
+    <EnterpriseFormGrid columns>
+      {!record && <Input id="rw-def-code" label={t.code} value={code} onChange={setCode} required error={check.of('rw-def-code')}/>}
       <Input id="rw-def-name" label={t.name} value={name} onChange={setName}/>
       {kind === 'CATALOG' && <>
         <Choice id="rw-def-kind" label={t.itemKind} value={itemKind} onChange={setItemKind} options={catalogKinds.map(x => [x, word(t, 'mode_', x)] as const)}/>
@@ -218,21 +223,21 @@ function DefinitionForm({ c, kind, record, onDone }: { c: Ctx; kind: 'RUBRIC' | 
         <Input id="rw-def-policy" label={t.policyRef} value={policy} onChange={setPolicy}/></>}
     </EnterpriseFormGrid>
     {kind === 'CATALOG' && itemKind === 'MONETARY' && <StateMessage kind="info" title={t.monetaryClosed}>{t.monetaryClosedText}</StateMessage>}
-    {kind === 'RUBRIC' && <fieldset className="rw-criteria"><legend>{t.criteria}</legend>
-      {rows.map((r, i) => <EnterpriseFormGrid key={i}>
+    {kind === 'RUBRIC' && <RecordFormSection fieldset columns="rows" title={t.criteria}>
+      {rows.map((r, i) => <div key={i} className="form-row" role="group" aria-label={`${t.criterionLabel} ${i + 1}`}><div className="form-grid">
         <Input id={`rw-c-${i}-id`} label={t.criterionId} value={r.criterionId} onChange={v => edit(i, 'criterionId', v)}/>
-        <Input id={`rw-c-${i}-label`} label={t.criterionLabel} value={r.label} onChange={v => edit(i, 'label', v)}/>
-        <Input id={`rw-c-${i}-desc`} label={t.description} value={r.description} onChange={v => edit(i, 'description', v)}/>
+        <Input id={`rw-c-${i}-label`} label={t.criterionLabel} value={r.label} size="full" onChange={v => edit(i, 'label', v)}/>
+        <Input id={`rw-c-${i}-desc`} label={t.description} value={r.description} size="full" onChange={v => edit(i, 'description', v)}/>
         <Input id={`rw-c-${i}-min`} label={t.minScore} value={r.minScore} onChange={v => edit(i, 'minScore', v)} type="number"/>
         <Input id={`rw-c-${i}-max`} label={t.maxScore} value={r.maxScore} onChange={v => edit(i, 'maxScore', v)} type="number"/>
         <Input id={`rw-c-${i}-weight`} label={t.weight} value={r.weight} onChange={v => edit(i, 'weight', v)} type="number"/>
         <Choice id={`rw-c-${i}-ev`} label={t.evidenceType} value={r.requiredEvidenceType} onChange={v => edit(i, 'requiredEvidenceType', v)} options={evidenceTypes.map(x => [x, word(t, 'ev_', x)] as const)}/>
-      </EnterpriseFormGrid>)}
+      </div></div>)}
       <EnterpriseActions align="start">
         <Button type="button" size="sm" variant="outline" onClick={() => setRows(r => [...r, blankCriterion])} disabled={rows.length >= 20}>{t.addCriterion}</Button>
         <Button type="button" size="sm" variant="outline" onClick={() => setRows(r => r.slice(0, -1))} disabled={rows.length <= 1}>{t.removeCriterion}</Button></EnterpriseActions>
-      <p className="ir-note">{t.rubricRules}</p></fieldset>}
-    <EnterpriseActions><Button type="button" variant="outline" onClick={onDone}>{t.cancel}</Button><Button type="submit" disabled={c.busy || (!record && code.trim() === '')}>{t.saveDraft}</Button></EnterpriseActions>
+      <p className="ir-note">{t.rubricRules}</p></RecordFormSection>}
+    <RecordFormActions start={<Button type="button" variant="outline" onClick={onDone}>{t.cancel}</Button>} submit={<Button type="submit" disabled={c.busy}>{t.saveDraft}</Button>}/>
   </form>
 }
 function DefinitionSide({ c, item, editing, setEditing }: { c: Ctx; item: Definition; editing: boolean; setEditing: (on: boolean) => void }) {
@@ -297,7 +302,7 @@ function ReviewSide({ c, nomination: n }: { c: Ctx; nomination: Nomination }) {
         <tbody>{r.scores.map(s => <tr key={s.criterionId}><td>{r.criteria.find(x => x.criterionId === s.criterionId)?.label ?? s.criterionId}</td>
           <td>{s.value === null ? <Badge tone="unknown">{t.unknownScore}</Badge> : s.value}</td><td>{s.evidenceRef ?? t.notRecorded}</td></tr>)}</tbody></table>}
       {(can('assign') || can('block') || can('verifyEvidence') || can('resolveDuplicate') || can('decide') || can('appeal')) && <Reason t={t} id="rw-review-reason" value={reason} onChange={setReason}/>}
-      {can('assign') && <EnterpriseFormGrid><Choice id="rw-reviewer" label={t.reviewer} value={reviewer} onChange={setReviewer} options={peopleOptions(c, [n.nomineeId, n.nominatorId])}/></EnterpriseFormGrid>}
+      {can('assign') && <Fields><Choice id="rw-reviewer" label={t.reviewer} value={reviewer} onChange={setReviewer} options={peopleOptions(c, [n.nomineeId, n.nominatorId])}/></Fields>}
       <EnterpriseActions align="start">
         {can('assign') && <Button variant="outline" disabled={c.busy || reviewer === ''} onClick={() => step('assign', { reviewerAccountId: reviewer, reason: reasonOk(reason) ? reason.trim() : null })}>{t.act_assign}</Button>}
         {can('block') && <Button variant="outline" disabled={c.busy || !reasonOk(reason)} onClick={() => step('block')}>{t.act_block}</Button>}
@@ -305,24 +310,24 @@ function ReviewSide({ c, nomination: n }: { c: Ctx; nomination: Nomination }) {
         {can('resolveDuplicate') && <Button variant="outline" disabled={c.busy || !reasonOk(reason)} onClick={() => step('resolveDuplicate')}>{t.act_resolveDuplicate}</Button>}
       </EnterpriseActions>
       {can('decide') && <form aria-label={t.act_decide} onSubmit={e => { e.preventDefault(); decide() }}>
-        <EnterpriseFormGrid>
+        <Fields>
           <Choice id="rw-decision" label={t.decision} value={decision} onChange={setDecision} options={[['APPROVE', t.dec_APPROVE], ['REJECT', t.dec_REJECT]]}/>
           <Choice id="rw-conflict" label={t.conflictDeclaration} value={conflict} onChange={setConflict} options={[['NONE', t.conflict_NONE], ['DECLARED', t.conflict_DECLARED]]}/>
-          {r.criteria.map(x => <div key={x.criterionId} className="rw-score">
+          {r.criteria.map(x => <Fragment key={x.criterionId}>
             <Input id={`rw-score-${x.criterionId}`} label={`${x.label} (${x.minScore}–${x.maxScore})`} value={score(x.criterionId).value} type="number"
               onChange={v => setScores(s => ({ ...s, [x.criterionId]: { ...score(x.criterionId), value: v } }))}/>
             <Input id={`rw-evidence-${x.criterionId}`} label={`${t.evidenceReference} · ${word(t, 'ev_', x.requiredEvidenceType)}`} value={score(x.criterionId).evidenceRef}
-              onChange={v => setScores(s => ({ ...s, [x.criterionId]: { ...score(x.criterionId), evidenceRef: v } }))}/></div>)}
-        </EnterpriseFormGrid>
+              onChange={v => setScores(s => ({ ...s, [x.criterionId]: { ...score(x.criterionId), evidenceRef: v } }))}/></Fragment>)}
+        </Fields>
         <p className="ir-note">{t.decideNote}</p>
         <EnterpriseActions><Button type="submit" disabled={c.busy || !reasonOk(reason) || conflict !== 'NONE'}>{t.act_decide}</Button></EnterpriseActions>
       </form>}
       {can('requestAward') && <form aria-label={t.requestAward} onSubmit={e => { e.preventDefault(); c.send('POST', 'reward-awards', { reviewId: r.id, catalogItemRevisionId: item, quantity: decimal(qty) }) }}>
-        <EnterpriseFormGrid><Choice id="rw-award-item" label={t.catalogItem} value={item} onChange={setItem} options={[['', t.choose], ...items.map(d => [d.id, `${d.code} r${d.revisionNo}`] as const)]}/>
-          <Input id="rw-award-qty" label={t.quantity} value={qty} onChange={setQty} type="number"/></EnterpriseFormGrid>
+        <Fields><Choice id="rw-award-item" label={t.catalogItem} value={item} onChange={setItem} options={[['', t.choose], ...items.map(d => [d.id, `${d.code} r${d.revisionNo}`] as const)]}/>
+          <Input id="rw-award-qty" label={t.quantity} value={qty} onChange={setQty} type="number"/></Fields>
         <EnterpriseActions><Button type="submit" disabled={c.busy || item === ''}>{t.requestAward}</Button></EnterpriseActions></form>}
       {can('appeal') && <form aria-label={t.fileAppeal} onSubmit={e => { e.preventDefault(); c.send('POST', 'reward-appeals', { reviewId: r.id, reason: reason.trim(), lateReason: orNull(late) }) }}>
-        <Input id="rw-late" label={t.lateReason} value={late} onChange={setLate}/>
+        <Fields><Input id="rw-late" label={t.lateReason} value={late} onChange={setLate} size="full"/></Fields>
         <EnterpriseActions><Button type="submit" disabled={c.busy || reason.trim() === ''}>{t.fileAppeal}</Button></EnterpriseActions></form>}
       <History c={c} items={r.history}/>
     </>}
@@ -350,7 +355,7 @@ function LedgerSide({ c, entry }: { c: Ctx; entry: LedgerEntry }) {
     <Facts rows={[[t.entryType, word(t, 'st_', entry.entryType)], [t.recipient, who(c, entry.recipientId)], [t.points, format(entry.signedPoints)], [t.reversible, entry.reversible === null ? t.notApplicable : format(entry.reversible)]]}/>
     {entry.allowedActions.includes('reverse') && <><h3>{t.reverseEntry}</h3>
     <p className="ir-note">{t.reverseNote}</p>
-    <EnterpriseFormGrid><Input id="rw-reverse-points" label={`${t.points} (≤ ${format(entry.reversible ?? 0)})`} value={points} onChange={setPoints} type="number"/></EnterpriseFormGrid>
+    <Fields><Input id="rw-reverse-points" label={`${t.points} (≤ ${format(entry.reversible ?? 0)})`} value={points} onChange={setPoints} type="number"/></Fields>
     <Reason t={t} id="rw-reverse-reason" value={reason} onChange={setReason}/>
     <EnterpriseActions><Button disabled={c.busy || value === null || value <= 0 || !reasonOk(reason)} onClick={() => c.send('POST', `points-ledger/${entry.id}/commands/reverse`, { points: value, reason: reason.trim() })}>{t.act_reverse}</Button></EnterpriseActions>
     </>}
@@ -382,8 +387,8 @@ function AwardSide({ c, award: a }: { c: Ctx; award: Award }) {
     <StateMessage kind="info" title={t.dispatchDisabled}>{t.dispatchDisabledText}</StateMessage>
     {a.allowedActions.length > 0 && <>
       {a.allowedActions.some(x => ['approve', 'cancel', 'return'].includes(x)) && <Reason t={t} id="rw-award-reason" value={reason} onChange={setReason}/>}
-      {a.allowedActions.some(x => ['confirm', 'return'].includes(x)) && <EnterpriseFormGrid><Input id="rw-award-proof" label={t.proofRef} value={proof} onChange={setProof}/>
-        {a.allowedActions.includes('confirm') && <Input id="rw-award-received" label={t.receivedAt} value={received} onChange={setReceived} type="datetime-local"/>}</EnterpriseFormGrid>}
+      {a.allowedActions.some(x => ['confirm', 'return'].includes(x)) && <Fields><Input id="rw-award-proof" label={t.proofRef} value={proof} onChange={setProof}/>
+        {a.allowedActions.includes('confirm') && <Input id="rw-award-received" label={t.receivedAt} value={received} onChange={setReceived} type="datetime-local"/>}</Fields>}
       <EnterpriseActions align="start">{a.allowedActions.map(x => <Button key={x} variant={x === 'approve' ? 'default' : 'outline'} disabled={c.busy || !ready(x)} onClick={() => step(x)}>{word(t, 'act_', x)}</Button>)}</EnterpriseActions></>}
     <History c={c} items={a.history}/>
   </DefinitionPanel>
@@ -409,10 +414,10 @@ function AppealSide({ c, appeal: a }: { c: Ctx; appeal: Appeal }) {
     <Facts rows={[[t.reason, a.reason], [t.lateReason, a.late ? a.lateReason : null], [t.reviewer, a.reviewerId ? who(c, a.reviewerId) : null], [t.outcome, a.outcome ? word(t, 'st_', a.outcome) : null],
       [t.decisionReason, a.decisionReason]]}/>
     <p className="ir-note">{t.appealIndependence}</p>
-    {can('assign') && <><EnterpriseFormGrid><Choice id="rw-appeal-reviewer" label={t.reviewer} value={reviewer} onChange={setReviewer} options={peopleOptions(c, [a.filedBy])}/></EnterpriseFormGrid>
+    {can('assign') && <><Fields><Choice id="rw-appeal-reviewer" label={t.reviewer} value={reviewer} onChange={setReviewer} options={peopleOptions(c, [a.filedBy])}/></Fields>
       <EnterpriseActions align="start"><Button disabled={c.busy || reviewer === ''} onClick={() => step('assign', { reviewerAccountId: reviewer })}>{t.act_assign}</Button></EnterpriseActions></>}
     {(can('resolve') || can('withdraw')) && <Reason t={t} id="rw-appeal-reason" value={reason} onChange={setReason}/>}
-    {can('resolve') && <EnterpriseFormGrid><Choice id="rw-appeal-outcome" label={t.outcome} value={outcome} onChange={setOutcome} options={appealOutcomes.map(o => [o, word(t, 'st_', o)] as const)}/></EnterpriseFormGrid>}
+    {can('resolve') && <Fields><Choice id="rw-appeal-outcome" label={t.outcome} value={outcome} onChange={setOutcome} options={appealOutcomes.map(o => [o, word(t, 'st_', o)] as const)}/></Fields>}
     <EnterpriseActions align="start">
       {can('resolve') && <Button disabled={c.busy || !reasonOk(reason)} onClick={() => step('resolve', { outcome, reason: reason.trim() })}>{t.act_resolve}</Button>}
       {can('withdraw') && <Button variant="outline" disabled={c.busy || !reasonOk(reason)} onClick={() => step('withdraw', { reason: reason.trim() })}>{t.act_withdraw}</Button>}

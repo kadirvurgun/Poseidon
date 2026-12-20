@@ -21,9 +21,10 @@ public sealed record ShipOpsPageDto(ShipOpsRecordDto[] Items,int Offset,int Limi
     OperationVesselDto[] Fleet,string[] Coverage);
 public sealed record ShipOpsHistoryDto(ShipOpsRecordDto[] Items,int Offset,int Limit,bool HasMore);
 public sealed record FuelLedgerEntryDto(ShipOpsRecordDto Record,FuelLedgerAssessment Assessment);
-public sealed record FuelLedgerDto(Guid VesselId,FuelLedgerEntryDto[] Entries,ShipOpsRecordDto[] Unplaced,int Window,bool Truncated,string Unit,string Grouping,string[] Qualifications,string SourceVersion);
+// Cancelled: how many cancelled entries of the same period were left out; their figures are in no balance.
+public sealed record FuelLedgerDto(Guid VesselId,FuelLedgerEntryDto[] Entries,ShipOpsRecordDto[] Unplaced,int Window,bool Truncated,string Unit,string Grouping,string[] Qualifications,string SourceVersion,int Cancelled);
 public sealed record PortTimelineEntryDto(ShipOpsRecordDto Record,PortTimelineAssessment Assessment);
-public sealed record PortTimelineDto(Guid VesselId,PortTimelineEntryDto[] Entries,ShipOpsRecordDto[] Unplaced,int Window,bool Truncated,string DurationUnit,string[] Qualifications,string SourceVersion);
+public sealed record PortTimelineDto(Guid VesselId,PortTimelineEntryDto[] Entries,ShipOpsRecordDto[] Unplaced,int Window,bool Truncated,string DurationUnit,string[] Qualifications,string SourceVersion,int Cancelled);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ShipOpsDraftCommand([property:JsonRequired] Guid Id,[property:JsonRequired] uint ExpectedVersion,
     [property:JsonRequired] Dictionary<string,ShipOpsFact> Fields,[property:JsonRequired] string ReasonCode,ShipOperationOriginPin? Origin=null);
@@ -183,19 +184,22 @@ public static partial class ShipOperationsEndpoints
         // Newest window first, then chronological assessment inside it. One extra
         // row proves older history exists: the boundary link is then reported as
         // HISTORY_TRUNCATED / UNKNOWN, never as continuous and never as a gap.
-        // A cancelled entry is out of the chain.
+        // A cancelled entry is out of the chain; the answer says how many were left out, so that a figure never disappears silently.
         var rows=await db.ShipOperations.AsNoTracking().Kept(db).Where(r=>r.VesselId==vessel && r.Kind==kind).OrderByDescending(r=>r.OccurredAt??r.SavedAt).ThenBy(r=>r.Id)
             .Take(LedgerWindow+1).ToArrayAsync(h.RequestAborted);
         var records=rows.Take(LedgerWindow).Select(r=>Dto(r,true,canWrite)).ToArray();var truncated=rows.Length>LedgerWindow;
+        // Older ones than the window are not counted: they would not be in it either.
+        DateTimeOffset? from=truncated?rows[LedgerWindow-1].OccurredAt??rows[LedgerWindow-1].SavedAt:null;var gone=db.CancelledIds(kind);
+        var cancelled=await db.ShipOperations.AsNoTracking().CountAsync(r=>r.VesselId==vessel && r.Kind==kind && gone.Contains(r.Id) && (from==null || (r.OccurredAt??r.SavedAt)>=from),h.RequestAborted);
         var inputs=records.Select(r=>new LedgerInput(r.Id,r.Fields)).ToArray();var byId=records.ToDictionary(r=>r.Id);object result;
         if(kind=="Fuel") {
             var assessed=ShipOperationsLedger.AssessFuel(inputs,truncated);var placed=assessed.Select(a=>a.RecordId).ToHashSet();
             result=new FuelLedgerDto(vessel,assessed.Select(a=>new FuelLedgerEntryDto(byId[a.RecordId],a)).ToArray(),records.Where(r=>!placed.Contains(r.Id)).ToArray(),
-                LedgerWindow,truncated,ShipOperationsLedger.Unit,ShipOperationsLedger.FuelGrouping,ShipOperationsLedger.Qualifications(ShipOperationsLedger.FuelQualifications,truncated),ShipOperationsPolicy.SourceVersion);
+                LedgerWindow,truncated,ShipOperationsLedger.Unit,ShipOperationsLedger.FuelGrouping,ShipOperationsLedger.Qualifications(ShipOperationsLedger.FuelQualifications,truncated),ShipOperationsPolicy.SourceVersion,cancelled);
         }else {
             var assessed=ShipOperationsLedger.AssessPort(inputs);var placed=assessed.Select(a=>a.RecordId).ToHashSet();
             result=new PortTimelineDto(vessel,assessed.Select(a=>new PortTimelineEntryDto(byId[a.RecordId],a)).ToArray(),records.Where(r=>!placed.Contains(r.Id)).ToArray(),
-                LedgerWindow,truncated,"tick",ShipOperationsLedger.Qualifications(ShipOperationsLedger.PortQualifications,truncated),ShipOperationsPolicy.SourceVersion);
+                LedgerWindow,truncated,"tick",ShipOperationsLedger.Qualifications(ShipOperationsLedger.PortQualifications,truncated),ShipOperationsPolicy.SourceVersion,cancelled);
         }
         if(!await Current(h,kind,vessel,rights,records))return await Fail(h,403,"permission_denied");await Audit(h,"Success",vessel);
         if(!await Current(h,kind,vessel,rights,records))return await Fail(h,403,"permission_denied");return Results.Ok(result);

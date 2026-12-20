@@ -27,9 +27,9 @@ function transport(configured = true) {
 }
 async function enterReview(rationale = 'Synthetic review rationale') {
   const user = userEvent.setup()
-  await user.selectOptions(await screen.findByLabelText('Authorized human appointment'), reviewAuthorityId)
-  await user.selectOptions(screen.getByLabelText('Review entry'), 'REVIEWED')
-  await user.type(screen.getByLabelText('Review rationale'), rationale)
+  await user.selectOptions(await screen.findByLabelText(/^Authorized human appointment/), reviewAuthorityId)
+  await user.selectOptions(screen.getByLabelText(/^Review entry/), 'REVIEWED')
+  await user.type(screen.getByLabelText(/^Review rationale/), rationale)
   return user
 }
 beforeEach(() => { vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true) })
@@ -49,9 +49,17 @@ describe('T-OPS2 real review metadata interaction sources (authored; not execute
     expect(screen.queryByRole('button', { name: 'Record review entry' })).not.toBeInTheDocument()
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0)
   })
+  it('names every open field when pressed empty, and holds the review while the report has unsaved edits', async () => {
+    const { fetch } = transport(), p = props(), user = userEvent.setup(), sent = () => fetch.mock.calls.filter(([, init]) => init?.method === 'POST'); const { rerender } = render(<DailyReviewPanel {...p} />)
+    const step = await screen.findByRole('button', { name: 'Record review entry' }); await waitFor(() => expect(step).toBeEnabled()); expect(screen.queryByText(/^Fix /)).toBeNull()
+    await user.click(step); expect(screen.getByText('Fix 3 fields')).toBeVisible(); expect(screen.getByLabelText(/^Authorized human appointment/)).toHaveAttribute('aria-invalid', 'true'); expect(sent()).toHaveLength(0)
+    await enterReview(); rerender(<DailyReviewPanel {...p} unsaved />)
+    expect(step).toBeEnabled(); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first')
+    await user.click(step); expect(sent()).toHaveLength(0)
+  })
   it('records an explicit appointed review against exact saved record and review versions with no automatic write', async () => {
     const { fetch } = transport(), p = props(); render(<DailyReviewPanel {...p} />)
-    await screen.findByLabelText('Authorized human appointment')
+    await screen.findByLabelText(/^Authorized human appointment/)
     expect(fetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(0)
     const user = await enterReview('Line one\nLine two')
     await user.click(screen.getByRole('button', { name: 'Record review entry' }))
@@ -75,7 +83,7 @@ describe('T-OPS2 real review metadata interaction sources (authored; not execute
     state.write = async init => { writes++; if (writes === 1) return json({ code: 'command_outcome_withheld' }, 503); if (writes === 2) return json({ code: 'human_authority_required' }, 403); return json({ ...dailyReviewFixture('Noon'), rationale: JSON.parse(init.body as string).rationale }) }
     render(<DailyReviewPanel {...p} />); const user = await enterReview()
     await user.click(screen.getByRole('button', { name: 'Record review entry' })); await screen.findByText(/Review outcome unknown/)
-    expect(screen.getByLabelText('Review rationale')).toBeDisabled(); expect(p.onSaving).toHaveBeenLastCalledWith(true)
+    expect(screen.getByLabelText(/^Review rationale/)).toBeDisabled(); expect(p.onSaving).toHaveBeenLastCalledWith(true)
     await user.click(screen.getByRole('button', { name: 'Retry exact review command' }))
     await waitFor(() => expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(2))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Retry exact review command' })).toBeEnabled())
@@ -115,8 +123,8 @@ describe('T-OPS2 real review metadata interaction sources (authored; not execute
   it('keeps historical review distinct from current saved revision and locks new recording while ordinary edits are pending', async () => {
     const { state, fetch } = transport(), p = props(); state.history = [dailyReviewFixture('Noon')]; state.caps = { ...state.caps, recordRevision: 2, recordVersion: 18 }
     render(<DailyReviewPanel {...p} record={{ ...p.record, revision: 2, version: 18 }} enabled={false} />)
-    await screen.findByLabelText('Authorized human appointment')
-    expect(screen.getByLabelText('Review rationale')).toBeDisabled(); expect(screen.getByRole('button', { name: 'Record review entry' })).toBeDisabled()
+    await screen.findByLabelText(/^Authorized human appointment/)
+    expect(screen.getByLabelText(/^Review rationale/)).toBeDisabled(); expect(screen.getByRole('button', { name: 'Record review entry' })).toBeDisabled()
     const history = screen.getByRole('region', { name: 'Immutable review history' })
     await userEvent.setup().click(within(history).getByText(/Revision 1/, { selector: 'summary' }))
     expect(within(history).getByText(/Historical revision/)).toBeVisible()

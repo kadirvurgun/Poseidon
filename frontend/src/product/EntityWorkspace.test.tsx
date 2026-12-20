@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { entityHref, readEntityRoute, useCommandKey, useEntityRoute, useServerList } from './EntityWorkspace'
 import { defaultGridQuery } from '../components/patterns'
@@ -32,18 +32,21 @@ describe('UX-02 list/record address rule', () => {
 describe('UX-02 shell hooks', () => {
   afterEach(() => { history.replaceState(null, '', '/'); vi.restoreAllMocks() })
 
-  it('moves inside the page without a reload, follows Back, and reloads while a form is dirty', () => {
+  it('moves inside the page without a reload, follows Back, and asks before it leaves a form with unsaved changes', () => {
     history.replaceState(null, '', '/app/fleet-groups?q=north')
-    const assign = vi.fn()
-    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, href: 'http://localhost/app/fleet-groups?q=north', pathname: '/app/fleet-groups', search: '?q=north', assign } as Location)
     const { result } = renderHook(() => useEntityRoute('/app/fleet-groups'))
     expect(result.current.route).toEqual({ view: 'list' })
     act(() => result.current.go(`/app/fleet-groups/${id}`))
     expect(result.current.route).toEqual({ view: 'record', id, edit: false, action: null })
-    expect(assign).not.toHaveBeenCalled()
     act(() => result.current.setDirty(true))
     act(() => result.current.go('/app/fleet-groups'))
-    expect(assign).toHaveBeenCalledWith('/app/fleet-groups')
+    expect(location.pathname).toBe(`/app/fleet-groups/${id}`)
+    const asked = render(<>{result.current.guard}</>)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Taslağı bırak' })); asked.unmount()
+    expect(result.current.route).toEqual({ view: 'list' })
+    act(() => { result.current.setDirty(true); result.current.setDirty(false); result.current.go(`/app/fleet-groups/${id}`) }) // a saved form moves at once
+    expect(result.current.route).toEqual({ view: 'record', id, edit: false, action: null })
   })
 
   it('keeps the same Idempotency-Key for the same payload until the command is done', () => {

@@ -128,19 +128,19 @@ export function DataReconciliationWorkspace() {
           <StateBadge state={i.state} t={t}/>{i.decision && <> <span>{label(t, 'decision_' + i.decision)}</span></>}{' '}
           {i.signOffValidity === 'INVALIDATED_SUPERSEDED' && <span data-validity="INVALIDATED_SUPERSEDED">{t.validity_INVALIDATED_SUPERSEDED}</span>}{' '}
           <span>{t.count_source}: {i.counts.source}</span></li>)}</ul>}
-        {list.canCreate && <form aria-label={t.create} onSubmit={e => {
+        {list.canCreate && <form className="form-sheet form-sheet--card" aria-label={t.create} onSubmit={e => {
           e.preventDefault();
           const n = Number(sampleSize);
           if (selected.length === 0 || !Number.isInteger(n) || n < 1 || n > list.maxSample) return;
           const id = crypto.randomUUID(); void run(reconciliationApi.create(route.vessel, id, selected, n), id);
         }}>
           <h2>{t.create}</h2>
-          {list.batches.length === 0 ? <p role="status">{t.noBatches}</p> : <fieldset><legend>{t.batches}</legend>{list.batches.map(b => <div key={b.id}>
+          <div className="form-grid">{list.batches.length === 0 ? <p role="status">{t.noBatches}</p> : <fieldset className="form-choices"><legend>{t.batches}</legend>{list.batches.map(b => <div key={b.id}>
             <input id={'batch-' + b.id} type="checkbox" disabled={disabled || !selected.includes(b.id) && selected.length >= list.maxBatches} checked={selected.includes(b.id)}
               onChange={e => setSelected(s => e.target.checked ? [...s, b.id] : s.filter(x => x !== b.id))}/>
             <label htmlFor={'batch-' + b.id}>{label(t, 'category_' + b.category)} · {label(t, 'batch_' + b.state)} · {b.rowCount} · <SystemValue value={b.templateVersion}/></label></div>)}</fieldset>}
-          <label htmlFor="reconciliation-sample">{t.sampleSize}</label>
-          <input id="reconciliation-sample" type="number" min={1} max={list.maxSample} required value={sampleSize} disabled={disabled} onChange={e => setSampleSize(e.target.value)}/>
+          <div className="form-field"><label htmlFor="reconciliation-sample">{t.sampleSize}</label>
+          <input id="reconciliation-sample" type="number" min={1} max={list.maxSample} required value={sampleSize} disabled={disabled} onChange={e => setSampleSize(e.target.value)}/></div></div>
           <EnterpriseActions layout="form" aria-label={t.create}><Button type="submit" disabled={disabled || selected.length === 0}>{t.create}</Button></EnterpriseActions>
         </form>}
       </section>}
@@ -191,31 +191,31 @@ function ReportPanel({ view, t, lang, disabled, decision, setDecision, reason, s
       {s.exceptions.length > 0 && <ul>{s.exceptions.map((x, i) => <li key={i}>{label(t, 'kind_' + x.kind)} · {x.reference} · {x.disposition}</li>)}</ul>}
     </section>}
     {!s && !view.canSignOff && <section aria-label={t.blockers}><h3>{t.blockers}</h3><ul>{view.signOffBlockers.map(b => <li key={b}>{label(t, 'blocker_' + b)}</li>)}</ul></section>}
-    {!s && view.canSignOff && <form aria-label={t.signOff} onSubmit={e => { e.preventDefault(); if (valid) submit(); }}>
+    {!s && view.canSignOff && <form className="form-sheet form-sheet--card" aria-label={t.signOff} onSubmit={e => { e.preventDefault(); if (valid) submit(); }}>
       <h3>{t.signOff}</h3>
       <p role="note">{t.ownerOnly}</p>
-      <label htmlFor="reconciliation-authority">{t.authority}</label>
+      <div className="form-grid"><div className="form-field"><label htmlFor="reconciliation-authority">{t.authority}</label>
       <select id="reconciliation-authority" required value={authority} disabled={disabled} onChange={e => setAuthority(e.target.value)}>
-        <option value="">—</option>{view.authorities.map(a => <option key={a.id} value={a.id}>{t.duty_DataOwner}</option>)}</select>
-      <label htmlFor="reconciliation-decision">{t.decision}</label>
+        <option value="">—</option>{view.authorities.map(a => <option key={a.id} value={a.id}>{t.duty_DataOwner}</option>)}</select></div>
+      <div className="form-field"><label htmlFor="reconciliation-decision">{t.decision}</label>
       <select id="reconciliation-decision" required value={decision} disabled={disabled} onChange={e => setDecision(e.target.value as typeof decisions[number] | '')}>
-        <option value="">—</option>{decisions.map(d => <option key={d} value={d}>{label(t, 'decision_' + d)}</option>)}</select>
+        <option value="">—</option>{decisions.map(d => <option key={d} value={d}>{label(t, 'decision_' + d)}</option>)}</select></div>
       <fieldset><legend>{t.exceptions}</legend>
-        {exceptions.map((x, i) => <div key={i}>
-          <label htmlFor={`exception-kind-${i}`}>{t.exceptionKind}</label>
+        {exceptions.map((x, i) => <div key={i} className="form-grid form-row">
+          <div className="form-field"><label htmlFor={`exception-kind-${i}`}>{t.exceptionKind}</label>
           <select id={`exception-kind-${i}`} value={x.kind} disabled={disabled} onChange={e => setExceptions(v => v.map((y, j) => j === i ? { ...y, kind: e.target.value as ReconException['kind'] } : y))}>
-            {exceptionKinds.map(k => <option key={k} value={k}>{label(t, 'kind_' + k)}</option>)}</select>
-          <label htmlFor={`exception-reference-${i}`}>{t.exceptionReference}</label>
-          <input id={`exception-reference-${i}`} maxLength={200} value={x.reference} disabled={disabled} onChange={e => setExceptions(v => v.map((y, j) => j === i ? { ...y, reference: e.target.value } : y))}/>
-          <label htmlFor={`exception-disposition-${i}`}>{t.exceptionDisposition}</label>
-          <textarea id={`exception-disposition-${i}`} maxLength={1000} value={x.disposition} disabled={disabled} onChange={e => setExceptions(v => v.map((y, j) => j === i ? { ...y, disposition: e.target.value } : y))}/>
+            {exceptionKinds.map(k => <option key={k} value={k}>{label(t, 'kind_' + k)}</option>)}</select></div>
+          <div className="form-field"><label htmlFor={`exception-reference-${i}`}>{t.exceptionReference}</label>
+          <input id={`exception-reference-${i}`} maxLength={200} value={x.reference} disabled={disabled} onChange={e => setExceptions(v => v.map((y, j) => j === i ? { ...y, reference: e.target.value } : y))}/></div>
+          <div className="form-field"><label htmlFor={`exception-disposition-${i}`}>{t.exceptionDisposition}</label>
+          <textarea id={`exception-disposition-${i}`} maxLength={1000} value={x.disposition} disabled={disabled} onChange={e => setExceptions(v => v.map((y, j) => j === i ? { ...y, disposition: e.target.value } : y))}/></div>
           <Button type="button" variant="outline" disabled={disabled} onClick={() => setExceptions(v => v.filter((_, j) => j !== i))}>{t.removeException}</Button>
         </div>)}
         <Button type="button" variant="outline" disabled={disabled || exceptions.length >= 100}
           onClick={() => setExceptions(v => [...v, { kind: (view.openItems[v.length] as ReconException['kind'] | undefined) ?? 'OTHER', reference: '', disposition: '' }])}>{t.addException}</Button>
       </fieldset>
-      <label htmlFor="reconciliation-reason">{t.reason}</label>
-      <textarea id="reconciliation-reason" required minLength={10} maxLength={2000} value={reason} disabled={disabled} onChange={e => setReason(e.target.value)}/>
+      <div className="form-field"><label htmlFor="reconciliation-reason">{t.reason}</label>
+      <textarea id="reconciliation-reason" required minLength={10} maxLength={2000} value={reason} disabled={disabled} onChange={e => setReason(e.target.value)}/></div></div>
       <EnterpriseActions layout="form" aria-label={t.signOff}><Button type="submit" disabled={disabled || !valid}>{t.signOff}</Button></EnterpriseActions>
     </form>}
   </section>;

@@ -4,6 +4,7 @@
     "noDate": "Bez dátumu",
     "zoneTurkey": "TRT",
     "inputHint": "Miestny čas ({{zone}}). Ukladá sa v UTC.",
+    "storedExact": "Zaznamenané presne ako {{value}}. Zostane tak, kým to nezmeníte.",
     "invalid": "Zvoľte platný dátum a čas."
   },
   "session": {
@@ -781,7 +782,9 @@
     "clearSelection": "Zrušiť výber",
     "stepOf": "Krok {{current}} z {{total}}",
     "stepsDone": "Hotovo {{count}} z {{total}} krokov",
+    "fixField": "Opravte 1 pole",
     "fixFields": "Opravte polia ({{count}})",
+    "valueKept": "Táto hodnota sa neuloží. Vráti sa po voľbe „{{state}}“:",
     "draftPolicy": "Koncept možno uložiť s chýbajúcimi poľami; pred odoslaním musia byť povinné polia vyplnené.",
     "summaryPanel": "Súhrn a kontroly",
     "summary": "Súhrn",
@@ -792,6 +795,9 @@
     "lifecycle": "Priebeh záznamu",
     "rowCount": "Záznamy: {{count}}",
     "savedAt": "Uložené",
+    "nothingToSave": "Zatiaľ sa nič nezmenilo",
+    "saveDraftFirst": "Najprv uložte koncept",
+    "minText": "Napíšte aspoň {{count}} znakov.",
     "unsaved": "Neuložené zmeny",
     "notSaved": "Zatiaľ neuložené",
     "missingCount": "Chýbajú povinné polia: {{count}}",

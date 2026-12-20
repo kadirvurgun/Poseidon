@@ -19,6 +19,8 @@ import { bundleCodes, decodeInvitationIssue, invitationLink, localToIso, plausib
   type Delegation, type GrantInput, type InvitationSettings, type ListQuery, type MemberAccess, type MemberPage, type MemberSummary, type NameState, type VesselGrant } from './user-admin-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
+import { FormErrorSummary } from '../components/a11y/FormErrorSummary'
+import { FieldError, fieldErrorText, fixFieldsText, invalidProps, patternText, useFormAttempt } from '../components/patterns'
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
 import { AccountIdentityPanel } from '../identity/AccountIdentityPanel';
@@ -280,11 +282,12 @@ function InvitationSettingsPanel({ t, settings, disabled, run }: { t: Copy; sett
 // Optional invitation e-mail recipient (create and reissue). An empty value means copy link only.
 function DeliveryEmailField({ t, id, value, onChange, configured }: { t: Copy; id: string; value: string; onChange: (v: string) => void; configured: boolean }) {
   const invalid = value.trim() !== '' && !plausibleEmail(value.trim())
-  return <>
+  return <div className="form-field">
     <label htmlFor={id}>{t.deliveryEmail}</label>
-    <input id={id} type="email" maxLength={254} autoComplete="off" value={value} aria-invalid={invalid} aria-describedby={id + '-hint'} onChange={e => onChange(e.target.value)}/>
+    <input id={id} type="email" maxLength={254} autoComplete="off" value={value} aria-invalid={invalid} aria-describedby={invalid ? `${id}-error ${id}-hint` : id + '-hint'} onChange={e => onChange(e.target.value)}/>
+    <FieldError id={id + '-error'} message={invalid ? fieldErrorText({ x: ['invalid'] }, 'x') : null}/>
     <small id={id + '-hint'}>{configured ? t.deliveryEmailHint : t.deliveryNotConfiguredNote}</small>
-  </>
+  </div>
 }
 function MemberBadges({ t, m }: { t: Copy; m: MemberSummary }) {
   return <><StatusBadge t={t} status={m.status}/><InvitationBadge t={t} m={m}/> <Badge tone={m.managedBy === 'Database' ? 'neutral' : m.managedBy === 'Configuration' ? 'info' : 'warning'} data-managed={m.managedBy}>
@@ -345,18 +348,24 @@ function PermissionGroups({ t, catalog, codes }: { t: Copy; catalog: Catalog; co
   </div>)}</div>
 }
 
-function GrantFields({ t, catalog, value, onChange, prefix }: { t: Copy; catalog: Catalog; value: GrantInput; onChange: (g: GrantInput) => void; prefix: string }) {
+const requiredText = () => fieldErrorText({ x: ['required'] }, 'x') ?? ''
+const bundleProblem = (t: Copy, catalog: Catalog, grant: GrantInput, prefix: string) => grant.bundles.length > 0 ? []
+  : [{ fieldId: `${prefix}-b-${(catalog.bundles.find(b => b.grantable) ?? catalog.bundles[0])?.code}`, label: t.bundles, message: requiredText() }]
+const Summary = ({ check }: { check: ReturnType<typeof useFormAttempt> }) => <FormErrorSummary title={fixFieldsText(patternText, check.shown.length)} errors={check.shown} attempt={check.attempt}/>
+
+function GrantFields({ t, catalog, value, onChange, prefix, missing = false }: { t: Copy; catalog: Catalog; value: GrantInput; onChange: (g: GrantInput) => void; prefix: string; missing?: boolean }) {
   const toggle = (list: string[], item: string, on: boolean) => on ? [...new Set([...list, item])].sort() : list.filter(x => x !== item)
   const modules = useMemo(() => groupByModule(catalog, catalog.permissions.map(p => p.code)), [catalog])
   const option = new Map(catalog.permissions.map(p => [p.code, p]))
   const fromBundles = new Set(value.bundles.flatMap(b => catalog.bundles.find(x => x.code === b)?.permissions ?? []))
   return <>
-    <fieldset><legend>{t.bundles}</legend>
+    <fieldset aria-describedby={missing ? `${prefix}-bundles-error` : undefined}><legend>{t.bundles}<span className="form-field__required"> ({patternText('field.required')})</span></legend>
+      <FieldError id={`${prefix}-bundles-error`} message={missing ? requiredText() : null}/>
       {catalog.bundles.map(b => { const checked = value.bundles.includes(b.code), id = `${prefix}-b-${b.code}`
         return <div key={b.code} data-bundle={b.code}>
           <input id={id} type="checkbox" checked={checked} disabled={!b.grantable && !checked}
             onChange={e => onChange({ ...value, bundles: toggle(value.bundles, b.code, e.target.checked) })}/>
-          <label htmlFor={id}>{bundleLabel(t, b.code)} <small>({b.locator} · {b.permissions.length})</small></label>
+          <label htmlFor={id}>{bundleLabel(t, b.code)} <small>({t.permissionCount}: {b.permissions.length})</small></label>
           {!b.grantable && <small data-state="not-grantable"> · {t.notGrantable}</small>}
         </div> })}
     </fieldset>
@@ -378,16 +387,17 @@ function GrantFields({ t, catalog, value, onChange, prefix }: { t: Copy; catalog
         onChange={e => onChange({ ...value, tenantWideRead: e.target.checked })}/><label htmlFor={`${prefix}-twr`}>{t.tenantWideRead}</label></div>
       <div><input id={`${prefix}-twm`} type="checkbox" checked={value.tenantWideManage} disabled={!catalog.grantorTenantWideManage && !value.tenantWideManage}
         onChange={e => onChange({ ...value, tenantWideManage: e.target.checked })}/><label htmlFor={`${prefix}-twm`}>{t.tenantWideManage}</label></div>
-      <label htmlFor={`${prefix}-company`}>{t.company}</label>
+      <div className="form-field"><label htmlFor={`${prefix}-company`}>{t.company}</label>
       <select id={`${prefix}-company`} value={value.activeCompanyId ?? ''} onChange={e => onChange({ ...value, activeCompanyId: e.target.value || null })}>
-        <option value="">{t.none}</option>{catalog.companies.map(c => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>
+        <option value="">{t.none}</option>{catalog.companies.map(c => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></div>
       <ul className="user-admin-vessels">{catalog.vessels.map(v => { const grant = value.vesselGrants.find(g => g.vesselId === v.id), id = `${prefix}-v-${v.id}`
         const set = (next: VesselGrant | null) => onChange({ ...value, vesselGrants: [...value.vesselGrants.filter(g => g.vesselId !== v.id), ...next ? [next] : []] })
         return <li key={v.id} data-vessel={v.id}>
-          <input id={id} type="checkbox" checked={!!grant} onChange={e => set(e.target.checked ? { vesselId: v.id, canEdit: false } : null)}/>
-          <label htmlFor={id}>{v.code} · {v.name} <small>({v.kind})</small></label>
-          {grant && <> <input id={id + '-e'} type="checkbox" checked={grant.canEdit} onChange={e => set({ vesselId: v.id, canEdit: e.target.checked })}/>
-            <label htmlFor={id + '-e'}>{t.canEdit}</label></>}
+          <span className="form-inline-check"><input id={id} type="checkbox" checked={!!grant} onChange={e => set(e.target.checked ? { vesselId: v.id, canEdit: false } : null)}/>
+            <label id={id + '-l'} htmlFor={id}>{v.code} · {v.name} <small>(<SystemValue value={v.kind}/>)</small></label></span>
+          {/* The second choice of the vessel stands in its row from the start; it opens with the first one. */}
+          <span className="form-inline-check"><input id={id + '-e'} type="checkbox" checked={!!grant?.canEdit} disabled={!grant} aria-describedby={id + '-l'} onChange={e => set({ vesselId: v.id, canEdit: e.target.checked })}/>
+            <label htmlFor={id + '-e'}>{t.canEdit}</label></span>
         </li> })}</ul>
     </fieldset>
   </>
@@ -398,23 +408,20 @@ const sortedGrants = (g: VesselGrant[]) => [...g].sort((a, b) => a.vesselId.loca
 
 function CreateForm({ t, catalog, disabled, run, deliveryConfigured }: { t: Copy; catalog: Catalog; disabled: boolean; run: (c: AdminCommand) => Promise<void>
   deliveryConfigured: boolean }) {
-  const [issuer, setIssuer] = useState(catalog.trustedIssuer ?? ''), [subject, setSubject] = useState(''), [grant, setGrant] = useState<GrantInput>(emptyGrant)
+  const [grant, setGrant] = useState<GrantInput>(emptyGrant)
   const [email, setEmail] = useState('')
-  // USER-ADMIN-02: the subject is optional; when given only that IdP identity can accept the invitation.
-  const ok = issuer.trim().length > 0 && grant.bundles.length > 0 && (email.trim() === '' || plausibleEmail(email.trim()))
-  return <form aria-label={t.create} className="user-admin-form" onSubmit={e => { e.preventDefault()
-    if (ok && !disabled) void run(userAdminApi.create(issuer.trim(), subject.trim() || null, { ...grant, vesselGrants: sortedGrants(grant.vesselGrants) }, email.trim() || null)) }}>
+  // IDENTITY-LOCAL-01: every account belongs to POSEIDON's own sign-in. The server takes only that issuer (the catalog names it) and
+  // refuses an expected subject, so the person is asked for neither.
+  const check = useFormAttempt([...email.trim() === '' || plausibleEmail(email.trim()) ? [] : [{ fieldId: 'ua-delivery-email', label: t.deliveryEmail, message: fieldErrorText({ x: ['invalid'] }, 'x') ?? '' }], ...bundleProblem(t, catalog, grant, 'ua-new')])
+  return <form aria-label={t.create} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
+    if (!disabled && check.pass()) void run(userAdminApi.create(catalog.trustedIssuer, null, { ...grant, vesselGrants: sortedGrants(grant.vesselGrants) }, email.trim() || null)) }}>
     <InviteFlow stage="details"/>
+    <Summary check={check}/>
     <p role="note">{t.idpNote}</p>
     <p role="note">{t.invitationNote}</p>
-    <label htmlFor="ua-issuer">{t.issuer}</label>
-    <input id="ua-issuer" required maxLength={1024} inputMode="url" value={issuer} onChange={e => setIssuer(e.target.value)}/>
-    <label htmlFor="ua-subject">{t.expectedSubject}</label>
-    <input id="ua-subject" maxLength={255} autoComplete="off" value={subject} aria-describedby="ua-subject-hint" onChange={e => setSubject(e.target.value)}/>
-    <small id="ua-subject-hint">{t.expectedSubjectHint}</small>
-    <DeliveryEmailField t={t} id="ua-delivery-email" value={email} onChange={setEmail} configured={deliveryConfigured}/>
-    <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-new"/>
-    <EnterpriseActions layout="form" aria-label={t.create}><Button type="submit" disabled={disabled || !ok}>{t.create}</Button></EnterpriseActions>
+    <div className="form-grid"><DeliveryEmailField t={t} id="ua-delivery-email" value={email} onChange={setEmail} configured={deliveryConfigured}/></div>
+    <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-new" missing={check.shown.length > 0 && grant.bundles.length === 0}/>
+    <EnterpriseActions layout="form" aria-label={t.create}><Button type="submit" disabled={disabled}>{t.create}</Button></EnterpriseActions>
   </form>
 }
 
@@ -460,7 +467,7 @@ function InvitationPanel({ t, m, issued, canManage, disabled, run, deliveryConfi
       {copied && <p role="status" data-copy={copied}>{copied === 'copied' ? t.invitationCopied : t.invitationCopyFailed}</p>}
     </div>}
     {canManage && m.status === 'Invited' && <>
-      <DeliveryEmailField t={t} id="ua-reissue-email" value={email} onChange={setEmail} configured={deliveryConfigured}/>
+      <div className="form-sheet"><div className="form-grid"><DeliveryEmailField t={t} id="ua-reissue-email" value={email} onChange={setEmail} configured={deliveryConfigured}/></div></div>
       <EnterpriseActions align="start" aria-label={t.invitation}>
         <Button type="button" variant="outline" disabled={disabled || !emailOk}
           onClick={() => void run(userAdminApi.reissueInvitation(m.id, m.version, email.trim() || null))}>{t.reissueInvitation}</Button>
@@ -485,6 +492,7 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
   useEffect(() => { if (startEditing) editor.current?.scrollIntoView?.({ block: 'start' }) }, [startEditing])
   const [grant, setGrant] = useState<GrantInput>(() => ({ bundles: [...m.bundles], permissions: [...access.individualPermissions], tenantWideRead: m.tenantWideRead,
     tenantWideManage: m.tenantWideManage, activeCompanyId: access.activeCompanyId, vesselGrants: access.vesselGrants.map(v => ({ ...v })) }))
+  const check = useFormAttempt(bundleProblem(t, catalog, grant, 'ua-edit'))
   const transition = (action: 'suspend' | 'resume' | 'revoke' | 'security-suspend') => void run(userAdminApi.transition(m.id, action, m.version))
   return <>
     <section aria-label={t.summary} data-member={m.id}>
@@ -526,10 +534,11 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
     <div ref={editor}><Section label={t.editGrant}>
       {!access.editable ? <p role="note" data-state="edit-blocked" data-reason={access.editBlockedReason ?? ''}>{word(t, 'blocked_' + access.editBlockedReason)}</p>
         : !editing ? <Button type="button" disabled={disabled} onClick={() => setEditing(true)}>{t.editGrant}</Button>
-        : <form aria-label={t.editGrant} className="user-admin-form" onSubmit={e => { e.preventDefault()
-            if (!disabled && m.grantRevision !== null) void run(userAdminApi.updateGrant(m.id, m.grantRevision, { ...grant, vesselGrants: sortedGrants(grant.vesselGrants) })) }}>
-          <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-edit"/>
-          <EnterpriseActions layout="form" aria-label={t.editGrant}><Button type="submit" disabled={disabled || grant.bundles.length === 0}>{t.save}</Button></EnterpriseActions>
+        : <form aria-label={t.editGrant} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
+            if (!disabled && m.grantRevision !== null && check.pass()) void run(userAdminApi.updateGrant(m.id, m.grantRevision, { ...grant, vesselGrants: sortedGrants(grant.vesselGrants) })) }}>
+          <Summary check={check}/>
+          <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-edit" missing={check.shown.length > 0}/>
+          <EnterpriseActions layout="form" aria-label={t.editGrant}><Button type="submit" disabled={disabled}>{t.save}</Button></EnterpriseActions>
         </form>}
     </Section></div>
     <Section label={t.history}>
@@ -561,27 +570,31 @@ function DelegationForm({ t, language, catalog, access, active, disabled, run }:
   const [delegate, setDelegate] = useState(''), [permissions, setPermissions] = useState<string[]>([]), [from, setFrom] = useState(''), [until, setUntil] = useState('')
   const [reason, setReason] = useState(''), [useCompany, setUseCompany] = useState(false), [vessels, setVessels] = useState<VesselGrant[]>([])
   const validFrom = localToIso(from), validUntil = localToIso(until)
-  const ok = !!delegate && permissions.length > 0 && !!validFrom && !!validUntil && !!reason && (useCompany || vessels.length > 0)
-  return <form aria-label={t.createDelegation} className="user-admin-form" onSubmit={e => { e.preventDefault()
-    if (ok && !disabled) void run(userAdminApi.delegate(source.id, { delegateMembershipId: delegate, permissions: [...permissions].sort(), validFrom: validFrom!, validUntil: validUntil!,
+  const need = (missing: boolean, fieldId: string, label: string) => missing ? [{ fieldId, label, message: requiredText() }] : []
+  const check = useFormAttempt([...need(!delegate, 'ua-d-delegate', t.delegate), ...need(permissions.length === 0, `ua-d-p-${offered[0]}`, t.delegationPermissions), ...need(!validFrom, 'ua-d-from', t.validFrom), ...need(!validUntil, 'ua-d-until', t.validUntil),
+    ...need(!reason, 'ua-d-reason', t.reason), ...need(!useCompany && vessels.length === 0, access.vesselGrants[0] ? `ua-d-v-${access.vesselGrants[0].vesselId}` : 'ua-d-company', t.vesselGrants)])
+  const wrong = (id: string) => invalidProps(check.of(id), id + '-error'), note = (id: string) => <FieldError id={id + '-error'} message={check.of(id)}/>
+  return <form aria-label={t.createDelegation} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
+    if (!disabled && check.pass()) void run(userAdminApi.delegate(source.id, { delegateMembershipId: delegate, permissions: [...permissions].sort(), validFrom: validFrom!, validUntil: validUntil!,
       reasonCode: reason, companyId: useCompany ? access.activeCompanyId : null, vesselScope: sortedGrants(vessels) })) }}>
     <h4>{t.createDelegation}</h4>
-    <label htmlFor="ua-d-delegate">{t.delegate}</label>
-    <select id="ua-d-delegate" required value={delegate} onChange={e => setDelegate(e.target.value)}><option value="">—</option>
-      {candidates.map(c => <option key={c.id} value={c.id}>{memberName(t, c, language)} ({shortId(c.accountId)}) · {c.bundles.map(b => bundleLabel(t, b)).join(', ') || word(t, 'managed_' + c.managedBy)}</option>)}</select>
-    <fieldset><legend>{t.delegationPermissions}</legend>
+    <Summary check={check}/>
+    <div className="form-grid"><div className="form-field"><label htmlFor="ua-d-delegate">{t.delegate}</label>
+    <select id="ua-d-delegate" {...wrong('ua-d-delegate')} required value={delegate} onChange={e => setDelegate(e.target.value)}><option value="">—</option>
+      {candidates.map(c => <option key={c.id} value={c.id}>{memberName(t, c, language)} ({shortId(c.accountId)}) · {c.bundles.map(b => bundleLabel(t, b)).join(', ') || word(t, 'managed_' + c.managedBy)}</option>)}</select>{note('ua-d-delegate')}</div>
+    <fieldset className="form-choices"><legend>{t.delegationPermissions}</legend>{note(`ua-d-p-${offered[0]}`)}
       {offered.length === 0 ? <p data-state="empty">{t.noPermissions}</p> : offered.map(p => <div key={p}>
         <input id={`ua-d-p-${p}`} type="checkbox" checked={permissions.includes(p)}
           onChange={e => setPermissions(list => e.target.checked ? [...list, p] : list.filter(x => x !== p))}/><label htmlFor={`ua-d-p-${p}`}><SystemValue value={p}/></label></div>)}
     </fieldset>
-    <label htmlFor="ua-d-from">{t.validFrom}</label><input id="ua-d-from" type="datetime-local" required value={from} onChange={e => setFrom(e.target.value)}/>
-    <label htmlFor="ua-d-until">{t.validUntil}</label><input id="ua-d-until" type="datetime-local" required value={until} onChange={e => setUntil(e.target.value)}/>
-    <label htmlFor="ua-d-reason">{t.reason}</label>
-    <select id="ua-d-reason" required value={reason} onChange={e => setReason(e.target.value)}><option value="">—</option>
-      {catalog.delegationReasons.map(r => <option key={r} value={r}>{word(t, 'reason_' + r)}</option>)}</select>
-    {access.activeCompanyId && <div><input id="ua-d-company" type="checkbox" checked={useCompany} onChange={e => setUseCompany(e.target.checked)}/>
+    <div className="form-field"><label htmlFor="ua-d-from">{t.validFrom}</label><input id="ua-d-from" type="datetime-local" required {...wrong('ua-d-from')} value={from} onChange={e => setFrom(e.target.value)}/>{note('ua-d-from')}</div>
+    <div className="form-field"><label htmlFor="ua-d-until">{t.validUntil}</label><input id="ua-d-until" type="datetime-local" required {...wrong('ua-d-until')} value={until} onChange={e => setUntil(e.target.value)}/>{note('ua-d-until')}</div>
+    <div className="form-field"><label htmlFor="ua-d-reason">{t.reason}</label>
+    <select id="ua-d-reason" {...wrong('ua-d-reason')} required value={reason} onChange={e => setReason(e.target.value)}><option value="">—</option>
+      {catalog.delegationReasons.map(r => <option key={r} value={r}>{word(t, 'reason_' + r)}</option>)}</select>{note('ua-d-reason')}</div>
+    {access.activeCompanyId && <div className="form-field"><input id="ua-d-company" type="checkbox" checked={useCompany} onChange={e => setUseCompany(e.target.checked)}/>
       <label htmlFor="ua-d-company">{t.company}</label></div>}
-    {access.vesselGrants.length > 0 && <fieldset><legend>{t.vesselGrants}</legend>{access.vesselGrants.map(g => { const v = catalog.vessels.find(x => x.id === g.vesselId)
+    {access.vesselGrants.length > 0 && <fieldset className="form-choices"><legend>{t.vesselGrants}</legend>{note(`ua-d-v-${access.vesselGrants[0].vesselId}`)}{access.vesselGrants.map(g => { const v = catalog.vessels.find(x => x.id === g.vesselId)
       const chosen = vessels.find(x => x.vesselId === g.vesselId)
       return <div key={g.vesselId}>
         <input id={`ua-d-v-${g.vesselId}`} type="checkbox" checked={!!chosen}
@@ -590,7 +603,7 @@ function DelegationForm({ t, language, catalog, access, active, disabled, run }:
         {chosen && g.canEdit && <> <input id={`ua-d-ve-${g.vesselId}`} type="checkbox" checked={chosen.canEdit}
           onChange={e => setVessels(list => list.map(x => x.vesselId === g.vesselId ? { ...x, canEdit: e.target.checked } : x))}/>
           <label htmlFor={`ua-d-ve-${g.vesselId}`}>{t.canEdit}</label></>}
-      </div> })}</fieldset>}
-    <EnterpriseActions layout="form" aria-label={t.createDelegation}><Button type="submit" disabled={disabled || !ok}>{t.createDelegation}</Button></EnterpriseActions>
+      </div> })}</fieldset>}</div>
+    <EnterpriseActions layout="form" aria-label={t.createDelegation}><Button type="submit" disabled={disabled}>{t.createDelegation}</Button></EnterpriseActions>
   </form>
 }

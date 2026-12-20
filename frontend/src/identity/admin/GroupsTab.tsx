@@ -54,14 +54,14 @@ export function GroupsTab({ language, session }: { language: Locale; session: Id
   ] : []
   const row = list.value?.items.find(g => g.id === selected) ?? null
   const panel = mode === 'new' && manage ? <DefinitionPanel title={t.groupCreate} eyebrow={t.tab_groups} language={language} onClose={close}>
-      <form className="identity-form" aria-label={t.groupCreate} onSubmit={e => { e.preventDefault(); void create() }}>
-        <div className="identity-field"><label htmlFor="group-code">{t.code}</label>
+      <form className="form-sheet identity-form" aria-label={t.groupCreate} onSubmit={e => { e.preventDefault(); void create() }}>
+        <div className="form-grid"><div className="form-field identity-field"><label htmlFor="group-code">{t.code}</label>
           <input id="group-code" value={code} maxLength={40} onChange={e => setCode(e.target.value.toUpperCase())} aria-invalid={code !== '' && !codeOk} aria-describedby="group-code-hint"/>
           <small id="group-code-hint" className="identity-hint">{t.codeHint}</small></div>
-        <div className="identity-field"><label htmlFor="group-name">{t.name}</label><input id="group-name" value={name} maxLength={200} onChange={e => setName(e.target.value)}/></div>
-        <div className="identity-field"><label htmlFor="group-desc">{t.description}</label><textarea id="group-desc" value={description} maxLength={1000} onChange={e => setDescription(e.target.value)}/></div>
-        <div className="identity-actions definition-panel__actions"><Button type="submit" disabled={cmd.busy || !codeOk || !name.trim()}>{t.create}</Button>
-          <Button type="button" variant="outline" onClick={close}>{shared.cancel}</Button></div>
+        <div className="form-field identity-field"><label htmlFor="group-name">{t.name}</label><input id="group-name" value={name} maxLength={200} onChange={e => setName(e.target.value)}/></div>
+        <div className="form-field identity-field"><label htmlFor="group-desc">{t.description}</label><textarea id="group-desc" value={description} maxLength={1000} onChange={e => setDescription(e.target.value)}/></div></div>
+        <div className="identity-actions definition-panel__actions"><Button type="button" variant="outline" onClick={close}>{shared.cancel}</Button>
+          <Button type="submit" disabled={cmd.busy || !codeOk || !name.trim()}>{t.create}</Button></div>
       </form></DefinitionPanel>
     : selected ? <DefinitionPanel key={selected} title={row?.name ?? t.groupDetail} eyebrow={t.tab_groups} code={row?.code} language={language} onClose={close} testId="group-detail"
         actions={manage && row ? mode === 'edit' ? <Button type="button" variant="outline" onClick={() => setMode('view')}>{shared.close}</Button> : <>
@@ -122,9 +122,9 @@ function GroupBody({ g, t, language, groupable, busy, link, save }: {
   const disabled = busy || !manage
   return <>
     {g.editorMissing.length > 0 && <p className="identity-note" data-state="editor-missing">{t.editorMissing} {g.editorMissing.join(', ')}</p>}
-    <form className="identity-form" aria-label={t.groupEdit} onSubmit={e => { e.preventDefault(); if (name.trim()) void save({ name: name.trim(), description: description.trim() || null, status: g.group.status, expectedVersion: g.group.version }) }}>
-      <div className="identity-field"><label htmlFor={`g-name-${g.group.id}`}>{t.name}</label><input id={`g-name-${g.group.id}`} value={name} maxLength={200} disabled={!manage} onChange={e => setName(e.target.value)}/></div>
-      <div className="identity-field"><label htmlFor={`g-desc-${g.group.id}`}>{t.description}</label><textarea id={`g-desc-${g.group.id}`} value={description} maxLength={1000} disabled={!manage} onChange={e => setDescription(e.target.value)}/></div>
+    <form className="form-sheet identity-form" aria-label={t.groupEdit} onSubmit={e => { e.preventDefault(); if (name.trim()) void save({ name: name.trim(), description: description.trim() || null, status: g.group.status, expectedVersion: g.group.version }) }}>
+      <div className="form-grid"><div className="form-field identity-field"><label htmlFor={`g-name-${g.group.id}`}>{t.name}</label><input id={`g-name-${g.group.id}`} value={name} maxLength={200} disabled={!manage} onChange={e => setName(e.target.value)}/></div>
+      <div className="form-field identity-field"><label htmlFor={`g-desc-${g.group.id}`}>{t.description}</label><textarea id={`g-desc-${g.group.id}`} value={description} maxLength={1000} disabled={!manage} onChange={e => setDescription(e.target.value)}/></div></div>
       {manage && <div className="identity-actions"><Button type="submit" disabled={disabled || !name.trim()}>{shared.save}</Button></div>}
     </form>
 
@@ -132,19 +132,19 @@ function GroupBody({ g, t, language, groupable, busy, link, save }: {
     {g.members.length === 0 ? <p data-state="empty">{t.groupMembersEmpty}</p> : <ul>{g.members.map(m => <li key={m.membershipId} data-member={m.membershipId}>
       {m.displayName ?? <bdi dir="ltr">{m.accountId.slice(0, 8)}</bdi>} · {m.status}
       {manage && <> <ConfirmAction size="sm" variant="outline" language={language} disabled={disabled} label={t.remove} description={t.removeMemberConfirm} onConfirm={() => void link('members', m.membershipId, false)}/></>}</li>)}</ul>}
-    {manage && <form className="identity-actions" aria-label={t.addMember} onSubmit={e => { e.preventDefault(); if (member) void link('members', member, true).then(() => setMember('')) }}>
-      <label htmlFor={`g-member-${g.group.id}`}>{t.addMember}</label>
+    {manage && <form className="form-sheet" aria-label={t.addMember} onSubmit={e => { e.preventDefault(); if (member) void link('members', member, true).then(() => setMember('')) }}>
+      <div className="form-grid"><div className="form-field"><label htmlFor={`g-member-${g.group.id}`}>{t.addMember}</label>
       <select id={`g-member-${g.group.id}`} value={member} onChange={e => setMember(e.target.value)}><option value="">{t.choose}</option>
-        {(members.value ?? []).filter(m => !g.members.some(x => x.membershipId === m.id)).map(m => <option key={m.id} value={m.id}>{m.displayName ?? m.accountId.slice(0, 8)}</option>)}</select>
+        {(members.value ?? []).filter(m => !g.members.some(x => x.membershipId === m.id)).map(m => <option key={m.id} value={m.id}>{m.displayName ?? m.accountId.slice(0, 8)}</option>)}</select></div></div>
       <Button type="submit" size="sm" disabled={disabled || !member}>{t.add}</Button></form>}
 
     <h4>{t.groupRoles}</h4>
     {g.roles.length === 0 ? <p data-state="empty">{t.groupRolesEmpty}</p> : <ul>{g.roles.map(r => <li key={r.roleId} data-role={r.roleId}>{r.name} · {r.permissions.length}
       {manage && <> <ConfirmAction size="sm" variant="outline" language={language} disabled={disabled} label={t.remove} description={t.removeRoleConfirm} onConfirm={() => void link('roles', r.roleId, false)}/></>}</li>)}</ul>}
-    {manage && <form className="identity-actions" aria-label={t.addRole} onSubmit={e => { e.preventDefault(); if (role) void link('roles', role, true).then(() => setRole('')) }}>
-      <label htmlFor={`g-role-${g.group.id}`}>{t.addRole}</label>
+    {manage && <form className="form-sheet" aria-label={t.addRole} onSubmit={e => { e.preventDefault(); if (role) void link('roles', role, true).then(() => setRole('')) }}>
+      <div className="form-grid"><div className="form-field"><label htmlFor={`g-role-${g.group.id}`}>{t.addRole}</label>
       <select id={`g-role-${g.group.id}`} value={role} onChange={e => setRole(e.target.value)}><option value="">{t.choose}</option>
-        {(roles.value ?? []).filter(r => !g.roles.some(x => x.roleId === r.id)).map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
+        {(roles.value ?? []).filter(r => !g.roles.some(x => x.roleId === r.id)).map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div></div>
       <Button type="submit" size="sm" disabled={disabled || !role}>{t.add}</Button>
       <small className="identity-hint">{t.rolePublishedOnly}</small></form>}
 

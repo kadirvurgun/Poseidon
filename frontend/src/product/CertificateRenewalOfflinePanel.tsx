@@ -66,15 +66,15 @@ export function CertificateRenewalOfflinePanel({ vessel, renewal, language, onSy
     <p><Badge tone="warning">{t.unverified}</Badge> {online ? null : <Badge tone="warning" role="status">{t.offline}</Badge>}</p>
     {!app ? <EnterpriseActions><Button disabled={busy || !online} onClick={prepare}>{t.prepare}</Button></EnterpriseActions> : <>
       <p role="status" aria-live="polite">{t.queueSummary.replace('{pending}', String(queue.pending)).replace('{conflicts}', String(queue.conflicts.length)).replace('{committed}', String(queue.committed))}</p>
-      {draft && <form noValidate aria-label={t.formLabel} onSubmit={event => { event.preventDefault(); void capture() }}>
-        <EnterpriseFormGrid disabled={busy}><legend>{t.formLabel}</legend>
+      {draft && <form className="form-sheet" noValidate aria-label={t.formLabel} onSubmit={event => { event.preventDefault(); void capture() }}>
+        <EnterpriseFormGrid columns disabled={busy}><legend>{t.formLabel}</legend>
           {textKeys.map(key => <EnterpriseField key={key} htmlFor={`${id}-${key}`} label={t.fields[key]}>
             <input id={`${id}-${key}`} type="text" maxLength={4096} value={draft[key] ?? ''} onChange={event => setDraft({ ...draft, [key]: event.target.value || null })}/></EnterpriseField>)}
-          {dateKeys.map(key => <EnterpriseField key={key} htmlFor={`${id}-${key}`} label={t.fields[key]}>
+          {dateKeys.map(key => <EnterpriseField size="short" key={key} htmlFor={`${id}-${key}`} label={t.fields[key]}>
             <input id={`${id}-${key}`} type="date" value={draft[key] ?? ''} onChange={event => setDraft({ ...draft, [key]: event.target.value || null })}/></EnterpriseField>)}
           <p className="certificate-field-hint">{t.linksOnline}</p>
         </EnterpriseFormGrid>
-        <EnterpriseActions><Button type="submit" disabled={busy}>{t.capture}</Button><Button variant="outline" type="button" disabled={busy || !online || queue.pending === 0} onClick={() => void sync()}>{t.sync}</Button></EnterpriseActions>
+        <EnterpriseActions layout="form"><Button variant="outline" type="button" disabled={busy || !online || queue.pending === 0} onClick={() => void sync()}>{t.sync}</Button><Button type="submit" disabled={busy}>{t.capture}</Button></EnterpriseActions>
       </form>}
       {ledger && <p data-testid="renewal-offline-ledger">{t.ledger.replace('{committed}', String(ledger.committed)).replace('{conflicts}', String(ledger.conflicts)).replace('{pending}', String(ledger.pending)).replace('{lost}', String(ledger.lost))}</p>}
       <OfflineRefusedRecords rows={rows} language={language} busy={busy} onDiscard={commandId => guard(async () => {

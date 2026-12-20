@@ -4,10 +4,12 @@ import { localizedCopy } from '../i18n/messages';
 import { type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { EnterpriseActions } from './EnterprisePatterns';
+import { RecordFormSection } from '../components/patterns';
+import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns';
 import { ApiError, session } from './api';
 import { finalJobState, TugLifecycleError, tugApi, type TugJobState, type TugLifecycleAttempt, type TugRequest } from './tug-api';
 import { tugLabel } from './tug-labels';
+import { openField, useFormRules, useSavedSteps } from './form-rules';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 
 const base = localizedCopy('TugJobLifecycle_tsx_copy'), record = localizedCopy('TugRecord_tsx_copy'), safety = localizedCopy('SafetyEvents_tsx_copy');
@@ -37,15 +39,18 @@ type Props = {
     onPending?: (pending: boolean) => void;
     /** The address of the cancel step: its form is already open. */
     cancelling?: boolean;
+    /** The page holds unsaved edits of this job: submit and cancel wait. */
+    unsaved?: boolean;
 };
 
 // DEV-081 / T-TUG-002 submit/cancel (60.02 §5). The exact command and key are retained after an
 // uncertain outcome; a refused submission shows the server's missing keys and changes nothing.
-export function TugJobLifecycle({ record, vessel, canWrite, offline, language, owner, onChanged, onReload, onPending, cancelling = false }: Props) {
-    const t = tugLifecycleCopy(language);
+export function TugJobLifecycle({ record, vessel, canWrite, offline, language, owner, onChanged, onReload, onPending, cancelling = false, unsaved = false }: Props) {
+    const t = tugLifecycleCopy(language), steps = useSavedSteps(unsaved, language);
     const [attempt, setAttempt] = useState<TugLifecycleAttempt | null>(null), [busy, setBusy] = useState(false);
     const [notice, setNotice] = useState<'' | 'submitted' | 'cancelled' | 'uncertain' | 'conflict' | 'business' | 'denied' | 'incomplete' | 'failed'>(''), [refusal, setRefusal] = useState<string | null>(null);
     const [missing, setMissing] = useState<string[]>([]), [confirming, setConfirming] = useState(cancelling), [reason, setReason] = useState('');
+    const reasonId = `tug-cancel-reason-${record.id}`, check = useFormRules([!reason.trim() && openField(reasonId, t.cancelReason, 'required', language)], language);
     const lock = useRef(false), mounted = useRef(true), writer = useRef<AbortController | null>(null);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; writer.current?.abort(); }; }, []);
     useEffect(() => { onPending?.(!!attempt || busy); }, [attempt, busy, onPending]);
@@ -102,18 +107,18 @@ export function TugJobLifecycle({ record, vessel, canWrite, offline, language, o
         {attempt && notice === 'uncertain' ? <EnterpriseActions layout="form" aria-label={t.lifecycle}>
             <Button type="button" disabled={disabled} onClick={() => void run(attempt)}>{t.retry}</Button>
           </EnterpriseActions>
-          : confirming ? <form className="tug-job-cancel" onSubmit={event => { event.preventDefault(); if (reason.trim()) void run(command('cancel')); }}>
-              <label htmlFor={`tug-cancel-reason-${record.id}`}>{t.cancelReason}</label>
-              <textarea autoFocus id={`tug-cancel-reason-${record.id}`} required maxLength={500} value={reason} disabled={busy} aria-describedby={`tug-cancel-hint-${record.id}`} onChange={event => setReason(event.target.value)}/>
-              <p id={`tug-cancel-hint-${record.id}`}>{t.cancelHint}</p>
-              <EnterpriseActions layout="form" aria-label={t.cancel}>
+          : confirming ? <form className="form-sheet" noValidate aria-label={t.cancel} onSubmit={event => { event.preventDefault(); if (!disabled && !unsaved && check.pass()) void run(command('cancel')); }}>{check.summary}
+              <RecordFormSection columns title={t.cancel}><EnterpriseField size="full" required htmlFor={reasonId} label={t.cancelReason}>
+              <textarea autoFocus id={reasonId} required maxLength={500} value={reason} disabled={busy} {...check.field(reasonId, `tug-cancel-hint-${record.id}`)} onChange={event => setReason(event.target.value)}/>
+              <small id={`tug-cancel-hint-${record.id}`}>{t.cancelHint}</small>{check.error(reasonId)}</EnterpriseField></RecordFormSection>
+              <EnterpriseActions layout="form" aria-label={t.cancel}>{steps.reason}
                 <Button type="button" variant="outline" disabled={busy} onClick={() => { setConfirming(false); setReason(''); }}>{t.keep}</Button>
-                <Button type="submit" variant="destructive" disabled={disabled || !reason.trim()}><XCircle aria-hidden="true"/>{t.cancelConfirm}</Button>
+                <Button type="submit" variant="destructive" disabled={disabled} {...steps.step()}><XCircle aria-hidden="true"/>{t.cancelConfirm}</Button>
               </EnterpriseActions>
             </form>
-          : <EnterpriseActions layout="form" aria-label={t.lifecycle}>
+          : <EnterpriseActions layout="form" aria-label={t.lifecycle}>{steps.reason}
               <Button type="button" variant="outline" disabled={disabled} onClick={() => setConfirming(true)}><XCircle aria-hidden="true"/>{t.cancel}</Button>
-              {draft && <Button type="button" disabled={disabled} onClick={() => void run(command('submit'))}><Send aria-hidden="true"/>{busy ? t.submitting : t.submit}</Button>}
+              {draft && <Button type="button" disabled={disabled} {...steps.step()} onClick={() => { if (!unsaved) void run(command('submit')); }}><Send aria-hidden="true"/>{busy ? t.submitting : t.submit}</Button>}
             </EnterpriseActions>}
       </>}
     </section>;

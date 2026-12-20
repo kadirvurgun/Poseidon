@@ -39,8 +39,8 @@ export function ContractDocument({ ctx: { t: shared, reload, refresh, disabled, 
         <Facts items={[[word(t, 'document_' + x.state), `${showTime(language, x.createdAt, c.zoneId, t)} · ${megabytes(x.length)} MB${x.current ? ` · ${t.documentCurrent}` : ''}`]]}/>
         {x.state === 'CleanTransport' && data.canOpen && <Button type="button" variant="outline" disabled={disabled || busy} onClick={() => open(x)}>{t.documentOpen}</Button>}</li>)}</ul>}
       {data.available && !data.canOpen && data.items.length > 0 && <p data-state="hidden">{t.documentNoOpen}</p>}
-      {data.canUpload && <form aria-label={t.documentUpload} onSubmit={e => { e.preventDefault(); upload(input.current?.files?.[0]) }}>
-        <label htmlFor="contract-document">{t.documentChoose}</label> <input ref={input} id="contract-document" type="file" accept={data.allowedTypes.join(',')} disabled={disabled || busy}/>
+      {data.canUpload && <form className="form-sheet" aria-label={t.documentUpload} onSubmit={e => { e.preventDefault(); upload(input.current?.files?.[0]) }}>
+        <div className="form-grid"><div className="form-field"><label htmlFor="contract-document">{t.documentChoose}</label> <input ref={input} id="contract-document" type="file" accept={data.allowedTypes.join(',')} disabled={disabled || busy}/></div></div>
         <p>{t.documentLimit.replace('{size}', String(megabytes(data.maxBytes)))}</p><Button type="submit" disabled={disabled || busy}>{t.documentUpload}</Button></form>}</>}
     <p role="status">{notice}</p></section>
 }

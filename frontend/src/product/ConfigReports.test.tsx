@@ -496,13 +496,14 @@ describe('access views', () => {
     expect(moduleLevel(catalog, 'read-only', 'directory')).toBe('read')
     expect(moduleLevel(catalog, 'read-only', 'hse')).toBe('none')
   })
-  it('shows MFA as managed in the identity provider, never as on or off', async () => {
+  it('says that sign-in security is managed in POSEIDON, never as on or off', async () => {
     history.replaceState(null, '', '/app/users-mfa')
     replies = { 'memberships/catalog': () => json(catalog) }
     render(<AccessMatrixWorkspace/>)
-    expect(await screen.findByText('Managed in the identity provider')).toBeInTheDocument()
-    expect(screen.getByText('Unknown in this product')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open your own account security in the identity provider' })).toHaveAttribute('href', 'https://idp.invalid/realms/fic/account')
+    expect(await screen.findByText('Managed in POSEIDON')).toBeInTheDocument()
+    expect(screen.queryByText(/^(Enabled|Disabled|On|Off)$/)).toBeNull(); expect(screen.queryByText(/identity provider/i)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Identity administration' })).toHaveAttribute('href', '/app/identity-admin')
+    expect(screen.getByRole('link', { name: 'Open the security of your own account' })).toHaveAttribute('href', '/app/account')
   })
   // UAT5-ACCESS: the permission-matrix tab is the role × module editor (AccessRoleEditor.test.tsx covers its behaviour).
   it('renders the role editor with plain module names and keeps codes as support detail', async () => {

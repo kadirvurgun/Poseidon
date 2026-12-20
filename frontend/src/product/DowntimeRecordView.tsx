@@ -8,7 +8,9 @@ import { Button } from '../components/ui/button';
 import { EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns';
 import type { DowntimeOriginContext, DowntimeOriginPin, DowntimeHistory, DowntimePage, DowntimeRecord } from './downtime-api';
 import { factValue } from './RecordReferences';
-import { downtimeCodeLabel, downtimeFactLabel, downtimeFieldInfo } from './downtime-fields';
+import { downtimeValue } from './downtime-value';
+import { RecordFacts } from '../components/patterns';
+import { downtimeCodeLabel, downtimeFactLabel, downtimeFieldInfo, downtimeGroups, downtimeSchema } from './downtime-fields';
 import { DateTimeText } from '../components/DateTimeText';
 import { defectCodeLabel } from './defect-fields';
 import { workOrderOption } from './work-order-copy';
@@ -17,7 +19,6 @@ import { SystemValue } from '../components/CodeLabel';
 const ledgerCopy = localizedCopy('ShipOperationsLedgerPanel_tsx_copy'), lifecycleCopy = localizedCopy('ShipOpsLifecyclePanel_tsx_copy');
 const sourceLabel = (kind: DowntimeOriginPin['kind'], en: boolean) => kind === 'Defect' ? (localizedText(en, "pairs.m_5a545c0743bf17ab")) : kind === 'WorkOrder' ? (localizedText(en, "pairs.m_9654434147f84cde")) : (localizedText(en, "pairs.m_21eb6ede9f2b37f9"));
 const blockerLabel = (code: string, en: boolean) => ({ REVIEW_REQUIRED: localizedText(en, "pairs.m_33ca4856970bc649"), LOSS_OF_HIRE_ASSESSMENT_UNAVAILABLE: localizedText(en, "pairs.m_a9c1d9016a9ce9c1"), VERIFIED_CLOSURE_UNAVAILABLE: localizedText(en, "pairs.m_b07808047dabf912") } as Record<string, string>)[code] ?? (localizedText(en, "pairs.m_7ec6b15aa4eb7f7c")) + code;
-const downtimeValue = (key: string, value: string, en: boolean) => key === 'downtime_type' || key === 'loss_of_hire_flag' ? downtimeCodeLabel(value, en) : factValue(key, value);
 // The facts of the source record in the words of that record: a defect by its criticality, a work order by its type, priority and stage.
 const originValue = (key: string, value: string, language: AppLocale) => key === 'criticality' ? defectCodeLabel(value, language === 'en') : factValue(key, workOrderOption(key, value, language));
 export function DowntimeSourceSummary({ value, language }: {
@@ -50,8 +51,10 @@ function originFieldLabel(key: string, en: boolean) {
 // Every entered field of the record, to read. A field nobody entered or knows stays marked so.
 export function DowntimeRecordFacts({ value, language }: { value: DowntimeRecord; language: AppLocale }) {
     const en = language === 'en';
-    return <dl className="downtime-summary-grid" data-record={value.id}>{downtimeFieldInfo().map(field => { const fact = value.fields[field.key]; return <div key={field.key}><dt>{localizedLabel(field, en)}</dt>
-        <dd>{fact.state !== 'Known' ? downtimeFactLabel(fact.state, en) : downtimeValue(field.key, fact.value!, en)}</dd></div>; })}</dl>;
+    // The same sections and columns as the form; a narrative takes the full row in both.
+    const full = (key: string) => downtimeSchema().find(field => field.key === key)?.type === 'Narrative';
+    return <RecordFacts data-record={value.id} groups={downtimeGroups.map(group => ({ key: group.en, title: localizedLabel(group, en), items: group.fields.map(field => { const fact = value.fields[field.key];
+        return { key: field.key, label: localizedLabel(field, en), size: full(field.key) ? 'full' as const : undefined, value: fact.state !== 'Known' ? downtimeFactLabel(fact.state, en) : downtimeValue(field.key, fact.value!, en) }; }) }))}/>;
 }
 export function DowntimeRecordList({ page, offset, language, onOffset, onOpen }: {
     page: DowntimePage;

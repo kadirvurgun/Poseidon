@@ -33,6 +33,13 @@ it('uses explicit controlled assignment commands and excludes arbitrary free tex
   await waitFor(() => expect(planningApi.save).toHaveBeenCalledOnce())
   expect(vi.mocked(planningApi.save).mock.calls[0][2].body.change).toEqual({ operation: 'Assign', tugId: tug })
 })
+it('asks for the tug when a step is pressed without one, and holds the steps while the window is not saved', async () => {
+  render(panel()); const step = await screen.findByRole('button', { name: 'Assign to draft' }); await userEvent.click(step)
+  expect(screen.getByLabelText('Eligible tug', { selector: 'select' })).toHaveAttribute('aria-invalid', 'true'); expect(planningApi.save).not.toHaveBeenCalled()
+  await userEvent.selectOptions(screen.getByLabelText('Eligible tug', { selector: 'select' }), tug); fireEvent.change(screen.getByLabelText('Planned start (UTC)'), { target: { value: '2026-11-02T10:00' } })
+  expect(step).toBeEnabled(); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first')
+  await userEvent.click(step); expect(planningApi.save).not.toHaveBeenCalled()
+})
 it('freezes a lost-response command and retries the exact body and key', async () => {
   vi.mocked(planningApi.save).mockRejectedValueOnce(new TypeError('network')).mockResolvedValueOnce({ ...plan, replayed: true })
   render(panel()); await screen.findByLabelText('Planned start (UTC)')

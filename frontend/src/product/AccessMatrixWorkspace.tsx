@@ -3,7 +3,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
 import { DefinitionGrid, DefinitionPanel } from '../components/patterns'
-import { localizedCopy } from '../i18n/messages'
+import { localizedCopy, localizedText } from '../i18n/messages'
 import type { Locale } from '../i18n'
 import { userAdminApi, type Catalog } from './user-admin-api'
 import { ConfigShell, fill, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
@@ -53,7 +53,7 @@ export function AccessMatrixWorkspace() {
     tabs={t => [{ href: '/app/permission-matrix', label: t.tabMatrix, current: tab === 'matrix' }, { href: '/app/user-groups', label: t.tabGroups, current: tab === 'groups' },
       { href: '/app/users-mfa', label: t.tabMfa, current: tab === 'mfa' }]}>
     {(data, view) => tab === 'matrix' ? data.roles ? <AccessRoleEditor data={data.roles} view={view}/> : <Matrix catalog={data.catalog} view={view}/> : tab === 'groups' ? <Groups catalog={data.catalog} counts={data.counts!} view={view} onNavigate={navigate}/>
-      : <SignInSecurity catalog={data.catalog} view={view}/>}
+      : <SignInSecurity view={view}/>}
   </ConfigShell>
 }
 
@@ -114,17 +114,14 @@ function Groups({ catalog, counts, view, onNavigate }: { catalog: Catalog; count
   </section>
 }
 
-// users-mfa: the product does not hold passwords or second factors (13.03 paragraph:103); the identity provider enforces them. The server receives no
-// per-person MFA state, so none is shown: "managed in the identity provider" is the honest state, never "enabled" or "disabled".
-function SignInSecurity({ catalog, view }: { catalog: Catalog; view: ConfigView }) {
+// users-mfa (IDENTITY-LOCAL-01): POSEIDON's own sign-in holds password hashes and second factors; the rules are in the identity policy. This read receives no
+// per-person MFA state, so none is shown: the panel says where it is managed, never "enabled" or "disabled".
+function SignInSecurity({ view }: { view: ConfigView }) {
   const { t } = view
-  const account = catalog.trustedIssuer && /^https:\/\//.test(catalog.trustedIssuer) ? `${catalog.trustedIssuer.replace(/\/$/, '')}/account` : null
   return <section className="config-panel" aria-labelledby="mfa-title">
     <h2 id="mfa-title">{t.mfaTitle}</h2>
-    <StateMessage kind="unknown" title={t.mfaManagedByIdp}>{t.mfaNote}</StateMessage>
-    <dl className="config-facts"><dt>{t.mfaStateLabel}</dt><dd><Badge tone="unknown">{t.mfaStateUnknown}</Badge></dd>
-      <dt>{t.mfaWhere}</dt><dd>{catalog.trustedIssuer ? t.mfaIdpConfigured : t.mfaIdpNotConfigured}</dd></dl>
-    {account && <p><a href={account} target="_blank" rel="noopener noreferrer">{t.mfaOwnAccount}</a></p>}
+    <StateMessage kind="info" title={t.mfaManagedByIdp}>{t.mfaNote}</StateMessage>
+    <p><a href="/app/identity-admin">{localizedText(view.language, 'pairs.m_1d0c1a0000000002')}</a> · <a href="/app/account">{t.mfaOwnAccount}</a></p>
     <p className="config-hint">{t.mfaDecision}</p>
   </section>
 }

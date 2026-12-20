@@ -280,3 +280,37 @@ it('refuses an all-vessel row of a vessel the page does not name', async () => {
   expect(() => decodeFleetPage({ ...fleetPage(), vessels: [] })).toThrow()
   expect(() => decodeFleetPage({ ...fleetPage(), blockers: page().blockers })).toThrow()
 })
+
+// DESIGN-06: a step works on the saved report, so it never runs over unsaved edits of the page, and it says why.
+it('holds Submit while the draft has unsaved edits and never saves by itself', async () => {
+  history.replaceState(null, '', `/app/safety-events?vessel=${vessel}&event=${eventId}&mode=edit`)
+  detailBody = event({ can: can({ edit: true, submit: true, withdraw: true }), missing: [] })
+  render(<SafetyEventsWorkspace/>)
+  const user = userEvent.setup(), submit = await screen.findByRole('button', { name: 'Submit report' })
+  expect(submit).toBeEnabled(); expect(submit).not.toHaveAttribute('aria-disabled')
+  await user.type(document.getElementById('se-narrative')!, 'FICTIONAL line parted')
+  expect(submit).toHaveAttribute('aria-disabled', 'true'); expect(submit).toHaveAccessibleDescription('Save the draft first'); submit.focus(); expect(submit).toHaveFocus()
+  await user.click(submit); await user.keyboard('{Enter}'); expect(commands).toHaveLength(0)
+})
+it('holds the steps of the report while the investigation has unsaved edits', async () => {
+  history.replaceState(null, '', `/app/safety-events?vessel=${vessel}&event=${eventId}`)
+  detailBody = event({ state: 'INVESTIGATING', severity: 'HIGH', investigationRequired: 'YES', can: can({ investigate: true, createAction: true, close: true }), investigation: { revision: 2, version: 4, state: 'DRAFT',
+    content: { scope: 'FICTIONAL scope', factors: [], rootCauses: [], barriers: [], uncertainties: [], evidence: [] }, hash: 'C'.repeat(64), approvedRevision: null, missing: [], authors: [actorId], decisions: [], canEdit: true, canSubmit: true, canReview: false } })
+  render(<SafetyEventsWorkspace/>)
+  const user = userEvent.setup(), send = await screen.findByRole('button', { name: 'Submit for review' })
+  expect(send).not.toHaveAttribute('aria-disabled')
+  await user.type(document.getElementById('si-scope')!, ' more')
+  for (const step of [send]) { expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first'); await user.click(step) }
+  expect(commands).toHaveLength(0)
+})
+// The action form opens on an approved investigation (its root causes and barriers are what an action is linked to).
+it('greets an untouched action form without an error and names its missing fields only after a refused add', async () => {
+  history.replaceState(null, '', `/app/safety-events?vessel=${vessel}&event=${eventId}`)
+  detailBody = event({ state: 'ACTION_TRACKING', severity: 'HIGH', investigationRequired: 'YES', can: can({ createAction: true }), investigation: { revision: 3, version: 5, state: 'APPROVED',
+    content: { scope: 'FICTIONAL scope', factors: [], rootCauses: [{ id: '77777777-7777-4777-8777-777777777771', statement: 'FICTIONAL cause', factorIds: [], verification: 'UNVERIFIED' }], barriers: [], uncertainties: [], evidence: [] }, hash: 'C'.repeat(64), approvedRevision: 3, missing: [], authors: [actorId], decisions: [], canEdit: false, canSubmit: false, canReview: false } })
+  render(<SafetyEventsWorkspace/>)
+  const user = userEvent.setup(), add = await screen.findByRole('button', { name: 'Add action' })
+  expect(add).toBeEnabled(); expect(document.querySelector('.field-error')).toBeNull()
+  await user.click(add); expect(commands).toHaveLength(0)
+  expect(document.getElementById('sa-title')).toHaveAttribute('aria-invalid', 'true'); expect(document.getElementById('sa-owner-error')).not.toBeNull()
+})

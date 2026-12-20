@@ -104,7 +104,7 @@ describe('DEV-052/053 authored product behavior (mock UI only; execution deferre
         window.history.replaceState({}, '', `/app/equipment-hierarchy/${vessel}?id=${child}&mode=edit`);
         render(<TechnicalWorkspace />); await userEvent.selectOptions(screen.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }), 'en');
         expect(await screen.findByLabelText('Equipment name')).toHaveValue('FICTIONAL pump');
-        await userEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
         await screen.findByRole('button', { name: 'Edit draft' }); expect(location.search).toBe(`?id=${child}`); expect(screen.queryByLabelText('Equipment name')).toBeNull();
         await userEvent.click(screen.getByRole('button', { name: 'Edit draft' })); await screen.findByLabelText('Equipment name'); expect(location.search).toBe(`?id=${child}&mode=edit`);
         cleanup(); window.history.replaceState({}, '', `/app/equipment-hierarchy/${vessel}?new=1`); render(<TechnicalWorkspace />);
@@ -323,18 +323,18 @@ describe('TECHNICAL-COMMAND-OWNER-RECOVERY-01 (authored UI cases; execution defe
         mutate = async init => { if (++count === 1) throw new TypeError('synthetic job response loss'); return json({ id: JSON.parse(init.body as string).id }); };
         render(<TechnicalWorkspace />); await english();
         await userEvent.click(screen.getByRole('button', { name: 'Add maintenance job' }));
-        await userEvent.type(screen.getByLabelText('Job code'), 'SYNTHETIC-JOB');
-        await userEvent.type(screen.getByLabelText('Job title'), 'FICTIONAL owner job');
+        await userEvent.type(screen.getByLabelText('Job code (required)'), 'SYNTHETIC-JOB');
+        await userEvent.type(screen.getByLabelText('Job title (required)'), 'FICTIONAL owner job');
         await userEvent.click(screen.getByRole('button', { name: 'Save job' }));
         await screen.findByText('Result uncertain. Retry the same attempt before editing.');
         currentSession = { ...original, actorId: child };
         await userEvent.click(screen.getByRole('button', { name: 'Retry same attempt' }));
         await screen.findByText(/Only the original account can continue/);
-        expect(screen.queryByLabelText('Job title')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Job title (required)')).not.toBeInTheDocument();
         expect(posts()).toHaveLength(1);
         currentSession = { ...original, csrfToken: 'synthetic-new-job-csrf' }; await reauthorize();
-        expect(await screen.findByLabelText('Job title')).toHaveValue('FICTIONAL owner job');
-        expect(screen.getByLabelText('Job title')).toBeDisabled();
+        expect(await screen.findByLabelText('Job title (required)')).toHaveValue('FICTIONAL owner job');
+        expect(screen.getByLabelText('Job title (required)')).toBeDisabled();
         expect(posts()).toHaveLength(1);
         await userEvent.click(screen.getByRole('button', { name: 'Retry same attempt' }));
         await screen.findByText('Draft saved.');
@@ -470,8 +470,8 @@ function actualObservationTransport() {
     window.history.replaceState({}, '', `/app/equipment-hierarchy/${vessel}?id=${id}`);
 }
 async function fillObservationDraft() {
-    await userEvent.selectOptions(await screen.findByLabelText('Configured source'), 'synthetic-meter');
-    await userEvent.type(screen.getByLabelText('Source revision'), '17');
+    await userEvent.selectOptions(await screen.findByLabelText('Configured source (required)'), 'synthetic-meter');
+    await userEvent.type(screen.getByLabelText('Source revision (required)'), '17');
     await userEvent.type(screen.getByLabelText('Observed value (exact declaration)'), '19.5000');
 }
 describe('owning observation recovery inside the actual technical workspace', () => {
@@ -499,7 +499,7 @@ describe('owning observation recovery inside the actual technical workspace', ()
         await userEvent.click(screen.getByRole('link', { name: 'Equipment' }));
         await userEvent.dblClick(await gridRow('FICTIONAL engine'));
         expect(await screen.findByLabelText('Observed value (exact declaration)')).toHaveValue('');
-        expect(screen.getByLabelText('Source revision')).toHaveValue('');
+        expect(screen.getByLabelText('Source revision (required)')).toHaveValue('');
         expect(posts()).toHaveLength(0);
     });
     it('blocks parent navigation and discard while an observation POST is in flight', async () => {
@@ -550,7 +550,7 @@ describe('owning observation recovery inside the actual technical workspace', ()
         currentSession = { ...currentSession, csrfToken: 'synthetic-rotated-observation-csrf' };
         await act(async () => requestWorkspaceRevalidation());
         expect(await screen.findByLabelText('Observed value (exact declaration)')).toHaveValue('19.5000');
-        expect(screen.getByLabelText('Source revision')).toHaveValue('17');
+        expect(screen.getByLabelText('Source revision (required)')).toHaveValue('17');
         expect(posts()).toHaveLength(0);
     });
 });

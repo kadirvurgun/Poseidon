@@ -3,8 +3,9 @@ import { type Locale as AppLocale } from "../i18n";
 import { useState } from 'react';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { RecordFacts } from '../components/patterns';
 import { EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns';
-import { mutableShipOpsFields, shipOpsFields, shipOpsCodeOptions, type ShipOpsKind } from './ship-operation-fields';
+import { mutableShipOpsFields, shipOpsFields, shipOpsGroups, shipOpsCodeOptions, type ShipOpsKind } from './ship-operation-fields';
 import { shipOpsBlockerLabel, shipOpsFactLabel, shipOpsOptionLabel } from './ship-operation-copy';
 import { factValue } from './RecordReferences';
 import type { ShipOpsHistory, ShipOpsPage, ShipOpsRecord } from './ship-operations-api';
@@ -38,8 +39,10 @@ export function ShipOpsRecordSummary({ value, language, compact = false, context
 // Every entered field of the record, to read. A field nobody entered or knows stays marked so.
 export function ShipOpsRecordFacts({ value, language }: { value: ShipOpsRecord; language: AppLocale }) {
     const en = language === 'en';
-    return <dl className="ship-operations-summary-grid" data-record={value.id}>{shipOpsFields(value.kind).filter(field => !field.readOnly).map(field => { const fact = value.fields[field.key]; return <div key={field.key}><dt>{localizedLabel(field, en)}{field.key.endsWith('_mt') ? ' (mt)' : ''}</dt>
-        <dd>{fact?.state === 'Known' ? field.type === 'Code' ? shipOpsOptionLabel(fact.value!, en) : field.type === 'Instant' ? <DateTimeText value={fact.value!}/> : factValue(field.key, fact.value) : shipOpsFactLabel(fact?.state ?? 'Unknown', en)}</dd></div>; })}</dl>;
+    // The same sections and columns as the form; a narrative takes the full row in both.
+    return <RecordFacts data-record={value.id} groups={shipOpsGroups[value.kind].map(group => ({ key: group.en, title: localizedLabel(group, en), items: group.fields.filter(field => !field.readOnly).map(field => { const fact = value.fields[field.key];
+        return { key: field.key, label: <>{localizedLabel(field, en)}{field.key.endsWith('_mt') ? ' (mt)' : ''}</>, size: field.type === 'Narrative' ? 'full' as const : undefined,
+            value: fact?.state === 'Known' ? field.type === 'Code' ? shipOpsOptionLabel(fact.value!, en) : field.type === 'Instant' ? <DateTimeText value={fact.value!}/> : factValue(field.key, fact.value) : shipOpsFactLabel(fact?.state ?? 'Unknown', en) }; }) }))}/>;
 }
 export function ShipOpsRecordList({ kind, page, language, offset, onOffset, onOpen }: {
     kind: ShipOpsKind;

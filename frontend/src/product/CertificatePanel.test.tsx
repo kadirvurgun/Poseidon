@@ -14,7 +14,7 @@ it('uses the private authorized person route and never supplies owner or verific
   await userEvent.type(screen.getByLabelText('Certificate number'), 'FICTIONAL PRIVATE NUMBER')
   await userEvent.type(screen.getByLabelText('Issuing country: source numeric type; precision unresolved'), '123456789012345678901234567890.000000000001')
   fetcher.mockImplementation(async (_url: string, init?: RequestInit) => init?.method === 'POST' ? json({ id: vessel }) : json([]))
-  await userEvent.click(screen.getByRole('button', { name: 'Save unverified draft' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
   const post = fetcher.mock.calls.find(([, init]) => init?.method === 'POST')!
   expect(post[0]).toContain(`/vessels/${vessel}/crew/${assignment}/certificates`)
   const body = JSON.parse(post[1].body); expect(body.metadata.issuingCountryNumeric).toBe('123456789012345678901234567890.000000000001')
@@ -26,7 +26,7 @@ it('retains exact declaration and idempotency key after an uncertain response', 
     if (init?.method !== 'POST') return json([])
     keys.push((init.headers as Record<string, string>)['Idempotency-Key']); if (keys.length === 1) throw new TypeError('network'); return json({})
   })
-  await userEvent.click(screen.getByRole('button', { name: 'Save unverified draft' })); await userEvent.click(await screen.findByRole('button', { name: 'Retry same declaration' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Save draft' })); await userEvent.click(await screen.findByRole('button', { name: 'Retry same declaration' }))
   expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1])
 })
 it('withholds server diagnostics and private data when certificate permission is denied', async () => {

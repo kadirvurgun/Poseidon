@@ -79,25 +79,25 @@ function PolicyBody({ v, t, language, actorId, reload }: { v: PolicyView; t: Adm
         <ConfirmAction variant="destructive" language={language} disabled={cmd.busy || ownDraft && !selfApproval || !v.canDecide} label={t.reject} description={t.rejectConfirm} onConfirm={() => void decide(false)}/>
       </div>
     </section>}
-    {editable ? <form className="identity-form" aria-label={t.policyForm} onSubmit={e => { e.preventDefault(); void save() }}>
+    {editable ? <form className="form-sheet identity-form" aria-label={t.policyForm} onSubmit={e => { e.preventDefault(); void save() }}>
       <h3>{draft ? t.policyEditDraft : t.policyNewDraft}</h3>
-      {groups.map(g => <fieldset key={g.key} className="identity-section">
+      {groups.map(g => <fieldset key={g.key} className="form-grid">
         <legend><strong>{word(t, 'g_' + g.key)}</strong></legend>
         <p className="identity-hint">{word(t, 'gh_' + g.key)}</p>
-        {g.mfa && <div className="identity-field"><label htmlFor="pol-mfaMode">{t.f_mfaMode}</label>
+        {g.mfa && <div className="form-field identity-field"><label htmlFor="pol-mfaMode">{t.f_mfaMode}</label>
           <select id="pol-mfaMode" value={form.mfaMode} onChange={e => set('mfaMode', e.target.value as MfaMode)} aria-describedby="pol-mfaMode-hint">
             {mfaModes.map(m => <option key={m} value={m}>{word(t, 'mfa_' + m)}</option>)}</select>
           <small id="pol-mfaMode-hint" className="identity-hint">{word(t, 'mfah_' + form.mfaMode)}</small></div>}
-        {g.numbers.map(k => <div key={k} className="identity-field"><label htmlFor={`pol-${k}`}>{word(t, 'f_' + k)}</label>
+        {g.numbers.map(k => <div key={k} className="form-field identity-field"><label htmlFor={`pol-${k}`}>{word(t, 'f_' + k)}</label>
           <input id={`pol-${k}`} type="number" step={1} min={settingRanges[k][0]} max={settingRanges[k][1]} value={Number.isNaN(form[k]) ? '' : form[k]}
             onChange={e => set(k, e.target.value === '' ? Number.NaN : Number(e.target.value))} aria-describedby={`pol-${k}-hint`}/>
           <small id={`pol-${k}-hint`} className="identity-hint">{word(t, 'h_' + k)} {t.range.replace('{{min}}', String(settingRanges[k][0])).replace('{{max}}', String(settingRanges[k][1]))}</small></div>)}
-        {g.flags.map(k => <div key={k} className="identity-field"><label><input type="checkbox" checked={form[k]} onChange={e => set(k, e.target.checked)} aria-describedby={`pol-${k}-hint`}/> {word(t, 'f_' + k)}</label>
+        {g.flags.map(k => <div key={k} className="form-field identity-field"><label><input type="checkbox" checked={form[k]} onChange={e => set(k, e.target.checked)} aria-describedby={`pol-${k}-hint`}/> {word(t, 'f_' + k)}</label>
           <small id={`pol-${k}-hint`} className="identity-hint">{word(t, 'h_' + k)}</small></div>)}
       </fieldset>)}
-      <div className="identity-field"><label htmlFor="pol-reason">{t.policyReason}</label>
+      <div className="form-grid"><div className="form-field identity-field"><label htmlFor="pol-reason">{t.policyReason}</label>
         <textarea id="pol-reason" required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} aria-describedby="pol-reason-hint"/>
-        <small id="pol-reason-hint" className="identity-hint">{t.policyReasonHint}</small></div>
+        <small id="pol-reason-hint" className="identity-hint">{t.policyReasonHint}</small></div></div>
       {invalid.length > 0 && <ul role="alert" className="identity-alert">{invalid.map(code => <li key={code} data-code={code}>{word(t, 'err_' + code) ?? code}</li>)}</ul>}
       <div className="identity-actions"><Button type="submit" disabled={cmd.busy || invalid.length > 0 || !reason.trim()}>{t.saveDraft}</Button></div>
     </form> : !draft && <p className="identity-hint" data-state="read-only">{t.policyReadOnly}</p>}

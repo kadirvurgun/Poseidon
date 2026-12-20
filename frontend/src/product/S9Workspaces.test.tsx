@@ -112,8 +112,8 @@ describe('DEV-062 voice event draft workspace', () => {
     // Nothing missing may be confirmed.
     expect(within(detail).getByRole('button', { name: 'Confirm draft' })).toBeDisabled()
     // The record opens read only; its form and its rejection have their own address.
-    expect(within(detail).queryByRole('button', { name: 'Save' })).toBeNull(); expect(within(detail).getByLabelText('What happened')).toBeDisabled()
-    await userEvent.click(within(detail).getByRole('button', { name: 'Edit' })); expect(location.search).toContain('mode=edit'); expect(await screen.findByLabelText('What happened')).toBeEnabled()
+    expect(within(detail).queryByRole('button', { name: 'Save' })).toBeNull(); expect(within(detail).queryByRole('textbox')).toBeNull()
+    await userEvent.click(within(detail).getByRole('button', { name: 'Edit' })); expect(location.search).toContain('mode=edit'); expect(await screen.findByLabelText(/^What happened/)).toBeEnabled()
     history.replaceState(null, '', `/app/voice-event-draft/${s9Vessel}?new=1`); cleanup(); render(<VoiceEventDraftWorkspace/>)
     expect(await screen.findByTestId('speech-unavailable')).toHaveTextContent('no local engine is configured')
     expect(screen.queryByRole('button', { name: 'Record with local engine' })).toBeNull()
@@ -140,6 +140,20 @@ describe('DEV-062 voice event draft workspace', () => {
     expect(JSON.parse(String(call[1]!.body))).toEqual({ expectedVersion: 11, contentHash: 'a'.repeat(64) })
     // S9 integration: the confirmed candidate links the NAMED safety event draft it created (never a submitted event).
     expect(await screen.findByTestId('voice-handoff')).toHaveAttribute('data-handoff', 'EVENT_DRAFT_CREATED')
+  })
+
+  it('holds the confirmation while the draft has unsaved edits, and names the missing transcript only after a refused save', async () => {
+    const complete = voiceDraftFixture({ fields: { ...voiceDraftFixture().fields, occurredAt: '2026-11-19T09:15' }, missing: [], canConfirm: true, fieldOrigins: { ...voiceDraftFixture().fieldOrigins, occurredAt: 'USER_ENTERED' } })
+    history.replaceState(null, '', `/app/voice-event-draft/${s9Vessel}?id=${s9Draft}&mode=edit`)
+    const fetch = transport(handler(complete)), user = userEvent.setup(), posts = () => fetch.mock.calls.filter(([, init]) => init?.method === 'POST' || init?.method === 'PUT')
+    render(<VoiceEventDraftWorkspace/>)
+    await user.type(await screen.findByLabelText(/^What happened/), ' changed')
+    const confirm = screen.getByRole('button', { name: 'Confirm draft' }); expect(confirm).toHaveAttribute('aria-disabled', 'true'); expect(confirm).toHaveAccessibleDescription('Save the draft first')
+    await user.click(confirm); expect(posts()).toHaveLength(0)
+    history.replaceState(null, '', `/app/voice-event-draft/${s9Vessel}?new=1`); cleanup(); render(<VoiceEventDraftWorkspace/>)
+    const transcript = await waitFor(() => { const field = document.getElementById('voice-transcript'); expect(field).not.toBeNull(); return field! }); expect(transcript).not.toHaveAttribute('aria-invalid', 'true')
+    const save = transcript.closest('form')!.querySelector('button[type=submit]')!; expect(save).toBeEnabled()
+    await user.click(save); expect(posts()).toHaveLength(0); expect(transcript).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('shows the forbidden state without leaking data', async () => {

@@ -1,11 +1,14 @@
 import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, configure, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CertificateWorkspace } from './CertificateWorkspace'
 import { certificateActor, certificateAssignment, certificateCapsFixture, certificateFixture, certificatePageFixture, certificateRowFixture, certificateVessel, renewalCapsFixture } from './certificate-test-fixtures'
 import type { CertificateDto } from './certificates-api'
 import { rowCommands } from './grid-test-helpers'
+// Measured alone on 20.12.2026 with --maxWorkers=2: the slowest test takes 2.0 s (6.3 s for the file); a first findBy waits up to about 1.5 s for its record.
+// Under the full suite both run two to three times slower, so the waits and the test limit get room here. Nothing is skipped.
+configure({ asyncUtilTimeout: 5000 }); vi.setConfig({ testTimeout: 15000 })
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
 function transport() {
   const state = { actor: certificateActor, writable: true, writeStatus: 200, crew: false, readBarrier: null as Promise<void> | null, loseReceiptSession: false, sessionDenied: false, renewal: false }
@@ -51,7 +54,7 @@ describe('T-S6-001 source-owned center interactions (authored; not executed)', (
     await user.type(screen.getByLabelText('Declared issuer'), 'Synthetic unverified issuer')
     await user.type(screen.getByLabelText('Declared renewal lead days'), '9007199254740993.123456789')
     expect(fetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(0)
-    await user.click(screen.getByRole('button', { name: 'Save unverified draft' }))
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
     await screen.findByText(/Draft outcome recorded/)
     const call = fetch.mock.calls.find(([, init]) => init?.method === 'POST')!, body = JSON.parse(call[1]!.body as string)
     expect(body).toMatchObject({ expectedVersion: 0, reasonCode: 'INITIAL_AUTHORING', content: { metadata: { renewalLeadDaysNumeric: '9007199254740993.123456789', stcwReference: null, declaration: { issuer: 'Synthetic unverified issuer', issueDate: null, expiryDate: null } }, document: null } })
@@ -63,7 +66,7 @@ describe('T-S6-001 source-owned center interactions (authored; not executed)', (
     const user = userEvent.setup(); render(<CertificateWorkspace />); await english()
     await user.click(await screen.findByRole('button', { name: 'New' }))
     await user.type(screen.getByLabelText('Certificate number'), 'PRIVATE confirmed transport')
-    await user.click(screen.getByRole('button', { name: 'Save unverified draft' }))
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
     await screen.findByText(/Certificate source or access unavailable/)
     // A command whose outcome is unknown is never left: the way back stays closed until the same command is answered.
     expect(screen.queryByRole('link', { name: /Back to list/ })).not.toBeInTheDocument()
@@ -92,7 +95,7 @@ describe('T-S6-001 source-owned center interactions (authored; not executed)', (
     const user = userEvent.setup(); render(<CertificateWorkspace />); await english()
     await user.click(await screen.findByRole('button', { name: 'New' }))
     await user.type(screen.getByLabelText('Certificate number'), 'PRIVATE retained unknown body')
-    await user.click(screen.getByRole('button', { name: 'Save unverified draft' }))
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
     await screen.findByText(/Outcome unknown/)
     expect(screen.getByLabelText('Certificate number')).toBeDisabled()
     state.actor = certificateAssignment; act(() => { requestWorkspaceRevalidation() })

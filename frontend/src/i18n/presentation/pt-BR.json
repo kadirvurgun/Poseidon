@@ -4,6 +4,7 @@
     "noDate": "Sem data",
     "zoneTurkey": "TRT",
     "inputHint": "Hora local ({{zone}}). Salva em UTC.",
+    "storedExact": "Registrado exatamente como {{value}}. Fica assim até você alterar.",
     "invalid": "Escolha uma data e hora válidas."
   },
   "session": {
@@ -781,7 +782,9 @@
     "clearSelection": "Limpar seleção",
     "stepOf": "Etapa {{current}} de {{total}}",
     "stepsDone": "{{count}} de {{total}} etapas concluídas",
+    "fixField": "Corrija 1 campo",
     "fixFields": "Corrija {{count}} campos",
+    "valueKept": "Este valor não é salvo. Ele volta ao escolher “{{state}}”:",
     "draftPolicy": "Um rascunho pode ser salvo com campos faltando; os campos obrigatórios devem estar completos antes do envio.",
     "summaryPanel": "Resumo e verificações",
     "summary": "Resumo",
@@ -792,6 +795,9 @@
     "lifecycle": "Fluxo do registro",
     "rowCount": "{{count}} registros",
     "savedAt": "Salvo",
+    "nothingToSave": "Nada foi alterado ainda",
+    "saveDraftFirst": "Salve primeiro o rascunho",
+    "minText": "Escreva pelo menos {{count}} caracteres.",
     "unsaved": "Alterações não salvas",
     "notSaved": "Ainda não salvo",
     "missingCount": "Faltam {{count}} campos obrigatórios",

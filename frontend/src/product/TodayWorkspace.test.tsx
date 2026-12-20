@@ -220,13 +220,13 @@ it('guards navigation from an unsaved directory draft into Today', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('auth/session') ? { authenticated: true, canRead: true, canReadCompanies: false, canCreate: false, canSearch: false, tenantId: id, actorId: vessel.companyId, csrfToken: 'synthetic' } : url === '/api/v1/workspace' ? navigationTestWorkspace(false, false) : url.includes('/workspace/lenses') ? { tenantId: id, actorId: vessel.companyId, vesselId: id, mode: 'Tug', state: 'Configured', version: 'synthetic-v1', canSearch: false, lenses: [{ reference: id, tr: 'KURGUSAL rol', en: 'FICTIONAL role', items: [{ key: 'today', href: `/app/today/${id}`, group: 'daily' }] }] } : url.includes('vessels?') ? { items: [vessel], offset: 0, limit: 25, hasMore: false } : vessel)))
   const user = userEvent.setup(); render(<ProductApp />)
   await user.click(await screen.findByRole('button', { name: /^Düzenle$/ }))
-  await user.type(screen.getByLabelText('Ad *'), ' retained')
+  await user.type(screen.getByLabelText('Ad (zorunlu)'), ' retained')
   // The single role view is applied without a selector (DESIGN-04).
   // DESIGN-02: Bugün is a flat first sidebar item (no area to open).
   await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: /^Bugün$/ }))
   expect(await screen.findByRole('dialog')).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Düzenlemeye devam et' }))
-  expect(screen.getByLabelText('Ad *')).toHaveValue('Synthetic Tug retained')
+  expect(screen.getByLabelText('Ad (zorunlu)')).toHaveValue('Synthetic Tug retained')
   expect(window.location.pathname).toBe(`/app/fleet/${id}`)
 })
 

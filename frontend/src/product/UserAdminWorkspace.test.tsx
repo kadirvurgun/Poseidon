@@ -111,11 +111,18 @@ it('creates a membership with only grantable bundles, CSRF and an idempotency ke
   postReply = () => json({ code: 'validation_failed', errors: { permissions: ['exceeds_grantor_authority'] } }, 400)
   render(<UserAdminWorkspace/>)
   const form = await screen.findByRole('form', { name: 'Create membership' })
-  expect((within(form).getByLabelText('IdP issuer') as HTMLInputElement).value).toBe('https://idp.example.invalid')
+  // The account belongs to the product's own sign-in: no issuer and no subject is asked for, and no source locator is shown.
+  expect(within(form).queryByLabelText(/IdP|issuer|subject/i)).toBeNull()
+  expect(form.textContent).not.toMatch(/paragraph|§|13\.03/)
   expect((within(form).getByLabelText(/^Master/) as HTMLInputElement).disabled).toBe(true)
   expect((within(form).getByLabelText(/departure\.decide/) as HTMLInputElement).disabled).toBe(true)
-  await user.type(within(form).getByLabelText('Expected IdP subject (optional)'), 'synthetic-subject')
-  await user.click(within(form).getByLabelText(/^Read-only/))
+  const edit = () => within(form).getAllByLabelText('Can edit')[0] as HTMLInputElement
+  expect(edit()).toBeDisabled(); expect(edit()).toHaveAccessibleDescription(/DEMO-SHIP/)
+  // Save is open from the start; without a bundle it names the gap, takes the focus there and sends nothing.
+  expect(within(form).queryByText(/^Fix /)).toBeNull(); await user.click(within(form).getByRole('button', { name: 'Create membership' }))
+  expect(posts).toHaveLength(0); expect(within(form).getByRole('group', { name: 'Fix 1 field' })).toHaveFocus()
+  await user.click(within(form).getByRole('link', { name: /Role bundles/ })); expect(within(form).getByLabelText(/^Read-only/)).toHaveFocus()
+  await user.click(within(form).getByLabelText(/^Read-only/)); expect(within(form).queryByText(/^Fix /)).toBeNull()
   await user.click(within(form).getByLabelText(/DEMO-SHIP/))
   await user.click(within(form).getByRole('button', { name: 'Create membership' }))
   await waitFor(() => expect(posts).toHaveLength(1))
@@ -124,7 +131,7 @@ it('creates a membership with only grantable bundles, CSRF and an idempotency ke
   const headers = sent.init.headers as Record<string, string>
   expect(headers['X-CSRF-TOKEN']).toBe('synthetic-only')
   expect(headers['Idempotency-Key'].length).toBeGreaterThanOrEqual(16)
-  expect(JSON.parse(String(sent.init.body))).toEqual({ issuer: 'https://idp.example.invalid', subject: 'synthetic-subject', bundles: ['read-only'], permissions: [],
+  expect(JSON.parse(String(sent.init.body))).toEqual({ issuer: 'https://idp.example.invalid', subject: null, bundles: ['read-only'], permissions: [],
     tenantWideRead: false, tenantWideManage: false, activeCompanyId: null, vesselGrants: [{ vesselId, canEdit: false }] })
   await waitFor(() => expect(document.querySelector('[data-notice=refused]')).not.toBeNull())
   expect(document.querySelector('[data-notice]')!.textContent).toContain('Permissions: Exceeds your own authority')
@@ -314,7 +321,8 @@ it('sends the optional e-mail recipient with create and keeps the copy link when
   await user.type(email, 'not an address')
   await user.click(within(form).getByLabelText(/^Read-only/))
   await user.click(within(form).getByLabelText('Tenant-wide manage'))
-  expect((within(form).getByRole('button', { name: 'Create membership' }) as HTMLButtonElement).disabled).toBe(true)
+  await user.click(within(form).getByRole('button', { name: 'Create membership' })); expect(posts).toHaveLength(0)
+  expect(email).toHaveAttribute('aria-invalid', 'true'); expect(email).toHaveAccessibleDescription(/Invalid/i)
   await user.clear(email); await user.type(email, 'invitee@example.invalid')
   await user.click(within(form).getByRole('button', { name: 'Create membership' }))
   await waitFor(() => expect(posts).toHaveLength(1))
