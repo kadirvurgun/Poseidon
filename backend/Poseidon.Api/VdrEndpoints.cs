@@ -15,6 +15,8 @@ public static partial class VdrEndpoints
     internal static bool Has(TrustedActor? a, string permission) => a?.CanRead == true && a.Permissions.Contains(permission);
     private static bool Writer(TrustedActor? a, string permission) => a?.HasWriteAttribution == true && Has(a, permission);
     private static bool AnyCaseRight(TrustedActor? a) => VdrPolicy.Permissions.Any(p => Has(a, p));
+    /// <summary>Workspace destination predicate: any VDR right opens the page; every read still checks its own right.</summary>
+    internal static bool Readable(TrustedActor? a) => AnyCaseRight(a);
 
     public static void MapVdr(this IEndpointRouteBuilder app)
     {

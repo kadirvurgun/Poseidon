@@ -99,6 +99,7 @@ import { PartCatalogWorkspace } from './product/PartCatalogWorkspace';
 import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
 import { EquipmentTypeWorkspace } from './product/EquipmentTypeWorkspace';
 import { DigitalAssetsWorkspace } from './product/DigitalAssetsWorkspace';
+import { VdrWorkspace } from './product/VdrWorkspace';
 import { CyberResilienceWorkspace } from './product/CyberResilienceWorkspace';
 import { EmissionApplicabilityWorkspace } from './product/EmissionApplicabilityWorkspace';
 import { SetupChecklistWorkspace } from './product/SetupChecklistWorkspace';
@@ -216,6 +217,7 @@ const appRoutes: readonly AppRouteRule[] = [
     ['EquipmentTypeWorkspace', path => /^\/app\/equipment-types(?:\/|$)/.test(path), () => <EquipmentTypeWorkspace />],
     // RAD-005: the fleet digital infrastructure inventory (list, new, record, edit).
     ['DigitalAssetsWorkspace', path => /^\/app\/digital-assets(?:\/|$)/.test(path), () => <DigitalAssetsWorkspace />],
+    ['VdrWorkspace', path => /^\/app\/vdr(?:\/|$)/.test(path), () => <VdrWorkspace />],
     // RAD-003-B: the fleet cyber resilience center (overview, restore tests).
     ['CyberResilienceWorkspace', path => /^\/app\/cyber-resilience(?:\/|$)/.test(path), () => <CyberResilienceWorkspace />],
     // SET-01: first-time setup checklist (Altyapı).

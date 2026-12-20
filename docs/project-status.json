@@ -5942,7 +5942,8 @@
     "docs/phases/POLISH-BUNDLE-20261121.md",
     "docs/phases/USER-ADMIN-01.md",
     "docs/phases/USER-GUIDE-01-UG1.md",
-    "docs/phases/LAB-FOLLOWUPS-20261123.md"
+    "docs/phases/LAB-FOLLOWUPS-20261123.md",
+    "docs/phases/VDR-PHASE1-20261221.md"
   ],
   "active_source": "docs/sources/active.json",
   "current_package": {
@@ -19044,6 +19045,23 @@
       "postgres_narrow": "PASS_43",
       "postgres_full": "DEFERRED_CI",
       "register_specs": "DEFERRED",
+      "independent_qa": "PENDING",
+      "required_ci": "PENDING"
+    }
+  },
+  "vdr_phase1_20261221": {
+    "state": "AUTHORED_LOCALLY_VALIDATED_CI_PENDING_NOT_ACCEPTED",
+    "date": "2026-12-21",
+    "report": "docs/phases/VDR-PHASE1-20261221.md",
+    "source": "test-po/5 PS-VDR-AN-01 rev 1.0 + POSEIDON_VDR_Pilot_Tasarimi (2).pdf",
+    "scope": "phase 1 only; phase 2 automatic intake and phase 3 AI summary disabled",
+    "verification": {
+      "backend_build": "PASS_0_ERRORS",
+      "domain_vdr_policy": "PASS_11_OF_11",
+      "openapi_export": "PASS_1014_PATHS",
+      "frontend_typecheck_lint": "PASS",
+      "frontend_vdr_vitest": "PASS",
+      "postgres_vdr_api": "DEFERRED_CI_DOCKER_ENGINE_OFF",
       "independent_qa": "PENDING",
       "required_ci": "PENDING"
     }

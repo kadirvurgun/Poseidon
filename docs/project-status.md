@@ -2,6 +2,10 @@
 
 
 
+## VDR-PHASE1-20261221 — Köprüüstü seyir veri kaydedicisi (VDR) faz 1; yerelde doğrulandı, CI ve bağımsız QA bekliyor (21.12.2026)
+- PO talebi (test-po/5, PS-VDR-AN-01): cihaz profili ve yıllık test, olay sonrası koruma görevi (görev ayrılığı), paket özeti/karantina, türetilmiş zaman çizelgesi, inceleme ve DPA panosu; `/app/vdr`, 17 dil. Faz 2/3 kapalı; ham paket ve ses POSEIDON'a gelmez.
+- Yerel: build 0/0, VdrPolicyTests 11/11, tsc/lint temiz, VDR vitest geçti; PostgreSQL API testleri CI'ye DEFERRED (Docker motoru kapalı). Ayrıntı: `docs/phases/VDR-PHASE1-20261221.md`.
+
 ## PRODUCT-UX-DESIGN-06 — Ortak form düzeni, QA bulgularının düzeltmesi; CI bekliyor (20.12.2026)
 - PR #76 (1e246ce4) bağımsız QA ile notlu kabul edildi, birleşti, UAT `uat-20261216-1e246ce`. DESIGN-06 yerelde doğrulandı (vitest 5453/5453, sunucu birim testleri yeşil); tam PostgreSQL paketi CI'de, bağımsız QA bekliyor. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-06.md`.
 

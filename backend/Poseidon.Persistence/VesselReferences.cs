@@ -35,6 +35,7 @@ public static class VesselReferences
         Because("Names a source, requirement, control or evidence of the pack.", "ResourceId", typeof(AuditPackItem));
         Because("Names the shift assignment this one was made from.", "OriginId", typeof(HrShiftAssignment));
         Because("Names the first revision of the definition.", "RootId", typeof(RewardDefinition));
+        Because("Names the VDR source package (PACKAGE) or the tug job (TUG_JOB) linked to the event; never a vessel.", "TargetId", typeof(VdrCaseLink));
         return all;
     }
     // Suffixes that can mean a vessel: a craft by another word, or a reference whose target depends on a kind.

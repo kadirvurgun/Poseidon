@@ -5912,6 +5912,310 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vdr/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VdrFleetRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VdrDeviceRead"];
+        put?: never;
+        post: operations["VdrDeviceSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/device/applicability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrApplicabilityAssess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/device/test-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrTestTaskOpen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/device/tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrTestRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VdrCaseList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VdrCaseRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrTaskOpen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/tasks/{taskId}/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrTaskStatement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrPackageRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/packages/{packageId}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrCopyCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/copies/{copyId}/chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrCopyChunk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/copies/{copyId}/seal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrCopySeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrEntryRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/tug-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrTugLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VdrTimelineRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrReviewSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/reviews/{reviewId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrReviewDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VdrDashboardRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/noon-reports": {
         parameters: {
             query?: never;
@@ -19409,6 +19713,10 @@ export interface components {
             blockers: string[];
             /** @default RECORDED_UNASSESSED */
             qualification: string;
+        };
+        ChannelSupportItem: {
+            channel: string;
+            support: string;
         };
         ClassificationDeleteCommand: {
             /** Format: uint32 */
@@ -39201,6 +39509,543 @@ export interface components {
             result: string;
             reason: string;
         };
+        VdrApplicabilityCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            state: string;
+            basis: null | string;
+            exemptionRef: null | string;
+        };
+        VdrCaseDto: {
+            /** Format: uuid */
+            caseId: string;
+            /** Format: uuid */
+            vesselId: string;
+            eventNo: string;
+            state: string;
+            category: null | string;
+            restricted: boolean;
+            device: null | components["schemas"]["VdrDeviceDto"];
+            tasks: components["schemas"]["VdrTaskDto"][];
+            packages: components["schemas"]["VdrPackageDto"][];
+            entries: components["schemas"]["VdrEntryDto"][];
+            tugLinks: components["schemas"]["VdrTugLinkDto"][];
+            reviews: components["schemas"]["VdrReviewDto"][];
+            rights: components["schemas"]["VdrCaseRights"];
+            automaticIntake: boolean;
+            aiSummary: boolean;
+        };
+        VdrCaseListDto: {
+            items: components["schemas"]["VdrCaseRowDto"][];
+        };
+        VdrCaseRights: {
+            openTask: boolean;
+            report: boolean;
+            verify: boolean;
+            reviewException: boolean;
+            import: boolean;
+            draft: boolean;
+            reviewDecide: boolean;
+            readTimeline: boolean;
+        };
+        VdrCaseRowDto: {
+            /** Format: uuid */
+            caseId: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            eventNo: string;
+            state: string;
+            category: null | string;
+            restricted: boolean;
+            taskState: null | string;
+            /** Format: int32 */
+            packages: number;
+            reviewState: null | string;
+        };
+        VdrChunkCommand: {
+            /** Format: int32 */
+            chunkNo: number;
+            samples: components["schemas"]["VdrSampleInput"][];
+        };
+        VdrCopyCommand: {
+            /** Format: uuid */
+            id: string;
+            mappingRevision: string;
+            channels: string[];
+            consentRef: string;
+        };
+        VdrCopyDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            packageId: string;
+            mappingRevision: string;
+            channels: string[];
+            state: string;
+            /** Format: int32 */
+            chunkCount: number;
+            chunks: number[];
+            /** Format: int32 */
+            sampleCount: number;
+            /** Format: int32 */
+            unmappedCount: number;
+            contentHash: null | string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            sealedAt: null | string;
+        };
+        VdrDashboardDto: {
+            /** Format: int32 */
+            awaitingPreservation: number;
+            /** Format: int32 */
+            notPreserved: number;
+            /** Format: int32 */
+            verified: number;
+            /** Format: int32 */
+            needingPreservation: number;
+            /** Format: double */
+            verifiedRatio: null | number;
+            /** Format: int32 */
+            testsDue: number;
+            /** Format: int32 */
+            testsDateUnknown: number;
+            /** Format: int32 */
+            transferProblems: number;
+            /** Format: int32 */
+            technicalReviews: number;
+            /** Format: date-time */
+            asOf: string;
+            waiting: components["schemas"]["VdrDashboardTaskDto"][];
+            exceptions: components["schemas"]["VdrDashboardTaskDto"][];
+        };
+        VdrDashboardTaskDto: {
+            /** Format: uuid */
+            taskId: string;
+            /** Format: uuid */
+            caseId: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            eventNo: string;
+            state: string;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: uuid */
+            assigneeId: null | string;
+        };
+        VdrDeviceCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            deviceStatus: string;
+            statusReason: null | string;
+            /** Format: date */
+            statusSourceDate: null | string;
+            /** Format: uuid */
+            equipmentId: null | string;
+            manufacturer: null | string;
+            model: null | string;
+            serialNo: null | string;
+            /** Format: date */
+            installedOn: null | string;
+            fileProfile: null | string;
+            profileVersion: null | string;
+            channels: components["schemas"]["ChannelSupportItem"][];
+            maintenancePlanRef: null | string;
+        };
+        VdrDeviceDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            deviceStatus: string;
+            statusReason: null | string;
+            /** Format: date */
+            statusSourceDate: null | string;
+            /** Format: uuid */
+            equipmentId: null | string;
+            manufacturer: null | string;
+            model: null | string;
+            serialNo: null | string;
+            /** Format: date */
+            installedOn: null | string;
+            fileProfile: null | string;
+            profileVersion: null | string;
+            channels: components["schemas"]["ChannelSupportItem"][];
+            maintenancePlanRef: null | string;
+            applicability: string;
+            applicabilityBasis: null | string;
+            exemptionRef: null | string;
+            /** Format: uuid */
+            applicabilityBy: null | string;
+            /** Format: date-time */
+            applicabilityAt: null | string;
+            missing: string[];
+            automaticReading: boolean;
+            /** Format: uuid */
+            savedBy: string;
+            /** Format: date-time */
+            savedAt: string;
+            provenance: string;
+        };
+        VdrDeviceViewDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            device: null | components["schemas"]["VdrDeviceDto"];
+            tests: components["schemas"]["VdrTestDto"][];
+            openTestTask: null | components["schemas"]["VdrTestTaskDto"];
+            testDueState: string;
+            canEdit: boolean;
+            canAssess: boolean;
+            channels: string[];
+            audioChannels: string[];
+            methods: string[];
+        };
+        VdrEntryCommand: {
+            /** Format: uuid */
+            id: string;
+            source: string;
+            /** Format: uuid */
+            tugJobId: null | string;
+            sourceTime: null | string;
+            timeQuality: string;
+            observation: string;
+            /** Format: double */
+            value: null | number;
+            unit: null | string;
+            evidenceRef: null | string;
+        };
+        VdrEntryDto: {
+            /** Format: uuid */
+            id: string;
+            source: string;
+            /** Format: uuid */
+            tugJobId: null | string;
+            sourceTime: null | string;
+            /** Format: date-time */
+            utc: null | string;
+            timeQuality: string;
+            observation: string;
+            /** Format: double */
+            value: null | number;
+            unit: null | string;
+            evidenceRef: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        VdrFleetDto: {
+            items: components["schemas"]["VdrFleetRowDto"][];
+            canEdit: boolean;
+        };
+        VdrFleetRowDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            kind: string;
+            deviceStatus: string;
+            applicability: string;
+            /** Format: date */
+            lastTestedOn: null | string;
+            lastResult: null | string;
+            /** Format: date */
+            nextTestDue: null | string;
+            testDueState: string;
+            /** Format: int32 */
+            openTasks: number;
+            /** Format: int32 */
+            missingCount: number;
+        };
+        VdrLinkCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tugJobId: string;
+            reason: string;
+        };
+        VdrPackageCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deviceId: string;
+            sha256: string;
+            sourceSha256: null | string;
+            /** Format: int64 */
+            byteCount: number;
+            contentClass: string;
+            format: string;
+            sourceVersion: null | string;
+            rangeFrom: null | string;
+            rangeTo: null | string;
+            scanResult: string;
+            localRef: string;
+            reason: string;
+        };
+        VdrPackageDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deviceId: string;
+            sha256: string;
+            sourceSha256: null | string;
+            hashBasis: string;
+            /** Format: int64 */
+            byteCount: number;
+            contentClass: string;
+            format: string;
+            sourceVersion: null | string;
+            rangeFrom: null | string;
+            rangeTo: null | string;
+            scanResult: string;
+            state: string;
+            errorCode: null | string;
+            onboardOnly: boolean;
+            /** Format: uuid */
+            receivedBy: string;
+            /** Format: date-time */
+            receivedAt: string;
+            copies: components["schemas"]["VdrCopyDto"][];
+        };
+        VdrReviewCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            copyIds: string[];
+            timeRules: components["schemas"]["VdrTimeRule"][];
+            gaps: string[];
+            observations: string;
+            limitations: null | string;
+        };
+        VdrReviewDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: null | string;
+        };
+        VdrReviewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uuid */
+            previousId: null | string;
+            state: string;
+            copyIds: string[];
+            timeRules: components["schemas"]["VdrTimeRule"][];
+            gaps: string[];
+            observations: string;
+            limitations: null | string;
+            hash: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            authorId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            submittedAt: null | string;
+            /** Format: uuid */
+            reviewerId: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            stale: boolean;
+        };
+        VdrSampleInput: {
+            channel: string;
+            /** Format: int64 */
+            seq: number;
+            sourceTime: string;
+            /** Format: double */
+            value: null | number;
+            text: null | string;
+            unit: null | string;
+            quality: string;
+        };
+        VdrSealCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: int32 */
+            chunkCount: number;
+        };
+        VdrStatementCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            expectedRevision: number;
+            kind: string;
+            occurredAt: null | string;
+            method: null | string;
+            evidenceRef: null | string;
+            reason: null | string;
+            alternativeSource: null | string;
+        };
+        VdrStatementDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            seq: number;
+            kind: string;
+            fromState: string;
+            toState: string;
+            occurredAtSource: null | string;
+            /** Format: date-time */
+            occurredAtUtc: null | string;
+            method: null | string;
+            evidenceRef: null | string;
+            reason: null | string;
+            alternativeSource: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        VdrTaskDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deviceId: null | string;
+            state: string;
+            /** Format: int32 */
+            attemptNo: number;
+            /** Format: uuid */
+            previousTaskId: null | string;
+            policyRef: null | string;
+            openReason: string;
+            /** Format: uuid */
+            openedBy: string;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: uuid */
+            assigneeId: null | string;
+            /** Format: date-time */
+            dueAt: null | string;
+            /** Format: int64 */
+            revision: number;
+            exceptionReviewed: boolean;
+            statements: components["schemas"]["VdrStatementDto"][];
+            allowed: string[];
+        };
+        VdrTaskOpenCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deviceId: null | string;
+            policyRef: null | string;
+            reason: string;
+            /** Format: uuid */
+            assigneeId: null | string;
+            /** Format: date-time */
+            dueAt: null | string;
+        };
+        VdrTestCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            testedOn: string;
+            result: string;
+            organisation: null | string;
+            certificateNo: null | string;
+            evidenceRef: null | string;
+            validityBasis: null | string;
+        };
+        VdrTestDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            testedOn: string;
+            result: string;
+            organisation: null | string;
+            certificateNo: null | string;
+            evidenceRef: null | string;
+            validityBasis: null | string;
+            certificateState: string;
+            technicalReviewRequired: boolean;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        VdrTestTaskCommand: {
+            /** Format: uuid */
+            id: string;
+            period: string;
+            /** Format: date */
+            dueOn: null | string;
+        };
+        VdrTestTaskDto: {
+            /** Format: uuid */
+            id: string;
+            period: string;
+            /** Format: date */
+            dueOn: null | string;
+            state: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        VdrTimelineDto: {
+            /** Format: uuid */
+            caseId: string;
+            /** Format: date-time */
+            fromUtc: string;
+            /** Format: date-time */
+            toUtc: string;
+            items: components["schemas"]["VdrTimelineRowDto"][];
+            nextCursor: null | string;
+            unresolved: components["schemas"]["VdrTimelineRowDto"][];
+            summaries: components["schemas"]["VdrTimelineRowDto"][];
+            exactOrdering: boolean;
+            gaps: string[];
+        };
+        VdrTimelineRowDto: {
+            kind: string;
+            /** Format: uuid */
+            sourceId: string;
+            source: string;
+            channel: null | string;
+            /** Format: date-time */
+            utc: null | string;
+            sourceTime: null | string;
+            /** Format: int32 */
+            offsetMinutes: null | number;
+            timeQuality: string;
+            /** Format: double */
+            value: null | number;
+            text: null | string;
+            unit: null | string;
+            quality: string;
+            /** Format: uuid */
+            tugJobId: null | string;
+            evidenceRef: null | string;
+        };
+        VdrTimeRule: {
+            /** Format: uuid */
+            copyId: string;
+            /** Format: int32 */
+            correctionSeconds: number;
+            basis: string;
+        };
+        VdrTugLinkDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tugJobId: string;
+            jobNumber: null | string;
+            /** Format: uuid */
+            tugVesselId: string;
+            tugName: null | string;
+            reason: string;
+            /** Format: date-time */
+            linkedAt: string;
+        };
         VesselCertificateContent: {
             metadata: components["schemas"]["CertificateMetadata"];
             documentName?: null | string;
@@ -55457,6 +56302,511 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxNoticeDto"];
+                };
+            };
+        };
+    };
+    VdrFleetRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrFleetDto"];
+                };
+            };
+        };
+    };
+    VdrDeviceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrDeviceViewDto"];
+                };
+            };
+        };
+    };
+    VdrDeviceSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrDeviceCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrDeviceViewDto"];
+                };
+            };
+        };
+    };
+    VdrApplicabilityAssess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrApplicabilityCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrDeviceViewDto"];
+                };
+            };
+        };
+    };
+    VdrTestTaskOpen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrTestTaskCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrDeviceViewDto"];
+                };
+            };
+        };
+    };
+    VdrTestRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrTestCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrDeviceViewDto"];
+                };
+            };
+        };
+    };
+    VdrCaseList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseListDto"];
+                };
+            };
+        };
+    };
+    VdrCaseRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrTaskOpen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrTaskOpenCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrTaskStatement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrStatementCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    VdrPackageRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrPackageCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrCopyCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrCopyCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCopyDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    VdrCopyChunk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                copyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrChunkCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCopyDto"];
+                };
+            };
+        };
+    };
+    VdrCopySeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                copyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrSealCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCopyDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    VdrEntryRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrEntryCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrTugLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrLinkCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrTimelineRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrTimelineDto"];
+                };
+            };
+        };
+    };
+    VdrReviewSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrReviewDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrReviewDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrDashboardRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrDashboardDto"];
                 };
             };
         };
