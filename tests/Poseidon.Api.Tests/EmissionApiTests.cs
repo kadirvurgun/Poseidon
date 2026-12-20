@@ -35,6 +35,8 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task A_factor_set_is_drafted_by_one_person_approved_by_another_and_replaced_by_a_new_version()
     {
         await using var host = OfficerHost(); using var c = Client(host); Guid drafter = Guid.NewGuid(), approver = Guid.NewGuid();
+        // Every account is linked by HR to its own person (the second-person check compares persons, not accounts).
+        await SamePerson(drafter); await SamePerson(approver);
         var proposal = EmissionFactorPolicy.Proposal(EmissionFactorPolicy.CiiReduction);
         await EmissionActor(host.Services, c, drafter, EmissionFactorPolicy.ReadPermission);
         await AssertCode(await Send(c, "emissions/factor-sets", new EmissionFactorSetCreateCommand(Guid.NewGuid(), EmissionFactorPolicy.CiiReduction, proposal)), HttpStatusCode.Forbidden, "permission_denied");
@@ -77,10 +79,71 @@ public sealed partial class DirectoryWorkspaceTests
 
     [Fact]
     [Trait("Requirement", "NP-05")]
+    public async Task Two_accounts_of_one_person_never_approve_each_others_factor_set_and_unlinked_accounts_are_refused()
+    {
+        await using var host = OfficerHost(); using var c = Client(host);
+        Guid drafter = Guid.NewGuid(), approver = Guid.NewGuid(), unlinked = Guid.NewGuid(), twinAuthor = Guid.NewGuid(), twinApprover = Guid.NewGuid();
+        await SamePerson(approver);
+        // An author without an approved person link: the approver cannot know who wrote it.
+        await EmissionActor(host.Services, c, drafter, EmissionFactorPolicy.ReadPermission, EmissionFactorPolicy.DraftPermission);
+        var ets = await RiskOk<EmissionFactorSetDto>(await Send(c, "emissions/factor-sets", new EmissionFactorSetCreateCommand(Guid.NewGuid(), EmissionFactorPolicy.Ets, EmissionFactorPolicy.Proposal(EmissionFactorPolicy.Ets))));
+        await EmissionActor(host.Services, c, approver, EmissionFactorPolicy.ReadPermission, EmissionFactorPolicy.ApprovePermission);
+        await AssertCode(await SetStep(c, ets, EmissionFactorPolicy.Approve), HttpStatusCode.Conflict, "writer_person_link_required");
+        // A decider without an approved person link is refused as well.
+        await EmissionActor(host.Services, c, unlinked, EmissionFactorPolicy.ReadPermission, EmissionFactorPolicy.ApprovePermission);
+        await AssertCode(await SetStep(c, ets, EmissionFactorPolicy.Approve), HttpStatusCode.Conflict, "person_link_required_to_decide");
+        // Once HR links the author to a different person, the approval goes through.
+        await SamePerson(drafter);
+        await EmissionActor(host.Services, c, approver, EmissionFactorPolicy.ReadPermission, EmissionFactorPolicy.ApprovePermission);
+        Assert.Equal(EmissionFactorPolicy.Approved, (await RiskOk<EmissionFactorSetDto>(await SetStep(c, ets, EmissionFactorPolicy.Approve))).State);
+        // Accounts A and B confirmed for one person (B's link has ended but was approved): B never approves A's draft.
+        await SamePerson(twinApprover, twinAuthor);
+        await EmissionActor(host.Services, c, twinAuthor, EmissionFactorPolicy.ReadPermission, EmissionFactorPolicy.DraftPermission);
+        var fuelEu = await RiskOk<EmissionFactorSetDto>(await Send(c, "emissions/factor-sets", new EmissionFactorSetCreateCommand(Guid.NewGuid(), EmissionFactorPolicy.FuelEu, EmissionFactorPolicy.Proposal(EmissionFactorPolicy.FuelEu))));
+        await EmissionActor(host.Services, c, twinApprover, EmissionFactorPolicy.ReadPermission, EmissionFactorPolicy.ApprovePermission);
+        Assert.DoesNotContain(EmissionFactorPolicy.Approve, (await c.GetFromJsonAsync<EmissionFactorSetDto>($"/api/v1/emissions/factor-sets/{fuelEu.Id}", Ct))!.Steps);
+        await AssertCode(await SetStep(c, fuelEu, EmissionFactorPolicy.Approve), HttpStatusCode.Forbidden, "separation_of_duties");
+        // A person other than both may approve it.
+        await EmissionActor(host.Services, c, approver, EmissionFactorPolicy.ReadPermission, EmissionFactorPolicy.ApprovePermission);
+        Assert.Equal(EmissionFactorPolicy.Approved, (await RiskOk<EmissionFactorSetDto>(await SetStep(c, fuelEu, EmissionFactorPolicy.Approve))).State);
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-05")]
+    public async Task A_finished_year_reported_only_for_its_first_quarter_is_unknown_with_a_coverage_gap()
+    {
+        // The QA example: one verified report 01.01-31.03 of a finished year. The tail to 31.12 is a gap: no CII rating, ETS and FuelEU not known.
+        await using var host = OfficerHost(); using var c = Client(host); var vessel = SeedVessel.Id; Guid writer = Guid.NewGuid(), verifier = Guid.NewGuid();
+        var year = DateTimeOffset.UtcNow.Year - 1; var jan = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        await SamePerson(verifier);
+        await EmissionActor(host.Services, c, writer, EmissionReportPolicy.ReadPermission, EmissionReportPolicy.WritePermission);
+        var content = new EmissionReportContent(jan, jan.AddMonths(3), EmissionReportPolicy.IntraEu, null, "FICTIONAL A", "FICTIONAL B", new("Known", 3000m, null),
+            new("Known", 20000m, null), [new("HFO", "Known", 250m, null)], [], null);
+        var draft = await RiskOk<EmissionReportDto>(await Send(c, ReportPath(vessel), new EmissionReportCreateCommand(Guid.NewGuid(), content)));
+        var sent = await RiskOk<EmissionReportDto>(await ReportStep(c, draft, EmissionReportPolicy.Submit));
+        // The writer has no person link yet: the verifier is refused until HR links it.
+        await EmissionActor(host.Services, c, verifier, EmissionReportPolicy.ReadPermission, EmissionReportPolicy.VerifyPermission);
+        await AssertCode(await ReportStep(c, sent, EmissionReportPolicy.Verify), HttpStatusCode.Conflict, "writer_person_link_required");
+        await SamePerson(writer);
+        Assert.Equal(EmissionReportPolicy.Verified, (await RiskOk<EmissionReportDto>(await ReportStep(c, sent, EmissionReportPolicy.Verify))).State);
+
+        var summary = (await c.GetFromJsonAsync<EmissionSummaryDto>($"/api/v1/emissions/vessels/{vessel}/summary?year={year}", Ct))!;
+        Assert.True(summary.Coverage.Finished); Assert.Null(summary.Coverage.Tail);
+        Assert.Contains(summary.Coverage.Gaps, g => g.From == jan.AddMonths(3) && g.To == jan.AddYears(1));
+        Assert.Equal(EmissionCalculations.Unknown, summary.Finality); Assert.Contains(EmissionCalculations.CoverageGap, summary.FinalityReasons);
+        Assert.Null(summary.Cii.Rating);
+        Assert.Equal(EmissionCalculations.Unknown, summary.Totals.Co2.State); Assert.Contains(EmissionCalculations.CoverageGap, summary.Totals.Co2.Reasons);
+        Assert.True(summary.Ets.Applicability == EmissionCalculations.NotApplicable || summary.Ets.Emissions.Reasons.Contains(EmissionCalculations.CoverageGap));
+        Assert.True(summary.FuelEu.Applicability == EmissionCalculations.NotApplicable || summary.FuelEu.Balance.Reasons.Contains(EmissionCalculations.CoverageGap));
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-05")]
     public async Task A_fuel_report_is_verified_by_another_person_and_the_figures_say_unknown_where_data_or_an_approval_is_missing()
     {
         await using var host = OfficerHost(); using var c = Client(host); var vessel = SeedVessel.Id; Guid writer = Guid.NewGuid(), verifier = Guid.NewGuid(), drafter = Guid.NewGuid();
         var now = DateTimeOffset.UtcNow; var jan = new DateTimeOffset(now.Year, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        await SamePerson(writer); await SamePerson(verifier); await SamePerson(drafter);
         await EmissionActor(host.Services, c, writer, EmissionReportPolicy.ReadPermission);
         await AssertCode(await Send(c, ReportPath(vessel), new EmissionReportCreateCommand(Guid.NewGuid(), EmissionReportContent.Empty)), HttpStatusCode.Forbidden, "permission_denied");
 
@@ -121,7 +184,9 @@ public sealed partial class DirectoryWorkspaceTests
         await ApprovedSet(host.Services, c, EmissionFactorPolicy.Fuel, fuels with { Fuels = [.. fuels.Fuels.Take(4)] }, drafter, verifier);
         await EmissionActor(host.Services, c, verifier, EmissionReportPolicy.ReadPermission);
         var summary = (await c.GetFromJsonAsync<EmissionSummaryDto>($"/api/v1/emissions/vessels/{vessel}/summary?year={now.Year}", Ct))!;
-        Assert.Equal((EmissionCalculations.Known, 311.4m), (summary.Totals.Co2.State, summary.Totals.Co2.Value)); Assert.Equal(1200m, summary.Totals.Distance.Value);
+        // The current year is not over: the figures are year to date and PROVISIONAL, and never rated.
+        Assert.Equal((EmissionCalculations.Provisional, 311.4m), (summary.Totals.Co2.State, summary.Totals.Co2.Value)); Assert.Equal(1200m, summary.Totals.Distance.Value);
+        Assert.Equal(EmissionCalculations.Provisional, summary.Finality); Assert.Contains(EmissionCalculations.YearToDate, summary.FinalityReasons); Assert.False(summary.Coverage.Finished); Assert.NotNull(summary.Coverage.Tail);
         Assert.Equal(EmissionCalculations.Unknown, summary.Totals.TransportWork.State);
         await AssertCode(await c.GetAsync($"/api/v1/emissions/vessels/{vessel}/summary?year=1990", Ct), HttpStatusCode.BadRequest, "invalid_query");
         await AssertCode(await c.GetAsync($"/api/v1/emissions/vessels/{Guid.NewGuid()}/summary", Ct), HttpStatusCode.NotFound, "resource_not_found");
@@ -138,6 +203,7 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task A_tug_is_never_rated_for_cii_and_the_verifier_reopens_a_report_with_a_reason()
     {
         await using var host = OfficerHost(); using var c = Client(host); Guid writer = Guid.NewGuid(), verifier = Guid.NewGuid();
+        await SamePerson(writer); await SamePerson(verifier);
         var tug = seed.Vessels.First(v => v.TenantId == SeedVessel.TenantId && v.Kind == Poseidon.Persistence.VesselKind.Tug).Id;
         await EmissionActor(host.Services, c, writer, EmissionReportPolicy.ReadPermission, EmissionReportPolicy.WritePermission);
         var summary = (await c.GetFromJsonAsync<EmissionSummaryDto>($"/api/v1/emissions/vessels/{tug}/summary", Ct))!;

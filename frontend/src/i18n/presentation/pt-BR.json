@@ -298,7 +298,9 @@
       "emission_factor_incomplete": "O conjunto de fatores não está completo, portanto ainda não pode ser aprovado. Preencha cada valor faltante com a sua fonte e depois peça a uma segunda pessoa para aprová-lo.",
       "emission_factor_draft_exists": "Já existe um rascunho de conjunto de fatores deste tipo aberto. Conclua ou retire esse rascunho antes de iniciar outro.",
       "emission_report_incomplete": "O relatório de combustível não está completo. Informe cada parte faltante, ou marque-a como desconhecida com o motivo, e depois envie-o novamente.",
-      "emission_report_overlap": "Outro relatório de combustível enviado desta embarcação já cobre parte deste período. Altere o período ou solicite a devolução e a correção daquele relatório."
+      "emission_report_overlap": "Outro relatório de combustível enviado desta embarcação já cobre parte deste período. Altere o período ou solicite a devolução e a correção daquele relatório.",
+      "person_link_required_to_decide": "Vincule primeiro esta conta a uma pessoa no RH; uma verificação por segunda pessoa precisa saber quem você é.",
+      "writer_person_link_required": "Uma pessoa que redigiu ou enviou isto ainda não tem uma conta vinculada a uma pessoa no RH. Peça primeiro ao RH que vincule essa conta; a verificação por uma segunda pessoa precisa saber quem redigiu."
     }
   },
   "code": {

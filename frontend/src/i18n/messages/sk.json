@@ -13669,7 +13669,22 @@
       "mi_records": "Prepojené záznamy z kníh",
       "code_emission_report_incomplete": "Palivová správa ešte nie je úplná.",
       "code_emission_report_overlap": "Časť tohto obdobia pokrýva iná odoslaná palivová správa tohto plavidla. Zmeňte obdobie alebo opravte tú správu.",
-      "code_linked_resource_unavailable": "Prepojený záznam z knihy pre vás nie je dostupný."
+      "code_linked_resource_unavailable": "Prepojený záznam z knihy pre vás nie je dostupný.",
+      "code_person_link_required_to_decide": "Najprv tento účet prepojte s osobou v personálnom oddelení; kontrola druhou osobou musí vedieť, kto ste.",
+      "code_writer_person_link_required": "Osoba, ktorá toto napísala alebo odoslala, zatiaľ nemá účet prepojený s osobou v personálnom oddelení. Dajte najprv ten účet prepojiť; kontrola druhou osobou musí vedieť, kto to napísal.",
+      "st_PROVISIONAL": "Predbežné",
+      "finality": "Ukazovatele",
+      "fin_FINAL": "Konečné: ukončený rok, úplne vykázaný a overený",
+      "fin_PROVISIONAL": "Predbežné: nie je konečné",
+      "fin_UNKNOWN": "Neznáme: rok má medzeru",
+      "why_YEAR_TO_DATE": "Rok neskončil: ukazovatele k dnešku.",
+      "why_UNVERIFIED_REPORTS": "Započítaná správa je odoslaná, ale zatiaľ neoverená.",
+      "why_RATING_NEEDS_FINAL_YEAR": "Hodnotenie CII sa dáva len ukončenému roku bez medzier s overenými správami.",
+      "why_METHANE_SLIP_FACTOR_MISSING": "Spálené LNG bez schváleného faktora úniku metánu: od roku 2026 započítava CO2e v EU ETS únik.",
+      "tailHint": "Rok neskončil: čas po poslednej správe ešte nie je započítaný.",
+      "soundingGaps": "Nádrže bez sondáže",
+      "sg_OPENING": "na začiatku obdobia",
+      "sg_CLOSING": "na konci obdobia"
     },
     "EmissionFactors_tsx_copy": {
       "title": "Emisné faktory",
@@ -13787,7 +13802,9 @@
       "p_NON_CO2_FROM_YEAR": "Metán a oxid dusný započítavané od roku",
       "p_REFERENCE_GHG_INTENSITY": "Referenčná intenzita emisií skleníkových plynov (gCO2e/MJ)",
       "p_PENALTY_EUR_PER_T": "Sankcia za tonu ekvivalentu VLSFO (EUR)",
-      "p_VLSFO_MJ_PER_T": "Energia jednej tony VLSFO (MJ)"
+      "p_VLSFO_MJ_PER_T": "Energia jednej tony VLSFO (MJ)",
+      "code_person_link_required_to_decide": "Najprv tento účet prepojte s osobou v personálnom oddelení; kontrola druhou osobou musí vedieť, kto ste.",
+      "code_writer_person_link_required": "Osoba, ktorá toto napísala alebo odoslala, zatiaľ nemá účet prepojený s osobou v personálnom oddelení. Dajte najprv ten účet prepojiť; kontrola druhou osobou musí vedieť, kto to napísal."
     }
   },
   "pairs": {

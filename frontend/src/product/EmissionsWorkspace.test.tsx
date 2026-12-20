@@ -14,12 +14,12 @@ const unknown = (...reasons: string[]) => ({ state: 'UNKNOWN', value: null, reas
 const known = (value: number) => ({ state: 'KNOWN', value, reasons: [] })
 const na = { applicability: 'NOT_APPLICABLE', applicabilityReasons: ['TUG_NOT_CII_SHIP_TYPE'] }
 const summary = (patch = {}) => ({ ...named, year: 2026, asOf: at, facts: { kind: 'TUG', shipType: null, shipTypeKnowledge: 'Unknown', grossTonnage: 480, grossTonnageKnowledge: 'Known', deadweight: null },
-  coverage: { from: '2026-01-01T00:00:00Z', coveredUntil: null, fullYear: false, gaps: [{ from: '2026-01-01T00:00:00Z', to: at }], reports: 0, unverified: 0, open: 1 },
+  coverage: { from: '2026-01-01T00:00:00Z', coveredUntil: null, fullYear: false, gaps: [{ from: '2026-01-01T00:00:00Z', to: at }], reports: 0, unverified: 0, open: 1, finished: false, tail: null },
   sets: ['FUEL_FACTORS', 'CII_REFERENCE', 'CII_REDUCTION', 'EU_ETS', 'FUELEU'].map(kind => ({ kind, id: null, number: null, approvedAt: null })),
   totals: { fuels: [{ fuel: 'MDO_MGO', mass: known(1.5) }], co2: unknown('NO_APPROVED_FUEL_FACTORS', 'COVERAGE_GAP'), distance: known(12), transportWork: known(0) },
   cii: { ...na, attained: unknown(), reference: unknown(), reductionFactor: unknown(), required: unknown(), rating: null, boundaries: null, capacity: null, metric: null, reasons: [] },
   eeoi: unknown('NO_TRANSPORT_WORK'), ets: { ...na, applicabilityReasons: ['NOT_CARGO_OR_PASSENGER_SHIP'], emissions: unknown(), surrenderShare: unknown(), surrender: unknown(), nonCo2Included: false },
-  fuelEu: { ...na, applicabilityReasons: ['NOT_CARGO_OR_PASSENGER_SHIP'], energy: unknown(), intensity: unknown(), target: unknown(), balance: unknown(), penalty: unknown() }, limits: ['NOT_A_VERIFIED_REPORT'], ...patch })
+  fuelEu: { ...na, applicabilityReasons: ['NOT_CARGO_OR_PASSENGER_SHIP'], energy: unknown(), intensity: unknown(), target: unknown(), balance: unknown(), penalty: unknown() }, limits: ['NOT_A_VERIFIED_REPORT'], finality: 'UNKNOWN', finalityReasons: ['COVERAGE_GAP'], ...patch })
 const content = { startAt: '2026-12-01T00:00:00Z', endAt: null, scope: null, scopeReason: null, fromPort: null, toPort: null, distance: null, cargo: null, fuels: [], records: [], note: null }
 const report = (patch = {}) => ({ id, ...named, state: 'DRAFT', version: 3, revision: 1, content, missing: ['endAt', 'scope', 'distance', 'cargo', 'fuels'], steps: ['SUBMIT', 'WITHDRAW'], canSave: true,
   createdBy: me, createdAt: at, savedAt: at, verifiedBy: null, verifiedAt: null, records: [], history: [], ...patch })
@@ -33,7 +33,7 @@ beforeEach(async () => {
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
     if (init?.method && init.method !== 'GET') { sent.push({ url, method: init.method, body: JSON.parse(String(init.body)) as Record<string, unknown> }); return json(record) }
     if (url.includes('/summary')) return json(shown)
-    if (url.includes('/waste-balance')) return json({ ...named, from: '2026-01-01T00:00:00Z', to: at, tanks: [], pending: 2, records: [],
+    if (url.includes('/waste-balance')) return json({ ...named, from: '2026-01-01T00:00:00Z', to: at, tanks: [], pending: 2, records: [], soundingGaps: [{ tankId: 'T-1', label: 'Sludge tank 1', missing: ['OPENING', 'CLOSING'] }],
       epi: [{ stream: 'OIL_RESIDUE', measure: 'GENERATED', quantity: { state: 'UNKNOWN', quantity: null, unit: null, reasons: ['NO_RETENTION_RECORD'] }, verified: true, records: [] }] })
     if (url.includes(`/emissions/reports/${id}`)) return json(record)
     if (url.includes('/emissions/reports')) return json(fleet([{ id, ...named, state: 'DRAFT', version: 3, startAt: at, endAt: null, scope: null, fromPort: null, toPort: null, missingCount: 5, canEdit: true, savedAt: at }]))
@@ -77,6 +77,33 @@ describe('energy and emissions', () => {
     const epi = await screen.findByTestId('emission-epi')
     expect(epi.querySelector('[data-measure="GENERATED"] [data-state="UNKNOWN"]')).not.toBeNull()
     expect(document.querySelector('[data-state="PENDING"]')).toHaveTextContent('2')
+    // QA: the view names the tank that lacks a sounding and which one.
+    const gaps = screen.getByTestId('emission-sounding-gaps')
+    expect(gaps.querySelector('[data-tank="T-1"]')).toHaveTextContent('Sludge tank 1: at the start of the period, at the end of the period')
+  })
+  it('shows year-to-date figures of a ship as provisional, never green and never rated', async () => {
+    const provisional = (value: number) => ({ state: 'PROVISIONAL', value, reasons: ['YEAR_TO_DATE', 'UNVERIFIED_REPORTS'] })
+    const base = summary()
+    shown = summary({ facts: { ...base.facts, kind: 'SHIP', shipType: 'BULK_CARRIER', grossTonnage: 43000, deadweight: 81000 },
+      coverage: { ...base.coverage, gaps: [], coveredUntil: at, finished: false, tail: { from: at, to: at }, reports: 2, unverified: 1 },
+      totals: { fuels: [{ fuel: 'HFO', mass: provisional(5500) }], co2: provisional(17127), distance: provisional(60000), transportWork: provisional(1) },
+      cii: { applicability: 'APPLICABLE', applicabilityReasons: [], attained: provisional(3.5241), reference: known(4.1991), reductionFactor: known(11), required: known(3.7372), rating: null, boundaries: [3.2, 3.5, 3.9, 4.4], capacity: 81000, metric: 'DWT', reasons: ['RATING_NEEDS_FINAL_YEAR'] },
+      finality: 'PROVISIONAL', finalityReasons: ['YEAR_TO_DATE', 'UNVERIFIED_REPORTS'] })
+    open(`/app/emissions?vessel=${ship}`)
+    const cii = await screen.findByTestId('emission-cii')
+    expect(cii.querySelector('[data-status="A"], [data-status="B"], [data-status="C"], [data-status="D"], [data-status="E"]')).toBeNull()
+    expect(within(cii).getByText(/only for a finished year/)).toBeInTheDocument()
+    expect(within(cii).getByText(/3\.5241.*\(Provisional\)/)).toBeInTheDocument()
+    const finality = screen.getByTestId('emission-finality')
+    expect(finality).toHaveAttribute('data-finality', 'PROVISIONAL')
+    expect(finality.querySelector('[data-status="PROVISIONAL"]')).not.toBeNull()
+    expect(document.querySelector('[data-state="YEAR_TO_DATE"]')).not.toBeNull()
+    expect(screen.getByTestId('emission-totals')).toHaveTextContent('(Provisional)')
+  })
+  it('refuses a rating on a provisional attained value', async () => {
+    const base = summary()
+    shown = summary({ cii: { ...base.cii, applicability: 'APPLICABLE', applicabilityReasons: [], attained: { state: 'PROVISIONAL', value: 3, reasons: ['YEAR_TO_DATE'] }, rating: 'A' } }); open(`/app/emissions?vessel=${ship}`)
+    expect(await screen.findByRole('button', { name: /try again|retry/i })).toBeInTheDocument()
   })
   it('names what is missing and keeps Submit closed', async () => {
     open(`/app/emissions?vessel=${ship}&record=${id}`)

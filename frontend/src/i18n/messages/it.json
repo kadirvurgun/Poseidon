@@ -13669,7 +13669,22 @@
       "mi_records": "Registrazioni collegate",
       "code_emission_report_incomplete": "Il rapporto carburante non è ancora completo.",
       "code_emission_report_overlap": "Un altro rapporto carburante inviato di questa nave copre parte di questo periodo. Modificare il periodo o correggere quel rapporto.",
-      "code_linked_resource_unavailable": "Una registrazione collegata non è disponibile per l'utente."
+      "code_linked_resource_unavailable": "Una registrazione collegata non è disponibile per l'utente.",
+      "code_person_link_required_to_decide": "Collegare prima questo account a una persona nelle Risorse Umane; un controllo da parte di una seconda persona deve sapere chi siete.",
+      "code_writer_person_link_required": "Una persona che ha scritto o inviato questo non ha ancora un account collegato a una persona nelle Risorse umane. Fate prima collegare quell'account; il controllo di una seconda persona deve sapere chi l'ha scritto.",
+      "st_PROVISIONAL": "Provvisorio",
+      "finality": "Indicatori",
+      "fin_FINAL": "Definitivo: anno concluso, interamente rendicontato e verificato",
+      "fin_PROVISIONAL": "Provvisorio: non definitivo",
+      "fin_UNKNOWN": "Sconosciuto: l'anno ha una lacuna",
+      "why_YEAR_TO_DATE": "L'anno non è concluso: indicatori fino a oggi.",
+      "why_UNVERIFIED_REPORTS": "Un rapporto conteggiato è inviato ma non ancora verificato.",
+      "why_RATING_NEEDS_FINAL_YEAR": "La valutazione CII si dà solo a un anno concluso, senza lacune e con rapporti verificati.",
+      "why_METHANE_SLIP_FACTOR_MISSING": "GNL bruciato senza un fattore di fuga di metano approvato: dal 2026 la CO2e dell'ETS UE conta la fuga.",
+      "tailHint": "L'anno non è concluso: il tempo dopo l'ultimo rapporto non è ancora conteggiato.",
+      "soundingGaps": "Cisterne senza sondaggio",
+      "sg_OPENING": "all'inizio del periodo",
+      "sg_CLOSING": "alla fine del periodo"
     },
     "EmissionFactors_tsx_copy": {
       "title": "Fattori di emissione",
@@ -13787,7 +13802,9 @@
       "p_NON_CO2_FROM_YEAR": "Metano e protossido di azoto conteggiati dall'anno",
       "p_REFERENCE_GHG_INTENSITY": "Intensità di gas a effetto serra di riferimento (gCO2e/MJ)",
       "p_PENALTY_EUR_PER_T": "Sanzione per tonnellata di VLSFO equivalente (EUR)",
-      "p_VLSFO_MJ_PER_T": "Energia di una tonnellata di VLSFO (MJ)"
+      "p_VLSFO_MJ_PER_T": "Energia di una tonnellata di VLSFO (MJ)",
+      "code_person_link_required_to_decide": "Collegare prima questo account a una persona nelle Risorse Umane; un controllo da parte di una seconda persona deve sapere chi siete.",
+      "code_writer_person_link_required": "Una persona che ha scritto o inviato questo non ha ancora un account collegato a una persona nelle Risorse umane. Fate prima collegare quell'account; il controllo di una seconda persona deve sapere chi l'ha scritto."
     }
   },
   "pairs": {

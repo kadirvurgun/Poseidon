@@ -13669,7 +13669,22 @@
       "mi_records": "Linked book records",
       "code_emission_report_incomplete": "The fuel report is not complete yet.",
       "code_emission_report_overlap": "Another sent fuel report of this vessel covers part of this time. Change the period or correct that report.",
-      "code_linked_resource_unavailable": "A linked book record is not available to you."
+      "code_linked_resource_unavailable": "A linked book record is not available to you.",
+      "code_person_link_required_to_decide": "Link this account to a person in HR first; a second-person check needs to know who you are.",
+      "code_writer_person_link_required": "A person who wrote or submitted this has no account linked to a person in HR yet. Have HR link that account first; the second-person check must know who wrote it.",
+      "st_PROVISIONAL": "Provisional",
+      "finality": "Figures",
+      "fin_FINAL": "Final: a finished year, fully reported and verified",
+      "fin_PROVISIONAL": "Provisional: not final",
+      "fin_UNKNOWN": "Unknown: the year has a gap",
+      "why_YEAR_TO_DATE": "The year is not over: figures up to today.",
+      "why_UNVERIFIED_REPORTS": "A counted report is submitted but not verified yet.",
+      "why_RATING_NEEDS_FINAL_YEAR": "A CII rating is given only for a finished year with verified reports and no gap.",
+      "why_METHANE_SLIP_FACTOR_MISSING": "LNG burnt and no approved methane slip factor: from 2026 the EU ETS CO2e counts the slip.",
+      "tailHint": "The year is not over: the time after the last report is not counted yet.",
+      "soundingGaps": "Tanks without a sounding",
+      "sg_OPENING": "at the start of the period",
+      "sg_CLOSING": "at the end of the period"
     },
     "EmissionFactors_tsx_copy": {
       "title": "Emission factors",
@@ -13787,7 +13802,9 @@
       "p_NON_CO2_FROM_YEAR": "Methane and nitrous oxide counted from year",
       "p_REFERENCE_GHG_INTENSITY": "Reference GHG intensity (gCO2e/MJ)",
       "p_PENALTY_EUR_PER_T": "Penalty per tonne VLSFO equivalent (EUR)",
-      "p_VLSFO_MJ_PER_T": "Energy of one tonne VLSFO (MJ)"
+      "p_VLSFO_MJ_PER_T": "Energy of one tonne VLSFO (MJ)",
+      "code_person_link_required_to_decide": "Link this account to a person in HR first; a second-person check needs to know who you are.",
+      "code_writer_person_link_required": "A person who wrote or submitted this has no account linked to a person in HR yet. Have HR link that account first; the second-person check must know who wrote it."
     }
   },
   "pairs": {

@@ -298,7 +298,9 @@
       "emission_factor_incomplete": "Faktör seti tamamlanmadığı için henüz onaylanamaz. Her eksik değeri kaynağıyla doldurun, sonra ikinci bir kişiden onaylamasını isteyin.",
       "emission_factor_draft_exists": "Bu türde açık bir taslak faktör seti zaten var. Yenisini başlatmadan önce o taslağı tamamlayın veya geri çekin.",
       "emission_report_incomplete": "Yakıt raporu tamamlanmadı. Her eksik bölümü girin veya gerekçesiyle bilinmiyor olarak işaretleyin, sonra yeniden gönderin.",
-      "emission_report_overlap": "Bu geminin gönderilmiş başka bir yakıt raporu bu sürenin bir bölümünü zaten kapsıyor. Dönemi değiştirin veya o raporun iade edilip düzeltilmesini sağlayın."
+      "emission_report_overlap": "Bu geminin gönderilmiş başka bir yakıt raporu bu sürenin bir bölümünü zaten kapsıyor. Dönemi değiştirin veya o raporun iade edilip düzeltilmesini sağlayın.",
+      "person_link_required_to_decide": "Önce bu hesabı İK'da bir kişiye bağlayın; ikinci kişi kontrolü kim olduğunuzu bilmelidir.",
+      "writer_person_link_required": "Bunu yazan veya gönderen bir kişinin hesabı İK'da henüz bir kişiye bağlı değil. Önce İK o hesabı bağlasın; ikinci kişi kontrolü kimin yazdığını bilmelidir."
     }
   },
   "code": {

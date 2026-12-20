@@ -25425,6 +25425,8 @@ export interface components {
             unverified: number;
             /** Format: int32 */
             open: number;
+            finished: boolean;
+            tail: null | components["schemas"]["EmissionGapDto"];
         };
         EmissionCriterion: {
             field: string;
@@ -25772,6 +25774,8 @@ export interface components {
             ets: components["schemas"]["EtsResult"];
             fuelEu: components["schemas"]["FuelEuResult"];
             limits: string[];
+            finality: string;
+            finalityReasons: string[];
         };
         EmissionTotals: {
             fuels: components["schemas"]["EmissionFuelTotal"][];
@@ -42683,6 +42687,7 @@ export interface components {
             records: components["schemas"]["EmissionRecordLinkDto"][];
             /** Format: int32 */
             pending: number;
+            soundingGaps: components["schemas"]["WasteSoundingGapDto"][];
         };
         WasteEpiRow: {
             stream: string;
@@ -42696,6 +42701,11 @@ export interface components {
             quantity: null | string;
             unit: null | string;
             reasons: string[];
+        };
+        WasteSoundingGapDto: {
+            tankId: string;
+            label: string;
+            missing: string[];
         };
         WasteTankDto: {
             tankId: string;

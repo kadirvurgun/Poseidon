@@ -13669,7 +13669,22 @@
       "mi_records": "关联的记录簿记录",
       "code_emission_report_incomplete": "燃料报告尚未完成。",
       "code_emission_report_overlap": "该船舶另一份已发送的燃料报告涵盖了这段时间的一部分。请更改期间或更正那份报告。",
-      "code_linked_resource_unavailable": "某条关联的记录簿记录对您不可用。"
+      "code_linked_resource_unavailable": "某条关联的记录簿记录对您不可用。",
+      "code_person_link_required_to_decide": "请先在人力资源中将此账户关联到一个人；第二人核查需要知道您是谁。",
+      "code_writer_person_link_required": "编写或提交此项的某人的账户尚未在人力资源中关联到人员。请先让人力资源关联该账户；第二人审核必须知道是谁编写的。",
+      "st_PROVISIONAL": "暂定",
+      "finality": "指标",
+      "fin_FINAL": "最终：已结束的年份，已完整报告并核实",
+      "fin_PROVISIONAL": "暂定：非最终",
+      "fin_UNKNOWN": "未知：该年份存在空缺",
+      "why_YEAR_TO_DATE": "年份尚未结束：截至今天的指标。",
+      "why_UNVERIFIED_REPORTS": "某份计入的报告已提交但尚未核实。",
+      "why_RATING_NEEDS_FINAL_YEAR": "只有已结束、无空缺且报告均已核实的年份才给出 CII 评级。",
+      "why_METHANE_SLIP_FACTOR_MISSING": "燃用了 LNG 但没有已批准的甲烷逃逸系数：自 2026 年起，欧盟 ETS 的 CO2e 计入逃逸。",
+      "tailHint": "年份尚未结束：最后一份报告之后的时间尚未计入。",
+      "soundingGaps": "没有测深的舱",
+      "sg_OPENING": "期初",
+      "sg_CLOSING": "期末"
     },
     "EmissionFactors_tsx_copy": {
       "title": "排放因子",
@@ -13787,7 +13802,9 @@
       "p_NON_CO2_FROM_YEAR": "甲烷和氧化亚氮的计入起始年份",
       "p_REFERENCE_GHG_INTENSITY": "参考温室气体强度 (gCO2e/MJ)",
       "p_PENALTY_EUR_PER_T": "每吨 VLSFO 当量的罚款 (EUR)",
-      "p_VLSFO_MJ_PER_T": "每吨 VLSFO 的能量 (MJ)"
+      "p_VLSFO_MJ_PER_T": "每吨 VLSFO 的能量 (MJ)",
+      "code_person_link_required_to_decide": "请先在人力资源中将此账户关联到一个人；第二人核查需要知道您是谁。",
+      "code_writer_person_link_required": "编写或提交此项的某人的账户尚未在人力资源中关联到人员。请先让人力资源关联该账户；第二人审核必须知道是谁编写的。"
     }
   },
   "pairs": {

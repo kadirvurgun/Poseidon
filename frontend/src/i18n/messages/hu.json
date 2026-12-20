@@ -13669,7 +13669,22 @@
       "mi_records": "Kapcsolt naplóbejegyzések",
       "code_emission_report_incomplete": "Az üzemanyag-jelentés még nem teljes.",
       "code_emission_report_overlap": "A hajó egy másik elküldött üzemanyag-jelentése lefedi ennek az időszaknak egy részét. Módosítsa az időszakot, vagy javítsa azt a jelentést.",
-      "code_linked_resource_unavailable": "Egy kapcsolt naplóbejegyzés nem érhető el az Ön számára."
+      "code_linked_resource_unavailable": "Egy kapcsolt naplóbejegyzés nem érhető el az Ön számára.",
+      "code_person_link_required_to_decide": "Először kapcsolja ezt a fiókot egy személyhez a HR-ben; a második személyes ellenőrzésnek tudnia kell, ki Ön.",
+      "code_writer_person_link_required": "Az egyik személynek, aki ezt írta vagy beküldte, még nincs a HR-ben személyhez kapcsolt fiókja. Előbb kapcsoltassa össze azt a fiókot; a második személyes ellenőrzésnek tudnia kell, ki írta.",
+      "st_PROVISIONAL": "Ideiglenes",
+      "finality": "Mutatók",
+      "fin_FINAL": "Végleges: lezárt év, teljesen jelentve és ellenőrizve",
+      "fin_PROVISIONAL": "Ideiglenes: nem végleges",
+      "fin_UNKNOWN": "Ismeretlen: az évben hézag van",
+      "why_YEAR_TO_DATE": "Az év nem ért véget: a mai napig számolt mutatók.",
+      "why_UNVERIFIED_REPORTS": "Egy beszámított jelentés be van küldve, de még nincs ellenőrizve.",
+      "why_RATING_NEEDS_FINAL_YEAR": "CII-minősítést csak lezárt, hézagmentes, ellenőrzött jelentésekkel rendelkező év kap.",
+      "why_METHANE_SLIP_FACTOR_MISSING": "LNG-t égettek, és nincs jóváhagyott metánszivárgási tényező: 2026-tól az EU ETS CO2e a szivárgást is számolja.",
+      "tailHint": "Az év nem ért véget: az utolsó jelentés utáni idő még nincs beszámítva.",
+      "soundingGaps": "Mérés nélküli tankok",
+      "sg_OPENING": "az időszak elején",
+      "sg_CLOSING": "az időszak végén"
     },
     "EmissionFactors_tsx_copy": {
       "title": "Kibocsátási tényezők",
@@ -13787,7 +13802,9 @@
       "p_NON_CO2_FROM_YEAR": "Metán és dinitrogén-oxid beszámítása ettől az évtől",
       "p_REFERENCE_GHG_INTENSITY": "Referencia üvegházhatásúgáz-intenzitás (gCO2e/MJ)",
       "p_PENALTY_EUR_PER_T": "Bírság tonna VLSFO-egyenértékenként (EUR)",
-      "p_VLSFO_MJ_PER_T": "Egy tonna VLSFO energiatartalma (MJ)"
+      "p_VLSFO_MJ_PER_T": "Egy tonna VLSFO energiatartalma (MJ)",
+      "code_person_link_required_to_decide": "Először kapcsolja ezt a fiókot egy személyhez a HR-ben; a második személyes ellenőrzésnek tudnia kell, ki Ön.",
+      "code_writer_person_link_required": "Az egyik személynek, aki ezt írta vagy beküldte, még nincs a HR-ben személyhez kapcsolt fiókja. Előbb kapcsoltassa össze azt a fiókot; a második személyes ellenőrzésnek tudnia kell, ki írta."
     }
   },
   "pairs": {

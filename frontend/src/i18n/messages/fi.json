@@ -13669,7 +13669,22 @@
       "mi_records": "Linkitetyt päiväkirjamerkinnät",
       "code_emission_report_incomplete": "Polttoaineraportti ei ole vielä valmis.",
       "code_emission_report_overlap": "Toinen aluksen lähetetty polttoaineraportti kattaa osan tästä ajasta. Muuta ajanjaksoa tai korjaa kyseinen raportti.",
-      "code_linked_resource_unavailable": "Linkitetty päiväkirjamerkintä ei ole käytettävissäsi."
+      "code_linked_resource_unavailable": "Linkitetty päiväkirjamerkintä ei ole käytettävissäsi.",
+      "code_person_link_required_to_decide": "Liitä tämä tili ensin henkilöön HR:ssä; toisen henkilön tarkastuksen on tiedettävä, kuka olet.",
+      "code_writer_person_link_required": "Henkilöllä, joka kirjoitti tai lähetti tämän, ei vielä ole henkilöstöhallinnossa henkilöön linkitettyä tiliä. Pyydä ensin linkittämään se tili; toisen henkilön tarkastuksen on tiedettävä, kuka sen kirjoitti.",
+      "st_PROVISIONAL": "Alustava",
+      "finality": "Tunnusluvut",
+      "fin_FINAL": "Lopullinen: päättynyt vuosi, kokonaan raportoitu ja varmennettu",
+      "fin_PROVISIONAL": "Alustava: ei lopullinen",
+      "fin_UNKNOWN": "Tuntematon: vuodessa on aukko",
+      "why_YEAR_TO_DATE": "Vuosi ei ole päättynyt: tunnusluvut tähän päivään asti.",
+      "why_UNVERIFIED_REPORTS": "Laskettu raportti on lähetetty mutta ei vielä varmennettu.",
+      "why_RATING_NEEDS_FINAL_YEAR": "CII-luokitus annetaan vain päättyneelle, aukottomalle vuodelle, jonka raportit on varmennettu.",
+      "why_METHANE_SLIP_FACTOR_MISSING": "LNG:tä poltettiin eikä hyväksyttyä metaanivuotokerrointa ole: vuodesta 2026 EU:n päästökaupan CO2e laskee vuodon.",
+      "tailHint": "Vuosi ei ole päättynyt: viimeisen raportin jälkeistä aikaa ei vielä lasketa.",
+      "soundingGaps": "Säiliöt ilman luotausta",
+      "sg_OPENING": "jakson alussa",
+      "sg_CLOSING": "jakson lopussa"
     },
     "EmissionFactors_tsx_copy": {
       "title": "Päästökertoimet",
@@ -13787,7 +13802,9 @@
       "p_NON_CO2_FROM_YEAR": "Metaani ja dityppioksidi lasketaan mukaan vuodesta",
       "p_REFERENCE_GHG_INTENSITY": "Kasvihuonekaasujen vertailuintensiteetti (gCO2e/MJ)",
       "p_PENALTY_EUR_PER_T": "Seuraamusmaksu tonnia VLSFO-ekvivalenttia kohden (EUR)",
-      "p_VLSFO_MJ_PER_T": "Yhden VLSFO-tonnin energia (MJ)"
+      "p_VLSFO_MJ_PER_T": "Yhden VLSFO-tonnin energia (MJ)",
+      "code_person_link_required_to_decide": "Liitä tämä tili ensin henkilöön HR:ssä; toisen henkilön tarkastuksen on tiedettävä, kuka olet.",
+      "code_writer_person_link_required": "Henkilöllä, joka kirjoitti tai lähetti tämän, ei vielä ole henkilöstöhallinnossa henkilöön linkitettyä tiliä. Pyydä ensin linkittämään se tili; toisen henkilön tarkastuksen on tiedettävä, kuka sen kirjoitti."
     }
   },
   "pairs": {

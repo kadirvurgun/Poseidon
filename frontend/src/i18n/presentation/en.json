@@ -298,7 +298,9 @@
       "emission_factor_incomplete": "The factor set is not complete, so it cannot be approved yet. Fill every missing value with its source, then ask a second person to approve it.",
       "emission_factor_draft_exists": "A draft factor set of this kind is already open. Complete or withdraw that draft before starting another.",
       "emission_report_incomplete": "The fuel report is not complete. Enter every missing part, or mark it unknown with the reason, then send it again.",
-      "emission_report_overlap": "Another sent fuel report of this vessel already covers part of this time. Change the period, or have that report returned and corrected."
+      "emission_report_overlap": "Another sent fuel report of this vessel already covers part of this time. Change the period, or have that report returned and corrected.",
+      "person_link_required_to_decide": "Link this account to a person in HR first; a second-person check needs to know who you are.",
+      "writer_person_link_required": "A person who wrote or submitted this has no account linked to a person in HR yet. Have HR link that account first; the second-person check must know who wrote it."
     }
   },
   "code": {

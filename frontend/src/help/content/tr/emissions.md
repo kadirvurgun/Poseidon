@@ -30,16 +30,21 @@ Sayfa her geminin yakıt raporlarını saklar. Bir gemi seçildiğinde şirketin
 ## Durumlar ne anlama gelir
 - **Bilinmiyor:** bir değer, yılın bir bölümünün raporu veya onaylı bir faktör seti eksik. Gerekçeler göstergenin yanında listelenir.
 - **Uygulanmaz:** düzenleme bu aracı kapsamaz; gerekçe gösterilir.
-- **Geçici:** bazı raporlar gönderildi ama henüz doğrulanmadı.
+- **Geçici:** yıl bitmedi (bugüne kadarki göstergeler) veya sayılan bir rapor gönderildi ama henüz doğrulanmadı. Geçici göstergeye asla not verilmez.
+- **Kesin:** boşluğu olmayan ve tüm raporları doğrulanmış biten bir yıl. CII notu yalnızca o zaman gösterilir.
+- Başında, iki rapor arasında veya sonunda boşluk olan biten bir yıl, CII, AB ETS ve FuelEU'yu "yılın bir bölümünde rapor yok" gerekçesiyle bilinmiyor gösterir.
 
 ## Yapamazsınız / dikkat
 - Bu göstergeler şirketin kendi hesaplamasıdır. Doğrulanmış emisyon raporu, DCS veya MRV bildirimi ya da idarenin verdiği bir derece değildir.
 - CII düzeltme faktörleri, FuelEU havuzlama ve biriktirme ile AB ETS istisnaları uygulanmaz.
-- Raporu yazan kişi onu doğrulayamaz.
+- Raporu yazan veya gönderen kişi, başka bir hesapla da olsa onu doğrulayamaz. İK her hesabı bir kişiye bağlamalıdır; bağlı hesabı olmayan karar veren veya yazan reddedilir.
+- 2026'dan itibaren LNG yakan bir aracın AB ETS göstergesi onaylı bir metan kaçağı faktörü gerektirir; yoksa bilinmiyordur.
 
 ## Sorun olursa
 - **Gönderilmiş başka bir rapor bu süreyi kapsıyor:** dönemi değiştirin veya o raporun iade edilip düzeltilmesini sağlayın.
 - **Rapor tamamlanmadı:** "Eksik" listesini tamamlayın.
 - **Kayıt bu arada değişti:** yenileyin ve adımı tekrarlayın.
+- **Önce bu hesabı İK'da bir kişiye bağlayın / yazanın bağlı hesabı yok:** İK'dan hesabı kişisine bağlamasını isteyin, sonra tekrarlayın.
+- **İskandili olmayan tanklar:** atık görünümü tankı ve dönem başı mı sonu mu iskandilinin eksik olduğunu adlandırır.
 
 ## İlgili sayfalar

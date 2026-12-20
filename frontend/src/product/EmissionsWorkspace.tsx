@@ -31,12 +31,14 @@ type Words = (key: string) => string
 // An unknown code stays visible as the code itself.
 const wordsOf = (language: Locale): Words => key => (copy[language] as Record<string, string>)[key] ?? key.replace(/^[a-z]+_/, '')
 const refusals = (language: Locale): HrCopy => ({ ...hrCopy[language], ...Object.fromEntries(Object.entries(copy[language]).filter(([k]) => k.startsWith('code_') || k.startsWith('mi_')).map(([k, v]) => [k.replace(/^mi_/, 'f_'), v])) })
-const tones: Readonly<Record<string, BadgeTone>> = { SUBMITTED: 'info', VERIFIED: 'success', KNOWN: 'info', RETURNED: 'warning', UNKNOWN: 'unknown', NOT_APPLICABLE: 'neutral', A: 'success', B: 'success', C: 'info', D: 'warning', E: 'danger' }
+// Only a final figure may look final: a provisional one is a warning, never a success.
+const tones: Readonly<Record<string, BadgeTone>> = { SUBMITTED: 'info', VERIFIED: 'success', KNOWN: 'info', PROVISIONAL: 'warning', FINAL: 'info', RETURNED: 'warning', UNKNOWN: 'unknown', NOT_APPLICABLE: 'neutral', A: 'success', B: 'success', C: 'info', D: 'warning', E: 'danger' }
 const Mark = ({ w, state, prefix = 'st_' }: { w: Words; state: string; prefix?: string }) => <Badge tone={tones[state] ?? 'neutral'} data-status={state}>{w(prefix + state)}</Badge>
 const format = (language: Locale, value: number, digits = 2) => new Intl.NumberFormat(language, { maximumFractionDigits: digits }).format(value)
 const reasonsText = (w: Words, reasons: readonly string[]) => reasons.map(r => w('why_' + r)).join(' · ')
 /** A figure as text: a number with its unit, or the state and why. */
-const figureText = (language: Locale, w: Words, f: Figure, unit: string, digits = 2) => f.state === 'KNOWN' && f.value !== null ? `${format(language, f.value, digits)} ${unit}`.trim() : w('st_' + f.state)
+const figureText = (language: Locale, w: Words, f: Figure, unit: string, digits = 2) => f.value !== null && (f.state === 'KNOWN' || f.state === 'PROVISIONAL')
+  ? `${format(language, f.value, digits)} ${unit}`.trim() + (f.state === 'PROVISIONAL' ? ` (${w('st_PROVISIONAL')})` : '') : w('st_' + f.state)
 const utcInput = (iso: string | null) => iso ? iso.slice(0, 16) : ''
 const fromUtcInput = (value: string) => value ? `${value}:00Z` : null
 
@@ -92,13 +94,15 @@ function Figures({ language, w, vessel }: { language: Locale; w: Words; vessel: 
   const f = (x: Figure, unit: string, digits = 2) => figureText(language, w, x, unit, digits)
   const why = (x: Figure) => x.reasons.length > 0 ? <small data-reasons={x.reasons.join(' ')}>{reasonsText(w, x.reasons)}</small> : null
   const missingSets = s.sets.filter(x => x.id === null)
-  const bars = s.totals.fuels.map(x => ({ id: x.fuel, label: w('fu_' + x.fuel), name: w('fu_' + x.fuel), value: x.mass.state === 'KNOWN' ? x.mass.value : null, text: f(x.mass, 't', 3), state: x.mass.state === 'KNOWN' ? 'value' as const : 'unknown' as const }))
+  const bars = s.totals.fuels.map(x => ({ id: x.fuel, label: w('fu_' + x.fuel), name: w('fu_' + x.fuel), value: x.mass.value, text: f(x.mass, 't', 3), state: x.mass.value !== null ? 'value' as const : 'unknown' as const }))
   return <section aria-label={w('v_figures')} data-testid="emission-figures">
     <div className="record-form__columns"><Choice label={w('year')} value={String(year)} onChange={v => setYear(Number(v ?? now))} empty={String(now)} options={years.map(y => [y, y])}/></div>
     <Facts items={[[w('vesselKind'), w('k_' + s.facts.kind)], [w('shipType'), s.facts.shipType ? w('ty_' + s.facts.shipType) : w('st_UNKNOWN')], [w('grossTonnage'), s.facts.grossTonnage === null ? w('st_UNKNOWN') : format(language, s.facts.grossTonnage, 0)],
       [w('coverage'), s.coverage.fullYear ? w('fullYear') : s.coverage.coveredUntil ? <span key="c">{w('coveredUntil')} <DateTimeText value={s.coverage.coveredUntil}/></span> : w('notCovered')], [w('reports'), `${s.coverage.reports} (${w('unverified')}: ${s.coverage.unverified})`]]}/>
     {missingSets.length > 0 && <p role="note" data-state="NO_APPROVED_SET">{w('noApprovedSet')}: {missingSets.map(x => w('kind_' + x.kind)).join(', ')}</p>}
     {s.coverage.gaps.length > 0 && <p role="note" data-state="COVERAGE_GAP">{w('gapHint')} ({s.coverage.gaps.length})</p>}
+    <p role="status" data-testid="emission-finality" data-finality={s.finality}>{w('finality')}: <Mark w={w} state={s.finality} prefix="fin_"/>{s.finalityReasons.length > 0 && <small> {reasonsText(w, s.finalityReasons)}</small>}</p>
+    {s.coverage.tail && <p role="note" data-state="YEAR_TO_DATE">{w('tailHint')} <DateTimeText value={s.coverage.tail.from}/></p>}
     {s.coverage.unverified > 0 && <p role="note" data-state="PROVISIONAL">{w('provisional')}</p>}
     <ChartCard title={w('fuelUse')} data-testid="emission-fuel-chart" note={`${w('co2')}: ${f(s.totals.co2, 't', 3)}`} chart={bars.length === 0 ? <p>{t.none}</p> : <BarList label={w('fuelUse')} items={bars}/>}
       table={<table className="ir-table"><thead><tr><th scope="col">{w('fuel')}</th><th scope="col">{w('mass')}</th></tr></thead><tbody>{s.totals.fuels.map(x => <tr key={x.fuel}><td>{w('fu_' + x.fuel)}</td><td>{f(x.mass, 't', 3)} {why(x.mass)}</td></tr>)}</tbody></table>}/>
@@ -132,6 +136,8 @@ function WasteView({ language, w, vessel }: { language: Locale; w: Words; vessel
     <div className="record-form__columns"><DateInput label={w('from')} value={from} onChange={v => v && setFrom(v)} max={to}/><DateInput label={w('to')} value={to} onChange={v => v && setTo(v)} min={from}/></div>
     {data.loading || data.error || !x ? <HrState t={t} loading={data.loading} error={data.error} retry={() => setReload(n => n + 1)}/> : <>
       {x.pending > 0 && <p role="note" data-state="PENDING">{w('pendingRecords')}: {x.pending}</p>}
+      {x.soundingGaps.length > 0 && <section role="note" aria-label={w('soundingGaps')} data-testid="emission-sounding-gaps"><h3>{w('soundingGaps')}</h3>
+        <ul>{x.soundingGaps.map(g => <li key={g.tankId} data-tank={g.tankId}><bdi>{g.label}</bdi>: {g.missing.map(m => w('sg_' + m)).join(', ')}</li>)}</ul></section>}
       <h2>{w('epi')}</h2>
       <div className="record-scroll" role="region" aria-label={w('epi')} tabIndex={0}><table className="ir-table" data-testid="emission-epi"><thead><tr><th scope="col">{w('stream')}</th><th scope="col">{w('measure')}</th><th scope="col">{w('quantity')}</th><th scope="col">{w('records')}</th></tr></thead>
         <tbody>{x.epi.map(e => <tr key={e.stream + e.measure} data-measure={e.measure}><td>{e.stream.startsWith('GARBAGE:') ? `${w('stream_GARBAGE')} ${e.stream.slice(8)}` : w('stream_' + e.stream)}</td><td>{w('m_' + e.measure)}</td>

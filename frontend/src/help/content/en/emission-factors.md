@@ -15,7 +15,7 @@ The page keeps the factor sets that the energy and emission figures use: fuel em
 - **Tenant Admin:** reads the sets and their history.
 
 ## Before you start
-- Drafting needs the draft permission; approving needs the approval permission. Nobody approves a set that he or she wrote.
+- Drafting needs the draft permission; approving needs the approval permission. Nobody approves a set that he or she wrote, also not with another account: HR must link every account to a person, and an account without a link can neither approve nor have its draft approved.
 - The proposal offered for each kind is a draft with source citations. It is not approved by the product.
 
 ## Step by step
@@ -33,6 +33,7 @@ The page keeps the factor sets that the energy and emission figures use: fuel em
 ## What you cannot do / caution
 - An approved set is not edited. Draft a new version instead.
 - The product never fills or approves a value itself.
+- The proposed CII reference lines leave the value a of LNG carriers below 65,000 DWT empty: MEPC.353(78) reads 14779E10, the INTERTANKO figures to MEPC 82 imply 14479E10. The approver reads both and enters the value.
 
 ## If something goes wrong
 - **A draft of this kind is already open:** complete or withdraw that draft first.

@@ -13669,7 +13669,22 @@
       "mi_records": "Inscriptions de registre liées",
       "code_emission_report_incomplete": "Le rapport de combustible n'est pas encore complet.",
       "code_emission_report_overlap": "Un autre rapport de combustible envoyé de ce navire couvre une partie de cette période. Modifiez la période ou corrigez ce rapport.",
-      "code_linked_resource_unavailable": "Une inscription de registre liée ne vous est pas accessible."
+      "code_linked_resource_unavailable": "Une inscription de registre liée ne vous est pas accessible.",
+      "code_person_link_required_to_decide": "Reliez d'abord ce compte à une personne dans les RH ; un contrôle par une seconde personne doit savoir qui vous êtes.",
+      "code_writer_person_link_required": "Une personne qui a rédigé ou soumis ceci n'a pas encore de compte lié à une personne aux RH. Faites d'abord lier ce compte ; le contrôle par une seconde personne doit savoir qui l'a rédigé.",
+      "st_PROVISIONAL": "Provisoire",
+      "finality": "Indicateurs",
+      "fin_FINAL": "Définitif : année terminée, entièrement déclarée et vérifiée",
+      "fin_PROVISIONAL": "Provisoire : non définitif",
+      "fin_UNKNOWN": "Inconnu : l'année comporte une lacune",
+      "why_YEAR_TO_DATE": "L'année n'est pas terminée : indicateurs jusqu'à aujourd'hui.",
+      "why_UNVERIFIED_REPORTS": "Un rapport compté est soumis mais pas encore vérifié.",
+      "why_RATING_NEEDS_FINAL_YEAR": "Une notation CII n'est donnée que pour une année terminée, sans lacune, aux rapports vérifiés.",
+      "why_METHANE_SLIP_FACTOR_MISSING": "GNL brûlé sans facteur de fuite de méthane approuvé : à partir de 2026, le CO2e du SEQE-UE compte la fuite.",
+      "tailHint": "L'année n'est pas terminée : la période après le dernier rapport n'est pas encore comptée.",
+      "soundingGaps": "Citernes sans sondage",
+      "sg_OPENING": "au début de la période",
+      "sg_CLOSING": "à la fin de la période"
     },
     "EmissionFactors_tsx_copy": {
       "title": "Facteurs d'émission",
@@ -13787,7 +13802,9 @@
       "p_NON_CO2_FROM_YEAR": "Méthane et protoxyde d'azote comptés à partir de l'année",
       "p_REFERENCE_GHG_INTENSITY": "Intensité de GES de référence (gCO2e/MJ)",
       "p_PENALTY_EUR_PER_T": "Pénalité par tonne d'équivalent VLSFO (EUR)",
-      "p_VLSFO_MJ_PER_T": "Énergie d'une tonne de VLSFO (MJ)"
+      "p_VLSFO_MJ_PER_T": "Énergie d'une tonne de VLSFO (MJ)",
+      "code_person_link_required_to_decide": "Reliez d'abord ce compte à une personne dans les RH ; un contrôle par une seconde personne doit savoir qui vous êtes.",
+      "code_writer_person_link_required": "Une personne qui a rédigé ou soumis ceci n'a pas encore de compte lié à une personne aux RH. Faites d'abord lier ce compte ; le contrôle par une seconde personne doit savoir qui l'a rédigé."
     }
   },
   "pairs": {

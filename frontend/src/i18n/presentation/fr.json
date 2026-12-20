@@ -298,7 +298,9 @@
       "emission_factor_incomplete": "Le jeu de facteurs n'est pas complet et ne peut donc pas encore être approuvé. Renseignez chaque valeur manquante avec sa source, puis demandez à une seconde personne de l'approuver.",
       "emission_factor_draft_exists": "Un brouillon de jeu de facteurs de ce type est déjà ouvert. Terminez ou retirez ce brouillon avant d'en commencer un autre.",
       "emission_report_incomplete": "Le rapport de combustible n'est pas complet. Saisissez chaque élément manquant, ou indiquez-le comme inconnu avec sa raison, puis envoyez-le à nouveau.",
-      "emission_report_overlap": "Un autre rapport de combustible envoyé de ce navire couvre déjà une partie de cette période. Modifiez la période, ou faites renvoyer et corriger ce rapport."
+      "emission_report_overlap": "Un autre rapport de combustible envoyé de ce navire couvre déjà une partie de cette période. Modifiez la période, ou faites renvoyer et corriger ce rapport.",
+      "person_link_required_to_decide": "Reliez d'abord ce compte à une personne dans les RH ; un contrôle par une seconde personne doit savoir qui vous êtes.",
+      "writer_person_link_required": "Une personne qui a rédigé ou soumis ceci n'a pas encore de compte lié à une personne aux RH. Faites d'abord lier ce compte ; le contrôle par une seconde personne doit savoir qui l'a rédigé."
     }
   },
   "code": {

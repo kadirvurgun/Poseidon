@@ -13669,7 +13669,22 @@
       "mi_records": "Registros do livro vinculados",
       "code_emission_report_incomplete": "O relatório de combustível ainda não está completo.",
       "code_emission_report_overlap": "Outro relatório de combustível enviado desta embarcação cobre parte deste período. Altere o período ou corrija aquele relatório.",
-      "code_linked_resource_unavailable": "Um registro do livro vinculado não está disponível para você."
+      "code_linked_resource_unavailable": "Um registro do livro vinculado não está disponível para você.",
+      "code_person_link_required_to_decide": "Vincule primeiro esta conta a uma pessoa no RH; uma verificação por segunda pessoa precisa saber quem você é.",
+      "code_writer_person_link_required": "Uma pessoa que redigiu ou enviou isto ainda não tem uma conta vinculada a uma pessoa no RH. Peça primeiro ao RH que vincule essa conta; a verificação por uma segunda pessoa precisa saber quem redigiu.",
+      "st_PROVISIONAL": "Provisório",
+      "finality": "Indicadores",
+      "fin_FINAL": "Definitivo: ano encerrado, totalmente relatado e verificado",
+      "fin_PROVISIONAL": "Provisório: não definitivo",
+      "fin_UNKNOWN": "Desconhecido: o ano tem uma lacuna",
+      "why_YEAR_TO_DATE": "O ano não terminou: indicadores até hoje.",
+      "why_UNVERIFIED_REPORTS": "Um relatório contado foi enviado, mas ainda não verificado.",
+      "why_RATING_NEEDS_FINAL_YEAR": "A classificação CII só é dada a um ano encerrado, sem lacunas e com relatórios verificados.",
+      "why_METHANE_SLIP_FACTOR_MISSING": "GNL queimado sem fator de escape de metano aprovado: a partir de 2026 o CO2e do CELE da UE conta o escape.",
+      "tailHint": "O ano não terminou: o tempo após o último relatório ainda não é contado.",
+      "soundingGaps": "Tanques sem sondagem",
+      "sg_OPENING": "no início do período",
+      "sg_CLOSING": "no fim do período"
     },
     "EmissionFactors_tsx_copy": {
       "title": "Fatores de emissão",
@@ -13787,7 +13802,9 @@
       "p_NON_CO2_FROM_YEAR": "Metano e óxido nitroso contabilizados a partir do ano",
       "p_REFERENCE_GHG_INTENSITY": "Intensidade de GEE de referência (gCO2e/MJ)",
       "p_PENALTY_EUR_PER_T": "Penalidade por tonelada de VLSFO equivalente (EUR)",
-      "p_VLSFO_MJ_PER_T": "Energia de uma tonelada de VLSFO (MJ)"
+      "p_VLSFO_MJ_PER_T": "Energia de uma tonelada de VLSFO (MJ)",
+      "code_person_link_required_to_decide": "Vincule primeiro esta conta a uma pessoa no RH; uma verificação por segunda pessoa precisa saber quem você é.",
+      "code_writer_person_link_required": "Uma pessoa que redigiu ou enviou isto ainda não tem uma conta vinculada a uma pessoa no RH. Peça primeiro ao RH que vincule essa conta; a verificação por uma segunda pessoa precisa saber quem redigiu."
     }
   },
   "pairs": {

@@ -13669,7 +13669,22 @@
       "mi_records": "Verknüpfte Tagebucheinträge",
       "code_emission_report_incomplete": "Der Kraftstoffbericht ist noch nicht vollständig.",
       "code_emission_report_overlap": "Ein anderer gesendeter Kraftstoffbericht dieses Schiffes deckt einen Teil dieses Zeitraums ab. Ändern Sie den Zeitraum oder korrigieren Sie jenen Bericht.",
-      "code_linked_resource_unavailable": "Ein verknüpfter Tagebucheintrag ist für Sie nicht verfügbar."
+      "code_linked_resource_unavailable": "Ein verknüpfter Tagebucheintrag ist für Sie nicht verfügbar.",
+      "code_person_link_required_to_decide": "Verknüpfen Sie dieses Konto zuerst in der Personalabteilung mit einer Person; eine Zweitprüfung muss wissen, wer Sie sind.",
+      "code_writer_person_link_required": "Eine Person, die dies geschrieben oder eingereicht hat, hat noch kein Konto, das in der Personalabteilung mit einer Person verknüpft ist. Lassen Sie dieses Konto zuerst verknüpfen; die Zweitprüfung muss wissen, wer es geschrieben hat.",
+      "st_PROVISIONAL": "Vorläufig",
+      "finality": "Kennzahlen",
+      "fin_FINAL": "Endgültig: abgeschlossenes Jahr, vollständig gemeldet und verifiziert",
+      "fin_PROVISIONAL": "Vorläufig: nicht endgültig",
+      "fin_UNKNOWN": "Unbekannt: das Jahr hat eine Lücke",
+      "why_YEAR_TO_DATE": "Das Jahr ist nicht vorbei: Kennzahlen bis heute.",
+      "why_UNVERIFIED_REPORTS": "Ein gezählter Bericht ist eingereicht, aber noch nicht verifiziert.",
+      "why_RATING_NEEDS_FINAL_YEAR": "Eine CII-Bewertung gibt es nur für ein abgeschlossenes Jahr ohne Lücke mit verifizierten Berichten.",
+      "why_METHANE_SLIP_FACTOR_MISSING": "LNG verbrannt und kein genehmigter Methanschlupf-Faktor: ab 2026 zählt das CO2e des EU-EHS den Schlupf.",
+      "tailHint": "Das Jahr ist nicht vorbei: die Zeit nach dem letzten Bericht ist noch nicht gezählt.",
+      "soundingGaps": "Tanks ohne Peilung",
+      "sg_OPENING": "am Anfang des Zeitraums",
+      "sg_CLOSING": "am Ende des Zeitraums"
     },
     "EmissionFactors_tsx_copy": {
       "title": "Emissionsfaktoren",
@@ -13787,7 +13802,9 @@
       "p_NON_CO2_FROM_YEAR": "Methan und Distickstoffoxid berücksichtigt ab Jahr",
       "p_REFERENCE_GHG_INTENSITY": "Referenz-THG-Intensität (gCO2e/MJ)",
       "p_PENALTY_EUR_PER_T": "Sanktion je Tonne VLSFO-Äquivalent (EUR)",
-      "p_VLSFO_MJ_PER_T": "Energie einer Tonne VLSFO (MJ)"
+      "p_VLSFO_MJ_PER_T": "Energie einer Tonne VLSFO (MJ)",
+      "code_person_link_required_to_decide": "Verknüpfen Sie dieses Konto zuerst in der Personalabteilung mit einer Person; eine Zweitprüfung muss wissen, wer Sie sind.",
+      "code_writer_person_link_required": "Eine Person, die dies geschrieben oder eingereicht hat, hat noch kein Konto, das in der Personalabteilung mit einer Person verknüpft ist. Lassen Sie dieses Konto zuerst verknüpfen; die Zweitprüfung muss wissen, wer es geschrieben hat."
     }
   },
   "pairs": {

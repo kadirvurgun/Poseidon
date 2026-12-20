@@ -88341,7 +88341,9 @@
           "gaps",
           "reports",
           "unverified",
-          "open"
+          "open",
+          "finished",
+          "tail"
         ],
         "type": "object",
         "properties": {
@@ -88376,6 +88378,19 @@
           "open": {
             "type": "integer",
             "format": "int32"
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "tail": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EmissionGapDto"
+              }
+            ]
           }
         }
       },
@@ -89735,7 +89750,9 @@
           "eeoi",
           "ets",
           "fuelEu",
-          "limits"
+          "limits",
+          "finality",
+          "finalityReasons"
         ],
         "type": "object",
         "properties": {
@@ -89785,6 +89802,15 @@
             "$ref": "#/components/schemas/FuelEuResult"
           },
           "limits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "finality": {
+            "type": "string"
+          },
+          "finalityReasons": {
             "type": "array",
             "items": {
               "type": "string"
@@ -157264,7 +157290,8 @@
           "tanks",
           "epi",
           "records",
-          "pending"
+          "pending",
+          "soundingGaps"
         ],
         "type": "object",
         "properties": {
@@ -157307,6 +157334,12 @@
           "pending": {
             "type": "integer",
             "format": "int32"
+          },
+          "soundingGaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WasteSoundingGapDto"
+            }
           }
         }
       },
@@ -157366,6 +157399,28 @@
             ]
           },
           "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "WasteSoundingGapDto": {
+        "required": [
+          "tankId",
+          "label",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "tankId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "missing": {
             "type": "array",
             "items": {
               "type": "string"

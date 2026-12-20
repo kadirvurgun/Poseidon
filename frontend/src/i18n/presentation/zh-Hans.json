@@ -298,7 +298,9 @@
       "emission_factor_incomplete": "因子集尚未完成，因此暂时无法批准。请填写每个缺失的数值并注明来源，然后请第二人批准。",
       "emission_factor_draft_exists": "此类因子集草稿已处于打开状态。请先完成或撤回该草稿，再新建草稿。",
       "emission_report_incomplete": "燃料报告尚未完成。请填写每个缺失部分，或将其标记为未知并说明原因，然后重新发送。",
-      "emission_report_overlap": "该船舶另一份已发送的燃料报告已涵盖了这段时间的一部分。请更改期间，或让那份报告被退回并更正。"
+      "emission_report_overlap": "该船舶另一份已发送的燃料报告已涵盖了这段时间的一部分。请更改期间，或让那份报告被退回并更正。",
+      "person_link_required_to_decide": "请先在人力资源中将此账户关联到一个人；第二人核查需要知道您是谁。",
+      "writer_person_link_required": "编写或提交此项的某人的账户尚未在人力资源中关联到人员。请先让人力资源关联该账户；第二人审核必须知道是谁编写的。"
     }
   },
   "code": {

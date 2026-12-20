@@ -18,13 +18,16 @@ export const reportReasoned: readonly ReportStep[] = ['RETURN', 'REOPEN', 'WITHD
 export const scopes = ['INTRA_EU_VOYAGE', 'EXTRA_EU_VOYAGE', 'EU_BERTH', 'NON_EU', 'UNKNOWN'] as const
 export const fuels = ['HFO', 'LFO', 'MDO_MGO', 'LNG', 'LPG_PROPANE', 'LPG_BUTANE', 'ETHANE', 'METHANOL', 'ETHANOL'] as const
 const knowledge = ['Known', 'Unknown'] as const
-const figureStates = ['KNOWN', 'UNKNOWN', 'NOT_APPLICABLE'] as const
+const figureStates = ['KNOWN', 'PROVISIONAL', 'UNKNOWN', 'NOT_APPLICABLE'] as const
+const quantityStates = ['KNOWN', 'UNKNOWN', 'NOT_APPLICABLE'] as const
+export const finalities = ['FINAL', 'PROVISIONAL', 'UNKNOWN'] as const
 const applicability = ['APPLICABLE', 'NOT_APPLICABLE', 'UNKNOWN'] as const
 const ratings = ['A', 'B', 'C', 'D', 'E'] as const
 
 export type Figure = { state: typeof figureStates[number]; value: number | null; reasons: string[] }
 const figure0 = rec<Figure>({ state: one(figureStates), value: nul(num), reasons: arr(text, 50) })
-export const figure: Check<Figure> = (v): v is Figure => figure0(v) && (v.value !== null) === (v.state === 'KNOWN')
+// A provisional figure carries its number (year to date or on unverified reports) and the reasons it is not final.
+export const figure: Check<Figure> = (v): v is Figure => figure0(v) && (v.value !== null) === (v.state === 'KNOWN' || v.state === 'PROVISIONAL')
 
 type Source = { key: string; document: string | null; locator: string | null; url: string | null; retrievedOn: string | null }
 type FuelFactor = { fuel: string; cfCo2: number | null; cfCh4: number | null; cfN2o: number | null; lcv: number | null; wtt: number | null; slip: number | null; source: string | null }
@@ -71,34 +74,36 @@ const report0 = rec<Report>({ ...named, state: one(reportStates), version: int, 
 const report: Check<Report> = (v): v is Report => report0(v) && (v.verifiedBy !== null) === (v.state === 'VERIFIED')
 
 type Gap = { from: string; to: string }
-export type Coverage = { from: string; coveredUntil: string | null; fullYear: boolean; gaps: Gap[]; reports: number; unverified: number; open: number }
+export type Coverage = { from: string; coveredUntil: string | null; fullYear: boolean; gaps: Gap[]; reports: number; unverified: number; open: number; finished: boolean; tail: Gap | null }
 export type SetRef = { kind: typeof factorKinds[number]; id: string | null; number: number | null; approvedAt: string | null }
 export type Facts = { kind: string; shipType: string | null; shipTypeKnowledge: string; grossTonnage: number | null; grossTonnageKnowledge: string; deadweight: number | null }
 export type Cii = { applicability: typeof applicability[number]; applicabilityReasons: string[]; attained: Figure; reference: Figure; reductionFactor: Figure; required: Figure; rating: typeof ratings[number] | null; boundaries: number[] | null; capacity: number | null; metric: string | null; reasons: string[] }
 export type Ets = { applicability: typeof applicability[number]; applicabilityReasons: string[]; emissions: Figure; surrenderShare: Figure; surrender: Figure; nonCo2Included: boolean }
 export type FuelEu = { applicability: typeof applicability[number]; applicabilityReasons: string[]; energy: Figure; intensity: Figure; target: Figure; balance: Figure; penalty: Figure }
 export type Totals = { fuels: { fuel: string; mass: Figure }[]; co2: Figure; distance: Figure; transportWork: Figure }
-export type Summary = { vesselId: string; vesselCode: string; vesselName: string; year: number; asOf: string; facts: Facts; coverage: Coverage; sets: SetRef[]; totals: Totals; cii: Cii; eeoi: Figure; ets: Ets; fuelEu: FuelEu; limits: string[] }
+export type Summary = { vesselId: string; vesselCode: string; vesselName: string; year: number; asOf: string; facts: Facts; coverage: Coverage; sets: SetRef[]; totals: Totals; cii: Cii; eeoi: Figure; ets: Ets; fuelEu: FuelEu; limits: string[]; finality: typeof finalities[number]; finalityReasons: string[] }
 const cii0 = rec<Cii>({ applicability: one(applicability), applicabilityReasons: arr(text, 10), attained: figure, reference: figure, reductionFactor: figure, required: figure, rating: nul(one(ratings)), boundaries: nul(arr(num, 4)), capacity: n, metric: s, reasons: arr(text, 50) })
-// A ship that is not rated never carries a rating.
+// A ship that is not rated never carries a rating; a provisional attained value never carries one either.
 const cii: Check<Cii> = (v): v is Cii => cii0(v) && (v.rating === null || v.applicability === 'APPLICABLE' && v.attained.state === 'KNOWN')
 const summary = rec<Summary>({ vesselId: guid, vesselCode: text, vesselName: text, year: int, asOf: time,
   facts: rec<Facts>({ kind: text, shipType: s, shipTypeKnowledge: text, grossTonnage: n, grossTonnageKnowledge: text, deadweight: n }),
-  coverage: rec<Coverage>({ from: time, coveredUntil: nul(time), fullYear: bool, gaps: arr(rec<Gap>({ from: time, to: time }), 400), reports: int, unverified: int, open: int }),
+  coverage: rec<Coverage>({ from: time, coveredUntil: nul(time), fullYear: bool, gaps: arr(rec<Gap>({ from: time, to: time }), 400), reports: int, unverified: int, open: int, finished: bool, tail: nul(rec<Gap>({ from: time, to: time })) }),
   sets: arr(rec<SetRef>({ kind: one(factorKinds), id: nul(guid), number: nul(int), approvedAt: nul(time) }), 5),
   totals: rec<Totals>({ fuels: arr(rec<{ fuel: string; mass: Figure }>({ fuel: text, mass: figure }), 20), co2: figure, distance: figure, transportWork: figure }), cii, eeoi: figure,
   ets: rec<Ets>({ applicability: one(applicability), applicabilityReasons: arr(text, 10), emissions: figure, surrenderShare: figure, surrender: figure, nonCo2Included: bool }),
-  fuelEu: rec<FuelEu>({ applicability: one(applicability), applicabilityReasons: arr(text, 10), energy: figure, intensity: figure, target: figure, balance: figure, penalty: figure }), limits: arr(text, 10) })
+  fuelEu: rec<FuelEu>({ applicability: one(applicability), applicabilityReasons: arr(text, 10), energy: figure, intensity: figure, target: figure, balance: figure, penalty: figure }), limits: arr(text, 10), finality: one(finalities), finalityReasons: arr(text, 10) })
 
 export type Quantity = { state: string; quantity: string | null; unit: string | null; reasons: string[] }
-const quantity0 = rec<Quantity>({ state: one(figureStates), quantity: s, unit: s, reasons: arr(text, 50) })
+const quantity0 = rec<Quantity>({ state: one(quantityStates), quantity: s, unit: s, reasons: arr(text, 50) })
 const quantity: Check<Quantity> = (v): v is Quantity => quantity0(v) && (v.quantity !== null) === (v.state === 'KNOWN')
 export type WasteTank = { tankId: string; label: string; opening: Quantity; closing: Quantity; landed: Quantity; incinerated: Quantity; transferred: Quantity; discharged: Quantity; other: Quantity; generated: Quantity; verified: boolean; records: string[] }
 export type EpiRow = { stream: string; measure: string; quantity: Quantity; verified: boolean; records: string[] }
-export type Waste = { vesselId: string; vesselCode: string; vesselName: string; from: string; to: string; tanks: WasteTank[]; epi: EpiRow[]; records: RecordLink[]; pending: number }
+export type SoundingGap = { tankId: string; label: string; missing: ('OPENING' | 'CLOSING')[] }
+export type Waste = { vesselId: string; vesselCode: string; vesselName: string; from: string; to: string; tanks: WasteTank[]; epi: EpiRow[]; records: RecordLink[]; pending: number; soundingGaps: SoundingGap[] }
 const waste = rec<Waste>({ vesselId: guid, vesselCode: text, vesselName: text, from: time, to: time,
   tanks: arr(rec<WasteTank>({ tankId: text, label: text, opening: quantity, closing: quantity, landed: quantity, incinerated: quantity, transferred: quantity, discharged: quantity, other: quantity, generated: quantity, verified: bool, records: arr(guid) }), 200),
-  epi: arr(rec<EpiRow>({ stream: text, measure: text, quantity, verified: bool, records: arr(guid) }), 200), records: arr(link), pending: int })
+  epi: arr(rec<EpiRow>({ stream: text, measure: text, quantity, verified: bool, records: arr(guid) }), 200), records: arr(link), pending: int,
+  soundingGaps: arr(rec<SoundingGap>({ tankId: text, label: text, missing: arr(one(['OPENING', 'CLOSING'] as const), 2) }), 200) })
 
 const reports = (vessel: string, suffix = '') => `emissions/reports${suffix}?vesselId=${encodeURIComponent(vessel)}`
 export const emissionApi = {

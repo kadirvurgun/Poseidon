@@ -13669,7 +13669,22 @@
       "mi_records": "Bağlı defter kayıtları",
       "code_emission_report_incomplete": "Yakıt raporu henüz tamamlanmadı.",
       "code_emission_report_overlap": "Bu geminin gönderilmiş başka bir yakıt raporu bu sürenin bir bölümünü kapsıyor. Dönemi değiştirin veya o raporu düzeltin.",
-      "code_linked_resource_unavailable": "Bağlı bir defter kaydı size açık değil."
+      "code_linked_resource_unavailable": "Bağlı bir defter kaydı size açık değil.",
+      "code_person_link_required_to_decide": "Önce bu hesabı İK'da bir kişiye bağlayın; ikinci kişi kontrolü kim olduğunuzu bilmelidir.",
+      "code_writer_person_link_required": "Bunu yazan veya gönderen bir kişinin hesabı İK'da henüz bir kişiye bağlı değil. Önce İK o hesabı bağlasın; ikinci kişi kontrolü kimin yazdığını bilmelidir.",
+      "st_PROVISIONAL": "Geçici",
+      "finality": "Göstergeler",
+      "fin_FINAL": "Kesin: biten, tam raporlanmış ve doğrulanmış yıl",
+      "fin_PROVISIONAL": "Geçici: kesin değil",
+      "fin_UNKNOWN": "Bilinmiyor: yılda boşluk var",
+      "why_YEAR_TO_DATE": "Yıl bitmedi: bugüne kadarki göstergeler.",
+      "why_UNVERIFIED_REPORTS": "Sayılan bir rapor gönderildi ama henüz doğrulanmadı.",
+      "why_RATING_NEEDS_FINAL_YEAR": "CII notu yalnızca biten, boşluksuz ve raporları doğrulanmış yıl için verilir.",
+      "why_METHANE_SLIP_FACTOR_MISSING": "LNG yakıldı ve onaylı metan kaçağı faktörü yok: 2026'dan itibaren EU ETS CO2e kaçağı sayar.",
+      "tailHint": "Yıl bitmedi: son rapordan sonraki süre henüz sayılmadı.",
+      "soundingGaps": "İskandili olmayan tanklar",
+      "sg_OPENING": "dönem başında",
+      "sg_CLOSING": "dönem sonunda"
     },
     "EmissionFactors_tsx_copy": {
       "title": "Emisyon faktörleri",
@@ -13787,7 +13802,9 @@
       "p_NON_CO2_FROM_YEAR": "Metan ve diazot monoksidin sayıldığı ilk yıl",
       "p_REFERENCE_GHG_INTENSITY": "Referans sera gazı yoğunluğu (gCO2e/MJ)",
       "p_PENALTY_EUR_PER_T": "Ton VLSFO eşdeğeri başına ceza (EUR)",
-      "p_VLSFO_MJ_PER_T": "Bir ton VLSFO enerjisi (MJ)"
+      "p_VLSFO_MJ_PER_T": "Bir ton VLSFO enerjisi (MJ)",
+      "code_person_link_required_to_decide": "Önce bu hesabı İK'da bir kişiye bağlayın; ikinci kişi kontrolü kim olduğunuzu bilmelidir.",
+      "code_writer_person_link_required": "Bunu yazan veya gönderen bir kişinin hesabı İK'da henüz bir kişiye bağlı değil. Önce İK o hesabı bağlasın; ikinci kişi kontrolü kimin yazdığını bilmelidir."
     }
   },
   "pairs": {

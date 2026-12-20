@@ -30,16 +30,21 @@ The page keeps the fuel reports of every vessel. With a vessel chosen it shows t
 ## What the states mean
 - **Unknown:** a value, a report for part of the year, or an approved factor set is missing. The reasons are listed next to the figure.
 - **Not applicable:** the regulation does not cover this vessel; the reason is shown.
-- **Provisional:** some reports are submitted but not verified yet.
+- **Provisional:** the year is not over (figures up to today), or a counted report is submitted but not verified yet. A provisional figure is never rated.
+- **Final:** a finished year with no gap whose reports are all verified. Only then is a CII rating shown.
+- A finished year with a gap at its start, between two reports or at its end shows CII, EU ETS and FuelEU as unknown with the reason "part of the year has no report".
 
 ## What you cannot do / caution
 - These figures are the company's own calculation. They are not a verified emissions report, not a DCS or MRV submission and not a rating by an administration.
 - CII correction factors, FuelEU pooling and banking, and EU ETS derogations are not applied.
-- The person who wrote a report cannot verify it.
+- The person who wrote or submitted a report cannot verify it, also not with another account. HR must link every account to a person; a decider or a writer without a linked account is refused.
+- From 2026 the EU ETS figure of a vessel that burns LNG needs an approved methane slip factor; without one it is unknown.
 
 ## If something goes wrong
 - **Another sent report covers this time:** change the period, or have that report returned and corrected.
 - **The report is not complete:** complete the list "Missing".
 - **The record changed meanwhile:** refresh and repeat the step.
+- **Link this account to a person in HR first / a writer has no linked account:** ask HR to link the account to its person, then repeat.
+- **Tanks without a sounding:** the waste view names the tank and whether the sounding at the start or at the end of the period is missing.
 
 ## Related pages
