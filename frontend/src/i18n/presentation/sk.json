@@ -294,7 +294,23 @@
       "rule_identity_immutable": "Kľúč a zdroj pravidla nemožno zmeniť; vytvorte radšej nové pravidlo.",
       "sms_review_not_acknowledged": "Kancelária ešte nepotvrdila prijatie preskúmania, preto na jeho odporúčania zatiaľ nemožno odpovedať.",
       "sms_review_period_exists": "Preskúmanie pre toto plavidlo a obdobie už bolo odoslané.",
-      "sms_review_recommendation_decided": "Odporúčanie, o ktorom kancelária už rozhodla, nemožno zmeniť ani odstrániť."
+      "sms_review_recommendation_decided": "Odporúčanie, o ktorom kancelária už rozhodla, nemožno zmeniť ani odstrániť.",
+      "settings_draft_exists": "Koncept finančných nastavení už existuje. Najprv ho upravte alebo stiahnite.",
+      "settings_synthetic": "Ukážkové nastavenia nemožno schváliť. Najprv ich zmeňte.",
+      "budget_version_open": "Pre tento rok, stredisko a loď už existuje otvorený alebo schválený rozpočet. Zmeňte ho ako ďalšiu verziu.",
+      "budget_not_approved": "Novú verziu môže mať len schválený rozpočet.",
+      "match_tolerance_not_configured": "Faktúra sa líši od objednávky a žiadna tolerancia párovania nie je schválená. Najprv dajte schváliť finančné nastavenia.",
+      "match_override_reason_required": "Faktúra nezodpovedá objednávke ani prijatému tovaru. Na schválenie uveďte dôvod.",
+      "invoice_has_payments": "Faktúra má platby. Pred zrušením ich stornujte.",
+      "invoice_not_approved": "Platby sa zaznamenávajú len k schválenej faktúre.",
+      "payment_date_in_future": "Dátum platby nesmie byť v budúcnosti.",
+      "payment_exceeds_outstanding": "Platba je vyššia ako zostávajúca nezaplatená suma faktúry.",
+      "payment_already_reversed": "Táto platba už bola stornovaná.",
+      "duplicate_invoice": "Faktúra s týmto číslom už pre tohto dodávateľa existuje.",
+      "portal_lifetime_not_configured": "Platnosť odkazov dodávateľského portálu nie je vo finančných nastaveniach schválená, preto nemožno vystaviť žiadny odkaz.",
+      "portal_link_unavailable": "Tento odkaz nie je platný alebo vypršal.",
+      "order_not_invoiceable": "Túto objednávku nemožno v jej súčasnom stave fakturovať.",
+      "rfq_closed": "Tento dopyt už neprijíma ponuky."
     }
   },
   "code": {

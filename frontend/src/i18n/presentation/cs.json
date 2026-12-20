@@ -294,7 +294,23 @@
       "rule_identity_immutable": "Klíč a zdroj pravidla nelze změnit; vytvořte raději nové pravidlo.",
       "sms_review_not_acknowledged": "Kancelář ještě nepotvrdila přijetí přezkumu, proto na jeho doporučení zatím nelze odpovědět.",
       "sms_review_period_exists": "Přezkum pro toto plavidlo a období již byl odeslán.",
-      "sms_review_recommendation_decided": "Doporučení, o kterém kancelář již rozhodla, nelze změnit ani odebrat."
+      "sms_review_recommendation_decided": "Doporučení, o kterém kancelář již rozhodla, nelze změnit ani odebrat.",
+      "settings_draft_exists": "Koncept finančního nastavení už existuje. Nejprve jej upravte nebo stáhněte.",
+      "settings_synthetic": "Ukázkové nastavení nelze schválit. Nejprve jej změňte.",
+      "budget_version_open": "Pro tento rok, středisko a loď už existuje otevřený nebo schválený rozpočet. Změňte jej jako další verzi.",
+      "budget_not_approved": "Novou verzi může mít jen schválený rozpočet.",
+      "match_tolerance_not_configured": "Faktura se liší od objednávky a žádná tolerance párování není schválena. Nejprve nechte schválit finanční nastavení.",
+      "match_override_reason_required": "Faktura neodpovídá objednávce ani přijatému zboží. Pro schválení uveďte důvod.",
+      "invoice_has_payments": "Faktura má platby. Před zrušením je stornujte.",
+      "invoice_not_approved": "Platby se zaznamenávají jen ke schválené faktuře.",
+      "payment_date_in_future": "Datum platby nesmí být v budoucnosti.",
+      "payment_exceeds_outstanding": "Platba je vyšší než zbývající nezaplacená částka faktury.",
+      "payment_already_reversed": "Tato platba už byla stornována.",
+      "duplicate_invoice": "Faktura s tímto číslem už pro tohoto dodavatele existuje.",
+      "portal_lifetime_not_configured": "Platnost odkazů dodavatelského portálu není ve finančním nastavení schválena, proto nelze vystavit žádný odkaz.",
+      "portal_link_unavailable": "Tento odkaz není platný nebo vypršel.",
+      "order_not_invoiceable": "Tuto objednávku nelze v jejím současném stavu fakturovat.",
+      "rfq_closed": "Tato poptávka už nepřijímá nabídky."
     }
   },
   "code": {

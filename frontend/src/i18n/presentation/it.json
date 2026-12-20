@@ -294,7 +294,23 @@
       "rule_identity_immutable": "Chiave e origine della regola non possono essere modificate; crea invece una nuova regola.",
       "sms_review_not_acknowledged": "L’ufficio non ha ancora preso atto del riesame; alle sue raccomandazioni non si può ancora rispondere.",
       "sms_review_period_exists": "Un riesame per questa nave e questo periodo è già stato inviato.",
-      "sms_review_recommendation_decided": "Una raccomandazione già decisa dall’ufficio non può essere modificata né rimossa."
+      "sms_review_recommendation_decided": "Una raccomandazione già decisa dall’ufficio non può essere modificata né rimossa.",
+      "settings_draft_exists": "Esiste già una bozza delle impostazioni finanziarie. Modificatela o ritiratela prima.",
+      "settings_synthetic": "Le impostazioni di esempio non possono essere approvate. Modificatele prima.",
+      "budget_version_open": "Questo anno, centro di costo e nave hanno già un budget aperto o approvato. Modificatelo come versione successiva.",
+      "budget_not_approved": "Solo un budget approvato può avere una nuova versione.",
+      "match_tolerance_not_configured": "La fattura differisce dall'ordine e nessuna tolleranza di abbinamento è approvata. Fate prima approvare le impostazioni finanziarie.",
+      "match_override_reason_required": "La fattura non corrisponde all'ordine o alla merce ricevuta. Indicate un motivo per approvarla.",
+      "invoice_has_payments": "La fattura ha dei pagamenti. Stornateli prima di annullarla.",
+      "invoice_not_approved": "I pagamenti si registrano solo su una fattura approvata.",
+      "payment_date_in_future": "La data di pagamento non può essere futura.",
+      "payment_exceeds_outstanding": "Il pagamento supera l'importo ancora aperto della fattura.",
+      "payment_already_reversed": "Questo pagamento è già stato stornato.",
+      "duplicate_invoice": "Esiste già una fattura con questo numero per questo fornitore.",
+      "portal_lifetime_not_configured": "La durata dei link del portale fornitori non è approvata nelle impostazioni finanziarie, quindi non si può creare alcun link.",
+      "portal_link_unavailable": "Questo link non è valido o è scaduto.",
+      "order_not_invoiceable": "Questo ordine non può essere fatturato nel suo stato attuale.",
+      "rfq_closed": "Questa richiesta di offerta non accetta più offerte."
     }
   },
   "code": {

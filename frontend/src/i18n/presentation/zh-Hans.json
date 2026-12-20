@@ -294,7 +294,23 @@
       "rule_identity_immutable": "规则键和来源不能更改，请改为新建规则。",
       "sms_review_not_acknowledged": "办公室尚未确认收到此评审，因此暂不能答复其建议。",
       "sms_review_period_exists": "此船舶和期间的评审已发送。",
-      "sms_review_recommendation_decided": "办公室已作出决定的建议不能更改或删除。"
+      "sms_review_recommendation_decided": "办公室已作出决定的建议不能更改或删除。",
+      "settings_draft_exists": "财务设置已有草稿。请先编辑或撤回该草稿。",
+      "settings_synthetic": "示例设置不能批准。请先修改。",
+      "budget_version_open": "该年度、成本中心和船舶已有未结或已批准的预算。请将其作为下一版本修改。",
+      "budget_not_approved": "只有已批准的预算才能创建新版本。",
+      "match_tolerance_not_configured": "发票与订单不一致，且没有已批准的匹配容差。请先批准财务设置。",
+      "match_override_reason_required": "发票与订单或已收货物不符。批准时请填写理由。",
+      "invoice_has_payments": "该发票已有付款。作废前请先冲销付款。",
+      "invoice_not_approved": "只能为已批准的发票登记付款。",
+      "payment_date_in_future": "付款日期不能晚于今天。",
+      "payment_exceeds_outstanding": "付款金额超过发票未付金额。",
+      "payment_already_reversed": "此付款已被冲销。",
+      "duplicate_invoice": "该供应商已有此编号的发票。",
+      "portal_lifetime_not_configured": "财务设置中未批准供应商门户链接的有效期，因此无法签发链接。",
+      "portal_link_unavailable": "此链接无效或已过期。",
+      "order_not_invoiceable": "此订单在当前状态下无法开票。",
+      "rfq_closed": "此询价单已不再接受报价。"
     }
   },
   "code": {

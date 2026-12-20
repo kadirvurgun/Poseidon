@@ -294,7 +294,23 @@
       "rule_identity_immutable": "Säännön avainta ja lähdettä ei voi muuttaa; luo sen sijaan uusi sääntö.",
       "sms_review_not_acknowledged": "Toimisto ei ole vielä kuitannut katselmusta, joten sen suosituksiin ei voi vielä vastata.",
       "sms_review_period_exists": "Tämän aluksen ja jakson katselmus on jo lähetetty.",
-      "sms_review_recommendation_decided": "Suositusta, josta toimisto on jo päättänyt, ei voi muuttaa eikä poistaa."
+      "sms_review_recommendation_decided": "Suositusta, josta toimisto on jo päättänyt, ei voi muuttaa eikä poistaa.",
+      "settings_draft_exists": "Talousasetuksista on jo luonnos. Muokkaa tai peru se ensin.",
+      "settings_synthetic": "Esimerkkiasetuksia ei voi hyväksyä. Muuta niitä ensin.",
+      "budget_version_open": "Tälle vuodelle, kustannuspaikalle ja alukselle on jo avoin tai hyväksytty budjetti. Muuta sitä seuraavana versiona.",
+      "budget_not_approved": "Vain hyväksytystä budjetista voi tehdä uuden version.",
+      "match_tolerance_not_configured": "Lasku poikkeaa tilauksesta, eikä täsmäytyksen toleranssia ole hyväksytty. Hyväksytä ensin talousasetukset.",
+      "match_override_reason_required": "Lasku ei vastaa tilausta tai vastaanotettuja tavaroita. Anna hyväksymiselle perustelu.",
+      "invoice_has_payments": "Laskulla on maksuja. Peruuta ne ennen laskun mitätöintiä.",
+      "invoice_not_approved": "Maksuja kirjataan vain hyväksytylle laskulle.",
+      "payment_date_in_future": "Maksupäivä ei voi olla tulevaisuudessa.",
+      "payment_exceeds_outstanding": "Maksu on suurempi kuin laskun avoin summa.",
+      "payment_already_reversed": "Tämä maksu on jo peruutettu.",
+      "duplicate_invoice": "Tällä toimittajalla on jo lasku tällä numerolla.",
+      "portal_lifetime_not_configured": "Toimittajaportaalin linkkien voimassaoloa ei ole hyväksytty talousasetuksissa, joten linkkiä ei voi luoda.",
+      "portal_link_unavailable": "Tämä linkki ei ole kelvollinen tai se on vanhentunut.",
+      "order_not_invoiceable": "Tätä tilausta ei voi laskuttaa sen nykyisessä tilassa.",
+      "rfq_closed": "Tämä tarjouspyyntö ei enää ota vastaan tarjouksia."
     }
   },
   "code": {

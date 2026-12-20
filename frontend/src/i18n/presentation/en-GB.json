@@ -294,7 +294,23 @@
       "rule_identity_immutable": "The rule key and source cannot be changed; create a new rule instead.",
       "sms_review_not_acknowledged": "The office has not yet acknowledged the review, so its recommendations cannot be answered yet.",
       "sms_review_period_exists": "A review for this vessel and period has already been sent.",
-      "sms_review_recommendation_decided": "A recommendation the office has already decided on cannot be changed or removed."
+      "sms_review_recommendation_decided": "A recommendation the office has already decided on cannot be changed or removed.",
+      "settings_draft_exists": "There is already a draft of the finance settings. Edit or withdraw that draft first.",
+      "settings_synthetic": "Example settings cannot be approved. Change them first.",
+      "budget_version_open": "This year, cost centre and vessel already have an open or approved budget. Change it as its next version.",
+      "budget_not_approved": "Only an approved budget can get a new version.",
+      "match_tolerance_not_configured": "The invoice differs from the order, and no matching tolerance is approved. Have the finance settings approved first.",
+      "match_override_reason_required": "The invoice does not match the order or the goods received. Give a reason to approve it.",
+      "invoice_has_payments": "The invoice has payments. Reverse them before cancelling it.",
+      "invoice_not_approved": "Payments are recorded only for an approved invoice.",
+      "payment_date_in_future": "The payment date cannot be in the future.",
+      "payment_exceeds_outstanding": "The payment is more than the amount still open on the invoice.",
+      "payment_already_reversed": "This payment has already been reversed.",
+      "duplicate_invoice": "An invoice with this number already exists for this supplier.",
+      "portal_lifetime_not_configured": "The lifetime of supplier portal links is not approved in the finance settings, so no link can be issued.",
+      "portal_link_unavailable": "This link is not valid or has expired.",
+      "order_not_invoiceable": "This order cannot be invoiced in its current state.",
+      "rfq_closed": "This request for quotation no longer accepts quotations."
     }
   },
   "code": {

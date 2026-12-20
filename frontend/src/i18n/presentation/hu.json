@@ -294,7 +294,23 @@
       "rule_identity_immutable": "A szabály kulcsa és forrása nem módosítható; hozzon létre helyette új szabályt.",
       "sms_review_not_acknowledged": "Az iroda még nem igazolta az átvizsgálás átvételét, ezért a javaslataira még nem lehet válaszolni.",
       "sms_review_period_exists": "Ehhez a hajóhoz és időszakhoz már elküldtek egy átvizsgálást.",
-      "sms_review_recommendation_decided": "Az iroda által már eldöntött javaslat nem módosítható és nem törölhető."
+      "sms_review_recommendation_decided": "Az iroda által már eldöntött javaslat nem módosítható és nem törölhető.",
+      "settings_draft_exists": "Már létezik a pénzügyi beállítások tervezete. Először szerkessze vagy vonja vissza.",
+      "settings_synthetic": "Minta beállítások nem hagyhatók jóvá. Először módosítsa őket.",
+      "budget_version_open": "Erre az évre, költséghelyre és hajóra már van nyitott vagy jóváhagyott költségvetés. Módosítsa a következő változatként.",
+      "budget_not_approved": "Csak jóváhagyott költségvetésnek lehet új változata.",
+      "match_tolerance_not_configured": "A számla eltér a rendeléstől, és nincs jóváhagyott egyeztetési tűrés. Először hagyassa jóvá a pénzügyi beállításokat.",
+      "match_override_reason_required": "A számla nem egyezik a rendeléssel vagy az átvett áruval. A jóváhagyáshoz adjon meg indoklást.",
+      "invoice_has_payments": "A számlának vannak kifizetései. Sztornózza őket a számla érvénytelenítése előtt.",
+      "invoice_not_approved": "Kifizetés csak jóváhagyott számlához rögzíthető.",
+      "payment_date_in_future": "A fizetés dátuma nem lehet a jövőben.",
+      "payment_exceeds_outstanding": "A kifizetés több, mint a számlán még nyitott összeg.",
+      "payment_already_reversed": "Ezt a kifizetést már sztornózták.",
+      "duplicate_invoice": "Ennél a szállítónál már van ilyen számú számla.",
+      "portal_lifetime_not_configured": "A szállítói portál linkjeinek érvényessége nincs jóváhagyva a pénzügyi beállításokban, ezért link nem állítható ki.",
+      "portal_link_unavailable": "Ez a link érvénytelen vagy lejárt.",
+      "order_not_invoiceable": "Ez a rendelés jelenlegi állapotában nem számlázható.",
+      "rfq_closed": "Ez az ajánlatkérés már nem fogad ajánlatot."
     }
   },
   "code": {

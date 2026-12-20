@@ -294,7 +294,23 @@
       "rule_identity_immutable": "La clé et la source de la règle ne peuvent pas être modifiées ; créez plutôt une nouvelle règle.",
       "sms_review_not_acknowledged": "Le bureau n’a pas encore accusé réception de la revue ; ses recommandations ne peuvent pas encore recevoir de réponse.",
       "sms_review_period_exists": "Une revue pour ce navire et cette période a déjà été envoyée.",
-      "sms_review_recommendation_decided": "Une recommandation déjà tranchée par le bureau ne peut être ni modifiée ni supprimée."
+      "sms_review_recommendation_decided": "Une recommandation déjà tranchée par le bureau ne peut être ni modifiée ni supprimée.",
+      "settings_draft_exists": "Un brouillon des paramètres financiers existe déjà. Modifiez-le ou retirez-le d'abord.",
+      "settings_synthetic": "Des paramètres d'exemple ne peuvent pas être approuvés. Modifiez-les d'abord.",
+      "budget_version_open": "Cette année, ce centre de coûts et ce navire ont déjà un budget ouvert ou approuvé. Modifiez-le comme version suivante.",
+      "budget_not_approved": "Seul un budget approuvé peut recevoir une nouvelle version.",
+      "match_tolerance_not_configured": "La facture diffère de la commande et aucune tolérance de rapprochement n'est approuvée. Faites d'abord approuver les paramètres financiers.",
+      "match_override_reason_required": "La facture ne correspond pas à la commande ou aux marchandises reçues. Indiquez un motif pour l'approuver.",
+      "invoice_has_payments": "La facture a des paiements. Contre-passez-les avant de l'annuler.",
+      "invoice_not_approved": "Les paiements ne sont enregistrés que pour une facture approuvée.",
+      "payment_date_in_future": "La date de paiement ne peut pas être dans le futur.",
+      "payment_exceeds_outstanding": "Le paiement dépasse le montant restant dû sur la facture.",
+      "payment_already_reversed": "Ce paiement a déjà été contre-passé.",
+      "duplicate_invoice": "Une facture portant ce numéro existe déjà pour ce fournisseur.",
+      "portal_lifetime_not_configured": "La durée des liens du portail fournisseur n'est pas approuvée dans les paramètres financiers ; aucun lien ne peut donc être créé.",
+      "portal_link_unavailable": "Ce lien n'est pas valide ou a expiré.",
+      "order_not_invoiceable": "Cette commande ne peut pas être facturée dans son état actuel.",
+      "rfq_closed": "Cette demande d'offre n'accepte plus d'offres."
     }
   },
   "code": {
