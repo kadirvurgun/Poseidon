@@ -88,7 +88,7 @@ public sealed partial class DirectoryWorkspaceTests
         ExecutionActor(host.Services, verifier, "Human", "workorder.verify"); await Token(client);
         await AssertCode(await ExecutionTransition(client, submitted, "VERIFY", submitted.EvidenceHash, linkVerifier: false), HttpStatusCode.Conflict, PersonAccounts.LinkRequired);
         // The verifier returns the work (stricter, no link needed): the two spares already left the store.
-        var returned = await ExecutionOk(await ExecutionTransition(client, submitted, "RETURN", submitted.EvidenceHash, "WORK_INCOMPLETE"));
+        var returned = await ExecutionOk(await ExecutionTransition(client, submitted, "RETURN", submitted.EvidenceHash, "EVIDENCE_INSUFFICIENT"));
         Assert.Equal("IN_PROGRESS", returned.State); Assert.Equal("1", await Projected());
         ExecutionActor(host.Services, engineer, "Human", "workorder.execute", "spare.write"); await Token(client);
         await ExecutionOk(await Send(client, ExecutionPath(order.Id, "/evidence"), new WorkOrderExecutionEvidenceCommand(order.Id, returned.Version, returned.Revision, evidence with { Spares = [] }), update: true));

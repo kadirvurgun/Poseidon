@@ -29,7 +29,12 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(HttpStatusCode.OK,saved.StatusCode);return(await saved.Content.ReadFromJsonAsync<CertificateDto>(Ct))!;
     }
     // NP-01 QA4: the verifier is another person than the writer of the certificate, with an approved person link.
-    private async Task<Guid> IndependentVerifier(IServiceProvider services,HttpClient client) {var verifier=Guid.NewGuid();Be(services,verifier);await SamePerson(verifier);await Token(client);return verifier;}
+    // NP-01 QA4: another person with the same rights verifies (not a system administrator: the withdrawal tests take a right away from exactly this member).
+    private async Task<Guid> IndependentVerifier(IServiceProvider services,HttpClient client) {
+        var verifier=Guid.NewGuid();var settings=services.GetRequiredService<FederationSettings>();var me=settings.Memberships[0];
+        settings.Memberships=[me with{ActorId=verifier},..settings.Memberships.Skip(1),me with{Subject="fictional-writer-"+Guid.NewGuid().ToString("N")}];
+        await SamePerson(verifier);await Token(client);return verifier;
+    }
     private string AssertionPath(Guid certificate)=>CertificatePath(certificate)+"/verification-assertions";
     [Fact]
     public async Task Assigned_Human_assertion_pins_exact_file_revision_and_records_without_legal_qualification_or_supersession() {

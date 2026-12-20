@@ -204,8 +204,8 @@ public sealed partial class DirectoryWorkspaceTests
         // A competence that nobody on board has: optional, narrowed to another vessel type or retired, it stays required until the second person confirms.
         await without("CREW_MEMBER_", () => Asked(true, null, "ACTIVE"), null); await without("CREW_MEMBER_", () => Asked(false, null, "ACTIVE"), null); await without("CREW_MEMBER_", () => Asked(true, next.Code, "ACTIVE"), null);
         await without("CREW_MEMBER_", () => Asked(true, null, "RETIRED"), async () => { await RefusedChange(c, ReadinessEasingPolicy.Requirement, ship, demand, first); await second(); await ConfirmedChange(c, ReadinessEasingPolicy.Requirement, ship, demand); });
-        // The same through the type of the vessel.
-        await first(); await Typed(type.Id); await second(); await ConfirmedChange(c, ReadinessEasingPolicy.VesselType, ship, ship); await without("CREW_MEMBER_", () => Asked(true, type.Code, "ACTIVE"), null);
+        // The same through the type of the vessel. The requirement names the type by its id: a free-text scope never switches a requirement off (NP-02 QA4).
+        await first(); await Typed(type.Id); await second(); await ConfirmedChange(c, ReadinessEasingPolicy.VesselType, ship, ship); await without("CREW_MEMBER_", () => Asked(true, type.Id.ToString("D"), "ACTIVE"), null);
         await without("CREW_MEMBER_", async () => { await first(); await Typed(next.Id); }, async () => { await RefusedChange(c, ReadinessEasingPolicy.VesselType, ship, ship, first); await second(); await ConfirmedChange(c, ReadinessEasingPolicy.VesselType, ship, ship); });
         // A critical spare below its minimum, then with a lower minimum and a higher count.
         await first(); CriticalSpareDto spare = null!; async Task Spare(CriticalSpareDefinition d, string count) { await first(); spare = await RiskOk<CriticalSpareDto>(await Send(c, $"critical-spares/{spare.Id}?vesselId={ship}", new CriticalSpareSaveCommand(spare.Id, spare.Version, spare.Revision, d, new(count, DateTimeOffset.UtcNow.AddSeconds(-1))), update: true)); }
