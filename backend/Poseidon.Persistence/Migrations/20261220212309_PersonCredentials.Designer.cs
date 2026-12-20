@@ -12,7 +12,7 @@ using Poseidon.Persistence;
 namespace Poseidon.Persistence.Migrations
 {
     [DbContext(typeof(PoseidonDbContext))]
-    [Migration("20261220211435_PersonCredentials")]
+    [Migration("20261220212309_PersonCredentials")]
     partial class PersonCredentials
     {
         /// <inheritdoc />
@@ -3602,6 +3602,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("PersonCredentialId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
 
@@ -3653,6 +3656,8 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasAlternateKey("TenantId", "Id", "VesselId")
                         .HasName("AK_Credentials_Scope");
+
+                    b.HasIndex("TenantId", "PersonCredentialId");
 
                     b.HasIndex("TenantId", "DocumentReference", "VesselId")
                         .HasDatabaseName("IX_Credentials_TenantId_PersonFileReference_VesselId");

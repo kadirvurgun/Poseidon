@@ -11,6 +11,13 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<Guid>(
+                name: "PersonCredentialId",
+                schema: "crew",
+                table: "Credentials",
+                type: "uuid",
+                nullable: true);
+
             migrationBuilder.CreateTable(
                 name: "PersonCredentialFiles",
                 schema: "crew",
@@ -168,6 +175,12 @@ namespace Poseidon.Persistence.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_Credentials_TenantId_PersonCredentialId",
+                schema: "crew",
+                table: "Credentials",
+                columns: new[] { "TenantId", "PersonCredentialId" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_PersonCredentialFiles_TenantId_CredentialId",
                 schema: "crew",
                 table: "PersonCredentialFiles",
@@ -272,6 +285,16 @@ namespace Poseidon.Persistence.Migrations
             migrationBuilder.DropTable(
                 name: "PersonCredentialFiles",
                 schema: "crew");
+
+            migrationBuilder.DropIndex(
+                name: "IX_Credentials_TenantId_PersonCredentialId",
+                schema: "crew",
+                table: "Credentials");
+
+            migrationBuilder.DropColumn(
+                name: "PersonCredentialId",
+                schema: "crew",
+                table: "Credentials");
         }
     }
 }

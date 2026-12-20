@@ -69,18 +69,24 @@ public static partial class CrewComplianceEndpoints
         bool Reads(TrustedActor? a) => a != null && CredentialEndpoints.Permitted(a, Guid.Empty, false) && (rights == null || PeopleFleet.Rights(a, "crew.", "file.", "document.") == rights);
         var g = await OperationFleet.Open(h, db, "CredentialRead", Reads, shipsOnly: false); if (g.Refusal != null) return g.Refusal;
         rights = PeopleFleet.Rights(g.Actor, "crew.", "file.", "document."); var ids = g.Reach.Ids;
-        // Nearest declared expiry first; a certificate without one stays in the list, after the dated ones.
-        var rows = await db.Credentials.AsNoTracking().Where(c => ids.Contains(c.VesselId)).OrderBy(c => c.ExpiryDate == null).ThenBy(c => c.ExpiryDate).ThenBy(c => c.Id).Take(OperationFleet.Page + 1).ToArrayAsync(ct);
-        var read = new Dictionary<Guid, CrewCertificateRegisterRow>();
-        foreach (var group in rows.Take(OperationFleet.Page).GroupBy(c => c.VesselId))
-            foreach (var row in await RegisterRows(h, db, g.Actor, group.Key, [.. group], ct)) read[row.CredentialId] = row;
-        var items = rows.Take(OperationFleet.Page).Where(c => read.ContainsKey(c.Id)).Select(c => {
-            var vessel = g.Reach.Named(c.VesselId); var r = read[c.Id];
-            return new CrewCertificateFleetRow(c.Id, vessel.Id, vessel.Code, vessel.Name, r.AssignmentId, r.DisplayName, r.NameState, r.PositionCode, r.Rank, r.CertificateTypeReference, r.IssueDate, r.ExpiryDate,
+        // STCW-01: the documents of the people assigned to each reachable vessel; nearest declared expiry first, undated after the dated ones.
+        var reference = DateOnly.FromDateTime(Now(h).UtcDateTime);
+        var collected = new List<(Guid Vessel, CrewCertificateRegisterRow Row)>(); var truncated = false;
+        foreach (var vesselId in ids)
+        {
+            var (vesselRows, more) = await RegisterRows(h, db, g.Actor, vesselId, reference, OperationFleet.Page, ct);
+            truncated |= more; collected.AddRange(vesselRows.Select(r => (vesselId, r)));
+            if (collected.Count > OperationFleet.Page * 4) { truncated = true; break; }
+        }
+        var ordered = collected.OrderBy(x => x.Row.ExpiryDate == null).ThenBy(x => x.Row.ExpiryDate).ThenBy(x => x.Row.CredentialId).ToArray();
+        var items = ordered.Take(OperationFleet.Page).Select(x => {
+            var vessel = g.Reach.Named(x.Vessel); var r = x.Row;
+            return new CrewCertificateFleetRow(r.CredentialId, vessel.Id, vessel.Code, vessel.Name, r.AssignmentId, r.DisplayName, r.NameState, r.PositionCode, r.Rank, r.CertificateTypeReference, r.IssueDate, r.ExpiryDate,
                 r.EndorsementRequired, r.EndorsementExpiry, r.Status, r.AssertionDuty, r.AssertionAt, r.SyncState);
         }).ToArray();
+        var rows = ordered;
         // A certificate is added in the profile of its person, never from this list.
-        return await OperationFleet.Answer(h, db, "CredentialRead", g, Reads, items, rows.Length > OperationFleet.Page, _ => false);
+        return await OperationFleet.Answer(h, db, "CredentialRead", g, Reads, items, truncated || rows.Length > OperationFleet.Page, _ => false);
     }
 }
 

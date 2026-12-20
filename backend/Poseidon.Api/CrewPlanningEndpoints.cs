@@ -452,22 +452,13 @@ public static class CrewPlanningEndpoints
         var service = (await db.CrewAssignments.AsNoTracking().Where(a => people.Contains(a.PersonId) && visible.Contains(a.VesselId) && effective.Contains(a.Status))
             .Select(a => new { a.PersonId, a.VesselId, a.From, a.To }).ToArrayAsync(ct)).ToLookup(a => a.PersonId);
         var certificatesAllowed = CredentialEndpoints.Permitted(actor, vessel, false);
-        var credentials = certificatesAllowed ? await db.Credentials.AsNoTracking().Where(c => c.VesselId == vessel && assignmentIds.Contains(c.AssignmentId)).OrderBy(c => c.Id).Take(1000).ToArrayAsync(ct) : [];
-        var credentialIds = credentials.Select(c => c.Id).ToArray();
-        var assertions = (await db.CrewCredentialAssertions.AsNoTracking().Where(a => a.VesselId == vessel && credentialIds.Contains(a.CredentialId)).ToArrayAsync(ct))
-            .GroupBy(a => a.CredentialId).ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.Sequence).First());
-        var settings = h.RequestServices.GetRequiredService<FederationSettings>(); var now = Now(h);
+        // STCW-01: the documents of the person, the same on every assignment.
+        var credentials = certificatesAllowed ? await db.PersonCredentials.AsNoTracking().Where(c => people.Contains(c.PersonId) && PersonCredentialFacts.Evidence.Contains(c.State))
+            .OrderBy(c => c.Id).Take(1000).ToArrayAsync(ct) : [];
         var certificates = new List<(Guid Assignment, OcimfCertificateDto Dto)>();
-        foreach (var c in credentials)
-        {
-            // Same document authorization as the certificate register: a hidden file hides the row.
-            if (c.DocumentReference is { } file && !await CrewFileEndpoints.AuthorizedDocument(vessel, c.AssignmentId, file, h, db)) continue;
-            var a = assertions.GetValueOrDefault(c.Id);
-            var current = a != null && a.CredentialRevision == c.Revision &&
-                CrewAuthorityResolver.StillValid(settings, c.TenantId, a.ActorId, a.AuthorityId, a.RoleId, CrewAuthorityResolver.CredentialVerification, vessel, now);
-            certificates.Add((c.AssignmentId, new(c.CertificateTypeReference, c.StcwReference, c.TankerRelevance, c.ExpiryDate,
-                CrewEligibilityPolicy.CredentialStatus(new(c.Id, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, a?.State, current), date))));
-        }
+        foreach (var member in crew.Assignments)
+            foreach (var c in credentials.Where(x => x.PersonId == member.PersonId))
+                certificates.Add((member.Id, new(c.TypeCode, c.StcwReference, null, c.ExpiryDate, CrewEligibilityPolicy.CredentialStatus(PersonCredentialFacts.Fact(c), date))));
         var byAssignment = certificates.ToLookup(c => c.Assignment, c => c.Dto);
         // Declared experience comes from the protected profile under its own field policy; a denied field is withheld, not zero.
         var profilePolicy = h.RequestServices.GetRequiredService<CrewProfilePolicy>(); var protection = h.RequestServices.GetRequiredService<CrewProfileProtection>();

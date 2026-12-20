@@ -57,6 +57,23 @@ await using (var linkDb = new PoseidonDbContext(SeedImporter.Options(connection)
         Console.WriteLine($"Training type links not applied this run ({error.GetType().Name}); rows stay unlinked for review. Rerun DbMigrator to retry.");
     }
 }
+// STCW-01: vessel-card certificate declarations move to the person (53.01 §11). Idempotent, audited, never fails the migration.
+await using (var credentialDb = new PoseidonDbContext(SeedImporter.Options(connection), Guid.Empty,
+    new ActorContext(PersonCredentialLegacyBackfill.Actor, "System", Guid.NewGuid().ToString("D"), Source: "Migration"), administrativeImport: true))
+{
+    try
+    {
+        await using var credentialTransaction = await credentialDb.Database.BeginTransactionAsync();
+        var movedCredentials = await PersonCredentialLegacyBackfill.RunAsync(credentialDb, DateTimeOffset.UtcNow);
+        await credentialTransaction.CommitAsync();
+        Console.WriteLine($"Person credentials: {movedCredentials.Moved} declaration(s) moved to the person, {movedCredentials.Merged} identical copy(ies) joined, " +
+            $"{movedCredentials.Empty} empty declaration(s) not moved.");
+    }
+    catch (Exception error) when (PostgresFailure.IsDatabase(error) || error is InvalidOperationException)
+    {
+        Console.WriteLine($"Person credentials not moved this run ({error.GetType().Name}); vessel-card declarations stay readable. Rerun DbMigrator to retry.");
+    }
+}
 // MD-03 equipment types: idempotent link of pre-catalog equipment records and part catalog items (MD-04) to the same tenant's equipment type whose code or name their
 // free text names exactly, through the audited SaveChanges path under an explicit system actor. Unmatched records stay unlinked
 // (review required); nothing is invented and no text is rewritten. A failure leaves every record unlinked and never fails the migration.

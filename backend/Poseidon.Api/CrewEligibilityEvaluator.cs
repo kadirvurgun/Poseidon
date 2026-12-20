@@ -68,11 +68,8 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
                 // A requirement counts when its period touches the dates; without dates it always counts.
                 (r.EffectiveFrom == null || r.EffectiveFrom <= window.To) && (r.EffectiveTo == null || r.EffectiveTo >= window.From))
                 .OrderBy(r => r.Id).Take(201).ToArrayAsync(ct) : [];
-        var credentials = await db.Credentials.AsNoTracking().Where(c => c.VesselId == vessel && c.AssignmentId == assignment.Id && c.PersonId == assignment.PersonId)
-            .OrderBy(c => c.Id).Take(101).ToArrayAsync(ct);
-        var credentialIds = credentials.Select(c => c.Id).ToArray();
-        var assertions = (await db.CrewCredentialAssertions.AsNoTracking().Where(a => a.VesselId == vessel && credentialIds.Contains(a.CredentialId)).ToArrayAsync(ct))
-            .GroupBy(a => a.CredentialId).ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.Sequence).First());
+        // STCW-01: documents belong to the person (53.01 §11); every assignment of that person reads the same records.
+        var credentials = await PersonCredentialFacts.ReadAsync(db, assignment.PersonId, ct);
         var records = await db.CrewCompetenceRecords.AsNoTracking().Where(r => r.VesselId == vessel && r.AssignmentId == assignment.Id)
             .OrderBy(r => r.Id).Take(201).ToArrayAsync(ct);
         var recordIds = records.Select(r => r.Id).ToArray();
@@ -83,12 +80,7 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
         var inputs = new CrewEligibilityInputs(assignment.Id, assignment.PositionId, presence.State, window, assignment.From, assignment.To,
             requirements.Length > 200 ? [] : requirements.Select(r => new CrewRequirementFact(r.Id, r.RequirementType, r.Reference, r.Mandatory, r.ValidityMonths,
                 r.VesselTypeScope, r.CargoScope, r.CompetenceLinkId, r.FamiliarizationLinkId)).ToArray(),
-            credentials.Take(100).Select(c => {
-                var a = assertions.GetValueOrDefault(c.Id);
-                var current = a != null && a.CredentialRevision == c.Revision &&
-                    CrewAuthorityResolver.StillValid(settings, c.TenantId, a.ActorId, a.AuthorityId, a.RoleId, CrewAuthorityResolver.CredentialVerification, vessel, now);
-                return new CrewCredentialFact(c.Id, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, a?.State, current);
-            }).ToArray(),
+            credentials.Take(100).ToArray(),
             records.Take(200).Select(r => {
                 var s = signOffs.GetValueOrDefault(r.Id);
                 var current = s != null && s.RecordRevision == r.Revision &&

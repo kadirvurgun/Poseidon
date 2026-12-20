@@ -257,35 +257,42 @@ public static partial class CrewComplianceEndpoints
         if (actor == null || !CredentialEndpoints.Permitted(actor, vessel, false)) return await Fail(h, "CredentialRead", 403, "permission_denied");
         if (!await InScope(db, actor, vessel, ct)) return await Fail(h, "CredentialRead", 404, "resource_not_found");
         if (h.Request.Query.Count != 0) return await Fail(h, "CredentialRead", 400, "invalid_query");
-        var rows = await db.Credentials.AsNoTracking().Where(c => c.VesselId == vessel).OrderBy(c => c.AssignmentId).ThenBy(c => c.Id).Take(201).ToArrayAsync(ct);
         var reference = DateOnly.FromDateTime(Now(h).UtcDateTime);
-        var items = await RegisterRows(h, db, actor, vessel, rows.Take(200).ToArray(), ct);
+        var (items, truncated) = await RegisterRows(h, db, actor, vessel, reference, 200, ct);
         await Audit(h, "CredentialRead", "Success", vessel);
-        return Results.Ok(new CrewCertificateRegister(vessel, reference, items, rows.Length > 200,
-            ["DECLARED_DATA_UNVERIFIED_UNTIL_HUMAN_ASSERTION", "EXPIRED_OR_UNVERIFIED_NEVER_POSITIVE", "NO_CERTIFICATE_NUMBER_PROJECTED", "NAME_NEEDS_THE_IDENTITY_RIGHT"]));
+        return Results.Ok(new CrewCertificateRegister(vessel, reference, items, truncated,
+            ["DECLARED_DATA_UNVERIFIED_UNTIL_HUMAN_ASSERTION", "EXPIRED_OR_UNVERIFIED_NEVER_POSITIVE", "NO_CERTIFICATE_NUMBER_PROJECTED", "NAME_NEEDS_THE_IDENTITY_RIGHT",
+             "DOCUMENTS_BELONG_TO_THE_PERSON", "VESSEL_FILTER_MEANS_ASSIGNED_ON_DATE"]));
     }
 
-    // The rows of one vessel; the fleet list reads each of its vessels with the same rule.
-    private static async Task<CrewCertificateRegisterRow[]> RegisterRows(HttpContext h, PoseidonDbContext db, TrustedActor actor, Guid vessel, Credential[] rows, CancellationToken ct)
+    // STCW-01 (53.01 §24): one row per document of each person assigned to the vessel on the reference date (planned or running).
+    // The document is the person's; the assignment is only the context. Drafts are listed (they need work); cancelled and
+    // superseded records are history and not listed. The fleet list reads each of its vessels with the same rule.
+    internal static async Task<(CrewCertificateRegisterRow[] Items, bool Truncated)> RegisterRows(HttpContext h, PoseidonDbContext db, TrustedActor actor, Guid vessel, DateOnly reference, int limit, CancellationToken ct)
     {
-        var assignmentIds = rows.Select(r => r.AssignmentId).Distinct().ToArray();
-        var assigned = await db.CrewAssignments.AsNoTracking().Where(a => a.VesselId == vessel && assignmentIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, a => a.PositionId, ct);
+        var assignments = await db.CrewAssignments.AsNoTracking().Where(a => a.VesselId == vessel && (a.To == null || a.To >= reference))
+            .OrderBy(a => a.Id).Take(501).ToArrayAsync(ct);
+        var people = assignments.Select(a => a.PersonId).Distinct().ToArray();
+        var credentials = await db.PersonCredentials.AsNoTracking().Where(c => people.Contains(c.PersonId) && c.State != PersonCredentialStates.Cancelled && c.State != PersonCredentialStates.Superseded)
+            .OrderBy(c => c.ExpiryDate == null).ThenBy(c => c.ExpiryDate).ThenBy(c => c.Id).Take(limit * 2 + 1).ToArrayAsync(ct);
+        var ids = credentials.Select(c => c.Id).ToArray();
+        var decisions = (await db.PersonCredentialVerifications.AsNoTracking().Where(v => ids.Contains(v.CredentialId)).ToArrayAsync(ct))
+            .GroupBy(v => v.CredentialId).ToDictionary(g => g.Key, g => g.OrderByDescending(v => v.Sequence).First());
         // Position texts and names belong to the crew list; a name also needs the identity right of the crew identity policy.
         var posts = CrewRead(actor) ? await db.CrewPositions.AsNoTracking().Where(p => p.VesselId == vessel).ToDictionaryAsync(p => p.Id, ct) : [];
-        var names = CrewRead(actor) ? await CrewPlanningEndpoints.Names(h, db, actor, rows.Select(r => r.PersonId), ct) : [];
-        var reference = DateOnly.FromDateTime(Now(h).UtcDateTime);
+        var names = CrewRead(actor) ? await CrewPlanningEndpoints.Names(h, db, actor, people, ct) : [];
         var items = new List<CrewCertificateRegisterRow>();
-        foreach (var c in rows) {
-            // Same document authorization as the per-assignment list: hidden files hide the row.
-            if (c.DocumentReference is { } file && !await CrewFileEndpoints.AuthorizedDocument(vessel, c.AssignmentId, file, h, db)) continue;
-            var (latest, current) = await LatestAssertion(h, db, c, ct);
-            var fact = new CrewCredentialFact(c.Id, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, latest?.State, current);
-            var position = assigned.GetValueOrDefault(c.AssignmentId); var post = position is { } p ? posts.GetValueOrDefault(p) : null; var name = names.GetValueOrDefault(c.PersonId);
-            items.Add(new(c.Id, c.AssignmentId, position, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired,
-                c.EndorsementExpiry, c.Revision, latest?.State, current, CrewEligibilityPolicy.CredentialStatus(fact, reference),
-                name?.DisplayName, name?.NameState ?? "Restricted", post?.Code, post?.Rank, c.IssueDate, c.VesselTypeScope, c.SyncState, latest?.Duty, latest?.SavedAt));
-        }
-        return items.ToArray();
+        foreach (var c in credentials)
+            foreach (var assignment in assignments.Where(a => a.PersonId == c.PersonId).Take(1))
+            {
+                var fact = PersonCredentialFacts.Fact(c); var decision = decisions.GetValueOrDefault(c.Id);
+                var post = assignment.PositionId is { } p ? posts.GetValueOrDefault(p) : null; var name = names.GetValueOrDefault(c.PersonId);
+                var status = c.State == PersonCredentialStates.Draft ? "DRAFT_NOT_SUBMITTED" : CrewEligibilityPolicy.CredentialStatus(fact, reference);
+                items.Add(new(c.Id, assignment.Id, assignment.PositionId, c.TypeCode, c.ExpiryDate, fact.EndorsementRequired, c.EndorsementExpiry, c.Revision,
+                    fact.AssertionState, fact.AssertionCurrent, status, name?.DisplayName, name?.NameState ?? "Restricted", post?.Code, post?.Rank, c.IssueDate,
+                    c.VesselTypeScope, "Unknown", decision == null ? null : "HR", decision?.RecordedAt));
+            }
+        return (items.Take(limit).ToArray(), items.Count > limit || credentials.Length > limit * 2 || assignments.Length > 500);
     }
 
     private static async Task<IResult> Verification(Guid vessel, Guid assignment, Guid id, HttpContext h, PoseidonDbContext db)
@@ -324,6 +331,8 @@ public static partial class CrewComplianceEndpoints
                 var ct = h.RequestAborted; var now = Now(h);
                 var c = await db.Credentials.AsNoTracking().SingleOrDefaultAsync(x => x.VesselId == vessel && x.AssignmentId == assignment && x.Id == id, ct);
                 if (c == null) return new(await Fail(h, "CredentialVerificationCommand", 404, "resource_not_found"));
+                // STCW-01: a vessel-card declaration is history once moved; the person record is verified once, on the person.
+                if (c.PersonCredentialId != null) return new(await Fail(h, "CredentialVerificationCommand", 409, "credential_moved_to_person"));
                 if (c.Revision != command.CredentialRevision) return new(await Fail(h, "CredentialVerificationCommand", 409, "version_conflict"));
                 if (c.DocumentReference is not { } file || !await CrewFileEndpoints.AuthorizedDocument(vessel, assignment, file, h, db))
                     return new(await Fail(h, "CredentialVerificationCommand", 403, "credential_document_required"));

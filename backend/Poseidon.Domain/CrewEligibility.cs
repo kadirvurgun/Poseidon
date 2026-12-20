@@ -53,7 +53,11 @@ public sealed record CrewRequirementFact(Guid Id, string Type, string Reference,
 // AssertionState is the latest independent human verification assertion, if any.
 // AssertionCurrent: it pins the current credential revision and its appointment is still valid.
 public sealed record CrewCredentialFact(Guid Id, string? TypeReference, DateOnly? ExpiryDate, bool? EndorsementRequired,
-    DateOnly? EndorsementExpiry, string? AssertionState, bool AssertionCurrent);
+    DateOnly? EndorsementExpiry, string? AssertionState, bool AssertionCurrent)
+{
+    // STCW-01: a submitted document whose published catalog type allows no stated expiry (53.01 §11 NO_STATED_EXPIRY).
+    public bool NoStatedExpiry { get; init; }
+}
 // SignOffOutcome is the latest attributed human confirmation (assessor/officer), if any.
 public sealed record CrewCompetenceFact(Guid Id, Guid RequirementId, string Kind, DateOnly? CompletedOn, DateOnly? ValidUntil,
     string? SignOffOutcome, bool SignOffCurrent);
@@ -138,7 +142,7 @@ public static class CrewEligibilityPolicy
                 result.Add(Gap(CrewGapStates.ReviewRequired, "LINKED_REQUIREMENT_UNAVAILABLE")); continue;
             }
             var outcomes = CrewRequirementTypes.CredentialBacked(requirement.Type)
-                ? input.Credentials.Where(c => c.TypeReference != null && string.Equals(c.TypeReference.Trim(), requirement.Reference.Trim(), StringComparison.Ordinal))
+                ? input.Credentials.Where(c => c.TypeReference != null && string.Equals(c.TypeReference.Trim(), requirement.Reference.Trim(), StringComparison.OrdinalIgnoreCase))
                     .Select(c => (Outcome: Credential(requirement, c, input.Window), Id: c.Id)).ToArray()
                 : input.Competence.Where(c => c.RequirementId == requirement.Id && c.Kind == CrewCompetenceKinds.For(requirement.Type))
                     .Select(c => (Outcome: Competence(requirement, c, input.Window), Id: c.Id)).ToArray();
@@ -160,12 +164,15 @@ public static class CrewEligibilityPolicy
     // unverified credentials are never shown as positive; only a current human
     // "Verified" assertion on a non-expired credential is VERIFIED_CURRENT.
     public static string CredentialStatus(CrewCredentialFact c, DateOnly reference) =>
-        c.ExpiryDate is not { } expiry ? "EXPIRY_UNKNOWN"
+        c.ExpiryDate is not { } expiry ? (c.NoStatedExpiry ? NoExpiryStatus(c) : "EXPIRY_UNKNOWN")
         : expiry <= reference ? "EXPIRED"
         : c.AssertionState == null ? "UNVERIFIED"
         : c.AssertionState != Verified ? "VERIFICATION_NEGATIVE"
         : !c.AssertionCurrent ? "VERIFICATION_NOT_CURRENT"
         : "VERIFIED_CURRENT";
+
+    private static string NoExpiryStatus(CrewCredentialFact c) =>
+        c.AssertionState == null ? "UNVERIFIED" : c.AssertionState != Verified ? "VERIFICATION_NEGATIVE" : !c.AssertionCurrent ? "VERIFICATION_NOT_CURRENT" : "VERIFIED_CURRENT";
 
     private static int Rank(string state) => state switch {
         CrewGapStates.Satisfied => 0, CrewGapStates.Attention => 1, CrewGapStates.ReviewRequired => 2, _ => 3
@@ -193,9 +200,10 @@ public static class CrewEligibilityPolicy
 
     private static (string State, string Reason) Credential(CrewRequirementFact requirement, CrewCredentialFact c, CrewEligibilityWindow window)
     {
-        if (c.ExpiryDate is not { } expiry) return (CrewGapStates.ReviewRequired, "CREDENTIAL_EXPIRY_UNKNOWN");
-        if (expiry < window.From) return (CrewGapStates.Gap, "CREDENTIAL_EXPIRED");
-        if (expiry <= window.To) return (CrewGapStates.Gap, "CREDENTIAL_EXPIRES_WITHIN_WINDOW");
+        if (c.ExpiryDate is { } expiry) {
+            if (expiry < window.From) return (CrewGapStates.Gap, "CREDENTIAL_EXPIRED");
+            if (expiry <= window.To) return (CrewGapStates.Gap, "CREDENTIAL_EXPIRES_WITHIN_WINDOW");
+        } else if (!c.NoStatedExpiry) return (CrewGapStates.ReviewRequired, "CREDENTIAL_EXPIRY_UNKNOWN");
         var endorsement = requirement.Type == CrewRequirementTypes.Endorsement ? true : c.EndorsementRequired;
         if (endorsement == null) return (CrewGapStates.ReviewRequired, "ENDORSEMENT_REQUIREMENT_UNKNOWN");
         if (endorsement == true) {
