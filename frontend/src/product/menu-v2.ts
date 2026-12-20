@@ -96,6 +96,8 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['fitness', 'people', null, 'pairs.m_a2e0002000000024', null, 'everyone'], // Göreve uygunluk
   ['watch-rest', 'people', null, 'pairs.m_a2e0002000000025', null, 'everyone'], // Vardiya ve dinlenme
   ['welfare', 'people', null, 'pairs.m_a2e0002000000026', null, 'everyone'], // Refah ve MLC
+  // NP-06: the signed-in seafarer's own records.
+  ['my-profile-page', 'people', null, 'pairs.m_06a0000000000001', null, 'everyone'], // Profilim
   ['certificates', 'compliance', 'certs-surveys', 'pairs.m_a2e0002000000027', null, 'everyone'], // Sertifikalar
   ['surveys-psc', 'compliance', 'certs-surveys', 'pairs.m_a2e0002000000028', null, 'everyone'], // Sörvey ve PSC
   ['statutory-records', 'compliance', 'certs-surveys', 'pairs.m_a2e0002000000029', 'ship', 'everyone'], // Kanuni kayıtlar
@@ -366,6 +368,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['due-notices', 'workflow-notifications', 'tab'],
   // NP-11: the Master's review beside the management review; appraisals beside the training plan.
   ['master-sms-review', 'management-review-page', 'tab'], ['crew-appraisals', 'competence', 'tab'], ['appraisal-templates', 'appraisal-templates-page', 'page'],
+  // NP-06: the own profile page; drafts and correction requests are reviewed beside the crew list. NP-09: starter templates beside the risk library.
+  ['my-profile', 'my-profile-page', 'page'], ['self-service-reviews', 'crew-people', 'tab'], ['risk-starters', 'risk', 'tab'],
   // NP-12 purchasing and stock.
   ['purchase-requisitions', 'purchasing', 'tab'], ['purchase-rfqs', 'purchasing', 'tab'], ['purchase-orders', 'purchasing', 'tab'], ['stock-ledger', 'spares-stock', 'tab'],
   ['supplier-master', 'suppliers-page', 'tab'], ['stock-locations', 'stock-locations-page', 'page'], ['purchase-approval-limits', 'purchase-approval-limits-page', 'page'],

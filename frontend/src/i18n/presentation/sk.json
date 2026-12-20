@@ -56,6 +56,8 @@
       "invalid_transition": "The record cannot move to this step from its current state.",
       "idempotency_key_reused": "This request was already sent with different content. Reload the page and try again.",
       "duplicate_code": "This code is already in use. Choose another code.",
+      "reviewer_person_required": "Dokument môže overiť iba účet prepojený so známou osobou.",
+      "credential_file_missing": "Koncept nemožno overiť, kým jeho súbor nebol skontrolovaný a prijatý.",
       "code_already_used": "This code is already in use. Choose another code.",
       "separation_of_duties": "You cannot approve a record you prepared; another authorised person must decide.",
       "hr_employment_not_active": "The person's employment is not active.",

@@ -56,6 +56,8 @@
       "invalid_transition": "Kayıt mevcut durumundan bu adıma geçirilemez.",
       "idempotency_key_reused": "Bu istek daha önce farklı içerikle gönderilmiş. Sayfayı yenileyip yeniden deneyin.",
       "duplicate_code": "Bu kod zaten kullanılıyor. Başka bir kod seçin.",
+      "reviewer_person_required": "Belgeyi yalnız kayıtlı bir kişiye bağlı hesap doğrulayabilir.",
+      "credential_file_missing": "Belge dosyası taranıp alınmadan taslak doğrulanamaz.",
       "code_already_used": "Bu kod zaten kullanılıyor. Başka bir kod seçin.",
       "separation_of_duties": "Kendi hazırladığınız kaydı onaylayamazsınız; başka bir yetkili kişi karar vermeli.",
       "hr_employment_not_active": "Kişinin istihdam kaydı etkin değil.",

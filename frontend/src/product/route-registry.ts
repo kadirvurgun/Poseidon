@@ -83,6 +83,8 @@ const screens: Record<string, RouteEntry> = {
   'appraisal-templates': none,
   // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
   'crew-appraisals': none,
+  // NP-06 / NP-09: the own profile, the self-service review queue and the starter templates read no address parameter.
+  'my-profile': fixed, 'self-service-reviews': fixed, 'risk-starters': fixed,
   // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
   'master-sms-review': none,
   'setup-checklist': none,
