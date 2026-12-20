@@ -1,0 +1,8 @@
+/* NP-13: the public supplier portal has no application chrome; theme tokens only. */
+.supplier-portal { min-height: 100vh; background: var(--background); color: var(--foreground); }
+.supplier-portal__top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 24px; border-bottom: 1px solid var(--border); }
+.supplier-portal__top span { color: var(--muted-foreground); flex: 1; }
+.supplier-portal__main { display: grid; gap: 16px; max-width: 1080px; margin: 0 auto; padding: 24px; }
+.supplier-portal__main article { margin-block: 12px; }
+.supplier-portal__main :is(input:not([type='checkbox']), textarea) { width: 100%; max-width: 100%; box-sizing: border-box; }
+.supplier-portal__sent { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-tile); background: var(--muted); }
