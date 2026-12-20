@@ -63998,6 +63998,10 @@
                 "$ref": "#/components/schemas/AssetReturnToService"
               }
             ]
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

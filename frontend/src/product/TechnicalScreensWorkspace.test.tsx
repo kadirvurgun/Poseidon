@@ -25,7 +25,7 @@ const history = (over = {}, row = {}) => ({ vesselId: techVessel, state: 'AVAILA
   partsUsed: [{ spareId: null, quantity: '2', description: 'FICTIONAL gasket' }], evidenceFiles: 1, readingCount: 0, verifiedAt: at, closedAt: null, repeatDefect: 'UNKNOWN', verifiedBy: ['superintendent'], vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', ...row }], vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [], ...over })
 const assets = (over = {}, row = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, maintenanceState: 'AVAILABLE', historyState: 'AVAILABLE', defectState: 'AVAILABLE', conditionState: 'AVAILABLE', asOf: at,
   items: [{ assetId: asset, code: 'FICTIONAL-P1', name: 'Pump', systemFamily: null, maker: null, model: null, serialNumber: null, criticality: 'UNKNOWN', status: 'Draft', responsibleRoleId: null, lastMaintenance: null, nextDue: null, openDefects: [],
-    revision: 1, savedAt: at, details: null, notes: null, requirements: [], condition: null, verifiedBy: null, returnToService: null, ...row }], ...over })
+    revision: 1, savedAt: at, details: null, notes: null, requirements: [], condition: null, verifiedBy: null, returnToService: null, waiting: false, ...row }], ...over })
 const unknown = { state: 'UNKNOWN', value: null }
 const reliability = (over = {}, result = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, periodFrom: '2026-01-01T00:00:00Z', periodTo: '2026-07-01T00:00:00Z', algorithm: 'PMS_RELIABILITY_V1', sourceVersion: 'synthetic', asOf: at,
   downtimesWithoutDefect: 2, defectsWithoutEquipment: 0, items: [{ assetCode: 'FICTIONAL-P1', assetName: 'Pump', result: { assetId: asset, state: 'UNKNOWN', failureCount: null, restoredFailureCount: null, openFailureCount: null,
@@ -131,6 +131,12 @@ describe('screens', () => {
     open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({}, { details, condition: 'ALARM', verifiedBy: ['superintendent'], returnToService: decided, requirements: ['SYNTHETIC-RULE'] }), [`equipment-hierarchy/${techVessel}`]: equipment })
     const row = (await screen.findByRole('button', { name: 'FICTIONAL-P1 · Pump' })).closest('tr')!
     for (const shown of ['Alarm', 'Full', 'SYNTHETIC-RULE']) expect(row).toHaveTextContent(shown)
+  })
+  // NP-01: a lower criticality that one person wrote never looks in force; the list shows the criticality that counts and that it waits.
+  it('marks equipment whose change waits for a second person', async () => {
+    open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({}, { criticality: 'CRITICAL', condition: 'ALARM', waiting: true }), [`equipment-hierarchy/${techVessel}`]: equipment })
+    const row = (await screen.findByRole('button', { name: 'FICTIONAL-P1 · Pump' })).closest('tr')!
+    expect(row).toHaveTextContent('Critical'); expect(row.querySelector('[data-state="WAITING"]')).not.toBeNull()
   })
   it('says that the condition is not calculated when there are too many measurement points', async () => {
     open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({ conditionState: 'UNKNOWN' }, { condition: null }), [`equipment-hierarchy/${techVessel}`]: equipment })

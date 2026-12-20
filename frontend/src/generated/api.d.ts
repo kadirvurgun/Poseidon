@@ -19282,6 +19282,8 @@ export interface components {
             condition: null | string;
             verifiedBy: null | string[];
             returnToService: null | components["schemas"]["AssetReturnToService"];
+            /** @default false */
+            waiting: boolean;
         };
         AssetReliabilityFleetRow: {
             /** Format: uuid */

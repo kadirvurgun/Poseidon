@@ -114,8 +114,9 @@ internal static class ReadinessEasing
     }
     // From the warning band upwards. null: no limits apply to this point.
     internal const int Adverse = 2;
-    internal static int? Rank(MaintenanceObservationSettings settings, MeasurementPoint point, string code, string? value) => !PmsMeasurementPolicy.Counter(point.Kind) && settings.Measurement(point.TenantId, point.VesselId, code) is { } rule &&
-        PmsMeasurementPolicy.ValidPolicy(rule, point.Kind, point.Precision) && PmsMeasurementPolicy.Decimal(value, 18, out var v) ? PmsMeasurementPolicy.Rank(PmsMeasurementPolicy.Band(v, rule)) : null;
+    internal static int? Rank(MaintenanceObservationSettings settings, MeasurementPoint point, string code, string? value) => Band(settings, point, code, value) is { } band ? PmsMeasurementPolicy.Rank(band) : null;
+    internal static string? Band(MaintenanceObservationSettings settings, MeasurementPoint point, string code, string? value) => !PmsMeasurementPolicy.Counter(point.Kind) && settings.Measurement(point.TenantId, point.VesselId, code) is { } rule &&
+        PmsMeasurementPolicy.ValidPolicy(rule, point.Kind, point.Precision) && PmsMeasurementPolicy.Decimal(value, 18, out var v) ? PmsMeasurementPolicy.Band(v, rule) : null;
 
     // ---- The panel and the confirmation, the same for every kind ----
     private const string Read = "ReadinessChangeRead", Command = "ReadinessChangeCommand";

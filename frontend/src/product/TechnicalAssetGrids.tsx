@@ -10,6 +10,7 @@ import { EquipmentStateBadge, equipmentStateLabel } from './EquipmentLifecyclePa
 import { dueState } from './maintenance-copy'
 import { RecordGrid } from './OperationRecordGrids'
 import { PmsBadge } from './PmsPanels'
+import { WaitingBadge } from './ReadinessChangePanel'
 import type { Asset, OwnerRole, Plan, References } from './technical-api'
 import { equipmentState, equipmentStates } from './technical-api'
 import { assetDetailRows } from './TechnicalDetailFields'
@@ -89,7 +90,7 @@ export function reliabilityColumns(x: Copy, go: Go, roles?: OwnerRole[], linked 
   const when = (value: string) => <time dateTime={value}>{formatInstant(value, { locale: x.language })}</time>, evidence = (a: AssetEntry) => assetDetailRows(a.details, x.language).slice(-2)
   return [
     [x.equipment, r => <EquipmentLink vessel={r.vesselId} asset={r.id} text={name(r.entry.code, r.entry.name)} go={go} x={x}/>, { keep: true, value: r => name(r.entry.code, r.entry.name) }], [x.system, r => r.entry.systemFamily, { value: r => r.entry.systemFamily }],
-    [x.p.criticality, r => word(x.p, 'crit_', r.entry.criticality), { keep: true, value: r => r.entry.criticality, options: codes(['CRITICAL', 'IMPORTANT', 'STANDARD', 'UNKNOWN'], v => word(x.p, 'crit_', v)) }],
+    [x.p.criticality, r => <>{word(x.p, 'crit_', r.entry.criticality)}{r.entry.waiting && <> <WaitingBadge language={x.language}/></>}</>, { keep: true, value: r => r.entry.criticality, options: codes(['CRITICAL', 'IMPORTANT', 'STANDARD', 'UNKNOWN'], v => word(x.p, 'crit_', v)) }],
     [x.maker, r => name(r.entry.maker, r.entry.model), { value: r => name(r.entry.maker, r.entry.model) }], [x.serial, r => r.entry.serialNumber, { value: r => r.entry.serialNumber }],
     [x.s.lastMaintenance, gated('historyState', a => a.lastMaintenance), { value: r => r.entry.lastMaintenance }],
     [x.s.nextDue, gated('maintenanceState', a => <DueMark due={a.nextDue} x={x}/>), { value: r => r.maintenanceState !== 'AVAILABLE' ? r.maintenanceState : r.entry.nextDue?.state ?? 'NONE', options: [...codes(dueStates, v => word(x.s, 'due_', v)), { value: 'NONE', label: x.s.noPlan },
