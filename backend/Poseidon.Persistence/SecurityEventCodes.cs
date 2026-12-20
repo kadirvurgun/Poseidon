@@ -285,6 +285,8 @@ public static class SecurityEventCodes
         "requisition_in_use", "requisition_not_approved", "proposal_unavailable", "rfq_has_orders", "rfq_not_awarded", "quotation_unavailable", "quotation_expired", "award_reason_required", "already_awarded", "rate_exists",
         "quantity_above_requisition", "order_has_receipts", "order_not_issued", "discrepancy_reason_required", "currency_mismatch", "limits_draft_exists", "limits_synthetic",
         "approval_limits_not_configured", "approval_limit_not_granted", "approval_limit_exceeded", "approval_total_not_comparable", "approval_no_longer_valid", "received_before_issue", "quantity_below_received", "rate_replaced", "rate_pair_changed", "excess_to_take_over",
+        // NP-01/02 safety QA4: the second person of a readiness decision is a person: no writer of the certificate, never the holder, and an account with an approved person link.
+        "certificate_writer_cannot_verify", "credential_holder_cannot_verify", "person_link_required_to_decide",
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

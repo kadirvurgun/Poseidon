@@ -8,7 +8,7 @@ import { DirectoryEditor } from './DirectoryEditor'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import { VesselIdentityHistorySection } from './VesselIdentityHistorySection'
-import { ReadinessChangePanel } from './ReadinessChangePanel'
+import { ReadinessChangePanel, WaitingBadge } from './ReadinessChangePanel'
 import { listClassification, type ClassificationResource, type ClassificationRow } from './classification-api'
 import { deleteVessel, listRegistry, particularsDraft, readParticulars, registryRow, setRegistryParticulars, setVesselClassification, setVesselStatus,
   type ParticularsDraft, type ParticularsField, type RegistryRef, type RegistryRow } from './vessel-registry-api'
@@ -117,7 +117,7 @@ function RegistryList({ session, go }: { session: api.Session | null; go: (href:
     { key: 'gt', header: c.colGt, value: r => r.grossTonnage, cell: r => particular(r, r.grossTonnage), sortable: true, align: 'end' },
     { key: 'fleetGroup', header: c.colFleetGroup, value: r => r.fleetGroup?.code ?? null, cell: r => refLabel(c, r.fleetGroup), sortable: true,
       filter: { kind: 'select', options: [{ value: 'none', label: c.unassigned }, ...groups.map(g => ({ value: g.id, label: `${g.code} · ${g.name}` }))] } },
-    { key: 'vesselType', header: c.colVesselType, value: r => r.vesselType?.code ?? null, cell: r => refLabel(c, r.vesselType), sortable: true,
+    { key: 'vesselType', header: c.colVesselType, value: r => r.vesselType?.code ?? null, cell: r => <>{refLabel(c, r.vesselType)}{r.typeWaiting && <> <WaitingBadge/></>}</>, sortable: true,
       filter: { kind: 'select', options: [{ value: 'none', label: c.unassigned }, ...types.map(t => ({ value: t.id, label: `${t.code} · ${t.name}` }))] } },
     { key: 'status', header: c.colStatus, value: r => r.status, cell: r => <span data-slot="badge" data-tone={r.status === 'Active' ? 'success' : 'neutral'}>{statusLabel(r.status)}</span>,
       sortable: true, filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Retired', label: c.statusRetired }] } },

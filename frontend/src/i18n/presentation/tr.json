@@ -298,7 +298,10 @@
       "rule_identity_immutable": "Kural anahtarı ve kaynağı değiştirilemez; bunun yerine yeni bir kural oluşturun.",
       "sms_review_not_acknowledged": "Ofis gözden geçirmeyi henüz teslim almadı; önerilerine henüz yanıt verilemez.",
       "sms_review_period_exists": "Bu gemi ve dönem için bir gözden geçirme zaten gönderildi.",
-      "sms_review_recommendation_decided": "Ofisin karar verdiği bir öneri değiştirilemez veya kaldırılamaz."
+      "sms_review_recommendation_decided": "Ofisin karar verdiği bir öneri değiştirilemez veya kaldırılamaz.",
+      "certificate_writer_cannot_verify": "Bu sertifikayı yazan kişi, başka bir hesapla da olsa, onu doğrulayamaz; başka bir kişi doğrular.",
+      "credential_holder_cannot_verify": "Belgenin sahibi kendi belgesini doğrulayamaz; başka bir kişi doğrular.",
+      "person_link_required_to_decide": "Önce bu hesabı İK'da bir kişiye bağlayın; ikinci kişi kontrolü kim olduğunuzu bilmelidir."
     }
   },
   "code": {
@@ -934,7 +937,8 @@
     "SWL_MISSING": "Güvenli çalışma yükü kayıtlı değil",
     "TEST_DATE_MISSING": "Son veya sonraki test tarihi eksik",
     "TEST_OVERDUE": "Test gecikmiş",
-    "CHANGE_WAITS_FOR_SECOND_PERSON": "Bu değişiklik ikinci bir kişiyi bekliyor"
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Bu değişiklik ikinci bir kişiyi bekliyor",
+    "ATTESTATION_WAITS_FOR_SECOND_PERSON": "Beyan edilen bilgi ikinci bir kişiyi bekliyor"
   },
   "pattern": {
     "pageInfo": "Bu sayfa hakkında",

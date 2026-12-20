@@ -298,7 +298,10 @@
       "rule_identity_immutable": "A chave e a origem da regra não podem ser alteradas; crie uma nova regra.",
       "sms_review_not_acknowledged": "O escritório ainda não confirmou o recebimento da revisão; suas recomendações ainda não podem ser respondidas.",
       "sms_review_period_exists": "Uma revisão para esta embarcação e período já foi enviada.",
-      "sms_review_recommendation_decided": "Uma recomendação já decidida pelo escritório não pode ser alterada nem removida."
+      "sms_review_recommendation_decided": "Uma recomendação já decidida pelo escritório não pode ser alterada nem removida.",
+      "certificate_writer_cannot_verify": "Quem redigiu este certificado não pode verificá-lo, nem com outra conta; outra pessoa o verifica.",
+      "credential_holder_cannot_verify": "O titular de um certificado de competência não pode verificá-lo; outra pessoa o verifica.",
+      "person_link_required_to_decide": "Vincule primeiro esta conta a uma pessoa no RH; uma verificação por segunda pessoa precisa saber quem você é."
     }
   },
   "code": {
@@ -934,7 +937,8 @@
     "SWL_MISSING": "A carga de trabalho segura não está registrada",
     "TEST_DATE_MISSING": "Falta a data do último ou do próximo teste",
     "TEST_OVERDUE": "O teste está atrasado",
-    "CHANGE_WAITS_FOR_SECOND_PERSON": "Esta alteração espera uma segunda pessoa"
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Esta alteração espera uma segunda pessoa",
+    "ATTESTATION_WAITS_FOR_SECOND_PERSON": "Fato atestado aguarda uma segunda pessoa"
   },
   "pattern": {
     "pageInfo": "Sobre esta página",

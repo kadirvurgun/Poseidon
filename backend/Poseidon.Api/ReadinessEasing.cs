@@ -45,6 +45,13 @@ internal static class PersonAccounts
     {
         var ids = others.Where(o => o != null).Select(o => o!.Value).ToArray(); var person = await Canonical(db, [actor, .. ids], ct); return ids.Any(o => person(o) == person(actor));
     }
+    // A second-person step needs to know who acts: without an approved, active link to a person, two accounts of one human could not be told apart.
+    internal const string LinkRequired = "person_link_required_to_decide";
+    internal static Task<bool> Linked(PoseidonDbContext db, Guid account, CancellationToken ct) =>
+        db.HrPersonAccounts.AsNoTracking().AnyAsync(l => l.AccountId == account && l.State == "Active" && l.ApprovedBy != null, ct);
+    // Every person this account was ever linked to; ended links count.
+    internal static Task<Guid[]> Persons(PoseidonDbContext db, Guid account, CancellationToken ct) =>
+        db.HrPersonAccounts.AsNoTracking().Where(l => l.AccountId == account && l.ApprovedBy != null).Select(l => l.PersonId).Distinct().ToArrayAsync(ct);
 }
 
 // The one place where changes that ask less of the readiness checks are written, read, shown and confirmed (ReadinessEasingPolicy). Writers call Note before they save; readers judge the pending changes themselves.
@@ -81,8 +88,14 @@ internal static class ReadinessEasing
         var now = (await db.CrewCompetenceRequirements.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.Id)).ToArrayAsync(ct)).ToDictionary(r => r.Id, Requirement);
         return [.. pending.SelectMany(g => g.Select(p => (g.Key, Before: p.Before<RequirementBefore>()))).Where(p => ReadinessEasingPolicy.RequirementEases(p.Before, now.GetValueOrDefault(p.Key))).Distinct()];
     }
-    internal static async Task<string?[]> VesselTypes(PoseidonDbContext db, Guid vessel, string? now, CancellationToken ct) =>
-        [.. (await Pending(db, vessel, ReadinessEasingPolicy.VesselType, ct))[vessel].Select(p => p.Before<VesselTypeBefore>().Code).Where(c => c != now).Distinct()];
+    // The earlier types (code and, since NP-02 QA4, the catalog id) that still count next to the type in force.
+    internal static async Task<VesselTypeBefore[]> VesselTypes(PoseidonDbContext db, Guid vessel, string? code, Guid? id, CancellationToken ct) =>
+        [.. (await Pending(db, vessel, ReadinessEasingPolicy.VesselType, ct))[vessel].Select(p => p.Before<VesselTypeBefore>()).Where(b => b.Code != code || b.Id != id).Distinct()];
+    // The vessel list: the earlier types of each vessel whose type change waits (NP-02 QA4).
+    internal static async Task<Dictionary<Guid, VesselTypeBefore[]>> VesselTypesWaiting(PoseidonDbContext db, Guid[] vessels, CancellationToken ct) =>
+        vessels.Length == 0 ? [] : (await db.ReadinessChanges.AsNoTracking().Where(c => vessels.Contains(c.VesselId) && c.Kind == ReadinessEasingPolicy.VesselType && c.RecordId == c.VesselId &&
+            !db.ReadinessConfirmations.Any(x => x.Kind == c.Kind && x.RecordId == c.RecordId && x.Sequence >= c.Sequence)).Select(c => new { c.VesselId, c.BeforeJson }).ToArrayAsync(ct))
+            .GroupBy(c => c.VesselId).ToDictionary(g => g.Key, g => g.Select(c => JsonSerializer.Deserialize<VesselTypeBefore>(c.BeforeJson, Json)!).ToArray());
     // Events whose severity one person lowered, or that one person assessed and closed alone, with the earlier severities that still count.
     internal static async Task<Dictionary<Guid, string[]>> SafetyEvents(PoseidonDbContext db, Guid vessel, CancellationToken ct)
     {
@@ -139,20 +152,25 @@ internal static class ReadinessEasing
     internal static bool Reads(TrustedActor a, string kind) => kind switch
     {
         ReadinessEasingPolicy.Plan => MaintenanceCurrentReader.Permitted(a), ReadinessEasingPolicy.Equipment or ReadinessEasingPolicy.Measurement => TechnicalEndpoints.Read(a, "equipment"), ReadinessEasingPolicy.Spare => CriticalSpareEndpoints.CanRead(a),
-        ReadinessEasingPolicy.Requirement => CrewComplianceEndpoints.CompetenceRead(a), ReadinessEasingPolicy.SafetyEvent => SafetyEventAccess.Reader(a), ReadinessEasingPolicy.VesselType => a.CanRead, _ => false
+        ReadinessEasingPolicy.Requirement => CrewComplianceEndpoints.CompetenceRead(a), ReadinessEasingPolicy.SafetyEvent => SafetyEventAccess.Reader(a), ReadinessEasingPolicy.VesselType => a.CanRead,
+        ReadinessEasingPolicy.RegulatoryFact => a.CanRead && a.Permissions.Contains("regulatory.draft.read"), _ => false
     };
     // No new right: whoever decides about the same thing today. Postponements for maintenance, requisitions for spares, credentials for crew requirements, triage for safety events, the fleet register for the vessel type.
     internal static bool Confirms(TrustedActor a, Guid vessel, string kind) => a.HasWriteAttribution && kind switch
     {
         ReadinessEasingPolicy.Plan or ReadinessEasingPolicy.Equipment or ReadinessEasingPolicy.Measurement => a.CanEditVessel(vessel) && a.Permissions.Contains("maintenance.postponement.decide"),
         ReadinessEasingPolicy.Spare => a.CanEditVessel(vessel) && a.Permissions.Contains("requisition.approve"), ReadinessEasingPolicy.Requirement => CrewComplianceEndpoints.CredentialVerify(a, vessel),
-        ReadinessEasingPolicy.SafetyEvent => SafetyEventAccess.Triager(a), ReadinessEasingPolicy.VesselType => a.CanManage, _ => false
+        ReadinessEasingPolicy.SafetyEvent => SafetyEventAccess.Triager(a), ReadinessEasingPolicy.VesselType => a.CanManage,
+        // Whoever may attest profile facts for this vessel; the database and Involved keep out every account of the person who attested.
+        ReadinessEasingPolicy.RegulatoryFact => a.CanEditVessel(vessel) && a.Permissions.Contains("regulatory.draft.read") && a.Permissions.Contains("regulatory.facts.attest"), _ => false
     };
     private static async Task<PmsOutcome> Confirm(PmsContext<ReadinessConfirmCommand> c, string kind)
     {
         var id = c.RouteId!.Value; if (await Describe(c.Http, c.Db, c.Actor, c.Vessel, kind, id, c.Now, c.Ct) is not { } state) return PmsOutcome.Fail(404, "resource_not_found");
         if (state.Sequence != c.Command.ExpectedSequence) return PmsOutcome.Fail(409, "version_conflict");
         if (ReadinessEasingPolicy.Confirm(state.Waiting, c.Command.Reason, await Involved(c.Db, c.Actor.Id, c.Vessel, kind, id, state.Changes.Select(x => x.ActorId), c.Ct)) is { } failure) return PmsOutcome.Fail(failure switch { "separation_of_duties" => 403, "invalid_state" => 409, _ => 422 }, failure);
+        // NP-02 QA4: the second person must be known as a person; an account without an approved, active person link cannot confirm.
+        if (!await PersonAccounts.Linked(c.Db, c.Actor.Id, c.Ct)) return PmsOutcome.Fail(409, PersonAccounts.LinkRequired);
         c.Db.ReadinessConfirmations.Add(new() { TenantId = c.Actor.TenantId, Kind = kind, RecordId = id, Sequence = state.Sequence, VesselId = c.Vessel, ActorId = c.Actor.Id, Reason = c.Command.Reason.Trim(), RecordedAt = c.Now });
         await c.Db.SaveChangesAsync(c.Ct); return PmsOutcome.Ok(id, state.Sequence);
     }
@@ -195,9 +213,13 @@ internal static class ReadinessEasing
             case ReadinessEasingPolicy.VesselType:
                 if (id != vessel) return null; var type = await (from v in db.Vessels.AsNoTracking() join t in db.VesselTypes.AsNoTracking() on v.VesselTypeId equals t.Id where v.Id == vessel select t.Code).SingleOrDefaultAsync(ct);
                 waiting = pending.Any(p => p.Before<VesselTypeBefore>().Code != type); facts = p => Facts(("VESSEL_TYPE", p.Before<VesselTypeBefore>().Code, type)); break;
+            case ReadinessEasingPolicy.RegulatoryFact:
+                if (await db.RegulatoryFactAttestations.AsNoTracking().SingleOrDefaultAsync(x => x.VesselId == vessel && x.Id == id, ct) is not { } attested) return null;
+                waiting = pending.Length > 0 && await CurrentRegulatoryContext.AttestationLoosens(db, vessel, id, ct);
+                facts = p => { var b = p.Before<RegulatoryFactBefore>(); return Facts(("RULE", null, b.RuleId.ToString("D")), ("ATTESTED_FIELDS", null, string.Join(", ", b.Fields))); }; break;
             default: return null;
         }
-        var blocked = !Confirms(a, vessel, kind) || !CertificateRenewalEndpoints.Human(h, a) ? "permission_denied" : await Involved(db, a.Id, vessel, kind, id, pending.Select(p => p.ActorId), ct) ? "separation_of_duties" : null;
+        var blocked = !Confirms(a, vessel, kind) || !CertificateRenewalEndpoints.Human(h, a) ? "permission_denied" : await Involved(db, a.Id, vessel, kind, id, pending.Select(p => p.ActorId), ct) ? "separation_of_duties" : !await PersonAccounts.Linked(db, a.Id, ct) ? PersonAccounts.LinkRequired : null;
         return new(vessel, kind, id, pending.Length == 0 ? 0 : pending[^1].Sequence, waiting, waiting && blocked == null, waiting ? blocked : null, [.. pending.Select(p => new ReadinessChangeDto(p.Sequence, p.RecordedAt, p.ActorId, facts(p)))]);
     }
     private static ReadinessFactDto[] Facts(params (string Code, string? Before, string? Now)[] all) => [.. all.Where(f => f.Before != f.Now).Select(f => new ReadinessFactDto(f.Code, f.Before, f.Now))];

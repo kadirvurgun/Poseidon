@@ -96,16 +96,20 @@ public static class CriticalSpareEndpoints
     private static Task<Vessel> Named(PoseidonDbContext db,Guid vessel,CancellationToken ct)=>db.Vessels.AsNoTracking().SingleAsync(v=>v.Id==vessel,ct);
     private static readonly string[] Submitted=["EVIDENCE_SUBMITTED","VERIFIED","CLOSED"];
     private static readonly string[] Open=["RELEASED","IN_PROGRESS","EVIDENCE_SUBMITTED"];
-    // Catalogued consumption on current submitted work orders. More rows than the bound -> null (unresolved).
+    // Catalogued consumption on work orders that were submitted, also when the work was returned afterwards (NP-02 QA4: the spares left the store).
+    // More rows than the bound -> null (unresolved).
     internal static async Task<Dictionary<Guid,List<SpareConsumption>>?> Consumption(PoseidonDbContext db,Guid vessel,CancellationToken ct) {
-        var rows=await WorkOrderExecutionEndpoints.Current(db,vessel).Where(r=>Submitted.Contains(r.State)).Take(CriticalSparePolicy.MaxConsumption+1).ToArrayAsync(ct);
+        var rows=await WorkOrderExecutionEndpoints.Current(db,vessel).Where(r=>Submitted.Contains(r.State) ||
+            r.State=="IN_PROGRESS" && db.WorkOrderExecutionRevisions.Any(x=>x.VesselId==vessel && x.WorkOrderId==r.WorkOrderId && x.State=="EVIDENCE_SUBMITTED")).Take(CriticalSparePolicy.MaxConsumption+1).ToArrayAsync(ct);
         if(rows.Length>CriticalSparePolicy.MaxConsumption)return null;
+        var returned=rows.Where(r=>r.State=="IN_PROGRESS").Select(r=>r.WorkOrderId).ToArray();
+        var submitted=returned.Length==0?[]:(await db.WorkOrderExecutionRevisions.AsNoTracking().Where(x=>x.VesselId==vessel && returned.Contains(x.WorkOrderId) && x.State=="EVIDENCE_SUBMITTED").ToArrayAsync(ct))
+            .GroupBy(x=>x.WorkOrderId).ToDictionary(g=>g.Key,g=>WorkOrderExecutionEndpoints.Content(g.MaxBy(x=>x.Revision)!));
         var result=new Dictionary<Guid,List<SpareConsumption>>();
         foreach(var row in rows) {
-            var c=WorkOrderExecutionEndpoints.Content(row);if(c.Submission==null)continue;
-            foreach(var use in c.Evidence.Spares.Where(s=>s.SpareId!=null)) {
-                if(!result.TryGetValue(use.SpareId!.Value,out var list))result[use.SpareId.Value]=list=[];
-                list.Add(new(row.WorkOrderId,use.Quantity,c.Submission.RecordedAt));
+            foreach(var (spare,quantity,at) in WorkOrderExecutionPolicy.SparesUsed(WorkOrderExecutionEndpoints.Content(row),submitted.GetValueOrDefault(row.WorkOrderId))) {
+                if(!result.TryGetValue(spare,out var list))result[spare]=list=[];
+                list.Add(new(row.WorkOrderId,quantity,at));
             }
         }
         return result;

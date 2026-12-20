@@ -18183,7 +18183,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("ReadinessChanges", "core", t =>
                         {
-                            t.HasCheckConstraint("CK_ReadinessChange", "\"Sequence\" > 0 AND \"Kind\" IN ('MAINTENANCE_PLAN','EQUIPMENT','MEASUREMENT_POINT','CRITICAL_SPARE','CREW_REQUIREMENT','SAFETY_EVENT','VESSEL_TYPE') AND \"ActorId\" IS DISTINCT FROM '00000000-0000-0000-0000-000000000000'");
+                            t.HasCheckConstraint("CK_ReadinessChange", "\"Sequence\" > 0 AND \"Kind\" IN ('MAINTENANCE_PLAN','EQUIPMENT','MEASUREMENT_POINT','CRITICAL_SPARE','CREW_REQUIREMENT','SAFETY_EVENT','VESSEL_TYPE','REGULATORY_FACT') AND \"ActorId\" IS DISTINCT FROM '00000000-0000-0000-0000-000000000000'");
                         });
                 });
 

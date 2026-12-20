@@ -13577,7 +13577,10 @@
       "f_CARGO_SCOPE": "Cargo scope",
       "f_SEVERITY": "Severity",
       "v_YES": "Yes",
-      "v_NO": "No"
+      "v_NO": "No",
+      "unlinked": "Your account is not linked to a person. HR links accounts to persons; until then you cannot confirm.",
+      "f_RULE": "Rule",
+      "f_ATTESTED_FIELDS": "Attested facts"
     }
   },
   "pairs": {

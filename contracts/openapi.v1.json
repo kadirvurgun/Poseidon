@@ -88785,6 +88785,10 @@
           },
           "canEdit": {
             "type": "boolean"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -154731,6 +154735,10 @@
           },
           "registryParticulars": {
             "$ref": "#/components/schemas/VesselRegistryParticularsDto"
+          },
+          "typeWaiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

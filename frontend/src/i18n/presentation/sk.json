@@ -298,7 +298,10 @@
       "rule_identity_immutable": "Kľúč a zdroj pravidla nemožno zmeniť; vytvorte radšej nové pravidlo.",
       "sms_review_not_acknowledged": "Kancelária ešte nepotvrdila prijatie preskúmania, preto na jeho odporúčania zatiaľ nemožno odpovedať.",
       "sms_review_period_exists": "Preskúmanie pre toto plavidlo a obdobie už bolo odoslané.",
-      "sms_review_recommendation_decided": "Odporúčanie, o ktorom kancelária už rozhodla, nemožno zmeniť ani odstrániť."
+      "sms_review_recommendation_decided": "Odporúčanie, o ktorom kancelária už rozhodla, nemožno zmeniť ani odstrániť.",
+      "certificate_writer_cannot_verify": "Kto tento certifikát napísal, nemôže ho overiť, ani iným účtom; overí ho iná osoba.",
+      "credential_holder_cannot_verify": "Držiteľ osvedčenia ho nemôže overiť; overí ho iná osoba.",
+      "person_link_required_to_decide": "Najprv tento účet prepojte s osobou v personálnom oddelení; kontrola druhou osobou musí vedieť, kto ste."
     }
   },
   "code": {
@@ -934,7 +937,8 @@
     "SWL_MISSING": "Bezpečné pracovné zaťaženie nie je zaznamenané",
     "TEST_DATE_MISSING": "Chýba dátum poslednej alebo nasledujúcej skúšky",
     "TEST_OVERDUE": "Skúška je po termíne",
-    "CHANGE_WAITS_FOR_SECOND_PERSON": "Táto zmena čaká na druhú osobu"
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Táto zmena čaká na druhú osobu",
+    "ATTESTATION_WAITS_FOR_SECOND_PERSON": "Potvrdený údaj čaká na druhú osobu"
   },
   "pattern": {
     "pageInfo": "O tejto stránke",

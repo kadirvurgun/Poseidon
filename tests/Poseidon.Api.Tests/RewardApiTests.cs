@@ -69,7 +69,9 @@ public sealed partial class DirectoryWorkspaceTests
         // One Proposed/Active link per person (unique index): the first account is Active, every further one is an earlier, Ended
         // but approved link of the same person. The reward conflict check counts every approved link of the person.
         var linked = db.HrPersonAccounts.AsNoTracking().Where(x => x.State == "Proposed" || x.State == "Active").Select(x => x.PersonId);
-        var person = await db.Persons.AsNoTracking().Where(p => p.TenantId == tenant && !linked.Contains(p.Id)).OrderBy(p => p.Id).Select(p => p.Id).FirstAsync(Ct);
+        var person = await db.Persons.AsNoTracking().Where(p => p.TenantId == tenant && !linked.Contains(p.Id))
+            // A person of the crew is taken last: an approver or verifier would otherwise become the holder of what is verified (NP-02 QA4).
+            .OrderBy(p => db.CrewAssignments.Any(a => a.PersonId == p.Id) || db.Credentials.Any(c => c.PersonId == p.Id)).ThenBy(p => p.Id).Select(p => p.Id).FirstAsync(Ct);
         foreach (var (account, index) in accounts.Select((a, i) => (a, i)))
         {
             var employment = Guid.NewGuid();

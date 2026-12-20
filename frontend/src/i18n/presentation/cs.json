@@ -298,7 +298,10 @@
       "rule_identity_immutable": "Klíč a zdroj pravidla nelze změnit; vytvořte raději nové pravidlo.",
       "sms_review_not_acknowledged": "Kancelář ještě nepotvrdila přijetí přezkumu, proto na jeho doporučení zatím nelze odpovědět.",
       "sms_review_period_exists": "Přezkum pro toto plavidlo a období již byl odeslán.",
-      "sms_review_recommendation_decided": "Doporučení, o kterém kancelář již rozhodla, nelze změnit ani odebrat."
+      "sms_review_recommendation_decided": "Doporučení, o kterém kancelář již rozhodla, nelze změnit ani odebrat.",
+      "certificate_writer_cannot_verify": "Kdo tento certifikát napsal, nemůže jej ověřit, ani jiným účtem; ověří jej jiná osoba.",
+      "credential_holder_cannot_verify": "Držitel osvědčení jej nemůže ověřit; ověří jej jiná osoba.",
+      "person_link_required_to_decide": "Nejprve tento účet propojte s osobou v personálním oddělení; kontrola druhou osobou musí vědět, kdo jste."
     }
   },
   "code": {
@@ -934,7 +937,8 @@
     "SWL_MISSING": "Bezpečné pracovní zatížení není zaznamenáno",
     "TEST_DATE_MISSING": "Chybí datum poslední nebo příští zkoušky",
     "TEST_OVERDUE": "Zkouška je po termínu",
-    "CHANGE_WAITS_FOR_SECOND_PERSON": "Tato změna čeká na druhou osobu"
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Tato změna čeká na druhou osobu",
+    "ATTESTATION_WAITS_FOR_SECOND_PERSON": "Potvrzený údaj čeká na druhou osobu"
   },
   "pattern": {
     "pageInfo": "O této stránce",

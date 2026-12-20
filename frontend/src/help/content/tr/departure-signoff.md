@@ -56,6 +56,7 @@ Bu sayfa, seçilen gemi ve planlanan kalkış aralığı için **tavsiye niteli�
 - **Komut kabul edilmedi:** ekran görüntüsü, zaman ve adımlarla destek ekibine bildirin.
 - **Bir değişiklik ikinci bir kişiyi bekliyor:** bir kişi hazırlık kontrollerinin aradığını azalttı. Başka bir kişi onaylayana kadar önceki durum sayılır.
 - **Kim onaylar:** değişikliği yazmamış ve o kayıt için yetkisi olan herkes. Aynı kişinin ikinci hesabı sayılmaz.
+- **Hesabınız bir kişiye bağlı değil:** bir değişikliği onaylamak, bir sertifikayı, bir personel sertifikasını veya bir iş emrini doğrulamak ve bir yetkinliği onaylamak için İK'nın bir kişiye bağladığı bir hesap gerekir. Hesapları kişilere İK, kişinin sayfasında bağlar; o zamana kadar ekran bunu söyler ve form göstermez. Kimse yazdığı bir sertifikayı veya kendi personel sertifikasını, hiçbir hesabıyla doğrulamaz.
 - **Az kişili mürettebat:** onaylayan kişinin gemide olması gerekmez. Karadaki teknik, personel veya emniyet sorumlusu aynı ekrandan onaylar. Kaydı kimin yazdığı bilinmiyorsa yetkisi olan herkes onaylayabilir.
 
 ## İlgili sayfalar

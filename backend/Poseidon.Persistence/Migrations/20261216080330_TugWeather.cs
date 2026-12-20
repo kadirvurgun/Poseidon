@@ -46,7 +46,7 @@ namespace Poseidon.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_ReadinessChanges", x => new { x.TenantId, x.Kind, x.RecordId, x.Sequence });
-                    table.CheckConstraint("CK_ReadinessChange", "\"Sequence\" > 0 AND \"Kind\" IN ('MAINTENANCE_PLAN','EQUIPMENT','MEASUREMENT_POINT','CRITICAL_SPARE','CREW_REQUIREMENT','SAFETY_EVENT','VESSEL_TYPE') AND \"ActorId\" IS DISTINCT FROM '00000000-0000-0000-0000-000000000000'");
+                    table.CheckConstraint("CK_ReadinessChange", "\"Sequence\" > 0 AND \"Kind\" IN ('MAINTENANCE_PLAN','EQUIPMENT','MEASUREMENT_POINT','CRITICAL_SPARE','CREW_REQUIREMENT','SAFETY_EVENT','VESSEL_TYPE','REGULATORY_FACT') AND \"ActorId\" IS DISTINCT FROM '00000000-0000-0000-0000-000000000000'");
                     table.ForeignKey(
                         name: "FK_ReadinessChanges_Vessels_TenantId_VesselId",
                         columns: x => new { x.TenantId, x.VesselId },

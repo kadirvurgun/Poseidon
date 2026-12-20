@@ -298,7 +298,10 @@
       "rule_identity_immutable": "A szabály kulcsa és forrása nem módosítható; hozzon létre helyette új szabályt.",
       "sms_review_not_acknowledged": "Az iroda még nem igazolta az átvizsgálás átvételét, ezért a javaslataira még nem lehet válaszolni.",
       "sms_review_period_exists": "Ehhez a hajóhoz és időszakhoz már elküldtek egy átvizsgálást.",
-      "sms_review_recommendation_decided": "Az iroda által már eldöntött javaslat nem módosítható és nem törölhető."
+      "sms_review_recommendation_decided": "Az iroda által már eldöntött javaslat nem módosítható és nem törölhető.",
+      "certificate_writer_cannot_verify": "Aki ezt a tanúsítványt írta, nem igazolhatja, más fiókkal sem; egy másik személy igazolja.",
+      "credential_holder_cannot_verify": "A képesítés birtokosa nem igazolhatja azt; egy másik személy igazolja.",
+      "person_link_required_to_decide": "Először kapcsolja ezt a fiókot egy személyhez a HR-ben; a második személyes ellenőrzésnek tudnia kell, ki Ön."
     }
   },
   "code": {
@@ -934,7 +937,8 @@
     "SWL_MISSING": "A biztonságos munkaterhelés nincs rögzítve",
     "TEST_DATE_MISSING": "Hiányzik az utolsó vagy a következő vizsgálat dátuma",
     "TEST_OVERDUE": "A vizsgálat késedelmes",
-    "CHANGE_WAITS_FOR_SECOND_PERSON": "Ez a módosítás második személyre vár"
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Ez a módosítás második személyre vár",
+    "ATTESTATION_WAITS_FOR_SECOND_PERSON": "Az igazolt adat egy második személyre vár"
   },
   "pattern": {
     "pageInfo": "Az oldalról",

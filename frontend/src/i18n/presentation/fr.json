@@ -298,7 +298,10 @@
       "rule_identity_immutable": "La clé et la source de la règle ne peuvent pas être modifiées ; créez plutôt une nouvelle règle.",
       "sms_review_not_acknowledged": "Le bureau n’a pas encore accusé réception de la revue ; ses recommandations ne peuvent pas encore recevoir de réponse.",
       "sms_review_period_exists": "Une revue pour ce navire et cette période a déjà été envoyée.",
-      "sms_review_recommendation_decided": "Une recommandation déjà tranchée par le bureau ne peut être ni modifiée ni supprimée."
+      "sms_review_recommendation_decided": "Une recommandation déjà tranchée par le bureau ne peut être ni modifiée ni supprimée.",
+      "certificate_writer_cannot_verify": "La personne qui a rédigé ce certificat ne peut pas le vérifier, même avec un autre compte ; une autre personne le vérifie.",
+      "credential_holder_cannot_verify": "Le titulaire d'un titre ne peut pas le vérifier ; une autre personne le vérifie.",
+      "person_link_required_to_decide": "Reliez d'abord ce compte à une personne dans les RH ; un contrôle par une seconde personne doit savoir qui vous êtes."
     }
   },
   "code": {
@@ -934,7 +937,8 @@
     "SWL_MISSING": "La charge maximale d'utilisation n'est pas enregistrée",
     "TEST_DATE_MISSING": "La date du dernier ou du prochain essai est manquante",
     "TEST_OVERDUE": "L'essai est en retard",
-    "CHANGE_WAITS_FOR_SECOND_PERSON": "Cette modification attend une deuxième personne"
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Cette modification attend une deuxième personne",
+    "ATTESTATION_WAITS_FOR_SECOND_PERSON": "Fait attesté en attente d'une seconde personne"
   },
   "pattern": {
     "pageInfo": "À propos de cette page",

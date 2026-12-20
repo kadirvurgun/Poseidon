@@ -12,15 +12,18 @@ public sealed record SpareBefore(CriticalSpareContent? Content, decimal? Increas
 public sealed record RequirementBefore(Guid PositionId, string RequirementType, string Reference, bool Mandatory, int? ValidityMonths, string? VesselTypeScope, string? CargoScope,
     Guid? CompetenceLinkId, Guid? FamiliarizationLinkId, string? RequiredLevel, string? RenewalRule, string Status, DateOnly? EffectiveFrom, DateOnly? EffectiveTo);
 public sealed record SafetyEventBefore(string Severity);
-public sealed record VesselTypeBefore(string? Code);
+// Id: the catalog type; null in changes recorded before NP-02 QA4 (a requirement that names a type by id is then unknown for that earlier type).
+public sealed record VesselTypeBefore(string? Code, Guid? Id = null);
+// NP-01 QA4: a profile fact that one person attested for a rule. Before it, the fact was unverified; an evaluation that it makes NOT_APPLICABLE is a loosening.
+public sealed record RegulatoryFactBefore(Guid RuleId, string[] Fields);
 
 // Safety decision of 16.12.2026. A change by one person that asks less of the readiness checks, or clears an adverse state without verified work, waits for a second person.
 // Until then the stricter earlier state counts. One record of changes, one confirmation and one rule for every kind.
 public static class ReadinessEasingPolicy
 {
     public const string Plan = "MAINTENANCE_PLAN", Equipment = "EQUIPMENT", Measurement = "MEASUREMENT_POINT", Spare = "CRITICAL_SPARE", Requirement = "CREW_REQUIREMENT",
-        SafetyEvent = "SAFETY_EVENT", VesselType = "VESSEL_TYPE";
-    public static readonly string[] Kinds = [Plan, Equipment, Measurement, Spare, Requirement, SafetyEvent, VesselType];
+        SafetyEvent = "SAFETY_EVENT", VesselType = "VESSEL_TYPE", RegulatoryFact = "REGULATORY_FACT";
+    public static readonly string[] Kinds = [Plan, Equipment, Measurement, Spare, Requirement, SafetyEvent, VesselType, RegulatoryFact];
     public const string Reason = "ChangeWaitsForSecondPerson", Why = "CHANGE_WAITS_FOR_SECOND_PERSON";
     public const int MinReason = 10, MaxReason = 2000;
 

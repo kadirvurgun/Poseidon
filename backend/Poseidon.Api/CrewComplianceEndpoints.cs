@@ -331,6 +331,9 @@ public static partial class CrewComplianceEndpoints
                 if (grant == null) return new(await Fail(h, "CredentialVerificationCommand", 403, "human_authority_required"));
                 // SoD: whoever declared any revision (or an unattributed historical revision) never verifies it.
                 if (await Declarer(db, c, actor.Id, ct)) return new(await Fail(h, "CredentialVerificationCommand", 403, "separation_of_duties"));
+                // NP-02 QA4: the holder never verifies the own credential, with any account (ended links count); an account without a person link cannot be told apart.
+                if (await IsPerson(db, actor.Id, c.PersonId, ct)) return new(await Fail(h, "CredentialVerificationCommand", 409, "credential_holder_cannot_verify"));
+                if (!await PersonAccounts.Linked(db, actor.Id, ct)) return new(await Fail(h, "CredentialVerificationCommand", 409, "person_link_required_to_decide"));
                 var sequence = await db.CrewCredentialAssertions.Where(a => a.VesselId == vessel && a.CredentialId == id).MaxAsync(a => (long?)a.Sequence, ct) ?? 0;
                 if (sequence != command.ExpectedSequence) return new(await Fail(h, "CredentialVerificationCommand", 409, "version_conflict"));
                 var row = new CrewCredentialAssertion { TenantId = actor.TenantId, Id = Guid.NewGuid(), VesselId = vessel, CredentialId = id, CredentialRevision = c.Revision,
@@ -502,6 +505,7 @@ public static partial class CrewComplianceEndpoints
                 // Nobody who saved any version of this record signs it off, and nobody signs off a record about themselves.
                 if (!HumanMembership.Is(h, actor)) return new(await Fail(h, audit, 403, "permission_denied"));
                 if (await PersonAccounts.Same(db, actor.Id, [row.ActorId, .. (await Recorders(db, [record], ct)).Select(r => (Guid?)r.Actor)], ct) || await IsPerson(db, actor.Id, row.PersonId, ct)) return new(await Fail(h, audit, 403, "separation_of_duties"));
+                if (!await PersonAccounts.Linked(db, actor.Id, ct)) return new(await Fail(h, audit, 409, "person_link_required_to_decide"));
                 // The document that the record relies on must still be there for a confirmation; "not confirmed" always stays possible.
                 if (command.Outcome == "CONFIRMED" && row.EvidenceId is { } document && !await EvidenceUsable(db, vessel, new(row.EvidenceKind!, document, row.EvidenceRevision!.Value), ct))
                     return new(await Fail(h, audit, 422, "linked_resource_unavailable", "evidence"));
@@ -574,7 +578,8 @@ public static partial class CrewComplianceEndpoints
     // Every account that saved a version of these records, from the command receipts.
     private static async Task<HashSet<(Guid Record, Guid Actor)>> Recorders(PoseidonDbContext db, Guid[] records, CancellationToken ct) =>
         [.. (await db.CommandReceipts.AsNoTracking().Where(r => r.Action == "CrewCompetenceRecordSave" && records.Contains(r.ResourceId)).Select(r => new { r.ResourceId, r.ActorId }).Distinct().ToArrayAsync(ct)).Select(r => (r.ResourceId, r.ActorId))];
-    private static Task<bool> IsPerson(PoseidonDbContext db, Guid account, Guid person, CancellationToken ct) => db.HrPersonAccounts.AsNoTracking().AnyAsync(l => l.State == "Active" && l.AccountId == account && l.PersonId == person, ct);
+    // Every approved link of the account counts, also an ended one: an account that once was this person stays this person for separation of duties.
+    private static Task<bool> IsPerson(PoseidonDbContext db, Guid account, Guid person, CancellationToken ct) => db.HrPersonAccounts.AsNoTracking().AnyAsync(l => l.ApprovedBy != null && l.AccountId == account && l.PersonId == person, ct);
     // Which person an account belongs to is personnel data, and the name of that person follows the crew identity policy.
     internal static async Task<Dictionary<Guid, string>> AccountNames(HttpContext h, PoseidonDbContext db, TrustedActor actor, IEnumerable<Guid> accounts, CancellationToken ct)
     {

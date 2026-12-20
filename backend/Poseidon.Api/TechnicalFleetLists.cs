@@ -8,7 +8,9 @@ namespace Poseidon.Api;
 // UX-OPS-GRID: the equipment, plan, meter and reliability pages open on every vessel the reader may see. Read only, with the read permission of
 // the one-vessel read, one bound for the whole list and the shared vessel gate (OperationFleet); what a row says is computed as on its vessel.
 public sealed record EquipmentFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, uint Version, string? Code, string? Name, string Level, string? SystemFamily, string? EquipmentType,
-    string Criticality, string? Maker, string? Model, string? SerialNumber, string Status, bool CanEdit);
+    string Criticality, string? Maker, string? Model, string? SerialNumber, string Status, bool CanEdit,
+    // NP-01 QA4: Criticality is the one in force; Waiting: a lower one that one person wrote waits for a second person.
+    bool Waiting = false);
 // Due: planned, not a safety result. Postponement: the effective state of an open or active postponement, null without one.
 public sealed record MaintenancePlanFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, uint Version, Guid AssetId, string? AssetCode, string? AssetName, string? JobCode, string? JobTitle,
     string? PlanType, string? TriggerType, string DueState, string DueReason, string? NextDueDate, string? NextDueMeter, string? Postponement, string AssetCriticality, bool CanEdit, DateTimeOffset SavedAt);
@@ -37,8 +39,10 @@ public static class TechnicalFleetLists
         var g = await OperationFleet.Open(h, db, action, ReadsEquipment, shipsOnly: false); if (g.Refusal != null) return g.Refusal;
         var ids = g.Reach.Ids; bool writes(Guid v) => TechnicalEndpoints.Write(g.Actor, v, "equipment");
         var rows = await db.Assets.AsNoTracking().Where(a => ids.Contains(a.VesselId)).OrderBy(a => a.Code).ThenBy(a => a.Id).Take(OperationFleet.Page + 1).ToArrayAsync(h.RequestAborted);
-        var items = rows.Take(OperationFleet.Page).Select(a => { var v = g.Reach.Named(a.VesselId);
-            return new EquipmentFleetRow(a.Id, v.Id, v.Code, v.Name, a.Version, a.Code, a.Name, a.Level, a.SystemFamily, a.EquipmentType, EquipmentCriticality.Of(a.Criticality), a.Maker, a.Model, a.SerialNumber, a.Status, writes(v.Id)); }).ToArray();
+        var held = new Dictionary<Guid, Dictionary<Guid, (string Criticality, bool Waiting)>>();
+        foreach (var vessel in rows.Take(OperationFleet.Page).Select(a => a.VesselId).Distinct()) held[vessel] = await ReadinessEasing.Equipment(db, vessel, h.RequestAborted);
+        var items = rows.Take(OperationFleet.Page).Select(a => { var v = g.Reach.Named(a.VesselId); (string Criticality, bool Waiting) force = held[a.VesselId].GetValueOrDefault(a.Id, (EquipmentCriticality.Of(a.Criticality), false));
+            return new EquipmentFleetRow(a.Id, v.Id, v.Code, v.Name, a.Version, a.Code, a.Name, a.Level, a.SystemFamily, a.EquipmentType, force.Criticality, a.Maker, a.Model, a.SerialNumber, a.Status, writes(v.Id), force.Waiting); }).ToArray();
         return await OperationFleet.Answer(h, db, action, g, ReadsEquipment, items, rows.Length > OperationFleet.Page, writes);
     }
 
@@ -77,8 +81,11 @@ public static class TechnicalFleetLists
             .Select(x => x.OrderByDescending(r => r.MeasuredAt).ThenByDescending(r => r.RecordedAt).ThenByDescending(r => r.Id).First()).ToArrayAsync(ct)).ToDictionary(r => r.PointId);
         var assets = await db.Assets.AsNoTracking().Where(a => ids.Contains(a.VesselId) && assetIds.Contains(a.Id)).Select(a => new { a.Id, a.Code, a.Name }).ToDictionaryAsync(a => a.Id, ct);
         var codes = await db.MeasurementPoints.AsNoTracking().Where(p => ids.Contains(p.VesselId) && parents.Contains(p.Id)).Select(p => new { p.Id, p.Code }).ToDictionaryAsync(p => p.Id, p => p.Code, ct);
+        var pending = new Dictionary<Guid, ILookup<Guid, PendingChange>>();
+        foreach (var vessel in shown.Select(p => p.VesselId).Distinct()) pending[vessel] = await ReadinessEasing.Pending(db, vessel, ReadinessEasingPolicy.Measurement, ct);
         var items = shown.Select(p => { var v = g.Reach.Named(p.VesselId); var asset = assets.GetValueOrDefault(p.AssetId);
-            return new MeasurementPointFleetRow(p.Id, v.Id, v.Code, v.Name, asset?.Code, asset?.Name, p.ParentPointId is { } parent ? codes.GetValueOrDefault(parent) : null, MeasurementPointEndpoints.Project(p, latest.GetValueOrDefault(p.Id), settings, now)); }).ToArray();
+            return new MeasurementPointFleetRow(p.Id, v.Id, v.Code, v.Name, asset?.Code, asset?.Name, p.ParentPointId is { } parent ? codes.GetValueOrDefault(parent) : null,
+                MeasurementPointEndpoints.InForce(p, latest.GetValueOrDefault(p.Id), pending[p.VesselId][p.Id], settings, now)); }).ToArray();
         return await OperationFleet.Answer(h, db, action, g, MeasurementPointEndpoints.CanRead, items, rows.Length > OperationFleet.Page, v => MeasurementPointEndpoints.CanWrite(g.Actor, v));
     }
 }

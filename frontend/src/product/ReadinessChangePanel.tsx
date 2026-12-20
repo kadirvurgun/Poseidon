@@ -44,6 +44,6 @@ export function ReadinessChangePanel({ vessel, kind, id, version, name, language
       <label className="pms-field"><span>{t.reason}</span><textarea required rows={2} minLength={10} maxLength={2000} value={reason} disabled={command.busy || command.issue === 'unknown'} onChange={e => setReason(e.target.value)}/><small>{t.reasonHint}</small></label>
       <EnterpriseActions align="start" aria-label={title}><Button type="submit" disabled={command.busy || reason.trim().length < 10}>{command.issue === 'unknown' ? t.again : t.save}</Button>
         <Button type="button" variant="outline" disabled={command.busy || !reason && !command.issue} onClick={() => { command.clear(); setReason('') }}>{t.cancel}</Button></EnterpriseActions></form>
-      : <p role="note">{data.blocked === 'separation_of_duties' ? t.own : t.right}</p>}
+      : <p role="note">{data.blocked === 'separation_of_duties' ? t.own : data.blocked === 'person_link_required_to_decide' ? t.unlinked : t.right}</p>}
   </section>
 }

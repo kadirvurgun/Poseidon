@@ -13577,7 +13577,10 @@
       "f_CARGO_SCOPE": "Rakomány hatókör",
       "f_SEVERITY": "Súlyosság",
       "v_YES": "Igen",
-      "v_NO": "Nem"
+      "v_NO": "Nem",
+      "unlinked": "A fiókja nincs személyhez kapcsolva. A fiókokat a HR kapcsolja személyekhez; addig nem erősíthet meg.",
+      "f_RULE": "Szabály",
+      "f_ATTESTED_FIELDS": "Igazolt adatok"
     }
   },
   "pairs": {

@@ -19,6 +19,8 @@ export type RegistryRow = Readonly<{
   /** MD-02 tenant classification; null = not assigned. A retired group or type stays on the vessels that carry it. */
   fleetGroup: RegistryRef | null; vesselType: RegistryRef | null
   registryParticulars: RegistryParticulars
+  /** NP-02 QA4: another vessel type written by one person; the earlier type still counts for the readiness checks until a second person confirms. */
+  typeWaiting: boolean
 }>
 export type RegistryParticulars = Readonly<{
   imoNumber: string | null; mmsi: string | null; callSign: string | null
@@ -55,7 +57,7 @@ export function decodeRegistryRow(value: unknown): RegistryRow {
       typeof v.version !== 'number' || !Number.isInteger(v.version) || v.version < 1 || typeof v.canEdit !== 'boolean' || typeof v.canManage !== 'boolean' ||
       !optStr(v.imo) || !optStr(v.flag) || !optStr(v.shipType) || !optStr(v.classSociety) ||
       !(v.grossTonnage === null || v.grossTonnage === undefined || (typeof v.grossTonnage === 'number' && Number.isFinite(v.grossTonnage))) ||
-      typeof v.particularsWithheld !== 'boolean') throw new ApiError(502, 'invalid_contract')
+      typeof v.particularsWithheld !== 'boolean' || !(v.typeWaiting === undefined || typeof v.typeWaiting === 'boolean')) throw new ApiError(502, 'invalid_contract')
   return {
     id: v.id as string, code: v.code as string, name: v.name as string, kind: v.kind,
     companyId: v.companyId as string, companyCode: (v.companyCode as string | null) ?? '', companyName: (v.companyName as string | null) ?? '',
@@ -66,6 +68,7 @@ export function decodeRegistryRow(value: unknown): RegistryRow {
     particularsWithheld: v.particularsWithheld,
     fleetGroup: decodeRef(v.fleetGroup), vesselType: decodeRef(v.vesselType),
     registryParticulars: decodeParticulars(v.registryParticulars),
+    typeWaiting: v.typeWaiting === true,
   }
 }
 export function decodeRegistryPage(value: unknown): RegistryPage {

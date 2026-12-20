@@ -139,7 +139,7 @@ export function EquipmentCardScreen({ vessel, x, go, id }: ScreenProps & { id: s
   return <Read load={load} x={x}>{equipment => {
     const asset = id ? equipment.items.find(a => a.id === id) : undefined
     if (asset) return <EquipmentCard vessel={vessel} x={x} go={go} asset={asset} all={equipment.items} roles={equipment.roles}/>
-    const rows = equipment.items.map(a => equipmentRow(a, scope(vessel), equipment.canWrite)), open = (r: EquipmentRow) => go(cardHref(vessel, r.id))
+    const rows = equipment.items.map(a => equipmentRow(a, scope(vessel), equipment.canWrite, equipment.waiting?.includes(a.id) ?? false)), open = (r: EquipmentRow) => go(cardHref(vessel, r.id))
     return <ListSection title={x.s.chooseEquipment}>{id && <p role="alert">{x.s.equipmentMissing}</p>}<Grid rows={rows} id={r => r.id} columns={equipmentColumns(x)} search={r => [r.code, r.name, r.systemFamily, r.maker, r.model].filter(Boolean).join(' ')} caption={x.s.chooseEquipment} x={x}
       exportName="equipment" url={!id} rowLabel={r => name(r.code, r.name) || r.id.slice(0, 8)} onOpen={open} create={equipment.canWrite ? { run: () => go(`/app/equipment-hierarchy/${vessel}?new=1`) } : null}
       commands={equipmentSteps(x, (r, edit) => go(equipmentHref(vessel, r.id, edit)))}/></ListSection>

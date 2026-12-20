@@ -25558,6 +25558,8 @@ export interface components {
             serialNumber: null | string;
             status: string;
             canEdit: boolean;
+            /** @default false */
+            waiting: boolean;
         };
         EquipmentHistoryRow: {
             /** Format: int64 */
@@ -42097,6 +42099,8 @@ export interface components {
             fleetGroup: null | components["schemas"]["FleetClassificationRefDto"];
             vesselType: null | components["schemas"]["FleetClassificationRefDto"];
             registryParticulars: components["schemas"]["VesselRegistryParticularsDto"];
+            /** @default false */
+            typeWaiting: boolean;
         };
         VesselStatusCommand: {
             status: null | string;

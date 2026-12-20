@@ -13577,7 +13577,10 @@
       "f_CARGO_SCOPE": "貨物範圍",
       "f_SEVERITY": "嚴重程度",
       "v_YES": "是",
-      "v_NO": "否"
+      "v_NO": "否",
+      "unlinked": "您的帳戶未關聯到任何人。人力資源負責將帳戶關聯到人員；在此之前您不能確認。",
+      "f_RULE": "規則",
+      "f_ATTESTED_FIELDS": "證明的事實"
     }
   },
   "pairs": {

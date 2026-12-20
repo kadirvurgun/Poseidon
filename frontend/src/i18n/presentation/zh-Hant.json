@@ -298,7 +298,10 @@
       "rule_identity_immutable": "規則鍵和來源不能更改，請改為新建規則。",
       "sms_review_not_acknowledged": "辦公室尚未確認收到此評審，因此暫不能答覆其建議。",
       "sms_review_period_exists": "此船舶和期間的評審已發送。",
-      "sms_review_recommendation_decided": "辦公室已作出決定的建議不能更改或刪除。"
+      "sms_review_recommendation_decided": "辦公室已作出決定的建議不能更改或刪除。",
+      "certificate_writer_cannot_verify": "撰寫此證書的人不能核驗它，即使使用其他帳戶也不行；由另一人核驗。",
+      "credential_holder_cannot_verify": "證書持有人不能核驗自己的證書；由另一人核驗。",
+      "person_link_required_to_decide": "請先在人力資源中將此帳戶關聯到一個人；第二人核查需要知道您是誰。"
     }
   },
   "code": {
@@ -934,7 +937,8 @@
     "SWL_MISSING": "未記錄安全工作負荷",
     "TEST_DATE_MISSING": "缺少上次或下次測試日期",
     "TEST_OVERDUE": "測試已逾期",
-    "CHANGE_WAITS_FOR_SECOND_PERSON": "此變更等待第二人確認"
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "此變更等待第二人確認",
+    "ATTESTATION_WAITS_FOR_SECOND_PERSON": "證明的事實等待第二人確認"
   },
   "pattern": {
     "pageInfo": "關於此頁面",

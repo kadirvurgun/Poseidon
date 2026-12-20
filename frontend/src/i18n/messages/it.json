@@ -13577,7 +13577,10 @@
       "f_CARGO_SCOPE": "Ambito carico",
       "f_SEVERITY": "Gravità",
       "v_YES": "Sì",
-      "v_NO": "No"
+      "v_NO": "No",
+      "unlinked": "Il vostro account non è collegato a una persona. Le Risorse Umane collegano gli account alle persone; fino ad allora non potete confermare.",
+      "f_RULE": "Regola",
+      "f_ATTESTED_FIELDS": "Dati attestati"
     }
   },
   "pairs": {

@@ -20,7 +20,10 @@ it('says what waits and why the writer cannot confirm it', async () => {
   render(<ReadinessChangePanel vessel={vessel} kind="EQUIPMENT" id={id} version={2} language="en"/>); const panel = within(await screen.findByTestId('readiness-change'))
   expect(panel.getByRole('status')).toHaveTextContent(/go on counting what was there before/); expect(panel.getByText('Critical')).toBeInTheDocument(); expect(panel.getByText('Standard')).toBeInTheDocument()
   expect(panel.getByText(/You wrote this change/)).toHaveTextContent('ashore'); expect(panel.queryByRole('button')).toBeNull(); cleanup()
-  page = answer({ blocked: 'permission_denied' }); render(<ReadinessChangePanel vessel={vessel} kind="EQUIPMENT" id={id} language="en"/>); expect(await screen.findByText(/do not have the right/)).toBeInTheDocument()
+  page = answer({ blocked: 'permission_denied' }); render(<ReadinessChangePanel vessel={vessel} kind="EQUIPMENT" id={id} language="en"/>); expect(await screen.findByText(/do not have the right/)).toBeInTheDocument(); cleanup()
+  // NP-02 QA4: an account without a person link is told that HR links it, and gets no form.
+  page = answer({ blocked: 'person_link_required_to_decide' }); render(<ReadinessChangePanel vessel={vessel} kind="EQUIPMENT" id={id} language="tr"/>)
+  expect(await screen.findByText(/Hesapları kişilere İK bağlar/)).toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
 })
 
 it('confirms with a reason and shows nothing that waits afterwards', async () => {

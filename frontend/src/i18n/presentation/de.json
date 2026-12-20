@@ -298,7 +298,10 @@
       "rule_identity_immutable": "Regelschlüssel und Quelle können nicht geändert werden; legen Sie stattdessen eine neue Regel an.",
       "sms_review_not_acknowledged": "Das Büro hat die Überprüfung noch nicht bestätigt; ihre Empfehlungen können noch nicht beantwortet werden.",
       "sms_review_period_exists": "Für dieses Schiff und diesen Zeitraum wurde bereits eine Überprüfung gesendet.",
-      "sms_review_recommendation_decided": "Eine Empfehlung, über die das Büro bereits entschieden hat, kann nicht geändert oder entfernt werden."
+      "sms_review_recommendation_decided": "Eine Empfehlung, über die das Büro bereits entschieden hat, kann nicht geändert oder entfernt werden.",
+      "certificate_writer_cannot_verify": "Wer dieses Zertifikat geschrieben hat, kann es nicht verifizieren, auch nicht mit einem anderen Konto; eine andere Person verifiziert es.",
+      "credential_holder_cannot_verify": "Der Inhaber eines Befähigungsnachweises kann ihn nicht verifizieren; eine andere Person verifiziert ihn.",
+      "person_link_required_to_decide": "Verknüpfen Sie dieses Konto zuerst in der Personalabteilung mit einer Person; eine Zweitprüfung muss wissen, wer Sie sind."
     }
   },
   "code": {
@@ -934,7 +937,8 @@
     "SWL_MISSING": "Die sichere Arbeitslast ist nicht erfasst",
     "TEST_DATE_MISSING": "Das Datum der letzten oder nächsten Prüfung fehlt",
     "TEST_OVERDUE": "Die Prüfung ist überfällig",
-    "CHANGE_WAITS_FOR_SECOND_PERSON": "Diese Änderung wartet auf eine zweite Person"
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Diese Änderung wartet auf eine zweite Person",
+    "ATTESTATION_WAITS_FOR_SECOND_PERSON": "Bestätigte Angabe wartet auf eine zweite Person"
   },
   "pattern": {
     "pageInfo": "Über diese Seite",

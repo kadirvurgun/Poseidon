@@ -268,8 +268,12 @@ public static class WorkOrderExecutionEndpoints
                 if(await PreparedBy(db,e.Vessel,id,e.Actor.Id,h.RequestAborted))return (null,0,0,"",await CommandFail(h,403,"separation_of_duties"));
                 return (WorkOrderExecutionPolicy.Released(e.Actor.Id,now,revision.Hash,command.RequiredEvidence),revision.Revision,revision.RecordVersion,revision.Hash,null);
             }
-            var (next,problem)=WorkOrderExecutionPolicy.Apply(Content(current!),command.Action,e.Actor.Id,now,command.RequiredEvidence,command.ExpectedEvidenceHash,command.ReasonCode);
+            var before=Content(current!);
+            var person=await PersonAccounts.Canonical(db,[e.Actor.Id,..before.Executors,..new[]{before.Start?.ActorId,before.Submission?.ActorId}.OfType<Guid>()],h.RequestAborted);
+            var (next,problem)=WorkOrderExecutionPolicy.Apply(before,command.Action,e.Actor.Id,now,command.RequiredEvidence,command.ExpectedEvidenceHash,command.ReasonCode,person);
             if(problem!=null)return (null,0,0,"",await CommandFail(h,problem.Status,problem.Code));
+            // NP-02 QA4: the verifier is a second person only when it is known who acts.
+            if(command.Action=="VERIFY" && !await PersonAccounts.Linked(db,e.Actor.Id,h.RequestAborted))return (null,0,0,"",await CommandFail(h,409,"person_link_required_to_decide"));
             return (next,current!.WorkOrderRevision,current.WorkOrderVersion,current.WorkOrderHash,null);
         });
     }

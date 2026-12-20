@@ -189,7 +189,10 @@ public static class RegulatoryQualificationEndpoints
                 var e = new RegulatoryFactAttestation { TenantId = a.TenantId, Id = Guid.NewGuid(), RuleId = rule, QualificationRevision = prior.Revision,
                     VesselId = fact.VesselId, ProfileRevision = profile.Revision, FieldsJson = JsonSerializer.Serialize(fact.Fields.Order(), Json), ActorId = a.Id, RoleId = grant.RoleId,
                     AuthorityId = grant.Id, AuthorityHash = authorityHash, Hash = RegisterStorage.Hash(JsonSerializer.Serialize(new { fact, prior.Hash, profile.ContentJson, authorityHash }, Json)), SavedAt = now, ValidUntil = fact.ValidUntil };
-                db.RegulatoryFactAttestations.Add(e); await db.SaveChangesAsync(ct);
+                db.RegulatoryFactAttestations.Add(e);
+                // NP-01 QA4: an attested fact that makes a rule NOT_APPLICABLE is a loosening; it waits for a second person (CurrentRegulatoryContext.Stale).
+                await ReadinessEasing.Note(db, ReadinessEasingPolicy.RegulatoryFact, fact.VesselId, e.Id, new RegulatoryFactBefore(rule, [.. fact.Fields.Order()]), a.Id, now, ct);
+                await db.SaveChangesAsync(ct);
                 outcome = new { e.Id, e.RuleId, e.QualificationRevision, e.VesselId, e.ProfileRevision, fields = fact.Fields, e.Hash, e.SavedAt, e.ValidUntil };
             } else {
                 if (cmd!.RuleRevision != r.Revision || cmd.ExpectedVersion != (head?.Version ?? 0)) return await Fail(h, 409, "version_conflict");

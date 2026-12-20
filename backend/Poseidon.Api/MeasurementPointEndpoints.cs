@@ -60,6 +60,13 @@ public static class MeasurementPointEndpoints
         db.MeasurementReadings.AsNoTracking().Where(r => r.VesselId == vessel && r.PointId == point)
             .OrderByDescending(r => r.MeasuredAt).ThenByDescending(r => r.RecordedAt).ThenByDescending(r => r.Id);
 
+    // NP-01 QA4, for lists: the band in force is the worst band of a reading or limits code that one person made better and that waits; Waiting says so.
+    internal static MeasurementPointDto InForce(MeasurementPoint p, MeasurementReading? latest, IEnumerable<PendingChange> pending, MaintenanceObservationSettings settings, DateTimeOffset now)
+    {
+        var shown = Project(p, latest, settings, now); var held = ReadinessEasing.Measurements(p, latest, pending, settings); if (held.Length == 0) return shown;
+        var worst = held.Select(b => ReadinessEasing.Band(settings, p, b.Code, b.Value)).OfType<string>().MaxBy(PmsMeasurementPolicy.Rank);
+        return shown with { Band = worst != null && PmsMeasurementPolicy.Rank(worst) > PmsMeasurementPolicy.Rank(shown.Band) ? worst : shown.Band, Waiting = true };
+    }
     internal static MeasurementPointDto Project(MeasurementPoint p, MeasurementReading? latest, MaintenanceObservationSettings settings, DateTimeOffset now)
     {
         var rule = settings.Measurement(p.TenantId, p.VesselId, p.Code);

@@ -13577,7 +13577,10 @@
       "f_CARGO_SCOPE": "Ámbito de carga",
       "f_SEVERITY": "Gravedad",
       "v_YES": "Sí",
-      "v_NO": "No"
+      "v_NO": "No",
+      "unlinked": "Su cuenta no está vinculada a ninguna persona. RR. HH. vincula las cuentas a personas; hasta entonces no puede confirmar.",
+      "f_RULE": "Regla",
+      "f_ATTESTED_FIELDS": "Datos atestiguados"
     }
   },
   "pairs": {

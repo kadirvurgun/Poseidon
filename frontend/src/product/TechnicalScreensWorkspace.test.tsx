@@ -298,11 +298,13 @@ describe('all vessels (OP-02)', () => {
   })
   const fleet = [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], scope = { vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }
   const many = (items: unknown[]) => ({ items, truncated: false, canWrite: true, fleet, coverage: [] })
-  const equipmentRow = { id: asset, ...scope, version: 3, code: 'FICTIONAL-P1', name: 'Pump', level: 'Equipment', systemFamily: null, equipmentType: null, criticality: 'UNKNOWN', maker: null, model: null, serialNumber: null, status: 'Draft', canEdit: true }
+  const equipmentRow = { id: asset, ...scope, version: 3, code: 'FICTIONAL-P1', name: 'Pump', level: 'Equipment', systemFamily: null, equipmentType: null, criticality: 'UNKNOWN', maker: null, model: null, serialNumber: null, status: 'Draft', canEdit: true, waiting: false }
   const pointRow = (kind: string, code: string) => ({ id: point, ...scope, assetCode: 'FICTIONAL-P1', assetName: 'Pump', parentCode: null, point: measurement(point, code, kind, kind === 'RUNNING_HOURS' ? 'HOUR' : 'CEL') })
   it('lists the equipment of every vessel; a row opens that equipment and its form, never only the vessel', async () => {
-    open('/app/equipment-hierarchy', { 'pms/equipment/fleet': many([equipmentRow, { ...equipmentRow, id: order, code: 'FICTIONAL-P2', canEdit: false }]) })
+    open('/app/equipment-hierarchy', { 'pms/equipment/fleet': many([equipmentRow, { ...equipmentRow, id: order, code: 'FICTIONAL-P2', canEdit: false, criticality: 'CRITICAL', waiting: true }]) })
     expect(await rowActions(await gridRow('FICTIONAL-P2'))).toEqual(['View'])
+    // NP-01 QA4: a criticality that waits for a second person is shown with the badge, the one in force first.
+    expect(await gridRow('FICTIONAL-P2')).toHaveTextContent(/Waits for a second person/); expect(await gridRow('FICTIONAL-P1')).not.toHaveTextContent(/Waits for a second person/)
     const row = await gridRow('FICTIONAL-P1'); expect(row).toHaveTextContent('FICTIONAL-V1 · Synthetic Tug'); expect(await rowActions(row)).toEqual(['View', 'Edit'])
     await rowAction(row, 'Edit'); await waitFor(() => expect(location.pathname + location.search).toBe(`/app/equipment-hierarchy/${techVessel}?id=${asset}&mode=edit&list=all`))
   })

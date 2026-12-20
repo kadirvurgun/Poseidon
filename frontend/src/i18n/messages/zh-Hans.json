@@ -13577,7 +13577,10 @@
       "f_CARGO_SCOPE": "货物范围",
       "f_SEVERITY": "严重程度",
       "v_YES": "是",
-      "v_NO": "否"
+      "v_NO": "否",
+      "unlinked": "您的账户未关联到任何人。人力资源负责将账户关联到人员；在此之前您不能确认。",
+      "f_RULE": "规则",
+      "f_ATTESTED_FIELDS": "证明的事实"
     }
   },
   "pairs": {

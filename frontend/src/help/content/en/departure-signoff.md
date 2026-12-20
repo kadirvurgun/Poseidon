@@ -56,6 +56,7 @@ This page shows an **advisory readiness assessment** for the selected ship and p
 - **The command was not accepted:** report it to support with a screenshot, the time and your steps.
 - **A change waits for a second person:** one person made the readiness checks ask for less. The earlier state counts until another person confirms.
 - **Who confirms:** anybody who did not write the change and has the right for that record. A second account of the same person does not count.
+- **Your account is not linked to a person:** confirming a change, verifying a certificate, a crew certificate or a work order, and signing off a competence need an account that HR has linked to a person. HR links accounts to persons on the person's page; until then the page says so and offers no form. Nobody verifies a certificate that they wrote, or a crew certificate of their own, with any of their accounts.
 - **A small crew:** the person who confirms does not have to be on board. The technical, crewing or safety office ashore confirms on the same page. When it is not known who wrote a change, anybody with the right can confirm it.
 
 ## Related pages

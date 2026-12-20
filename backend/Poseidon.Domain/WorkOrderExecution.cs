@@ -120,9 +120,11 @@ public static class WorkOrderExecutionPolicy
     }
 
     public static (WorkOrderExecutionContent? Content,WorkOrderExecutionError? Error) Apply(WorkOrderExecutionContent c,string action,Guid actor,DateTimeOffset now,
-        string[]? required=null,string? expectedEvidenceHash=null,string? reason=null) {
+        string[]? required=null,string? expectedEvidenceHash=null,string? reason=null,Func<Guid,Guid>? person=null) {
         var hash=EvidenceHash(c.Evidence);var gate=Gate(c);
-        bool Executor()=>c.Executors.Contains(actor) || c.Start?.ActorId==actor || c.Submission?.ActorId==actor;
+        // person: the account -> person map (two accounts of one human are one person, ended links count). Without it accounts are compared.
+        var who=person ?? (id=>id);var me=who(actor);
+        bool Executor()=>c.Executors.Any(x=>who(x)==me) || c.Start is{} start && who(start.ActorId)==me || c.Submission is{} submission && who(submission.ActorId)==me;
         switch(action) {
         case "REQUIREMENTS":
             if(!ValidRequired(required) || required==null || reason!=null || expectedEvidenceHash!=null)return (null,E(400,"validation_failed"));
@@ -175,6 +177,17 @@ public static class WorkOrderExecutionPolicy
         // Outside this aggregate: permit/risk authorization and return-to-service remain separate decisions.
         b.Add("PERMIT_AND_RISK_NOT_AUTHORIZED");b.Add("RETURN_TO_SERVICE_NOT_RECORDED");
         return b.ToArray();
+    }
+
+    // NP-02 QA4: spares that a submitted execution used have left the store, and a return to the executor does not bring them back.
+    // lastSubmitted: the latest submitted revision when the current one was returned. Per spare the current quantity counts, otherwise the submitted one.
+    // Nothing counts before a first submission; a released work order cannot be cancelled, so only one cancelled before any use has none.
+    public static (Guid SpareId,string Quantity,DateTimeOffset SubmittedAt)[] SparesUsed(WorkOrderExecutionContent current,WorkOrderExecutionContent? lastSubmitted) {
+        var submission=current.Submission ?? (current.LastReturn!=null ? lastSubmitted?.Submission : null);if(submission==null)return [];
+        var used=new Dictionary<Guid,string>();
+        foreach(var s in current.Evidence.Spares.Where(s=>s.SpareId!=null))used[s.SpareId!.Value]=s.Quantity;
+        if(current.Submission==null)foreach(var s in lastSubmitted!.Evidence.Spares.Where(s=>s.SpareId!=null))used.TryAdd(s.SpareId!.Value,s.Quantity);
+        return [..used.Select(u=>(u.Key,u.Value,submission.RecordedAt))];
     }
 
     public static bool ValidContent(WorkOrderExecutionContent? c)=>c!=null && States.Contains(c.State) && ValidRequired(c.RequiredEvidence) && ValidEvidence(c.Evidence) &&

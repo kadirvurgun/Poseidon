@@ -4,7 +4,7 @@ import { isGuid } from './identifiers'
 
 // NP-01/02: a change by one person that asks less of the readiness checks waits for a second person.
 export type ReadinessChanges = components['schemas']['ReadinessChangesDto']
-export const readinessKinds = ['MAINTENANCE_PLAN', 'EQUIPMENT', 'MEASUREMENT_POINT', 'CRITICAL_SPARE', 'CREW_REQUIREMENT', 'SAFETY_EVENT', 'VESSEL_TYPE'] as const
+export const readinessKinds = ['MAINTENANCE_PLAN', 'EQUIPMENT', 'MEASUREMENT_POINT', 'CRITICAL_SPARE', 'CREW_REQUIREMENT', 'SAFETY_EVENT', 'VESSEL_TYPE', 'REGULATORY_FACT'] as const
 export type ReadinessKind = typeof readinessKinds[number]
 export const changePath = (vessel: string, kind: ReadinessKind, id: string) => `readiness-changes/${encodeURIComponent(vessel)}/${kind}/${encodeURIComponent(id)}`
 

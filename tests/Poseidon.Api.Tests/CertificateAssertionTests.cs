@@ -28,13 +28,15 @@ public sealed partial class DirectoryWorkspaceTests
         using var saved=await Send(client,CertificatePath(),new CertificateSaveCommand(Guid.NewGuid(),0,content,"INITIAL_AUTHORING"));
         Assert.Equal(HttpStatusCode.OK,saved.StatusCode);return(await saved.Content.ReadFromJsonAsync<CertificateDto>(Ct))!;
     }
+    // NP-01 QA4: the verifier is another person than the writer of the certificate, with an approved person link.
+    private async Task<Guid> IndependentVerifier(IServiceProvider services,HttpClient client) {var verifier=Guid.NewGuid();Be(services,verifier);await SamePerson(verifier);await Token(client);return verifier;}
     private string AssertionPath(Guid certificate)=>CertificatePath(certificate)+"/verification-assertions";
     [Fact]
     public async Task Assigned_Human_assertion_pins_exact_file_revision_and_records_without_legal_qualification_or_supersession() {
         var root=Path.Combine(Path.GetTempPath(),"poseidon-s6-assertion-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
         try {
             using var scanner=new ScanPeer("stream: OK\0",repeat:true);await using var host=FileHost(root,scanner.Port);using var client=Client(host);
-            FilePermissions(host.Services);CertificatePermissions(host.Services);await Token(client);var certificate=await CertificateWithScannedFile(client);
+            FilePermissions(host.Services);CertificatePermissions(host.Services);await Token(client);var certificate=await CertificateWithScannedFile(client);await IndependentVerifier(host.Services,client);
             var grant=AssertionAppointment(host.Services,certificate.Id);var command=new CertificateAssertionCommand(certificate.Version,certificate.Revision,0,grant.Id,"Verified","FICTIONAL assigned assertion; legal transition remains unavailable");
             var key=Guid.NewGuid().ToString("D");using var recorded=await Send(client,AssertionPath(certificate.Id),command,key);Assert.Equal(HttpStatusCode.OK,recorded.StatusCode);
             var bytes=await recorded.Content.ReadAsStringAsync(Ct);var assertion=(await recorded.Content.ReadFromJsonAsync<CertificateVerificationDto>(Ct))!;
@@ -59,7 +61,7 @@ public sealed partial class DirectoryWorkspaceTests
         var root=Path.Combine(Path.GetTempPath(),"poseidon-s6-assertion-binding-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
         try {
             using var scanner=new ScanPeer("stream: OK\0",repeat:true);await using var host=FileHost(root,scanner.Port);using var client=Client(host);
-            FilePermissions(host.Services);CertificatePermissions(host.Services);await Token(client);var certificate=await CertificateWithScannedFile(client);var grant=AssertionAppointment(host.Services,certificate.Id);
+            FilePermissions(host.Services);CertificatePermissions(host.Services);await Token(client);var certificate=await CertificateWithScannedFile(client);await IndependentVerifier(host.Services,client);var grant=AssertionAppointment(host.Services,certificate.Id);
             var settings=host.Services.GetRequiredService<FederationSettings>();var command=new CertificateAssertionCommand(certificate.Version,certificate.Revision,0,grant.Id,"Not Verified","FICTIONAL assignment binding test");var key=Guid.NewGuid().ToString("D");
             using var first=await Send(client,AssertionPath(certificate.Id),command,key);Assert.Equal(HttpStatusCode.OK,first.StatusCode);var bytes=await first.Content.ReadAsStringAsync(Ct);
             var member=settings.Memberships[0];settings.Memberships[0]=member with{CertificateAssertionAuthorities=[grant with{ValidUntil=grant.ValidUntil.AddHours(2)}]};
@@ -79,7 +81,7 @@ public sealed partial class DirectoryWorkspaceTests
         var root=Path.Combine(Path.GetTempPath(),"poseidon-s6-assertion-deny-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
         try {
             using var scanner=new ScanPeer("stream: OK\0",repeat:true);await using var host=FileHost(root,scanner.Port);using var client=Client(host);
-            FilePermissions(host.Services);CertificatePermissions(host.Services);await Token(client);var certificate=await CertificateWithScannedFile(client);var grant=AssertionAppointment(host.Services,certificate.Id);
+            FilePermissions(host.Services);CertificatePermissions(host.Services);await Token(client);var certificate=await CertificateWithScannedFile(client);await IndependentVerifier(host.Services,client);var grant=AssertionAppointment(host.Services,certificate.Id);
             var settings=host.Services.GetRequiredService<FederationSettings>();var member=settings.Memberships[0];
             settings.Memberships[0]=member with{ActorKind=fault is "AI" or "Unspecified"?fault:"Human",CertificateAssertionAuthorities=[grant with{
                 RoleId=fault=="wrong-role"?Guid.NewGuid():grant.RoleId,CertificateId=fault=="foreign-certificate"?Guid.NewGuid():grant.CertificateId,
@@ -94,7 +96,7 @@ public sealed partial class DirectoryWorkspaceTests
         var root=Path.Combine(Path.GetTempPath(),"poseidon-s6-assertion-read-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
         try {
             using var scanner=new ScanPeer("stream: OK\0",repeat:true);await using var host=FileHost(root,scanner.Port);using var client=Client(host);
-            FilePermissions(host.Services);CertificatePermissions(host.Services);await Token(client);var certificate=await CertificateWithScannedFile(client);var grant=AssertionAppointment(host.Services,certificate.Id);
+            FilePermissions(host.Services);CertificatePermissions(host.Services);await Token(client);var certificate=await CertificateWithScannedFile(client);await IndependentVerifier(host.Services,client);var grant=AssertionAppointment(host.Services,certificate.Id);
             using var saved=await Send(client,AssertionPath(certificate.Id),new CertificateAssertionCommand(certificate.Version,certificate.Revision,0,grant.Id,"Verified","FICTIONAL read fence"));Assert.Equal(HttpStatusCode.OK,saved.StatusCode);
             var settings=host.Services.GetRequiredService<FederationSettings>();var member=settings.Memberships[0];
             var barrier=(long)Random.Shared.Next(1,int.MaxValue);await using var blocker=new NpgsqlConnection(postgres.GetConnectionString());await blocker.OpenAsync(Ct);
@@ -126,7 +128,7 @@ public sealed partial class DirectoryWorkspaceTests
         var root=Path.Combine(Path.GetTempPath(),"poseidon-s6-assertion-fence-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
         try {
             using var scanner=new ScanPeer("stream: OK\0",repeat:true);await using var host=FileHost(root,scanner.Port);using var client=Client(host);
-            FilePermissions(host.Services);CertificatePermissions(host.Services);await Token(client);var certificate=await CertificateWithScannedFile(client);var grant=AssertionAppointment(host.Services,certificate.Id);
+            FilePermissions(host.Services);CertificatePermissions(host.Services);await Token(client);var certificate=await CertificateWithScannedFile(client);await IndependentVerifier(host.Services,client);var grant=AssertionAppointment(host.Services,certificate.Id);
             var settings=host.Services.GetRequiredService<FederationSettings>();var member=settings.Memberships[0];var key=Guid.NewGuid().ToString("D");
             var command=new CertificateAssertionCommand(certificate.Version,certificate.Revision,0,grant.Id,"Verified","FICTIONAL exact outcome recovery");
             var barrier=(long)Random.Shared.Next(1,int.MaxValue);await using var blocker=new NpgsqlConnection(postgres.GetConnectionString());await blocker.OpenAsync(Ct);
@@ -153,6 +155,29 @@ public sealed partial class DirectoryWorkspaceTests
             var receipt=await db.CertificateCommandReceipts.SingleAsync(r=>r.CertificateId==certificate.Id && r.Action=="CertificateAssertion",Ct);
             settings.Memberships[0]=member with{CertificateAssertionAuthorities=[grant with{ValidUntil=grant.ValidUntil.AddHours(1)}]};
             using var recovered=await Send(client,AssertionPath(certificate.Id),command,key);Assert.Equal(HttpStatusCode.OK,recovered.StatusCode);Assert.Equal(receipt.OutcomeJson,await recovered.Content.ReadAsStringAsync(Ct));
+        }finally{if(Directory.Exists(root))Directory.Delete(root,true);}
+    }
+    // NP-01 QA4 finding 1/6: whoever wrote any revision of the certificate never records "Verified", also not with a second account of the same person
+    // (an ended link counts); an account without a person link is refused with its own code. "Not Verified" stays open to the writer.
+    [Fact]
+    [Trait("Requirement","NP-01")]
+    public async Task Verified_is_refused_to_every_account_of_a_writer_and_to_an_account_without_a_person() {
+        var root=Path.Combine(Path.GetTempPath(),"poseidon-np01-assertion-writer-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
+        try {
+            using var scanner=new ScanPeer("stream: OK\0",repeat:true);await using var host=FileHost(root,scanner.Port);using var client=Client(host);
+            FilePermissions(host.Services);CertificatePermissions(host.Services);await Token(client);var certificate=await CertificateWithScannedFile(client);
+            var writer=(await client.GetFromJsonAsync<EffectiveAccessDto>("/api/v1/access/me",Ct))!.ActorId;var other=Guid.NewGuid();await SamePerson(writer,other);
+            async Task<HttpResponseMessage> Record(Guid who,string state) {
+                Be(host.Services,who);var grant=AssertionAppointment(host.Services,certificate.Id);await Token(client);
+                var head=(await client.GetFromJsonAsync<CertificateAssertionCapabilities>("/api/v1/"+CertificatePath(certificate.Id)+"/verification-capabilities",Ct))!;
+                return await Send(client,AssertionPath(certificate.Id),new CertificateAssertionCommand(certificate.Version,certificate.Revision,head.AssertionVersion,grant.Id,state,"FICTIONAL writer separation"));
+            }
+            await AssertCode(await Record(writer,"Verified"),HttpStatusCode.Conflict,CertificateAssertions.WriterCannotVerify);
+            await AssertCode(await Record(other,"Verified"),HttpStatusCode.Conflict,CertificateAssertions.WriterCannotVerify);
+            await AssertCode(await Record(Guid.NewGuid(),"Verified"),HttpStatusCode.Conflict,PersonAccounts.LinkRequired);
+            await using(var db=Db())Assert.Empty(await db.CertificateAssertionEvents.Where(e=>e.CertificateId==certificate.Id).ToArrayAsync(Ct));
+            using(var negative=await Record(writer,"Not Verified"))Assert.Equal(HttpStatusCode.OK,negative.StatusCode);
+            var verifier=Guid.NewGuid();await SamePerson(verifier);using(var verified=await Record(verifier,"Verified"))Assert.Equal(HttpStatusCode.OK,verified.StatusCode);
         }finally{if(Directory.Exists(root))Directory.Delete(root,true);}
     }
 }

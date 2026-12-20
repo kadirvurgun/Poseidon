@@ -298,7 +298,10 @@
       "rule_identity_immutable": "لا يمكن تغيير مفتاح القاعدة ومصدرها؛ أنشئ قاعدة جديدة بدلًا من ذلك.",
       "sms_review_not_acknowledged": "لم يُقرّ المكتب بعد باستلام المراجعة، لذا لا يمكن الرد على توصياتها بعد.",
       "sms_review_period_exists": "تم بالفعل إرسال مراجعة لهذه السفينة وهذه الفترة.",
-      "sms_review_recommendation_decided": "لا يمكن تغيير أو إزالة توصية قرر المكتب بشأنها بالفعل."
+      "sms_review_recommendation_decided": "لا يمكن تغيير أو إزالة توصية قرر المكتب بشأنها بالفعل.",
+      "certificate_writer_cannot_verify": "من كتب هذه الشهادة لا يمكنه التحقق منها، ولا بحساب آخر؛ يتحقق منها شخص آخر.",
+      "credential_holder_cannot_verify": "لا يمكن لحامل الشهادة التحقق منها؛ يتحقق منها شخص آخر.",
+      "person_link_required_to_decide": "اربط هذا الحساب بشخص في الموارد البشرية أولاً؛ يجب أن يعرف فحص الشخص الثاني من أنت."
     }
   },
   "code": {
@@ -934,7 +937,8 @@
     "SWL_MISSING": "حمل التشغيل الآمن غير مسجل",
     "TEST_DATE_MISSING": "تاريخ الاختبار الأخير أو التالي مفقود",
     "TEST_OVERDUE": "الاختبار متأخر",
-    "CHANGE_WAITS_FOR_SECOND_PERSON": "هذا التغيير ينتظر شخصًا ثانيًا"
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "هذا التغيير ينتظر شخصًا ثانيًا",
+    "ATTESTATION_WAITS_FOR_SECOND_PERSON": "المعلومة المصرّح بها تنتظر شخصاً ثانياً"
   },
   "pattern": {
     "pageInfo": "حول هذه الصفحة",

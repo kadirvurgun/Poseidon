@@ -13577,7 +13577,10 @@
       "f_CARGO_SCOPE": "Lastin rajaus",
       "f_SEVERITY": "Vakavuus",
       "v_YES": "Kyllä",
-      "v_NO": "Ei"
+      "v_NO": "Ei",
+      "unlinked": "Tiliäsi ei ole liitetty henkilöön. HR liittää tilit henkilöihin; siihen asti et voi vahvistaa.",
+      "f_RULE": "Sääntö",
+      "f_ATTESTED_FIELDS": "Vahvistetut tiedot"
     }
   },
   "pairs": {

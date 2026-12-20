@@ -33,7 +33,8 @@ public sealed class ReadinessReaderGuardTests
         ["Vessels"] = (Held, "VESSEL_TYPE: another type makes type-scoped requirements stop; the earlier type is judged as well. The rest is scope only"),
         ["VesselTypes"] = (Held, "VESSEL_TYPE: another code of a type is a change of every vessel with that type"),
         ["ReadinessChanges"] = (Held, "the rule itself: append-only, guarded in the database"),
-        ["ReadinessConfirmations"] = (Held, "the rule itself: append-only; the database refuses every account of a person who made the change"),
+        ["ReadinessConfirmations"] = (Held, "the rule itself: append-only; the database refuses every account of a person who made the change, and an account without a person link cannot confirm"),
+        ["RegulatoryFactAttestations"] = (Held, "REGULATORY_FACT: a profile fact attested by one person that makes a rule NOT_APPLICABLE makes the evaluation stale (ATTESTATION_WAITS_FOR_SECOND_PERSON) until a second person confirms; a fact that makes a rule apply needs nobody"),
         // ---- Held by the older rule for defects, with the same comparison of persons
         ["Defects"] = (Held, "DefectLifecyclePolicy.Lowered: a lower criticality waits for the assessment of another person; a critical, high or unknown defect cannot be cancelled (RecordCancellationPolicy)"),
         ["DefectRevisions"] = (Held, "DefectLifecyclePolicy.Lowered: append-only; every earlier criticality is compared"),
@@ -53,22 +54,24 @@ public sealed class ReadinessReaderGuardTests
         ["RegulatoryQualificationHeads"] = (Approved, "a qualification is given by an appointed authority, not by the author"), ["RegulatoryQualificationEvents"] = (Approved, "append-only events of that qualification"),
         ["EvaluationQualifications"] = (Approved, "see RegulatoryQualificationHeads"),
         // ---- Evidence: can only fulfil a demand, and only verified by another person
-        ["Credentials"] = (Evidence, "another person verified exactly this revision, compared by person; an edit or a missing certificate is a gap"),
+        ["Credentials"] = (Evidence, "another person verified exactly this revision, compared by person; never the holder, with any account; an edit or a missing certificate is a gap"),
         ["CrewCredentialAssertions"] = (Evidence, "append-only; counts while the appointment of the verifier lasts"),
-        ["CrewCompetenceRecords"] = (Evidence, "another person signed exactly this revision off, compared by person"), ["CrewCompetenceSignOffs"] = (Evidence, "append-only; the latest counts"),
+        ["CrewCompetenceRecords"] = (Evidence, "another person signed exactly this revision off, compared by person; never the person it is about, ended links count"), ["CrewCompetenceSignOffs"] = (Evidence, "append-only; the latest counts"),
         ["CrewDutyLedgers"] = (Evidence, "hours count only verified by a person who wrote none of them, compared by person; a missing record is unknown"), ["CrewDutyLedgerRevisions"] = (Evidence, "append-only; the writers of the record"),
         ["SafetyRecords"] = (Evidence, "muster lists and drills count only approved or reviewed by another person; removed findings stay a question"), ["SafetyRecordRevisions"] = (Evidence, "append-only; earlier findings are compared"),
         ["TugWeatherRecords"] = (Evidence, "a record counts only verified; bad weather leaves only when another person confirms, compared by person, and who took part gives no GO"), ["TugWeatherRevisions"] = (Evidence, "append-only, guarded in the database"),
         ["TowEquipmentItems"] = (Evidence, "every change needs the verification of the Chief Engineer, who wrote no revision, compared by person; the list of kinds is fixed in code"), ["TowEquipmentRevisions"] = (Evidence, "append-only; the writers"),
         ["TowEquipmentVerifications"] = (Evidence, "append-only; counts for one revision only"),
-        ["WorkOrderExecutions"] = (Evidence, "verified by another person than everyone who did the work; a released order cannot be cancelled"), ["WorkOrderExecutionRevisions"] = (Evidence, "append-only; doers and verifier are compared by person"),
+        ["WorkOrderExecutions"] = (Evidence, "verified by another person than everyone who did the work, compared by person, by an account with a person link; spares it used count after a return; a released order cannot be cancelled"), ["WorkOrderExecutionRevisions"] = (Evidence, "append-only; doers and verifier are compared by person"),
         ["WorkOrderRevisions"] = (Evidence, "append-only; pins the plan revision of the work"),
-        ["VesselCertificates"] = (Evidence, "a verification pins the revision; an edit, an expiry or a withheld one blocks; which certificates must exist says an approved company rule"), ["VesselCertificateRevisions"] = (Evidence, "append-only"),
-        ["CertificateAssertionHeads"] = (Evidence, "the verification by an appointed person"), ["CertificateAssertionEvents"] = (Evidence, "append-only events of that verification"),
+        ["VesselCertificates"] = (Evidence, "Verified is refused (409) to the same person as anyone who wrote any revision of the certificate, ended links and a second account of one person count, and to an account without a person link; a verification pins the revision; an edit, an expiry or a withheld one blocks; which certificates must exist says an approved company rule"), ["VesselCertificateRevisions"] = (Evidence, "append-only"),
+        ["CertificateAssertionHeads"] = (Evidence, "the verification by an appointed person who is not the same person as anyone who wrote any revision of that certificate (ended links count; two accounts of one person count) and who has a person link"), ["CertificateAssertionEvents"] = (Evidence, "append-only events of that verification"),
         ["ControlEvidenceHeads"] = (Evidence, "minimum manning, capability and condition documents count only reviewed by another person; a withdrawn one proves nothing"), ["ControlEvidenceRevisions"] = (Evidence, "append-only"),
         ["ControlEvidenceEdges"] = (Evidence, "links of one evidence revision"), ["ControlEvidenceRequirements"] = (Evidence, "requirements of one evidence revision"),
         ["HumanReviewHeads"] = (Evidence, "the review by another person"), ["HumanReviewEvents"] = (Evidence, "append-only events of that review"), ["OperationEquipmentBindings"] = (Evidence, "says which document kind a reviewed revision is"),
         ["ApplicabilityEvaluations"] = (Evidence, "the calculated result that a review pins"), ["EvaluationOwningReferences"] = (Evidence, "what that result read"),
+        ["TugDraftPlanTugs"] = (Evidence, "append-only tugs of one plan revision; they count only for the revision that a reviewed document pins, and a tug the reader may not see withholds the document"),
+        ["RegulatoryDraftRevisions"] = (Evidence, "append-only profile snapshots that an evaluation pins; a newer profile or a changed construction file makes the pinned evaluation stale, and the evaluation counts only reviewed by another person"),
         ["TugCapabilityBindings"] = (Evidence, "binds a reviewed capability document to the tug; without it the margin is unknown"), ["TugProfiles"] = (Evidence, "pinned by revision in the reviewed capability document"), ["TugDraftPlans"] = (Evidence, "pinned by a reviewed document"),
         ["TowageBriefings"] = (Evidence, "issued by the Tug Master; an amendment opens it again"), ["TowageBriefingAcknowledgements"] = (Evidence, "every participant for himself"), ["RiskAssessmentAcknowledgements"] = (Evidence, "every participant for himself"),
         // ---- Cannot be loosened
@@ -81,6 +84,8 @@ public sealed class ReadinessReaderGuardTests
         ["VesselProfileFieldSources"] = (Fixed, "append-only declarations; they only report conflicts and are never a verification"),
         ["CrewSafeManningDecisions"] = (Fixed, "append-only; an accepted deviation is bound to one result and stays a condition, it is never ready"),
         ["FileStages"] = (Fixed, "whether this reader may open the file; a withheld or missing file is a gap"), ["StoredFiles"] = (Fixed, "see FileStages"),
+        ["TugAssignments"] = (Fixed, "no command writes it (imported observations); a recorded assignment only adds a conflict that needs review, and a changed one makes a pinned document stale through its hash"),
+        ["EvaluationUpstreamReferences"] = (Fixed, "written while an evaluation is recorded: which upstream evaluation it read; no answer decides with it"),
         ["HrPersonAccounts"] = (Fixed, "only says that two accounts are one person; ended links count too, and approving one needs another person"),
         // ---- Read for the record, not for the answer
         ["DepartureDecisions"] = (Fixed, "the decisions already given"), ["DepartureReceipts"] = (Fixed, "repeated requests"), ["TugReadinessDecisions"] = (Fixed, "the decisions already given"), ["TugReadinessReceipts"] = (Fixed, "repeated requests"),
@@ -94,23 +99,34 @@ public sealed class ReadinessReaderGuardTests
     };
 
     // Every file that a readiness answer is read with. Modules stand here with the whole file, so a new reader inside one is seen too.
+    // NP-01 QA4: also every helper file that a reader calls (contexts, commands, conflicts, planning evidence, observations); the guard follows every class of the API that a file here names.
     private static readonly string[] Files = ["DepartureReadinessEndpoints.cs", "TugReadinessEndpoints.cs", "TugReadinessAssessor.cs", "TugReadinessConsumer.cs", "TugReadinessCommon.cs", "TugCrewReadinessReader.cs", "TugCrewEligibilityAdapter.cs", "TugOwnedCapacity.cs",
         "TugWeatherReader.cs", "TugWeatherEndpoints.cs", "TowageCommon.cs", "CrewEligibilityEvaluator.cs", "CrewWorkRestEndpoints.cs", "EmergencyReadinessReader.cs", "MaintenanceCurrentReader.cs", "MeasurementPointEndpoints.cs", "MaintenanceObservationEndpoints.cs",
         "MaintenancePostponementEndpoints.cs", "PmsCommandCenterEndpoints.cs", "PmsCommandCenterSources.cs", "CriticalSpareEndpoints.cs", "StockEndpoints.cs", "DefectLifecycleEndpoints.cs", "SafetyEventReader.cs", "CompanyRuleEndpoints.cs", "DataTrustEndpoints.cs",
-        "CertificateReader.cs", "CertificateAssertions.cs", "QualifiedOwningDocumentReader.cs", "QualifiedRoleCriteriaReader.cs", "QualifiedControlContext.cs", "ReadinessEasing.cs", "TenantDefinitionEndpoints.cs"];
-    // What the two gates and the readers name besides these files, and why nothing is read there that decides.
+        "CertificateReader.cs", "CertificateAssertions.cs", "QualifiedOwningDocumentReader.cs", "QualifiedRoleCriteriaReader.cs", "QualifiedControlContext.cs", "ReadinessEasing.cs", "TenantDefinitionEndpoints.cs",
+        "ComplianceInputContext.cs", "CrewEligibilityObservation.cs", "CurrentRegulatoryContext.cs", "OperationEquipmentCommands.cs", "OperationEquipmentContext.cs", "TugOperationalConflicts.cs", "TugPlanningEvidence.cs"];
+    // What the files above name besides themselves, and why nothing is read there that decides. Each name is a class of the API; its file is not followed.
     private static readonly Dictionary<string, string> Elsewhere = new(StringComparer.Ordinal)
     {
-        ["ActorResolver"] = "who is signed in", ["ICrewEligibilityEvaluator"] = "the interface of the evaluator in the list", ["SafetyEventFileEndpoints"] = "who may open a file", ["CrewAuthorityResolver"] = "appointments from the server configuration", ["CertificateRenewalEndpoints"] = "whether the account is a human", ["SafetyRecordEndpoints"] = "parses content that was read before",
-        ["WorkOrderEndpoints"] = "rights", ["WorkOrderExecutionEndpoints"] = "parses content that was read before, and the current executions (WorkOrderExecutions)", ["TechnicalEndpoints"] = "eligible roles from the server configuration", ["CrewComplianceEndpoints"] = "rights",
+        ["ActorResolver"] = "who is signed in, and the role context from the server configuration", ["ICrewEligibilityEvaluator"] = "the interface of the evaluator in the list", ["SafetyEventFileEndpoints"] = "who may upload a file",
+        ["CrewAuthorityResolver"] = "appointments from the server configuration", ["CertificateRenewalEndpoints"] = "whether the account is a human", ["SafetyRecordEndpoints"] = "parses content that was read before, and rights",
+        ["WorkOrderEndpoints"] = "rights", ["WorkOrderExecutionEndpoints"] = "parses content that was read before, and the current executions (WorkOrderExecutions)", ["TechnicalEndpoints"] = "eligible roles from the server configuration, and rights", ["CrewComplianceEndpoints"] = "rights",
         ["CredentialEndpoints"] = "rights", ["ControlEvidenceEndpoints"] = "rights", ["TugEndpoints"] = "configuration", ["TugAssignmentEndpoints"] = "shape of the answer", ["StandardReportEndpoints"] = "name of a verification state", ["RiskAssessmentEndpoints"] = "rights",
-        ["HumanReviewEndpoints"] = "rights and parsing", ["DefectEndpoints"] = "rights", ["DefectAssetContextReader"] = "rights", ["RegulatoryQualificationEndpoints"] = "parsing of reviewed content",
+        ["HumanReviewEndpoints"] = "rights and parsing: which review revisions this reader may see", ["DefectEndpoints"] = "rights", ["DefectAssetContextReader"] = "rights", ["RegulatoryQualificationEndpoints"] = "parsing of reviewed content",
+        ["AssuranceCommands"] = "the refusal and the JSON shape", ["CertificateEndpoints"] = "the signed-in actor, the clock, paging and the refusal", ["CompetencePoolEndpoints"] = "whether a reason is given",
+        ["CrewFilePolicy"] = "whether a file is still current for this reader", ["CrewPlanningEndpoints"] = "rights and the crew list of the hours page, not a readiness answer", ["DailyOperationsEndpoints"] = "whether a supplier reference exists when a spare is saved",
+        ["ManagementReviewEndpoints"] = "who may be named, from the server configuration", ["MocEndpoints"] = "rights", ["ObservationArea"] = "names of telemetry areas", ["OperationalTelemetry"] = "freshness metrics",
+        ["OperationVesselList"] = "query parameters and the vessels this reader may see", ["ParameterEndpoints"] = "rights", ["PmsCommands"] = "the signed-in actor, the vessel scope, the clock, the audit and the command frame",
+        ["PmsOutcome"] = "the result of a command", ["ReferenceText"] = "the wording of a refusal", ["RiskCommands"] = "the signed-in actor, the vessel scope, the clock, the audit, the command frame and the authors of a draft",
+        ["RiskOutcome"] = "the result of a command", ["SafetyEventCommands"] = "the signed-in actor, the vessel scope, the clock and the audit", ["SupplyAccess"] = "rights and the answer frame of the stock pages",
+        ["SystemAdministration"] = "lets an administrator approve alone only kinds that no readiness answer reads (CompanyRulePolicy and TenantDefinitionPolicy SecondPersonOnly)", ["TechnicalOutcome"] = "the result of a command",
+        ["TechnicalRecordCommands"] = "the audit, the clock, the read gate and the command frame", ["TenantPeople"] = "whether an identity in the server configuration is trusted",
     };
     private static readonly HashSet<string> Sets = [.. typeof(PoseidonDbContext).GetProperties().Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>)).Select(p => p.Name)];
     private static readonly Regex Read = new(@"\b(?:db|Db)\s*\.\s*([A-Z]\w+)", RegexOptions.Compiled);
-    private static readonly Regex Named = new(@"\b([A-Z]\w*(?:Reader|Endpoints|Assessor|Consumer|Evaluator|Resolver))\s*\.\s*[A-Z]", RegexOptions.Compiled);
-    private static readonly string[] Gates = ["DepartureReadinessEndpoints.cs", "TugReadinessEndpoints.cs", "TugReadinessAssessor.cs", "TugReadinessConsumer.cs", "TugCrewReadinessReader.cs", "CrewEligibilityEvaluator.cs", "EmergencyReadinessReader.cs", "MaintenanceCurrentReader.cs",
-        "PmsCommandCenterEndpoints.cs", "PmsCommandCenterSources.cs", "TugWeatherReader.cs", "TowageCommon.cs", "SafetyEventReader.cs", "CertificateReader.cs", "ReadinessEasing.cs"];
+    // Any class of the API named as Class.Member (also SpareLedger, *Context, *Commands, *Conflicts ...), not a member of an object (x.Row.Id).
+    private static readonly Regex Named = new(@"(?<![\w.])([A-Z]\w*)\s*\.\s*[A-Z]", RegexOptions.Compiled);
+    private static readonly Regex Declared = new(@"\b(?:class|record|interface|struct|enum)\s+([A-Z]\w+)", RegexOptions.Compiled);
 
     [Fact]
     public void Every_set_that_a_readiness_reader_reads_has_a_decision()
@@ -123,12 +139,19 @@ public sealed class ReadinessReaderGuardTests
     }
 
     [Fact]
-    public void A_gate_names_no_reader_that_the_guard_does_not_know()
+    public void A_reader_names_no_class_that_the_guard_does_not_know()
     {
-        var known = Files.SelectMany(f => Regex.Matches(Source(f), @"\b(?:class|record|interface)\s+([A-Z]\w+)").Select(m => m.Groups[1].Value)).ToHashSet();
-        var wrong = Gates.SelectMany(f => Named.Matches(Source(f)).Select(m => m.Groups[1].Value).Distinct().Where(n => !known.Contains(n) && !Elsewhere.ContainsKey(n)).Select(n => $"{f}: {n}")).ToArray();
-        Assert.True(wrong.Length == 0, "Add the file of this reader to the guard, or say why nothing is decided there:\n" + string.Join("\n", wrong));
+        var api = Directory.EnumerateFiles(Path.Combine(Root(), "backend", "Poseidon.Api"), "*.cs").SelectMany(f => Declared.Matches(File.ReadAllText(f)).Select(m => m.Groups[1].Value)).ToHashSet();
+        var known = Files.SelectMany(f => Declared.Matches(Source(f)).Select(m => m.Groups[1].Value)).ToHashSet();
+        var wrong = Files.SelectMany(f => Named.Matches(Source(f)).Select(m => m.Groups[1].Value).Distinct().Where(n => api.Contains(n) && !known.Contains(n) && !Elsewhere.ContainsKey(n)).Select(n => $"{f}: {n}")).ToArray();
+        Assert.True(wrong.Length == 0, "Add the file of this class to the guard, or say why nothing is decided there:\n" + string.Join("\n", wrong));
+        var stale = Elsewhere.Keys.Where(n => !api.Contains(n) || known.Contains(n) || !Files.Any(f => Regex.IsMatch(Source(f), $@"(?<![\w.]){n}\s*\.\s*[A-Z]"))).ToArray();
+        Assert.True(stale.Length == 0, "Named nowhere any more, or its file is in the guard: " + string.Join(", ", stale));
     }
+
+    [Fact]
+    public void The_guard_follows_helper_classes() => Assert.Equal(["CurrentRegulatoryContext", "SpareLedger"],
+        Named.Matches("var l = SpareLedger.Read(db); var r = plan.Row.Id; await CurrentRegulatoryContext.Stale(db);").Select(m => m.Groups[1].Value).Order());
 
     // Every kind that the rule knows is written by a command and read by a reader.
     [Fact]

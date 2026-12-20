@@ -13577,7 +13577,10 @@
       "f_CARGO_SCOPE": "Rozsah nákladu",
       "f_SEVERITY": "Závažnosť",
       "v_YES": "Áno",
-      "v_NO": "Nie"
+      "v_NO": "Nie",
+      "unlinked": "Váš účet nie je prepojený so žiadnou osobou. Personálne oddelenie prepája účty s osobami; dovtedy nemôžete potvrdiť.",
+      "f_RULE": "Pravidlo",
+      "f_ATTESTED_FIELDS": "Potvrdené údaje"
     }
   },
   "pairs": {

@@ -13577,7 +13577,10 @@
       "f_CARGO_SCOPE": "Escopo de carga",
       "f_SEVERITY": "Gravidade",
       "v_YES": "Sim",
-      "v_NO": "Não"
+      "v_NO": "Não",
+      "unlinked": "Sua conta não está vinculada a uma pessoa. O RH vincula contas a pessoas; até lá você não pode confirmar.",
+      "f_RULE": "Regra",
+      "f_ATTESTED_FIELDS": "Fatos atestados"
     }
   },
   "pairs": {

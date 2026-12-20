@@ -298,7 +298,10 @@
       "rule_identity_immutable": "The rule key and source cannot be changed; create a new rule instead.",
       "sms_review_not_acknowledged": "The office has not yet acknowledged the review, so its recommendations cannot be answered yet.",
       "sms_review_period_exists": "A review for this vessel and period has already been sent.",
-      "sms_review_recommendation_decided": "A recommendation the office has already decided on cannot be changed or removed."
+      "sms_review_recommendation_decided": "A recommendation the office has already decided on cannot be changed or removed.",
+      "certificate_writer_cannot_verify": "Whoever wrote this certificate cannot verify it, also not with another account; another person verifies it.",
+      "credential_holder_cannot_verify": "The holder of a credential cannot verify it; another person verifies it.",
+      "person_link_required_to_decide": "Link this account to a person in HR first; a second-person check needs to know who you are."
     }
   },
   "code": {
@@ -934,7 +937,8 @@
     "SWL_MISSING": "The safe working load is not recorded",
     "TEST_DATE_MISSING": "The last or the next test date is missing",
     "TEST_OVERDUE": "The test is overdue",
-    "CHANGE_WAITS_FOR_SECOND_PERSON": "This change waits for a second person"
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "This change waits for a second person",
+    "ATTESTATION_WAITS_FOR_SECOND_PERSON": "Attested fact waits for a second person"
   },
   "pattern": {
     "pageInfo": "About this page",

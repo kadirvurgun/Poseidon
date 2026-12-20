@@ -298,7 +298,10 @@
       "rule_identity_immutable": "规则键和来源不能更改，请改为新建规则。",
       "sms_review_not_acknowledged": "办公室尚未确认收到此评审，因此暂不能答复其建议。",
       "sms_review_period_exists": "此船舶和期间的评审已发送。",
-      "sms_review_recommendation_decided": "办公室已作出决定的建议不能更改或删除。"
+      "sms_review_recommendation_decided": "办公室已作出决定的建议不能更改或删除。",
+      "certificate_writer_cannot_verify": "编写此证书的人不能核验它，即使使用其他账户也不行；由另一人核验。",
+      "credential_holder_cannot_verify": "证书持有人不能核验自己的证书；由另一人核验。",
+      "person_link_required_to_decide": "请先在人力资源中将此账户关联到一个人；第二人核查需要知道您是谁。"
     }
   },
   "code": {
@@ -934,7 +937,8 @@
     "SWL_MISSING": "未记录安全工作负荷",
     "TEST_DATE_MISSING": "缺少上次或下次测试日期",
     "TEST_OVERDUE": "测试已逾期",
-    "CHANGE_WAITS_FOR_SECOND_PERSON": "此更改等待第二人确认"
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "此更改等待第二人确认",
+    "ATTESTATION_WAITS_FOR_SECOND_PERSON": "证明的事实等待第二人确认"
   },
   "pattern": {
     "pageInfo": "关于此页面",

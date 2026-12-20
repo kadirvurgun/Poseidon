@@ -13577,7 +13577,10 @@
       "f_CARGO_SCOPE": "Périmètre cargaison",
       "f_SEVERITY": "Gravité",
       "v_YES": "Oui",
-      "v_NO": "Non"
+      "v_NO": "Non",
+      "unlinked": "Votre compte n'est relié à aucune personne. Les RH relient les comptes aux personnes ; d'ici là vous ne pouvez pas confirmer.",
+      "f_RULE": "Règle",
+      "f_ATTESTED_FIELDS": "Faits attestés"
     }
   },
   "pairs": {

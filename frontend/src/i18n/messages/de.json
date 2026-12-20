@@ -13577,7 +13577,10 @@
       "f_CARGO_SCOPE": "Ladungsbereich",
       "f_SEVERITY": "Schweregrad",
       "v_YES": "Ja",
-      "v_NO": "Nein"
+      "v_NO": "Nein",
+      "unlinked": "Ihr Konto ist mit keiner Person verknüpft. Die Personalabteilung verknüpft Konten mit Personen; bis dahin können Sie nicht bestätigen.",
+      "f_RULE": "Regel",
+      "f_ATTESTED_FIELDS": "Bestätigte Angaben"
     }
   },
   "pairs": {

@@ -98,10 +98,10 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
                 var current = s != null && s.RecordRevision == r.Revision &&
                     CrewAuthorityResolver.StillValid(settings, r.TenantId, s.ActorId, s.AuthorityId, s.RoleId, CrewAuthorityResolver.CompetenceAssessment, vessel, now);
                 return new CrewCompetenceFact(r.Id, r.RequirementId, r.Kind, r.CompletedOn, r.ValidUntil, s?.Outcome, current);
-            }).ToArray(), rest, VesselTypeContext: vesselType.Code, KnownVesselTypes: vesselType.Known);
+            }).ToArray(), rest, VesselTypeContext: vesselType.Code, KnownVesselTypes: vesselType.Known, VesselTypeIdContext: vesselType.Id);
         var result = CrewEligibilityPolicy.Evaluate(inputs);
         // One person gave the vessel another type: what applied to the earlier type counts as well.
-        foreach (var type in await PendingTypes(vessel, vesselType.Code, ct)) result = CrewEligibilityPolicy.Stricter(result, CrewEligibilityPolicy.Evaluate(inputs with { VesselTypeContext = type }));
+        foreach (var type in await PendingTypes(vessel, vesselType.Code, vesselType.Id, ct)) result = CrewEligibilityPolicy.Stricter(result, CrewEligibilityPolicy.Evaluate(inputs with { VesselTypeContext = type.Code, VesselTypeIdContext = type.Id }));
         // Truncated inputs can never be complete evidence.
         if (requirements.Length > 200 || credentials.Length > 100 || records.Length > 200)
             result = result with { State = result.State == CrewEligibilityStates.NotEligible ? result.State : CrewEligibilityStates.ReviewRequired,
@@ -109,26 +109,26 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
         return result;
     }
 
-    // RAD-004: the vessel's own catalog type (MD-02) is the context a requirement's vessel-type scope is matched against, and the
-    // tenant's catalog codes decide whether a different scope is a known other type (NOT_APPLICABLE) or unresolved free text.
+    // RAD-004: the vessel's own catalog type (MD-02) is the context a requirement's vessel-type scope is matched against. A scope that names a
+    // catalog type by id is resolved against the tenant's catalog ids (NOT_APPLICABLE for another type); free text only applies when it equals the own code.
     // A vessel without a type keeps every type-scoped requirement unknown (VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN).
     // Read once per vessel for the evaluator's (request) lifetime: a vessel evaluation reads it once, not per assignment.
     private const int MaxVesselTypes = 1000;
-    private readonly Dictionary<Guid, (string? Code, string[] Known)> vesselTypes = [];
-    private readonly Dictionary<Guid, string?[]> pendingTypes = [];
-    private async Task<string?[]> PendingTypes(Guid vessel, string? now, CancellationToken ct) =>
-        pendingTypes.TryGetValue(vessel, out var known) ? known : pendingTypes[vessel] = await ReadinessEasing.VesselTypes(db, vessel, now, ct);
-    internal async Task<(string? Code, string[] Known)> VesselTypes(Guid vessel, CancellationToken ct)
+    private readonly Dictionary<Guid, (string? Code, Guid? Id, Guid[] Known)> vesselTypes = [];
+    private readonly Dictionary<Guid, VesselTypeBefore[]> pendingTypes = [];
+    private async Task<VesselTypeBefore[]> PendingTypes(Guid vessel, string? code, Guid? id, CancellationToken ct) =>
+        pendingTypes.TryGetValue(vessel, out var known) ? known : pendingTypes[vessel] = await ReadinessEasing.VesselTypes(db, vessel, code, id, ct);
+    internal async Task<(string? Code, Guid? Id, Guid[] Known)> VesselTypes(Guid vessel, CancellationToken ct)
     {
         if (vesselTypes.TryGetValue(vessel, out var cached)) return cached;
-        var code = await (from v in db.Vessels.AsNoTracking().Where(v => v.Id == vessel)
+        var own = await (from v in db.Vessels.AsNoTracking().Where(v => v.Id == vessel)
             join t in db.VesselTypes.AsNoTracking() on new { v.TenantId, Id = v.VesselTypeId } equals new { t.TenantId, Id = (Guid?)t.Id }
-            select t.Code).SingleOrDefaultAsync(ct);
+            select new { t.Code, t.Id }).SingleOrDefaultAsync(ct);
         var known = await (from v in db.Vessels.AsNoTracking().Where(v => v.Id == vessel)
             join t in db.VesselTypes.AsNoTracking() on v.TenantId equals t.TenantId
-            orderby t.Code select t.Code).Take(MaxVesselTypes + 1).ToArrayAsync(ct);
+            orderby t.Id select t.Id).Take(MaxVesselTypes + 1).ToArrayAsync(ct);
         // A truncated catalog cannot prove that a scope is another known type: every differing scope stays unresolved.
-        var result = (code, known.Length > MaxVesselTypes ? Array.Empty<string>() : known);
+        var result = (own?.Code, own?.Id, known.Length > MaxVesselTypes ? Array.Empty<Guid>() : known);
         vesselTypes[vessel] = result;
         return result;
     }

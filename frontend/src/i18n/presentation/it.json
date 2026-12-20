@@ -298,7 +298,10 @@
       "rule_identity_immutable": "Chiave e origine della regola non possono essere modificate; crea invece una nuova regola.",
       "sms_review_not_acknowledged": "L’ufficio non ha ancora preso atto del riesame; alle sue raccomandazioni non si può ancora rispondere.",
       "sms_review_period_exists": "Un riesame per questa nave e questo periodo è già stato inviato.",
-      "sms_review_recommendation_decided": "Una raccomandazione già decisa dall’ufficio non può essere modificata né rimossa."
+      "sms_review_recommendation_decided": "Una raccomandazione già decisa dall’ufficio non può essere modificata né rimossa.",
+      "certificate_writer_cannot_verify": "Chi ha redatto questo certificato non può verificarlo, nemmeno con un altro account; lo verifica un'altra persona.",
+      "credential_holder_cannot_verify": "Il titolare di un titolo non può verificarlo; lo verifica un'altra persona.",
+      "person_link_required_to_decide": "Collegare prima questo account a una persona nelle Risorse Umane; un controllo da parte di una seconda persona deve sapere chi siete."
     }
   },
   "code": {
@@ -934,7 +937,8 @@
     "SWL_MISSING": "Il carico di lavoro sicuro non è registrato",
     "TEST_DATE_MISSING": "Manca la data dell'ultima o della prossima prova",
     "TEST_OVERDUE": "La prova è scaduta",
-    "CHANGE_WAITS_FOR_SECOND_PERSON": "Questa modifica attende una seconda persona"
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Questa modifica attende una seconda persona",
+    "ATTESTATION_WAITS_FOR_SECOND_PERSON": "Dato attestato in attesa di una seconda persona"
   },
   "pattern": {
     "pageInfo": "Informazioni su questa pagina",

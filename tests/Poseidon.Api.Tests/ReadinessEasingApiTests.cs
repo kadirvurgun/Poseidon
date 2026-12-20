@@ -15,10 +15,22 @@ public sealed partial class DirectoryWorkspaceTests
 {
     private static string ChangePath(string kind, Guid vessel, Guid id) => $"readiness-changes/{vessel}/{kind}/{id}";
     private async Task<ReadinessChangesDto> Changes(HttpClient c, string kind, Guid vessel, Guid id) => (await c.GetFromJsonAsync<ReadinessChangesDto>("/api/v1/" + ChangePath(kind, vessel, id), Ct))!;
-    private async Task<HttpResponseMessage> ConfirmChange(HttpClient c, string kind, Guid vessel, Guid id, string reason = FullReason) =>
-        await Send(c, ChangePath(kind, vessel, id) + "/confirm", new ReadinessConfirmCommand((await Changes(c, kind, vessel, id)).Sequence, reason));
+    // NP-01 QA4 finding 6: the second person is a person. An account the test made up gets an approved person link first, unless it has one (an ended link stays as it is);
+    // ReadinessQa4ApiTests.An_account_without_a_person_link_cannot_confirm_an_easing tests the refusal with link: false.
+    private async Task LinkCurrent(HttpClient c)
+    {
+        var actor = (await c.GetFromJsonAsync<EffectiveAccessDto>("/api/v1/access/me", Ct))!.ActorId;
+        bool linked; await using (var db = Db()) linked = await db.HrPersonAccounts.AnyAsync(l => l.AccountId == actor && l.ApprovedBy != null, Ct);
+        if (!linked) await SamePerson(actor);
+    }
+    private async Task<HttpResponseMessage> ConfirmChange(HttpClient c, string kind, Guid vessel, Guid id, string reason = FullReason, bool link = true)
+    {
+        if (link) await LinkCurrent(c);
+        return await Send(c, ChangePath(kind, vessel, id) + "/confirm", new ReadinessConfirmCommand((await Changes(c, kind, vessel, id)).Sequence, reason));
+    }
     private async Task ConfirmedChange(HttpClient c, string kind, Guid vessel, Guid id)
     {
+        await LinkCurrent(c);
         Assert.Equal((true, true, (string?)null), await Can(c, kind, vessel, id)); using var ok = await ConfirmChange(c, kind, vessel, id); Assert.True(ok.IsSuccessStatusCode, await ok.Content.ReadAsStringAsync(Ct));
         Assert.Equal((false, false, (string?)null), await Can(c, kind, vessel, id)); await AssertCode(await ConfirmChange(c, kind, vessel, id), HttpStatusCode.Conflict, "invalid_state");
     }
@@ -157,14 +169,14 @@ public sealed partial class DirectoryWorkspaceTests
         async Task As(Guid who, params string[] extra) { ExecutionActor(host.Services, who, "Human", ["maintenance.write", .. extra]); await Token(client); }
         async Task<MaintenanceRow> Row() => (await client.GetFromJsonAsync<MaintenancePage>("/api/v1/" + PlansUrl, Ct))!.Items.Single(p => p.Id == id);
         async Task Save(uint? version, MaintenanceInputs inputs) { using var saved = await Send(client, PlansUrl, new MaintenanceCommand(id, version, SeedVessel.Id, null, null, inputs, DateTimeOffset.UtcNow.AddMinutes(-1))); Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct)); }
-        async Task<HttpResponseMessage> Confirm(string reason = "FICTIONAL looked at the equipment", long? sequence = null) => await Send(client, ChangePath(ReadinessEasingPolicy.Plan, SeedVessel.Id, id) + "/confirm", new ReadinessConfirmCommand(sequence ?? (await Changes(client, ReadinessEasingPolicy.Plan, SeedVessel.Id, id)).Sequence, reason));
+        async Task<HttpResponseMessage> Confirm(string reason = "FICTIONAL looked at the equipment", long? sequence = null) { await LinkCurrent(client); return await Send(client, ChangePath(ReadinessEasingPolicy.Plan, SeedVessel.Id, id) + "/confirm", new ReadinessConfirmCommand(sequence ?? (await Changes(client, ReadinessEasingPolicy.Plan, SeedVessel.Id, id)).Sequence, reason)); }
         await As(planner); await Save(null, DoneDaysAgo(90)); Assert.Null((await Row()).Waiting);
 
         // The work order of the due plan: written, done and verified by three people. Until it is verified the edit changes nothing.
         var pin = (await client.GetFromJsonAsync<WorkOrderPlanContextDto>(WorkOrderPlanPath(id), Ct))!.Pin; using var created = await WorkOrderSend(client, WorkOrderDraft() with { Plan = pin }); Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync(Ct)); var order = (await created.Content.ReadFromJsonAsync<WorkOrderRecordDto>(Ct))!;
         await Save((await Row()).Version, DoneDaysAgo(1)); var waiting = await Row(); Assert.Equal(("Due", ReadinessEasingPolicy.Reason, new ReadinessWaitingRef(ReadinessEasingPolicy.Plan, id)), (waiting.Due.State, waiting.Due.Reason, Assert.Single(waiting.Waiting!)));
         // Writing plans is not the right to confirm, and a short reason is no reason.
-        Assert.Equal((true, false, "permission_denied"), await Can(client, ReadinessEasingPolicy.Plan, SeedVessel.Id, id)); await AssertCode(await Confirm(), HttpStatusCode.Forbidden, "permission_denied"); await As(engineer, "maintenance.postponement.decide"); Assert.Equal((true, true, (string?)null), await Can(client, ReadinessEasingPolicy.Plan, SeedVessel.Id, id)); await AssertCode(await Confirm("short"), (HttpStatusCode)422, "invalid_reason"); await AssertCode(await Confirm(sequence: 2), HttpStatusCode.Conflict, "version_conflict");
+        Assert.Equal((true, false, "permission_denied"), await Can(client, ReadinessEasingPolicy.Plan, SeedVessel.Id, id)); await AssertCode(await Confirm(), HttpStatusCode.Forbidden, "permission_denied"); await SamePerson(engineer); await As(engineer, "maintenance.postponement.decide"); Assert.Equal((true, true, (string?)null), await Can(client, ReadinessEasingPolicy.Plan, SeedVessel.Id, id)); await AssertCode(await Confirm("short"), (HttpStatusCode)422, "invalid_reason"); await AssertCode(await Confirm(sequence: 2), HttpStatusCode.Conflict, "version_conflict");
         await As(Guid.NewGuid(), "workorder.release"); var step = await ExecutionOk(await Send(client, ExecutionPath(order.Id, "/transitions"), new WorkOrderExecutionTransitionCommand(order.Id, "RELEASE", 0, 0, order.Revision, order.Version, ["WORK_DONE"])));
         await As(engineer, "workorder.execute"); step = await ExecutionOk(await ExecutionTransition(client, step, "START")); step = await ExecutionOk(await Send(client, ExecutionPath(order.Id, "/evidence"), new WorkOrderExecutionEvidenceCommand(order.Id, step.Version, step.Revision, new([], [], [], "FICTIONAL filter replaced", null)), update: true));
         step = await ExecutionOk(await ExecutionTransition(client, step, "SUBMIT", step.EvidenceHash)); Assert.NotNull((await Row()).Waiting);

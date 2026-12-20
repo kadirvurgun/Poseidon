@@ -107,6 +107,14 @@ public static class CertificateAssertions
         if(!await CertificateReader.Current(h,vessel,rights,records))return await CertificateEndpoints.Fail(h,403,"permission_denied");
         return Results.Ok(new{items=events.Take(25).Select(e=>Dto(e,false)),offset,limit=25,hasMore=events.Length>25});
     }
+    // NP-01 QA4: "Verified" is a second person's statement. Whoever wrote any revision of the certificate, with any account of the same person
+    // (ended links count), never verifies it; an account without a person link cannot be told apart and is refused as well.
+    internal const string WriterCannotVerify="certificate_writer_cannot_verify";
+    internal static async Task<string?> VerifierRefusal(PoseidonDbContext db,Guid actor,Guid vessel,Guid certificate,CancellationToken ct) {
+        var writers=await db.VesselCertificateRevisions.AsNoTracking().Where(r=>r.VesselId==vessel && r.CertificateId==certificate).Select(r=>r.ActorId).Distinct().ToArrayAsync(ct);
+        if(await PersonAccounts.Same(db,actor,writers.Select(w=>(Guid?)w),ct))return WriterCannotVerify;
+        return await PersonAccounts.Linked(db,actor,ct)?null:PersonAccounts.LinkRequired;
+    }
     private static async Task<IResult> Save(Guid vessel,Guid id,HttpContext h,PoseidonDbContext db) {
         h.Response.Headers.CacheControl="no-store";var actor=CertificateEndpoints.Actor(h);
         if(actor==null || !CertificateReader.Write(actor,vessel) || !actor.Permissions.Contains("certificate.verify.record"))return await CertificateEndpoints.Fail(h,403,"human_authority_required");
@@ -145,6 +153,7 @@ public static class CertificateAssertions
             var source=await CertificateReader.Visible(db,actor,vessel).SingleOrDefaultAsync(c=>c.CertificateId==id && c.Revision==command.CertificateRevision && c.RecordVersion==command.ExpectedVersion,h.RequestAborted);
             if(source==null)return await CertificateEndpoints.Fail(h,409,"source_revision_changed");
             if(source.FileId==null)return await CertificateEndpoints.Fail(h,403,"clean_file_unavailable");
+            if(command.State=="Verified" && await VerifierRefusal(db,actor.Id,vessel,id,h.RequestAborted) is{} refusal)return await CertificateEndpoints.Fail(h,409,refusal);
             var file=await db.StoredFiles.SingleOrDefaultAsync(f=>f.Id==source.FileId && f.VesselId==vessel && f.Revision==source.FileRevision && f.Checksum==source.Checksum,h.RequestAborted);
             if(file==null || db.QualifiedInputs==null || !await db.QualifiedInputs.FileIntact(file,h.RequestAborted))return await CertificateEndpoints.Fail(h,403,"file_integrity_unavailable");
             var head=await db.CertificateAssertionHeads.SingleOrDefaultAsync(c=>c.CertificateId==id && c.VesselId==vessel,h.RequestAborted);

@@ -141,4 +141,38 @@ public sealed class WorkOrderExecutionPolicyTests
         Assert.Equal("REJECTED",CriticalSparePolicy.Decide(proposal,"REJECT",approver,T0,null,"STOCK_COUNT_DISPUTED").Content!.State);
         Assert.DoesNotContain(CriticalSparePolicy.RequisitionStates,s=>s.Contains("ORDER") || s.Contains("PURCHASE"));
     }
+
+    // NP-02 QA4 finding 3: the verifier is compared by person. A second account of a person who did the work never verifies or sets the requirements.
+    [Fact]
+    [Trait("Requirement","NP-02")]
+    public void A_second_account_of_a_doer_is_the_same_person_for_verification() {
+        var submitted=Submitted(["READING"]);var hash=WorkOrderExecutionPolicy.EvidenceHash(submitted.Evidence);var other=Guid.NewGuid();
+        Guid Person(Guid id)=>id==other?Engineer:id;
+        Assert.Equal("separation_of_duties",WorkOrderExecutionPolicy.Apply(submitted,"VERIFY",other,T0,expectedEvidenceHash:hash,person:Person).Error!.Code);
+        Assert.Equal("separation_of_duties",WorkOrderExecutionPolicy.Apply(submitted,"RETURN",other,T0,expectedEvidenceHash:hash,reason:"WORK_INCOMPLETE",person:Person).Error!.Code);
+        Assert.Equal("separation_of_duties",WorkOrderExecutionPolicy.Apply(InProgress(null),"REQUIREMENTS",other,T0,required:["READING"],person:Person).Error!.Code);
+        // Without the map the accounts differ; with it a really other person verifies.
+        Assert.Null(WorkOrderExecutionPolicy.Apply(submitted,"VERIFY",other,T0,expectedEvidenceHash:hash).Error);
+        Assert.Null(WorkOrderExecutionPolicy.Apply(submitted,"VERIFY",Verifier,T0,expectedEvidenceHash:hash,person:Person).Error);
+    }
+
+    // NP-02 QA4 finding 3: spares left the store with the submission; a return does not bring them back. Before a first submission nothing counts.
+    [Fact]
+    [Trait("Requirement","NP-02")]
+    public void Spares_used_by_a_submitted_execution_keep_counting_after_a_return() {
+        Guid used=Guid.NewGuid(),later=Guid.NewGuid();var evidence=Full with{Spares=[new(used,1,"2")]};
+        var inProgress=Ok(WorkOrderExecutionPolicy.RecordEvidence(InProgress(["READING"]),evidence,Engineer));
+        Assert.Empty(WorkOrderExecutionPolicy.SparesUsed(inProgress,null));
+        var submitted=Submitted(["READING"],evidence);var hash=WorkOrderExecutionPolicy.EvidenceHash(submitted.Evidence);
+        Assert.Equal([(used,"2",T0)],WorkOrderExecutionPolicy.SparesUsed(submitted,null));
+        var returned=Ok(WorkOrderExecutionPolicy.Apply(submitted,"RETURN",Verifier,T0.AddHours(1),expectedEvidenceHash:hash,reason:"WORK_INCOMPLETE"));
+        Assert.Null(returned.Submission);
+        Assert.Equal([(used,"2",T0)],WorkOrderExecutionPolicy.SparesUsed(returned,submitted));
+        // The executor takes the spare off the evidence and adds another: the first one still left the store, the second one counts too.
+        var edited=Ok(WorkOrderExecutionPolicy.RecordEvidence(returned,evidence with{Spares=[new(later,1,"1")]},Engineer));
+        Assert.Equal(new[]{(later,"1",T0),(used,"2",T0)}.OrderBy(x=>x.Item1),WorkOrderExecutionPolicy.SparesUsed(edited,submitted).OrderBy(x=>x.SpareId));
+        // A corrected quantity of the same spare is the current one.
+        var corrected=Ok(WorkOrderExecutionPolicy.RecordEvidence(returned,evidence with{Spares=[new(used,1,"3")]},Engineer));
+        Assert.Equal([(used,"3",T0)],WorkOrderExecutionPolicy.SparesUsed(corrected,submitted));
+    }
 }

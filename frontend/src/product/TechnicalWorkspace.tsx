@@ -529,7 +529,7 @@ function TechnicalRegister({ plan, vessel, assets, plans, references, language, 
     const x = copyOf(language), scope = { id: vessel, code: '', name: '' }, create = canWrite ? { run: onNew } : null;
     if (plan) return <Grid rows={(plans?.items ?? []).map(p => planRow(p, scope, assets.items, references, canWrite))} id={r => r.id} columns={planColumns(x)} caption={localizedText(language, 'pairs.m_fc89847cf2eb3c14')} x={x} exportName="maintenance-plans" url onUrl={onUrl}
         search={r => [r.jobCode, r.jobTitle, r.assetCode, r.assetName, r.planType].filter(Boolean).join(' ')} rowLabel={r => name(r.jobCode, r.jobTitle) || name(r.assetCode, r.assetName) || r.id.slice(0, 8)} onOpen={r => open(r.id, false)} create={create} commands={planSteps((r, edit) => open(r.id, edit))}/>;
-    return <Grid rows={assets.items.map(a => equipmentRow(a, scope, canWrite))} id={r => r.id} columns={equipmentColumns(x)} caption={localizedText(language, 'pairs.m_61ce25c54dbc0a2f')} x={x} exportName="equipment" url onUrl={onUrl}
+    return <Grid rows={assets.items.map(a => equipmentRow(a, scope, canWrite, assets.waiting?.includes(a.id) ?? false))} id={r => r.id} columns={equipmentColumns(x)} caption={localizedText(language, 'pairs.m_61ce25c54dbc0a2f')} x={x} exportName="equipment" url onUrl={onUrl}
         search={r => [r.code, r.name, r.systemFamily, r.maker, r.model, r.serialNumber].filter(Boolean).join(' ')} rowLabel={r => name(r.code, r.name) || r.id.slice(0, 8)} onOpen={r => open(r.id, false)} create={create} commands={equipmentSteps(x, (r, edit) => open(r.id, edit))}/>;
 }
 function TechnicalDiscard({ en, onStay, onDiscard }: {
