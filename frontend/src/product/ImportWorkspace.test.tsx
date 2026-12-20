@@ -84,7 +84,8 @@ describe('DEV-069 connected importer (authored UI mocks; execution DEFERRED)', (
         await screen.findByRole('table');
         await userEvent.selectOptions(screen.getByLabelText('Record key (UUID) (required)'), '');
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Commit atomic trial import' })).not.toBeInTheDocument();
+        // DESIGN-07: the commit step stays in view and waits for the saved, previewed mapping.
+        expect(screen.getByRole('button', { name: 'Commit atomic trial import' })).toHaveAttribute('aria-disabled', 'true');
     });
     it('maps unknown codes to generic presentation and refuses schema substitution', () => {
         const p = page();
@@ -104,5 +105,34 @@ describe('DEV-069 connected importer (authored UI mocks; execution DEFERRED)', (
         await waitFor(() => expect(signals.length).toBeGreaterThan(0));
         view.unmount();
         expect(signals.every(s => s.aborted)).toBe(true);
+    });
+    // DESIGN-07: commit imports the saved, previewed mapping. While the mapping holds unsaved edits the step waits, names the reason and sends nothing.
+    it('holds the commit with the visible reason while the mapping is unsaved and commits after save and preview', async () => {
+        render(<ImportWorkspace vessel={vessel}/>);
+        await english();
+        await userEvent.click(screen.getByRole('button', { name: 'Validate and preview' }));
+        await screen.findByRole('table');
+        const key = screen.getByLabelText('Record key (UUID) (required)');
+        await userEvent.selectOptions(key, '');
+        await userEvent.selectOptions(key, '0');
+        const commitStep = screen.getByRole('button', { name: 'Commit atomic trial import' });
+        expect(commitStep).toHaveAttribute('aria-disabled', 'true');
+        expect(commitStep).toHaveAccessibleDescription('Save the draft first');
+        await userEvent.click(commitStep);
+        expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('/commit'))).toBe(false);
+        await userEvent.click(screen.getByRole('button', { name: 'Validate and preview' }));
+        await screen.findByRole('table');
+        expect(screen.queryByText('Save the draft first')).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Commit atomic trial import' }));
+        expect(await screen.findByText(/Committed rows/)).toHaveTextContent('26');
+        expect(fetcher.mock.calls.filter(([url]) => String(url).endsWith('/commit'))).toHaveLength(1);
+    });
+    it('asks before leaving the importer with an unsaved mapping', async () => {
+        render(<ImportWorkspace vessel={vessel}/>);
+        await english();
+        await userEvent.selectOptions(screen.getByLabelText('Record key (UUID) (required)'), '');
+        await userEvent.click(screen.getByRole('button', { name: 'New import / reload' }));
+        expect(await screen.findByRole('dialog', { name: 'Unsaved import changes' })).toBeInTheDocument();
+        expect(location.search).toBe(`?batch=${id}`);
     });
 });
