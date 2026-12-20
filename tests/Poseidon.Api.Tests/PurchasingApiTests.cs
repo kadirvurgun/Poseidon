@@ -63,6 +63,10 @@ public sealed partial class DirectoryWorkspaceTests
         var all = (await c.GetFromJsonAsync<StockMovementsDto>($"/api/v1/stock/movements{AtVessel}&itemId={part}", Ct))!.Items; Assert.Equal(4, all.Length); Assert.Equal(0, all.Where(m => m.Kind.StartsWith("TRANSFER", StringComparison.Ordinal)).Sum(m => decimal.Parse(m.Quantity, System.Globalization.CultureInfo.InvariantCulture)));
         var location = (await c.GetFromJsonAsync<StockLocationsDto>("/api/v1/stock/locations" + AtVessel, Ct))!.Items.Single(l => l.Id == store); Assert.Equal("location_not_empty", location.DeactivateRefusal);
         await AssertCode(await Send(c, $"stock/locations/{store}/status{AtVessel}", new SupplyStatusCommand(location.Version, "Inactive", BuyWhy)), HttpStatusCode.Conflict, "location_not_empty");
+        // An empty store is retired and brought back; each change is a new revision.
+        var spare = Guid.NewGuid(); var empty = await RiskOk<StockLocationDto>(await Send(c, $"stock/locations/{spare}{AtVessel}", new StockLocationSaveCommand(0, "FICT-" + spare.ToString("N")[..8].ToUpperInvariant(), "FICTIONAL empty store", null), update: true));
+        var retired = await RiskOk<StockLocationDto>(await Send(c, $"stock/locations/{spare}/status{AtVessel}", new SupplyStatusCommand(empty.Version, "Inactive", BuyWhy))); Assert.Equal("Inactive", retired.Status);
+        Assert.Equal("Active", (await RiskOk<StockLocationDto>(await Send(c, $"stock/locations/{spare}/status{AtVessel}", new SupplyStatusCommand(retired.Version, "Active", BuyWhy)))).Status);
         // The ledger cannot be rewritten, neither through the product nor in the database.
         await using var db = Db(); var row = await db.StockMovements.SingleAsync(m => m.Id == id, Ct); row.Quantity = 9; await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
         await Assert.ThrowsAnyAsync<Exception>(() => Sql($"UPDATE supply.\"StockMovements\" SET \"Quantity\"=9 WHERE \"Id\"='{id:D}'")); await Assert.ThrowsAnyAsync<Exception>(() => Sql($"DELETE FROM supply.\"StockMovements\" WHERE \"Id\"='{id:D}'"));
