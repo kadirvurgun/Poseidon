@@ -24,7 +24,7 @@ Record purchase invoices from suppliers and sales invoices to customers, compare
 2. Choose the supplier (and the order) or the customer, enter the issuer's invoice number, the dates and the lines with tax as written on the invoice. A draft may be incomplete. Save it.
 3. Send it for approval. The page shows the three-way match of order, receipt and invoice.
 4. Another person approves it. If the invoice does not match, the approver enters a reason.
-5. When the money has been paid, choose **Record payment** with the date, amount, method and reference. Record further payments until the invoice is paid.
+5. When the money has been paid, choose **Record a payment** with the date, amount, method and reference. Record further payments until the invoice is paid.
 6. A wrong payment is reversed with a reason. It is never deleted.
 
 ## What the states mean

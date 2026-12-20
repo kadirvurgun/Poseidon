@@ -19,7 +19,7 @@ Give one supplier a time-limited link through which it sends quotations for your
 - The supplier must exist in **Supplier master**.
 
 ## Step by step
-1. On the **Links** tab choose **Issue portal link**, the supplier, the number of days and whether it may send quotations, invoices or both.
+1. On the **Links** tab choose **Issue a portal link**, the supplier, the number of days and whether it may send quotations, invoices or both.
 2. Copy the address that appears and send it to the supplier yourself. It is shown only once.
 3. The supplier opens the address. The link is read from the part after # and is not sent to the server in the address.
 4. On the **Submissions** tab open what arrived. Accepting a quotation records it on the request for quotation; accepting an invoice creates an invoice draft that you check and send for approval.

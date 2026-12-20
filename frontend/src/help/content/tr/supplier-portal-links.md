@@ -22,7 +22,7 @@ Bir tedarikçiye, teklif isteklerinize teklif ve siparişlerinize fatura gönder
 1. **Bağlantılar** sekmesinde **Portal bağlantısı oluştur**u seçin; tedarikçiyi, gün sayısını ve teklif, fatura veya ikisini birden gönderip gönderemeyeceğini seçin.
 2. Görünen adresi kopyalayıp tedarikçiye kendiniz gönderin. Yalnız bir kez gösterilir.
 3. Tedarikçi adresi açar. Bağlantı # işaretinden sonraki kısımdan okunur ve adresle sunucuya gönderilmez.
-4. **Gönderilenler** sekmesinde geleni açın. Bir teklifi kabul etmek onu teklif isteğine kaydeder; bir faturayı kabul etmek, kontrol edip onaya göndereceğiniz bir fatura taslağı oluşturur.
+4. **Gönderimler** sekmesinde geleni açın. Bir teklifi kabul etmek onu teklif isteğine kaydeder; bir faturayı kabul etmek, kontrol edip onaya göndereceğiniz bir fatura taslağı oluşturur.
 5. Gönderilen yanlışsa gerekçeyle reddedin. Artık çalışmaması gereken bir bağlantıyı gerekçeyle iptal edin.
 
 ## Durumlar ne anlama gelir
