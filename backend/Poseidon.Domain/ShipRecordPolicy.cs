@@ -79,7 +79,8 @@ public static class ShipRecordPolicy
     public static readonly string[] BallastOperations = ["UPTAKE", Circulation, "DISCHARGE_TO_SEA", "DISCHARGE_TO_RECEPTION_FACILITY", "EXCEPTIONAL_ACCIDENTAL"];
     private static string[] Operations(string book) => book switch
     {
-        OilOne => ["OIL_TRANSFER", "OILY_WATER_DISCHARGE", "SLUDGE_DISPOSAL", "BUNKER_RECEIPT", "ACCIDENTAL_RELEASE", OtherReported],
+        // NP-05: Oil Record Book Part I code C 11.1 (weekly retention of the sludge tanks) and C 11.2-11.4 (collection), for the sludge balance per tank.
+        OilOne => ["OIL_TRANSFER", "OILY_WATER_DISCHARGE", "SLUDGE_RETENTION", "SLUDGE_COLLECTION", "SLUDGE_DISPOSAL", "BUNKER_RECEIPT", "ACCIDENTAL_RELEASE", OtherReported],
         OilTwo => ["OIL_TRANSFER", "OILY_WATER_DISCHARGE", "ACCIDENTAL_RELEASE", OtherReported],
         Nls => ["NLS_TRANSFER", "NLS_WASH_DISCHARGE", "ACCIDENTAL_RELEASE", OtherReported],
         Garbage => ["GARBAGE_HANDOVER", "GARBAGE_DISCHARGE", "INCINERATION", "ACCIDENTAL_RELEASE", OtherReported],
@@ -99,6 +100,8 @@ public static class ShipRecordPolicy
     private static ShipRecordField[] Book(string book) => [
         .. book == Other ? [F("annex", Select, Required, ["III", "IV", "VI"])] : Array.Empty<ShipRecordField>(),
         F("operation", Select, Required, Operations(book)), .. book == Ballast ? [] : new[] { If(F("operation_text", Narrative, Required), "operation", OtherReported) },
+        // NP-05, ORB Part I C 12.1-12.4: where disposed sludge went (reception facility, another tank, incinerator, other). It decides landed or incinerated in the balance.
+        .. book == OilOne ? new[] { If(F("disposal_route", Select, Explained, WasteBalancePolicy.Routes), "operation", "SLUDGE_DISPOSAL") } : [],
         F("start_time", Instant, Required), F("end_time", Instant, Explained), .. Position, F("special_area", Text), F("method", Text, Explained), F("officer", Reference, Explained),
         F("record_code", Reference), F("record_book_no", Text), .. Links];
     private static readonly Dictionary<string, ShipRecordField[]> Schemas = Kinds.ToDictionary(k => k, Build);
