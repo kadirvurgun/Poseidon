@@ -1,7 +1,7 @@
 ---
 key: appraisal-templates
 title: Değerlendirme şablonları
-roles: [İK]
+roles: [HR]
 permissions: [crew.appraisal.template.write, crew.appraisal.template.approve]
 related: [crew-appraisals]
 screenshots: []

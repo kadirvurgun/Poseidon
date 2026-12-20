@@ -1,7 +1,7 @@
 ---
 key: crew-appraisals
 title: Personel değerlendirmeleri
-roles: [Kaptan, İK]
+roles: [Master, HR]
 permissions: [crew.appraisal.read, crew.appraisal.write, crew.appraisal.review]
 related: [appraisal-templates, training-plan, people-workspace]
 screenshots: []

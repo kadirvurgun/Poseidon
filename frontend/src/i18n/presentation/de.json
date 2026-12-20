@@ -289,7 +289,16 @@
       "rate_replaced": "Dieser Kurs wurde bereits korrigiert. Korrigieren Sie stattdessen den neueren.",
       "invalid_percentage": "Geben Sie einen Prozentsatz von 0 bis 100 mit höchstens zwei Nachkommastellen ein.",
       "excess_to_take_over": "Für diese Position ist bereits Ware über der Bestellung da. Übernehmen Sie sie zuerst; ein weiterer Wareneingang würde sie doppelt zählen.",
-      "rate_pair_changed": "Eine Korrektur behält die beiden Währungen des ersetzten Kurses. Erfassen Sie einen Kurs für andere Währungen als neuen Eintrag."
+      "rate_pair_changed": "Eine Korrektur behält die beiden Währungen des ersetzten Kurses. Erfassen Sie einen Kurs für andere Währungen als neuen Eintrag.",
+      "appraisal_exists": "Für diese Person, diesen Anlass und Zeitraum gibt es bereits eine Beurteilung.",
+      "appraisal_training_planned": "Für diesen Bedarf ist bereits eine Schulung geplant; er kann nicht entfernt oder erneut geplant werden.",
+      "appraisal_appraiser_active": "Der Beurteiler kann diese Beurteilung noch bearbeiten; sie kann nicht übernommen werden.",
+      "definition_limit_reached": "Die Höchstzahl an Definitionen ist erreicht. Entfernen Sie zuerst eine nicht mehr genutzte.",
+      "mandatory_notice": "Diese Benachrichtigung ist verpflichtend und kann in der Anwendung nicht stummgeschaltet werden.",
+      "rule_identity_immutable": "Regelschlüssel und Quelle können nicht geändert werden; legen Sie stattdessen eine neue Regel an.",
+      "sms_review_not_acknowledged": "Das Büro hat die Überprüfung noch nicht bestätigt; ihre Empfehlungen können noch nicht beantwortet werden.",
+      "sms_review_period_exists": "Für dieses Schiff und diesen Zeitraum wurde bereits eine Überprüfung gesendet.",
+      "sms_review_recommendation_decided": "Eine Empfehlung, über die das Büro bereits entschieden hat, kann nicht geändert oder entfernt werden."
     }
   },
   "code": {

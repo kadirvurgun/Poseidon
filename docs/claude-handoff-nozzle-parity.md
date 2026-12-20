@@ -102,3 +102,16 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - DESIGN-06 sırasında bizim ekranlara dokunulmuyor; ortak form bileşen adları gelince yeni ekranlar tek adımda taşınacak.
 - NP-01/02: a6059bf5 emniyet QA 3'te (ab2819c8f72a018a1). Birleştirmede menüye `tug-weather` → `tug-prep`.
 - **NP-01/02 emniyet QA 3: REJECT (a6059bf5).** Önceki bulgular kapalı; karar veren tek kişi zorunlu sertifika gereğini emekliye ayırarak, planı vadesinden önce değiştirerek veya asgari yedeği düşürerek RELEASE/GO açabiliyor. Karar: tek tek yama yerine tek mekanizma (gevşeten her değişiklik ikinci kişi onayına kadar sayılmaz, okuyucular için kaynak guard testi, kişi bazlı ayrım). Yazar (a944c39ecd2fb577b) önce a302eb50'yi kendi dalına birleştiriyor, sonra düzeltiyor; ardından emniyet QA 4 (ab2819c8f72a018a1) birleşik hal üzerinde.
+- DESIGN-06 (diğer oturum) birleşince yeni ekranlar RecordForm/RecordFormSection/RecordFormActions/EnterpriseField/useLeaveGuard ile taşınacak; düğmeler "Vazgeç", "Taslağı kaydet", "Kaydet". Listemiz dışındaki bir forma dokunmadan önce o oturuma haber ver.
+
+## Durum 16.12 13:00
+- **Taslak PR #77** (`feature/nozzle-parity-20261215` 5154b00e → `integration/po-uat2-20261207`): NP-03, NP-12, NP-11. CI koşuyor. Koşu sürerken push yok (koşuyu iptal eder). Bütünün bağımsız QA'sı açık; NP-11/NP-12 kapanış notları da onun kapsamında.
+- Gizli bilgi taraması CI ile aynı ayarla temiz (7008 dosya, 0 bulgu). Push için `gh auth git-credential` yardımcısı gerekir.
+- NP-01/02: ortak ikinci kişi kuralı yazıldı, testleri sürüyor (son ara kayıt 89fc7eed). Sonra emniyet QA 4.
+- **Haftalık kota %93** (yenilenme 20.12 03:00). Yeni ajan yok; %96'da dur. 20.12 03:08'e devam görevi kuruldu (oturum kapanırsa kaybolur).
+- **DESIGN-06 sonrası bizde yapılacak küçük işler:** (1) kullanıcıya görünen belge numaralarını kaldır: `DepartureReadiness_tsx_copy.gap_EMERGENCY_SOURCE_UNAVAILABLE` "(61.02)" (SOLAS III/19 kalabilir), `CrewDutyViews.tsx:16` sunucu değeri "90.01 paragraph:371"; aynı tür yer belirteçlerini yeni ekranlarda da ara. (2) `RecordReferences known={false}` boş alanlarda, `ShipRecordsPanel` için. (3) Yeni formlarda Kaydet dokunulmamış formda da açık, basınca hataları gösterir (`useFormAttempt` / `form-rules.tsx` `useFormRules`); kaydedilmemiş değişiklik varken kayıtlı sürüm üzerinde adım çalışmaz, nedeni düğmenin yanında yazar.
+
+## Durum 20.12 20:10 (yeni oturum, kota sıfırlandı)
+- PR #77 ilk CI kırmızıydı (16.12): API kapısı hiç koşmadı, çünkü `s1-current-scope.v1.json` 263788 bayt > `critical_write_coverage.py` rapor sınırı 262144; kılavuz üretici Purchasing/HR/Management ve iki Türkçe rol adını tanımıyordu; ERP sınır testi satın alma tablolarını yasaklıyordu. Düzeltme 8e6dfe47 itildi (kılavuz testi 14/14, coverage unittest OK, ERP testi 1/1, yardım vitest 1064/1064). CI bekleniyor.
+- Eski oturumun ajanları kapandı. Yeni: NP-01/02 bitirme ajanı (np-readiness, 89fc7eed'den) ve PR #77 bağımsız QA ajanı (kendi worktree'si qa-pr77, iş bitince silecek).
+- Eski scratchpad temizlenmiş; birleştirme yardımcı betikleri (mres.py, remig.py, prof.py) yok, gerekirse yeniden yazılacak.

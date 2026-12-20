@@ -289,7 +289,16 @@
       "rate_replaced": "Questo cambio è già stato corretto. Corregga invece quello più recente.",
       "invalid_percentage": "Inserisca una percentuale da 0 a 100 con al massimo due decimali.",
       "excess_to_take_over": "Per questa riga c'è già merce oltre l'ordine. La prenda prima in carico; un altro ricevimento la conterebbe due volte.",
-      "rate_pair_changed": "Una correzione mantiene le due valute del cambio che sostituisce. Registri un cambio per altre valute come nuova voce."
+      "rate_pair_changed": "Una correzione mantiene le due valute del cambio che sostituisce. Registri un cambio per altre valute come nuova voce.",
+      "appraisal_exists": "Esiste già una valutazione per questa persona, motivo e periodo.",
+      "appraisal_training_planned": "La formazione per questa esigenza è già pianificata; non può essere rimossa né ripianificata.",
+      "appraisal_appraiser_active": "Il valutatore può ancora agire su questa valutazione; non può essere rilevata.",
+      "definition_limit_reached": "È stato raggiunto il numero massimo di definizioni. Ritirane prima una non più usata.",
+      "mandatory_notice": "Questo avviso è obbligatorio e non può essere silenziato nell’applicazione.",
+      "rule_identity_immutable": "Chiave e origine della regola non possono essere modificate; crea invece una nuova regola.",
+      "sms_review_not_acknowledged": "L’ufficio non ha ancora preso atto del riesame; alle sue raccomandazioni non si può ancora rispondere.",
+      "sms_review_period_exists": "Un riesame per questa nave e questo periodo è già stato inviato.",
+      "sms_review_recommendation_decided": "Una raccomandazione già decisa dall’ufficio non può essere modificata né rimossa."
     }
   },
   "code": {

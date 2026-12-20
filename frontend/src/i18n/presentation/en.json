@@ -289,7 +289,16 @@
       "rate_replaced": "This rate was already corrected. Correct the newer one instead.",
       "invalid_percentage": "Enter a percentage from 0 to 100 with at most two decimals.",
       "excess_to_take_over": "Goods above the order are already here for this line. Take them over first; another receipt would count them twice.",
-      "rate_pair_changed": "A correction keeps the two currencies of the rate it replaces. Record a rate for other currencies as a new entry."
+      "rate_pair_changed": "A correction keeps the two currencies of the rate it replaces. Record a rate for other currencies as a new entry.",
+      "appraisal_exists": "An appraisal for this person, reason and period already exists.",
+      "appraisal_training_planned": "Training is already planned for this need; it cannot be removed or planned again.",
+      "appraisal_appraiser_active": "The appraiser can still act on this appraisal, so it cannot be taken over.",
+      "definition_limit_reached": "The maximum number of definitions has been reached. Retire one you no longer use first.",
+      "mandatory_notice": "This notice is mandatory and cannot be muted in the application.",
+      "rule_identity_immutable": "The rule key and source cannot be changed; create a new rule instead.",
+      "sms_review_not_acknowledged": "The office has not yet acknowledged the review, so its recommendations cannot be answered yet.",
+      "sms_review_period_exists": "A review for this vessel and period has already been sent.",
+      "sms_review_recommendation_decided": "A recommendation the office has already decided on cannot be changed or removed."
     }
   },
   "code": {

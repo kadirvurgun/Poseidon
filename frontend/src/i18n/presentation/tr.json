@@ -289,7 +289,16 @@
       "rate_replaced": "Bu kur zaten düzeltildi. Bunun yerine yeni olanı düzeltin.",
       "invalid_percentage": "0 ile 100 arasında, en çok iki ondalıklı bir yüzde girin.",
       "excess_to_take_over": "Bu satır için sipariş fazlası mal zaten gelmiş. Önce onu devralın; yeni bir mal kabulü aynı malı iki kez sayar.",
-      "rate_pair_changed": "Düzeltme, yerine geçtiği kurun iki para birimini korur. Başka para birimleri için yeni bir kur kaydedin."
+      "rate_pair_changed": "Düzeltme, yerine geçtiği kurun iki para birimini korur. Başka para birimleri için yeni bir kur kaydedin.",
+      "appraisal_exists": "Bu kişi, gerekçe ve dönem için zaten bir değerlendirme var.",
+      "appraisal_training_planned": "Bu ihtiyaç için eğitim zaten planlandı; kaldırılamaz veya yeniden planlanamaz.",
+      "appraisal_appraiser_active": "Değerlendirici bu değerlendirmede hâlâ işlem yapabiliyor; devralınamaz.",
+      "definition_limit_reached": "Tanım sayısı üst sınıra ulaştı. Önce artık kullanmadığınız birini kaldırın.",
+      "mandatory_notice": "Bu bildirim zorunludur; uygulama içinde sessize alınamaz.",
+      "rule_identity_immutable": "Kural anahtarı ve kaynağı değiştirilemez; bunun yerine yeni bir kural oluşturun.",
+      "sms_review_not_acknowledged": "Ofis gözden geçirmeyi henüz teslim almadı; önerilerine henüz yanıt verilemez.",
+      "sms_review_period_exists": "Bu gemi ve dönem için bir gözden geçirme zaten gönderildi.",
+      "sms_review_recommendation_decided": "Ofisin karar verdiği bir öneri değiştirilemez veya kaldırılamaz."
     }
   },
   "code": {

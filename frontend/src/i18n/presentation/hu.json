@@ -289,7 +289,16 @@
       "rate_replaced": "Ezt az árfolyamot már javították. Helyette az újabbat javítsa.",
       "invalid_percentage": "Adjon meg 0 és 100 közötti százalékot, legfeljebb két tizedesjeggyel.",
       "excess_to_take_over": "Ehhez a tételhez már van rendelésen felüli áru. Előbb azt vegye át; egy újabb átvétel kétszer számolná.",
-      "rate_pair_changed": "A javítás megtartja a lecserélt árfolyam két pénznemét. Más pénznemek árfolyamát új bejegyzésként rögzítse."
+      "rate_pair_changed": "A javítás megtartja a lecserélt árfolyam két pénznemét. Más pénznemek árfolyamát új bejegyzésként rögzítse.",
+      "appraisal_exists": "Ehhez a személyhez, okhoz és időszakhoz már van értékelés.",
+      "appraisal_training_planned": "Ehhez az igényhez már terveztek képzést; nem törölhető és nem tervezhető újra.",
+      "appraisal_appraiser_active": "Az értékelő még dolgozhat ezen az értékelésen, ezért nem vehető át.",
+      "definition_limit_reached": "Elérte a definíciók maximális számát. Előbb vonjon vissza egy nem használtat.",
+      "mandatory_notice": "Ez az értesítés kötelező, az alkalmazásban nem némítható.",
+      "rule_identity_immutable": "A szabály kulcsa és forrása nem módosítható; hozzon létre helyette új szabályt.",
+      "sms_review_not_acknowledged": "Az iroda még nem igazolta az átvizsgálás átvételét, ezért a javaslataira még nem lehet válaszolni.",
+      "sms_review_period_exists": "Ehhez a hajóhoz és időszakhoz már elküldtek egy átvizsgálást.",
+      "sms_review_recommendation_decided": "Az iroda által már eldöntött javaslat nem módosítható és nem törölhető."
     }
   },
   "code": {

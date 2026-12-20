@@ -289,7 +289,16 @@
       "rate_replaced": "此汇率已更正。请改为更正较新的汇率。",
       "invalid_percentage": "请输入 0 到 100 的百分比，最多两位小数。",
       "excess_to_take_over": "该行已有超出订单的货物。请先接收这些货物；再次登记收货会重复计算。",
-      "rate_pair_changed": "更正须保留被替换汇率的两种货币。其他货币的汇率请作为新条目录入。"
+      "rate_pair_changed": "更正须保留被替换汇率的两种货币。其他货币的汇率请作为新条目录入。",
+      "appraisal_exists": "该人员在此原因和期间已有评估。",
+      "appraisal_training_planned": "此需求已安排培训，不能删除或再次安排。",
+      "appraisal_appraiser_active": "评估人仍可处理此评估，因此不能接管。",
+      "definition_limit_reached": "定义数量已达上限。请先停用一个不再使用的定义。",
+      "mandatory_notice": "此提醒为必需提醒，不能在应用内静音。",
+      "rule_identity_immutable": "规则键和来源不能更改，请改为新建规则。",
+      "sms_review_not_acknowledged": "办公室尚未确认收到此评审，因此暂不能答复其建议。",
+      "sms_review_period_exists": "此船舶和期间的评审已发送。",
+      "sms_review_recommendation_decided": "办公室已作出决定的建议不能更改或删除。"
     }
   },
   "code": {
