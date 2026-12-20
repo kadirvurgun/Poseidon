@@ -906,6 +906,7 @@
       "cancelReason": "Peruutuksen syy",
       "cancelConfirm": "Vahvista peruutus",
       "cancelHint": "Peruttua pyyntöä ei voi käynnistää uudelleen; luo uusi pyyntö.",
+      "cancelKeepsPlan": "Tallentamattomia suunnitelman muutoksia ei tallenneta; peruutus koskee tallennettua pyyntöä.",
       "keep": "Säilytä pyyntö",
       "submitted": "Pyyntö lähetetty.",
       "cancelled": "Pyyntö peruttu.",

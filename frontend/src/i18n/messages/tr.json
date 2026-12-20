@@ -906,6 +906,7 @@
       "cancelReason": "İptal gerekçesi",
       "cancelConfirm": "İptali onayla",
       "cancelHint": "İptal edilen talep yeniden başlatılamaz; yeni talep oluşturun.",
+      "cancelKeepsPlan": "Kaydedilmemiş plan değişiklikleri kaydedilmez; iptal, kayıtlı talep için yapılır.",
       "keep": "Talebi koru",
       "submitted": "Talep gönderildi.",
       "cancelled": "Talep iptal edildi.",

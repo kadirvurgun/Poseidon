@@ -906,6 +906,7 @@
       "cancelReason": "Cancellation reason",
       "cancelConfirm": "Confirm cancellation",
       "cancelHint": "A cancelled request cannot be restarted; create a new request instead.",
+      "cancelKeepsPlan": "Unsaved plan changes are not saved; the cancellation applies to the saved request.",
       "keep": "Keep request",
       "submitted": "Request submitted.",
       "cancelled": "Request cancelled.",

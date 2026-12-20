@@ -46,7 +46,8 @@ if (typeof window !== 'undefined') {
     if (/^\d$/.test(event.key)) input.dataset.typed = 'true'
     else if (event.key === 'Backspace' || event.key === 'Delete') delete input.dataset.typed
   }, true)
-  window.addEventListener('input', event => { if (isDateInput(event.target) && event.target.value !== '') delete event.target.dataset.typed }, true)
+  // Any input event the browser reports without badInput is a complete value or an empty field (also the picker's Clear button).
+  window.addEventListener('input', event => { if (isDateInput(event.target) && !event.target.validity.badInput) delete event.target.dataset.typed }, true)
   window.addEventListener('submit', event => {
     const form = event.target
     if (!(form instanceof HTMLFormElement) || !form.noValidate) return

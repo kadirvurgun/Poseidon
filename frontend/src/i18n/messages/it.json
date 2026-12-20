@@ -906,6 +906,7 @@
       "cancelReason": "Motivo dell’annullamento",
       "cancelConfirm": "Conferma annullamento",
       "cancelHint": "Una richiesta annullata non può essere riavviata; crea una nuova richiesta.",
+      "cancelKeepsPlan": "Le modifiche al piano non salvate non vengono salvate; l’annullamento riguarda la richiesta salvata.",
       "keep": "Mantieni richiesta",
       "submitted": "Richiesta inviata.",
       "cancelled": "Richiesta annullata.",

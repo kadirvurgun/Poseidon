@@ -348,8 +348,9 @@ function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy
   const setLink = (index: number, value: LinkDraft) => setState(s => ({ ...s, links: s.links.map((y, j) => j === index ? value : y) })), once = (keys: string[]) => new Set(keys).size === keys.length
   // New people are chosen from the accounts that can acknowledge; a person of an older version stays in the list.
   const choices = (id: string) => [...(people ?? []).filter(p => p.canOwn || p.id === me || p.id === id).map(p => p.id), ...(id && !people?.some(p => p.id === id) ? [id] : [])]
+  // The same rules as `open` below, so that a refused save always names its fields; the stop-work fields belong to the form without a template.
   const valid = isGuid(vessel) && (state.record !== null || state.assessmentNo.trim().length > 0) && (state.template !== null || c.hazards.every(h => h.description.trim() && h.controls.every(x => x.description.trim()))) &&
-    c.participants.every(p => isGuid(p.actorId)) && once(c.participants.map(p => p.actorId + p.role)) && state.links.every(l => l.token) && once(state.links.map(l => l.kind + linkRequest(l).id)) && !(c.stopWorkRequired === false && c.stopWorkConditions.length > 0)
+    c.participants.every(p => isGuid(p.actorId)) && once(c.participants.map(p => p.actorId + p.role)) && state.links.every(l => l.token) && once(state.links.map(l => l.kind + linkRequest(l).id)) && (state.template !== null || !(c.stopWorkRequired === false && c.stopWorkConditions.length > 0))
   const evidence = evidenceOptions(state.links)
   const codes = (kind: 'likelihoods' | 'severities') => method ? method.content[kind] : []
   const rating = (index: number, which: 'initial' | 'residual') => {

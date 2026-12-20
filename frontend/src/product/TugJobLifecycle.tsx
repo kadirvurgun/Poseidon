@@ -39,7 +39,7 @@ type Props = {
     onPending?: (pending: boolean) => void;
     /** The address of the cancel step: its form is already open. */
     cancelling?: boolean;
-    /** The page holds unsaved edits of this job: submit and cancel wait. */
+    /** The page holds unsaved edits of this job: submit waits. Cancel never waits (a tug that is no longer needed must be stopped); it says that the edits stay unsaved. */
     unsaved?: boolean;
 };
 
@@ -107,13 +107,13 @@ export function TugJobLifecycle({ record, vessel, canWrite, offline, language, o
         {attempt && notice === 'uncertain' ? <EnterpriseActions layout="form" aria-label={t.lifecycle}>
             <Button type="button" disabled={disabled} onClick={() => void run(attempt)}>{t.retry}</Button>
           </EnterpriseActions>
-          : confirming ? <form className="form-sheet" noValidate aria-label={t.cancel} onSubmit={event => { event.preventDefault(); if (!disabled && !unsaved && check.pass()) void run(command('cancel')); }}>{check.summary}
+          : confirming ? <form className="form-sheet" noValidate aria-label={t.cancel} onSubmit={event => { event.preventDefault(); if (!disabled && check.pass()) void run(command('cancel')); }}>{check.summary}
               <RecordFormSection columns title={t.cancel}><EnterpriseField size="full" required htmlFor={reasonId} label={t.cancelReason}>
               <textarea autoFocus id={reasonId} required maxLength={500} value={reason} disabled={busy} {...check.field(reasonId, `tug-cancel-hint-${record.id}`)} onChange={event => setReason(event.target.value)}/>
-              <small id={`tug-cancel-hint-${record.id}`}>{t.cancelHint}</small>{check.error(reasonId)}</EnterpriseField></RecordFormSection>
-              <EnterpriseActions layout="form" aria-label={t.cancel}>{steps.reason}
+              <small id={`tug-cancel-hint-${record.id}`}>{t.cancelHint}</small>{unsaved && <p role="status" data-state="plan-not-saved">{t.cancelKeepsPlan}</p>}{check.error(reasonId)}</EnterpriseField></RecordFormSection>
+              <EnterpriseActions layout="form" aria-label={t.cancel}>
                 <Button type="button" variant="outline" disabled={busy} onClick={() => { setConfirming(false); setReason(''); }}>{t.keep}</Button>
-                <Button type="submit" variant="destructive" disabled={disabled} {...steps.step()}><XCircle aria-hidden="true"/>{t.cancelConfirm}</Button>
+                <Button type="submit" variant="destructive" disabled={disabled}><XCircle aria-hidden="true"/>{t.cancelConfirm}</Button>
               </EnterpriseActions>
             </form>
           : <EnterpriseActions layout="form" aria-label={t.lifecycle}>{steps.reason}

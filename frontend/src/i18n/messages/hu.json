@@ -906,6 +906,7 @@
       "cancelReason": "Visszavonás oka",
       "cancelConfirm": "Visszavonás megerősítése",
       "cancelHint": "A visszavont kérés nem indítható újra; hozzon létre új kérést.",
+      "cancelKeepsPlan": "A nem mentett tervmódosítások nem kerülnek mentésre; a lemondás a mentett kérésre vonatkozik.",
       "keep": "Kérés megtartása",
       "submitted": "Kérés beküldve.",
       "cancelled": "Kérés visszavonva.",

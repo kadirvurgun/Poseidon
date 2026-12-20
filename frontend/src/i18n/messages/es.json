@@ -906,6 +906,7 @@
       "cancelReason": "Motivo de cancelación",
       "cancelConfirm": "Confirmar cancelación",
       "cancelHint": "Una solicitud cancelada no puede reiniciarse; cree una nueva solicitud.",
+      "cancelKeepsPlan": "Los cambios del plan no guardados no se guardan; la cancelación se aplica a la solicitud guardada.",
       "keep": "Conservar solicitud",
       "submitted": "Solicitud enviada.",
       "cancelled": "Solicitud cancelada.",

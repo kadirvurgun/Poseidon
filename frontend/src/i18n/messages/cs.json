@@ -906,6 +906,7 @@
       "cancelReason": "Důvod zrušení",
       "cancelConfirm": "Potvrdit zrušení",
       "cancelHint": "Zrušený požadavek nelze znovu spustit; vytvořte nový požadavek.",
+      "cancelKeepsPlan": "Neuložené změny plánu se neuloží; zrušení se týká uloženého požadavku.",
       "keep": "Ponechat požadavek",
       "submitted": "Požadavek odeslán.",
       "cancelled": "Požadavek zrušen.",

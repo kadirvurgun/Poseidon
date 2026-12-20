@@ -906,6 +906,7 @@
       "cancelReason": "取消原因",
       "cancelConfirm": "確認取消",
       "cancelHint": "已取消的請求無法重新啟動；請建立新請求。",
+      "cancelKeepsPlan": "未儲存的計畫變更不會被儲存；取消適用於已儲存的請求。",
       "keep": "保留請求",
       "submitted": "請求已提交。",
       "cancelled": "請求已取消。",

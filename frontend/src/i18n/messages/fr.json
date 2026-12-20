@@ -906,6 +906,7 @@
       "cancelReason": "Motif d’annulation",
       "cancelConfirm": "Confirmer l’annulation",
       "cancelHint": "Une demande annulée ne peut pas être relancée ; créez une nouvelle demande.",
+      "cancelKeepsPlan": "Les modifications du plan non enregistrées ne sont pas enregistrées ; l'annulation porte sur la demande enregistrée.",
       "keep": "Conserver la demande",
       "submitted": "Demande soumise.",
       "cancelled": "Demande annulée.",

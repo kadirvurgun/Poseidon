@@ -906,6 +906,7 @@
       "cancelReason": "Stornierungsgrund",
       "cancelConfirm": "Stornierung bestätigen",
       "cancelHint": "Eine stornierte Anfrage kann nicht neu gestartet werden; legen Sie eine neue Anfrage an.",
+      "cancelKeepsPlan": "Nicht gespeicherte Planänderungen werden nicht gespeichert; die Stornierung gilt für die gespeicherte Anfrage.",
       "keep": "Anfrage behalten",
       "submitted": "Anfrage übermittelt.",
       "cancelled": "Anfrage storniert.",
