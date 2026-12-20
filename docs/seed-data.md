@@ -578,3 +578,10 @@ add-missing only, an existing rule is kept.
 With `--demo-fixtures` only. `SmsReviewFixtures` adds one FICTIONAL, unfinished review draft per vessel (no section answered, nothing submitted, acknowledged or
 accepted). `CrewAppraisalFixtures` adds one FICTIONAL appraisal template draft `FIC-APPRAISAL` per tenant, without a company basis, so it cannot be submitted as it is.
 No appraisal of a person, rating, comment, acknowledgement, approval or interval approval is seeded. Deterministic ids (SHA-256); add-missing only, operator edits are kept.
+
+## NP-06 / NP-09 — Crew self-service and starter risk templates, opt-in
+
+With `--demo-fixtures` only. `SelfServiceFixtures` adds, for each synthetic crew person of `CrewFixtures`, one FICTIONAL certificate DRAFT without a document and
+one FICTIONAL open correction request (`SyntheticUnverified`). No account link, file, review, verification or answer is seeded, so no draft ever counts as a certificate.
+Per tenant it copies the starter proposal `RT-STARTER-HOT-WORK` into one FICTIONAL risk template DRAFT `FICTIONAL-STARTER-HOT-WORK` with its `RiskStarterCopies` record;
+it has no approval owner, so it cannot be submitted as it is, and nothing is published. No risk method (matrix) is seeded. Deterministic ids (SHA-256); add-missing only.
