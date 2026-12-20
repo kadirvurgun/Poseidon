@@ -20,7 +20,8 @@ public sealed class EmissionPolicyTests
             Assert.Empty(EmissionFactorPolicy.Invalid(kind, p));
             Assert.All(p.Sources, s => { Assert.NotNull(s.Document); Assert.NotNull(s.Locator); Assert.StartsWith("https://", s.Url); });
         }
-        Assert.Empty(EmissionFactorPolicy.Missing(EmissionFactorPolicy.CiiReference, EmissionFactorPolicy.Proposal(EmissionFactorPolicy.CiiReference)));
+        // QA: the a of LNG carriers below 65,000 DWT is left empty for the approver.
+        Assert.Equal(["band_values"], EmissionFactorPolicy.Missing(EmissionFactorPolicy.CiiReference, EmissionFactorPolicy.Proposal(EmissionFactorPolicy.CiiReference)));
         Assert.Empty(EmissionFactorPolicy.Missing(EmissionFactorPolicy.Ets, EmissionFactorPolicy.Proposal(EmissionFactorPolicy.Ets)));
         Assert.Empty(EmissionFactorPolicy.Missing(EmissionFactorPolicy.FuelEu, EmissionFactorPolicy.Proposal(EmissionFactorPolicy.FuelEu)));
         // LPG, ethane and alcohols have no FuelEU default in the proposal: a person enters them or removes the rows.
@@ -132,9 +133,12 @@ public sealed class EmissionPolicyTests
         var oil = ShipRecordPolicy.OilOne;
         var noSounding = WasteBalancePolicy.Balance([E(oil, "SLUDGE_DISPOSAL", 5, "RECEPTION_FACILITY", A(T1, "6"))], From, To, 0);
         Assert.Equal(["NO_RETENTION_RECORD"], noSounding.Tanks[0].Generated.Reasons);
+        // QA: the view names the tank and which sounding is missing; a tank with both soundings is not listed.
+        var gap = Assert.Single(noSounding.SoundingGaps); Assert.Equal(noSounding.Tanks[0].TankId, gap.TankId); Assert.Equal(["OPENING", "CLOSING"], gap.Missing);
         var missing = WasteBalancePolicy.Balance([E(oil, "SLUDGE_RETENTION", 0, null, A(T1, "4")), E(oil, "SLUDGE_DISPOSAL", 5, "RECEPTION_FACILITY", A(T1, null, "MISSING")), E(oil, "SLUDGE_RETENTION", 30, null, A(T1, "1"))], From, To, 2);
         Assert.Equal("UNKNOWN", missing.Tanks[0].Generated.State); Assert.Null(missing.Tanks[0].Generated.Quantity); Assert.Contains("MISSING_PART", missing.Epi.Single(r => r.Measure == "LANDED").Quantity.Reasons);
         Assert.Equal(2, missing.Pending);
+        Assert.Empty(missing.SoundingGaps);
         var route = WasteBalancePolicy.Balance([E(oil, "SLUDGE_RETENTION", 0, null, A(T1, "4")), E(oil, "SLUDGE_DISPOSAL", 5, null, A(T1, "1")), E(oil, "SLUDGE_RETENTION", 30, null, A(T1, "3"))], From, To, 0);
         Assert.Contains("ROUTE_UNKNOWN", route.Tanks[0].Generated.Reasons); Assert.Equal("1", route.Epi.Single(r => r.Measure == "UNCLASSIFIED").Quantity.Quantity);
         var mixed = WasteBalancePolicy.Sum([new(null, "A", "1", "m3", "MEASURED"), new(null, "A", "1", "t", "MEASURED")]);

@@ -18,13 +18,38 @@ public sealed record EtsResult(string Applicability, string[] ApplicabilityReaso
 public sealed record FuelEuResult(string Applicability, string[] ApplicabilityReasons, EmissionFigure Energy, EmissionFigure Intensity, EmissionFigure Target, EmissionFigure Balance, EmissionFigure Penalty);
 public sealed record EmissionFuelTotal(string Fuel, EmissionFigure Mass);
 public sealed record EmissionTotals(EmissionFuelTotal[] Fuels, EmissionFigure Co2, EmissionFigure Distance, EmissionFigure TransportWork);
+// The figures of one year with their finality: FINAL only for a finished year without a gap whose counted reports are all verified; PROVISIONAL for the current
+// year (year to date) or when a counted report is only submitted; UNKNOWN when the year has a gap. A CII rating is given only to FINAL figures.
+public sealed record EmissionYear(EmissionTotals Totals, CiiResult Cii, EmissionFigure Eeoi, EtsResult Ets, FuelEuResult FuelEu, string Finality, string[] FinalityReasons);
 
 // NP-05. The arithmetic of the figures, with the numbers of the approved company sets only. Simplifications (named in the result and the phase report):
 // no CII correction factors or voyage adjustments (MEPC.355(78)), no FuelEU RFNBO multiplier, wind reward, shore power, pooling or banking, no EU ETS
 // offshore or ice-class derogations. Every figure says UNKNOWN when one of its inputs is missing.
 public static class EmissionCalculations
 {
-    public const string Known = "KNOWN", Unknown = "UNKNOWN", NotApplicable = "NOT_APPLICABLE", Applicable = "APPLICABLE";
+    public const string Known = "KNOWN", Unknown = "UNKNOWN", NotApplicable = "NOT_APPLICABLE", Applicable = "APPLICABLE", Provisional = "PROVISIONAL", Final = "FINAL";
+    public const string CoverageGap = "COVERAGE_GAP", YearToDate = "YEAR_TO_DATE", UnverifiedReports = "UNVERIFIED_REPORTS";
+
+    // QA (NP-05): one entry point for the year. A gap anywhere in a finished year (start, between, end) makes every report-based figure UNKNOWN with
+    // COVERAGE_GAP; the current year gives year-to-date figures that are PROVISIONAL; a submitted but unverified report makes them PROVISIONAL too.
+    public static EmissionYear Year(EmissionVesselFacts v, int year, IReadOnlyCollection<EmissionLeg> legs, EmissionReportPolicy.Coverage coverage, EmissionFactorContent? fuels,
+        EmissionFactorContent? reference, EmissionFactorContent? reduction, EmissionFactorContent? ets, EmissionFactorContent? fuelEu)
+    {
+        string[] gaps = coverage.Gaps.Length > 0 ? [CoverageGap] : [];
+        var provisional = new List<string>(); if (!coverage.Finished) provisional.Add(YearToDate); if (legs.Any(l => !l.Verified)) provisional.Add(UnverifiedReports);
+        var totals = Totals(legs, fuels, gaps); var cii = Cii(v, year, legs, fuels, reference, reduction, gaps); var eeoi = Eeoi(legs, fuels, gaps);
+        var e = Ets(v, year, legs, fuels, ets, gaps); var f = FuelEu(v, year, legs, fuels, fuelEu, gaps);
+        var finality = gaps.Length > 0 ? Unknown : provisional.Count > 0 ? Provisional : Final;
+        if (provisional.Count == 0) return new(totals, cii, eeoi, e, f, finality, [.. gaps]);
+        string[] why = [.. provisional];
+        EmissionFigure P(EmissionFigure x) => x.State == Known ? new(Provisional, x.Value, why) : x;
+        totals = new([.. totals.Fuels.Select(x => x with { Mass = P(x.Mass) })], P(totals.Co2), P(totals.Distance), P(totals.TransportWork));
+        // Reference, reduction factor, required value and boundaries come from the approved sets, not from the reports: they stay as they are.
+        cii = cii with { Attained = P(cii.Attained), Rating = null, Reasons = cii.Applicability == Applicable && cii.Attained.State == Known ? [.. cii.Reasons.Append("RATING_NEEDS_FINAL_YEAR").Distinct().Order(StringComparer.Ordinal)] : cii.Reasons };
+        e = e with { Emissions = P(e.Emissions), Surrender = P(e.Surrender) };
+        f = f with { Energy = P(f.Energy), Intensity = P(f.Intensity), Balance = P(f.Balance), Penalty = P(f.Penalty) };
+        return new(totals, cii, P(eeoi), e, f, finality, [.. gaps, .. why]);
+    }
     private const decimal Grams = 1_000_000m;
 
     // ---- Applicability ------------------------------------------------------------------------------------------------------------------------
@@ -32,6 +57,8 @@ public static class EmissionCalculations
     public static string? CiiType(string? shipType) => shipType switch
     {
         "OIL_TANKER" or "CHEMICAL_TANKER" or "TANKER" => "TANKER",
+        // QA (NP-05): the registry names it HSC or HIGH_SPEED_PASSENGER_CRAFT as well; MEPC.353(78) rates the SOLAS chapter X ro-ro passenger craft.
+        "HSC" or "HIGH_SPEED_PASSENGER_CRAFT" or "HIGH_SPEED_CRAFT" => "HIGH_SPEED_CRAFT",
         { } t when EmissionFactorPolicy.CiiShipTypes.Contains(t) => t,
         _ => null
     };
@@ -115,6 +142,8 @@ public static class EmissionCalculations
         if (metric != null && declared == null) reasons.Add("CAPACITY_UNKNOWN");
         EmissionCiiBand? band = metric != null && declared != null ? Band(reference, type, metric, declared.Value) : null;
         if (metric != null && declared != null && band == null) reasons.Add("NO_REFERENCE_BAND");
+        // A band without its values (never in an approved set; possible in a draft read for comparison) gives no reference.
+        if (band is { } incomplete && new[] { incomplete.A, incomplete.C, incomplete.D1, incomplete.D2, incomplete.D3, incomplete.D4 }.Any(x => x == null)) { reasons.Add("NO_REFERENCE_BAND"); band = null; }
         decimal? capacity = band == null ? null : Math.Min(band.Cap ?? decimal.MaxValue, Math.Max(band.Floor ?? 0, declared!.Value));
         EmissionFigure referenceFigure = band != null ? EmissionFigure.Of(Round((decimal)((double)band.A!.Value * Math.Pow((double)capacity!.Value, -(double)band.C!.Value)), 4)) : EmissionFigure.Gap([.. reasons]);
         var z = YearValue(reduction, year, stepped: false);
@@ -164,7 +193,10 @@ public static class EmissionCalculations
                 if (nonCo2)
                 {
                     if (factor.CfCh4 == null || factor.CfN2o == null || Parameter(ets, EmissionFactorPolicy.GwpCh4) is not { } gch4 || Parameter(ets, EmissionFactorPolicy.GwpN2o) is not { } gn2o) { reasons.Add("NON_CO2_FACTOR_MISSING"); continue; }
-                    perTonne += factor.CfCh4.Value * gch4 + factor.CfN2o.Value * gn2o;
+                    // Delegated Regulation (EU) 2023/2776: the methane slip of LNG counts from 2026. Without an approved slip factor the LNG part stays UNKNOWN.
+                    if (f.Fuel == EmissionFactorPolicy.Lng && factor.Slip == null) { reasons.Add("METHANE_SLIP_FACTOR_MISSING"); continue; }
+                    var slip = (factor.Slip ?? 0) / 100m;
+                    perTonne = (1 - slip) * (factor.CfCo2.Value + factor.CfCh4.Value * gch4 + factor.CfN2o.Value * gn2o) + slip * gch4;
                 }
                 sum += f.Mass.Value * perTonne * share;
             }

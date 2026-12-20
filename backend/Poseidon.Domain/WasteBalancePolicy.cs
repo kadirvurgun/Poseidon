@@ -11,7 +11,9 @@ public sealed record WasteTankBalance(string TankId, WasteQuantity Opening, Wast
     WasteQuantity Discharged, WasteQuantity Other, WasteQuantity Generated, bool Verified, Guid[] Records);
 // One cell of the environmental performance view: what was generated, landed, incinerated or discharged of a stream in the period, with its records.
 public sealed record WasteEpiRow(string Stream, string Measure, WasteQuantity Quantity, bool Verified, Guid[] Records);
-public sealed record WasteBalance(DateTimeOffset From, DateTimeOffset To, WasteTankBalance[] Tanks, WasteEpiRow[] Epi, int Pending);
+public sealed record WasteBalance(DateTimeOffset From, DateTimeOffset To, WasteTankBalance[] Tanks, WasteEpiRow[] Epi, int Pending, WasteSoundingGap[] SoundingGaps);
+// QA (NP-05): the tank whose sounding is missing at the start (OPENING) or the end (CLOSING) of the period, so the crew knows which one to record.
+public sealed record WasteSoundingGap(string TankId, string[] Missing);
 
 // NP-05. Sludge and waste balance from the record books (62.02 §4-5; MARPOL Annex I Oil Record Book Part I codes C and D, Annex V Garbage Record Book,
 // MEPC.277(70)). Nothing is estimated: a quantity that is missing or disputed, a record without a route, mixed units or a tank without a sounding at both
@@ -99,6 +101,8 @@ public static class WasteBalancePolicy
             Cell(stream, Discharged, [.. with.Where(e => e.Operation is "GARBAGE_DISCHARGE" or Accident)], Named);
         }
         Cell(SewageStream, Discharged, [.. inPeriod.Where(e => e.Kind == ShipRecordPolicy.Other && e.Operation == "SEWAGE_DISCHARGE")], e => e.Amounts);
-        return new(from, to, [.. tanks], [.. epi], pending);
+        WasteSoundingGap[] soundings = [.. tanks.Select(t => new WasteSoundingGap(t.TankId, [.. new[] { ("OPENING", t.Opening), ("CLOSING", t.Closing) }.Where(x => x.Item2.Reasons.Contains("NO_RETENTION_RECORD")).Select(x => x.Item1)]))
+            .Where(g => g.Missing.Length > 0)];
+        return new(from, to, [.. tanks], [.. epi], pending, soundings);
     }
 }

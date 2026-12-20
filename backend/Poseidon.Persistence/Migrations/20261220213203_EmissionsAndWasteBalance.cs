@@ -169,14 +169,28 @@ namespace Poseidon.Persistence.Migrations
                 table: "EmissionReports",
                 columns: new[] { "TenantId", "VesselId", "StartAt" });
 
-            // NP-05: the history cannot be changed, heads are never deleted, and nobody approves a factor set or verifies a fuel report that the same account wrote.
+            // NP-05: the history cannot be changed, heads are never deleted, and nobody approves a factor set or decides about a fuel report that the same person wrote.
             migrationBuilder.Sql("""
                 CREATE FUNCTION env.emission_authority() RETURNS trigger LANGUAGE plpgsql AS $$
+                DECLARE writers uuid[];
                 BEGIN
-                    IF TG_TABLE_NAME = 'EmissionFactorSetRevisions' AND NEW."Action" = 'APPROVE' AND EXISTS (SELECT 1 FROM env."EmissionFactorSetRevisions" v WHERE v."TenantId" = NEW."TenantId"
-                        AND v."SetId" = NEW."SetId" AND v."ActorId" = NEW."ActorId" AND v."Action" IN ('CREATE','SAVE')) THEN RAISE EXCEPTION 'separation_of_duties'; END IF;
-                    IF TG_TABLE_NAME = 'EmissionReportRevisions' AND NEW."Action" = 'VERIFY' AND EXISTS (SELECT 1 FROM env."EmissionReportRevisions" v WHERE v."TenantId" = NEW."TenantId"
-                        AND v."ReportId" = NEW."ReportId" AND v."ActorId" = NEW."ActorId" AND v."Action" IN ('CREATE','SAVE','SUBMIT','RECALL')) THEN RAISE EXCEPTION 'separation_of_duties'; END IF;
+                    -- NP-05 QA: the decider is compared as a PERSON through approved account-person links (ended links count); the decider needs an active one.
+                    IF TG_TABLE_NAME = 'EmissionFactorSetRevisions' AND NEW."Action" = 'APPROVE' THEN
+                        SELECT array_agg(DISTINCT v."ActorId") INTO writers FROM env."EmissionFactorSetRevisions" v WHERE v."TenantId" = NEW."TenantId" AND v."SetId" = NEW."SetId" AND v."Action" IN ('CREATE','SAVE');
+                    ELSIF TG_TABLE_NAME = 'EmissionReportRevisions' AND NEW."Action" IN ('VERIFY','RETURN','REOPEN') THEN
+                        SELECT array_agg(DISTINCT v."ActorId") INTO writers FROM env."EmissionReportRevisions" v WHERE v."TenantId" = NEW."TenantId" AND v."ReportId" = NEW."ReportId" AND v."Action" IN ('CREATE','SAVE','SUBMIT','RECALL');
+                    ELSE
+                        RETURN NEW;
+                    END IF;
+                    writers := coalesce(writers, ARRAY[]::uuid[]);
+                    IF NEW."ActorId" = ANY (writers) THEN RAISE EXCEPTION 'separation_of_duties'; END IF;
+                    IF NOT EXISTS (SELECT 1 FROM hr."PersonAccounts" p WHERE p."TenantId" = NEW."TenantId" AND p."AccountId" = NEW."ActorId" AND p."State" = 'Active' AND p."ApprovedBy" IS NOT NULL) THEN
+                        RAISE EXCEPTION 'person_link_required_to_decide'; END IF;
+                    IF EXISTS (SELECT 1 FROM unnest(writers) w WHERE NOT EXISTS (SELECT 1 FROM hr."PersonAccounts" p WHERE p."TenantId" = NEW."TenantId" AND p."AccountId" = w AND p."ApprovedBy" IS NOT NULL)) THEN
+                        RAISE EXCEPTION 'writer_person_link_required'; END IF;
+                    IF EXISTS (SELECT 1 FROM hr."PersonAccounts" d JOIN hr."PersonAccounts" w ON w."TenantId" = d."TenantId" AND w."PersonId" = d."PersonId"
+                        WHERE d."TenantId" = NEW."TenantId" AND d."AccountId" = NEW."ActorId" AND d."ApprovedBy" IS NOT NULL AND w."ApprovedBy" IS NOT NULL AND w."AccountId" = ANY (writers)) THEN
+                        RAISE EXCEPTION 'separation_of_duties'; END IF;
                     RETURN NEW;
                 END $$;
                 CREATE TRIGGER emission_set_authority BEFORE INSERT ON env."EmissionFactorSetRevisions" FOR EACH ROW EXECUTE FUNCTION env.emission_authority();

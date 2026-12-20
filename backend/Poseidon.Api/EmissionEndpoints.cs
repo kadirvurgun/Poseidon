@@ -31,16 +31,17 @@ public sealed record EmissionRecordLinkDto(Guid Id, string? Kind, string? Catego
 public sealed record EmissionReportDto(Guid Id, Guid VesselId, string VesselCode, string VesselName, string State, uint Version, long Revision, EmissionReportContent Content, string[] Missing, string[] Steps, bool CanSave,
     Guid CreatedBy, DateTimeOffset CreatedAt, DateTimeOffset SavedAt, Guid? VerifiedBy, DateTimeOffset? VerifiedAt, EmissionRecordLinkDto[] Records, EmissionHistoryDto[] History);
 public sealed record EmissionGapDto(DateTimeOffset From, DateTimeOffset To);
-public sealed record EmissionCoverageDto(DateTimeOffset From, DateTimeOffset? CoveredUntil, bool FullYear, EmissionGapDto[] Gaps, int Reports, int Unverified, int Open);
+public sealed record EmissionCoverageDto(DateTimeOffset From, DateTimeOffset? CoveredUntil, bool FullYear, EmissionGapDto[] Gaps, int Reports, int Unverified, int Open, bool Finished, EmissionGapDto? Tail);
 // The approved set of a kind that the figures used; Id null: none is approved, and every figure that needs it is UNKNOWN.
 public sealed record EmissionSetRefDto(string Kind, Guid? Id, int? Number, DateTimeOffset? ApprovedAt);
 // As the registry and the regulatory profile declare them. They are not verified by this product.
 public sealed record EmissionFactsDto(string Kind, string? ShipType, string ShipTypeKnowledge, decimal? GrossTonnage, string GrossTonnageKnowledge, decimal? Deadweight);
 public sealed record EmissionSummaryDto(Guid VesselId, string VesselCode, string VesselName, int Year, DateTimeOffset AsOf, EmissionFactsDto Facts, EmissionCoverageDto Coverage, EmissionSetRefDto[] Sets,
-    EmissionTotals Totals, CiiResult Cii, EmissionFigure Eeoi, EtsResult Ets, FuelEuResult FuelEu, string[] Limits);
+    EmissionTotals Totals, CiiResult Cii, EmissionFigure Eeoi, EtsResult Ets, FuelEuResult FuelEu, string[] Limits, string Finality, string[] FinalityReasons);
 public sealed record WasteTankDto(string TankId, string Label, WasteQuantity Opening, WasteQuantity Closing, WasteQuantity Landed, WasteQuantity Incinerated, WasteQuantity Transferred, WasteQuantity Discharged,
     WasteQuantity Other, WasteQuantity Generated, bool Verified, Guid[] Records);
-public sealed record WasteBalanceDto(Guid VesselId, string VesselCode, string VesselName, DateTimeOffset From, DateTimeOffset To, WasteTankDto[] Tanks, WasteEpiRow[] Epi, EmissionRecordLinkDto[] Records, int Pending);
+public sealed record WasteSoundingGapDto(string TankId, string Label, string[] Missing);
+public sealed record WasteBalanceDto(Guid VesselId, string VesselCode, string VesselName, DateTimeOffset From, DateTimeOffset To, WasteTankDto[] Tanks, WasteEpiRow[] Epi, EmissionRecordLinkDto[] Records, int Pending, WasteSoundingGapDto[] SoundingGaps);
 
 // NP-05 energy and emissions: company factor sets (second-person approval), fuel reports per vessel, and the CII, EEOI, EU ETS, FuelEU and waste figures read
 // from them. The figures are the company's own calculation from its own data; they are no verified emissions report, no DCS/MRV submission and no rating
@@ -91,6 +92,15 @@ public static class EmissionEndpoints
     private static bool Verifies(HttpContext h, TrustedActor? a) => ReadsReports(a) && a!.HasWriteAttribution && Has(a, EmissionReportPolicy.VerifyPermission) && CertificateRenewalEndpoints.Human(h, a);
 
     private static string Hash(Guid id, string json) => EmissionRecords.Hash(id, json);
+    // NP-05 QA: who decides is compared as a PERSON through approved account-person links (EmissionSecondPerson); the database trigger repeats it.
+    internal static async Task<string?> SecondPerson(PoseidonDbContext db, Guid decider, IEnumerable<Guid> writers, CancellationToken ct)
+    {
+        var authors = writers.Distinct().ToArray(); var ids = authors.Append(decider).Distinct().ToArray();
+        var links = await db.HrPersonAccounts.AsNoTracking().Where(l => ids.Contains(l.AccountId) && l.ApprovedBy != null).Select(l => new { l.AccountId, l.PersonId, l.State }).ToArrayAsync(ct);
+        var persons = links.ToLookup(l => l.AccountId, l => l.PersonId);
+        return EmissionSecondPerson.Check(decider, links.Any(l => l.AccountId == decider && l.State == "Active"), [.. persons[decider].Distinct()], authors.ToDictionary(w => w, w => persons[w].Distinct().ToArray()));
+    }
+    private static RiskOutcome PersonRefusal(string code) => RiskOutcome.Fail(code == EmissionSecondPerson.Same ? 403 : 409, code);
     private static T Read<T>(string json) where T : class => JsonSerializer.Deserialize<T>(json, RiskCommands.Json) ?? throw new InvalidDataException("emission_record_unavailable");
 
     // ---- Factor sets -------------------------------------------------------------------------------------------------------------------------
@@ -128,7 +138,7 @@ public static class EmissionEndpoints
         var s = await db.EmissionFactorSets.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct); if (s == null) return null;
         var c = Read<EmissionFactorContent>(s.ContentJson); var authors = RiskCommands.AuthorIds(s.AuthorsJson);
         var steps = new List<string>();
-        if (s.State == EmissionFactorPolicy.Draft && Approves(h, a) && !authors.Contains(a.Id)) steps.Add(EmissionFactorPolicy.Approve);
+        if (s.State == EmissionFactorPolicy.Draft && Approves(h, a) && await SecondPerson(db, a.Id, authors, ct) == null) steps.Add(EmissionFactorPolicy.Approve);
         if (s.State is EmissionFactorPolicy.Draft && Drafts(h, a) || s.State == EmissionFactorPolicy.Approved && Approves(h, a)) steps.Add(EmissionFactorPolicy.Withdraw);
         var history = await db.EmissionFactorSetRevisions.AsNoTracking().Where(r => r.SetId == id).OrderByDescending(r => r.Revision).Take(200)
             .Select(r => new EmissionHistoryDto(r.Revision, r.Action, r.State, r.ActorId, r.Reason, r.SavedAt)).ToArrayAsync(ct);
@@ -182,6 +192,7 @@ public static class EmissionEndpoints
             };
         if (cmd.Action == EmissionFactorPolicy.Approve)
         {
+            if (await SecondPerson(c.Db, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), c.Ct) is { } person) return PersonRefusal(person);
             // The approved set of the kind gives way; it stays readable, and a figure computed with it names its number.
             var current = await c.Db.EmissionFactorSets.SingleOrDefaultAsync(s => s.Kind == row.Kind && s.State == EmissionFactorPolicy.Approved, c.Ct);
             if (current != null)
@@ -225,7 +236,8 @@ public static class EmissionEndpoints
         var v = await RiskCommands.Vessels(db, a, vessel).SingleOrDefaultAsync(ct); if (v == null) return null;
         var r = await db.EmissionReports.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.VesselId == vessel, ct); if (r == null) return null;
         var c = Read<EmissionReportContent>(r.ContentJson); var authors = RiskCommands.AuthorIds(r.AuthorsJson);
-        var steps = EmissionReportPolicy.Steps.Where(s => EmissionReportPolicy.Next(r.State, s) != null && (EmissionReportPolicy.ByVerifier(s) ? Verifies(h, a) && !authors.Contains(a.Id) : Authors(h, a, vessel))).ToArray();
+        var second = EmissionReportPolicy.Steps.Any(EmissionReportPolicy.ByVerifier) && Verifies(h, a) && await SecondPerson(db, a.Id, authors, ct) == null;
+        var steps = EmissionReportPolicy.Steps.Where(s => EmissionReportPolicy.Next(r.State, s) != null && (EmissionReportPolicy.ByVerifier(s) ? second : Authors(h, a, vessel))).ToArray();
         var history = await db.EmissionReportRevisions.AsNoTracking().Where(x => x.ReportId == id).OrderByDescending(x => x.Revision).Take(200)
             .Select(x => new EmissionHistoryDto(x.Revision, x.Action, x.State, x.ActorId, x.Reason, x.SavedAt)).ToArrayAsync(ct);
         return new EmissionReportDto(r.Id, r.VesselId, v.Code, v.Name, r.State, r.Version, r.Revision, c, EmissionReportPolicy.Missing(c), steps, EmissionReportPolicy.Editable(r.State) && Authors(h, a, vessel),
@@ -277,7 +289,7 @@ public static class EmissionEndpoints
         if (EmissionReportPolicy.ByVerifier(cmd.Action))
         {
             if (!Verifies(h, c.Actor)) return RiskOutcome.Fail(403, "permission_denied");
-            if (RiskCommands.AuthorIds(row.AuthorsJson).Contains(c.Actor.Id)) return RiskOutcome.Fail(403, "separation_of_duties");
+            if (await SecondPerson(c.Db, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), c.Ct) is { } person) return PersonRefusal(person);
         }
         else if (!Authors(h, c.Actor, vessel)) return RiskOutcome.Fail(403, "permission_denied");
         var content = Read<EmissionReportContent>(row.ContentJson);
@@ -327,18 +339,14 @@ public static class EmissionEndpoints
         var counted = reports.Where(r => EmissionReportPolicy.Counted.Contains(r.State) && r.StartAt != null && r.EndAt != null).ToArray();
         var legs = counted.Select(r => EmissionReportPolicy.Leg(r.Id, r.State, Read<EmissionReportContent>(r.ContentJson))).ToArray();
         var coverage = EmissionReportPolicy.Covered(year, legs, now);
-        string[] gaps = coverage.Gaps.Length > 0 ? ["COVERAGE_GAP"] : [];
-        var fuels = Set(EmissionFactorPolicy.Fuel);
+        var figures = EmissionCalculations.Year(declared, year, legs, coverage, Set(EmissionFactorPolicy.Fuel), Set(EmissionFactorPolicy.CiiReference), Set(EmissionFactorPolicy.CiiReduction),
+            Set(EmissionFactorPolicy.Ets), Set(EmissionFactorPolicy.FuelEu));
         var dto = new EmissionSummaryDto(vessel.Id, vessel.Code, vessel.Name, year, now,
             new(declared.Kind, shipType, type.Knowledge, declared.GrossTonnage, gt.Knowledge, vessel.Deadweight),
             new(coverage.From, coverage.CoveredUntil, coverage.FullYear, [.. coverage.Gaps.Select(x => new EmissionGapDto(x.From, x.To))], legs.Length, legs.Count(l => !l.Verified),
-                reports.Count(r => EmissionReportPolicy.Editable(r.State))),
+                reports.Count(r => EmissionReportPolicy.Editable(r.State)), coverage.Finished, coverage.Tail is { } tail ? new EmissionGapDto(tail.From, tail.To) : null),
             [.. EmissionFactorPolicy.Kinds.Select(k => approved.TryGetValue(k, out var s) ? new EmissionSetRefDto(k, s.Id, s.Number, s.ApprovedAt) : new EmissionSetRefDto(k, null, null, null))],
-            EmissionCalculations.Totals(legs, fuels, gaps),
-            EmissionCalculations.Cii(declared, year, legs, fuels, Set(EmissionFactorPolicy.CiiReference), Set(EmissionFactorPolicy.CiiReduction), gaps),
-            EmissionCalculations.Eeoi(legs, fuels, gaps),
-            EmissionCalculations.Ets(declared, year, legs, fuels, Set(EmissionFactorPolicy.Ets), gaps),
-            EmissionCalculations.FuelEu(declared, year, legs, fuels, Set(EmissionFactorPolicy.FuelEu), gaps), Limits);
+            figures.Totals, figures.Cii, figures.Eeoi, figures.Ets, figures.FuelEu, Limits, figures.Finality, figures.FinalityReasons);
         await RiskCommands.Audit(h, ReportRead, "Success", vesselId);
         return Results.Json(dto, RiskCommands.Json);
     }
@@ -383,6 +391,7 @@ public static class EmissionEndpoints
         var used = balance.Tanks.SelectMany(x => x.Records).Concat(balance.Epi.SelectMany(e => e.Records)).Distinct().ToHashSet();
         var records = rows.Where(s => used.Contains(s.Id)).OrderBy(s => s.OccurredAt).Select(s => new EmissionRecordLinkDto(s.Id, s.Kind, s.Category, s.State, s.OccurredAt)).ToArray();
         await RiskCommands.Audit(h, ReportRead, "Success", vesselId);
-        return Results.Json(new WasteBalanceDto(vessel!.Id, vessel.Code, vessel.Name, from, to, [.. tanks], balance.Epi, records, balance.Pending), RiskCommands.Json);
+        var unsounded = balance.SoundingGaps.Select(g => new WasteSoundingGapDto(g.TankId, tanks.FirstOrDefault(t => t.TankId == g.TankId)?.Label ?? "NAME NOT VISIBLE", g.Missing)).ToArray();
+        return Results.Json(new WasteBalanceDto(vessel!.Id, vessel.Code, vessel.Name, from, to, [.. tanks], balance.Epi, records, balance.Pending, unsounded), RiskCommands.Json);
     }
 }

@@ -98,10 +98,12 @@ public static class EmissionReportPolicy
         [.. c.Fuels.Select(f => new EmissionFuelMass(f.Fuel, f.State == Known ? f.Mass : null))]);
 
     // The counted reports of one year from 1 January 00:00 UTC on: where they leave a gap, and how far they reach without one.
-    public sealed record Coverage(DateTimeOffset From, DateTimeOffset? CoveredUntil, bool FullYear, (DateTimeOffset From, DateTimeOffset To)[] Gaps);
+    // QA (NP-05): the uncovered tail counts too. In a finished year a tail up to 31 December is a gap like any other; in the current year the time after
+    // the last report up to now is the open TAIL of year-to-date figures (Finished false), and the figures are provisional.
+    public sealed record Coverage(DateTimeOffset From, DateTimeOffset? CoveredUntil, bool FullYear, (DateTimeOffset From, DateTimeOffset To)[] Gaps, bool Finished, (DateTimeOffset From, DateTimeOffset To)? Tail);
     public static Coverage Covered(int year, IReadOnlyCollection<EmissionLeg> legs, DateTimeOffset now)
     {
-        var from = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero); var end = from.AddYears(1);
+        var from = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero); var end = from.AddYears(1); var finished = now >= end; var limit = finished ? end : now;
         var gaps = new List<(DateTimeOffset, DateTimeOffset)>(); var at = from; DateTimeOffset? reached = null;
         foreach (var l in legs.Where(l => l.EndAt > from && l.StartAt < end).OrderBy(l => l.StartAt))
         {
@@ -110,6 +112,8 @@ public static class EmissionReportPolicy
             if (l.EndAt > at) at = l.EndAt > end ? end : l.EndAt;
             reached = at;
         }
-        return new(from, reached, reached >= end, [.. gaps]);
+        (DateTimeOffset, DateTimeOffset)? tail = null;
+        if (at < limit) { if (finished) gaps.Add((at, end)); else tail = (at, now); }
+        return new(from, reached, reached >= end, [.. gaps], finished, tail);
     }
 }

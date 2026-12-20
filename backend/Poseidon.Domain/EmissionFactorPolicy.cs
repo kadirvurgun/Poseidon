@@ -145,9 +145,10 @@ public static class EmissionFactorPolicy
              new(Propane, 3.000m, null, null, 0.0463m, null, null, "MEPC364"), new(Butane, 3.030m, null, null, 0.0457m, null, null, "MEPC364"), new(Ethane, 2.927m, null, null, 0.0464m, null, null, "MEPC364"),
              new(Methanol, 1.375m, null, null, 0.0199m, null, null, "MEPC364"), new(Ethanol, 1.913m, null, null, 0.0268m, null, null, "MEPC364")],
             [], [], []),
-        CiiReference => new("Proposed CII reference lines and rating vectors (to be checked against the texts in force)", "PROPOSED DRAFT. a, c and capacity of MEPC.353(78) Table 1; dd vectors of MEPC.354(78) Table 1.",
+        CiiReference => new("Proposed CII reference lines and rating vectors (to be checked against the texts in force)", "PROPOSED DRAFT. a, c and capacity of MEPC.353(78) Table 1; dd vectors of MEPC.354(78) Table 1. The a of LNG carriers below 65,000 DWT is EMPTY: MEPC.353(78) reads 14779E10, the INTERTANKO figures to MEPC 82 imply 14479E10; the approver decides.",
             [S("MEPC353", "IMO Resolution MEPC.353(78), 2022 Guidelines on the reference lines for use with operational carbon intensity indicators (CII reference lines guidelines, G2)", "Table 1", "https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MEPCDocuments/MEPC.353(78).pdf"),
-             S("MEPC354", "IMO Resolution MEPC.354(78), 2022 Guidelines on the operational carbon intensity rating of ships (CII rating guidelines, G4)", "Table 1 (dd vectors)", "https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MEPCDocuments/MEPC.354(78).pdf")],
+             S("MEPC354", "IMO Resolution MEPC.354(78), 2022 Guidelines on the operational carbon intensity rating of ships (CII rating guidelines, G4)", "Table 1 (dd vectors)", "https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MEPCDocuments/MEPC.354(78).pdf"),
+             S("INTERTANKO82", "INTERTANKO submission to MEPC 82 on the CII reference line of LNG carriers below 65,000 DWT (to be located and read by the approver)", "a of LNG carriers < 65,000 DWT: 14479E10 implied, against 14779E10 in MEPC.353(78) Table 1", "https://www.imo.org/en/MediaCentre/MeetingSummaries/Pages/MEPC-82nd-session.aspx")],
             [], [
                 Band("BULK_CARRIER", Dwt, 279000, null, null, 279000, 4745, 0.622m, 0.86m, 0.94m, 1.06m, 1.18m), Band("BULK_CARRIER", Dwt, null, 279000, null, null, 4745, 0.622m, 0.86m, 0.94m, 1.06m, 1.18m),
                 Band("GAS_CARRIER", Dwt, 65000, null, null, null, 144050000000m, 2.071m, 0.81m, 0.91m, 1.12m, 1.44m), Band("GAS_CARRIER", Dwt, null, 65000, null, null, 8104, 0.639m, 0.85m, 0.95m, 1.06m, 1.25m),
@@ -155,7 +156,9 @@ public static class EmissionFactorPolicy
                 Band("GENERAL_CARGO_SHIP", Dwt, 20000, null, null, null, 31948, 0.792m, 0.83m, 0.94m, 1.06m, 1.19m), Band("GENERAL_CARGO_SHIP", Dwt, null, 20000, null, null, 588, 0.3885m, 0.83m, 0.94m, 1.06m, 1.19m),
                 Band("REFRIGERATED_CARGO_CARRIER", Dwt, null, null, null, null, 4600, 0.557m, 0.78m, 0.91m, 1.07m, 1.20m), Band("COMBINATION_CARRIER", Dwt, null, null, null, null, 5119, 0.622m, 0.87m, 0.96m, 1.06m, 1.14m),
                 Band("LNG_CARRIER", Dwt, 100000, null, null, null, 9.827m, 0m, 0.89m, 0.98m, 1.06m, 1.13m), Band("LNG_CARRIER", Dwt, 65000, 100000, null, null, 144790000000000m, 2.673m, 0.78m, 0.92m, 1.10m, 1.37m),
-                Band("LNG_CARRIER", Dwt, null, 65000, 65000, null, 147790000000000m, 2.673m, 0.78m, 0.92m, 1.10m, 1.37m),
+                // QA (NP-05): the resolution text reads a = 14779E10 for < 65,000 DWT, but that curve does not meet the 65,000-100,000 line, and the INTERTANKO figures to
+                // MEPC 82 imply 14479E10. The value is left EMPTY on purpose: the approver reads both sources and decides (an empty value blocks approval).
+                Band("LNG_CARRIER", Dwt, null, 65000, 65000, null, null, 2.673m, 0.78m, 0.92m, 1.10m, 1.37m) with { Source = "INTERTANKO82" },
                 Band("VEHICLE_CARRIER", Gt, 57700, null, null, 57700, 3627, 0.590m, 0.86m, 0.94m, 1.06m, 1.16m), Band("VEHICLE_CARRIER", Gt, 30000, 57700, null, null, 3627, 0.590m, 0.86m, 0.94m, 1.06m, 1.16m),
                 Band("VEHICLE_CARRIER", Gt, null, 30000, null, null, 330, 0.329m, 0.86m, 0.94m, 1.06m, 1.16m), Band("RO_RO_CARGO_SHIP", Gt, null, null, null, null, 1967, 0.485m, 0.76m, 0.89m, 1.08m, 1.27m),
                 Band("RO_RO_PASSENGER_SHIP", Gt, null, null, null, null, 2023, 0.460m, 0.76m, 0.92m, 1.14m, 1.30m), Band("CRUISE_PASSENGER_SHIP", Gt, null, null, null, null, 930, 0.383m, 0.87m, 0.95m, 1.06m, 1.16m),
@@ -184,6 +187,22 @@ public static class EmissionFactorPolicy
         _ => EmissionFactorContent.Empty
     };
     // The row cites the reference line; the rating vector of the same row is MEPC.354(78) Table 1 (second source of the set).
-    private static EmissionCiiBand Band(string type, string metric, decimal? from, decimal? to, decimal? floor, decimal? cap, decimal a, decimal c, decimal d1, decimal d2, decimal d3, decimal d4) =>
+    private static EmissionCiiBand Band(string type, string metric, decimal? from, decimal? to, decimal? floor, decimal? cap, decimal? a, decimal c, decimal d1, decimal d2, decimal d3, decimal d4) =>
         new(type, metric, from, to, floor, cap, a, c, d1, d2, d3, d4, "MEPC353");
+}
+
+// NP-05 QA: the second person is a PERSON, not an account. Two accounts of one human are told apart only through approved account-person links
+// (ended links count for the writers). The person who decides needs an active approved link; every writer needs an approved link; nobody decides
+// about work that any account of the same person wrote. The same rule is enforced again by env.emission_authority() in the database.
+public static class EmissionSecondPerson
+{
+    public const string DeciderUnlinked = "person_link_required_to_decide", WriterUnlinked = "writer_person_link_required", Same = "separation_of_duties";
+    /// <param name="writers">Every writer account with the persons of its approved links (empty: no link).</param>
+    public static string? Check(Guid decider, bool deciderLinked, IReadOnlyCollection<Guid> deciderPersons, IReadOnlyDictionary<Guid, Guid[]> writers)
+    {
+        if (writers.ContainsKey(decider)) return Same;
+        if (!deciderLinked || deciderPersons.Count == 0) return DeciderUnlinked;
+        if (writers.Values.Any(p => p.Length == 0)) return WriterUnlinked;
+        return writers.Values.Any(p => p.Intersect(deciderPersons).Any()) ? Same : null;
+    }
 }

@@ -110,4 +110,99 @@ public sealed class EmissionCalculationsTests
         Assert.Equal(85.6904m, EmissionCalculations.FuelEu(Bulker, 2031, [], Fuels, FuelEu, []).Target.Value);
         Assert.Contains("NO_APPROVED_FUELEU_SET", EmissionCalculations.FuelEu(Bulker, 2025, [Leg(EmissionReportPolicy.IntraEu, 1, 1, ("HFO", 1))], Fuels, null, []).Intensity.Reasons);
     }
+    // ---- QA findings (NP-05) ------------------------------------------------------------------------------------------------------------------
+    private static EmissionLeg Span(DateTimeOffset from, DateTimeOffset to, bool verified = true, string scope = "INTRA_EU_VOYAGE", string fuel = "HFO") =>
+        new(Guid.NewGuid(), verified, from, to, scope, 1000, 5000, [new(fuel, 100)]);
+    private static EmissionYear Year(int year, DateTimeOffset now, params EmissionLeg[] legs) =>
+        EmissionCalculations.Year(Bulker, year, legs, EmissionReportPolicy.Covered(year, legs, now), Fuels, Reference, Reduction, Ets, FuelEu);
+    private static readonly DateTimeOffset Y2025 = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero), Later = new(2026, 6, 1, 0, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void A_finished_year_with_only_its_first_quarter_reported_is_unknown_with_a_coverage_gap()
+    {
+        // The QA example: 2025, one report 01.01-31.03. The tail 31.03-31.12 is a gap; CII, ETS and FuelEU say UNKNOWN with COVERAGE_GAP.
+        var year = Year(2025, Later, Span(Y2025, new(2025, 4, 1, 0, 0, 0, TimeSpan.Zero)));
+        Assert.Equal(EmissionCalculations.Unknown, year.Finality); Assert.Contains(EmissionCalculations.CoverageGap, year.FinalityReasons);
+        Assert.Null(year.Cii.Rating); Assert.Equal(EmissionCalculations.Unknown, year.Cii.Attained.State); Assert.Contains("COVERAGE_GAP", year.Cii.Attained.Reasons);
+        Assert.Equal(EmissionCalculations.Unknown, year.Ets.Emissions.State); Assert.Contains("COVERAGE_GAP", year.Ets.Emissions.Reasons);
+        Assert.Equal(EmissionCalculations.Unknown, year.FuelEu.Balance.State); Assert.Contains("COVERAGE_GAP", year.FuelEu.Balance.Reasons);
+        var covered = EmissionReportPolicy.Covered(2025, [Span(Y2025, new(2025, 4, 1, 0, 0, 0, TimeSpan.Zero))], Later);
+        Assert.True(covered.Finished); Assert.Null(covered.Tail); Assert.Equal((new DateTimeOffset(2025, 4, 1, 0, 0, 0, TimeSpan.Zero), Y2025.AddYears(1)), Assert.Single(covered.Gaps));
+    }
+
+    [Fact]
+    public void A_gap_at_the_start_or_between_reports_of_a_finished_year_is_unknown_too()
+    {
+        var late = Year(2025, Later, Span(Y2025.AddDays(3), Y2025.AddYears(1)));
+        var between = Year(2025, Later, Span(Y2025, Y2025.AddDays(100)), Span(Y2025.AddDays(101), Y2025.AddYears(1)));
+        Assert.All(new[] { late, between }, y => { Assert.Equal(EmissionCalculations.Unknown, y.Finality); Assert.Null(y.Cii.Rating); Assert.Equal(EmissionCalculations.Unknown, y.Ets.Emissions.State); });
+    }
+
+    [Fact]
+    public void The_current_year_is_provisional_year_to_date_and_never_rated()
+    {
+        var now = new DateTimeOffset(2025, 7, 1, 0, 0, 0, TimeSpan.Zero);
+        var year = Year(2025, now, Span(Y2025, now.AddDays(-2)));
+        var covered = EmissionReportPolicy.Covered(2025, [Span(Y2025, now.AddDays(-2))], now);
+        Assert.False(covered.Finished); Assert.Empty(covered.Gaps); Assert.NotNull(covered.Tail);
+        Assert.Equal(EmissionCalculations.Provisional, year.Finality); Assert.Contains(EmissionCalculations.YearToDate, year.FinalityReasons);
+        Assert.Null(year.Cii.Rating); Assert.Contains("RATING_NEEDS_FINAL_YEAR", year.Cii.Reasons);
+        Assert.Equal(EmissionCalculations.Provisional, year.Cii.Attained.State); Assert.NotNull(year.Cii.Attained.Value);
+        Assert.Equal(EmissionCalculations.Provisional, year.Ets.Emissions.State); Assert.Equal(EmissionCalculations.Provisional, year.Totals.Co2.State);
+        // What comes from the approved sets is not provisional.
+        Assert.Equal(EmissionCalculations.Known, year.Cii.Required.State);
+    }
+
+    [Fact]
+    public void A_finished_year_is_final_and_rated_only_when_every_report_is_verified()
+    {
+        var submitted = Year(2025, Later, Span(Y2025, Y2025.AddDays(200)), Span(Y2025.AddDays(200), Y2025.AddYears(1), verified: false));
+        Assert.Equal(EmissionCalculations.Provisional, submitted.Finality); Assert.Equal([EmissionCalculations.UnverifiedReports], submitted.FinalityReasons);
+        Assert.Null(submitted.Cii.Rating); Assert.Equal(EmissionCalculations.Provisional, submitted.FuelEu.Intensity.State);
+        var final = Year(2025, Later, Span(Y2025, Y2025.AddYears(1)));
+        Assert.Equal(EmissionCalculations.Final, final.Finality); Assert.NotNull(final.Cii.Rating); Assert.Equal(EmissionCalculations.Known, final.Cii.Attained.State);
+    }
+
+    [Fact]
+    public void From_2026_the_ets_co2e_of_lng_counts_the_methane_slip_or_is_unknown_without_an_approved_slip()
+    {
+        var lng = Span(Jan, Jan.AddDays(1), fuel: "LNG");
+        var noSlip = Fuels with { Fuels = [.. Fuels.Fuels.Select(f => f.Fuel == "LNG" ? f with { Slip = null } : f)] };
+        var unknown = EmissionCalculations.Ets(Bulker, 2026, [lng], noSlip, Ets, []);
+        Assert.Equal(EmissionCalculations.Unknown, unknown.Emissions.State); Assert.Contains("METHANE_SLIP_FACTOR_MISSING", unknown.Emissions.Reasons);
+        // 100 t LNG, slip 3.1 %: (1 - 0.031) × (2.750 + 0 × 28 + 0.00011 × 265) + 0.031 × 28 = 3.559 t CO2e per t; 100 % intra-EU, 2026 share 100 %.
+        var with = EmissionCalculations.Ets(Bulker, 2026, [lng], Fuels, Ets, []);
+        Assert.Equal(Math.Round(100m * ((1 - 0.031m) * (2.750m + 0.00011m * 265m) + 0.031m * 28m), 1), Math.Round(with.Emissions.Value!.Value, 1));
+        // Before 2026 only CO2 counts, so no slip is needed.
+        Assert.Equal(EmissionCalculations.Known, EmissionCalculations.Ets(Bulker, 2025, [lng], noSlip, Ets, []).Emissions.State);
+    }
+
+    [Theory]
+    [InlineData("HIGH_SPEED_CRAFT")]
+    [InlineData("HSC")]
+    [InlineData("HIGH_SPEED_PASSENGER_CRAFT")]
+    public void A_high_speed_craft_reaches_its_reference_line(string type) => Assert.Equal("HIGH_SPEED_CRAFT", EmissionCalculations.CiiType(type));
+
+    [Fact]
+    public void The_lng_carrier_line_below_65000_dwt_is_left_for_the_approver()
+    {
+        var band = Reference.Bands.Single(b => b.ShipType == "LNG_CARRIER" && b.To == 65000);
+        Assert.Null(band.A); Assert.Contains(Reference.Sources, s => s.Key == "INTERTANKO82"); Assert.Contains("14479E10", Reference.Note);
+        Assert.Contains("band_values", EmissionFactorPolicy.Missing(EmissionFactorPolicy.CiiReference, Reference));
+    }
+
+    [Fact]
+    public void The_second_person_is_a_linked_person_and_never_any_account_of_the_writer()
+    {
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid(), person = Guid.NewGuid(), other = Guid.NewGuid();
+        // A and B are two accounts of one person: B never decides about the work of A.
+        Assert.Equal("separation_of_duties", EmissionSecondPerson.Check(b, true, [person], new Dictionary<Guid, Guid[]> { [a] = [person] }));
+        Assert.Equal("separation_of_duties", EmissionSecondPerson.Check(a, true, [person], new Dictionary<Guid, Guid[]> { [a] = [person] }));
+        // The decider has no link, or a writer has none.
+        Assert.Equal("person_link_required_to_decide", EmissionSecondPerson.Check(b, false, [], new Dictionary<Guid, Guid[]> { [a] = [person] }));
+        Assert.Equal("writer_person_link_required", EmissionSecondPerson.Check(b, true, [other], new Dictionary<Guid, Guid[]> { [a] = [] }));
+        // Linked to different persons: allowed. An ended earlier link of the decider to the writer's person still counts.
+        Assert.Null(EmissionSecondPerson.Check(b, true, [other], new Dictionary<Guid, Guid[]> { [a] = [person] }));
+        Assert.Equal("separation_of_duties", EmissionSecondPerson.Check(b, true, [other, person], new Dictionary<Guid, Guid[]> { [a] = [person] }));
+    }
 }
