@@ -88,6 +88,8 @@ public static class CrewAppraisalEndpoints
     internal static bool ReadsTemplates(TrustedActor? a) => CrewAppraisalPolicy.Permissions.Any(p => p != CrewAppraisalPolicy.WitnessPermission && Has(a, p));
     internal static bool Offered(TrustedActor? a) => new[] { CrewAppraisalPolicy.ReadPermission, CrewAppraisalPolicy.WritePermission, CrewAppraisalPolicy.ReviewPermission, CrewAppraisalPolicy.WitnessPermission }.Any(p => Has(a, p));
     // The appraisals an account may see as the appraised person: shown ones, by the present confirmed link. The vessel plays no part.
+    // NP-06: the own profile lists the same appraisals.
+    internal static IQueryable<CrewAppraisal> ShownTo(PoseidonDbContext db, Guid account) => Shown(db, account);
     private static IQueryable<CrewAppraisal> Shown(PoseidonDbContext db, Guid account) => db.CrewAppraisals.AsNoTracking().Where(x => x.State != CrewAppraisalPolicy.Draft && x.State != CrewAppraisalPolicy.Withdrawn &&
         db.HrPersonAccounts.Any(l => l.AccountId == account && l.PersonId == x.PersonId && l.State == "Active" && l.ApprovedBy != null));
     // The appraised person needs no permission, only the confirmed link of the account.

@@ -25,6 +25,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             HrTrainingPlanItem or HrTrainingPlanEvent or HrQualificationReview or HrQualificationDecision => "TenantPerson",
             // NP-11: a template is a company setting; an appraisal itself belongs to its vessel.
             AppraisalTemplate or AppraisalTemplateRevision => "Tenant",
+            // NP-06: a self-service draft or request is about one person; NP-09: a starter copy record is company data.
+            CrewCredentialDraft or CrewCredentialDraftFile or CrewCorrectionRequest => "TenantPerson",
+            RiskStarterCopy => "Tenant",
             CommandReceipt { Action: "HrPositionDefinitionCreate" or "HrPositionDefinitionUpdate" or "HrPositionDefinitionStatus" or "HrPositionLinkSave" } => "Tenant",
             CommandReceipt { Action: "HrTrainingPlanCreate" or "HrTrainingPlanUpdate" or "HrTrainingPlanStatus" or "HrTrainingPlanCompletion" or "HrTrainingPlanVerification" or
                 "HrQualificationReviewOpen" or "HrQualificationReviewDecision" } => "TenantPerson",
@@ -1826,6 +1829,16 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             SafetyRecordRevision r => new(r.VesselId, r.RecordId, "SafetyRecordRevision", null, r.Revision, Fields(
                 Field("Action", null, Closed(r.Action, Poseidon.Domain.SafetyRecordPolicy.Actions)), Field("Revision", null, Number(r.Revision)), Field("State", null, Closed(r.State, Poseidon.Domain.SafetyRecordPolicy.States)),
                 Field("Reason", null, null, "ValuesWithheld"), Field("ContentJson", null, null, "RevisionReference"))),
+            // NP-06: closed states and revisions only. Certificate fields, the requested correction, notes and reasons are never an audit value.
+            CrewCredentialDraft d => new(null, d.Id, "CrewCredentialDraft", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, d.Revision, Fields(
+                Field("Revision", null, Number(d.Revision)), Field("State", BeforeState("State", Poseidon.Domain.CrewSelfServicePolicy.DraftStates), Closed(d.State, Poseidon.Domain.CrewSelfServicePolicy.DraftStates)), Field("Personal", null, null, "ValuesWithheld"))),
+            CrewCredentialDraftFile f => new(null, f.Id, "CrewCredentialDraftFile", null, null, Fields(
+                Field("State", BeforeState("State", ["Pending", "Receiving", "CleanTransport", "Abandoned"]), Closed(f.State, ["Pending", "Receiving", "CleanTransport", "Abandoned"])), Field("DraftId", null, f.DraftId.ToString("D")))),
+            CrewCorrectionRequest q => new(null, q.Id, "CrewCorrectionRequest", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, q.Revision, Fields(
+                Field("Revision", null, Number(q.Revision)), Field("Field", null, Closed(q.Field, Poseidon.Domain.CrewSelfServicePolicy.CorrectionFields)),
+                Field("State", BeforeState("State", Poseidon.Domain.CrewSelfServicePolicy.RequestStates), Closed(q.State, Poseidon.Domain.CrewSelfServicePolicy.RequestStates)), Field("Personal", null, null, "ValuesWithheld"))),
+            RiskStarterCopy c => new(null, c.TargetId, "RiskStarterCopy", null, null, Fields(
+                Field("Starter", null, Closed(c.StarterCode, [.. Poseidon.Domain.RiskStarterCatalog.All.Select(x => x.Code)])), Field("TargetKind", null, Closed(c.TargetKind, Poseidon.Domain.RiskStarterCatalog.Method, Poseidon.Domain.RiskStarterCatalog.Template)))),
             // NP-11 B: closed states and revisions only. A rating, a remark, a comment, a reason and the appraised person are never an audit value.
             AppraisalTemplate t => new(null, t.Id, "AppraisalTemplate", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, t.Revision, Fields(
                 Field("Revision", null, Number(t.Revision)), Field("VersionNo", null, Number(t.VersionNo)), Field("State", BeforeState("State", Poseidon.Domain.CrewAppraisalPolicy.TemplateStates), Closed(t.State, Poseidon.Domain.CrewAppraisalPolicy.TemplateStates)), Field("ContentJson", null, null, "RevisionReference"))),
@@ -2078,7 +2091,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     }
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
-        "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodUpdate", "RiskMethodPublish", "InboxNoticeMarkRead", "DueNoticeRuleSave", "DueNoticeRuleDecide", "NoticePreferenceSave",
+        "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodUpdate", "RiskMethodPublish", "RiskStarterCopy", "CrewCredentialDraftCreate", "CrewCredentialDraftWithdraw", "CrewCredentialDraftReview", "CrewCorrectionRequestCreate", "CrewCorrectionRequestDecide", "InboxNoticeMarkRead", "DueNoticeRuleSave", "DueNoticeRuleDecide", "NoticePreferenceSave",
         "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "TenantDefinitionSave", "OfflinePolicyPropose", "OfflinePolicyDecide", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "PermitSimopsReview", "SimopsReviewCreate", "SimopsReviewUpdate", "SimopsReviewSubmit", "SimopsReviewDecide", "SimopsReviewRevise", "SimopsReviewWithdraw", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",

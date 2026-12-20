@@ -386,6 +386,11 @@ public sealed class PoseidonDbContext(
     public DbSet<CrewAppraisal> CrewAppraisals => Set<CrewAppraisal>();
     public DbSet<CrewAppraisalRevision> CrewAppraisalRevisions => Set<CrewAppraisalRevision>();
     public DbSet<CrewAppraisalTraining> CrewAppraisalTrainings => Set<CrewAppraisalTraining>();
+    // NP-06 crew self-service and NP-09 starter copies.
+    public DbSet<CrewCredentialDraft> CrewCredentialDrafts => Set<CrewCredentialDraft>();
+    public DbSet<CrewCredentialDraftFile> CrewCredentialDraftFiles => Set<CrewCredentialDraftFile>();
+    public DbSet<CrewCorrectionRequest> CrewCorrectionRequests => Set<CrewCorrectionRequest>();
+    public DbSet<RiskStarterCopy> RiskStarterCopies => Set<RiskStarterCopy>();
     public DbSet<SafetyEventOfflineEnrollment> SafetyEventOfflineEnrollments => Set<SafetyEventOfflineEnrollment>();
     public DbSet<SafetyEventOfflineLifecycle> SafetyEventOfflineLifecycles => Set<SafetyEventOfflineLifecycle>();
     public DbSet<SafetyEventOfflineOutcome> SafetyEventOfflineOutcomes => Set<SafetyEventOfflineOutcome>();
@@ -798,6 +803,11 @@ public sealed class PoseidonDbContext(
         model.Entity<CrewAppraisal>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewAppraisalRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewAppraisalTraining>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        CrewSelfServiceStorage.Configure(model);
+        model.Entity<CrewCredentialDraft>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CrewCredentialDraftFile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CrewCorrectionRequest>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<RiskStarterCopy>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyEventFile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyRecord>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyRecordRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1577,6 +1587,7 @@ public sealed class PoseidonDbContext(
         SafetyRecordStorage.Guard(changes);
         SmsReviewStorage.Guard(changes);
         CrewAppraisalStorage.Guard(changes);
+        CrewSelfServiceStorage.Guard(changes);
         FieldOperationsStorage.Guard(changes);
         if(changes.Any(e=>e.Entity is ShipOpsLifecycleEvent && e.State!=EntityState.Added))
             throw new InvalidOperationException("Ship operations lifecycle events are immutable.");

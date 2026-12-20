@@ -83,6 +83,8 @@ public static class WorkspaceEndpoints
         // DEV-105/DEV-106: the same server predicates as the risk endpoints.
         if (RiskAssessmentEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-assessment", "/app/risk-assessment")];
         if (RiskTemplateEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-template-library", "/app/risk-template-library")];
+        // NP-09: the same predicate as GET /api/v1/hse/risk-starters.
+        if (RiskTemplateEndpoints.CanRead(actor) || RiskTemplateEndpoints.CanReadMethods(actor)) destinations = [.. destinations, new("risk-starters", "/app/risk-starters")];
         // DEV-110: same server read authority as the critical spare endpoints (spare.read).
         if (CriticalSpareEndpoints.CanRead(actor)) destinations = [.. destinations, new("critical-spares", "/app/critical-spares")];
         // RAD-005: same server predicate as GET /api/v1/cyber-assets (cyber.asset.read).
@@ -156,6 +158,8 @@ public static class WorkspaceEndpoints
             new("applicability-rule-builder", "/app/applicability-rule-builder")];
         // NP-11: offered to the holders of a permission here; WithOwn offers it to a person who has an own appraisal to see.
         if (CrewAppraisalEndpoints.Offered(actor)) destinations = [.. destinations, new("crew-appraisals", "/app/crew-appraisals")];
+        // NP-06: the same predicate as GET /api/v1/crew-self-service/reviews.
+        if (CrewSelfServiceEndpoints.Reviews(actor)) destinations = [.. destinations, new("self-service-reviews", "/app/self-service-reviews")];
         if (CrewAppraisalEndpoints.ReadsTemplates(actor)) destinations = [.. destinations, new("appraisal-templates", "/app/appraisal-templates")];
         // NP-11: the same predicate as GET /api/v1/sms-reviews.
         if (SmsReviewEndpoints.Reads(actor)) destinations = [.. destinations, new("master-sms-review", "/app/master-sms-review")];
@@ -248,12 +252,12 @@ public static class WorkspaceEndpoints
             // NP-11: without the directory right only the person with an own appraisal to see gets an answer, and only that entry.
             if (!actor.CanRead)
             {
-                var own = await CrewAppraisalEndpoints.OwnOnly(db, actor, http.RequestAborted);
+                var own = await CrewSelfServiceEndpoints.WithProfile(db, actor, await CrewAppraisalEndpoints.OwnOnly(db, actor, http.RequestAborted), http.RequestAborted);
                 await audit.WriteAsync(http, "WorkspaceRead", own.Length > 0 ? "Success" : "Denied");
                 return own.Length > 0 ? Results.Ok(new WorkspaceDto(own, false, false, null)) : Results.Json(new { code = "permission_denied" }, statusCode: 403);
             }
             await audit.WriteAsync(http, "WorkspaceRead", "Success");
-            var destinations = await CrewAppraisalEndpoints.WithOwn(db, actor, await WithTenancy(http, actor, Destinations(actor)), http.RequestAborted);
+            var destinations = await CrewSelfServiceEndpoints.WithProfile(db, actor, await CrewAppraisalEndpoints.WithOwn(db, actor, await WithTenancy(http, actor, Destinations(actor)), http.RequestAborted), http.RequestAborted);
             return Results.Ok(new WorkspaceDto(destinations, actor.CanSearch, actor.CanWriteRegulatory, Landing(actor, destinations)));
         }).RequireAuthorization().WithName("GetWorkspace").Produces<WorkspaceDto>().Produces(400).Produces(401).Produces(403).Produces(503);
 
@@ -281,7 +285,7 @@ public static class WorkspaceEndpoints
             // key or TR/EN display label with Turkish-aware folding; a hidden destination's label never
             // participates, so it is indistinguishable from no match.
             var needle = WorkspaceDestinationLabels.Fold(search);
-            var destinations = (await CrewAppraisalEndpoints.WithOwn(db, actor, await WithTenancy(http, actor, Destinations(actor)), http.RequestAborted)).Where(x => search == "" || WorkspaceDestinationLabels.Matches(x.Key, needle))
+            var destinations = (await CrewSelfServiceEndpoints.WithProfile(db, actor, await CrewAppraisalEndpoints.WithOwn(db, actor, await WithTenancy(http, actor, Destinations(actor)), http.RequestAborted), http.RequestAborted)).Where(x => search == "" || WorkspaceDestinationLabels.Matches(x.Key, needle))
                 .Select(x => new SearchItemDto(x.Key, x.Href, x.Key, "Destination")).ToArray();
             var vesselSkip = Math.Max(0, skip - destinations.Length);
             // Scope is applied before matching and pagination, so hidden vessels never influence
