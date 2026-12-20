@@ -157,7 +157,7 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
     } finally { setBusy(false) }
   }
   const described = (name: DraftKey, hint?: boolean) => [hint ? `tt-${name}-hint` : '', errors[name] ? `tt-${name}-error` : ''].filter(Boolean).join(' ') || undefined
-  const field = (name: DraftKey, label: string, input: ReactNode, hint?: string) => <div className="classification-form__field">
+  const field = (name: DraftKey, label: string, input: ReactNode, hint?: string) => <div className="form-field classification-form__field">
     <label htmlFor={`tt-${name}`}>{label}</label>{input}
     {hint && <p id={`tt-${name}-hint`} className="vessel-registry__hint">{hint}</p>}
     {errors[name] && <p id={`tt-${name}-error`} role="alert">{errors[name]}</p>}
@@ -166,9 +166,9 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
   const codeLocked = !!record && !record.canDelete
   const input = (name: DraftKey, max: number, hint = false, inputMode?: 'numeric') => <input id={`tt-${name}`} value={draft[name]} maxLength={max} autoComplete="off"
     readOnly={name === 'code' && codeLocked || undefined} inputMode={inputMode} aria-invalid={!!errors[name] || undefined} aria-describedby={described(name, hint)} onChange={e => set(name, e.target.value)}/>
-  return <form className="vessel-registry__section classification-form" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
+  return <form className="form-sheet form-sheet--card" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
     {failure && <p role="alert">{failure}</p>}
-    {field('code', c.colCode, input('code', 40, true), codeLocked ? c.codeInUse : c.codeHint)}
+    <div className="form-grid">{field('code', c.colCode, input('code', 40, true), codeLocked ? c.codeInUse : c.codeHint)}
     {field('name', c.colName, input('name', 200))}
     {field('category', c.colCategory, <select id="tt-category" value={draft.category} aria-invalid={!!errors.category || undefined}
       aria-describedby={described('category', true)} onChange={e => set('category', e.target.value)}>
@@ -176,10 +176,10 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
       {trainingCategories.map(value => <option key={value} value={value}>{categoryLabel(c, value)}</option>)}
     </select>, c.categoryHint)}
     {field('validityMonths', c.colValidity, input('validityMonths', 3, true, 'numeric'), c.validityHint)}
-    {field('notes', c.colNotes, <textarea id="tt-notes" value={draft.notes} maxLength={1000} onChange={e => set('notes', e.target.value)}/>)}
+    {field('notes', c.colNotes, <textarea id="tt-notes" value={draft.notes} maxLength={1000} onChange={e => set('notes', e.target.value)}/>)}</div>
     <div className="vessel-registry__actions">
-      <Button type="submit" disabled={busy}>{c.save}</Button>
       <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>
+      <Button type="submit" disabled={busy}>{c.save}</Button>
     </div>
   </form>
 }

@@ -40,6 +40,7 @@ export function ShipOperationsLedgerPanel({ kind, vessel, language, onOpen }: { 
         : !current ? <p role="status">{t.loading}</p>
             : current.failed ? <div role="alert"><p>{t.unavailable}</p><Button variant="outline" onClick={() => retry(n => n + 1)}>{t.retry}</Button></div>
                 : <>
+                    {(current.fuel ?? current.port)!.cancelled > 0 && <p role="note" data-state="cancelled">{t.cancelled.replace('{{count}}', String((current.fuel ?? current.port)!.cancelled))}</p>}
                     {(current.fuel ?? current.port)!.truncated && <p role="note">{t.truncated}</p>}
                     {(current.fuel ?? current.port)!.unplaced.length > 0 && <p role="note">{t.unplaced.replace('{{count}}', String((current.fuel ?? current.port)!.unplaced.length))}</p>}
                     {current.fuel && <p role="note">{t.tankBasis}</p>}

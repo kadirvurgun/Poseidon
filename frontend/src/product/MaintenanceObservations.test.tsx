@@ -21,14 +21,14 @@ beforeEach(() => {
 })
 afterEach(() => cleanup())
 async function fill() {
-  fireEvent.change(await screen.findByLabelText('Configured source'), { target: { value: 'synthetic-meter' } })
-  fireEvent.change(screen.getByLabelText('Source revision'), { target: { value: '17' } })
+  fireEvent.change(await screen.findByLabelText(/^Configured source/), { target: { value: 'synthetic-meter' } })
+  fireEvent.change(screen.getByLabelText(/^Source revision/), { target: { value: '17' } })
   fireEvent.change(screen.getByLabelText('Observed value (exact declaration)'), { target: { value: '19.5000' } })
   fireEvent.change(screen.getByLabelText('Observation instant (ISO with offset)'), { target: { value: '2026-11-01T10:00:00+03:00' } })
 }
 async function refreshAccess() {
   fireEvent.click(screen.getByRole('button', { name: 'Retry source read' }))
-  await screen.findByLabelText('Configured source')
+  await screen.findByLabelText(/^Configured source/)
 }
 async function loseFirstResponse() {
   mocked.mockImplementation(async (_path, _signal, init) => { if (init?.method === 'POST') throw new TypeError('synthetic acknowledgement loss'); return fixture() })
@@ -146,7 +146,7 @@ it('keeps drafts when callback identities and same-owner CSRF rotate, without re
   expect(reads()).toHaveLength(count)
   expect(screen.getByLabelText('Observed value (exact declaration)')).toHaveValue('19.5000')
   await refreshAccess()
-  expect(screen.getByLabelText('Source revision')).toHaveValue('17')
+  expect(screen.getByLabelText(/^Source revision/)).toHaveValue('17')
   expect(posts()).toHaveLength(0)
 })
 it('issues no request or dirty callback on suspended mount, then reads fresh owner data on resume', async () => {
@@ -248,10 +248,10 @@ it('retains unknown revocation target/key/body through denial and never changes 
 it('does not adopt retained fields when an existing component is given another owner or asset scope', async () => {
   const view = render(<MaintenanceObservations {...props} />); await fill()
   view.rerender(<MaintenanceObservations {...props} owner={`${tenant}/${other}`} asset={other} />)
-  expect(screen.queryByLabelText('Source revision')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText(/^Source revision/)).not.toBeInTheDocument()
   expect(posts()).toHaveLength(0)
   view.rerender(<MaintenanceObservations {...props} />)
-  expect(await screen.findByLabelText('Source revision')).toHaveValue('17')
+  expect(await screen.findByLabelText(/^Source revision/)).toHaveValue('17')
 })
 it('ignores a delayed response after unmount without notifying or publishing a confirmation', async () => {
   const response = deferred<unknown>()
@@ -263,4 +263,11 @@ it('ignores a delayed response after unmount without notifying or publishing a c
   view.unmount(); await act(async () => response.resolve({ id, replayed: false }))
   expect(props.onDirty).toHaveBeenCalledTimes(count)
   expect(posts()).toHaveLength(1)
+})
+it('greets the untouched form without an error, names the missing fields after a refused save and holds a withdrawal while values are unsaved', async () => {
+  render(<MaintenanceObservations {...props} />); const source = await screen.findByLabelText(/^Configured source/)
+  expect(source).not.toHaveAttribute('aria-invalid', 'true'); fireEvent.click(screen.getByRole('button', { name: 'Record observation' }))
+  expect(source).toHaveAttribute('aria-invalid', 'true'); expect(mocked.mock.calls.some(([, , init]) => init?.method === 'POST')).toBe(false)
+  await fill(); const held = document.querySelectorAll('[aria-disabled="true"]')
+  held.forEach(step => { expect(step).toHaveAccessibleDescription('Save the draft first'); fireEvent.click(step) }); expect(mocked.mock.calls.some(([, , init]) => init?.method === 'POST')).toBe(false)
 })

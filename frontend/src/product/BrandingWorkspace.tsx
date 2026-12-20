@@ -38,21 +38,21 @@ function BrandingForm({ data, view }: { data: Branding; view: ConfigView }) {
   }
   const err = (path: string) => fieldError(t, errors, path)
   return <div className="config-layout">
-    <form className="config-panel config-form" onSubmit={e => { e.preventDefault(); void save() }} aria-labelledby="branding-title">
+    <form className="form-sheet form-sheet--card config-form" onSubmit={e => { e.preventDefault(); void save() }} aria-labelledby="branding-title">
       <h2 id="branding-title">{t.brandingForm}</h2>
       <p className="config-meta">{data.configured ? fill(t.brandingRevision, { revision: data.revision, date: when(data.savedAt, language)! }) : t.brandingDefault}</p>
       {message && <p role={Object.keys(errors).length || message !== t.brandingSaved ? 'alert' : 'status'}>{message}</p>}
-      <fieldset disabled={!data.canEdit || busy || view.offline}>
-        <label htmlFor="brand-name">{t.displayName}</label>
+      <fieldset className="form-grid" disabled={!data.canEdit || busy || view.offline}>
+        <div className="form-field"><label htmlFor="brand-name">{t.displayName}</label>
         <input id="brand-name" value={displayName} maxLength={80} required aria-invalid={!!err('displayName') || undefined} onChange={e => setDisplayName(e.target.value)}/>
-        {err('displayName') && <p className="config-error">{err('displayName')}</p>}
-        <label htmlFor="brand-short">{t.shortName}</label>
+        {err('displayName') && <p className="config-error">{err('displayName')}</p>}</div>
+        <div className="form-field"><label htmlFor="brand-short">{t.shortName}</label>
         <input id="brand-short" value={shortName} maxLength={4} required aria-describedby="brand-short-hint" aria-invalid={!!err('shortName') || undefined} onChange={e => setShortName(e.target.value.toUpperCase())}/>
         <p id="brand-short-hint" className="config-hint">{t.shortNameHint}</p>
-        {err('shortName') && <p className="config-error">{err('shortName')}</p>}
-        <fieldset><legend>{t.palette}</legend>{palettes.map(p => <label key={p} className="config-check config-swatch" data-swatch={p}>
+        {err('shortName') && <p className="config-error">{err('shortName')}</p>}</div>
+        <fieldset className="form-choices"><legend>{t.palette}</legend>{palettes.map(p => <label key={p} className="config-check config-swatch" data-swatch={p}>
           <input type="radio" name="brand-palette" value={p} checked={palette === p} onChange={() => setPalette(p)}/>{word(t, 'palette_', p)}</label>)}</fieldset>
-        <fieldset><legend>{t.defaultMode}</legend>{modes.map(m => <label key={m} className="config-check">
+        <fieldset className="form-choices"><legend>{t.defaultMode}</legend>{modes.map(m => <label key={m} className="config-check">
           <input type="radio" name="brand-mode" value={m} checked={mode === m} onChange={() => setMode(m)}/>{word(t, 'mode_', m)}</label>)}</fieldset>
       </fieldset>
       {!data.canEdit && <p className="config-hint">{t.brandingNeedsRight}</p>}

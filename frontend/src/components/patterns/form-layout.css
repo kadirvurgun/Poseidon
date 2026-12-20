@@ -1,0 +1,141 @@
+/* DESIGN-06: the one layout of every record form and record view. Opt-in: nothing here applies without `.form-sheet`, `.form-grid`
+   (EnterpriseFormGrid columns, RecordFormSection columns, HrForm page) or `.record-facts`.
+   Columns follow the width the form really has: one below about 560px, then two, three from about 860px on; never more. */
+.form-sheet { display: flex; flex-direction: column; gap: 24px; min-inline-size: 0; max-inline-size: 1120px; margin: 0; padding: 0; border: 0; background: none; }
+.form-sheet .form-grid.form-grid, .record-facts .record-facts__list.record-facts__list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(18.75rem, (100% - 48px) / 3)), 1fr)); align-items: start; gap: 18px 24px;
+  min-inline-size: 0; max-inline-size: none; margin: 0; padding: 0; border: 0; background: none; border-radius: 0;
+}
+/* A section is a short title over its fields: a line parts it from the one above, there is no box in a box. */
+.form-sheet .form-section.form-section { display: block; min-inline-size: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.form-sheet .form-sections { display: flex; flex-direction: column; gap: 24px; min-inline-size: 0; }
+.form-sheet :is(.form-section, .form-grid) ~ :is(.form-section, .form-grid):is(fieldset, section), .form-sheet .form-grid ~ .form-sections > .form-grid:first-child { padding-block-start: 22px; border-block-start: 1px solid var(--border); }
+/* A floated legend is laid out as plain content: it stands under the line of its section and not on it. */
+.form-sheet :is(.form-section, .form-grid) > :is(legend, .form-section__title) { float: inline-start; inline-size: 100%; margin: 0 0 14px; padding: 0; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--foreground); }
+.form-sheet .form-grid.form-grid > legend { grid-column: 1 / -1; margin: 0 0 -4px; }
+.form-sheet .form-section__body { clear: both; }
+.form-sheet .form-section__description { clear: both; margin: -6px 0 14px; max-inline-size: 75ch; font-size: 13px; color: var(--muted-foreground); }
+/* One label with its control, hint and error. */
+.form-sheet .form-grid > :is(div, label) { min-inline-size: 0; margin: 0; }
+.form-sheet .form-grid > :is(.enterprise-form-field, .form-field, .tug-pair, .risk-field) { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.form-sheet .form-grid :is(.enterprise-form-field, .form-field, .tug-pair) > label, .form-sheet .form-grid > .risk-field > span { display: block; margin: 0; font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--foreground); }
+.form-sheet .form-grid :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { inline-size: 100%; max-inline-size: none; min-inline-size: 0; min-block-size: 40px; margin: 0; box-sizing: border-box; }
+/* The look of a control where no shell brings one (no weight of its own: the shell and the theme win). */
+:where(.form-sheet) :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select, textarea) { padding: 6px 10px; border: 1px solid var(--input); border-radius: var(--radius-field); background-color: var(--background); color: var(--foreground); font: inherit; }
+.form-sheet .form-grid textarea { min-block-size: 88px; resize: vertical; }
+.form-sheet .form-grid :is(small, .form-field__hint, .technical-note) { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted-foreground); }
+.form-sheet .form-grid :is(small[data-invalid], .field-error) { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--danger-text); }
+/* A field's message is text under its field, also when it is announced: never the warning box of a page alert. */
+.enterprise-shell .form-sheet :is(.field-error, .form-error-text)[role="alert"] { padding: 0; border: 0; border-radius: 0; background: none; color: var(--danger-text); font-size: 12.5px; }
+.form-sheet :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--danger-text); box-shadow: 0 0 0 1px var(--danger-text); }
+/* A field written as a label around its control, for screens that never had a field component. */
+.form-sheet .form-grid label:has(> :is(select, textarea, input:not([type="checkbox"], [type="radio"]))) { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-inline-size: 0; margin: 0; font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--foreground); }
+.form-sheet .form-grid label > :is(input, select, textarea) { font-weight: 400; }
+/* Without a size of its own the control decides: a note takes the row, a date or a number stays short. */
+.form-sheet .form-grid > :is(label, .form-field, .enterprise-form-field):not([data-size]):has(> textarea), .form-sheet .form-grid > :is(p, ul, h3, h4, table, details, fieldset, .enterprise-actions) { grid-column: 1 / -1; }
+.form-sheet .form-grid > p { margin: 0; max-inline-size: 75ch; }
+.form-sheet .form-grid :is(label, .form-field, .enterprise-form-field):not([data-size]) > input:is([type="date"], [type="datetime-local"], [type="number"]) { max-inline-size: 15rem; }
+.form-sheet .form-grid.form-grid .form-field > label:has(> input:is([type="checkbox"], [type="radio"])) { display: flex; min-block-size: 44px; }
+.form-sheet .form-field:has(> input:is([type="checkbox"], [type="radio"])) { flex-direction: row; align-items: center; gap: 10px; min-block-size: 44px; }
+/* A group inside a form (grants, acknowledgements): its name over its content, no box of its own. */
+.form-sheet fieldset:not(.form-grid, .form-choices, .form-section) { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.form-sheet fieldset:not(.form-grid, .form-choices, .form-section) > legend { margin: 0 0 8px; padding: 0; font-size: 14px; font-weight: 600; }
+.form-sheet fieldset:not(.form-grid, .form-choices, .form-section) :is(div, li):has(> input:is([type="checkbox"], [type="radio"]) + label) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-block-size: 40px; }
+.form-sheet .form-choices > div:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 10px; min-block-size: 44px; }
+/* Width follows content: a date, number or code never fills a wide column; a note takes the full row. */
+.form-sheet .form-grid > [data-size="short"] > :is(input, select, .date-time-input) { max-inline-size: 15rem; }
+.form-sheet .form-grid > [data-size="full"], .form-sheet .form-grid > .enterprise-form-full, .record-facts__list > [data-size="full"] { grid-column: 1 / -1; }
+/* A pair that belongs together (start and end) begins a row instead of breaking over two. */
+.form-sheet .form-grid > [data-row-start], .record-facts__list > [data-row-start] { grid-column-start: 1; }
+.form-sheet [data-slot="badge"] { max-inline-size: 100%; white-space: normal; }
+.form-table td [data-slot="badge"] { max-inline-size: min(16rem, 60vw); block-size: auto; white-space: normal; text-align: start; }
+.form-sheet .form-inline-check { display: inline-flex; align-items: center; gap: 10px; }
+.form-sheet fieldset label > small { margin-inline-start: 4px; }
+/* A group of check boxes under one label. */
+.form-sheet .form-choices.form-choices { display: flex; flex-wrap: wrap; gap: 4px 20px; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.form-sheet .form-choices > legend { margin: 0 0 6px; padding: 0; font-size: 13px; font-weight: 500; }
+/* One check box or radio with its text: one row, the box at its own size, the whole label the touch target. */
+.confirm-step.confirm-step { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+:is(.form-sheet, .confirm-step) label:has(> input:is([type="checkbox"], [type="radio"])) { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 10px; inline-size: fit-content; max-inline-size: 100%; min-block-size: 44px; margin: 0; }
+:is(.form-sheet, .confirm-step) label > input:is([type="checkbox"], [type="radio"]) { flex: none; margin: 0; }
+.form-sheet.form-sheet > .enterprise-actions { margin-block: 0; }
+.form-sheet > [data-slot="button"], .form-sheet .form-grid > [data-slot="button"] { align-self: flex-end; justify-self: start; }
+@media (max-width: 580px) { .enterprise-shell .form-sheet > .enterprise-actions.enterprise-actions[data-layout="form"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 8px; } }
+.form-sheet > :is(.vessel-registry__actions, .identity-actions) { justify-content: flex-end; margin: 0; }
+/* A table of inputs scrolls in its own box; the page does not. */
+.form-table { position: relative; min-inline-size: 0; max-inline-size: 100%; overflow-x: auto; }
+.form-sheet > .form-table th { text-align: start; }
+.form-sheet > .form-table :is(th, td) { padding: 6px 8px; }
+.form-sheet > :is(h2, h3, h4, p) { margin: 0; }
+.form-sheet > :is(h2, h3) { font-size: 16px; font-weight: 600; }
+.form-sheet > p { max-inline-size: 75ch; }
+/* A form that stands on the page itself and not in a panel. */
+.form-sheet.form-sheet--card { gap: 20px; box-sizing: border-box; margin-block: 16px; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+@media (max-width: 900px) { .form-sheet.form-sheet--card { padding: 18px; } }
+@media (max-width: 580px) { .form-sheet.form-sheet--card { padding: 14px; } }
+.definition-panel .form-sheet.form-sheet--card, .ir-panel .form-sheet.form-sheet--card, .config-panel .form-sheet.form-sheet--card { margin: 0; padding: 0; border: 0; background: none; }
+/* A declared fact: its state (Missing, Unknown, Known) and its value on one row under one label. */
+.form-sheet .fact-field { display: grid; grid-template-columns: minmax(7rem, 8.5rem) minmax(0, 1fr); align-content: start; gap: 6px 8px; padding: 0; border: 0; }
+.form-sheet .fact-field > .enterprise-form-field { display: contents; }
+.form-sheet .fact-field > .fact-field__state > label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.form-sheet .fact-field > .fact-field__state > select { grid-area: 2 / 1; align-self: start; }
+.form-sheet .fact-field > .fact-field__value > label { grid-area: 1 / 1 / auto / -1; }
+.form-sheet .fact-field__control { grid-area: 2 / 2; min-inline-size: 0; }
+.form-sheet .fact-field > .fact-field__value > :is(p, small) { grid-column: 1 / -1; }
+.form-sheet .fact-field { position: relative; }
+.form-sheet .fact-field :is(.fact-field__hint, .fact-field__kept), .form-sheet .form-grid > .form-section__note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted-foreground); }
+.form-sheet .fact-field .fact-field__kept { color: var(--warning); overflow-wrap: anywhere; }
+/* Help that a section shares stands once under its title; a mark names its fields when it does not hold for all of them (not read out: the fields are linked to it). */
+.form-sheet .form-grid > .form-section__note { grid-column: 1 / -1; max-inline-size: 90ch; margin-block-start: -10px; }
+.form-sheet .fact-field[data-note-mark] > .fact-field__value > label::after { content: " " var(--note-mark) / ""; }
+/* Repeated rows (scope items, links, evidence): parted by a line, the remove button at the end of the row's title. */
+.form-sheet .form-rows { display: flex; flex-direction: column; gap: 18px; min-inline-size: 0; }
+.form-sheet .form-row.form-row { margin: 0; padding: 0 0 18px; border: 0; border-block-end: 1px solid var(--border); border-radius: 0; min-inline-size: 0; }
+.form-row__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-end: 12px; }
+.form-row__title { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.form-row__head > [data-slot="button"] { margin-inline-start: auto; }
+.form-sheet .form-row fieldset { display: block; margin: 16px 0 0; padding: 0; border: 0; }
+.form-sheet .form-row fieldset > legend { margin: 0 0 8px; padding: 0; font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+
+/* What stands behind the fields of a row: its state and its remove button, level with the controls. */
+.form-sheet .form-grid > .form-row__tail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-block-size: 40px; align-self: end; }
+.form-sheet .form-rows > [data-slot="button"], .form-sheet .form-row fieldset > [data-slot="button"] { align-self: flex-start; }
+.form-sheet .form-row fieldset > .form-row { padding-block-end: 14px; margin-block-end: 14px; }
+
+/* The action bar: cancel and save at the end of one row, at the bottom of the screen while the form is longer than it. It is the last
+   element of the form, so it lies under the last field and not on it; RecordFormActions keeps a focused field clear of it. */
+.record-form-actions--sticky { position: sticky; inset-block-end: 0; z-index: 3; margin: 0; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); background: var(--card); }
+.record-form--columns > .record-form__main { max-inline-size: 1168px; padding-block-end: 0; }
+.record-form-actions__note { flex: 0 1 auto; min-inline-size: 0; font-size: 13px; color: var(--muted-foreground); }
+.record-form-actions__note [data-slot="button"] { padding-inline: 0; color: var(--danger-text); }
+@media (max-width: 580px) {
+  .record-form-actions--sticky { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; padding-block-start: 8px; }
+  .record-form-actions--sticky > .record-form-actions__spacer { display: none; }
+  .record-form-actions--sticky > .record-form-actions__note { grid-row: 1; grid-column: 1 / -1; }
+  .record-form-actions--sticky > .record-form-actions__note ~ [data-slot="button"] { grid-row: 2; }
+  .record-form-actions--sticky > [data-slot="button"] { inline-size: 100%; block-size: auto; white-space: normal; }
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .form-sheet .form-grid.form-grid :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { min-block-size: 44px; font-size: 16px; }
+  .form-sheet [data-slot="button"] { min-block-size: 44px; min-inline-size: 44px; }
+}
+
+/* A record read only: the same columns, gaps and inner edge as its form. */
+.record-facts { display: flex; flex-direction: column; gap: 22px; box-sizing: border-box; max-inline-size: 1168px; margin-block: 16px; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
+.record-facts__group + .record-facts__group { padding-block-start: 22px; border-block-start: 1px solid var(--border); }
+.record-facts__title { margin: 0 0 14px; font-size: 15px; font-weight: 600; }
+.record-facts dt { margin: 0; font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); }
+.record-facts dd { margin: 4px 0 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+.record-facts dd :is(ul, p) { margin: 0; }
+.record-facts dd ul { padding-inline-start: 18px; }
+@media (max-width: 900px) { .record-facts { padding: 18px; } }
+@media (max-width: 580px) { .record-facts { padding: 14px; } }
+/* The card that sums a record up (status, version, source): its parts never touch. */
+.enterprise-summary-stack.enterprise-summary-stack { display: flex; flex-direction: column; gap: 14px; }
+.enterprise-summary-stack.enterprise-summary-stack > * { margin: 0; }
+/* Facts inside a form (what cannot be changed here): the same columns, no second card. */
+.form-sheet > .record-facts.record-facts--inline { gap: 6px; margin: 0; padding: 0; border: 0; background: none; }
+/* What stands above and below the form or the record of a screen without a frame of its own. */
+.record-page-flow > :is(.record-form, .record-facts) { margin-block: 20px 24px; }
+/* A screen that is a panel already: its form and its facts bring no second card. */
+.record-plain.record-plain :is(.record-facts, .record-form--columns > .record-form__main) { padding: 0; border: 0; background: none; box-shadow: none; }

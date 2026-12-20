@@ -32,7 +32,7 @@ async function exactDefectReceipt(page: Page) {
         await route.continue();
         return;
     } body = route.request().postData() ?? ''; key = route.request().headers()['idempotency-key'] ?? ''; const actual = await route.fetch(); expect(actual.status()).toBe(200); returned = await actual.json(); await route.abort('connectionfailed'); await page.unroute(lostRoute); });
-    await form.getByRole('button', { name: 'Save unassessed declaration', exact: true }).click();
+    await form.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'The save outcome is unknown.' })).toBeVisible();
     expect(writes).toBe(1);
     await expect(form.getByLabel('Declaration notes', { exact: true })).toBeDisabled();
@@ -80,7 +80,7 @@ async function confirmedDefectReadbackRecovery(page: Page) {
     else
         await route.continue(); });
     const result = page.waitForResponse(response => new URL(response.url()).pathname === root && response.request().method() === 'POST');
-    await form.getByRole('button', { name: 'Save unassessed declaration', exact: true }).click();
+    await form.getByRole('button', { name: 'Save draft', exact: true }).click();
     const response = await result;
     expect(response.status()).toBe(200);
     const receipt = await response.json();

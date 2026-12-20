@@ -5,6 +5,7 @@ import { CommandDashboardWorkspace, factText, rowStateText } from './CommandDash
 import type { CommandRow } from './command-dashboard-api'
 import { VoyageRecordsPanel } from './VoyageRecordsPanel'
 import type { RecordNav } from './operation-record-route'
+import { validHandoverView } from './voyage-records-api'
 import { formatInstant } from '../lib/datetime'
 
 // SCREENS-VOYAGE UI. Synthetic values only.
@@ -12,7 +13,7 @@ const ship = '11111111-1111-4111-8111-111111111111', actor = '22222222-2222-4222
 const at = '2026-12-04T08:00:00+00:00', later = '2026-12-04T12:00:00+00:00'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const content = { department: 'DECK', watchStart: at, watchEnd: later, outgoingAssignmentId: null, incomingAssignmentId: null, navigationState: 'MOORED', traffic: null, visibility: null, machinery: 'FICTIONAL machinery', openOperations: 'none', standingOrders: 'FICTIONAL orders', notes: null }
-const handover = (patch: Record<string, unknown> = {}) => ({ id: record, state: 'OFFERED', revision: 2, acceptedRevision: null, version: 7, content, missingFields: [], preparedByYou: false, savedAt: at, ...patch })
+const handover = (patch: Record<string, unknown> = {}) => ({ id: record, state: 'OFFERED', revision: 2, acceptedRevision: null, version: 7, content, missingFields: [], preparedByYou: false, savedAt: at, cancelled: false, ...patch })
 const handovers = (item: unknown, patch: Record<string, unknown> = {}) => ({ vesselId: ship, items: [item], truncated: false, crewState: 'WITHHELD', crew: [], canPrepare: true, canSign: true, canAccept: true, departments: ['DECK', 'ENGINE'],
   navigationStates: ['UNDERWAY', 'OTHER'], unprovenSources: ['WATCH_FITNESS_NOT_ASSESSED'], ...patch })
 const step = (patch: Record<string, unknown> = {}) => ({ revision: 2, state: 'OFFERED', action: 'OFFER', reason: null, standingOrdersAcknowledged: false, takenOverAt: null, actorId: actor, actorIsYou: false, savedAt: at, content, ...patch })
@@ -49,12 +50,19 @@ it('lets the relieving officer accept only after the standing orders are acknowl
   render(<VoyageRecordsPanel screen="watch-handover" vessel={ship} language="en" nav={nav()}/>)
   await waitFor(() => expect(document.querySelector('[data-record]')).not.toBeNull())
   const form = await screen.findByRole('form', { name: 'Accept the handover', hidden: true }), submit = within(form).getByRole('button', { hidden: true })
-  expect(submit).toBeDisabled()
+  fireEvent.submit(form); await waitFor(() => expect(within(form).getByRole('checkbox', { hidden: true })).toHaveAttribute('aria-invalid', 'true')); expect(sent).toHaveLength(0)
   fireEvent.click(within(form).getByRole('checkbox', { hidden: true }))
   await waitFor(() => expect(submit).toBeEnabled()); fireEvent.submit(form)
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]).toMatchObject({ path: `${watches}/${record}/state`, body: { expectedVersion: 7, action: 'ACCEPT', standingOrdersAcknowledged: true, takenOverAt: null }, headers: { 'X-CSRF-TOKEN': 'synthetic-only' } })
   expect(sent[0].headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
+})
+
+it('refuses a cancelled handover that still offers a step', () => {
+  const view = (patch: Record<string, unknown>) => ({ handover: handover({ cancelled: true }), history: [step()], historyTruncated: false, canPrepare: false, canSign: false, canAccept: false, ...patch })
+  expect(validHandoverView(view({}))).toBe(true)
+  for (const right of ['canPrepare', 'canSign', 'canAccept']) expect(validHandoverView(view({ [right]: true }))).toBe(false)
+  expect(validHandoverView({ ...view({}), handover: { ...handover(), cancelled: undefined } })).toBe(false)
 })
 
 it('offers no signature to the preparer and no edit of an accepted handover', async () => {
@@ -66,6 +74,12 @@ it('offers no signature to the preparer and no edit of an accepted handover', as
   render(<VoyageRecordsPanel screen="watch-handover" vessel={ship} language="en" nav={nav()}/>)
   await waitFor(() => expect(document.querySelector('[data-record]')).not.toBeNull())
   expect(screen.getByRole('form', { name: 'Start a correction', hidden: true })).toBeInTheDocument(); expect(screen.queryByRole('form', { name: 'Edit draft', hidden: true })).toBeNull()
+})
+
+it('offers no step on the saved handover while its form is open', async () => {
+  open(handover({ state: 'DRAFT' }), { canSign: true }); const offers = () => screen.queryAllByRole('button', { name: /Offer the handover/, hidden: true })
+  const { unmount } = render(<VoyageRecordsPanel screen="watch-handover" vessel={ship} language="en" nav={nav()}/>); await waitFor(() => expect(offers().length).toBeGreaterThan(0)); unmount()
+  render(<VoyageRecordsPanel screen="watch-handover" vessel={ship} language="en" nav={nav({ mode: 'edit' })}/>); await waitFor(() => expect(document.querySelector('form.form-sheet')).not.toBeNull()); expect(offers()).toHaveLength(0)
 })
 
 it('offers no offer and no correction to an account that cannot sign', async () => {
@@ -159,7 +173,9 @@ it('closes a voyage with the company rule and shows the rule version of an earli
   replies[`${voyages}/${record}`] = { voyage: item, history: [], historyTruncated: false, canWrite: true, canClose: true, portCalls: [], portList: null, closures: [{ revision: 2, rule: { ...closing, revision: 1, state: 'SUPERSEDED' }, answers: [answer], actorId: actor, actorIsYou: false, recordedAt: at }] }
   const { container } = render(<VoyageRecordsPanel screen="voyage-live" vessel={ship} language="en" nav={nav()}/>)
   await waitFor(() => expect(document.querySelector('[data-record]')).not.toBeNull())
-  const form = await screen.findByRole('form', { name: 'Close the voyage', hidden: true }), submit = within(form).getByRole('button', { name: 'Close the voyage', hidden: true }); expect(submit).toBeDisabled()
+  const form = await screen.findByRole('form', { name: 'Close the voyage', hidden: true }), submit = within(form).getByRole('button', { name: 'Close the voyage', hidden: true }); expect(submit).toBeEnabled()
+  fireEvent.change(within(form).getByLabelText(/^Reason/), { target: { value: 'FICTIONAL closing reason' } }); fireEvent.submit(form)
+  await waitFor(() => expect(within(form).getByLabelText('Answer: FICTIONAL question')).toHaveAttribute('aria-invalid', 'true')); expect(sent).toHaveLength(0)
   expect(container.querySelector('[data-closure="2"] [data-rule-revision="1"]')).toHaveTextContent('Superseded')
   fireEvent.change(within(form).getByLabelText('Answer: FICTIONAL question'), { target: { value: 'YES' } }); fireEvent.change(within(form).getByLabelText(/^Reason/), { target: { value: 'FICTIONAL closing reason' } })
   await waitFor(() => expect(submit).toBeEnabled()); fireEvent.submit(form); await waitFor(() => expect(sent).toHaveLength(1))

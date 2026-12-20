@@ -4,6 +4,7 @@
     "noDate": "Kein Datum",
     "zoneTurkey": "TRT",
     "inputHint": "Ortszeit ({{zone}}). Wird als UTC gespeichert.",
+    "storedExact": "Genau so erfasst: {{value}}. Es bleibt so, bis Sie es ändern.",
     "invalid": "Wählen Sie ein gültiges Datum und eine gültige Uhrzeit."
   },
   "session": {
@@ -781,7 +782,9 @@
     "clearSelection": "Auswahl aufheben",
     "stepOf": "Schritt {{current}} von {{total}}",
     "stepsDone": "{{count}} von {{total}} Schritten erledigt",
+    "fixField": "1 Feld korrigieren",
     "fixFields": "{{count}} Felder korrigieren",
+    "valueKept": "Dieser Wert wird nicht gespeichert. Er kommt zurück, wenn Sie „{{state}}“ wählen:",
     "draftPolicy": "Ein Entwurf kann mit fehlenden Feldern gespeichert werden; vor dem Einreichen müssen Pflichtfelder vollständig sein.",
     "summaryPanel": "Zusammenfassung und Prüfungen",
     "summary": "Zusammenfassung",
@@ -792,6 +795,9 @@
     "lifecycle": "Datensatzablauf",
     "rowCount": "{{count}} Datensätze",
     "savedAt": "Gespeichert",
+    "nothingToSave": "Es wurde noch nichts geändert",
+    "saveDraftFirst": "Zuerst den Entwurf speichern",
+    "minText": "Schreiben Sie mindestens {{count}} Zeichen.",
     "unsaved": "Ungespeicherte Änderungen",
     "notSaved": "Noch nicht gespeichert",
     "missingCount": "{{count}} Pflichtfelder fehlen",

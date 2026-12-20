@@ -26,9 +26,9 @@ This page records a ship's **declared operational interruptions** (downtime) tog
 2. Narrow the list with the search field and the column filters.
 3. For a new record, press **New** and choose the ship if asked.
 4. For each field, first choose its value state: **Missing**, **Unknown** or **Declared value**. You enter a value only while "Declared value" is selected.
-5. In "Interruption start" and "Interruption end", type a full timestamp with seconds and an explicit UTC offset.
-6. Press **Save unassessed draft**. An incomplete draft can be saved.
-7. In **Downtime review and closure**, link claim evidence with **Select evidence** if needed, then press **Submit for review**.
+5. In "Interruption start" and "Interruption end", pick the date and time in your local time; the zone is named under the field. A value recorded earlier with seconds or another offset is shown beside the field exactly as recorded and stays so until you pick a new time.
+6. Press **Save draft**. An incomplete draft can be saved.
+7. While the draft has unsaved changes, the buttons of **Downtime review and closure** wait and show "Save the draft first". In **Downtime review and closure**, link claim evidence with **Select evidence** if needed, then press **Submit for review**.
 8. If you are an appointed reviewer, choose your "Appointment" and use **Verify**, **Return for correction** or **Close**. A verified record can also be returned, for example when its voyage was cancelled afterwards; it is then corrected, submitted and verified again.
 9. Review earlier revisions under **Immutable draft history**.
 

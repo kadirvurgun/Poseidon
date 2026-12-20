@@ -33,9 +33,11 @@
 .ir-steps li[data-step="done"] { background: var(--secondary); color: var(--secondary-foreground); }
 .ir-steps li[data-step="current"] { background: var(--accent); color: var(--accent-foreground); border-color: var(--primary); font-weight: 600; }
 .ir-gate { border-top: 1px solid var(--border); padding-top: .75rem; display: grid; gap: .5rem; }
+.enterprise-shell .ir-scores { padding: 0; }
 .ir-scores { display: grid; gap: .75rem; border: 0; padding: 0; margin: 0; }
 .ir-score { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
-.ir-score > span { flex: 1 1 12rem; }
+.ir-score > span { flex: 1 0 100%; }
+.ir-score > label { display: inline-flex; align-items: center; gap: .25rem; min-inline-size: 44px; min-block-size: 44px; }
 .ir-measures { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
 .ir-measure { border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem; display: grid; gap: .25rem; }
 .ir-measure span { color: var(--muted-foreground); font-size: .8125rem; }

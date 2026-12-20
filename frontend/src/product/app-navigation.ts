@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { leaveThen } from './leave-guard'
 
 // PO 06.12: moving between menu pages changes only the work area. Every /app page used to be opened with a full
 // browser load (window.location.assign), so the whole screen, menu included, was rebuilt on each click. While the
@@ -22,7 +23,9 @@ function leavingNeedsConfirmation() {
   return probe.defaultPrevented || (typeof probe.returnValue === 'string' && probe.returnValue !== '')
 }
 
-export function navigateTo(href: string) {
+/** Opens an address; a form with unsaved values asks first (leave-guard.ts). */
+export function navigateTo(href: string) { leaveThen(() => open(href)) }
+function open(href: string) {
   let url: URL
   try { url = new URL(href, window.location.href) } catch { window.location.assign(href); return }
   if (!routerMounted || !isAppAddress(url) || leavingNeedsConfirmation()) { window.location.assign(href); return }

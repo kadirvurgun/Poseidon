@@ -150,8 +150,8 @@ function NewRole({ catalog, view, onDone, onCancel }: { catalog: RoleCatalog; vi
     if (on) setLevels(l => Object.fromEntries(roleModules.map(m => [m, l[m] === 'Approve' || l[m] === 'Manage' ? 'Create' : l[m]])) as Levels)
   }
   return <DefinitionPanel title={t.arNewRole} stage="draft" onClose={onCancel} language={language} testId="role-new">
-    <form className="config-form" onSubmit={e => { e.preventDefault(); void submit() }}>
-      <FormField id="role-code" label={t.arCode} required hint={t.arCodeHint} error={fieldText(t, errors, 'code')} language={language}>
+    <form className="form-sheet config-form" onSubmit={e => { e.preventDefault(); void submit() }}>
+      <div className="form-grid"><FormField id="role-code" label={t.arCode} required hint={t.arCodeHint} error={fieldText(t, errors, 'code')} language={language}>
         <input {...fieldProps('role-code', fieldText(t, errors, 'code'), true)} value={code} maxLength={64} onChange={e => setCode(e.target.value.toUpperCase())}/>
       </FormField>
       <FormField id="role-name" label={t.arName} required error={fieldText(t, errors, 'name')} language={language}>
@@ -163,7 +163,7 @@ function NewRole({ catalog, view, onDone, onCancel }: { catalog: RoleCatalog; vi
       {fieldText(t, errors, 'grants') && <p className="config-error">{fieldText(t, errors, 'grants')}</p>}
       <FormField id="role-reason" label={t.arReason} required hint={t.arReasonHint} error={fieldText(t, errors, 'reason')} language={language}>
         <textarea {...fieldProps('role-reason', fieldText(t, errors, 'reason'), true)} value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}/>
-      </FormField>
+      </FormField></div>
       <MenuPreview t={t} levels={levels}/>
       {problem && <p className="config-error" role="alert">{problem}</p>}
       <EnterpriseActions><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button>
@@ -257,8 +257,8 @@ function RoleDetailPanel({ catalog, detail, members, view, notice, onNotice, onC
 function Revise({ t, label, busy, onRevise }: { t: ConfigCopy; label: string; busy: boolean; onRevise: (reason: string) => void }) {
   const [open, setOpen] = useState(false), [reason, setReason] = useState('')
   if (!open) return <Button variant="outline" disabled={busy} onClick={() => setOpen(true)}>{label}</Button>
-  return <form className="config-form" onSubmit={e => { e.preventDefault(); onRevise(reason) }} aria-label={label}>
-    <label>{t.arReason}<textarea value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}/></label>
+  return <form className="form-sheet config-form" onSubmit={e => { e.preventDefault(); onRevise(reason) }} aria-label={label}>
+    <div className="form-grid"><label>{t.arReason}<textarea value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}/></label></div>
     <EnterpriseActions><Button type="button" variant="outline" onClick={() => setOpen(false)}>{t.cancel}</Button>
       <Button type="submit" disabled={busy || !reasonOk(reason)}>{label}</Button></EnterpriseActions>
   </form>
@@ -306,10 +306,10 @@ function Members({ t, detail, members, catalog, view, onChanged }: { t: ConfigCo
       : <ul>{detail.members.map(m => <li key={m.assignmentId}><span className="config-secondary">{label(m.membershipId, m.accountId)}</span>
         {catalog.canAssign && <Button variant="outline" size="sm" disabled={busy || view.offline}
           onClick={() => void run(csrf => accessRolesApi.unassign(m.membershipId, m.assignmentId, m.version, csrf, crypto.randomUUID()))}>{t.arRemove}</Button>}</li>)}</ul>}
-    {catalog.canAssign && detail.role.publishedRevision !== null && members && <form className="config-form" onSubmit={e => { e.preventDefault(); if (target) void run(csrf => accessRolesApi.assign(target, detail.role.id, csrf, crypto.randomUUID())) }}>
-      <label htmlFor="role-assign-member">{t.arMember}</label>
+    {catalog.canAssign && detail.role.publishedRevision !== null && members && <form className="form-sheet config-form" onSubmit={e => { e.preventDefault(); if (target) void run(csrf => accessRolesApi.assign(target, detail.role.id, csrf, crypto.randomUUID())) }}>
+      <div className="form-grid"><div className="form-field"><label htmlFor="role-assign-member">{t.arMember}</label>
       <select id="role-assign-member" value={target} onChange={e => setTarget(e.target.value)}>
-        <option value="">—</option>{choices.map(m => <option key={m.id} value={m.id}>{m.accountId.slice(0, 8)}</option>)}</select>
+        <option value="">—</option>{choices.map(m => <option key={m.id} value={m.id}>{m.accountId.slice(0, 8)}</option>)}</select></div></div>
       <p className="config-hint">{t.arAssignHint}</p>
       <EnterpriseActions><Button type="submit" disabled={busy || view.offline || !target}>{t.arAssign}</Button></EnterpriseActions>
     </form>}

@@ -147,7 +147,7 @@ function EmploymentFacts({ ctx: { t, ws, language }, row: e }: { ctx: ContractCt
 const contractFields = (t: ContractCtx['t'], types: ContractType[], c?: Contract, kind?: 'Renewal' | 'Correction'): Field[] => [
   { name: 'contractTypeId', kind: 'select', required: true, options: types.map(x => [x.id, `${x.code} · ${x.name}`] as const), initial: types.some(x => x.id === c?.contractTypeId) ? c!.contractTypeId : '' },
   { name: 'code', required: true, max: 64, initial: kind ? '' : c?.code, hint: t.contractCodeHint }, { name: 'rank', kind: 'select', required: true, options: options(t, ranks), initial: c?.rank, hint: t.rankHint },
-  { name: 'validFrom', kind: 'date', required: true, initial: kind === 'Renewal' ? '' : c?.validFrom }, { name: 'lastDay', kind: 'date', initial: kind === 'Renewal' ? '' : c?.lastDay ?? '', hint: t.lastDayHint },
+  { name: 'validFrom', kind: 'date', rowStart: true, required: true, initial: kind === 'Renewal' ? '' : c?.validFrom }, { name: 'lastDay', kind: 'date', initial: kind === 'Renewal' ? '' : c?.lastDay ?? '', hint: t.lastDayHint },
   ...referenceFields(t).map(f => ({ ...f, required: false, initial: kind ? '' : (f.name === 'sourceKind' ? c?.sourceKind : c?.sourceRef) ?? '', hint: f.name === 'sourceRef' ? t.evidenceHint : f.hint }))]
 const contractBody = (v: Record<string, string | null>) => ({ contractTypeId: v.contractTypeId, code: v.code, rank: v.rank, validFrom: v.validFrom, lastDay: v.lastDay, sourceKind: v.sourceKind, sourceRef: v.sourceRef })
 
@@ -160,7 +160,7 @@ function NewContract({ ctx, id }: { ctx: ContractCtx; id: string }) {
   })
   return <NewFor ctx={ctx} title={t.newContract} id={id} hint={t.contractDraftHint} states={['Draft', 'Active']} path={base}>
     {!data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : <><EmploymentFacts ctx={ctx} row={data.employment}/>
-      {data.types.length === 0 ? <p data-state="empty">{t.noContractTypes}</p> : <HrForm t={t} id="contract-new" open label={t.newContract} submit={t.saveDraft} disabled={disabled} fields={contractFields(t, data.types)}
+      {data.types.length === 0 ? <p data-state="empty">{t.noContractTypes}</p> : <HrForm t={t} id="contract-new" page onCancel={() => ctx.go(base)} label={t.newContract} submit={t.saveDraft} disabled={disabled} fields={contractFields(t, data.types)}
         onSubmit={v => void run(hrCommand('POST', 'contracts', { employmentId: id, previousContractId: null, kind: 'Initial', ...contractBody(v) }), x => `${base}/${x}`)}/>}</>}
   </NewFor>
 }
@@ -270,7 +270,7 @@ function NewExit({ ctx, id }: { ctx: ContractCtx; id: string }) {
   const { data: e, error, loading } = useHrData(`exit-new:${id}:${reload}`, async signal => id && ws.capabilities.employmentRead ? await hrApi.employment(id, signal) : null)
   return <NewFor ctx={ctx} title={t.newExit} id={id} hint={t.exitHint} states={['Active']} path={`${base}/leaving`}>
     {!e ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : <><EmploymentFacts ctx={ctx} row={e}/>
-      {e.state !== 'Active' ? <p role="alert">{t.code_hr_employment_not_active}</p> : <HrForm t={t} id="exit-new" open label={t.newExit} submit={t.saveDraft} zone={companyZone(ws, e.legalEntityId)} disabled={disabled}
+      {e.state !== 'Active' ? <p role="alert">{t.code_hr_employment_not_active}</p> : <HrForm t={t} id="exit-new" page onCancel={() => ctx.go(`${base}/leaving`)} label={t.newExit} submit={t.saveDraft} zone={companyZone(ws, e.legalEntityId)} disabled={disabled}
         fields={exitFields(t, companyZone(ws, e.legalEntityId))} onSubmit={v => void run(hrCommand('POST', 'exit-plans', { employmentId: id, ...exitBody(v) }), x => `${base}/leaving/${x}`)}/>}</>}
   </NewFor>
 }
@@ -310,7 +310,7 @@ function NewTransfer({ ctx, id }: { ctx: ContractCtx; id: string }) {
   return <NewFor ctx={ctx} title={t.newTransfer} id={id} hint={t.transferHint} states={['Active']} path={`${base}/transfers`}>
     {!data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : <><EmploymentFacts ctx={ctx} row={data.source}/>
       {data.source.state !== 'Active' ? <p role="alert">{t.code_hr_employment_not_active}</p> : data.targets.length === 0 ? <p data-state="empty">{t.noTarget}</p>
-        : <HrForm t={t} id="transfer-new" open label={t.newTransfer} submit={t.saveDraft} disabled={disabled} fields={[{ name: 'targetEmploymentId', kind: 'select', required: true,
+        : <HrForm t={t} id="transfer-new" page onCancel={() => ctx.go(`${base}/transfers`)} label={t.newTransfer} submit={t.saveDraft} disabled={disabled} fields={[{ name: 'targetEmploymentId', kind: 'select', required: true,
           options: data.targets.map(e => [e.id, `${companyName(ws, e.legalEntityId)} · ${e.employeeNo} · ${showTime(language, e.startAt, companyZone(ws, e.legalEntityId), t)}`] as const) }, ...transferFields(t)]}
           onSubmit={v => void run(hrCommand('POST', 'transfers', { sourceEmploymentId: id, targetEmploymentId: v.targetEmploymentId, reasonCode: v.reasonCode, checklistRef: v.checklistRef }), x => `${base}/transfers/${x}`)}>
           <p>{t.twoPeople}</p></HrForm>}</>}

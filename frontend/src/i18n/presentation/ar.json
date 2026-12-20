@@ -4,6 +4,7 @@
     "noDate": "لا يوجد تاريخ",
     "zoneTurkey": "TRT",
     "inputHint": "التوقيت المحلي ({{zone}}). يُحفظ بتوقيت UTC.",
+    "storedExact": "مسجّل بالضبط كـ {{value}}. يبقى كذلك حتى تغيّره.",
     "invalid": "اختر تاريخًا ووقتًا صالحين."
   },
   "session": {
@@ -781,7 +782,9 @@
     "clearSelection": "مسح التحديد",
     "stepOf": "الخطوة {{current}} من {{total}}",
     "stepsDone": "اكتملت {{count}} من {{total}} خطوات",
-    "fixFields": "صحّح {{count}} حقول",
+    "fixField": "صحّح حقلًا واحدًا",
+    "fixFields": "الحقول المطلوب تصحيحها: {{count}}",
+    "valueKept": "لن تُحفظ هذه القيمة. تعود عند اختيار «{{state}}»:",
     "draftPolicy": "يمكن حفظ المسودة مع حقول ناقصة؛ يجب استكمال الحقول الإلزامية قبل الإرسال.",
     "summaryPanel": "الملخص والفحوصات",
     "summary": "الملخص",
@@ -792,6 +795,9 @@
     "lifecycle": "مسار السجل",
     "rowCount": "{{count}} سجلات",
     "savedAt": "تم الحفظ",
+    "nothingToSave": "لم يتغير شيء بعد",
+    "saveDraftFirst": "احفظ المسودة أولًا",
+    "minText": "اكتب {{count}} أحرف على الأقل.",
     "unsaved": "توجد تغييرات غير محفوظة",
     "notSaved": "لم يُحفظ بعد",
     "missingCount": "{{count}} حقول إلزامية ناقصة",

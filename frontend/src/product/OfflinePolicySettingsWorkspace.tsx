@@ -169,11 +169,11 @@ function PendingProposal({ c, revision, approved, catalog, csrf, onDecided }: {
       <ModuleTable c={c} rows={catalog.map(m => revision.modules!.find(r => r.module === m.module)!).filter(Boolean)}/>
     </>}
     {revision.proposedByMe && revision.approveBlockedReason === 'separation_of_duties' && <p role="note" data-testid="offline-policy-self-approval">{c.selfApprovalBlocked}</p>}
-    {any && csrf ? <div className="classification-form">
-      <div className="classification-form__field">
+    {any && csrf ? <div className="form-sheet">
+      <div className="form-grid"><div className="form-field classification-form__field">
         <label htmlFor="offline-policy-decision-reason">{c.decisionReason}</label>
         <textarea id="offline-policy-decision-reason" value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}/>
-      </div>
+      </div></div>
       {failure && <p role="alert">{failure}</p>}
       <div className="vessel-registry__actions">
         {revision.canApprove && <Button disabled={busy} onClick={() => void decide('APPROVE')}>{c.approve}</Button>}
@@ -236,10 +236,10 @@ function ProposalEditor({ c, csrf, settings, go, setDirty }: {
     } finally { setBusy(false) }
   }
   const err = (path: string) => errorText(c, errors[path])
-  return <form className="technical-panel classification-form" noValidate onSubmit={e => { e.preventDefault(); void submit() }} data-testid="offline-policy-proposal">
+  return <form className="form-sheet form-sheet--card" noValidate onSubmit={e => { e.preventDefault(); void submit() }} data-testid="offline-policy-proposal">
     <h2>{c.formTitle}</h2>
     <p className="technical-note">{c.formIntro}</p>
-    <table className="data-table">
+    <div className="form-table"><table className="data-table">
       <thead><tr><th scope="col">{c.colModule}</th><th scope="col">{c.colOperator}</th><th scope="col">{c.enabled}</th><th scope="col">{c.leaseSeconds}</th>
         <th scope="col">{c.colQuota}</th><th scope="col">{c.colReference}</th><th scope="col">{c.colCompletion}</th></tr></thead>
       <tbody>{rows.map((row, i) => {
@@ -263,21 +263,21 @@ function ProposalEditor({ c, csrf, settings, go, setDirty }: {
               onChange={e => update(i, { completion: e.target.checked ? null : false })}/>)}
         </tr>
       })}</tbody>
-    </table>
+    </table></div>
     <p className="technical-note">{c.boundNote}</p>
     <p className="technical-note">{c.referenceHelp}</p>
     <p className="technical-note">{c.completionHelp}</p>
-    <div className="classification-form__field">
+    <div className="form-grid"><div className="form-field classification-form__field">
       <label htmlFor="offline-policy-reason">{c.reasonLabel}</label>
       <textarea id="offline-policy-reason" value={reason} maxLength={1000} aria-invalid={!!errors.reason || undefined}
         onChange={e => { setReason(e.target.value); setDirty(true) }}/>
       {errors.reason && <p role="alert">{c.errReason}</p>}
-    </div>
+    </div></div>
     <p className="technical-note">{c.renewNote}</p>
     {failure && <p role="alert" data-testid="offline-policy-failure">{failure}</p>}
     <div className="vessel-registry__actions">
-      <Button type="submit" disabled={busy || !csrf}>{c.submit}</Button>
       <Button type="button" variant="outline" disabled={busy} onClick={() => go(offlinePolicySettingsPath)}>{c.cancel}</Button>
+      <Button type="submit" disabled={busy || !csrf}>{c.submit}</Button>
     </div>
   </form>
 }

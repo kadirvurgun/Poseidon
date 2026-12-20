@@ -1,0 +1,5 @@
+/* A step that waits for a save (useSavedSteps): it looks closed but keeps the focus, and its reason stands beside it. */
+[data-slot="button"][aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.step-held-note { align-self: center; color: var(--muted-foreground); font-size: 13px; }
+/* The "Quick report / Full form" switch is used on a field tablet. */
+.capture-chooser .segmented-control .segmented-control__option:is(button, #d2) { min-block-size: 44px; min-height: 44px; }

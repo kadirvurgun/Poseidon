@@ -83,7 +83,7 @@ it('shows the tug boundary, unsourced limits as review required, a red untracked
   await user.click(screen.getAllByRole('radio')[0])
   await user.click(screen.getByRole('radio', { name: 'Ambiguous' }))
   await user.type(screen.getByLabelText('Tracked issue ID'), 'REG-1')
-  await user.type(screen.getByLabelText('Reviewer note'), 'FICTIONAL edition unresolved for the pilot flag')
+  await user.type(screen.getByLabelText(/^Reviewer note/), 'FICTIONAL edition unresolved for the pilot flag')
   await user.click(screen.getByRole('button', { name: 'Record' }))
   await waitFor(() => expect(commands).toHaveLength(1))
   const sent = JSON.parse(String(commands[0].init.body))
@@ -91,6 +91,13 @@ it('shows the tug boundary, unsourced limits as review required, a red untracked
     sourceEdition: null, trackedIssueId: 'REG-1', note: 'FICTIONAL edition unresolved for the pilot flag' })
   expect(commands[0].url).toContain(`regulatory-reviews/${campaignId}/items/${itemA}/verdicts`)
   expect(new Headers(commands[0].init.headers).get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/)
+})
+
+it('names what a verdict still needs, and holds the closing of the campaign while a verdict is being written', async () => {
+  const tracked = { trackedIssueId: 'REG-0', blockers: ['TRACKED'] }; body = detail({ canManage: true }, [item(tracked), item({ ...limit, ...tracked })]); open(); const user = userEvent.setup(); render(<RegulatoryReviewWorkspace/>); await screen.findByText('WIND_SPEED'); await user.click(screen.getAllByRole('radio')[0])
+  await user.clear(screen.getByLabelText('Tracked issue ID')); await user.click(screen.getByRole('button', { name: 'Record' })); expect(screen.getByLabelText('Tracked issue ID')).toHaveAttribute('aria-invalid', 'true'); expect(screen.getByLabelText(/^Reviewer note/)).toHaveAttribute('aria-invalid', 'true'); expect(commands).toHaveLength(0)
+  await user.type(screen.getByLabelText('Tracked issue ID'), 'REG-1'); const step = document.querySelector<HTMLTextAreaElement>('#review-close-reason')!.closest('form')!.querySelector<HTMLButtonElement>('button[type=submit]')!
+  expect(step).toBeEnabled(); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first'); await user.type(document.querySelector('#review-close-reason')!, 'FICTIONAL closing reason'); await user.click(step); expect(commands).toHaveLength(0)
 })
 
 it('never offers confirmation to an unverified reviewer and keeps the author read-only', async () => {

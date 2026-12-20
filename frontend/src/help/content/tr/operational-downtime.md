@@ -26,9 +26,9 @@ Bu sayfa, bir geminin **beyan edilen operasyon kesintilerini** (duruşlarını) 
 2. Listeyi arama alanı ve sütun filtreleriyle daraltın.
 3. Yeni kayıt için **Yeni** düğmesine basın ve sorulursa gemiyi seçin.
 4. Her alan için önce değer durumunu seçin: **Eksik**, **Bilinmiyor** veya **Beyan edilen değer**. Değeri yalnız "Beyan edilen değer" seçiliyken girersiniz.
-5. "Kesinti başlangıcı" ve "Kesinti bitişi" alanlarına saniye ve açık UTC farkı içeren zaman damgası yazın.
-6. **Değerlendirilmemiş taslağı kaydet** düğmesine basın. Eksik taslak kaydedilebilir.
-7. **Duruş inceleme ve kapanışı** bölümünde gerekirse **Kanıt seç** ile talep kanıtı bağlayın ve **İncelemeye gönder** düğmesine basın.
+5. "Kesinti başlangıcı" ve "Kesinti bitişi" alanlarında tarihi ve saati yerel saatinizle seçin; saat dilimi alanın altında yazar. Daha önce saniyeli veya başka bir saat farkıyla kaydedilmiş bir değer, alanın yanında kaydedildiği gibi gösterilir ve siz yeni bir saat seçene kadar öyle kalır.
+6. **Taslağı kaydet** düğmesine basın. Eksik taslak kaydedilebilir.
+7. Taslakta kaydedilmemiş değişiklik varken **Duruş inceleme ve kapanışı** düğmeleri bekler ve "Önce taslağı kaydedin" yazar. **Duruş inceleme ve kapanışı** bölümünde gerekirse **Kanıt seç** ile talep kanıtı bağlayın ve **İncelemeye gönder** düğmesine basın.
 8. Atanmış inceleyici iseniz "Atama" seçip **Doğrula**, **Düzeltmeye iade et** veya **Kapat** işlemini yapın. Doğrulanmış kayıt da iade edilebilir; örneğin seferi sonradan iptal edildiyse. Kayıt düzeltilir, yeniden gönderilir ve yeniden doğrulanır.
 9. **Değişmez taslak geçmişi** bölümünde önceki sürümleri inceleyin.
 

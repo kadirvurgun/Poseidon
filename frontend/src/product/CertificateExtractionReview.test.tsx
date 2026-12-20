@@ -27,6 +27,11 @@ describe('DEV045 human confirmation interaction source, not executed', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm selected facts and save draft' })); expect(await screen.findByRole('alert')).toHaveTextContent('Confirm vessel context')
     expect(fetch.mock.calls.filter(([url]) => url.endsWith('/confirm'))).toHaveLength(0); expect(p.onApplied).not.toHaveBeenCalled(); expect(p.onDirty).toHaveBeenLastCalledWith(true)
   })
+  it('waits with the reading of the document while the certificate form has unsaved edits', async () => {
+    const { fetch } = transport(); render(<CertificateExtractionReview {...props()} enabled={false} unsaved />); const step = screen.getByRole('button', { name: 'Extract from linked document' })
+    expect(step).toBeEnabled(); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first')
+    await userEvent.setup().click(step); expect(fetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(0)
+  })
   it('sends only selected corrected facts and treats success as immutable receipt', async () => {
     const { fetch } = transport(), p = props(); render(<CertificateExtractionReview {...p} />); const user = await selectFact()
     await user.click(screen.getByRole('button', { name: 'Confirm selected facts and save draft' })); await waitFor(() => expect(p.onApplied).toHaveBeenCalledWith(extractionSavedFixture()))

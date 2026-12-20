@@ -80,10 +80,11 @@ public static class RecordCancellationEndpoints
                 foreach (var id in ids) result[id] = Try(() => { var all = revisions[id].Select(DefectPolicy.ReadFields).ToArray();
                     return all.Length == 0 ? RecordCancellationPolicy.Holds : RecordCancellationPolicy.DefectRefusal(started.Contains(id), linked.Contains(id), all[^1], all); });
                 break; }
-            case RecordCancellationPolicy.WatchHandover:
+            case RecordCancellationPolicy.WatchHandover: {
+                var returned = (await db.WatchHandoverRevisions.AsNoTracking().Where(r => ids.Contains(r.HandoverId) && r.Action == WatchHandoverPolicy.Return).Select(r => r.HandoverId).Distinct().ToArrayAsync(ct)).ToHashSet();
                 foreach (var w in await db.WatchHandovers.AsNoTracking().Where(w => ids.Contains(w.Id)).Select(w => new { w.Id, w.State, w.AcceptedRevision }).ToArrayAsync(ct))
-                    result[w.Id] = RecordCancellationPolicy.HandoverRefusal(w.State, w.AcceptedRevision);
-                break;
+                    result[w.Id] = RecordCancellationPolicy.HandoverRefusal(w.State, w.AcceptedRevision, returned.Contains(w.Id));
+                break; }
             case RecordCancellationPolicy.Port:
                 foreach (var p in await db.ShipOperations.AsNoTracking().Where(p => ids.Contains(p.Id)).Select(p => new { p.Id, p.SofState, p.FinalRevision }).ToArrayAsync(ct))
                     result[p.Id] = RecordCancellationPolicy.PortRefusal(p.SofState, p.FinalRevision);

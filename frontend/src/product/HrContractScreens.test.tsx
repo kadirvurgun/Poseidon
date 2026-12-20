@@ -265,7 +265,7 @@ it('plans a new department, position and manager and shows a manager who has lef
   const section = within(await screen.findByRole('region', { name: 'Department, position and manager' }))
   expect(await section.findByText('FICTIONAL Operations')).toBeTruthy(); expect(section.getByText(/no longer active/)).toBeTruthy()
   const f = await form('Plan a change')
-  await user.selectOptions(f.getByLabelText(/^Department \*/), departmentId); await user.type(f.getByLabelText(/^Position/), 'FICTIONAL lead'); await user.type(f.getByLabelText(/^Valid from/), '2027-03-01')
+  await user.selectOptions(f.getByLabelText(/^Department \(required\)/), departmentId); await user.type(f.getByLabelText(/^Position/), 'FICTIONAL lead'); await user.type(f.getByLabelText(/^Valid from/), '2027-03-01')
   expect(f.queryByRole('option', { name: /SYN-1/, hidden: true })).toBeNull() // nobody is the own manager
   await user.click(f.getByRole('button', { name: 'Save draft' }))
   await waitFor(() => expect(writes).toHaveLength(1))

@@ -89,8 +89,9 @@ describe('DEV-105 risk assessment workspace', () => {
     await waitFor(() => expect(main).toHaveTextContent('FICTIONAL-JOB-1')); expect(main).not.toHaveTextContent(job); expect(main).not.toHaveTextContent(riskActor)
     expect(screen.getByTestId('risk-participants')).toHaveTextContent('Preparer: Master'); expect(main).toHaveTextContent('Tug job: This record can no longer be used')
     await user.click(screen.getByRole('button', { name: 'Edit' })); await user.click(await screen.findByRole('button', { name: 'Add: Participants' }))
-    const row = screen.getByRole('group', { name: 'Participants 2' }), person = within(row).getByLabelText('Person')
-    expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled(); expect(within(person).getAllByRole('option')).toHaveLength(3) // nobody who cannot acknowledge
+    const row = screen.getByRole('group', { name: 'Participants 2' }), person = within(row).getByLabelText(/^Person/)
+    expect(person).not.toHaveAttribute('aria-invalid', 'true'); await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(sent).toHaveLength(0); expect(person).toHaveAttribute('aria-invalid', 'true'); expect(within(person).getAllByRole('option')).toHaveLength(3) // nobody who cannot acknowledge
     await user.selectOptions(person, crew); await user.click(screen.getByRole('button', { name: 'Save draft' }))
     expect(await screen.findByText(/^Tug job: /)).toBeInTheDocument(); expect(screen.getByRole('group', { name: 'Participants 2' })).toBeInTheDocument()
     expect(sent[0]).toMatchObject({ expectedVersion: 7, links: [{ kind: 'TugJob', id: job }], content: { participants: [{ actorId: riskActor, role: 'PREPARER' }, { actorId: crew, role: 'PARTICIPANT' }] } })

@@ -64,7 +64,7 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         await user.click(screen.getByLabelText('Quantity received (mt)'));
         await user.paste('9007199254740993.123456789');
         expect(screen.getByLabelText('Quantity received (mt)')).toHaveValue('9007199254740993.123456789');
-        await user.click(screen.getByRole('button', { name: 'Save unverified draft' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Command outcome recorded for revision/);
         const request = writes(fetch)[0], body = JSON.parse(request[1]!.body as string);
         expect(body).toMatchObject({ expectedVersion: 0, origin: null, fields: { quantity_received_mt: { state: 'Known', value: '9007199254740993.123456789' }, supplier: { state: 'Missing', value: null } } });
@@ -83,7 +83,7 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         state.readStatus = 503;
         const first = render(<ShipOperationsWorkspace />), user = userEvent.setup();
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
-        await user.click(await screen.findByRole('button', { name: 'Save unverified draft' }));
+        await user.click(await screen.findByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Operational source or access unavailable/);
         const body = JSON.parse(writes(fetch)[0][1]!.body as string);
         expect(window.location.search).toBe('?id=' + body.id);
@@ -122,7 +122,7 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         state.writeStatus = 503;
         const user = await open();
         await newFuel(user);
-        await user.click(screen.getByRole('button', { name: 'Save unverified draft' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByRole('button', { name: 'Retry exact operational command' });
         state.actor = shipOpsRecordId;
         act(() => requestWorkspaceRevalidation());
@@ -143,7 +143,7 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         state.denyAfterReceipt = true;
         const user = await open();
         await newFuel(user);
-        await user.click(screen.getByRole('button', { name: 'Save unverified draft' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Operational source or access unavailable/);
         expect(screen.getByRole('button', { name: 'Back to records' })).toBeDisabled();
         const unload = new Event('beforeunload', { cancelable: true });
@@ -168,7 +168,7 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         await screen.findByText('Unqualified summary 99 units');
         expect(screen.getByLabelText('Quantity consumed (mt) value state')).toHaveValue('Missing');
         expect(screen.getByLabelText('Quantity consumed (mt)')).toHaveValue('');
-        await user.click(screen.getByRole('button', { name: 'Save unverified draft' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Command outcome recorded for revision/);
         const body = JSON.parse(writes(fetch)[0][1]!.body as string);
         expect(body.origin).toEqual(origin);
@@ -183,13 +183,13 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         const user = userEvent.setup();
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         await screen.findByText(/A new command cannot bind this historical/);
-        expect(screen.getByRole('button', { name: 'Save unverified draft' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
         expect(writes(fetch)).toHaveLength(0);
     });
 });
 it('names the linked record that the server refused', async () => {
     const { state } = transport(); state.writeStatus = 400; state.refusal = { code: 'linked_resource_unavailable', errors: { supplier: ['linked_resource_unavailable'] } };
-    const user = await open(); await newFuel(user); await user.click(screen.getByRole('button', { name: 'Save unverified draft' }));
+    const user = await open(); await newFuel(user); await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText(/^Supplier.*: The linked record is not available to you/)).toHaveAttribute('role', 'alert'); expect(screen.getByLabelText('BDN number')).toHaveValue('PRIVATE declared BDN');
 });
 describe('OP-05 all-vessel fuel/bunker and port activity grid', () => {
@@ -216,7 +216,7 @@ describe('OP-05 all-vessel fuel/bunker and port activity grid', () => {
         await screen.findAllByText('SYN-OPS · Synthetic operations vessel');
         await user.click(screen.getByRole('button', { name: /^New/ }));
         await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/app/fuel-bunker-log/' + shipOpsVessel + '?new=1&list=all'));
-        expect(await screen.findByRole('button', { name: 'Save unverified draft' })).toBeInTheDocument();
+        expect(await screen.findByRole('button', { name: 'Save draft' })).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Back to records' }));
         await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/app/fuel-bunker-log'));
     });

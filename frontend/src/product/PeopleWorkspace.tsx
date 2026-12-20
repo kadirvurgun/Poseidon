@@ -22,6 +22,7 @@ import { shiftCopy } from './hr-shift-parts'
 import { readShiftRoute, shiftHome, ShiftScreens, type ShiftRoute } from './HrShiftScreens'
 import { blockedText, Changes, companyName, companyZone, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, Revisions, showTime, sourceFields, StateBadge,
   useHrCommand, useHrData, value, vesselName, wall, word, type HrCopy, type Run } from './hr-shared'
+import { leaveThen } from './leave-guard'
 import { SystemValue } from '../components/CodeLabel'
 import { EntityCard } from '../components/cards/entity-card'
 import { cardsCopy, monogram } from '../components/cards/cards-copy'
@@ -74,7 +75,7 @@ export function PeopleWorkspace() {
   const move = useCallback((href: string) => {
     if (busy) return
     if (!/^\/app\/people-workspace(?:\/|$)/.test(href)) { navigateTo(href); return }
-    clear(); go(href)
+    leaveThen(() => { clear(); go(href) })
   }, [busy, clear, go])
   const head = useHrData(`ws:${reload}`, async signal => { setUser(await readSession(signal)); return hrApi.workspace(signal) })
   const ws = head.data, can = ws?.capabilities, leaveHref = ws && leaveHome(ws), contractHref = ws && contractHome(ws), shiftHref = ws && shiftHome(ws), disabled = busy || offline || cmd.notice === 'uncertain'
@@ -159,9 +160,9 @@ function PeopleList({ ctx, query, setQuery }: { ctx: Ctx; query: PeopleQuery; se
 }
 
 function NewPerson({ ctx }: { ctx: Ctx }) {
-  const { t, ws, disabled, run } = ctx
+  const { t, ws, disabled, run, go } = ctx
   if (!ws.capabilities.personWrite) return <p role="alert" data-state="forbidden">{t.forbidden}</p>
-  return <HrForm t={t} id="hr-new" open label={t.newPerson} submit={t.saveDraft} disabled={disabled} fields={[
+  return <HrForm t={t} id="hr-new" page onCancel={() => go(base)} label={t.newPerson} submit={t.saveDraft} disabled={disabled} fields={[
     ...ws.capabilities.identityWrite ? [{ name: 'displayName', max: 200 }] : [],
     { name: 'personType', kind: 'select', required: true, options: options(t, personTypes) }, ...sourceFields(t)]}
     onSubmit={v => void run(hrCommand('POST', 'people', { personType: v.personType, displayName: v.displayName ?? null, sourceKind: v.sourceKind, sourceRef: v.sourceRef }), id => `${base}/${id}`)}>

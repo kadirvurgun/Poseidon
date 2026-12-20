@@ -79,11 +79,31 @@ it('requires a reason before cancelling and is keyboard operable', async () => {
   render(<TugJobLifecycle {...props} record={record()} onChanged={onChanged}/>)
   await user.click(screen.getByRole('button', { name: 'Cancel request' }))
   const confirm = screen.getByRole('button', { name: 'Confirm cancellation' })
-  expect(confirm).toBeDisabled()
-  await user.type(screen.getByLabelText('Cancellation reason'), 'FICTIONAL withdrawn')
-  expect(confirm).toBeEnabled()
+  await user.click(confirm); expect(screen.getByRole('link', { name: /Cancellation reason: This field is required/ })).toBeInTheDocument(); expect(onChanged).not.toHaveBeenCalled()
+  expect(screen.getByLabelText(/^Cancellation reason/)).toHaveAttribute('aria-invalid', 'true')
+  await user.type(screen.getByLabelText(/^Cancellation reason/), 'FICTIONAL withdrawn')
+  expect(screen.queryByRole('link', { name: /Cancellation reason/ })).toBeNull()
   confirm.focus(); await user.keyboard('{Enter}')
   await waitFor(() => expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ state: 'Cancelled' })))
+})
+
+it('holds submit while the page has unsaved edits, names the reason and sends nothing', async () => {
+  lifecycle = async () => { throw new Error('nothing may be sent') }
+  const onChanged = vi.fn(), user = userEvent.setup(); render(<TugJobLifecycle {...props} unsaved record={record()} onChanged={onChanged}/>)
+  const submit = screen.getByRole('button', { name: 'Submit request' })
+  expect(submit).toBeEnabled(); expect(submit).toHaveAttribute('aria-disabled', 'true'); expect(submit).toHaveAccessibleDescription('Save the draft first')
+  submit.focus(); expect(submit).toHaveFocus(); await user.click(submit)
+  expect(fetcher).not.toHaveBeenCalled(); expect(onChanged).not.toHaveBeenCalled()
+})
+
+it('never holds the cancellation for unsaved edits and says that they stay unsaved', async () => {
+  const sent: string[] = []; lifecycle = async (url, init) => { sent.push(url); expect(JSON.parse(init.body as string)).toEqual({ expectedVersion: 8, reason: 'FICTIONAL withdrawn' }); return json({ ...record({ revision: 2, version: 9, state: 'Cancelled' }) }) }
+  const onChanged = vi.fn(), user = userEvent.setup(); render(<TugJobLifecycle {...props} unsaved record={record()} onChanged={onChanged}/>)
+  await user.click(screen.getByRole('button', { name: 'Cancel request' }))
+  expect(screen.getByText('Unsaved plan changes are not saved; the cancellation applies to the saved request.')).toBeInTheDocument()
+  await user.type(screen.getByLabelText(/^Cancellation reason/), 'FICTIONAL withdrawn')
+  const confirm = screen.getByRole('button', { name: 'Confirm cancellation' }); expect(confirm).not.toHaveAttribute('aria-disabled'); await user.click(confirm)
+  await waitFor(() => expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ state: 'Cancelled' }))); expect(sent).toHaveLength(1); expect(sent[0]).toContain('/cancel')
 })
 
 it('hides commands for read-only, offline and cancelled records', () => {

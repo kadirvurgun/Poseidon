@@ -11,6 +11,13 @@
 .user-admin-form fieldset { min-width: 0; display: grid; gap: 0.25rem; }
 .user-admin-members,
 .user-admin-vessels { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+.form-sheet .user-admin-vessels { gap: 0; max-inline-size: 48rem; }
+/* One row for each vessel: the vessel, then what is allowed on it. */
+.form-sheet .user-admin-vessels > li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 4px 20px; min-block-size: 44px; padding-block: 2px; border-block-end: 1px solid var(--border); }
+.form-sheet .user-admin-vessels .form-inline-check { min-inline-size: 0; }
+.form-sheet .user-admin-vessels label { display: block; margin: 0; overflow-wrap: anywhere; }
+.form-sheet .user-admin-vessels label small { white-space: nowrap; }
+.form-sheet .user-admin-vessels input:disabled + label { color: var(--muted-foreground); }
 .user-admin-permission-groups { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
 .user-admin-facts { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 0.25rem 0.75rem; }
 @media (max-width: 30rem) {

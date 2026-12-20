@@ -27,20 +27,20 @@ test('workspace URL history, dirty cancel/discard and responsive drawer work wit
     await page.reload();
     await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
-    await page.getByLabel('Name *', { exact: true }).fill('Retained draft');
+    await page.getByLabel('Name (required)', { exact: true }).fill('Retained draft');
     await page.goBack();
     await expect(page.getByRole('dialog', { name: 'Discard the unsaved draft?' })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/app/fleet/${vessel.id}$`));
     await page.getByRole('button', { name: 'Keep editing', exact: true }).click();
-    await expect(page.getByLabel('Name *', { exact: true })).toHaveValue('Retained draft');
+    await expect(page.getByLabel('Name (required)', { exact: true })).toHaveValue('Retained draft');
     await page.keyboard.press('Control+k');
     const search = page.getByRole('dialog', { name: 'Search workspace' });
     await expect(search).toBeVisible();
     await search.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(page.getByLabel('Name *', { exact: true })).toHaveValue('Retained draft');
+    await expect(page.getByLabel('Name (required)', { exact: true })).toHaveValue('Retained draft');
     await page.getByRole('button', { name: 'Switch vessel', exact: true }).click();
     await page.getByRole('button', { name: 'Keep editing', exact: true }).click();
-    await expect(page.getByLabel('Name *', { exact: true })).toHaveValue('Retained draft');
+    await expect(page.getByLabel('Name (required)', { exact: true })).toHaveValue('Retained draft');
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     if (await menu.isVisible()) {
         await menu.click();

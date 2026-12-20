@@ -34,6 +34,14 @@ describe('LA-08 TR/EN preparation UI (AUTHORED / NOT RUN)', () => {
     const commands = fetch.mock.calls.filter(([, init]) => init?.method)
     expect(commands).toHaveLength(2); expect(commands[0][1]?.body).toBe(commands[1][1]?.body); expect(commands[0][1]?.headers).toEqual(commands[1][1]?.headers)
   })
+  it('names a wrong link at its field without sending, and holds review and evaluation while the rule is edited', async () => {
+    const fetch = transport(), user = userEvent.setup(), sent = () => fetch.mock.calls.filter(([, init]) => init?.method); render(<LifecycleApplicability {...props()} />)
+    const step = await screen.findByRole('button', { name: 'Evaluate qualified current sources' }); await user.click(step); expect(screen.getByText('Fix 2 fields')).toBeVisible(); expect(sent()).toHaveLength(0)
+    await user.type(screen.getByLabelText('Source record ID'), 'not-an-id'); await user.click(screen.getByRole('button', { name: 'Save draft revision' }))
+    expect(screen.getByLabelText('Source record ID')).toHaveAttribute('aria-invalid', 'true'); expect(screen.getByLabelText('Exact source revision')).toHaveAttribute('aria-invalid', 'true')
+    expect(step).toBeEnabled(); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first')
+    await user.click(step); expect(sent()).toHaveLength(0)
+  })
   it('does not query source/rule/vessel details without explicit read capability', async () => {
     const fetch = transport(undefined, false); render(<LifecycleApplicability {...props()} />)
     await screen.findByText('No applicability read permission.')

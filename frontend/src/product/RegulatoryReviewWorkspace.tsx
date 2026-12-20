@@ -4,10 +4,13 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
+import { EnterpriseActions, EnterpriseField, EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
+import { openField, useFormRules, useSavedSteps } from './form-rules'
 import { ApiError, session as readSession, type Session } from './api'
 import { OperationGrid, operationCopy } from './OperationGrid'
-import type { GridColumn } from '../components/patterns'
+import { patternText, RecordForm, RecordFormActions, RecordFormSection, type GridColumn } from '../components/patterns'
+import { leaveThen, releaseLeaveGuards } from './leave-guard'
+import { useLeaveGuard } from './use-leave-guard'
 import { DateTimeText } from '../components/DateTimeText'
 import { isGuid } from './identifiers'
 import { send, type Command } from './tug-readiness-api'
@@ -59,7 +62,7 @@ export function RegulatoryReviewWorkspace() {
   const move = useCallback((href: string) => {
     if (retained || busy) return
     if (!/^\/app\/regulatory-review(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
-    history.pushState(null, '', href); setRoute(readReviewRoute(window.location.href)); setNotice(''); setReload(n => n + 1)
+    leaveThen(() => { history.pushState(null, '', href); setRoute(readReviewRoute(window.location.href)); setNotice(''); setReload(n => n + 1) })
   }, [retained, busy])
   useEffect(() => {
     const c = new AbortController()
@@ -91,7 +94,7 @@ export function RegulatoryReviewWorkspace() {
       sent = true
       await send(command, s.csrfToken, c.signal)
       if (!mounted.current) return
-      setRetained(null); setNotice('done'); setReload(n => n + 1)
+      releaseLeaveGuards(); setRetained(null); setNotice('done'); setReload(n => n + 1)
     } catch (e) {
       if (!mounted.current) return
       const definite = e instanceof ApiError && [400, 401, 403, 404, 409, 422].includes(e.status)
@@ -138,7 +141,7 @@ export function RegulatoryReviewWorkspace() {
 
 function CampaignPanel({ detail, t, disabled, run }: { detail: ReviewDetail; t: Copy; disabled: boolean; run: (c: Command) => Promise<void> }) {
   const c = detail.campaign
-  const [selected, setSelected] = useState<string>('')
+  const [selected, setSelected] = useState<string>(''), [typing, setTyping] = useState(false)
   const item = detail.items.find(i => i.id === selected) ?? null
   const terminal = c.state === 'CLOSED' || c.state === 'CLOSED_WITH_OPEN_ITEMS'
   const openTone = c.untrackedOpenItems > 0 ? 'danger' : c.openItems > 0 ? 'warning' : 'neutral'
@@ -159,72 +162,76 @@ function CampaignPanel({ detail, t, disabled, run }: { detail: ReviewDetail; t: 
     <table className="regulatory-review-items"><thead><tr><th scope="col">{t.colSubject}</th><th scope="col">{t.colCategory}</th><th scope="col">{t.colVerdict}</th>
       <th scope="col">{t.colIssue}</th><th scope="col">{t.blockers}</th></tr></thead>
       <tbody>{detail.items.map(i => <tr key={i.id} data-item={i.subjectKey} data-kind={i.kind}>
-        <td><label><input type="radio" name="review-item" value={i.id} checked={selected === i.id} disabled={!detail.canReview || terminal} onChange={() => setSelected(i.id)}/>
+        <td><label><input type="radio" name="review-item" value={i.id} checked={selected === i.id} disabled={!detail.canReview || terminal} onChange={() => leaveThen(() => setSelected(i.id))}/>
           <SystemValue value={i.subjectKey}/></label>{i.candidateUnverified && <> <Badge tone="warning">{t.candidate}</Badge></>}</td>
         <td>{word(t, 'cat_' + i.authorityCategory)}</td>
         <td><VerdictBadge verdict={i.effectiveVerdict} t={t}/>{i.stale && <> <Badge tone="warning" data-state="stale">{t.stale}</Badge></>}</td>
         <td>{i.trackedIssueId ? <SystemValue value={i.trackedIssueId}/> : '—'}</td>
         <td>{i.blockers.map(b => <code key={b}>{b} </code>)}</td></tr>)}</tbody></table>
-    {!terminal && (detail.canReview ? item ? <VerdictForm key={item.id + item.version} campaign={c.id} item={item} detail={detail} t={t} disabled={disabled} run={run}/>
+    {!terminal && (detail.canReview ? item ? <VerdictForm onDirty={setTyping} key={item.id + item.version} campaign={c.id} item={item} detail={detail} t={t} disabled={disabled} run={run} cancel={() => leaveThen(() => setSelected(''))}/>
       : <p data-state="select-item">{t.selectItem}</p> : <p data-state="not-reviewer">{t.notReviewer}</p>)}
-    {!terminal && detail.canManage && <CloseForm detail={detail} t={t} disabled={disabled} run={run}/>}
+    {!terminal && detail.canManage && <CloseForm unsaved={typing} detail={detail} t={t} disabled={disabled} run={run}/>}
   </section>
 }
 
-function VerdictForm({ campaign, item, detail, t, disabled, run }: { campaign: string; item: ReviewItem; detail: ReviewDetail; t: Copy; disabled: boolean; run: (c: Command) => Promise<void> }) {
+function VerdictForm({ campaign, item, detail, t, disabled, run, cancel, onDirty }: { onDirty: (value: boolean) => void; cancel: () => void; campaign: string; item: ReviewItem; detail: ReviewDetail; t: Copy; disabled: boolean; run: (c: Command) => Promise<void> }) {
   const grants = detail.reviewerAuthorities
   const [authority, setAuthority] = useState(grants.length === 1 ? grants[0].id : '')
   const grant = grants.find(g => g.id === authority)
   const [verdict, setVerdict] = useState<ReviewVerdict>('REVIEW_REQUIRED'), [label, setLabel] = useState(item.sourceAuthority ?? item.candidateAuthority ?? '')
   const [owner, setOwner] = useState<string>(item.ownerRole), [reference, setReference] = useState(item.sourceReference ?? ''), [edition, setEdition] = useState(item.sourceEdition ?? '')
   const [issue, setIssue] = useState(item.trackedIssueId ?? ''), [note, setNote] = useState('')
+  // What was typed is asked for before another item is chosen or the page is left.
+  const typed = note !== '' || verdict !== 'REVIEW_REQUIRED' || issue !== (item.trackedIssueId ?? '') || reference !== (item.sourceReference ?? '') || edition !== (item.sourceEdition ?? ''), leaving = useLeaveGuard(typed)
+  useEffect(() => { onDirty(typed); return () => onDirty(false) }, [typed, onDirty])
   const confirming = verdict === 'CONFIRMED' || verdict === 'NOT_APPLICABLE_CONFIRMED'
-  const noteOk = note.trim().length >= 10 && note.trim().length <= 2000
-  const ready = !!grant && noteOk && (confirming ? grant.qualificationVerified && !!label && owner !== 'UNASSIGNED' && !item.stale &&
-    (item.sourceId !== null || reference.trim() !== '' && edition.trim() !== '') : issue.trim() !== '')
+  const check = useFormRules([(!grant || confirming && (!grant.qualificationVerified || item.stale)) && openField('review-authority', t.reviewer, grant ? 'invalid' : 'required'),
+    confirming && !label && openField('review-label', t.fieldAuthority), confirming && owner === 'UNASSIGNED' && openField('review-owner', t.fieldOwner),
+    confirming && item.sourceId === null && !reference.trim() && openField('review-reference', t.fieldReference), confirming && item.sourceId === null && !edition.trim() && openField('review-edition', t.fieldEdition),
+    !confirming && !issue.trim() && openField('review-issue', t.fieldIssue), note.trim().length < 10 && openField('review-note', t.fieldNote, note.trim() ? 10 : 'required')])
   const blank = (v: string) => v.trim() === '' ? null : v.trim()
-  return <form aria-label={t.review} onSubmit={e => { e.preventDefault(); if (ready && !disabled) void run(regulatoryReviewApi.verdict(campaign, item, authority,
+  return <RecordForm columns label={t.review} errors={check.shown} errorAttempt={check.attempt}><form className="form-sheet" noValidate aria-label={t.review} onSubmit={e => { e.preventDefault(); if (!disabled && check.pass()) void run(regulatoryReviewApi.verdict(campaign, item, authority,
     { verdict, sourceAuthority: blank(label), ownerRole: owner, sourceReference: blank(reference), sourceEdition: blank(edition), trackedIssueId: blank(issue), note: note.trim() })) }}>
-    <h3>{t.review}: <SystemValue value={item.subjectKey}/></h3>
-    {grant && !grant.qualificationVerified && <p role="note" data-state="unqualified">{t.unqualified}</p>}
-    <label htmlFor="review-authority">{t.reviewer}</label>
-    <select id="review-authority" required value={authority} onChange={e => setAuthority(e.target.value)}>
-      <option value="">—</option>{grants.map(g => <option key={g.id} value={g.id}>{g.sourceAuthorities.join(', ')}</option>)}</select>
-    <fieldset><legend>{t.fieldVerdict}</legend>
+    <RecordFormSection columns title={<>{t.review}: <SystemValue value={item.subjectKey}/></>}>
+    {grant && !grant.qualificationVerified && <p role="note" className="form-section__note" data-state="unqualified">{t.unqualified}</p>}
+    <EnterpriseField required htmlFor="review-authority" label={t.reviewer}>
+    <select id="review-authority" {...check.field('review-authority')} required value={authority} onChange={e => setAuthority(e.target.value)}>
+      <option value="">—</option>{grants.map(g => <option key={g.id} value={g.id}>{g.sourceAuthorities.join(', ')}</option>)}</select>{check.error('review-authority')}</EnterpriseField>
+    <fieldset className="form-choices enterprise-form-full"><legend>{t.fieldVerdict}</legend>
       {reviewVerdicts.map(v => <label key={v}><input type="radio" name="review-verdict" value={v} checked={verdict === v}
         disabled={(v === 'CONFIRMED' || v === 'NOT_APPLICABLE_CONFIRMED') && (!grant?.qualificationVerified || item.stale)} onChange={() => setVerdict(v)}/>{word(t, 'verdict_' + v)}</label>)}
     </fieldset>
-    <label htmlFor="review-label">{t.fieldAuthority}</label>
-    <select id="review-label" value={label} onChange={e => setLabel(e.target.value)}><option value="">—</option>
-      {reviewAuthorities.map(a => <option key={a} value={a} disabled={confirming && !grant?.sourceAuthorities.includes(a)}>{a}</option>)}</select>
-    <label htmlFor="review-owner">{t.fieldOwner}</label>
-    <select id="review-owner" value={owner} onChange={e => setOwner(e.target.value)}>{reviewOwnerRoles.map(o => <option key={o} value={o}>{o}</option>)}</select>
+    <EnterpriseField htmlFor="review-label" label={t.fieldAuthority}>
+    <select id="review-label" {...check.field('review-label')} value={label} onChange={e => setLabel(e.target.value)}><option value="">—</option>
+      {reviewAuthorities.map(a => <option key={a} value={a} disabled={confirming && !grant?.sourceAuthorities.includes(a)}>{a}</option>)}</select>{check.error('review-label')}</EnterpriseField>
+    <EnterpriseField htmlFor="review-owner" label={t.fieldOwner}>
+    <select id="review-owner" {...check.field('review-owner')} value={owner} onChange={e => setOwner(e.target.value)}>{reviewOwnerRoles.map(o => <option key={o} value={o}>{o}</option>)}</select>{check.error('review-owner')}</EnterpriseField>
     {item.sourceId === null && <>
-      <label htmlFor="review-reference">{t.fieldReference}</label><input id="review-reference" maxLength={200} value={reference} onChange={e => setReference(e.target.value)}/>
-      <label htmlFor="review-edition">{t.fieldEdition}</label><input id="review-edition" maxLength={80} value={edition} onChange={e => setEdition(e.target.value)}/></>}
-    <label htmlFor="review-issue">{t.fieldIssue}</label><input id="review-issue" maxLength={64} value={issue} onChange={e => setIssue(e.target.value)}/>
-    <label htmlFor="review-note">{t.fieldNote}</label>
-    <textarea id="review-note" required minLength={10} maxLength={2000} aria-describedby="review-note-hint" value={note} onChange={e => setNote(e.target.value)}/>
-    <p id="review-note-hint">{t.noteHint}</p>
-    <EnterpriseActions layout="form" aria-label={t.review}><Button type="submit" disabled={disabled || !ready}>{t.record}</Button></EnterpriseActions>
-  </form>
+      <EnterpriseField htmlFor="review-reference" label={t.fieldReference}><input id="review-reference" {...check.field('review-reference')} maxLength={200} value={reference} onChange={e => setReference(e.target.value)}/>{check.error('review-reference')}</EnterpriseField>
+      <EnterpriseField htmlFor="review-edition" label={t.fieldEdition}><input id="review-edition" {...check.field('review-edition')} maxLength={80} value={edition} onChange={e => setEdition(e.target.value)}/>{check.error('review-edition')}</EnterpriseField></>}
+    <EnterpriseField htmlFor="review-issue" label={t.fieldIssue}><input id="review-issue" {...check.field('review-issue')} maxLength={64} value={issue} onChange={e => setIssue(e.target.value)}/>{check.error('review-issue')}</EnterpriseField>
+    <EnterpriseField required size="full" htmlFor="review-note" label={t.fieldNote}>
+    <textarea id="review-note" required minLength={10} maxLength={2000} {...check.field('review-note', 'review-note-hint')} value={note} onChange={e => setNote(e.target.value)}/>
+    <small id="review-note-hint">{t.noteHint}</small>{check.error('review-note')}</EnterpriseField></RecordFormSection>
+    <RecordFormActions sticky label={t.review} problems={check.shown} start={<Button type="button" variant="outline" onClick={cancel}>{patternText('entity.cancel')}</Button>} submit={<Button type="submit" disabled={disabled}>{t.record}</Button>}/>
+  </form>{leaving}</RecordForm>
 }
 
-function CloseForm({ detail, t, disabled, run }: { detail: ReviewDetail; t: Copy; disabled: boolean; run: (c: Command) => Promise<void> }) {
+function CloseForm({ detail, t, disabled, run, unsaved }: { unsaved: boolean; detail: ReviewDetail; t: Copy; disabled: boolean; run: (c: Command) => Promise<void> }) {
   const c = detail.campaign
   const [outcome, setOutcome] = useState<typeof closeOutcomes[number]>(c.openItems > 0 ? 'CLOSED_WITH_OPEN_ITEMS' : 'CLOSED'), [reason, setReason] = useState('')
   const allowed = (o: string) => o === 'CLOSED' ? c.openItems === 0 : c.openItems > 0 && c.untrackedOpenItems === 0
-  const reasonOk = reason.trim().length >= 10 && reason.trim().length <= 2000
-  return <form aria-label={t.close} onSubmit={e => { e.preventDefault(); if (allowed(outcome) && reasonOk && !disabled) void run(regulatoryReviewApi.close(c, outcome, reason.trim())) }}>
-    <h3>{t.close}</h3>
-    <fieldset><legend>{t.outcome}</legend>
+  const steps = useSavedSteps(unsaved), check = useFormRules([reason.trim().length < 10 && openField('review-close-reason', t.closeReason, reason.trim() ? 10 : 'required')])
+  return <RecordForm columns label={t.close} errors={check.shown} errorAttempt={check.attempt}><form className="form-sheet" noValidate aria-label={t.close} onSubmit={e => { e.preventDefault(); if (allowed(outcome) && !disabled && !unsaved && check.pass()) void run(regulatoryReviewApi.close(c, outcome, reason.trim())) }}>
+    <RecordFormSection columns title={t.close}>
+    <fieldset className="form-choices enterprise-form-full"><legend>{t.outcome}</legend>
       {closeOutcomes.map(o => <label key={o}><input type="radio" name="review-outcome" value={o} checked={outcome === o} disabled={!allowed(o)} onChange={() => setOutcome(o)}/>{word(t, 'state_' + o)}</label>)}
     </fieldset>
-    <p id="review-close-hint">{t.closeHint}</p>
-    <label htmlFor="review-close-reason">{t.closeReason}</label>
-    <textarea id="review-close-reason" required minLength={10} maxLength={2000} aria-describedby="review-close-hint" value={reason} onChange={e => setReason(e.target.value)}/>
-    <EnterpriseActions layout="form" aria-label={t.close}><Button type="submit" disabled={disabled || !allowed(outcome) || !reasonOk}>{t.close}</Button></EnterpriseActions>
-  </form>
+    <EnterpriseField required size="full" htmlFor="review-close-reason" label={t.closeReason}>
+    <textarea id="review-close-reason" required minLength={10} maxLength={2000} {...check.field('review-close-reason', 'review-close-hint')} value={reason} onChange={e => setReason(e.target.value)}/>
+    <small id="review-close-hint">{t.closeHint}</small>{check.error('review-close-reason')}</EnterpriseField></RecordFormSection>
+    <EnterpriseActions layout="form" aria-label={t.close}>{steps.reason}<Button type="submit" disabled={disabled || !allowed(outcome)} {...steps.step()}>{t.close}</Button></EnterpriseActions>
+  </form></RecordForm>
 }
 
 // OP-04: every review campaign of the scope across the reader's vessels. A row opens its vessel, which shows that vessel's latest campaign;

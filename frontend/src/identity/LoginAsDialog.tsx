@@ -28,29 +28,29 @@ export function LoginAsDialog({ accountId, targetName, language, maxMinutes = 30
     <h2 id={`${id}-title`}>{t.loginAsTitle.replace('{{name}}', targetName)}</h2>
     <p id={`${id}-notice`} className="identity-note">{t.loginAsNotice.replace('{{max}}', String(maxMinutes))}</p>
     {enabled === false && <p className="identity-alert" data-state="disabled">{t.code_impersonation_disabled}</p>}
-    <form className="identity-form" onSubmit={e => { e.preventDefault(); void submit() }}>
-      <div className="identity-field">
+    <form className="form-sheet identity-form" onSubmit={e => { e.preventDefault(); void submit() }}>
+      <div className="form-grid"><div className="form-field identity-field">
         <label htmlFor={`${id}-reason`}>{t.loginAsReason}</label>
         <select id={`${id}-reason`} ref={first} required value={reason} onChange={e => setReason(e.target.value as ImpersonationReason | '')}>
           <option value="">{t.choose}</option>
           {impersonationReasons.map(r => <option key={r} value={r}>{word(t, 'reason_' + r) ?? r}</option>)}
         </select>
       </div>
-      <div className="identity-field">
+      <div className="form-field identity-field">
         <label htmlFor={`${id}-ref`}>{t.loginAsReference}</label>
         <input id={`${id}-ref`} value={reference} maxLength={120} onChange={e => setReference(e.target.value)} aria-describedby={`${id}-ref-hint`}/>
         <small id={`${id}-ref-hint`} className="identity-hint">{t.loginAsReferenceHint}</small>
       </div>
-      <div className="identity-field">
+      <div className="form-field identity-field">
         <label htmlFor={`${id}-minutes`}>{t.loginAsMinutes}</label>
         <input id={`${id}-minutes`} type="number" min={1} max={maxMinutes} step={1} required value={minutes} onChange={e => setMinutes(e.target.value)}
           aria-invalid={!minutesOk} aria-describedby={`${id}-minutes-hint`}/>
         <small id={`${id}-minutes-hint`} className="identity-hint">{t.loginAsMinutesHint.replace('{{max}}', String(maxMinutes))}</small>
-      </div>
+      </div></div>
       <CommandNotice state={cmd} language={language} t={t}/>
       <div className="identity-actions">
-        <Button type="submit" disabled={cmd.busy || !reason || !minutesOk || enabled === false}>{cmd.busy ? t.loginAsStarting : t.loginAsStart}</Button>
         <Button type="button" variant="outline" onClick={onClose} disabled={cmd.busy}>{shared.cancel}</Button>
+        <Button type="submit" disabled={cmd.busy || !reason || !minutesOk || enabled === false}>{cmd.busy ? t.loginAsStarting : t.loginAsStart}</Button>
       </div>
     </form>
   </div>

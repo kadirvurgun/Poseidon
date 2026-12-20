@@ -10,5 +10,5 @@
   background: var(--background); color: var(--foreground); }
 .quick-capture__field :is(input, textarea):focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .quick-capture__missing { margin: 0; color: var(--muted-foreground); font-size: 14px; }
-.quick-capture__actions { position: sticky; bottom: 0; padding-block: 12px; background: var(--card); }
-.quick-capture__actions button { inline-size: 100%; min-block-size: 64px; font-size: 18px; border-radius: 16px; }
+.quick-capture__actions { position: sticky; inset-block-end: 0; display: flex; gap: 12px; padding-block: 12px; background: var(--card); }
+.quick-capture__actions button { flex: 1 1 0; min-inline-size: 0; white-space: normal; min-block-size: 64px; font-size: 18px; border-radius: 16px; }

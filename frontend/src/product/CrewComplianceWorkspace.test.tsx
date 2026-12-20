@@ -190,7 +190,8 @@ describe('competence records and the training matrix', () => {
     await vi.waitFor(() => expect(select).toBeEnabled())
     // A new choice offers only Active types; the save waits for one.
     expect(within(select).getAllByRole('option').map(o => o.textContent)).toEqual(['Choose a training type', 'FIC-BST · FICTIONAL FIC-BST course'])
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Save' })); expect(sent).toHaveLength(0)
+    expect(screen.getByRole('group', { name: 'Fix 1 field' })).toHaveFocus()
     await user.selectOptions(select, vessel)
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await vi.waitFor(() => expect(sent).toHaveLength(1))

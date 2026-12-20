@@ -17,8 +17,8 @@ export type HandoverContent = { department: typeof departments[number]; watchSta
   navigationState: typeof navigationStates[number] | null; traffic: string | null; visibility: string | null; machinery: string | null; openOperations: string | null; standingOrders: string | null; notes: string | null }
 const handoverContent = rec<HandoverContent>({ department: one(departments), watchStart: nul(time), watchEnd: nul(time), outgoingAssignmentId: nul(guid), incomingAssignmentId: nul(guid),
   navigationState: nul(one(navigationStates)), traffic: nul(long), visibility: nul(long), machinery: nul(long), openOperations: nul(long), standingOrders: nul(long), notes: nul(long) })
-export type Handover = { id: string; state: typeof handoverStates[number]; revision: number; acceptedRevision: number | null; version: number; content: HandoverContent; missingFields: string[]; preparedByYou: boolean; savedAt: string }
-const handover0 = rec<Handover>({ id: guid, state: one(handoverStates), revision: int, acceptedRevision: nul(int), version: int, content: handoverContent, missingFields: fields, preparedByYou: bool, savedAt: time })
+export type Handover = { id: string; state: typeof handoverStates[number]; revision: number; acceptedRevision: number | null; version: number; content: HandoverContent; missingFields: string[]; preparedByYou: boolean; savedAt: string; cancelled: boolean }
+const handover0 = rec<Handover>({ id: guid, state: one(handoverStates), revision: int, acceptedRevision: nul(int), version: int, content: handoverContent, missingFields: fields, preparedByYou: bool, savedAt: time, cancelled: bool })
 // Only the accepted version itself is shown as accepted.
 const handover: Check<Handover> = (v): v is Handover => handover0(v) && (v.state === 'ACCEPTED') === (v.acceptedRevision === v.revision)
 export type HandoverStep = { revision: number; state: string; action: string; reason: string | null; standingOrdersAcknowledged: boolean; takenOverAt: string | null; actorId: string; actorIsYou: boolean; savedAt: string; content: HandoverContent }
@@ -30,7 +30,9 @@ const handoverList0 = rec<HandoverList>({ vesselId: guid, items: arr(handover, 5
 // The outgoing officer signs only what the same account may prepare.
 const handoverList: Check<HandoverList> = (v): v is HandoverList => handoverList0(v) && (v.canPrepare || !v.canSign)
 export type HandoverView = { handover: Handover; history: HandoverStep[]; historyTruncated: boolean; canPrepare: boolean; canSign: boolean; canAccept: boolean }
-const handoverView = rec<HandoverView>({ handover, history: arr(handoverStep, 50), historyTruncated: bool, canPrepare: bool, canSign: bool, canAccept: bool })
+const handoverView0 = rec<HandoverView>({ handover, history: arr(handoverStep, 50), historyTruncated: bool, canPrepare: bool, canSign: bool, canAccept: bool })
+// A cancelled handover takes no step, whatever the rights of the reader are.
+export const validHandoverView: Check<HandoverView> = (v): v is HandoverView => handoverView0(v) && (!v.handover.cancelled || !v.canPrepare && !v.canSign && !v.canAccept)
 
 export const voyageStates = ['DRAFT', 'PLANNED', 'CANCELLED', 'CLOSED'] as const
 const voyageActions = ['SAVE', 'PLAN', 'REVISE', 'CANCEL', 'DEPARTURE', 'ARRIVAL', 'CLOSE'] as const
@@ -100,7 +102,7 @@ const read = async <T,>(check: Check<T>, path: string, signal: AbortSignal, vali
 const same = (vessel: string) => (v: { vesselId: string }) => v.vesselId.toLowerCase() === vessel.toLowerCase()
 export const voyageApi = {
   handovers: (vessel: string, signal: AbortSignal) => read(handoverList, base(vessel) + 'watch-handovers', signal, same(vessel)),
-  handover: (vessel: string, id: string, signal: AbortSignal) => read(handoverView, `${base(vessel)}watch-handovers/${encodeURIComponent(id)}`, signal, v => v.handover.id === id),
+  handover: (vessel: string, id: string, signal: AbortSignal) => read(validHandoverView, `${base(vessel)}watch-handovers/${encodeURIComponent(id)}`, signal, v => v.handover.id === id),
   voyages: (vessel: string, signal: AbortSignal) => read(voyageList, base(vessel) + 'voyages', signal, same(vessel)),
   voyage: (vessel: string, id: string, signal: AbortSignal) => read(voyageView, `${base(vessel)}voyages/${encodeURIComponent(id)}`, signal, v => v.voyage.id === id),
   // One voyage (also an older one than the latest ten), or the latest voyages of the vessel.

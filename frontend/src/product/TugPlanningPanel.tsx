@@ -1,11 +1,14 @@
 import { sourceText, localizedTuple } from "../i18n/messages";
 import { localizedCopy, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
-import { useLayoutEffect, useEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useEffect, useRef, useState } from 'react';
+import { Button } from '../components/ui/button';
+import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns';
 import { TugOwningEvidence } from './TugOwningEvidence';
 import { TugOfflinePanel } from './TugOfflinePanel';
 import { ApiError } from './api';
 import { useTugNames } from './tug-names';
+import { openField, useFormRules, useSavedSteps } from './form-rules';
 import { planningApi, type Plan, type PlanAttempt, type PlanChange, type PlanHistory, type PlanningEvidence, type PlanningOptions } from './tug-planning-api';
 import { DateTimeText } from '../components/DateTimeText';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
@@ -29,7 +32,7 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
     language: AppLocale;
     onDirty: (dirty: boolean) => void;
 }) {
-    const names = useTugNames(), t = words[language], label = (s: string) => localizedTuple(statuses[s], language, 1) ?? s;
+    const names = useTugNames(), fid = useId(), t = words[language], label = (s: string) => localizedTuple(statuses[s], language, 1) ?? s;
     const [requestState, setRequestState] = useState(''), [loading, setLoading] = useState(true);
     const [plan, setPlan] = useState<Plan | null>(null), [options, setOptions] = useState<PlanningOptions | null>(null);
     const [evidence, setEvidence] = useState<PlanningEvidence | null>(null), [history, setHistory] = useState<PlanHistory | null>(null), [selected, setSelected] = useState<Plan | null>(null);
@@ -189,6 +192,8 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
             }
         }
     }
+    const steps = useSavedSteps(dirty, language), [swapping, setSwapping] = useState(false), noTug = !tug && openField(`${fid}-tug`, t.select, 'required', language);
+    const one = useFormRules([noTug], language), both = useFormRules([noTug, !replacement && openField(`${fid}-replacement`, t.replacement, 'required', language)], language), check = swapping ? both : one;
     const locked = busy || !!attempt, editable = options?.canWrite && notice !== 'denial';
     if (loading)
         return <section aria-label={t.title}><h3>{t.title}</h3><p role="status">{localizedText(language, "pairs.m_e504ac8d13b9bc0c")}</p></section>;
@@ -203,14 +208,15 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
     <p>{t.geometry}: {label(evidence?.conflictState ?? 'Unknown')}</p><ul>{evidence?.conflicts.map(c => <li key={`${c.jobId}/${c.revision}`}>{c.jobId} · r{c.revision} · {label(c.relation)} · {c.observedAt}</li>)}</ul>
     {options?.offline === 'SupportedDraftWindowOnly' && plan ? <TugOfflinePanel key={`${id}/${vessel}/${requestVersion}`} job={id} vessel={vessel} language={language} onDirty={setOfflineDirty}/> : <p>{t.offline}</p>}
     {!editable && <p>{options?.state === 'Unavailable' ? t.denial : t.read}</p>}
-    {editable && <><form onSubmit={e => { e.preventDefault(); void save({ operation: 'Window', plannedStart: start ? `${start.length === 16 ? start + ':00' : start}Z` : null, plannedEnd: end ? `${end.length === 16 ? end + ':00' : end}Z` : null }); }}>
-      <fieldset disabled={locked}><label>{t.start}<input type="datetime-local" step="1" value={start} onChange={e => { setStart(e.target.value); setDirty(true); }}/></label><label>{t.end}<input type="datetime-local" step="1" value={end} onChange={e => { setEnd(e.target.value); setDirty(true); }}/></label></fieldset><button disabled={locked}>{t.save}</button></form>
-      <fieldset disabled={locked || dirty}><label>{t.select}<select value={tug} onChange={e => setTug(e.target.value)}><option value="">—</option>{options.tugs.map(v => <option value={v.id} key={v.id}>{v.code}</option>)}</select></label>
-        <label>{t.replacement}<select value={replacement} onChange={e => setReplacement(e.target.value)}><option value="">—</option>{options.tugs.filter(v => !plan?.inputs.assignedTugs.includes(v.id)).map(v => <option value={v.id} key={v.id}>{v.code}</option>)}</select></label>
-        <button type="button" disabled={!tug || !!plan?.inputs.assignedTugs.includes(tug)} onClick={() => void save({ operation: 'Assign', tugId: tug })}>{t.assign}</button>
-        <button type="button" disabled={!tug || !plan?.inputs.assignedTugs.includes(tug)} onClick={() => void save({ operation: 'Remove', tugId: tug })}>{t.remove}</button>
-        <button type="button" disabled={!tug || !replacement || !plan?.inputs.assignedTugs.includes(tug)} onClick={() => void save({ operation: 'Reassign', tugId: tug, replacementTugId: replacement })}>{t.reassign}</button>
-      </fieldset></>}
+    {editable && <><form className="form-sheet" aria-label={t.title} onSubmit={e => { e.preventDefault(); void save({ operation: 'Window', plannedStart: start ? `${start.length === 16 ? start + ':00' : start}Z` : null, plannedEnd: end ? `${end.length === 16 ? end + ':00' : end}Z` : null }); }}>
+      <EnterpriseFormGrid columns disabled={locked}><EnterpriseField size="short" rowStart htmlFor={`${fid}-start`} label={t.start}><input id={`${fid}-start`} type="datetime-local" step="1" value={start} onChange={e => { setStart(e.target.value); setDirty(true); }}/></EnterpriseField>
+        <EnterpriseField size="short" htmlFor={`${fid}-end`} label={t.end}><input id={`${fid}-end`} type="datetime-local" step="1" value={end} onChange={e => { setEnd(e.target.value); setDirty(true); }}/></EnterpriseField></EnterpriseFormGrid>
+      <EnterpriseActions layout="form" aria-label={t.title}><Button type="submit" disabled={locked}>{t.save}</Button></EnterpriseActions></form>
+      <div className="form-sheet">{check.summary}<EnterpriseFormGrid columns disabled={locked}><EnterpriseField htmlFor={`${fid}-tug`} label={t.select}><select id={`${fid}-tug`} {...check.field(`${fid}-tug`)} value={tug} onChange={e => setTug(e.target.value)}><option value="">—</option>{options.tugs.map(v => <option value={v.id} key={v.id}>{v.code}</option>)}</select>{check.error(`${fid}-tug`)}</EnterpriseField>
+        <EnterpriseField htmlFor={`${fid}-replacement`} label={t.replacement}><select id={`${fid}-replacement`} {...check.field(`${fid}-replacement`)} value={replacement} onChange={e => setReplacement(e.target.value)}><option value="">—</option>{options.tugs.filter(v => !plan?.inputs.assignedTugs.includes(v.id)).map(v => <option value={v.id} key={v.id}>{v.code}</option>)}</select>{check.error(`${fid}-replacement`)}</EnterpriseField></EnterpriseFormGrid>
+        <EnterpriseActions layout="form" aria-label={t.select}>{steps.reason}<Button type="button" variant="outline" disabled={locked || !!plan?.inputs.assignedTugs.includes(tug)} {...steps.step()} onClick={() => { if (dirty) return; setSwapping(false); if (one.pass()) void save({ operation: 'Assign', tugId: tug }); }}>{t.assign}</Button>
+        <Button type="button" variant="outline" disabled={locked || !!tug && !plan?.inputs.assignedTugs.includes(tug)} {...steps.step()} onClick={() => { if (dirty) return; setSwapping(false); if (one.pass()) void save({ operation: 'Remove', tugId: tug }); }}>{t.remove}</Button>
+        <Button type="button" variant="outline" disabled={locked || !!tug && !plan?.inputs.assignedTugs.includes(tug)} {...steps.step()} onClick={() => { if (dirty) return; setSwapping(true); if (both.pass()) void save({ operation: 'Reassign', tugId: tug, replacementTugId: replacement }); }}>{t.reassign}</Button></EnterpriseActions></div></>}
     {attempt && notice === 'uncertain' && <button disabled={busy} onClick={() => void save()}>{t.retry}</button>}
     {(dirty || attempt || notice === 'conflict' || notice === 'unavailable') && <button disabled={busy} onClick={() => { setDirty(false); setAttempt(null); reload(x => x + 1); }}>{t.reload}</button>}
     <h4>{t.history}</h4>{history?.items.length === 0 && <p>{t.noHistory}</p>}<ol>{history?.items.map(h => <li key={h.revision}>r{h.revision} · {label(h.operation)} · <DateTimeText value={h.savedAt}/> <button disabled={busy} onClick={() => void exact(h.revision)}>{t.review} {h.revision}</button></li>)}</ol>

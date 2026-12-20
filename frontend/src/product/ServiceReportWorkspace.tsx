@@ -1,13 +1,13 @@
 import { localizedText } from '../i18n/messages'
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { ListHeader } from './ListHeader'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { OperationGrid, operationCopy } from './OperationGrid'
-import { patternText, type GridColumn } from '../components/patterns'
+import { invalidProps, patternText, RecordFacts, RecordForm, RecordFormActions, RecordFormSection, useFormAttempt, type GridColumn } from '../components/patterns'
 import { isGuid } from './identifiers'
 import { decodeServiceReport, emptyServiceContent, freezeTechnicalCommand, measurementResults, sendTechnicalCommand, servicePath, technicalApi, technicalFailure,
   textOrNull, type ServiceReport, type ServiceReportCapabilities, type ServiceReportContent, type ServiceReportPage, type TechnicalAttempt, type TechnicalIssue } from './technical-records-api'
@@ -21,6 +21,9 @@ import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
+import { leaveThen, releaseLeaveGuards } from './leave-guard'
+import { useLeaveGuard } from './use-leave-guard'
+import { useNoticeFocus } from './FormField'
 import { snapshot as technicalSnapshot } from './technical-api'
 import { PersonRef } from './person-directory'
 
@@ -46,7 +49,7 @@ export function ServiceReportWorkspace() {
   useEffect(() => { const pop = () => setRoute(readServiceRoute(window.location)); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [])
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
-    if (/^\/app\/service-engineer-report(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readServiceRoute(window.location)) }
+    if (/^\/app\/service-engineer-report(?:\/|$|\?)/.test(target)) leaveThen(() => { window.history.pushState(null, '', target); setRoute(readServiceRoute(window.location)) })
     else navigateTo(target)
   }, [])
   return <ServiceSurface key={`${route.vessel ?? 'fleet'}:${route.id ?? ''}:${route.create ? 'new' : route.mode ?? ''}`} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
@@ -92,7 +95,7 @@ function ServiceSurface({ route, language, onLanguage, onNavigate }: { route: Se
     setBusy(true); setPending(frozen); setIssue(null)
     try {
       const saved = decodeServiceReport(await sendTechnicalCommand<unknown>(frozen, loaded.user.csrfToken, new AbortController().signal), route.vessel)
-      setPending(null); setEditor(null)
+      setPending(null); setEditor(null); releaseLeaveGuards()
       // Receipt confirmed: keep the canonical resource identity in the URL before any re-read.
       onNavigate(href({ vessel: route.vessel, id: saved.id, list: route.list })); setLoaded(current => current ? { ...current, record: saved } : current); setAttempt(n => n + 1)
     } catch (error) {
@@ -102,6 +105,7 @@ function ServiceSurface({ route, language, onLanguage, onNavigate }: { route: Se
   }
   const command = (method: 'POST' | 'PUT', suffix: string, body: unknown) => route.vessel && execute(freezeTechnicalCommand(method, servicePath(route.vessel, suffix), body))
   const record = loaded?.record, caps = loaded?.caps
+  const notice = useNoticeFocus(issue === 'offline' ? null : issue)
   const editFrom = (r: ServiceReport | null): Editor => r ? { id: r.id, reportNo: r.reportNo, content: structuredClone(r.content), assetId: r.equipment?.id ?? '', workOrderId: r.workOrder?.id ?? '',
     defects: r.defects.map(d => d.id).join('\n'), evidence: r.evidence.map(e => e.id).join('\n'), record: r }
     : { id: crypto.randomUUID(), reportNo: '', content: emptyServiceContent(), assetId: '', workOrderId: '', defects: '', evidence: '', record: null }
@@ -109,11 +113,11 @@ function ServiceSurface({ route, language, onLanguage, onNavigate }: { route: Se
   return <div className="product-shell enterprise-shell technical-workspace">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="service-main"/>
     <main id="service-main" tabIndex={-1} data-testid="service-engineer-report">
-      <ListHeader language={language} title={title} description={<span className="technical-note">{t.srNotice}</span>} onRefresh={!route.id && !route.create ? reload : undefined} refreshDisabled={busy || offline}
+      <ListHeader language={language} title={title} description={<span className="technical-note">{t.srNotice}</span>} note="serviceReport" onRefresh={!route.id && !route.create ? reload : undefined} refreshDisabled={busy || offline}
         context={route.vessel && !route.id && !route.create ? <Button variant="link" onClick={() => onNavigate(page)}>{operationCopy(language).backToAll}</Button> : undefined}/>
       {offline && <TechnicalBanner issue="offline" t={t}/>}
       {pending && issue === 'offline' && <Button variant="outline" disabled={busy || offline} onClick={() => execute(pending)}>{t.retry}</Button>}
-      <TechnicalBanner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? record?.missing : undefined}/>
+      <div ref={notice} tabIndex={-1}><TechnicalBanner issue={issue === 'offline' ? null : issue} t={t} onReload={() => leaveThen(reload)} missing={issue === 'incomplete' ? record?.missing : undefined}/></div>
       {failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.forbidden : failed.status === 0 ? t.offline : problemText(failed, t.error)}</p><Button variant="outline" onClick={reload}>{t.reload}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
         : loaded.list || !route.vessel ? <Reports vessel={route.vessel} list={loaded.list ?? { items: [], vessels: [], truncated: false }} t={t} language={language} go={onNavigate}/>
@@ -155,12 +159,10 @@ function ServiceDetail({ record, t, language, nav, busy, onEdit, onCommand }: { 
     <div className="technical-status"><Badge tone="neutral" data-state={record.state}>{label(t, 'ss_', record.state)}</Badge>
       <Badge tone={record.verificationState === 'VERIFIED' ? 'neutral' : 'warning'} data-verification={record.verificationState}>{label(t, 'vs_', record.verificationState)}</Badge>
       <span>r{record.revision}</span></div>
-    <dl className="technical-facts">
-      <dt>{t.provider}</dt><dd>{c.serviceProvider ?? t.notSet}</dd><dt>{t.engineer}</dt><dd>{c.engineerName ?? t.notSet}</dd>
-      <dt>{t.serviceDate}</dt><dd>{c.serviceDate ? <DateTimeText value={c.serviceDate}/> : t.notSet}</dd><dt>{t.scope}</dt><dd>{c.reasonScope ?? t.notSet}</dd>
-      <dt>{t.work}</dt><dd>{c.workPerformed ?? t.notSet}</dd><dt>{t.defectsFound}</dt><dd>{c.defectsFound ?? t.notSet}</dd>
-      <dt>{t.recommendations}</dt><dd>{c.recommendations ?? t.notSet}</dd><dt>{t.nextActionDue}</dt><dd>{c.nextActionDue ?? t.notSet}</dd>
-    </dl>
+    <RecordFacts groups={[{ title: patternText('details'), items: [{ label: t.serviceDate, size: 'short', value: c.serviceDate ? <DateTimeText value={c.serviceDate}/> : t.notSet }, { label: t.provider, rowStart: true, value: c.serviceProvider ?? t.notSet },
+        { label: t.engineer, value: c.engineerName ?? t.notSet }, { label: t.scope, size: 'full', value: c.reasonScope ?? t.notSet }, { label: t.work, size: 'full', value: c.workPerformed ?? t.notSet },
+        { label: t.defectsFound, size: 'full', value: c.defectsFound ?? t.notSet }, { label: t.recommendations, size: 'full', value: c.recommendations ?? t.notSet },
+        { label: t.nextActionDue, size: 'short', value: c.nextActionDue ? <DateTimeText value={c.nextActionDue}/> : t.notSet }] }]}/>
     <h3>{t.parts}</h3>{c.parts.length === 0 ? <p>{t.notSet}</p> : <ul>{c.parts.map((p, i) => <li key={i}>{p.description} {p.partNumber && <SystemValue value={p.partNumber}/>} {p.quantity ?? ''} {p.unit ?? ''}</li>)}</ul>}
     <h3>{t.measurements}</h3>{c.measurements.length === 0 ? <p>{t.notSet}</p> : <ul>{c.measurements.map((m, i) => <li key={i}>{presentTitle(m.name)}: {m.value ?? t.notSet} {m.unit ?? ''}{m.result && <> · {label(t, 'mr_', m.result)}</>}</li>)}</ul>}
     <h3>{t.links}</h3><ul>
@@ -173,8 +175,8 @@ function ServiceDetail({ record, t, language, nav, busy, onEdit, onCommand }: { 
     <div className="technical-actions">
       {record.canEdit && <Button disabled={busy || !record.canSubmit} onClick={() => onCommand('POST', `/${record.id}/submit`, { expectedVersion: record.version, contentHash: record.hash })}>{t.submitReport}</Button>}
     </div>
-    {(record.canVerify || record.canAmend) && <div className="technical-form">
-      <TechnicalField label={t.reason} hint={t.minimumTen}><textarea rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></TechnicalField>
+    {(record.canVerify || record.canAmend) && <div className="technical-form form-sheet">
+      <div className="form-grid"><TechnicalField size="full" required label={t.reason} hint={t.minimumTen}><textarea rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></TechnicalField></div>
       <div className="technical-actions">
         {record.canVerify && <Button disabled={busy || !reasonOk} onClick={() => onCommand('POST', `/${record.id}/verify`, { expectedVersion: record.version, contentHash: record.hash, decision: 'VERIFY', reason })}>{t.verifyReport}</Button>}
         {record.canVerify && <Button variant="outline" disabled={busy || !reasonOk} onClick={() => onCommand('POST', `/${record.id}/verify`, { expectedVersion: record.version, contentHash: record.hash, decision: 'RETURN', reason })}>{t.returnReport}</Button>}
@@ -205,46 +207,59 @@ function ServiceEditor({ vessel, editor, t, busy, caps, onChange, onCancel, onSa
   const text = (key: 'serviceProvider' | 'engineerName' | 'reasonScope' | 'workPerformed' | 'defectsFound' | 'recommendations', multiline = false) =>
     multiline ? <textarea rows={3} maxLength={4000} value={c[key] ?? ''} onChange={e => set({ [key]: textOrNull(e.target.value) })}/>
       : <input maxLength={200} value={c[key] ?? ''} onChange={e => set({ [key]: textOrNull(e.target.value) })}/>
-  const ids = [editor.assetId, editor.workOrderId].filter(Boolean).concat(guidLines(editor.defects), guidLines(editor.evidence))
-  const problems = [...!editor.record && !editor.reportNo.trim() ? [t.needReportNo] : [], ...ids.every(isGuid) ? [] : [t.badReference],
-    ...c.parts.every(p => p.description.trim()) ? [] : [t.needPartDescription], ...c.measurements.every(m => m.name.trim()) ? [] : [t.needMeasurementName]]
-  const valid = problems.length === 0
-  return <form className="technical-panel" aria-label={editor.record ? t.edit : t.srNew} onSubmit={e => { e.preventDefault(); if (valid) onSave(editor) }}>
-    {!editor.record && <TechnicalField label={t.reportNo}><input maxLength={50} value={editor.reportNo} onChange={e => onChange({ ...editor, reportNo: e.target.value })}/></TechnicalField>}
-    <TechnicalField label={t.provider}>{text('serviceProvider')}</TechnicalField>
-    <TechnicalField label={t.engineer}>{text('engineerName')}</TechnicalField>
-    <TechnicalField label={t.serviceDate}><input type="date" value={c.serviceDate ?? ''} onChange={e => set({ serviceDate: e.target.value || null })}/></TechnicalField>
-    <TechnicalField label={t.scope}>{text('reasonScope', true)}</TechnicalField>
-    <TechnicalField label={t.work}>{text('workPerformed', true)}</TechnicalField>
-    <h3>{t.parts}</h3>
-    {c.parts.map((p, i) => <div className="technical-row" key={i}>
-      <TechnicalField label={t.partDescription}><input value={p.description} onChange={e => set({ parts: c.parts.map((x, j) => j === i ? { ...x, description: e.target.value } : x) })}/></TechnicalField>
-      <TechnicalField label={t.partNumber}><input value={p.partNumber ?? ''} onChange={e => set({ parts: c.parts.map((x, j) => j === i ? { ...x, partNumber: textOrNull(e.target.value) } : x) })}/></TechnicalField>
-      <TechnicalField label={t.quantity}><input inputMode="decimal" value={p.quantity ?? ''} onChange={e => set({ parts: c.parts.map((x, j) => j === i ? { ...x, quantity: textOrNull(e.target.value) } : x) })}/></TechnicalField>
-      <Button variant="outline" size="sm" onClick={() => set({ parts: c.parts.filter((_, j) => j !== i) })}>{t.remove}</Button></div>)}
-    <Button variant="outline" size="sm" onClick={() => set({ parts: [...c.parts, { description: '', partNumber: null, quantity: null, unit: null }] })}>{t.addPart}</Button>
-    <h3>{t.measurements}</h3>
-    {c.measurements.map((m, i) => <div className="technical-row" key={i}>
-      <TechnicalField label={t.measurementName}><input value={m.name} onChange={e => set({ measurements: c.measurements.map((x, j) => j === i ? { ...x, name: e.target.value } : x) })}/></TechnicalField>
-      <TechnicalField label={t.value}><input value={m.value ?? ''} onChange={e => set({ measurements: c.measurements.map((x, j) => j === i ? { ...x, value: textOrNull(e.target.value) } : x) })}/></TechnicalField>
-      <TechnicalField label={t.result}><select value={m.result ?? ''} onChange={e => set({ measurements: c.measurements.map((x, j) => j === i ? { ...x, result: e.target.value || null } : x) })}>
-        <option value="">{t.unknown}</option>{measurementResults.map(r => <option key={r} value={r}>{label(t, 'mr_', r)}</option>)}</select></TechnicalField>
-      <Button variant="outline" size="sm" onClick={() => set({ measurements: c.measurements.filter((_, j) => j !== i) })}>{t.remove}</Button></div>)}
-    <Button variant="outline" size="sm" onClick={() => set({ measurements: [...c.measurements, { name: '', value: null, unit: null, result: null }] })}>{t.addMeasurement}</Button>
-    <TechnicalField label={t.defectsFound}>{text('defectsFound', true)}</TechnicalField>
-    <TechnicalField label={t.recommendations}>{text('recommendations', true)}</TechnicalField>
-    <TechnicalField label={t.nextActionDue}><input type="date" value={c.nextActionDue ?? ''} onChange={e => set({ nextActionDue: e.target.value || null })}/></TechnicalField>
-    <h3>{t.links}</h3>
-    <TechnicalField label={t.equipmentId}><select value={editor.assetId} aria-busy={equipment.state === 'loading'} onChange={e => onChange({ ...editor, assetId: e.target.value })}>
-      <option value="">{t.equipmentPick}</option>
-      {equipment.state === 'ok' && equipment.items.map(a => <option key={a.id} value={a.id}>{a.text}</option>)}
-      {editor.assetId && !(equipment.state === 'ok' && equipment.items.some(a => a.id === editor.assetId)) && <option value={editor.assetId}>{editor.assetId}</option>}</select>
-      {equipment.state === 'ok' && equipment.items.length === 0 && <small role="note">{t.equipmentNone}</small>}
-      {equipment.state === 'failed' && <small role="note">{t.equipmentUnavailable}</small>}</TechnicalField>
-    {caps.canLinkWorkOrder && <TechnicalField label={t.workOrderId}><input value={editor.workOrderId} onChange={e => onChange({ ...editor, workOrderId: e.target.value.trim().toLowerCase() })}/></TechnicalField>}
-    {caps.canLinkDefect && <TechnicalField label={t.defectIds}><textarea rows={2} value={editor.defects} onChange={e => onChange({ ...editor, defects: e.target.value })}/></TechnicalField>}
-    {caps.canAttachEvidence && <TechnicalField label={t.evidenceIds} hint={t.evidenceUnverified}><textarea rows={2} value={editor.evidence} onChange={e => onChange({ ...editor, evidence: e.target.value })}/></TechnicalField>}
-    {!valid && <div role="status" data-state="cannot-save"><p>{t.cannotSave}</p><ul>{problems.map(p => <li key={p}>{p}</li>)}</ul></div>}
-    <div className="technical-actions"><Button type="submit" disabled={busy || !valid}>{t.save}</Button><Button variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button></div>
-  </form>
+  const badLinks = [...editor.assetId && !isGuid(editor.assetId) ? ['service-equipment'] : [], ...editor.workOrderId && !isGuid(editor.workOrderId) ? ['service-work-order'] : [],
+    ...guidLines(editor.defects).every(isGuid) ? [] : ['service-defects'], ...guidLines(editor.evidence).every(isGuid) ? [] : ['service-evidence']]
+  const noPart = c.parts.findIndex(p => !p.description.trim()), noMeasurement = c.measurements.findIndex(m => !m.name.trim())
+  // DESIGN-06: each rule that a save must meet, with the field that answers it (the bar leads to the first one). In the order of the form.
+  const problems = [...!editor.record && !editor.reportNo.trim() ? [{ fieldId: 'service-report-no', label: t.reportNo, message: t.needReportNo }] : [],
+    ...noPart >= 0 ? [{ fieldId: `service-part-${noPart}`, label: t.partDescription, message: t.needPartDescription }] : [],
+    ...noMeasurement >= 0 ? [{ fieldId: `service-measurement-${noMeasurement}`, label: t.measurementName, message: t.needMeasurementName }] : [],
+    ...badLinks.length ? [{ fieldId: badLinks[0], label: t.links, message: t.badReference }] : []]
+  const check = useFormAttempt(problems), errorOf = (id: string) => ({ id: `${id}-error`, message: check.of(id) }), invalid = (id: string) => invalidProps(check.of(id), `${id}-error`), wrong = (id: string) => badLinks.includes(id) || undefined
+  const [first] = useState(() => JSON.stringify(editor)), guard = useLeaveGuard(JSON.stringify(editor) !== first)
+  const part = (i: number, patch: Partial<ServiceReportContent['parts'][number]>) => set({ parts: c.parts.map((x, j) => j === i ? { ...x, ...patch } : x) })
+  const measurement = (i: number, patch: Partial<ServiceReportContent['measurements'][number]>) => set({ measurements: c.measurements.map((x, j) => j === i ? { ...x, ...patch } : x) })
+  const row = (name: string, i: number, remove: () => void, fields: ReactNode) => <div className="form-row" role="group" aria-label={`${name} ${i + 1}`} key={i}>
+    <div className="form-grid">{fields}</div><div className="form-row__tail"><Button type="button" variant="ghost" size="sm" aria-label={`${t.remove}: ${name} ${i + 1}`} onClick={remove}>{t.remove}</Button></div></div>
+  const title = editor.record ? `${t.edit} · ${editor.record.reportNo}` : t.srNew
+  return <RecordForm columns label={title} title={title} errors={check.shown} errorAttempt={check.attempt}><form className="form-sheet" aria-label={editor.record ? t.edit : t.srNew} noValidate onSubmit={e => { e.preventDefault(); if (!busy && check.pass()) onSave(editor) }}>{guard}
+    <RecordFormSection columns title={patternText('details')}>
+      {!editor.record && <TechnicalField size="short" required label={t.reportNo} error={errorOf('service-report-no')}><input id="service-report-no" {...invalid('service-report-no')} maxLength={50} value={editor.reportNo} onChange={e => onChange({ ...editor, reportNo: e.target.value })}/></TechnicalField>}
+      <TechnicalField size="short" label={t.serviceDate}><input type="date" value={c.serviceDate ?? ''} onChange={e => set({ serviceDate: e.target.value || null })}/></TechnicalField>
+      <TechnicalField rowStart label={t.provider}>{text('serviceProvider')}</TechnicalField>
+      <TechnicalField label={t.engineer}>{text('engineerName')}</TechnicalField>
+      <TechnicalField size="full" label={t.scope}>{text('reasonScope', true)}</TechnicalField>
+      <TechnicalField size="full" label={t.work}>{text('workPerformed', true)}</TechnicalField>
+      <TechnicalField size="full" label={t.defectsFound}>{text('defectsFound', true)}</TechnicalField>
+      <TechnicalField size="full" label={t.recommendations}>{text('recommendations', true)}</TechnicalField>
+      <TechnicalField size="short" label={t.nextActionDue}><input type="date" value={c.nextActionDue ?? ''} onChange={e => set({ nextActionDue: e.target.value || null })}/></TechnicalField>
+    </RecordFormSection>
+    <RecordFormSection columns="rows" title={t.parts}>
+      {c.parts.map((p, i) => row(t.parts, i, () => set({ parts: c.parts.filter((_, j) => j !== i) }), <>
+        <TechnicalField required label={t.partDescription} error={errorOf(`service-part-${i}`)}><input id={`service-part-${i}`} {...invalid(`service-part-${i}`)} value={p.description} onChange={e => part(i, { description: e.target.value })}/></TechnicalField>
+        <TechnicalField size="short" label={t.partNumber}><input value={p.partNumber ?? ''} onChange={e => part(i, { partNumber: textOrNull(e.target.value) })}/></TechnicalField>
+        <TechnicalField size="short" label={t.quantity}><input inputMode="decimal" value={p.quantity ?? ''} onChange={e => part(i, { quantity: textOrNull(e.target.value) })}/></TechnicalField></>))}
+      <div><Button type="button" variant="outline" size="sm" onClick={() => set({ parts: [...c.parts, { description: '', partNumber: null, quantity: null, unit: null }] })}>{t.addPart}</Button></div>
+    </RecordFormSection>
+    <RecordFormSection columns="rows" title={t.measurements}>
+      {c.measurements.map((m, i) => row(t.measurementName, i, () => set({ measurements: c.measurements.filter((_, j) => j !== i) }), <>
+        <TechnicalField required label={t.measurementName} error={errorOf(`service-measurement-${i}`)}><input id={`service-measurement-${i}`} {...invalid(`service-measurement-${i}`)} value={m.name} onChange={e => measurement(i, { name: e.target.value })}/></TechnicalField>
+        <TechnicalField size="short" label={t.value}><input value={m.value ?? ''} onChange={e => measurement(i, { value: textOrNull(e.target.value) })}/></TechnicalField>
+        <TechnicalField size="short" label={t.result}><select value={m.result ?? ''} onChange={e => measurement(i, { result: e.target.value || null })}>
+          <option value="">{t.unknown}</option>{measurementResults.map(r => <option key={r} value={r}>{label(t, 'mr_', r)}</option>)}</select></TechnicalField></>))}
+      <div><Button type="button" variant="outline" size="sm" onClick={() => set({ measurements: [...c.measurements, { name: '', value: null, unit: null, result: null }] })}>{t.addMeasurement}</Button></div>
+    </RecordFormSection>
+    <RecordFormSection columns title={t.links}>
+      <TechnicalField label={t.equipmentId}><select id="service-equipment" aria-invalid={wrong('service-equipment')} value={editor.assetId} aria-busy={equipment.state === 'loading'} onChange={e => onChange({ ...editor, assetId: e.target.value })}>
+        <option value="">{t.equipmentPick}</option>
+        {equipment.state === 'ok' && equipment.items.map(a => <option key={a.id} value={a.id}>{a.text}</option>)}
+        {editor.assetId && !(equipment.state === 'ok' && equipment.items.some(a => a.id === editor.assetId)) && <option value={editor.assetId}>{editor.assetId}</option>}</select>
+        {equipment.state === 'ok' && equipment.items.length === 0 && <small role="note">{t.equipmentNone}</small>}
+        {equipment.state === 'failed' && <small role="note">{t.equipmentUnavailable}</small>}</TechnicalField>
+      {caps.canLinkWorkOrder && <TechnicalField label={t.workOrderId}><input id="service-work-order" aria-invalid={wrong('service-work-order')} value={editor.workOrderId} onChange={e => onChange({ ...editor, workOrderId: e.target.value.trim().toLowerCase() })}/></TechnicalField>}
+      {caps.canLinkDefect && <TechnicalField size="full" label={t.defectIds}><textarea id="service-defects" aria-invalid={wrong('service-defects')} rows={2} value={editor.defects} onChange={e => onChange({ ...editor, defects: e.target.value })}/></TechnicalField>}
+      {caps.canAttachEvidence && <TechnicalField size="full" label={t.evidenceIds} hint={t.evidenceUnverified}><textarea id="service-evidence" aria-invalid={wrong('service-evidence')} rows={2} value={editor.evidence} onChange={e => onChange({ ...editor, evidence: e.target.value })}/></TechnicalField>}
+    </RecordFormSection>
+    <RecordFormActions sticky label={title} problems={check.shown} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button>} submit={<Button type="submit" disabled={busy}>{t.save}</Button>}/>
+  </form></RecordForm>
 }

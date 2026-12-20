@@ -59,9 +59,9 @@ export function AssetScanScreen({ vessel, x, go }: { vessel: string; x: Copy; go
     const asset = asked === null ? null : findByCode(equipment.items, asked)
     return <>
       <Panel title={localizedText(x.language, 'pairs.m_13a0000000000004')}>
-        <form className="technical-filters" onSubmit={e => { e.preventDefault(); setAsked(text) }}>
-          <label className="pms-field"><span>{x.s.scanCode}</span><input value={text} maxLength={200} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={e => setText(e.target.value)}/></label>
-          <Button type="submit" disabled={!text.trim()}>{x.s.scanFind}</Button></form>
+        <form className="form-sheet" onSubmit={e => { e.preventDefault(); setAsked(text) }}>
+          <div className="form-grid"><label className="risk-field"><span>{x.s.scanCode}</span><input value={text} maxLength={200} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={e => setText(e.target.value)}/></label>
+          <div className="form-row__tail"><Button type="submit" disabled={!text.trim()}>{x.s.scanFind}</Button></div></div></form>
         <Camera x={x} onRead={value => { const code = value.trim().slice(0, 200); setText(code); setAsked(code) }}/>
       </Panel>
       {asked !== null && !asset && <p role="alert" data-state="not-found">{x.s.scanNotFound} <bdi><SystemValue value={asked.trim()}/></bdi></p>}

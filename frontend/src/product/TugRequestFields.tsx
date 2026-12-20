@@ -1,7 +1,8 @@
 import { sourceText, localizedTuple } from "../i18n/messages";
 import { localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
-import { EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns';
+import { EnterpriseField } from './EnterprisePatterns';
+import { RecordFormSection } from '../components/patterns';
 import { tugLabel } from './tug-labels';
 import { useTugNames } from './tug-names';
 import type { TugContext, TugInputs } from './tug-api';
@@ -23,6 +24,8 @@ const labels = {
     string
 ]>;
 const wireKey = (key: string) => key.replace(/[A-Z]/g, x => `_${x.toLowerCase()}`);
+/** The id of the control of a refused field path, so that the error summary can lead to it. */
+export const tugRequestFieldId = (path: string) => 'tug-request-' + path.replace(/^inputs\./, '').replace(/_([a-z])/g, (_, x: string) => x.toUpperCase());
 /** UAT3 B-11: the screen label of a refused field path ("inputs.requestedEnd", "requested_end", "requestedEnd"); null for a path that is not a form field. */
 export function tugRequestFieldLabel(path: string, language: AppLocale): string | null {
     const last = path.replace(/^inputs\./, '').replace(/_([a-z])/g, (_, x: string) => x.toUpperCase());
@@ -34,19 +37,19 @@ export function TugRequestFields({ inputs, context, language, disabled, errors, 
         const id = `tug-request-${key}`, error = errors[key] ?? errors[wireKey(key)] ?? errors[`inputs.${key}`];
         const describedBy = error?.length ? `${id}-error` : undefined;
         const common = { id, 'aria-invalid': error?.length ? true as const : undefined, 'aria-describedby': describedBy };
-        return <EnterpriseField key={key} htmlFor={id} label={localizedTuple(labels[key], en, 1)} className={['notes', 'specialRequirements'].includes(key) ? 'tug-field-wide' : undefined}>
+        return <EnterpriseField key={key} htmlFor={id} label={localizedTuple(labels[key], en, 1)} size={['notes', 'specialRequirements'].includes(key) ? 'full' : ['assistedVesselImo', 'priority', 'requestedStart', 'requestedEnd', 'requiredBollardPull', 'requiredTugCount'].includes(key) ? 'short' : 'medium'} rowStart={key === 'requestedStart'}>
       {options ? <select {...common} value={inputs[key] ?? ''} onChange={event => onChange(key, event.target.value || null)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{options.map(value => <option key={value} value={value}>{key === 'requestOwner' ? names.role(value) : tugLabel(value, language)}</option>)}</select>
                 : ['notes', 'specialRequirements'].includes(key) ? <textarea {...common} rows={3} maxLength={2000} value={String(inputs[key] ?? '')} onChange={event => onChange(key, event.target.value || null)}/>
                     : key === 'requestedStart' || key === 'requestedEnd' ? <DateTimeInput {...common} value={inputs[key] as string | null} onChange={value => onChange(key, value || null)}/>
                         : key === 'requiredTugCount' ? <input {...common} type="number" min="1" max="1000" step="1" value={inputs[key] ?? ''} onChange={event => onChange(key, event.target.value ? Number(event.target.value) : null)}/>
                             : <input {...common} inputMode={key === 'requiredBollardPull' ? 'decimal' : undefined} maxLength={key === 'requiredBollardPull' ? 11 : 200} value={String(inputs[key] ?? '')} onChange={event => onChange(key, event.target.value || null)}/>}
-      {error?.length ? <p id={`${id}-error`} role="alert">{Array.from(new Set(error.map(code => fieldCodeMessage(code, language)))).join(' ')}</p> : null}
+      {error?.length ? <p id={`${id}-error`} className="field-error">{Array.from(new Set(error.map(code => fieldCodeMessage(code, language)))).join(' ')}</p> : null}
     </EnterpriseField>;
     };
     return <>
-    <p className="tug-form-guidance">{localizedText(en, "pairs.m_69c3513841c0e08b")}</p>
-    <EnterpriseFormGrid disabled={disabled}><legend>{localizedText(en, "pairs.m_8ce5bfa631e795c0")}</legend>{field('requestSource', context.requestSources)}{field('customerRef')}{field('assistedVessel')}{field('assistedVesselImo')}{field('jobType', context.jobTypes)}{field('priority', context.priorities)}{field('requestOwner', context.owners)}</EnterpriseFormGrid>
-    <EnterpriseFormGrid disabled={disabled}><legend>{localizedText(en, "pairs.m_5d8280b3de1f7158")}</legend>{field('requestedStart')}{field('requestedEnd')}{field('operationArea')}{field('pickupPoint')}{field('destinationPoint')}</EnterpriseFormGrid>
-    <EnterpriseFormGrid disabled={disabled}><legend>{localizedText(en, "pairs.m_6412a72ecbdf54dd")}</legend>{field('requiredBollardPull')}{field('requiredTugCount')}{field('specialRequirements')}{field('notes')}</EnterpriseFormGrid>
+    <p className="form-section__description">{localizedText(en, "pairs.m_69c3513841c0e08b")}</p>
+    <RecordFormSection columns fieldset disabled={disabled} title={localizedText(en, "pairs.m_8ce5bfa631e795c0")}>{field('requestSource', context.requestSources)}{field('customerRef')}{field('assistedVessel')}{field('assistedVesselImo')}{field('jobType', context.jobTypes)}{field('priority', context.priorities)}{field('requestOwner', context.owners)}</RecordFormSection>
+    <RecordFormSection columns fieldset disabled={disabled} title={localizedText(en, "pairs.m_5d8280b3de1f7158")}>{field('requestedStart')}{field('requestedEnd')}{field('operationArea')}{field('pickupPoint')}{field('destinationPoint')}</RecordFormSection>
+    <RecordFormSection columns fieldset disabled={disabled} title={localizedText(en, "pairs.m_6412a72ecbdf54dd")}>{field('requiredBollardPull')}{field('requiredTugCount')}{field('specialRequirements')}{field('notes')}</RecordFormSection>
   </>;
 }

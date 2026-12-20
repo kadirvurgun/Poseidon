@@ -30,8 +30,8 @@ export const trainingTypeText = (c: Copy, type: Pick<TrainingTypeRef, 'code' | '
   `${type.code} · ${type.name}${type.status === 'Inactive' ? ` (${c.inactive})` : ''}`
 
 /** A select of the tenant's training types: the Active ones plus the record's current one (even when inactive). */
-export function TrainingTypeSelect({ id, value, current, options, onChange, required = false, label }: {
-  id: string; value: string; current: TrainingTypeRef | null; options: TrainingTypeOptions; onChange: (type: TrainingTypeRef | null) => void; required?: boolean; label?: string
+export function TrainingTypeSelect({ id, value, current, options, onChange, required = false, label, error }: {
+  id: string; value: string; current: TrainingTypeRef | null; options: TrainingTypeOptions; onChange: (type: TrainingTypeRef | null) => void; required?: boolean; label?: string; error?: string | null
 }) {
   const [language] = useAppLanguage(), c = trainingTypeSelectCopy[language]
   const offered = options.rows.filter(t => t.status === 'Active' || t.id === current?.id)
@@ -41,11 +41,12 @@ export function TrainingTypeSelect({ id, value, current, options, onChange, requ
   }
   return <div className="training-type-select" data-state={options.state}>
     <label htmlFor={id}>{label ?? c.label}</label>
-    <select id={id} value={value} required={required} disabled={options.state !== 'ready'} aria-busy={options.state === 'loading'} onChange={e => choose(e.target.value)}>
+    <select id={id} value={value} required={required} aria-invalid={error ? true : undefined} aria-describedby={error ? id + '-error' : undefined} disabled={options.state !== 'ready'} aria-busy={options.state === 'loading'} onChange={e => choose(e.target.value)}>
       <option value="">{c.choose}</option>
       {current && !offered.some(t => t.id === current.id) && <option value={current.id}>{trainingTypeText(c, current)}</option>}
       {offered.map(t => <option key={t.id} value={t.id}>{trainingTypeText(c, t)}</option>)}
     </select>
+    {error && <span id={id + '-error'} className="field-error">! {error}</span>}
     {options.state === 'loading' && <p role="status">{c.loading}</p>}
     {options.state === 'error' && <p role="alert">{c.error} <Button type="button" size="sm" variant="outline" onClick={options.retry}>{c.retry}</Button></p>}
     {options.state === 'ready' && !offered.some(t => t.status === 'Active') && <p role="note">{c.empty} <a href="/app/training-types">{c.define}</a></p>}

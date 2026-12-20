@@ -107,10 +107,10 @@ function Definitions({ kind, list, lookups, view, selection, onSelect, notify }:
           return g.system ? '—' : (head?.inUse.length ?? 0) > 0 ? fill(t.inUseCount, { count: head!.inUse.length }) : t.notUsed } },
       ]}
       panel={creating ? <DefinitionPanel title={t.newList} onClose={() => onSelect(null)} language={language} testId="definition-new">
-          <form className="config-form" onSubmit={e => { e.preventDefault(); if (validListCode(newCode, codes)) { onSelect({ code: newCode, creating: false, editing: true }); setNewCode('') } }}>
-            <FormField id="new-list-code" label={t.listCode} required hint={t.listCodeHint} error={codeProblem} language={language}>
+          <form className="form-sheet config-form" onSubmit={e => { e.preventDefault(); if (validListCode(newCode, codes)) { onSelect({ code: newCode, creating: false, editing: true }); setNewCode('') } }}>
+            <div className="form-grid"><FormField id="new-list-code" label={t.listCode} required hint={t.listCodeHint} error={codeProblem} language={language}>
               <input {...fieldProps('new-list-code', codeProblem, true)} value={newCode} maxLength={40} onChange={e => setNewCode(e.target.value.toUpperCase())}/>
-            </FormField>
+            </FormField></div>
             <EnterpriseActions><Button type="button" variant="outline" onClick={() => onSelect(null)}>{t.cancel}</Button><Button type="submit" disabled={!validListCode(newCode, codes)}>{t.continue}</Button></EnterpriseActions>
           </form></DefinitionPanel>
         : group?.system ? <DefinitionPanel key={group.code} title={nameOf(group)} onClose={() => onSelect(null)} language={language} testId="definition-system">
@@ -179,11 +179,11 @@ function DefinitionEditor({ editing, onEditing, kind, group, list, lookups, view
     {err('code') && <p role="alert" className="config-error">{err('code')}</p>}
     {!editing && <DefinitionContentView kind={kind} content={base} used={used} optionLabel={optionLabel} t={t}/>}
     {!editing && editable && <EnterpriseActions align="start"><Button type="button" variant="outline" onClick={() => onEditing(true)}>{patternText('entity.command.edit', undefined, language)}</Button></EnterpriseActions>}
-    {editing && <fieldset disabled={!editable || busy} className="config-form">
+    {editing && <fieldset disabled={!editable || busy} className="form-sheet config-form">
       <legend>{group.draft ? t.editDraft : t.newRevision}</legend>
-      {kind === 'LOOKUP_LIST' && <><label htmlFor="list-name">{t.listName}</label>
+      {kind === 'LOOKUP_LIST' && <div className="form-grid"><div className="form-field"><label htmlFor="list-name">{t.listName}</label>
         <input id="list-name" value={content.name ?? ''} maxLength={120} aria-invalid={!!err('name') || undefined} onChange={e => setContent(c => ({ ...c, name: e.target.value || null }))}/>
-        {err('name') && <p className="config-error">{err('name')}</p>}</>}
+        {err('name') && <p className="config-error">{err('name')}</p>}</div></div>}
       <table className="config-table config-rows">
         <thead><tr>{kind === 'LOOKUP_LIST'
           ? <><th scope="col">{t.code}</th><th scope="col">{t.label}</th><th scope="col">{t.order}</th><th scope="col">{t.active}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></>
@@ -234,14 +234,14 @@ function DefinitionEditor({ editing, onEditing, kind, group, list, lookups, view
     </fieldset>}
     {group.draft && group.draft.missing.length > 0 && <><h3>{t.missingTitle}</h3><ul>{group.draft.missing.map(m => <li key={m} data-missing={m}>
       {m.startsWith('list:') ? fill(t.missingList, { code: m.slice(5) }) : m.startsWith('condition:') ? fill(t.missingCondition, { field: m.slice(10) }) : word(t, 'missing_', m)}</li>)}</ul></>}
-    {!editing && group.draft && (group.draft.canPublish || group.draft.canWithdraw) && <fieldset className="config-form config-decision" disabled={busy || view.offline}>
+    {!editing && group.draft && (group.draft.canPublish || group.draft.canWithdraw) && <fieldset className="form-sheet config-form config-decision" disabled={busy || view.offline}>
       <legend>{t.decision}</legend>
-      <label htmlFor="decision-reason">{t.reason}</label>
+      <div className="form-grid"><div className="form-field"><label htmlFor="decision-reason">{t.reason}</label>
       <textarea id="decision-reason" rows={2} value={reason} maxLength={2000} onChange={e => setReason(e.target.value)} aria-describedby="decision-reason-hint"/>
-      <p id="decision-reason-hint" className="config-hint">{t.reasonHint}</p>
-      <label htmlFor="decision-from">{t.effectiveFrom}</label>
+      <p id="decision-reason-hint" className="config-hint">{t.reasonHint}</p></div>
+      <div className="form-field"><label htmlFor="decision-from">{t.effectiveFrom}</label>
       <input id="decision-from" type="datetime-local" value={from} min={toLocal(new Date().toISOString())} onChange={e => setFrom(e.target.value)}/>
-      <p className="config-hint">{t.effectiveHint}</p>
+      <p className="config-hint">{t.effectiveHint}</p></div></div>
       <EnterpriseActions>{group.draft.canWithdraw && <ConfirmAction variant="outline" label={t.withdraw} language={language} disabled={reason.trim().length < 10} onConfirm={() => void decide('WITHDRAW')}/>}
         {group.draft.canPublish && <ConfirmAction label={t.publish} language={language} disabled={reason.trim().length < 10} onConfirm={() => void decide('PUBLISH')}/>}</EnterpriseActions>
     </fieldset>}

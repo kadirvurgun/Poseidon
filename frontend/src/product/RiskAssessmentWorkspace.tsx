@@ -22,8 +22,11 @@ import { SystemValue } from '../components/CodeLabel'
 import { codeLabel } from '../lib/code-label'
 import { presentTitle } from '../lib/synthetic-text'
 import { businessProblemMessage, problemText } from './request-problem'
-import { RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, StepProgress, linearSteps, patternText } from '../components/patterns'
+import { RecordFacts, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, StepProgress, invalidProps, linearSteps, patternText, useFormAttempt } from '../components/patterns'
 import { navigateTo } from './app-navigation';
+import { leaveThen, releaseLeaveGuards } from './leave-guard'
+import { useNoticeFocus } from './FormField'
+import { useLeaveGuard } from './use-leave-guard'
 import { RecordHead } from './OperationRecordView'
 import { pathListHref, pathOpener, pathRecordHref, readPathRecord, type PathRecord } from './operation-record-route'
 import { occurring } from './ListGrid'
@@ -93,7 +96,7 @@ export function RiskAssessmentWorkspace() {
   useEffect(() => { const pop = () => setRoute(readRiskRoute(window.location)); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [])
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
-    if (/^\/app\/risk-assessment(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readRiskRoute(window.location)) }
+    if (/^\/app\/risk-assessment(?:\/|$|\?)/.test(target)) leaveThen(() => { window.history.pushState(null, '', target); setRoute(readRiskRoute(window.location)) })
     else navigateTo(target)
   }, [])
   return <RiskAssessmentSurface key={route.vessel ?? 'fleet'} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
@@ -154,7 +157,7 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
     if (owner) await storeRiskAttempt(owner, frozen, entry).catch(() => undefined)
     try {
       const saved = decodeRiskAssessment(await sendAssessmentCommand(frozen, loaded.user.csrfToken, new AbortController().signal), route.vessel)
-      await forget(frozen.key); setEditor(null)
+      await forget(frozen.key); releaseLeaveGuards(); setEditor(null)
       // Receipt confirmed: keep the canonical resource identity in the URL before any re-read.
       onNavigate(href({ vessel: route.vessel, id: saved.id, list: route.list })); setLoaded(current => current ? { ...current, record: saved } : current); setAttempt(n => n + 1)
     } catch (error) {
@@ -185,7 +188,7 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
       const linked = next.links.map(linkRequest)
       if (next.record) await app.captureEdit({ id: next.record.id, version: next.record.version, revision: next.record.revision }, next.content, linked, next.queued?.commandId)
       else await app.captureCreate(next.assessmentNo, next.content, linked, next.id)
-      setOfflineRows(await app.captures()); setEditor(null); setOfflineNotice(o.savedLocally)
+      setOfflineRows(await app.captures()); releaseLeaveGuards(); setEditor(null); setOfflineNotice(o.savedLocally)
     } catch (error) {
       const m = error instanceof Error ? error.message : ''
       setOfflineNotice(m === 'template_online' ? o.templateOnline : m === 'returned_online' ? o.returnedOnline : m === 'effectiveness_online' ? o.effectivenessOnline
@@ -196,7 +199,7 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
   const record = loaded?.record?.id === route.id ? loaded?.record : undefined, caps = loaded?.caps, back = pathListHref(path, route), open = pathOpener(path, route.vessel, onNavigate)
   // Without a connection the form opens in place: its address would need the server.
   const mayWrite = !!caps?.canWrite && (!offline || capture), startNew = () => offline ? setEditor(blankEditor()) : open(route.vessel!, 'new')
-  const closeEditor = () => { setEditor(null); if (!offline && route.create) onNavigate(back); else if (!offline && route.mode) onNavigate(href({ vessel: route.vessel, id: route.id, list: route.list })) }
+  const closeEditor = () => leaveThen(() => { setEditor(null); if (!offline && route.create) onNavigate(back); else if (!offline && route.mode) onNavigate(href({ vessel: route.vessel, id: route.id, list: route.list })) })
   // QA OFF-06 #1: offline, a DRAFT with a queued change on this device is edited from that queued content, never the server copy.
   const openEditor = (r: RiskAssessment) => {
     const queued = capture ? riskQueuedDraft(vesselRows, r.id, r.version) : undefined
@@ -212,6 +215,8 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
   // B1: a new assessment on a retired vessel is refused (409 vessel_retired) with the shared problem wording.
   const refusal = refused?.code === 'vessel_retired' ? businessProblemMessage(refused.code, language) : linkRefusal(refused, field => fieldWord(t, field), language)
   const missing = refused && Object.keys(refused.errors).length > 0 ? Object.keys(refused.errors) : record?.blockers
+  // What a refused save said stands above the form; it takes the focus, because Save stands at the end of the form.
+  const notice = useNoticeFocus(refused ?? (issue === 'offline' ? null : issue))
   const description = <span className="risk-gate-notice">{t.gateNotice}</span>
   // DESIGN-D2: the shared shell wrapper (layout + U-12 table rules apply only inside .product-shell/.enterprise-shell).
   return <div className="product-shell enterprise-shell">
@@ -226,10 +231,10 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
       {outbox.length > 0 && !busy && <RiskOutboxNotice language={language} busy={busy} online={!offline}
         entries={outbox.map(e => ({ key: e.attempt.key, storedAt: e.storedAt, assessment: e.label, ...outboxAction(e.attempt, t) }))}
         onSend={key => { const entry = outbox.find(e => e.attempt.key === key); if (entry) void execute(entry) }} onDiscard={key => void discardWaiting(key)}/>}
-      {refusal ? <div className="risk-banner risk-banner-error" role="alert"><p>{refusal}</p></div> : <RiskBanner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? missing?.map(b => blockerText(t, b)) : undefined}/>}
+      <div ref={notice} tabIndex={-1}>{refusal ? <div className="risk-banner risk-banner-error" role="alert"><p>{refusal}</p></div> : <RiskBanner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? missing?.map(b => blockerText(t, b)) : undefined}/>}</div>
       {failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 0 ? t.offline : problemText(failed, t.error)}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
-        : route.vessel && editor ? <><RecordHead language={language} nav={{ back, go: href => { setEditor(null); onNavigate(href) } }} title={editor.record ? `${editor.record.assessmentNo} · ${editor.record.content.title ?? t.unknown}` : t.newAssessment}/><AssessmentEditor editor={editor} caps={caps!} methods={loaded.methods} people={loaded.people ?? null} me={loaded.user.actorId ?? null} language={language} t={t} busy={busy || offline && !capture} offline={offline} vessel={route.vessel} templates={templates}
+        : route.vessel && editor ? <><RecordHead language={language} nav={{ back, go: href => leaveThen(() => { setEditor(null); onNavigate(href) }) }} title={editor.record ? `${editor.record.assessmentNo} · ${editor.record.content.title ?? t.unknown}` : t.newAssessment}/><AssessmentEditor editor={editor} caps={caps!} methods={loaded.methods} people={loaded.people ?? null} me={loaded.user.actorId ?? null} language={language} t={t} busy={busy || offline && !capture} offline={offline} vessel={route.vessel} templates={templates}
             onTemplates={workType => riskApi.applicable(route.vessel!, workType, new AbortController().signal).then(setTemplates).catch(() => setTemplates({ vesselId: route.vessel!, items: [] }))}
             onCancel={closeEditor} onSave={next => offline ? void captureOffline(next) : next.record
               ? command('PUT', '/' + next.record.id, { expectedVersion: next.record.version, content: next.content, links: next.links.map(linkRequest) })
@@ -295,12 +300,12 @@ function AssessmentDetail({ record, caps, people, language, t, busy, editBusy, n
     <p><RiskState value={record.state} t={t}/> {t.revision} {record.revision}{record.approvedRevision ? ` · ${t.st_APPROVED} ${record.approvedRevision}` : ''}</p>
     <p className="risk-ack" data-state={record.acknowledgementState}>{t[ackKey] as string}</p>
     {!record.method && <p className="risk-note">{t.methodUnconfigured}</p>}
-    <dl className="risk-facts">
-      <dt>{t.operationContext}</dt><dd>{c.operationContext ?? t.unknown}</dd>
-      <dt>{t.workType}</dt><dd>{c.workType ? codeLabel(c.workType, language) : t.unknown}</dd>
-      <dt>{t.method}</dt><dd>{record.method ? `${record.method.code} r${record.method.revision}` : t.methodMissing}</dd>
-      <dt>{t.stopWork}</dt><dd>{c.stopWorkRequired === null ? t.unknown : c.stopWorkRequired ? t.yes : t.no}</dd>
-    </dl>
+    <div className="record-plain"><RecordFacts groups={[{ items: [
+      { key: 'context', label: t.operationContext, value: c.operationContext ?? t.unknown, size: 'full' },
+      { key: 'type', label: t.workType, value: c.workType ? codeLabel(c.workType, language) : t.unknown },
+      { key: 'method', label: t.method, value: record.method ? `${record.method.code} r${record.method.revision}` : t.methodMissing },
+      { key: 'stop', label: t.stopWork, value: c.stopWorkRequired === null ? t.unknown : c.stopWorkRequired ? t.yes : t.no },
+    ] }]}/></div>
     {c.stopWorkConditions.length > 0 && <ul>{c.stopWorkConditions.map(s => <li key={s.id}>{s.description}</li>)}</ul>}
     <h3>{t.hazards}</h3>
     {c.hazards.length === 0 ? <p>{t.empty}</p> : <ol className="risk-hazards">{c.hazards.map(h => {
@@ -316,8 +321,8 @@ function AssessmentDetail({ record, caps, people, language, t, busy, editBusy, n
     {record.links.length > 0 && <ReferenceNames vessel={record.vesselId} kind="Risk" records={linkFacts(links)}><h3>{t.links}</h3><ul>{record.links.map((l, i) => <li key={l.kind + l.id} data-currency={l.currency}>{word(t, 'lk_', l.kind)}: <ReferenceText field={riskLinkField[l.kind]?.field ?? ''} value={links[i].token}/> · {t.revision} {l.revision}
       {l.currency === 'STALE' && <span className="risk-badge risk-badge-unknown">{t.linkStale}</span>}{l.currency === 'UNAVAILABLE' && <span className="risk-badge risk-badge-unknown">{t.linkUnavailable}</span>}</li>)}</ul></ReferenceNames>}
     {record.blockers.length > 0 && record.state !== 'APPROVED' && <><h3>{t.blockers}</h3><ul>{record.blockers.map(b => <li key={b}>{b.startsWith('link_') ? blockerText(t, b) : <SystemValue value={b}/>}</li>)}</ul></>}
-    {(record.canReview || record.canAmend || record.canAcknowledge) && <div className="risk-decision">
-      <RiskReason value={reason} onChange={setReason} t={t}/>
+    {(record.canReview || record.canAmend || record.canAcknowledge) && <div className="risk-decision form-sheet">
+      <div className="form-grid"><RiskReason value={reason} onChange={setReason} t={t}/></div>
       <EnterpriseActions>
         {record.canReview && caps.canApprove && <><Button disabled={busy || !reasonValid(reason)} onClick={() => onCommand('POST', `/${record.id}/review`, { expectedVersion: record.version, contentHash: record.hash, decision: 'APPROVE', reason })}>{t.approve}</Button>
           <Button variant="outline" disabled={busy || !reasonValid(reason)} onClick={() => onCommand('POST', `/${record.id}/review`, { expectedVersion: record.version, contentHash: record.hash, decision: 'RETURN', reason })}>{t.returnAction}</Button></>}
@@ -334,7 +339,7 @@ function AssessmentDetail({ record, caps, people, language, t, busy, editBusy, n
 
 function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy, offline, vessel, templates, onTemplates, onCancel, onSave }: { editor: Editor; caps: RiskCapabilities; methods: RiskMethod[]; people: SafetyPerson[] | null; me: string | null; language: AppLocale; t: RiskCopy;
   busy: boolean; offline: boolean; vessel: string; templates: RiskApplicableTemplates | null; onTemplates: (workType: string | null) => void; onCancel: () => void; onSave: (editor: Editor) => void }) {
-  const [state, setState] = useState(editor)
+  const [state, setState] = useState(editor), guard = useLeaveGuard(JSON.stringify(state) !== JSON.stringify(editor))
   const c = state.content
   const set = (patch: Partial<RiskAssessmentContent>) => setState(s => ({ ...s, content: { ...s.content, ...patch } }))
   const method = methods.find(m => m.id === c.methodId && m.status === 'PUBLISHED')
@@ -343,20 +348,21 @@ function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy
   const setLink = (index: number, value: LinkDraft) => setState(s => ({ ...s, links: s.links.map((y, j) => j === index ? value : y) })), once = (keys: string[]) => new Set(keys).size === keys.length
   // New people are chosen from the accounts that can acknowledge; a person of an older version stays in the list.
   const choices = (id: string) => [...(people ?? []).filter(p => p.canOwn || p.id === me || p.id === id).map(p => p.id), ...(id && !people?.some(p => p.id === id) ? [id] : [])]
-  const valid = (state.record !== null || state.assessmentNo.trim().length > 0) && (state.template !== null || c.hazards.every(h => h.description.trim() && h.controls.every(x => x.description.trim()))) &&
-    c.participants.every(p => isGuid(p.actorId)) && once(c.participants.map(p => p.actorId + p.role)) && state.links.every(l => l.token) && once(state.links.map(l => l.kind + linkRequest(l).id)) && !(c.stopWorkRequired === false && c.stopWorkConditions.length > 0)
+  // The same rules as `open` below, so that a refused save always names its fields; the stop-work fields belong to the form without a template.
+  const valid = isGuid(vessel) && (state.record !== null || state.assessmentNo.trim().length > 0) && (state.template !== null || c.hazards.every(h => h.description.trim() && h.controls.every(x => x.description.trim()))) &&
+    c.participants.every(p => isGuid(p.actorId)) && once(c.participants.map(p => p.actorId + p.role)) && state.links.every(l => l.token) && once(state.links.map(l => l.kind + linkRequest(l).id)) && (state.template !== null || !(c.stopWorkRequired === false && c.stopWorkConditions.length > 0))
   const evidence = evidenceOptions(state.links)
   const codes = (kind: 'likelihoods' | 'severities') => method ? method.content[kind] : []
   const rating = (index: number, which: 'initial' | 'residual') => {
     const h = c.hazards[index], r = h[which]
     const put = (value: RiskRating) => setHazard(index, which === 'initial' ? { initial: value } : { residual: value })
-    return <fieldset className="risk-rating"><legend>{which === 'initial' ? t.initialRisk : t.residualRisk}</legend>
+    return <fieldset><legend>{which === 'initial' ? t.initialRisk : t.residualRisk}</legend><div className="form-grid">
       <RiskField label={t.likelihood}><select disabled={!method} value={r.likelihood ?? ''} onChange={e => put({ ...r, likelihood: textOrNull(e.target.value) })}>
         <option value="">{t.unknown}</option>{codes('likelihoods').map(x => <option key={x.code} value={x.code}>{x.code} · {x.label}</option>)}</select></RiskField>
       <RiskField label={t.severity}><select disabled={!method} value={r.severity ?? ''} onChange={e => put({ ...r, severity: textOrNull(e.target.value) })}>
         <option value="">{t.unknown}</option>{codes('severities').map(x => <option key={x.code} value={x.code}>{x.code} · {x.label}</option>)}</select></RiskField>
-      <RiskField label={t.rationale}><input value={r.reason ?? ''} maxLength={4000} onChange={e => put({ ...r, reason: textOrNull(e.target.value) })}/></RiskField>
-    </fieldset>
+      <RiskField label={t.rationale} size="full"><input value={r.reason ?? ''} maxLength={4000} onChange={e => put({ ...r, reason: textOrNull(e.target.value) })}/></RiskField>
+    </div></fieldset>
   }
   const checks = [
     { key: 'method', text: method ? `${t.method}: ${method.code} r${method.revision}` : t.methodMissing, tone: method ? 'info' as const : 'unknown' as const },
@@ -364,68 +370,83 @@ function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy
     { key: 'participants', text: `${t.participants}: ${c.participants.length}`, tone: 'neutral' as const },
     { key: 'stop', text: `${t.stopWork}: ${c.stopWorkRequired === null ? t.unknown : c.stopWorkRequired ? t.yes : t.no}`, tone: c.stopWorkRequired === null ? 'unknown' as const : 'neutral' as const },
   ]
-  return <RecordForm label={t.edit} className="risk-editor-frame" policyNote aside={<RecordSummaryPanel title={patternText('checks')} items={checks}/>}>
-  <section className="risk-panel risk-editor" aria-label={t.edit}>
+  // The fields that a save still needs, in the order of the form; a repeated person or record is named like an empty one.
+  const open = [
+    ...(!state.record && !state.assessmentNo.trim() ? [{ fieldId: 'risk-no', label: t.assessmentNo }] : []),
+    ...(!state.template && c.stopWorkRequired === false && c.stopWorkConditions.length > 0 ? [{ fieldId: 'risk-stop-conditions', label: t.stopConditions }] : []),
+    ...c.participants.flatMap((p, i) => isGuid(p.actorId) && c.participants.findIndex(x => x.actorId === p.actorId && x.role === p.role) === i ? [] : [{ fieldId: `risk-person-${i}`, label: `${t.participants} ${i + 1}` }]),
+    ...(state.template ? [] : c.hazards.flatMap((h, i) => [...(h.description.trim() ? [] : [{ fieldId: `risk-hazard-${i}`, label: `${t.hazard} ${i + 1}` }]),
+      ...h.controls.flatMap((x, j) => x.description.trim() ? [] : [{ fieldId: `risk-control-${i}-${j}`, label: `${t.hazard} ${i + 1} · ${t.controls} ${j + 1}` }])])),
+    ...state.links.flatMap((l, i) => l.token && state.links.findIndex(x => x.kind === l.kind && linkRequest(x).id === linkRequest(l).id) === i ? [] : [{ fieldId: `risk-link-${i}`, label: `${t.links} ${i + 1}` }]),
+  ].map(x => ({ ...x, message: patternText('field.required') })), check = useFormAttempt(open)
+  const errorOf = (id: string) => ({ id: `${id}-error`, message: check.of(id) }), invalid = (id: string) => invalidProps(check.of(id), `${id}-error`)
+  return <RecordForm columns label={t.edit} className="risk-editor-frame" errors={check.shown} errorAttempt={check.attempt} policyNote aside={<RecordSummaryPanel title={patternText('checks')} items={checks}/>}>
+  <section className="risk-editor form-sheet" aria-label={t.edit}>{guard}
     {editor.queued && <StateMessage kind="info" data-testid="risk-editor-queued"
       title={riskOfflineCopy[language].editorFromQueue.replace('{{time}}', new Date(editor.queued.capturedAt).toLocaleString(language))}/>}
-    {!state.record && <RiskField label={t.assessmentNo}><input value={state.assessmentNo} maxLength={50} required onChange={e => setState(s => ({ ...s, assessmentNo: e.target.value }))}/></RiskField>}
-    {!state.record && <div className="risk-template-pick">
+    <RecordFormSection columns title={patternText('details')}>
+    {!state.record && <RiskField label={t.assessmentNo} required error={errorOf('risk-no')}><input id="risk-no" {...invalid('risk-no')} value={state.assessmentNo} maxLength={50} required onChange={e => setState(s => ({ ...s, assessmentNo: e.target.value }))}/></RiskField>}
+    {!state.record && <div className="form-row__tail">
       <Button variant="outline" disabled={busy || offline} onClick={() => onTemplates(c.workType)}>{t.fromTemplate}</Button>
       {templates && (templates.items.length === 0 ? <p role="status">{t.noTemplates}</p> : <select aria-label={t.fromTemplate} value={state.template ? state.template.id + ':' + state.template.revision : ''}
         onChange={e => { const [id, revision] = e.target.value.split(':'); setState(s => ({ ...s, template: id ? { id, revision: Number(revision) } : null })) }}>
         <option value="">—</option>{templates.items.map(x => <option key={x.templateId} value={x.templateId + ':' + x.revision}>{x.templateCode} r{x.revision} · {x.title ?? ''}</option>)}</select>)}
     </div>}
-    {state.template ? <p className="risk-note">{t.fromTemplate}</p> : <>
-    <RiskField label={t.fieldTitle}><input value={c.title ?? ''} maxLength={200} onChange={e => set({ title: textOrNull(e.target.value) })}/></RiskField>
-    <RiskField label={t.operationContext}><textarea rows={2} value={c.operationContext ?? ''} maxLength={4000} onChange={e => set({ operationContext: textOrNull(e.target.value) })}/></RiskField>
+    {state.template ? <p className="risk-note" data-size="full">{t.fromTemplate}</p> : <>
+    <RiskField label={t.fieldTitle} size="full"><input value={c.title ?? ''} maxLength={200} onChange={e => set({ title: textOrNull(e.target.value) })}/></RiskField>
     <RiskField label={t.workType}><select value={c.workType ?? ''} onChange={e => set({ workType: textOrNull(e.target.value) })}><option value="">{t.unknown}</option>{riskWorkTypes.map(w => <option key={w} value={w}>{codeLabel(w)}</option>)}</select></RiskField>
-    <RiskField label={t.workScope}><textarea rows={2} value={c.workScope ?? ''} maxLength={4000} onChange={e => set({ workScope: textOrNull(e.target.value) })}/></RiskField>
     <RiskField label={t.method} hint={caps.methodConfigured ? undefined : t.methodUnconfigured}><select value={c.methodId ?? ''} onChange={e => set({ methodId: textOrNull(e.target.value) })}>
       <option value="">{t.methodMissing}</option>{methods.filter(m => m.status === 'PUBLISHED').map(m => <option key={m.id} value={m.id}>{m.code} r{m.revision} · {presentTitle(m.content.title)}</option>)}</select></RiskField>
+    <RiskField label={t.operationContext} size="full"><textarea rows={2} value={c.operationContext ?? ''} maxLength={4000} onChange={e => set({ operationContext: textOrNull(e.target.value) })}/></RiskField>
+    <RiskField label={t.workScope} size="full"><textarea rows={2} value={c.workScope ?? ''} maxLength={4000} onChange={e => set({ workScope: textOrNull(e.target.value) })}/></RiskField>
     <RiskTriState label={t.stopWork} value={c.stopWorkRequired} t={t} onChange={value => set({ stopWorkRequired: value })}/>
-    <RiskField label={t.stopConditions}><textarea rows={2} value={c.stopWorkConditions.map(s => s.description).join('\n')}
-      onChange={e => set({ stopWorkConditions: splitList(e.target.value).map((description, i) => ({ id: c.stopWorkConditions[i]?.id ?? crypto.randomUUID(), description })) })}/></RiskField>
-    <RecordFormSection title={t.participants}>{!people && <p role="alert">{t.peopleFailed}</p>}
-    {c.participants.map((p, i) => <div key={i} className="risk-link-edit" role="group" aria-label={`${t.participants} ${i + 1}`}>
+    <RiskField label={t.stopConditions} size="full" error={errorOf('risk-stop-conditions')}><textarea id="risk-stop-conditions" {...invalid('risk-stop-conditions')} rows={2} value={c.stopWorkConditions.map(s => s.description).join('\n')}
+      onChange={e => set({ stopWorkConditions: splitList(e.target.value).map((description, i) => ({ id: c.stopWorkConditions[i]?.id ?? crypto.randomUUID(), description })) })}/></RiskField></>}
+    </RecordFormSection>
+    {!state.template && <>
+    <RecordFormSection columns="rows" title={t.participants}>{!people && <p role="alert">{t.peopleFailed}</p>}
+    {c.participants.map((p, i) => <div key={i} className="form-row" role="group" aria-label={`${t.participants} ${i + 1}`}><div className="form-grid">
       <RiskField label={t.role}><select value={p.role} onChange={e => setPerson(i, { role: e.target.value })}>{riskParticipantRoles.map(x => <option key={x} value={x}>{word(t, 'pr_', x)}</option>)}</select></RiskField>
-      <RiskField label={r.person}><select value={p.actorId} onChange={e => setPerson(i, { actorId: e.target.value })}><option value="">—</option>{choices(p.actorId).map(id => <option key={id} value={id}>{personText(id, people, language)}</option>)}</select></RiskField>
-      <Button variant="ghost" size="sm" onClick={() => set({ participants: c.participants.filter((_, j) => j !== i) })}>{t.remove}</Button>
-    </div>)}
+      <RiskField label={r.person} required error={errorOf(`risk-person-${i}`)}><select id={`risk-person-${i}`} {...invalid(`risk-person-${i}`)} value={p.actorId} onChange={e => setPerson(i, { actorId: e.target.value })}><option value="">—</option>{choices(p.actorId).map(id => <option key={id} value={id}>{personText(id, people, language)}</option>)}</select></RiskField>
+      <div className="form-row__tail"><Button variant="ghost" size="sm" aria-label={`${t.remove}: ${t.participants} ${i + 1}`} onClick={() => set({ participants: c.participants.filter((_, j) => j !== i) })}>{t.remove}</Button></div>
+    </div></div>)}
     <Button variant="outline" size="sm" disabled={!people || c.participants.length >= 50} onClick={() => set({ participants: [...c.participants, { actorId: '', role: 'PARTICIPANT' }] })}>{r.add}: {t.participants}</Button>
     </RecordFormSection>
-    <RecordFormSection title={t.hazards}>
-    {c.hazards.map((h, index) => <fieldset key={h.id} className="risk-hazard-edit"><legend>{t.hazard} {index + 1}</legend>
+    <RecordFormSection columns="rows" title={t.hazards}>
+    {c.hazards.map((h, index) => <div key={h.id} className="form-row" role="group" aria-label={`${t.hazard} ${index + 1}`}>
+      <div className="form-row__head"><h4 className="form-row__title">{t.hazard} {index + 1}</h4>
+        <Button variant="ghost" size="sm" aria-label={`${t.remove}: ${t.hazard} ${index + 1}`} onClick={() => set({ hazards: c.hazards.filter((_, i) => i !== index) })}>{t.remove}</Button></div>
+      <div className="form-grid">
       <RiskField label={t.step}><input value={h.step ?? ''} maxLength={200} onChange={e => setHazard(index, { step: textOrNull(e.target.value) })}/></RiskField>
-      <RiskField label={t.hazard}><textarea rows={2} value={h.description} maxLength={4000} required onChange={e => setHazard(index, { description: e.target.value })}/></RiskField>
-      <RiskField label={t.consequences}><textarea rows={2} value={h.consequences.join('\n')} onChange={e => setHazard(index, { consequences: splitList(e.target.value) })}/></RiskField>
+      <RiskField label={t.hazard} size="full" required error={errorOf(`risk-hazard-${index}`)}><textarea id={`risk-hazard-${index}`} {...invalid(`risk-hazard-${index}`)} rows={2} value={h.description} maxLength={4000} required onChange={e => setHazard(index, { description: e.target.value })}/></RiskField>
+      <RiskField label={t.consequences} size="full"><textarea rows={2} value={h.consequences.join('\n')} onChange={e => setHazard(index, { consequences: splitList(e.target.value) })}/></RiskField></div>
       {rating(index, 'initial')}
-      <h4>{t.controls}</h4>
-      {h.controls.map((x, ci) => <div key={x.id} className="risk-control-edit">
-        <RiskField label={t.controls}><input value={x.description} maxLength={4000} required onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, description: e.target.value } : y) })}/></RiskField>
+      <fieldset><legend>{t.controls}</legend>
+      {h.controls.map((x, ci) => <div key={x.id} className="form-row"><div className="form-grid">
+        <RiskField label={t.controls} size="full" required error={errorOf(`risk-control-${index}-${ci}`)}><input id={`risk-control-${index}-${ci}`} {...invalid(`risk-control-${index}-${ci}`)} value={x.description} maxLength={4000} required onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, description: e.target.value } : y) })}/></RiskField>
         <RiskField label={t.controlKind}><select value={x.kind} onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, kind: e.target.value } : y) })}>{['EXISTING', 'PROPOSED'].map(k => <option key={k} value={k}>{codeLabel(k)}</option>)}</select></RiskField>
         <RiskField label={t.controlOwner}><input value={x.owner ?? ''} maxLength={200} onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, owner: textOrNull(e.target.value) } : y) })}/></RiskField>
-        <label className="risk-check"><input type="checkbox" checked={x.required} onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, required: e.target.checked } : y) })}/>{t.required}</label>
+        <div className="form-row__tail"><label className="risk-check"><input type="checkbox" checked={x.required} onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, required: e.target.checked } : y) })}/>{t.required}</label>
+          <Button variant="ghost" size="sm" aria-label={`${t.remove}: ${t.controls} ${ci + 1}`} onClick={() => setHazard(index, { controls: h.controls.filter((_, j) => j !== ci) })}>{t.remove}</Button></div>
         <ControlBarrierFields control={x} evidence={evidence} vessel={vessel} t={t} onChange={patch => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, ...patch } : y) })}/>
-        <Button variant="ghost" size="sm" onClick={() => setHazard(index, { controls: h.controls.filter((_, j) => j !== ci) })}>{t.remove}</Button>
-      </div>)}
-      <Button variant="outline" size="sm" onClick={() => setHazard(index, { controls: [...h.controls, emptyControl()] })}>{t.addControl}</Button>
-      <RiskField label={t.barriers}><textarea rows={2} value={h.barrierRefs.join('\n')} onChange={e => setHazard(index, { barrierRefs: splitList(e.target.value) })}/></RiskField>
+      </div></div>)}
+      <Button variant="outline" size="sm" onClick={() => setHazard(index, { controls: [...h.controls, emptyControl()] })}>{t.addControl}</Button></fieldset>
       {rating(index, 'residual')}
       <ResidualPreview hazard={h} method={method} t={t}/>
-      <Button variant="ghost" size="sm" onClick={() => set({ hazards: c.hazards.filter((_, i) => i !== index) })}>{t.remove}</Button>
-    </fieldset>)}
+      <div className="form-grid"><RiskField label={t.barriers} size="full"><textarea rows={2} value={h.barrierRefs.join('\n')} onChange={e => setHazard(index, { barrierRefs: splitList(e.target.value) })}/></RiskField></div>
+    </div>)}
     <Button variant="outline" onClick={() => set({ hazards: [...c.hazards, emptyHazard()] })}>{t.addHazard}</Button>
     </RecordFormSection>
     </>}
-    <RecordFormSection title={t.links}>
-    <ReferenceNames vessel={vessel} kind="Risk" records={linkFacts(editor.links)}>{state.links.map((l, i) => <div key={i} className="risk-link-edit" role="group" aria-label={`${t.links} ${i + 1}`}>
-      <select aria-label={t.linkKind} value={l.kind} onChange={e => setLink(i, { kind: e.target.value, token: '' })}>{riskLinkKinds.map(k => <option key={k} value={k}>{word(t, 'lk_', k)}</option>)}</select>
-      {riskLinkField[l.kind] && <div className="risk-field"><label htmlFor={`risk-link-${i}`}>{word(t, 'lk_', l.kind)}</label><RecordReferenceSelect key={l.kind} id={`risk-link-${i}`} vessel={vessel} kind="Risk" field={riskLinkField[l.kind].field} label={word(t, 'lk_', l.kind)} value={l.token || null} disabled={busy} onChange={token => setLink(i, { kind: l.kind, token })}/></div>}
-      <Button variant="ghost" size="sm" onClick={() => setState(s => ({ ...s, links: s.links.filter((_, j) => j !== i) }))}>{t.remove}</Button>
-    </div>)}</ReferenceNames>
+    <RecordFormSection columns="rows" title={t.links}>
+    <ReferenceNames vessel={vessel} kind="Risk" records={linkFacts(editor.links)}>{state.links.map((l, i) => <div key={i} className="form-row" role="group" aria-label={`${t.links} ${i + 1}`}><div className="form-grid">
+      <RiskField label={t.linkKind}><select value={l.kind} onChange={e => setLink(i, { kind: e.target.value, token: '' })}>{riskLinkKinds.map(k => <option key={k} value={k}>{word(t, 'lk_', k)}</option>)}</select></RiskField>
+      {riskLinkField[l.kind] && <div className="form-field"><label htmlFor={`risk-link-${i}`}>{word(t, 'lk_', l.kind)}</label><RecordReferenceSelect key={l.kind} id={`risk-link-${i}`} vessel={vessel} kind="Risk" field={riskLinkField[l.kind].field} label={word(t, 'lk_', l.kind)} known={false} value={l.token || null} disabled={busy} onChange={token => setLink(i, { kind: l.kind, token })}/></div>}
+      <div className="form-row__tail"><Button variant="ghost" size="sm" aria-label={`${t.remove}: ${t.links} ${i + 1}`} onClick={() => setState(s => ({ ...s, links: s.links.filter((_, j) => j !== i) }))}>{t.remove}</Button></div>
+    </div></div>)}</ReferenceNames>
     <Button variant="outline" size="sm" disabled={state.links.length >= 20} onClick={() => setState(s => ({ ...s, links: [...s.links, { kind: 'WorkOrder', token: '' }] }))}>{t.addLink}</Button>
     </RecordFormSection>
-    <RecordFormActions start={<Button variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button>}
-      draft={<Button disabled={busy || !valid || !isGuid(vessel)} onClick={() => onSave({ ...state, content: pruneEvidence(state.content, evidence.map(e => e.id)) })}>{t.save}</Button>}/>
+    <RecordFormActions sticky label={t.edit} problems={check.shown} start={<Button variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button>}
+      draft={<Button disabled={busy} onClick={() => check.pass() && valid && onSave({ ...state, content: pruneEvidence(state.content, evidence.map(e => e.id)) })}>{t.save}</Button>}/>
   </section></RecordForm>
 }

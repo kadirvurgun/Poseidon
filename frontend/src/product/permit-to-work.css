@@ -8,7 +8,9 @@
 .ptw-workspace .ptw-table { width:100%; border-collapse:collapse; font-size:14px; }
 .ptw-workspace .ptw-table th, .ptw-workspace .ptw-table td { text-align:start; padding:6px 8px; border-bottom:1px solid var(--border); vertical-align:top; }
 .ptw-workspace .ptw-table tr[aria-selected="true"] { background:var(--muted); }
-.ptw-workspace .ptw-pair { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; }
+.ptw-workspace .risk-panel > form.form-sheet, .ptw-workspace .ptw-more { margin-block-start:16px; }
+.ptw-workspace .ptw-add { margin-block-start:14px; }
+.ptw-workspace .ptw-tick.ptw-tick { justify-content:center; min-inline-size:44px; }
 .ptw-workspace .ptw-error { color:var(--destructive); }
 .ptw-workspace .ptw-reasons { margin:6px 0 0; padding-inline-start:20px; }
 .ptw-workspace .ptw-gate-list { display:grid; gap:6px; margin-block:12px; }
@@ -23,7 +25,6 @@
 .ptw-workspace .ptw-gas-input { display:flex; gap:6px; align-items:center; }
 .ptw-workspace .ptw-gas-input input { width:7ch; font-size:28px; text-align:center; min-height:48px; }
 .ptw-workspace .ptw-gas-input button { min-width:44px; min-height:44px; font-size:20px; }
-.ptw-workspace .ptw-fact { display:contents; }
 @media(max-width:800px) { .ptw-workspace .ptw-register { grid-template-columns:minmax(0,1fr); } .ptw-workspace .ptw-table { font-size:13px; } }
 /* DESIGN-D6-20261206 (TabletGaz): field tablet layout, 56–64 px touch targets, large numeric entry, sticky save bar. */
 .ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-gas-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
@@ -36,6 +37,6 @@
 .ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-gas-input button { flex: none; }
 .ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-gas-input input { flex: 1; min-width: 0; width: auto; font-size: 40px; font-weight: 600; min-height: 64px; font-variant-numeric: tabular-nums; }
 .ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-gas-input button { min-width: 64px; min-height: 64px; font-size: 28px; border-radius: 16px; }
-.ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-pair input { min-height: 56px; font-size: 17px; }
-.ptw-workspace .ptw-gas[data-layout="tablet"] form > .enterprise-actions { position: sticky; bottom: 0; z-index: 1; padding-block: 12px; background: var(--background); }
-.ptw-workspace .ptw-gas[data-layout="tablet"] form > .enterprise-actions button { min-height: 60px; min-width: min(100%, 320px); font-size: 18px; border-radius: 16px; }
+.ptw-workspace .ptw-gas[data-layout="tablet"] .form-grid.form-grid input { min-height: 56px; font-size: 17px; }
+.ptw-workspace .ptw-gas[data-layout="tablet"] .record-form-actions--sticky button { min-height: 60px; font-size: 18px; border-radius: 16px; }
+.ptw-workspace .risk-panel.form-sheet { max-inline-size:none; }

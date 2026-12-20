@@ -77,7 +77,7 @@ export function Steps({ ctx, id, path, version, actions }: { ctx: Ctx; id: strin
 // Publishing and verifying are a person's own decision, so the button stays closed until that person confirms the review.
 export function Confirm({ t, label, disabled, strong, onConfirm }: { t: PlanCopy; label: string; disabled: boolean; strong: boolean; onConfirm: () => void }) {
   const [checked, setChecked] = useState(false)
-  return <p>{strong && <label><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)}/> {t.reviewed} </label>}
+  return <p className="confirm-step">{strong && <label><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)}/> {t.reviewed} </label>}
     <Button type="button" disabled={disabled || strong && !checked} onClick={onConfirm}>{label}</Button></p>
 }
 

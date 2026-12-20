@@ -4,6 +4,7 @@
     "noDate": "无日期",
     "zoneTurkey": "TRT",
     "inputHint": "本地时间（{{zone}}）。以 UTC 保存。",
+    "storedExact": "按原样记录为 {{value}}。在您更改之前保持不变。",
     "invalid": "请选择有效的日期和时间。"
   },
   "session": {
@@ -781,7 +782,9 @@
     "clearSelection": "清除选择",
     "stepOf": "第 {{current}} 步，共 {{total}} 步",
     "stepsDone": "已完成 {{count}}/{{total}} 步",
+    "fixField": "请更正 1 个字段",
     "fixFields": "请更正 {{count}} 个字段",
+    "valueKept": "此值不会保存。选择“{{state}}”后会恢复：",
     "draftPolicy": "草稿可在字段不完整时保存；提交前必须填写所有必填字段。",
     "summaryPanel": "摘要与检查",
     "summary": "摘要",
@@ -792,6 +795,9 @@
     "lifecycle": "记录流程",
     "rowCount": "{{count}} 条记录",
     "savedAt": "已保存",
+    "nothingToSave": "尚无更改",
+    "saveDraftFirst": "请先保存草稿",
+    "minText": "请至少输入 {{count}} 个字符。",
     "unsaved": "有未保存的更改",
     "notSaved": "尚未保存",
     "missingCount": "缺少 {{count}} 个必填字段",

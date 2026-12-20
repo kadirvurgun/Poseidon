@@ -105,10 +105,10 @@ it('requires a decision for every changed import item, keeps findings open and q
   const user = userEvent.setup()
   render(<IndustryAssuranceWorkspace/>)
   const accept = await screen.findByRole('button', { name: 'Accept import' })
-  await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL reviewed against the report')
-  expect((accept as HTMLButtonElement).disabled).toBe(true) // the changed item is not decided yet
+  await user.type(screen.getByLabelText(/^Reason \(at least 10 characters\)/), 'FICTIONAL reviewed against the report')
+  await user.click(accept) // the changed item is not decided yet: it is named and nothing is sent
+  expect(screen.getByRole('link', { name: /2\.1\.1: This field is required/ })).toBeTruthy(); expect(commands).toHaveLength(0)
   await user.click(screen.getByLabelText('Keep current'))
-  expect((accept as HTMLButtonElement).disabled).toBe(false)
   await user.click(accept)
   await waitFor(() => expect(commands).toHaveLength(1))
   const body = JSON.parse(String(commands[0].init.body))
@@ -117,8 +117,8 @@ it('requires a decision for every changed import item, keeps findings open and q
   expect(screen.getAllByText('Unverified').length).toBeGreaterThan(0)
   // Offline: the capture is stored with its exact key and body for an idempotent replay.
   Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }); window.dispatchEvent(new Event('offline'))
-  await user.type(await screen.findByLabelText('Clean file id'), '14141414-1414-4141-8141-141414141414')
-  await user.type(screen.getByLabelText('File checksum (SHA-256)'), H)
+  await user.type(await screen.findByLabelText(/^Clean file id/), '14141414-1414-4141-8141-141414141414')
+  await user.type(screen.getByLabelText(/^File checksum \(SHA-256\)/), H)
   await user.click(screen.getByRole('button', { name: 'Save on this device' }))
   const queued = readQueue(vessel)
   expect(queued).toHaveLength(1)

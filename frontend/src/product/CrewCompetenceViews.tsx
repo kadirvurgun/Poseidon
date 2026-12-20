@@ -67,7 +67,7 @@ function DefinitionForm({ ctx, definition }: { ctx: Ctx; definition: Definition 
     { name: 'critical', kind: 'select', options: [['yes', t.yes], ['no', t.no]], initial: c?.critical == null ? '' : c.critical ? 'yes' : 'no' }, { name: 'vesselTypeScope', max: 100, initial: c?.vesselTypeScope ?? '' },
     { name: 'evidenceType', kind: 'select', options: choices(t, 'e_', evidenceTypes), initial: c?.evidenceType ?? '' }, { name: 'scale', max: 100, initial: c?.scale ?? '', hint: t.scaleHint },
     { name: 'validityMonths', kind: 'number', max: 240, initial: c?.validityMonths?.toString() ?? '' }, { name: 'sourceReference', initial: c?.sourceReference ?? '', hint: t.sourceHint }, { name: 'regulatoryReference', initial: c?.regulatoryReference ?? '' }]
-  return <HrForm t={t} id="definition" open={!definition} label={definition ? t.edit : t.newDefinition} submit={t.saveDraft} disabled={disabled} fields={fields} onSubmit={v => {
+  return <HrForm t={t} id="definition" page={!definition} onCancel={() => ctx.go(base)} label={definition ? t.edit : t.newDefinition} submit={t.saveDraft} disabled={disabled} fields={fields} onSubmit={v => {
     const content: DefinitionContent = { title: v.title!, family: v.family, statement: v.statement, critical: v.critical === null ? null : v.critical === 'yes', vesselTypeScope: v.vesselTypeScope,
       evidenceType: v.evidenceType as DefinitionContent['evidenceType'], sourceReference: v.sourceReference, regulatoryReference: v.regulatoryReference, validityMonths: v.validityMonths === null ? null : Number(v.validityMonths), scale: v.scale,
       ...v.knowledge ? { knowledge: v.knowledge } : {}, ...v.evaluationCriteria ? { evaluationCriteria: v.evaluationCriteria } : {} }

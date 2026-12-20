@@ -59,7 +59,7 @@ export function ControlBarrierFields({ control: c, evidence, vessel, t, onChange
     <RiskField label={t.barrierType}><select value={c.barrierType ?? ''} onChange={e => onChange({ barrierType: e.target.value || null })}><option value="">{t.unknown}</option>{riskBarrierTypes.map(b => <option key={b} value={b}>{word(t, 'bt_', b)}</option>)}</select></RiskField>
     <RiskField label={t.effectiveness} hint={t.effectivenessHint}><select value={c.effectiveness === 'UNKNOWN' ? '' : c.effectiveness ?? ''} onChange={e => onChange({ effectiveness: e.target.value || null })}>
       <option value="">{t.ef_UNKNOWN}</option><option value="PASS">{t.ef_PASS}</option><option value="FAIL">{t.ef_FAIL}</option></select></RiskField>
-    <fieldset className="risk-evidence-pick"><legend>{t.evidenceRefs}</legend>
+    <fieldset className="risk-evidence-pick" data-size="full"><legend>{t.evidenceRefs}</legend>
       {evidence.length === 0 ? <p className="risk-note">{t.noEvidenceLinks}</p> : <ReferenceNames vessel={vessel} kind="Risk" records={facts(evidence)}>{evidence.map(e => <label key={e.id} className="risk-check">
         <input type="checkbox" checked={refs.includes(e.id)} disabled={!refs.includes(e.id) && refs.length >= 20} onChange={x => onChange({ evidenceRefs: x.target.checked ? [...refs, e.id] : refs.filter(v => v !== e.id) })}/>
         <ReferenceText field={riskLinkField.Evidence.field} value={e.token}/></label>)}</ReferenceNames>}

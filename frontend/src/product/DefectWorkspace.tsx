@@ -1,4 +1,4 @@
-import { localizedText } from "../i18n/messages";
+import { localizedLabel, localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -7,7 +7,7 @@ import { EnterpriseChrome } from './EnterpriseChrome';
 import { DraftConfirmation } from './DraftConfirmation';
 import { ApiError, session, vessel as readVessel, type Session, type Vessel } from './api';
 import { isGuid } from './identifiers';
-import { emptyDefectFields, type DefectFields } from './defect-fields';
+import { defectFieldInfo, emptyDefectFields, type DefectFields } from './defect-fields';
 import { defectApi, defectInputErrors, freezeDefectCommand, type DefectAttempt, type DefectAssetContext, type DefectAssetPin, type DefectCapabilities, type DefectHistory, type DefectRecord } from './defect-api';
 import { readDefectLocation, defectLocationPath, useDefectLocation, type DefectLocation } from './defect-location';
 import { DefectFieldsForm } from './DefectFieldsForm';
@@ -26,7 +26,7 @@ import { useRecordCancellation } from './RecordCancellation';
 import { DefectGrid } from './TechnicalRecordGrids';
 import { RequestProblemNotice } from './RequestProblemNotice';
 import { presentationText } from '../i18n/presentation';
-import { RecordForm, RecordFormActions, patternText, useSuccessToast } from '../components/patterns';
+import { RecordForm, RecordFormActions, patternText, useFailureCount, useSuccessToast } from '../components/patterns';
 import { navigateTo } from './app-navigation';
 import { isVersionConflict } from './request-problem';
 // U-07: a parked defect command is offered back only when it still has the exact frozen shape.
@@ -335,6 +335,9 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
         }
     };
     const savedRecord = editor?.record;
+    // Every field that a save named, with its link; the summary takes the focus after each failed save.
+    const failures = useFailureCount(failure), namedErrors = { ...failure?.errors, ...fieldErrors };
+    const fieldProblems = frozen ? [] : defectFieldInfo().filter(info => (namedErrors[info.key] ?? namedErrors['fields.' + info.key])?.length).map(info => ({ fieldId: 'defect-form-' + info.key, label: localizedLabel(info, en), message: localizedText(en, "pairs.m_11d432b5561ce971") }));
     const snapshot = savedRecord && (current?.record?.version === savedRecord.version ? current.record : current?.history?.items.find(record => record.version === savedRecord.version) ?? savedRecord);
     const assetContext = current?.assetContext && (!editor?.asset || current.assetContext.pin.id === editor.asset.id && current.assetContext.pin.revision === editor.asset.revision && current.assetContext.pin.version === editor.asset.version && current.assetContext.pin.hash === editor.asset.hash) ? current.assetContext : undefined;
     const grid = <DefectGrid key={`${route.vessel}:${attempt}`} onVessel={id => onNavigate(defectLocationPath({ vessel: id, id: null, offset: 0 }))} vessel={route.vessel} label={title} language={language} canNew={!!owner && (!route.vessel || !!current?.caps?.canWrite)}
@@ -358,10 +361,10 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
           <RecordHead language={language} nav={{ back: base, go: onNavigate }} title={<bdi>{snapshot.fields.defect_no.value ?? title} · r{snapshot.revision}</bdi>} remove={cancel.remove}
             edit={current.caps.canWrite && headEditable && !cancel.cancelled && !conflict && !denied ? () => onNavigate(defectLocationPath({ ...route, remove: false, edit: true })) : null}/>
           {cancel.node}{conflict && <p role="alert">{localizedText(en, "pairs.m_142c8c9f3d69e323")}</p>}
-          {snapshot && <DefectSourceSummary value={sourceChanged ? { ...snapshot, currentRevision: false, canEdit: false } : snapshot} language={language}/>}
+          {snapshot && <DefectSourceSummary value={sourceChanged ? { ...snapshot, currentRevision: false, canEdit: false } : snapshot} language={language} beside/>}
               {(editor.asset || route.asset) && <DefectAssetAside value={assetContext} retained={editor.asset} issue={current.assetIssue ?? (editor.asset && current.assetContext && !assetContext ? 'stale' : undefined)} language={language} onNavigate={onNavigate}/>}
           <DefectRecordFacts value={snapshot} language={language}/></> :
-          <RecordForm label={localizedText(en, "pairs.m_f64db53251a3d18c")} language={language} status={frozen ? { text: patternText('unsaved', undefined, language), tone: 'unknown' } : editor.dirty ? { text: patternText('unsaved', undefined, language), tone: 'warning' }
+          <RecordForm columns errors={failure && failure.code !== 'invalid_draft_input' ? undefined : fieldProblems} errorAttempt={failures} label={localizedText(en, "pairs.m_f64db53251a3d18c")} language={language} status={frozen ? { text: patternText('unsaved', undefined, language), tone: 'unknown' } : editor.dirty ? { text: patternText('unsaved', undefined, language), tone: 'warning' }
             : editor.record ? { text: <>{patternText('savedAt', undefined, language)} · r{editor.record.revision}</>, tone: 'success' } : { text: patternText('notSaved', undefined, language), tone: 'unknown' }}
             aside={(snapshot || editor.asset || route.asset) ? <>{snapshot && <DefectSourceSummary value={sourceChanged ? { ...snapshot, currentRevision: false, canEdit: false } : snapshot} language={language}/>}
               {(editor.asset || route.asset) && <DefectAssetAside value={assetContext} retained={editor.asset} issue={current.assetIssue ?? (editor.asset && current.assetContext && !assetContext ? 'stale' : undefined)} language={language} onNavigate={onNavigate}/>}</> : undefined}>
@@ -371,19 +374,19 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
                                 } }}>{localizedText(en, "pairs.m_594b0e2650ebdc6b")}</Button>}<Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_7c544ca3804a76d8")}</Button></div>}
           {frozen ? <UncertainOutcomePanel busy={busy} parked={resumed} language={language} onCheck={() => void save()} onEdit={editAgain} onLeave={leave}/>
             : sourceChanged && !failure ? <p role="alert">{localizedText(en, "pairs.m_142c8c9f3d69e323")}</p>
-            : failure && failure.code !== 'invalid_draft_input' ? <RequestProblemNotice error={failure} language={language} onRetry={failure.status === 409 ? undefined : () => void save()} onReloadLatest={editor.record ? () => void reloadLatest() : undefined}/>
+            : failure && failure.code !== 'invalid_draft_input' ? <RequestProblemNotice error={failure} language={language} attempt={failures} fieldId={path => 'defect-form-' + path.replace(/^fields\./, '')} fieldLabel={path => { const info = defectFieldInfo().find(f => path === f.key || path === 'fields.' + f.key); return info && localizedLabel(info, en); }} onRetry={failure.status === 409 ? undefined : () => void save()} onReloadLatest={editor.record ? () => void reloadLatest() : undefined}/>
             : failure && <p role="alert">{presentationText('problem.validation', undefined, language)}</p>}
           {edited && !frozen && <p role="status">{presentationText('outcome.edited', undefined, language)}</p>}
           {closed ? <p role="note" data-state="closed">{localizedText(en, "pairs.m_f15859b65bdb4cde")}</p> : !editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
-          <form noValidate aria-label={localizedText(en, "pairs.m_f64db53251a3d18c")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
-            <DefectFieldsForm fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
-            <RecordFormActions label={localizedText(en, "pairs.m_e8d34212e8c5cddc")} start={<Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>} submit={current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || assetBlocked)}>{frozen ? (localizedText(en, "pairs.m_f52ba103834d2858")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_5cc8d52e02322212"))}</Button>}/>
+          <form noValidate className="form-sheet" aria-label={localizedText(en, "pairs.m_f64db53251a3d18c")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
+            <DefectFieldsForm idPrefix="defect-form" fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={namedErrors} onChange={change}/>
+            <RecordFormActions sticky label={localizedText(en, "pairs.m_e8d34212e8c5cddc")} start={<Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_dad8ecb8343080c2")}</Button>} submit={current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || assetBlocked)}>{frozen ? (localizedText(en, "pairs.m_f52ba103834d2858")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button>}/>
           </form>
           </RecordForm>}
           {user && !cancel.cancelled && editor.record?.currentRevision && !editor.dirty && !sourceChanged && <DowntimeSourceLaunch session={user} vessel={route.vessel!} kind="Defect" sourceId={editor.record.id} revision={editor.record.revision} language={language} disabled={busy || !!frozen || !sameOwner || !sameAttempt} onNavigate={href => onNavigate(href)}/>}
           {editor.record && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_bdd59ff85a0d5483")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_1a67815de6333b5c")}</Button></EnterpriseActions>}
           {snapshot ? <DefectTemporalTimeline value={snapshot} language={language} dirty={editor.dirty}/> : <p className="defect-hint">{localizedText(en, "pairs.m_b962307455b94e1f")}</p>}
-          {editor.record && route.vessel && !cancel.cancelled && user?.csrfToken && <DefectLifecyclePanel vessel={route.vessel} defect={editor.record.id} defectRevision={editor.record.revision} csrf={user.csrfToken} language={language} onStage={onLifecycleStage}/>}
+          {editor.record && route.vessel && !cancel.cancelled && user?.csrfToken && <DefectLifecyclePanel vessel={route.vessel} defect={editor.record.id} defectRevision={editor.record.revision} csrf={user.csrfToken} language={language} unsaved={editor.dirty} onStage={onLifecycleStage}/>}
           {current.history && <DefectRecordHistory value={current.history} offset={historyOffset} disabled={busy || !!frozen || editor.dirty} language={language} onOffset={setHistoryOffset}/>}
         </section>
                                     : current.caps && !route.asset && !route.create ? <>{parked && <UncertainOutcomePanel busy={busy} parked language={language} onCheck={() => resumeParked(true)} onEdit={() => resumeParked(false)}/>}{grid}</>

@@ -64,7 +64,7 @@
 
 /* ---- Surfaces: cards 20px, panels 24px, tables 16px with 48px rows and a selected-row inset bar ---- */
 .enterprise-shell [data-slot="card"] { border-radius: var(--radius-card); box-shadow: none; }
-.enterprise-shell .product-detail, .enterprise-shell .regulatory-profile, .enterprise-shell .directory-editor,
+.enterprise-shell .product-detail, .enterprise-shell .regulatory-profile,
 .enterprise-shell .control-evidence article, .enterprise-shell .regulatory-qualification,
 .enterprise-shell .enterprise-editor-panel, .enterprise-shell .enterprise-toolbar, .enterprise-shell .directory-search { border-radius: var(--radius-card); box-shadow: none; }
 .enterprise-shell .product-table { border-radius: var(--radius-tile); box-shadow: none; }

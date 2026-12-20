@@ -36,7 +36,9 @@ describe('DEV-055 defect lifecycle panel', () => {
     await user.click(within(panel).getByRole('button', { name: 'Record assessment' }))
     const form = within(panel).getByRole('form', { name: 'Assessment' })
     const record = within(form).getByRole('button', { name: 'Record' })
-    expect(record).toBeDisabled()
+    expect(form.querySelector('.field-error')).toBeNull(); await user.click(record)
+    expect(within(form).getByRole('combobox', { name: 'Criticality' })).toHaveAttribute('aria-invalid', 'true')
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
     await user.selectOptions(within(form).getByRole('combobox', { name: 'Criticality' }), 'Critical')
     await user.type(within(form).getByRole('textbox', { name: /Statement/ }), 'FICTIONAL re-assessed after inspection')
     await user.click(record)
@@ -44,6 +46,12 @@ describe('DEV-055 defect lifecycle panel', () => {
     const headers = call[1]!.headers as Record<string, string>
     expect(headers['X-CSRF-TOKEN']).toBe('synthetic-tech-csrf'); expect(headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
     expect(JSON.parse(String(call[1]!.body))).toMatchObject({ expectedRevision: 2, criticality: 'Critical' })
+  })
+  it('holds every step while the defect record above has unsaved edits', async () => {
+    transport(path => path.endsWith('/lifecycle') ? json(lifecycleFixture()) : undefined)
+    render(<DefectLifecyclePanel vessel={techVessel} defect={techDefect} defectRevision={1} csrf="x" language="en" unsaved/>)
+    const step = await screen.findByRole('button', { name: 'Record assessment' }); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first')
+    await userEvent.setup().click(step); expect(screen.queryByRole('form', { name: 'Assessment' })).toBeNull()
   })
   it('shows a closed lifecycle as a recorded human decision, not an editable state', async () => {
     const closer = '00000000-0000-4000-8000-0000000055f9'
@@ -150,6 +158,7 @@ describe('DEV-103 service and engineer report', () => {
     })
     render(<ServiceReportWorkspace/>)
     const grid = await screen.findByRole('table')
+    expect(screen.getByText(/A verified report is a person's record\. It closes no defect and no work order\./)).toBeVisible()
     expect(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug')).toBeInTheDocument()
     await userEvent.setup().click(screen.getByRole('button', { name: /^(Yeni|New)$/ }))
     expect(await screen.findByRole('button', { name: 'Save draft' })).toBeInTheDocument()
@@ -197,8 +206,8 @@ describe('DEV-103 service and engineer report', () => {
     expect(JSON.parse(String(call[1]!.body))).toMatchObject({ decision: 'VERIFY', expectedVersion: 7 })
     expect(window.location.search).toBe(`?id=${techReport}`)
   })
-  // UAT2 T14: equipment is chosen from the vessel's list, and a disabled Save says what is missing.
-  it('offers the vessel equipment by name and names what blocks saving a new report', async () => {
+  // UAT2 T14: equipment is chosen from the vessel's list, and a refused Save says what is missing.
+  it('offers the vessel equipment by name and names what a refused save of a new report needs', async () => {
     const asset = '77777777-7777-4777-8777-777777777777'
     const fetch = transport((path, init) => {
       if (path === '/api/v1/service-reports/capabilities') return json({ vesselId: techVessel, canRead: true, canWrite: true, canVerify: false, canLinkWorkOrder: false,
@@ -214,8 +223,10 @@ describe('DEV-103 service and engineer report', () => {
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: /^(Yeni|New)$/ }))
     expect(await screen.findByRole('option', { name: 'FICTIONAL main engine · SYN-ME' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled()
-    expect(screen.getByText('Enter a report number.')).toBeVisible()
+    const number = screen.getByRole('textbox', { name: /Report no/ })
+    expect(number).not.toHaveAttribute('aria-invalid', 'true')
+    await user.click(screen.getByRole('button', { name: 'Save draft' })); expect(number).toHaveAttribute('aria-invalid', 'true')
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
     await user.type(screen.getByRole('textbox', { name: /Report no/ }), 'FICTIONAL-SR-2')
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled()
     expect(fetch.mock.calls.some(([url]) => String(url).includes('equipment-hierarchy'))).toBe(true)

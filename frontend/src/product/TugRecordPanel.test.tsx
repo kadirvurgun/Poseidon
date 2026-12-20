@@ -45,8 +45,8 @@ it('refuses a record that contradicts itself', async () => {
 it('asks for closing only with a result, a text and every answer of the company rule', async () => {
   open(); const panel = await screen.findByTestId('tug-job-record'), form = within(panel).getByRole('form', { name: 'Ask to close' }), send = within(form).getByRole('button', { name: 'Ask to close' })
   await waitFor(() => expect(panel).toHaveTextContent('TUG-F · FICTIONAL Tug')); expect(panel).toHaveTextContent('FICTIONAL Master')
-  expect(send).toBeDisabled()
-  await userEvent.selectOptions(form.querySelector('#tug-close-outcome')!, 'COMPLETED'); await userEvent.type(form.querySelector('#tug-close-note')!, 'FICTIONAL work ended'); expect(send).toBeDisabled()
+  await userEvent.click(send); expect(within(form).getByText('Fix 3 fields')).toBeInTheDocument(); expect(writes).toHaveLength(0)
+  await userEvent.selectOptions(form.querySelector('#tug-close-outcome')!, 'COMPLETED'); await userEvent.type(form.querySelector('#tug-close-note')!, 'FICTIONAL work ended'); await userEvent.click(send); expect(within(form).getByText('Fix 1 field')).toBeInTheDocument(); expect(form.querySelector('#tug-close-GEAR')).toHaveAttribute('aria-invalid', 'true'); expect(writes).toHaveLength(0)
   await userEvent.selectOptions(form.querySelector('#tug-close-GEAR')!, 'YES'); await userEvent.click(send)
   await waitFor(() => expect(writes).toHaveLength(1)); expect(writes[0].url).toContain(`tug-jobs/${job}/closure?vesselId=${vessel}`)
   expect(writes[0].body).toEqual({ expectedVersion: 7, outcome: 'COMPLETED', note: 'FICTIONAL work ended', ruleId, answers: [{ key: 'GEAR', answer: 'YES', note: null }] })
@@ -65,7 +65,7 @@ it('asks for an answer to every stated deviation and shows the answers to the pe
   const panel = await screen.findByTestId('tug-job-record'), form = within(panel).getByRole('form', { name: 'Ask to close' }), send = within(form).getByRole('button', { name: 'Ask to close' })
   expect(panel).toHaveTextContent('Another person rejected the record of this operation: FICTIONAL release time is wrong')
   await userEvent.selectOptions(form.querySelector('#tug-close-outcome')!, 'COMPLETED'); await userEvent.type(form.querySelector('#tug-close-note')!, 'FICTIONAL work ended')
-  await userEvent.selectOptions(form.querySelector('#tug-close-GEAR')!, 'YES'); expect(send).toBeDisabled()
+  await userEvent.selectOptions(form.querySelector('#tug-close-GEAR')!, 'YES'); await userEvent.click(send); expect(form.querySelector(`#tug-close-d-${work}`)).toHaveAttribute('aria-invalid', 'true'); expect(writes).toHaveLength(0)
   await userEvent.type(form.querySelector(`#tug-close-d-${work}`)!, 'FICTIONAL corrected in the daily log'); await userEvent.click(send)
   await waitFor(() => expect(writes).toHaveLength(1))
   expect(writes[0].body).toMatchObject({ deviations: [{ executionId: work, text: 'FICTIONAL corrected in the daily log' }] }); first.unmount()
@@ -94,6 +94,13 @@ it('lets only the person the server names decide, and keeps a way back', async (
   expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled(); await userEvent.click(screen.getByRole('button', { name: /^Return/ }))
   await waitFor(() => expect(writes[0].body).toEqual({ expectedVersion: 7, sequence: 1, decision: 'RETURN', reason: 'FICTIONAL recorded reason' }))
   expect(await screen.findByText(/The towage records changed after the request/)).toBeInTheDocument()
+})
+
+it('holds the decision on the saved job while the page has unsaved edits', async () => {
+  shown = record({ canRequest: false, canDecide: true, steps: [request] })
+  render(<TugNamesProvider vessel={vessel} language="en"><TugRecordPanel unsaved vessel={vessel} job={job} version={7} language="en" user={user} offline={false} onChanged={() => {}}/></TugNamesProvider>); await screen.findByTestId('tug-job-record')
+  await userEvent.type(document.querySelector('#tug-close-reason')!, 'FICTIONAL recorded reason'); const close = screen.getByRole('button', { name: 'Close' })
+  expect(close).toHaveAttribute('aria-disabled', 'true'); expect(close).toHaveAccessibleDescription('Save the draft first'); await userEvent.click(close); await userEvent.click(screen.getByRole('button', { name: /^Return/ })); expect(writes).toHaveLength(0)
 })
 
 it('shows a closed job as final and sends nothing while offline', async () => {

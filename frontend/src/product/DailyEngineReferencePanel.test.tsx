@@ -29,6 +29,14 @@ beforeEach(() => { vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true) })
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('DEV-099 / T-OPS2-003 engine log WO/defect links (authored)', () => {
+  it('asks for the record when pressed without one, and holds the link while the report has unsaved edits', async () => {
+    const fetch = transport({ refs: refs([linked]) }), user = userEvent.setup(), sent = () => fetch.mock.calls.filter(([, init]) => init?.method === 'POST')
+    const { rerender } = render(<DailyEngineReferencePanel {...props()} />); await screen.findByLabelText('Record type'); const step = document.querySelector<HTMLButtonElement>('form button[type=submit]')!
+    await user.click(step); expect(screen.getByLabelText('Record type')).toHaveAttribute('aria-invalid', 'true'); expect(sent()).toHaveLength(0)
+    rerender(<DailyEngineReferencePanel {...props()} unsaved />)
+    expect(step).toBeEnabled(); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first')
+    await user.click(step); await user.click(screen.getByRole('button', { name: 'Remove link' })); expect(sent()).toHaveLength(0)
+  })
   it('links an existing readable work order by exact pinned revision instead of free text', async () => {
     const state: { refs: unknown; write?: (init: RequestInit) => Promise<Response> } = { refs: refs() }
     const sent: RequestInit[] = []

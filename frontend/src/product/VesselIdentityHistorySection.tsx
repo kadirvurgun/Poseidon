@@ -71,7 +71,7 @@ export function VesselIdentityHistorySection({ vesselId, session, onDirty }: { v
   const date = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString(language, { timeZone: 'UTC' })
   const input = (field: IdentityField, label: string, control: (id: string, describedBy: string | undefined) => ReactNode) => {
     const id = `vih-${field}`, error = errors[field]
-    return <div><label htmlFor={id}>{label}</label>{control(id, error ? id + '-error' : undefined)}
+    return <div className="form-field"><label htmlFor={id}>{label}</label>{control(id, error ? id + '-error' : undefined)}
       {error && <p id={id + '-error'} role="alert">{fieldText(c, error)}</p>}</div>
   }
   return <section className="vessel-registry__section" aria-labelledby="vih-title" data-requirement="RAD-006">
@@ -89,7 +89,7 @@ export function VesselIdentityHistorySection({ vesselId, session, onDirty }: { v
             return current ? <div key={attribute}><dt>{attributeLabel(c, attribute)}</dt><dd>{current.value} <small>({c.since.replace('{{date}}', date(current.effectiveFrom))})</small></dd></div> : null
           })}
         </dl>
-        <table className="entity-grid__table" aria-label={c.listLabel}>
+        <div className="form-table"><table className="entity-grid__table" aria-label={c.listLabel}>
           <thead><tr><th scope="col">{c.colAttribute}</th><th scope="col">{c.colValue}</th><th scope="col">{c.colEffective}</th><th scope="col">{c.colSource}</th>
             <th scope="col">{c.colNote}</th><th scope="col">{c.colState}</th>{load.data.canRecord && <th scope="col"><span className="sr-only">{c.correct}</span></th>}</tr></thead>
           <tbody>{load.data.items.map(entry => <tr key={entry.id} data-current={entry.current || undefined} data-superseded={entry.supersededById ? true : undefined}>
@@ -103,14 +103,14 @@ export function VesselIdentityHistorySection({ vesselId, session, onDirty }: { v
             {load.data.canRecord && <td>{!entry.supersededById && <Button size="sm" variant="outline" disabled={busy} onClick={() => correct(entry)}
               aria-label={`${c.correct}: ${attributeLabel(c, entry.attribute)} ${entry.value}`}>{c.correct}</Button>}</td>}
           </tr>)}</tbody>
-        </table>
+        </table></div>
         {load.data.total > load.data.items.length && <p className="vessel-registry__hint" role="note">{c.more.replace('{{count}}', String(load.data.items.length)).replace('{{total}}', String(load.data.total))}</p>}
       </>}
-      {load.data.canRecord && <form aria-labelledby="vih-form" onSubmit={e => { e.preventDefault(); void save() }}>
+      {load.data.canRecord && <form className="form-sheet" aria-labelledby="vih-form" onSubmit={e => { e.preventDefault(); void save() }}>
         <h3 id="vih-form">{draft.supersedesId ? c.correctTitle : c.addTitle}</h3>
         {draft.supersedesId && <p className="vessel-registry__hint">{c.correctHint}</p>}
-        <div className="vessel-registry__facts">
-          <div><label htmlFor="vih-attribute">{c.colAttribute}</label>
+        <div className="form-grid">
+          <div className="form-field"><label htmlFor="vih-attribute">{c.colAttribute}</label>
             <select id="vih-attribute" value={draft.attribute} disabled={!!draft.supersedesId} onChange={e => change({ attribute: e.target.value as IdentityAttribute })}>
               {identityAttributes.map(a => <option key={a} value={a}>{attributeLabel(c, a)}</option>)}
             </select></div>
@@ -125,8 +125,8 @@ export function VesselIdentityHistorySection({ vesselId, session, onDirty }: { v
         </div>
         <div className="vessel-registry__actions">
           {!session && <p className="vessel-registry__hint" role="note">{c.sessionRequired}</p>}
-          <Button type="submit" disabled={busy || !session}>{draft.supersedesId ? c.saveCorrection : c.save}</Button>
           {(draft.supersedesId || draft.value) && <Button type="button" variant="outline" disabled={busy} onClick={reset}>{c.cancel}</Button>}
+          <Button type="submit" disabled={busy || !session}>{draft.supersedesId ? c.saveCorrection : c.save}</Button>
         </div>
       </form>}
     </>}

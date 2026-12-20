@@ -3,12 +3,15 @@ import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { DefinitionPanel } from '../components/patterns';
+import { DefinitionPanel, patternText, RecordForm, RecordFormActions, RecordFormSection } from '../components/patterns';
+import { leaveThen } from './leave-guard';
+import { useLeaveGuard } from './use-leave-guard';
 import { ListGrid } from './ListGrid';
 import { ContextLine, firstSentence, PageActions } from './ContextLine';
 import { formWanted } from './form-target';
 import { InspectionFleet } from './PeopleFleetGrids';
-import { EnterprisePageHeader } from './EnterprisePatterns';
+import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns';
+import { openField, useFormRules } from './form-rules'
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
@@ -76,7 +79,7 @@ export function IndustryAssuranceWorkspace() {
   }, [route, reload]);
   const go = (vessel: string, id?: string) => { history.pushState(null, '', routeHref(vessel, id)); setRoute(assuranceRoute(window.location.href)); setFailure(null); };
 
-  const open = (href: string) => { history.pushState(null, '', href); setRoute(assuranceRoute(window.location.href)); setFailure(null); };
+  const open = (href: string) => leaveThen(() => { history.pushState(null, '', href); setRoute(assuranceRoute(window.location.href)); setFailure(null); });
   // One command; a definite server answer releases it, a network failure keeps it for an exact retry.
   const run = async (command: Command, after?: (value: unknown) => void) => {
     if (!user?.csrfToken || !route.vessel) return;
@@ -145,50 +148,60 @@ function Overview({ page, t, language, active, busy, offline, onOpen, run }: { p
   const [reference, setReference] = useState(''), [date, setDate] = useState(''), [file, setFile] = useState<File | null>(null);
   // The address asks once for the import form (list of every vessel › New).
   useEffect(() => { if (window.location.hash) history.replaceState(history.state, '', window.location.pathname + window.location.search); }, []);
+  const leaving = useLeaveGuard(adding === 'import' && (reference !== '' || date !== '' || file !== null) || adding === 'mapping' && (bindings !== '' || key !== 'sire2-synthetic'));
+  const imports = useFormRules([!mapping && openField(ids.mapping, t.mapping, 'required', language), !file && openField(ids.file, t.workbook, 'required', language)], language);
+  const maps = useFormRules([!key.trim() && openField(ids.key, t.mappingKey, 'required', language), parseBindings(bindings).length === 0 && openField(ids.bindings, t.mappingBindings, 'required', language)], language);
+  const close = () => leaveThen(() => { setAdding(null); setReference(''); setDate(''); setFile(null); setBindings(''); setKey('sire2-synthetic'); });
   const stage = async () => {
     if (!file || !mapping) return;
     const workbook = base64(await file.arrayBuffer());
     await run(assuranceApi.stage(page.vesselId, { inspectionId: crypto.randomUUID(), mappingId: mapping, referenceNo: reference || null, inspectionDate: date || null, workbook }));
   };
-  return <>
+  return <>{leaving}
     <section aria-label={t.inspections}>
       {/* An imported inspection is a result of another party: it is viewed here; its import is accepted or rejected in the record, never edited or removed. */}
       <ListGrid id="assurance-inspection-list" label={t.inspections} language={language} rows={page.inspections} rowKey={i => i.id} rowLabel={i => i.referenceNo} activeKey={active} emptyText={<span data-state="empty">{t.noInspections}</span>}
-        onOpen={i => { setAdding(null); onOpen(i.id); }} openOnClick create={can.canImport && page.applicability !== 'NOT_APPLICABLE' && { label: t.newImport, run: () => setAdding('import') }}
+        onOpen={i => leaveThen(() => { setAdding(null); onOpen(i.id); })} openOnClick create={can.canImport && page.applicability !== 'NOT_APPLICABLE' && { label: t.newImport, run: () => leaveThen(() => setAdding('import')) }}
         columns={[{ key: 'reference', header: t.reference, value: i => i.referenceNo, sortable: true }, { key: 'date', header: t.date, value: i => i.inspectionDate, cell: i => <DateTimeText value={i.inspectionDate}/>, sortable: true },
           { key: 'items', header: t.items, value: i => i.items, sortable: true, align: 'end' }, { key: 'openFindings', header: t.openFindings, value: i => i.openFindings, sortable: true, align: 'end' },
           { key: 'pending', header: t.pendingImport, value: i => i.pendingImport ? t.import_PENDING_REVIEW : null, cell: i => i.pendingImport ? <Badge tone="warning">{t.import_PENDING_REVIEW}</Badge> : '—' }]}
-        panel={adding === 'import' ? <DefinitionPanel title={t.newImport} eyebrow={t.inspections} language={language} onClose={() => setAdding(null)}>
-          <form onSubmit={e => { e.preventDefault(); void stage(); }}>
-            <label htmlFor={ids.mapping}>{t.mapping}</label>
-            <select id={ids.mapping} value={mapping} onChange={e => setMapping(e.target.value)}><option value="">{t.notSelected}</option>
-              {page.mappings.map(m => <option key={m.id} value={m.id}>{m.key} v{m.version}</option>)}</select>
-            <label htmlFor={ids.ref}>{t.reference}</label><input id={ids.ref} value={reference} maxLength={64} onChange={e => setReference(e.target.value)}/>
-            <label htmlFor={ids.date}>{t.date}</label><input id={ids.date} type="date" value={date} onChange={e => setDate(e.target.value)}/>
-            <label htmlFor={ids.file}>{t.workbook}</label>
-            <input id={ids.file} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => setFile(e.target.files?.[0] ?? null)}/>
-            <Button type="submit" disabled={busy || offline || !file || !mapping}>{t.stage}</Button></form></DefinitionPanel> : null}/>
+        panel={adding === 'import' ? <DefinitionPanel title={t.newImport} eyebrow={t.inspections} language={language} onClose={close}>
+          <RecordForm columns label={t.newImport} language={language} errors={imports.shown} errorAttempt={imports.attempt}><form className="form-sheet" noValidate aria-label={t.newImport} onSubmit={e => { e.preventDefault(); if (imports.pass()) void stage(); }}><RecordFormSection columns>
+            <EnterpriseField required htmlFor={ids.mapping} label={t.mapping}>
+            <select id={ids.mapping} {...imports.field(ids.mapping)} value={mapping} onChange={e => setMapping(e.target.value)}><option value="">{t.notSelected}</option>
+              {page.mappings.map(m => <option key={m.id} value={m.id}>{m.key} v{m.version}</option>)}</select>{imports.error(ids.mapping)}</EnterpriseField>
+            <EnterpriseField htmlFor={ids.ref} label={t.reference}><input id={ids.ref} value={reference} maxLength={64} onChange={e => setReference(e.target.value)}/></EnterpriseField>
+            <EnterpriseField size="short" htmlFor={ids.date} label={t.date}><input id={ids.date} type="date" value={date} onChange={e => setDate(e.target.value)}/></EnterpriseField>
+            <EnterpriseField required htmlFor={ids.file} label={t.workbook}>
+            <input id={ids.file} {...imports.field(ids.file)} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => setFile(e.target.files?.[0] ?? null)}/>{imports.error(ids.file)}</EnterpriseField></RecordFormSection>
+            <RecordFormActions sticky label={t.newImport} language={language} problems={imports.shown} start={<Button type="button" variant="outline" onClick={close}>{patternText('entity.cancel', undefined, language)}</Button>} submit={<Button type="submit" disabled={busy || offline}>{t.stage}</Button>}/></form></RecordForm></DefinitionPanel> : null}/>
     </section>
     <section aria-labelledby="assurance-mappings"><h2 id="assurance-mappings">{t.mappings}</h2>
       {/* A saved mapping version is fixed; a change is a new version with the same key. */}
       <ListGrid id="assurance-mapping-list" label={t.mappings} language={language} rows={page.mappings} rowKey={m => m.id} rowLabel={m => `${m.key} v${m.version}`} activeKey={picked?.id ?? null} emptyText={<span data-state="empty">{t.noMappings}</span>}
-        onOpen={m => { setAdding(null); setShown(m.id); }} openOnClick create={can.canWriteMapping && { label: t.saveMapping, run: () => { setShown(null); setAdding('mapping'); } }}
+        onOpen={m => leaveThen(() => { setAdding(null); setShown(m.id); })} openOnClick create={can.canWriteMapping && { label: t.saveMapping, run: () => leaveThen(() => { setShown(null); setAdding('mapping'); }) }}
         columns={[{ key: 'key', header: t.mappingKey, value: m => `${m.key} v${m.version}`, cell: m => <><SystemValue value={m.key}/> v{m.version}</>, sortable: true }, { key: 'bindings', header: t.fields, value: m => m.bindings.map(b => b.field).join(', ') }]}
         panel={picked ? <DefinitionPanel key={picked.id} title={`${picked.key} v${picked.version}`} eyebrow={t.mappings} language={language} onClose={() => setShown(null)}><ul>{picked.bindings.map(b => <li key={b.field}>{b.header} = <SystemValue value={b.field}/></li>)}</ul></DefinitionPanel>
-          : adding === 'mapping' ? <DefinitionPanel title={t.saveMapping} eyebrow={t.mappings} language={language} onClose={() => setAdding(null)}>
-            <form onSubmit={e => { e.preventDefault(); void run(assuranceApi.mapping(key, parseBindings(bindings)), () => undefined); }}>
-              <label htmlFor={ids.key}>{t.mappingKey}</label><input id={ids.key} value={key} onChange={e => setKey(e.target.value)}/>
-              <label htmlFor={ids.bindings}>{t.mappingBindings}</label>
-              <textarea id={ids.bindings} rows={4} value={bindings} placeholder={can.fields.map(f => `<header>=${f}`).join('\n')} onChange={e => setBindings(e.target.value)}/>
-              <Button type="submit" disabled={busy || offline}>{t.saveMapping}</Button></form></DefinitionPanel> : null}/>
+          : adding === 'mapping' ? <DefinitionPanel title={t.saveMapping} eyebrow={t.mappings} language={language} onClose={close}>
+            <RecordForm columns label={t.saveMapping} language={language} errors={maps.shown} errorAttempt={maps.attempt}><form className="form-sheet" noValidate aria-label={t.saveMapping} onSubmit={e => { e.preventDefault(); if (maps.pass()) void run(assuranceApi.mapping(key, parseBindings(bindings)), () => undefined); }}><RecordFormSection columns>
+              <EnterpriseField required htmlFor={ids.key} label={t.mappingKey}><input id={ids.key} {...maps.field(ids.key)} value={key} onChange={e => setKey(e.target.value)}/>{maps.error(ids.key)}</EnterpriseField>
+              <EnterpriseField required size="full" htmlFor={ids.bindings} label={t.mappingBindings}>
+              <textarea id={ids.bindings} {...maps.field(ids.bindings)} rows={4} value={bindings} placeholder={can.fields.map(f => `<header>=${f}`).join('\n')} onChange={e => setBindings(e.target.value)}/>{maps.error(ids.bindings)}</EnterpriseField></RecordFormSection>
+              <RecordFormActions sticky label={t.saveMapping} language={language} problems={maps.shown} start={<Button type="button" variant="outline" onClick={close}>{patternText('entity.cancel', undefined, language)}</Button>} submit={<Button type="submit" disabled={busy || offline}>{t.saveMapping}</Button>}/></form></RecordForm></DefinitionPanel> : null}/>
     </section>
   </>;
 }
 
+function LinkAction({ id, t, disabled, onLink }: { id: string; t: Copy; disabled: boolean; onLink: (action: string) => void }) {
+  const [action, setAction] = useState(''), check = useFormRules([!isGuid(action) && openField(id, t.actionId, action ? 'invalid' : 'required')]);
+  return <div className="form-sheet">{check.summary}<div className="form-grid"><EnterpriseField required htmlFor={id} label={t.actionId}><input id={id} {...check.field(id)} value={action} onChange={e => setAction(e.target.value.trim())}/>{check.error(id)}</EnterpriseField>
+    <div className="form-row__tail"><Button type="button" variant="outline" disabled={disabled} onClick={() => { if (check.pass()) onLink(action); }}>{t.linkAction}</Button></div></div></div>;
+}
 function ImportReview({ imp, vessel, canAccept, t, busy, offline, run }: { imp: Import; vessel: string; canAccept: boolean; t: Copy; busy: boolean; offline: boolean; run: Run }) {
   const [accepted, setAccepted] = useState<Record<string, boolean | undefined>>({}), [reason, setReason] = useState(''), reasonId = useId();
   const changed = imp.diff.filter(d => d.change === 'CHANGED');
-  const complete = changed.every(d => accepted[d.questionRef] !== undefined);
+  const why = reason.trim().length < 10 && openField(reasonId, t.reason, reason.trim() ? 10 : 'required'), [accepting, setAccepting] = useState(false);
+  const refuse = useFormRules([why]), accept = useFormRules([...changed.filter(d => accepted[d.questionRef] === undefined).map(d => openField(`${reasonId}-${d.questionRef}`, `${t.decision} ${d.questionRef}`)), why]), check = accepting ? accept : refuse;
   const decide = (decision: 'ACCEPT' | 'REJECT') => run(assuranceApi.decide(vessel, imp, decision,
     decision === 'ACCEPT' ? changed.filter(d => accepted[d.questionRef]).map(d => d.questionRef) : [],
     decision === 'ACCEPT' ? changed.filter(d => accepted[d.questionRef] === false).map(d => d.questionRef) : [], reason));
@@ -199,13 +212,13 @@ function ImportReview({ imp, vessel, canAccept, t, busy, offline, run }: { imp: 
       <tbody>{imp.diff.map(d => <tr key={d.questionRef} data-change={d.change}><td><SystemValue value={d.questionRef}/></td>
         <td><Badge tone={d.change === 'CHANGED' ? 'warning' : 'neutral'}>{label(t, 'change_' + d.change)}</Badge></td><td>{d.fields.join(', ')}</td>
         <td>{d.change === 'CHANGED' && imp.state === 'PENDING_REVIEW' && canAccept && !imp.importedByMe ? <span>
-          <label><input type="radio" name={`d-${d.questionRef}`} checked={accepted[d.questionRef] === true} onChange={() => setAccepted(a => ({ ...a, [d.questionRef]: true }))}/>{t.acceptChange}</label>
-          <label><input type="radio" name={`d-${d.questionRef}`} checked={accepted[d.questionRef] === false} onChange={() => setAccepted(a => ({ ...a, [d.questionRef]: false }))}/>{t.rejectChange}</label>
+          <label><input id={`${reasonId}-${d.questionRef}`} {...check.field(`${reasonId}-${d.questionRef}`)} type="radio" name={`d-${d.questionRef}`} checked={accepted[d.questionRef] === true} onChange={() => setAccepted(a => ({ ...a, [d.questionRef]: true }))}/>{t.acceptChange}</label>
+          <label><input type="radio" name={`d-${d.questionRef}`} checked={accepted[d.questionRef] === false} onChange={() => setAccepted(a => ({ ...a, [d.questionRef]: false }))}/>{t.rejectChange}</label>{check.error(`${reasonId}-${d.questionRef}`)}
         </span> : d.change === 'ABSENT' ? t.retained : null}</td></tr>)}</tbody></table>
-    {imp.state === 'PENDING_REVIEW' && (imp.importedByMe ? <p role="note">{t.decisionSoD}</p> : canAccept && <form onSubmit={e => e.preventDefault()}>
-      <label htmlFor={reasonId}>{t.reason}</label><textarea id={reasonId} rows={2} value={reason} onChange={e => setReason(e.target.value)}/>
-      <Button type="button" disabled={busy || offline || !complete || reason.trim().length < 10} onClick={() => void decide('ACCEPT')}>{t.accept}</Button>
-      <Button type="button" variant="outline" disabled={busy || offline || reason.trim().length < 10} onClick={() => void decide('REJECT')}>{t.reject}</Button></form>)}
+    {imp.state === 'PENDING_REVIEW' && (imp.importedByMe ? <p role="note">{t.decisionSoD}</p> : canAccept && <form className="form-sheet" noValidate aria-label={t.decision} onSubmit={e => e.preventDefault()}>{check.summary}
+      <div className="form-grid"><EnterpriseField required size="full" htmlFor={reasonId} label={t.reason}><textarea id={reasonId} {...check.field(reasonId)} rows={2} value={reason} onChange={e => setReason(e.target.value)}/>{check.error(reasonId)}</EnterpriseField></div>
+      <EnterpriseActions layout="form" aria-label={t.decision}><Button type="button" disabled={busy || offline} onClick={() => { setAccepting(true); if (accept.pass()) void decide('ACCEPT'); }}>{t.accept}</Button>
+      <Button type="button" variant="outline" disabled={busy || offline} onClick={() => { setAccepting(false); if (refuse.pass()) void decide('REJECT'); }}>{t.reject}</Button></EnterpriseActions></form>)}
   </article>;
 }
 
@@ -214,7 +227,8 @@ function InspectionView({ inspection, page, t, busy, offline, vessel, run, enque
   const can = page.capabilities;
   const ids = { q: useId(), file: useId(), rev: useId(), sum: useId(), media: useId(), action: useId() };
   const [question, setQuestion] = useState(inspection.items[0]?.questionRef ?? ''), [fileId, setFileId] = useState(''), [fileRev, setFileRev] = useState('1');
-  const [checksum, setChecksum] = useState(''), [media, setMedia] = useState('PHOTO'), [actions, setActions] = useState<Record<string, string>>({});
+  const [checksum, setChecksum] = useState(''), [media, setMedia] = useState('PHOTO');
+  const captures = useFormRules([!isGuid(fileId) && openField(ids.file, t.fileId, fileId ? 'invalid' : 'required'), !/^[1-9]\d*$/.test(fileRev) && openField(ids.rev, t.fileRevision, fileRev ? 'invalid' : 'required'), !/^[A-Fa-f0-9]{64}$/.test(checksum) && openField(ids.sum, t.checksum, checksum ? 'invalid' : 'required')]);
   const capture = () => {
     const command = assuranceApi.evidence(vessel, inspection.id, { questionRef: question, file: { id: fileId, revision: Number(fileRev), checksum }, mediaKind: media,
       capturedAt: new Date().toISOString(), origin: offline ? 'OFFLINE' : 'ONLINE' });
@@ -237,25 +251,21 @@ function InspectionView({ inspection, page, t, busy, offline, vessel, run, enque
         <SystemValue value={f.questionRef}/> · <Badge tone="warning">{label(t, 'finding_' + f.state)}</Badge> <Badge tone="warning">{t.unverified}</Badge>
         {!f.observationPresent && <> <Badge tone="warning">{t.observationRemoved}</Badge></>} · {label(t, 'link_' + f.actionLinkState)}
         {f.actionId && <> <bdi dir="ltr">{f.actionId}</bdi></>}
-        {f.actionLinkState === 'UNLINKED' && can.canLinkAction && <span>
-          <label htmlFor={`${ids.action}-${f.id}`}>{t.actionId}</label>
-          <input id={`${ids.action}-${f.id}`} value={actions[f.id] ?? ''} onChange={e => setActions(a => ({ ...a, [f.id]: e.target.value.trim() }))}/>
-          <Button type="button" variant="outline" disabled={busy || offline || !isGuid(actions[f.id] ?? '')} onClick={() => void run(assuranceApi.link(vessel, f, actions[f.id]!))}>{t.linkAction}</Button>
-        </span>}</li>)}</ul>}
+        {f.actionLinkState === 'UNLINKED' && can.canLinkAction && <LinkAction id={`${ids.action}-${f.id}`} t={t} disabled={busy || offline} onLink={action => void run(assuranceApi.link(vessel, f, action))}/>}</li>)}</ul>}
     <h3>{t.evidence}</h3>
     {inspection.evidence.length === 0 ? <p role="status" data-state="empty">{t.noEvidence}</p> :
       <ul>{inspection.evidence.map(e => <li key={e.id}><SystemValue value={e.questionRef}/> · {label(t, 'media_' + e.mediaKind)} · {label(t, 'origin_' + e.origin)} ·
         <time dateTime={e.capturedAt}> <DateTimeText value={e.capturedAt}/></time> · <Badge tone="warning">{t.unverified}</Badge> <a href={e.fileHref}>{t.file}</a></li>)}</ul>}
-    {can.canCaptureEvidence && inspection.items.length > 0 && <form aria-label={t.captureEvidence} onSubmit={e => { e.preventDefault(); capture(); }}>
-      <label htmlFor={ids.q}>{t.question}</label><select id={ids.q} value={question} onChange={e => setQuestion(e.target.value)}>
-        {inspection.items.map(i => <option key={i.questionRef} value={i.questionRef}>{i.questionRef}</option>)}</select>
-      <label htmlFor={ids.media}>{t.media}</label><select id={ids.media} value={media} onChange={e => setMedia(e.target.value)}>
+    {can.canCaptureEvidence && inspection.items.length > 0 && <form className="form-sheet" noValidate aria-label={t.captureEvidence} onSubmit={e => { e.preventDefault(); if (captures.pass()) capture(); }}>{captures.summary}<RecordFormSection columns title={t.captureEvidence}>
+      <EnterpriseField htmlFor={ids.q} label={t.question}><select id={ids.q} value={question} onChange={e => setQuestion(e.target.value)}>
+        {inspection.items.map(i => <option key={i.questionRef} value={i.questionRef}>{i.questionRef}</option>)}</select></EnterpriseField>
+      <EnterpriseField htmlFor={ids.media} label={t.media}><select id={ids.media} value={media} onChange={e => setMedia(e.target.value)}>
         {can.mediaKinds.map(m => <option key={m} value={m} disabled={!can.availableMediaKinds.includes(m)}>{label(t, 'media_' + m)}</option>)}</select>
-      {!can.availableMediaKinds.includes('VIDEO') && <p role="note">{t.videoUnavailable}</p>}
-      <label htmlFor={ids.file}>{t.fileId}</label><input id={ids.file} value={fileId} onChange={e => setFileId(e.target.value.trim())}/>
-      <label htmlFor={ids.rev}>{t.fileRevision}</label><input id={ids.rev} inputMode="numeric" value={fileRev} onChange={e => setFileRev(e.target.value)}/>
-      <label htmlFor={ids.sum}>{t.checksum}</label><input id={ids.sum} value={checksum} onChange={e => setChecksum(e.target.value.trim())}/>
-      <Button type="submit" disabled={busy || !isGuid(fileId) || !/^[A-Fa-f0-9]{64}$/.test(checksum) || !/^[1-9]\d*$/.test(fileRev)}>{offline ? t.queueOffline : t.captureEvidence}</Button>
+      {!can.availableMediaKinds.includes('VIDEO') && <small role="note">{t.videoUnavailable}</small>}</EnterpriseField>
+      <EnterpriseField required htmlFor={ids.file} label={t.fileId}><input id={ids.file} {...captures.field(ids.file)} value={fileId} onChange={e => setFileId(e.target.value.trim())}/>{captures.error(ids.file)}</EnterpriseField>
+      <EnterpriseField required size="short" htmlFor={ids.rev} label={t.fileRevision}><input id={ids.rev} {...captures.field(ids.rev)} inputMode="numeric" value={fileRev} onChange={e => setFileRev(e.target.value)}/>{captures.error(ids.rev)}</EnterpriseField>
+      <EnterpriseField required size="full" htmlFor={ids.sum} label={t.checksum}><input id={ids.sum} {...captures.field(ids.sum)} value={checksum} onChange={e => setChecksum(e.target.value.trim())}/>{captures.error(ids.sum)}</EnterpriseField></RecordFormSection>
+      <EnterpriseActions layout="form" aria-label={t.captureEvidence}><Button type="submit" disabled={busy}>{offline ? t.queueOffline : t.captureEvidence}</Button></EnterpriseActions>
     </form>}
   </section>;
 }
