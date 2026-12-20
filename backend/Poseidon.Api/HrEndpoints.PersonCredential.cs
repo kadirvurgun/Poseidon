@@ -49,17 +49,17 @@ public static partial class HrEndpoints
             .Produces<PersonCredentialListDto>().Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503);
         g.MapGet("/person-credentials/{id:guid}", (Guid id, HttpContext h) => GetPersonCredential(id, h)).WithName("HrGetPersonCredential")
             .Produces<PersonCredentialDetailDto>().Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503);
-        Command<PersonCredentialSaveCommand, PersonCredentialDetailDto>(g.MapPost("/people/{id:guid}/credentials", (Guid id, HttpContext h) =>
+        Command<PersonCredentialSaveCommand, PersonCredentialDto>(g.MapPost("/people/{id:guid}/credentials", (Guid id, HttpContext h) =>
             Run<PersonCredentialSaveCommand>(h, "PersonCredentialSave", CredentialWrite, id, null, CreateCredential, CredentialRepresentation)), "HrCreatePersonCredential");
-        Command<PersonCredentialSaveCommand, PersonCredentialDetailDto>(g.MapPut("/person-credentials/{id:guid}", (Guid id, HttpContext h) =>
+        Command<PersonCredentialSaveCommand, PersonCredentialDto>(g.MapPut("/person-credentials/{id:guid}", (Guid id, HttpContext h) =>
             Run<PersonCredentialSaveCommand>(h, "PersonCredentialSave", CredentialWrite, id, null, UpdateCredential, CredentialRepresentation)), "HrUpdatePersonCredential");
-        Command<PersonCredentialStepCommand, PersonCredentialDetailDto>(g.MapPost("/person-credentials/{id:guid}/submit", (Guid id, HttpContext h) =>
+        Command<PersonCredentialStepCommand, PersonCredentialDto>(g.MapPost("/person-credentials/{id:guid}/submit", (Guid id, HttpContext h) =>
             Run<PersonCredentialStepCommand>(h, "PersonCredentialSubmit", CredentialWrite, id, null, SubmitCredential, CredentialRepresentation)), "HrSubmitPersonCredential");
-        Command<PersonCredentialStepCommand, PersonCredentialDetailDto>(g.MapPost("/person-credentials/{id:guid}/renew", (Guid id, HttpContext h) =>
+        Command<PersonCredentialStepCommand, PersonCredentialDto>(g.MapPost("/person-credentials/{id:guid}/renew", (Guid id, HttpContext h) =>
             Run<PersonCredentialStepCommand>(h, "PersonCredentialRenew", CredentialWrite, id, null, RenewCredential, CredentialRepresentation)), "HrRenewPersonCredential");
-        Command<PersonCredentialStepCommand, PersonCredentialDetailDto>(g.MapPost("/person-credentials/{id:guid}/cancel", (Guid id, HttpContext h) =>
+        Command<PersonCredentialStepCommand, PersonCredentialDto>(g.MapPost("/person-credentials/{id:guid}/cancel", (Guid id, HttpContext h) =>
             Run<PersonCredentialStepCommand>(h, "PersonCredentialCancel", CredentialWrite, id, null, CancelCredential, CredentialRepresentation)), "HrCancelPersonCredential");
-        Command<PersonCredentialVerifyCommand, PersonCredentialDetailDto>(g.MapPost("/person-credentials/{id:guid}/verifications", (Guid id, HttpContext h) =>
+        Command<PersonCredentialVerifyCommand, PersonCredentialDto>(g.MapPost("/person-credentials/{id:guid}/verifications", (Guid id, HttpContext h) =>
             Run<PersonCredentialVerifyCommand>(h, "PersonCredentialVerify", CredentialVerify, id, null, VerifyCredential, CredentialRepresentation)), "HrVerifyPersonCredential");
 
         Command<HrContractFileStageCommand, PersonCredentialFileDto>(g.MapPost("/person-credentials/{id:guid}/files", (Guid id, HttpContext h) =>
@@ -123,7 +123,8 @@ public static partial class HrEndpoints
             ["ENTERED_ONCE_ON_THE_PERSON", "ASSIGNMENTS_READ_ONLY", "DECLARER_NEVER_VERIFIES", "NOT_ADMINISTRATION_STATUS"]), id);
     }
 
-    private static async Task<object?> CredentialRepresentation(Ctx c, Guid id) => await CredentialDetail(c.Http, c.Actor, c.Db, id, c.Ct);
+    // A command answers with the record itself (top-level id, as every HR command); the detail with history is read separately.
+    private static async Task<object?> CredentialRepresentation(Ctx c, Guid id) => (await CredentialDetail(c.Http, c.Actor, c.Db, id, c.Ct))?.Credential;
 
     private static async Task<PersonCredentialDetailDto?> CredentialDetail(HttpContext h, TrustedActor a, PoseidonDbContext db, Guid id, CancellationToken ct)
     {

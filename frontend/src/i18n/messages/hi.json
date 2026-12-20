@@ -13057,7 +13057,6 @@
       "code_credential_renewal_open": "A renewal of this document is already being entered.",
       "code_credential_not_editable": "Only a draft or rejected record can be changed.",
       "code_credential_document_required": "A verification decision needs the current scanned copy.",
-      "code_credential_moved_to_person": "Personnel documents are now managed on the person card.",
       "code_file_type_or_size_invalid": "The file type or size is not allowed.",
       "code_file_upload_not_accepted": "The file was not accepted."
     }

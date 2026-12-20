@@ -331,8 +331,8 @@ public static partial class CrewComplianceEndpoints
                 var ct = h.RequestAborted; var now = Now(h);
                 var c = await db.Credentials.AsNoTracking().SingleOrDefaultAsync(x => x.VesselId == vessel && x.AssignmentId == assignment && x.Id == id, ct);
                 if (c == null) return new(await Fail(h, "CredentialVerificationCommand", 404, "resource_not_found"));
-                // STCW-01: a vessel-card declaration is history once moved; the person record is verified once, on the person.
-                if (c.PersonCredentialId != null) return new(await Fail(h, "CredentialVerificationCommand", 409, "credential_moved_to_person"));
+                // STCW-01: this assertion qualifies the assignment-scoped evidence binding of the regulatory input chain. It is not the person
+                // document verification (POST /api/v1/hr/person-credentials/{id}/verifications) and never marks the person record verified.
                 if (c.Revision != command.CredentialRevision) return new(await Fail(h, "CredentialVerificationCommand", 409, "version_conflict"));
                 if (c.DocumentReference is not { } file || !await CrewFileEndpoints.AuthorizedDocument(vessel, assignment, file, h, db))
                     return new(await Fail(h, "CredentialVerificationCommand", 403, "credential_document_required"));

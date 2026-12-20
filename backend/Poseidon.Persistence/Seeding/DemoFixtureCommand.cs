@@ -71,6 +71,8 @@ public static class DemoFixtureCommand
         await IdeaFixtures.AddMissingAsync(db, seed.Companies, ct);
         // One FICTIONAL catalog position per tenant; with a seeded person one Planned training item and one Open qualification review, never a decision (HrTalentFixtures).
         await HrTalentFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // STCW-01: with a seeded person one FICTIONAL incomplete personnel document draft; never submitted or verified (PersonCredentialFixtures).
+        await PersonCredentialFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // One FICTIONAL rubric draft and one FICTIONAL non-monetary catalog draft per tenant; nothing published, credited or awarded (RewardFixtures).
         await RewardFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // UAT5-ACCESS: one FICTIONAL tenant role DRAFT per tenant; synthetic, so it is never published or assigned (TenantRoleFixtures).

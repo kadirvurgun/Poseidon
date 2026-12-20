@@ -13057,7 +13057,6 @@
       "code_credential_renewal_open": "Bu belgenin yenilemesi zaten giriliyor.",
       "code_credential_not_editable": "Yalnız taslak veya reddedilmiş kayıt değiştirilebilir.",
       "code_credential_document_required": "Doğrulama kararı için güncel taranmış kopya gerekir.",
-      "code_credential_moved_to_person": "Personel belgeleri artık kişi kartında yönetiliyor.",
       "code_file_type_or_size_invalid": "Dosya türü veya boyutu uygun değil.",
       "code_file_upload_not_accepted": "Dosya kabul edilmedi."
     }

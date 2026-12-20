@@ -69,7 +69,29 @@ public static class PersonCredentialLegacyBackfill
         // A type text that does not fit the code field stays visible as a note and the draft cannot be submitted without a type.
         if (target.TypeCode == null && Fit(first.CertificateTypeReference, PersonCredentialPolicy.MaxIssuer) is { } longType && target.Notes == null) target.Notes = longType;
         db.PersonCredentials.Add(target);
-        db.PersonCredentialRevisions.Add(new() { TenantId = first.TenantId, CredentialId = target.Id, Revision = 1, Action = "MoveFromVesselCard", State = target.State, ActorId = actor, RecordedAt = now });
+        db.PersonCredentialRevisions.Add(new() { TenantId = first.TenantId, CredentialId = target.Id, Revision = 1, Action = MoveAction, State = target.State, ActorId = actor, RecordedAt = now });
         return target;
+    }
+
+    public const string MoveAction = "MoveFromVesselCard", SyncAction = "SyncFromVesselCard";
+
+    // A later save through the legacy vessel template (import, integration, API clients) follows into the person draft only while nobody has
+    // worked on that draft on the person card. Once HR edits, submits or verifies it, the person record is theirs and is not overwritten.
+    public static async Task<bool> SyncAsync(PoseidonDbContext db, Credential legacy, string actor, DateTimeOffset now, CancellationToken ct)
+    {
+        if (legacy.PersonCredentialId is not { } id) return false;
+        var target = await db.PersonCredentials.SingleOrDefaultAsync(x => x.Id == id && x.TenantId == legacy.TenantId, ct);
+        if (target == null || target.State != PersonCredentialStates.Draft || target.LegacyCredentialId != legacy.Id) return false;
+        var last = await db.PersonCredentialRevisions.AsNoTracking().Where(x => x.CredentialId == id).OrderByDescending(x => x.Revision).Select(x => x.Action).FirstAsync(ct);
+        if (last is not (MoveAction or SyncAction)) return false;
+        var expiryKind = legacy.ExpiryDate != null ? PersonCredentialExpiryKinds.Dated : PersonCredentialExpiryKinds.Unknown;
+        target.Capture(new(Fit(legacy.CertificateTypeReference, PersonCredentialPolicy.MaxCode), Fit(legacy.CertificateNumber, PersonCredentialPolicy.MaxNumber), null,
+            Fit(legacy.Issuer, PersonCredentialPolicy.MaxIssuer), null, legacy.IssueDate, expiryKind, legacy.ExpiryDate, null,
+            Fit(legacy.Limitations, PersonCredentialPolicy.MaxText), Fit(legacy.VesselTypeScope, PersonCredentialPolicy.MaxIssuer), Fit(legacy.StcwReference, PersonCredentialPolicy.MaxIssuer),
+            Fit(legacy.EndorsementNumber, PersonCredentialPolicy.MaxNumber), legacy.EndorsementExpiry, Fit(legacy.Notes, PersonCredentialPolicy.MaxText)));
+        if (target.TypeCode == null && Fit(legacy.CertificateTypeReference, PersonCredentialPolicy.MaxIssuer) is { } longType && target.Notes == null) target.Notes = longType;
+        target.Revision = checked(target.Revision + 1);
+        db.PersonCredentialRevisions.Add(new() { TenantId = legacy.TenantId, CredentialId = target.Id, Revision = target.Revision, Action = SyncAction, State = target.State, ActorId = actor, RecordedAt = now });
+        return true;
     }
 }
