@@ -88,7 +88,7 @@ public static partial class HrEndpoints
     // a human one. These permissions open a decision route of their own; DecisionDenied covers decisions inside a status route.
     internal static readonly string[] DecisionPermissions = ["hr.person.verify", "hr.leave.approve", "hr.leave.cancel.approve", "hr.leave.balance.approve", "hr.absence.verify",
         "hr.contract.verify", "hr.contract.activate", "hr.employment.approve", "hr.transfer.approve", "hr.rule.approve", "hr.person.account.approve",
-        "training.verify", "hr.qualification.decide"];
+        "training.verify", "hr.qualification.decide", "crew.credential.verify"];
     internal static bool Decides(HttpContext h, TrustedActor a, string permission) => a.HasWriteAttribution && Allowed(a, permission) && CertificateRenewalEndpoints.Human(h, a);
     private static Outcome? DecisionDenied(Ctx c, string permission) => !c.Actor.Permissions.Contains(permission) ? Outcome.Fail(403, "permission_denied") :
         CertificateRenewalEndpoints.Human(c.Http, c.Actor) ? null : Outcome.Fail(403, "human_actor_required");
@@ -153,6 +153,7 @@ public static partial class HrEndpoints
         MapPlacements(g);
         MapRules(g);
         MapTalent(g);
+        MapPersonCredentials(g);
     }
 
     private static void Command<TCommand, TResult>(RouteHandlerBuilder route, string name) where TCommand : notnull where TResult : notnull => route.WithName(name)
