@@ -209,7 +209,7 @@ public static class FinanceStorage
             b.HasIndex(x => new { x.TenantId, x.SeriesId, x.VersionNo }).IsUnique();
             // One approved version and one open version of a plan.
             b.HasIndex(x => new { x.TenantId, x.Year, x.CostCentre, x.VesselId }).HasDatabaseName("UX_Budget_Approved").IsUnique().AreNullsDistinct(false).HasFilter("\"State\" = 'APPROVED'");
-            b.HasIndex(x => new { x.TenantId, x.Year, x.CostCentre, x.VesselId }).HasDatabaseName("UX_Budget_Open").IsUnique().AreNullsDistinct(false).HasFilter("\"State\" IN ('DRAFT','SUBMITTED')");
+            b.HasIndex(x => new { x.TenantId, x.CostCentre, x.Year, x.VesselId }).HasDatabaseName("UX_Budget_Open").IsUnique().AreNullsDistinct(false).HasFilter("\"State\" IN ('DRAFT','SUBMITTED')");
             SupplyStorage.OfVessel(b, x => new { x.TenantId, x.VesselId }, "FK_Budget_Vessel");
             b.Property(x => x.CostCentre).HasMaxLength(60); b.Property(x => x.Currency).HasMaxLength(3); b.Property(x => x.Title).HasMaxLength(200); b.Property(x => x.Notes).HasMaxLength(2000);
             b.Property(x => x.Total).HasPrecision(Money, SupplyAmounts.PriceScale); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.AuthorsJson).HasColumnType("text");
