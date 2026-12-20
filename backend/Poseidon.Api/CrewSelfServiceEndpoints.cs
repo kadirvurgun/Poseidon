@@ -345,7 +345,7 @@ public static class CrewSelfServiceEndpoints
         {
             var file = files.GetValueOrDefault(d.Id); var holder = links.Ever.Contains(d.PersonId);
             return new SelfServiceReviewDraftDto(d.Id, labels.GetValueOrDefault(d.PersonId) ?? new(d.PersonId, null, "Unavailable"), d.CertificateType, d.CertificateNumber, d.Issuer, d.IssueDate, d.ExpiryDate,
-                d.State, FileState(file), d.CreatedAt, d.Version, ReviewsDrafts(a) && d.State == CrewSelfServicePolicy.Draft && !holder && links.Own != null, ready && !holder && file?.State == "CleanTransport");
+                d.State, FileState(file), d.CreatedAt, d.Version, ReviewsDrafts(a) && d.State == CrewSelfServicePolicy.Draft && d.Provenance != "SyntheticUnverified" && !holder && links.Own != null, ready && !holder && file?.State == "CleanTransport");
         })];
     }
 
@@ -380,6 +380,8 @@ public static class CrewSelfServiceEndpoints
         var reach = Reach(c.Db, c.Actor); var d = await c.Db.CrewCredentialDrafts.SingleOrDefaultAsync(x => x.Id == c.RouteId && reach.Contains(x.PersonId), c.Ct);
         if (d == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (d.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
+        // A synthetic demonstration draft is never decided: the database keeps it DRAFT or WITHDRAWN.
+        if (d.Provenance == "SyntheticUnverified") return RiskOutcome.Fail(409, "invalid_state");
         var links = await LinksOf(c.Db, c.Actor.Id, c.Ct);
         var clean = await c.Db.CrewCredentialDraftFiles.AnyAsync(f => f.DraftId == d.Id && f.State == "CleanTransport", c.Ct);
         var failure = CrewSelfServicePolicy.Review(d.State, cmd.Decision, cmd.Reason, d.PersonId, links.Ever, links.Own != null, clean);
@@ -402,7 +404,7 @@ public static class CrewSelfServiceEndpoints
         return RiskOutcome.Ok(r.Id, r.Revision);
     }
 
-    // The reviewer opens the document once with a short-lived capability; the holder never reviews it.
+    // The reviewer opens the document with a short-lived capability bound to the reviewer, the draft and the file; the holder never reviews it.
     private static async Task<CrewCredentialDraftFile?> Openable(PoseidonDbContext db, TrustedActor a, Guid id, CancellationToken ct)
     {
         var links = await LinksOf(db, a.Id, ct);
