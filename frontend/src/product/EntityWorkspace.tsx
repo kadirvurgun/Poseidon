@@ -5,6 +5,8 @@ import * as api from './api'
 import { navigateTo } from './app-navigation'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import './entity-workspace.css'
+import { leaveThen } from './leave-guard'
+import { useLeaveGuard } from './use-leave-guard'
 import { readEntityRoute, type EntityRoute } from './entity-route'
 
 export { entityHref, readEntityRoute, type EntityRoute } from './entity-route'
@@ -13,8 +15,8 @@ export { entityHref, readEntityRoute, type EntityRoute } from './entity-route'
 // Address rule: `<base>` is the grid, `<base>/new` the create form, `<base>/<id>` the record view,
 // `<base>/<id>/edit` the edit form and `<base>/<id>?action=<name>` a record action (retire, cancel …).
 // Moving between these stays inside the page (history.pushState); the grid keeps its query in the address, so
-// "back to list" returns to the same filter, sort and page. Unsaved work is protected by the browser's own
-// leave prompt: while a form is dirty every move is a real page load.
+// "back to list" returns to the same filter, sort and page. Unsaved work is asked about in the page (useLeaveGuard),
+// also for Back and Forward; only closing or reloading the tab brings the browser's own prompt.
 export type Load<T> = { state: 'loading' } | { state: 'ready'; data: T } | { state: 'error'; error: api.ApiError | null }
 
 export type EntityContext = Readonly<{
@@ -23,7 +25,7 @@ export type EntityContext = Readonly<{
   language: Locale
   /** In-page move for addresses under `base`; any other address goes through the app router. */
   go: (href: string) => void
-  /** A form reports unsaved work; while true, moves are real page loads guarded by the browser. */
+  /** A form reports unsaved work; while true, every move asks first. */
   setDirty: (dirty: boolean) => void
 }>
 
@@ -31,28 +33,27 @@ export function useEntityRoute(base: string) {
   const [route, setRoute] = useState<EntityRoute | null>(() => readEntityRoute(base, window.location.pathname, window.location.search))
   const [dirty, setDirtyState] = useState(false)
   // The ref answers "dirty?" synchronously: a form that clears its dirty flag and moves on in the same handler
-  // (save → go to the record) must move inside the page, not through a guarded reload.
+  // (save → go to the record) must move at once, without the question.
   const dirtyRef = useRef(false)
   const setDirty = useCallback((value: boolean) => { dirtyRef.current = value; setDirtyState(value) }, [])
+  const guard = useLeaveGuard(dirty, dirtyRef)
   useEffect(() => {
-    const pop = () => setRoute(readEntityRoute(base, window.location.pathname, window.location.search))
+    // Runs only for a move that was let through: the form that was left has nothing unsaved any more.
+    const pop = () => { setDirty(false); setRoute(readEntityRoute(base, window.location.pathname, window.location.search)) }
     addEventListener('popstate', pop); return () => removeEventListener('popstate', pop)
-  }, [base])
-  useEffect(() => {
-    if (!dirty) return
-    const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
-    addEventListener('beforeunload', guard); return () => removeEventListener('beforeunload', guard)
-  }, [dirty])
+  }, [base, setDirty])
   const go = useCallback((href: string) => {
     const url = new URL(href, window.location.href)
     const next = readEntityRoute(base, url.pathname, url.search)
     if (!next) { navigateTo(href); return }
-    if (dirtyRef.current) { window.location.assign(url.pathname + url.search); return }
-    history.pushState(null, '', url.pathname + url.search)
-    setRoute(next)
-    window.scrollTo(0, 0)
-  }, [base])
-  return { route, go, dirty, setDirty }
+    leaveThen(() => {
+      setDirty(false)
+      history.pushState(null, '', url.pathname + url.search)
+      setRoute(next)
+      window.scrollTo(0, 0)
+    })
+  }, [base, setDirty])
+  return { route, go, dirty, setDirty, guard }
 }
 
 export function useSession() {
@@ -72,12 +73,12 @@ export function EntityWorkspace({ base, title, testId, className, notFound, chil
 }) {
   const [language, setLanguage] = useAppLanguage()
   const session = useSession()
-  const { route, go, setDirty } = useEntityRoute(base)
+  const { route, go, setDirty, guard } = useEntityRoute(base)
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
   const mainId = `${testId}-main`
   return <div className={`product-shell enterprise-shell entity-workspace${className ? ' ' + className : ''}`}>
     <EnterpriseChrome session={session} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId={mainId}/>
-    <main id={mainId} tabIndex={-1} data-testid={testId}>
+    <main id={mainId} tabIndex={-1} data-testid={testId}>{guard}
       {route === null ? <p role="alert">{notFound}</p> : children({ route, session, language, go, setDirty })}
     </main>
   </div>

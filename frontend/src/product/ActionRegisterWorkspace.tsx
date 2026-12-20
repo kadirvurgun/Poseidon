@@ -66,7 +66,7 @@ export function ActionRegisterWorkspace() {
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="action-register-main"/>
     <main id="action-register-main" tabIndex={-1} className="ir-page" data-testid="action-plan">
-      <ListHeader language={language} title={title} description={`${t.actionRegisterText} ${t.actionRegisterNote}`} onRefresh={() => setAttempt(n => n + 1)}
+      <ListHeader language={language} title={title} description={`${t.actionRegisterText} ${t.actionRegisterNote}`} note="actions" onRefresh={() => setAttempt(n => n + 1)}
         context={data && <span>{t.overdueCount}: <strong>{data.items.filter(a => a.overdue).length}</strong></span>}/>
       {route.invalid ? <StateMessage kind="not-found" title={t.invalidAddress}>{t.invalidAddressText}</StateMessage>
         : failed ? <ReadState t={t} failed={failed} onRetry={() => setAttempt(n => n + 1)}/>

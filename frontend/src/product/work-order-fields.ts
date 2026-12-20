@@ -25,6 +25,13 @@ export const workOrderGroups = [
         ] },
 ] as const;
 export type WorkOrderFieldKey = typeof workOrderGroups[number]['fields'][number]['key'];
+// DESIGN-06: how a section is shown, in the form and in the record: the due date has a row of its own, a start stands beside its finish.
+const dateOrder = ['due_date', 'planned_start', 'planned_finish', 'actual_start', 'actual_finish'], pairStart = ['planned_start', 'actual_start'];
+type WorkOrderRow = { key: WorkOrderFieldKey; en: string; tr: string; rowStart?: boolean };
+export function workOrderRows(fields: readonly WorkOrderRow[]): WorkOrderRow[] {
+    const place = (key: string) => dateOrder.indexOf(key);
+    return [...fields].sort((a, b) => place(a.key) - place(b.key)).map(field => ({ ...field, rowStart: pairStart.includes(field.key) || undefined }));
+}
 export type WorkOrderFact = {
     state: 'Known' | 'Missing' | 'Unknown';
     value: string | null;

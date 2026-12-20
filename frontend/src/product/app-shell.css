@@ -47,8 +47,9 @@
 .enterprise-shell .app-topbar .notice-bell > :is(button, #d2) { min-height: 32px; height: 32px; min-width: 32px; padding: 0 6px; border: 0; border-radius: var(--radius-field); background: transparent; box-shadow: none; color: var(--nav-top-foreground); }
 .enterprise-shell .app-topbar .notice-bell > :is(button, #d2):hover { background: var(--nav-field); }
 
+@media (max-width: 1279px) { .enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select:is(select, #d2) { max-inline-size: 136px; } }
 /* Language: a compact select with the globe icon (the icon is positioned by LanguageSelector.css). */
-.enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select { min-block-size: 32px; height: 32px; min-inline-size: 0; max-inline-size: 104px; padding-block: 0; padding-inline: 30px 18px; border: 0; border-radius: var(--radius-field); background-color: transparent; color: var(--nav-top-foreground); font-size: 13px; box-shadow: none; }
+.enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select { min-block-size: 32px; height: 32px; min-inline-size: 0; inline-size: auto; max-inline-size: 208px; field-sizing: content; text-overflow: ellipsis; padding-block: 0; padding-inline: 30px 18px; border: 0; border-radius: var(--radius-field); background-color: transparent; color: var(--nav-top-foreground); font-size: 13px; box-shadow: none; }
 .enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select:hover { background-color: var(--nav-field); }
 .enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select option { background: var(--popover); color: var(--popover-foreground); }
 .enterprise-shell .app-topbar .app-topbar__language .language-selector-control svg { color: var(--nav-top-foreground); }

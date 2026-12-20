@@ -65,7 +65,7 @@ async function documentAttachments(page: Page) {
     const title = 'FICTIONAL document ' + crypto.randomUUID();
     await region.getByLabel('Draft title (optional)', { exact: true }).fill(title);
     await expect(page.getByRole('button', { name: 'Vessel attachments', exact: true })).toBeDisabled();
-    await region.getByRole('button', { name: 'Save unverified draft', exact: true }).click();
+    await region.getByRole('button', { name: 'Save draft', exact: true }).click();
     const revision = region.getByRole('article', { name: 'Document revision', exact: true });
     await expect(revision.getByRole('heading', { name: title, exact: true })).toBeVisible();
     const listing = await (await page.request.get(`/api/v1/vessels/${vessel}/documents?offset=0`)).json();
@@ -90,7 +90,7 @@ async function documentAttachments(page: Page) {
     expect((await page.request.get(prefix.replace('/versions/1/', '/versions/2/') + `/${file.id}`)).status()).toBe(404);
     await region.getByRole('button', { name: 'Append draft revision', exact: true }).click();
     await region.getByLabel('Draft title (optional)', { exact: true }).fill(title + ' revision 2');
-    await region.getByRole('button', { name: 'Save unverified draft', exact: true }).click();
+    await region.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(region.getByRole('article', { name: 'Document revision' })).toContainText('Revision 2');
     await expect(region.getByText('No files in this vessel scope.', { exact: true })).toBeVisible();
     const old = await (await page.request.get(`/api/v1/vessels/${vessel}/documents/${document.id}/versions/1`)).json();

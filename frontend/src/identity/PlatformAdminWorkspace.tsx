@@ -149,19 +149,19 @@ function TenantsSection({ t, shared, data, disabled, run }: { t: Copy; shared: S
   }
   const isDefault = (x: PlatformTenant) => settings.defaultTenantId === x.id ? <Badge tone="info">{t.defaultBadge}</Badge> : null
   const failure = problem && <p role="alert" className="identity-alert">{problem}</p>
-  const buttons = (submit: string, cancel: () => void) => <div className="identity-actions definition-panel__actions"><Button type="submit" disabled={disabled}>{submit}</Button>
-    <Button type="button" variant="outline" onClick={cancel}>{shared.cancel}</Button></div>
+  const buttons = (submit: string, cancel: () => void) => <div className="identity-actions definition-panel__actions"><Button type="button" variant="outline" onClick={cancel}>{shared.cancel}</Button>
+    <Button type="submit" disabled={disabled}>{submit}</Button></div>
   const nameField = <div className="identity-field"><label htmlFor="tenant-name">{t.tenantName}</label>
     <input id="tenant-name" value={name} maxLength={200} onChange={e => setName(e.target.value)}/></div>
   const panel = mode === 'new' ? <DefinitionPanel title={t.createTitle} eyebrow={t.tenantsTitle} onClose={close}>{failure}
-      <form className="identity-form" aria-label={t.createTitle} onSubmit={e => { e.preventDefault(); void create() }}>
-        <div className="identity-field"><label htmlFor="tenant-code">{t.tenantCode}</label>
+      <form className="form-sheet identity-form" aria-label={t.createTitle} onSubmit={e => { e.preventDefault(); void create() }}>
+        <div className="form-grid"><div className="form-field identity-field"><label htmlFor="tenant-code">{t.tenantCode}</label>
           <input id="tenant-code" value={code} maxLength={40} autoCapitalize="none" spellCheck={false} onChange={e => setCode(e.target.value)} aria-describedby="tenant-code-hint"/>
           <small id="tenant-code-hint" className="identity-hint">{t.codeHint}</small></div>
-        {nameField}{buttons(t.create, close)}
+        {nameField}</div>{buttons(t.create, close)}
       </form></DefinitionPanel>
     : row && mode === 'edit' ? <DefinitionPanel key={row.id + 'edit'} title={row.name} eyebrow={t.tenantsTitle} code={row.code} onClose={close}>{failure}
-      <form className="identity-form" aria-label={t.rename} onSubmit={e => { e.preventDefault(); void rename(row) }}>{nameField}{buttons(shared.save, () => open('view', row))}</form></DefinitionPanel>
+      <form className="form-sheet identity-form" aria-label={t.rename} onSubmit={e => { e.preventDefault(); void rename(row) }}><div className="form-grid">{nameField}</div>{buttons(shared.save, () => open('view', row))}</form></DefinitionPanel>
     : row ? <DefinitionPanel key={row.id} title={row.name} eyebrow={t.tenantsTitle} code={row.code} onClose={close} testId="tenant-detail"
         actions={<Button type="button" variant="outline" disabled={disabled} onClick={() => open('edit', row)}>{pt('entity.command.edit')}</Button>}>
         <DefinitionFacts items={[{ key: 'code', label: t.tenantCode, value: row.code }, { key: 'status', label: t.tenantStatus, value: row.status ?? '—' }]}/>{isDefault(row)}</DefinitionPanel>

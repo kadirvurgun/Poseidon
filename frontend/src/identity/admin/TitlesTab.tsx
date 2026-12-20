@@ -47,19 +47,19 @@ export function TitlesTab({ language }: { language: Locale }) {
   const status = (x: JobTitle) => <Badge tone={x.status === 'Active' ? 'success' : 'neutral'}>{x.status === 'Active' ? t.status_Active : t.retired}</Badge>
   const nameField = <div className="identity-field"><label htmlFor="title-name">{t.name}</label><input id="title-name" value={name} maxLength={200} required onChange={e => setName(e.target.value)}/></div>
   const panel = mode === 'new' && manage ? <DefinitionPanel title={t.titleCreate} eyebrow={t.tab_titles} language={language} onClose={close}>
-      <form className="identity-form" aria-label={t.titleCreate} onSubmit={e => { e.preventDefault(); void create() }}>
-        <div className="identity-field"><label htmlFor="title-code">{t.code}</label>
+      <form className="form-sheet identity-form" aria-label={t.titleCreate} onSubmit={e => { e.preventDefault(); void create() }}>
+        <div className="form-grid"><div className="form-field identity-field"><label htmlFor="title-code">{t.code}</label>
           <input id="title-code" value={code} maxLength={40} onChange={e => setCode(e.target.value.toUpperCase())} aria-invalid={code !== '' && !codeOk} aria-describedby="title-code-hint"/>
           <small id="title-code-hint" className="identity-hint">{t.codeHint}</small></div>
-        {nameField}
-        <div className="identity-actions definition-panel__actions"><Button type="submit" disabled={cmd.busy || !codeOk || !name.trim()}>{t.create}</Button>
-          <Button type="button" variant="outline" onClick={close}>{shared.cancel}</Button></div>
+        {nameField}</div>
+        <div className="identity-actions definition-panel__actions"><Button type="button" variant="outline" onClick={close}>{shared.cancel}</Button>
+          <Button type="submit" disabled={cmd.busy || !codeOk || !name.trim()}>{t.create}</Button></div>
       </form></DefinitionPanel>
     : row && mode === 'edit' && manage ? <DefinitionPanel key={row.id + 'edit'} title={row.name} eyebrow={t.tab_titles} code={row.code} language={language} onClose={close}>
-      <form className="identity-form" aria-label={t.rename} onSubmit={e => { e.preventDefault(); if (name.trim()) void update(row, { name: name.trim() }) }}>
-        {nameField}
-        <div className="identity-actions definition-panel__actions"><Button type="submit" disabled={cmd.busy || !name.trim()}>{shared.save}</Button>
-          <Button type="button" variant="outline" onClick={() => setMode('view')}>{shared.cancel}</Button></div>
+      <form className="form-sheet identity-form" aria-label={t.rename} onSubmit={e => { e.preventDefault(); if (name.trim()) void update(row, { name: name.trim() }) }}>
+        <div className="form-grid">{nameField}</div>
+        <div className="identity-actions definition-panel__actions"><Button type="button" variant="outline" onClick={() => setMode('view')}>{shared.cancel}</Button>
+          <Button type="submit" disabled={cmd.busy || !name.trim()}>{shared.save}</Button></div>
       </form></DefinitionPanel>
     : row ? <DefinitionPanel key={row.id} title={row.name} eyebrow={t.tab_titles} code={row.code} language={language} onClose={close} testId="title-detail"
         actions={manage ? <>

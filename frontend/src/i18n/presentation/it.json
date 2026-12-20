@@ -4,6 +4,7 @@
     "noDate": "Nessuna data",
     "zoneTurkey": "TRT",
     "inputHint": "Ora locale ({{zone}}). Salvata in UTC.",
+    "storedExact": "Registrato esattamente come {{value}}. Resta così finché non lo modifichi.",
     "invalid": "Scegli una data e un’ora valide."
   },
   "session": {
@@ -959,7 +960,9 @@
     "clearSelection": "Cancella selezione",
     "stepOf": "Passo {{current}} di {{total}}",
     "stepsDone": "{{count}} di {{total}} passi completati",
+    "fixField": "Correggi 1 campo",
     "fixFields": "Correggi {{count}} campi",
+    "valueKept": "Questo valore non viene salvato. Torna se si sceglie «{{state}}»:",
     "draftPolicy": "Una bozza può essere salvata con campi mancanti; i campi obbligatori devono essere completi prima dell’invio.",
     "summaryPanel": "Riepilogo e controlli",
     "summary": "Riepilogo",
@@ -970,6 +973,9 @@
     "lifecycle": "Flusso del record",
     "rowCount": "{{count}} record",
     "savedAt": "Salvato",
+    "nothingToSave": "Non è ancora cambiato nulla",
+    "saveDraftFirst": "Salva prima la bozza",
+    "minText": "Scrivi almeno {{count}} caratteri.",
     "unsaved": "Modifiche non salvate",
     "notSaved": "Non ancora salvato",
     "missingCount": "Mancano {{count}} campi obbligatori",

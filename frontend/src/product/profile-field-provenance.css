@@ -14,7 +14,6 @@
 .field-freshness[data-state="STALE"] { background: var(--warning-surface); border-color: var(--warning-border); color: var(--warning); }
 .field-freshness[data-state="UNAVAILABLE"] { background: var(--danger-surface); border-color: var(--danger-border); color: var(--danger-text); }
 .field-source { display: inline-flex; flex-direction: column; gap: 2px; }
-.field-source-form { display: grid; gap: 8px; max-width: 40rem; }
 .field-source-pair { display: flex; flex-wrap: wrap; gap: 8px; }
 .field-source-pair input { flex: 1 1 16rem; min-width: 0; }
 .field-source-buttons { display: flex; flex-wrap: wrap; gap: 8px; }

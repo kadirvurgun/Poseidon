@@ -215,7 +215,7 @@ it('records attendance with typed times; the plan fills nothing in', async () =>
   const f = within(await form('Record attendance'))
   expect(screen.getByText('No record')).toBeTruthy()
   expect((f.getByLabelText(/^Actual start/) as HTMLInputElement).value).toBe('')
-  await user.type(f.getByLabelText(/^Actual start/), '2027-02-01T08:10'); await user.selectOptions(f.getByLabelText(/^Source \*/), 'Document'); await user.type(f.getByLabelText(/^Source reference/), 'REG-2')
+  await user.type(f.getByLabelText(/^Actual start/), '2027-02-01T08:10'); await user.selectOptions(f.getByLabelText(/^Source \(required\)/), 'Document'); await user.type(f.getByLabelText(/^Source reference/), 'REG-2')
   await user.click(f.getByRole('button', { name: 'Save', hidden: true }))
   await waitFor(() => expect(writes).toHaveLength(1))
   expect(writes[0].url).toMatch(/hr\/shift-attendance$/)

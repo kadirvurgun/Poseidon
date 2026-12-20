@@ -16,6 +16,10 @@ import { attendances, criticalities, drillOutcomes, drillResults, equipmentResul
 import { personText } from './SafetyEventEvidence'
 import { formatDay, formatInstant } from '../lib/datetime'
 import { DateTimeText } from '../components/DateTimeText'
+import { RecordFacts, RecordForm, RecordFormActions, RecordFormSection, FieldError, patternText, useFormAttempt, type FieldSize } from '../components/patterns'
+import { useNoticeFocus, useSavedSteps } from './FormField'
+import { leaveThen, releaseLeaveGuards } from './leave-guard'
+import { useLeaveGuard } from './use-leave-guard'
 import { businessProblemMessage, isVersionConflict } from './request-problem'
 
 // FIELDS-SAFETY: muster lists, drills, shore support, DPA acknowledgement and the safety context of a departure. People declare, another person
@@ -72,7 +76,7 @@ const missingText = (field: string, t: Words) => Object.hasOwn(t, 'mi_' + field)
 const moment = (value: string) => value.length > 10 ? formatInstant(value) : formatDay(value)
 const instant = (value: string | null) => value === null ? null : formatInstant(value)
 
-type Ctx = { t: Words; r: Words; language: Locale; vessel: string; id: string; points: readonly RecordPart[] }
+type Ctx = { t: Words; r: Words; language: Locale; vessel: string; id: string; points: readonly RecordPart[]; errorOf?: (id: string) => string | null }
 function shown(s: Spec, value: unknown, x: Ctx): ReactNode {
   if (value === null || value === '' || Array.isArray(value) && value.length === 0) return x.t.notEntered
   if (s.type === 'rows') return <ol>{(value as RecordPart[]).map((row, n) => <li key={n}>{s.columns!.filter(c => row[c.key] !== null && !(Array.isArray(row[c.key]) && !(row[c.key] as unknown[]).length)).map((c, i) => <span key={c.key}>{i > 0 && ' · '}{x.t[c.label]}: {shown(c, row[c.key], x)}</span>)}</li>)}</ol>
@@ -86,18 +90,22 @@ function shown(s: Spec, value: unknown, x: Ctx): ReactNode {
 }
 const wordOf = (s: Spec, value: string, x: Ctx) => say(s.words === 'ar_' ? ruleCopy[x.language] : x.t, s.words + value)
 
+// How wide a field stands in the form and in the view: a date, time or number is short; a note, a list of links or a long line takes the row.
+const sizeOf = (s: Spec): FieldSize => ['date', 'time', 'count'].includes(s.type) ? 'short' : ['long', 'links', 'rows'].includes(s.type) || s.type === 'text' && (s.max ?? 0) >= 500 ? 'full' : 'medium'
+// The first of a pair (from / to, start / end) begins a row.
+const firstOfPair = new Set(['plannedFrom', 'startedAt', 'windowFrom'])
 function Input({ s, value, x, set, row }: { s: Spec; value: unknown; x: Ctx; set: (value: unknown) => void; row?: RecordPart }) {
   const id = `${x.id}-${s.key}`, label = x.t[s.label]
   if (s.type === 'rows') { const rows = value as RecordPart[]
-    return <fieldset><legend>{label}</legend>{rows.map((r, n) => <fieldset key={n} data-row={s.key}><legend>{label} {n + 1}</legend>
-      {s.columns!.map(c => <Input key={c.key} s={c} value={r[c.key]} x={{ ...x, id: `${id}-${n}` }} row={r} set={v => set(rows.map((o, at) => at !== n ? o
+    return <>{rows.map((r, n) => <div key={n} className="form-row" role="group" aria-label={`${label} ${n + 1}`} data-row={s.key}>
+      <div className="form-row__head"><h4 className="form-row__title">{label} {n + 1}</h4><Button type="button" variant="ghost" size="sm" aria-label={`${x.r.remove}: ${label} ${n + 1}`} onClick={() => set(rows.filter((_, at) => at !== n))}>{x.r.remove}</Button></div>
+      <div className="form-grid">{s.columns!.map(c => <Input key={c.key} s={c} value={r[c.key]} x={{ ...x, id: `${id}-${n}` }} row={r} set={v => set(rows.map((o, at) => at !== n ? o
         // Nobody who was not there has a performance.
-        : { ...o, [c.key]: v, ...(c.key === 'attendance' && v !== 'PRESENT' ? { performance: 'NOT_OBSERVED' } : {}) }))}/>)}
-      <Button type="button" variant="outline" size="sm" onClick={() => set(rows.filter((_, at) => at !== n))}>{x.r.remove}: {label} {n + 1}</Button></fieldset>)}
-      {rows.length < 200 && <Button type="button" variant="outline" onClick={() => set([...rows, s.blank!(rows)])}>{x.t.add}: {label}</Button>}</fieldset> }
+        : { ...o, [c.key]: v, ...(c.key === 'attendance' && v !== 'PRESENT' ? { performance: 'NOT_OBSERVED' } : {}) }))}/>)}</div></div>)}
+      {rows.length < 200 && <Button type="button" variant="outline" onClick={() => set([...rows, s.blank!(rows)])}>{x.t.add}: {label}</Button>}</> }
   if (s.type === 'links') { const chosen = value as string[]
-    return <fieldset><legend>{label}</legend>{chosen.length > 0 && <ul>{chosen.map(v => <li key={v}><ReferenceText field={s.link!} value={v}/> <Button type="button" variant="outline" size="sm" onClick={() => set(chosen.filter(o => o !== v))}>{x.r.remove}</Button></li>)}</ul>}
-      {chosen.length < s.max! && <EnterpriseField label={`${x.t.add}: ${label}`} htmlFor={id}><RecordReferenceSelect id={id} vessel={x.vessel} kind="SafetyRecord" field={s.link!} label={label} value={null} disabled={false} onChange={v => { if (v && !chosen.includes(v)) set([...chosen, v]) }}/></EnterpriseField>}</fieldset> }
+    return <div data-size="full" className="safety-links"><fieldset><legend>{label}</legend>{chosen.length > 0 && <ul>{chosen.map(v => <li key={v}><ReferenceText field={s.link!} value={v}/> <Button type="button" variant="outline" size="sm" onClick={() => set(chosen.filter(o => o !== v))}>{x.r.remove}</Button></li>)}</ul>}
+      {chosen.length < s.max! && <div className="form-grid"><EnterpriseField label={`${x.t.add}: ${label}`} htmlFor={id}><RecordReferenceSelect id={id} vessel={x.vessel} kind="SafetyRecord" field={s.link!} label={label} value={null} disabled={false} onChange={v => { if (v && !chosen.includes(v)) set([...chosen, v]) }}/></EnterpriseField></div>}</fieldset></div> }
   const text = (value ?? '') as string, put = (v: string) => set(v === '' && !s.must ? null : v)
   const control = s.type === 'link' ? <RecordReferenceSelect id={id} vessel={x.vessel} kind="SafetyRecord" field={s.link!} label={label} value={text || null} disabled={false} onChange={put}/>
     : s.type === 'long' ? <textarea id={id} rows={2} maxLength={s.max} value={text} onChange={e => put(e.target.value)}/>
@@ -107,8 +115,11 @@ function Input({ s, value, x, set, row }: { s: Spec; value: unknown; x: Ctx; set
     : s.type === 'count' ? <input id={id} type="number" min={1} max={s.max} step={1} value={value === null ? '' : String(value)} onChange={e => set(e.target.value === '' ? null : Number(e.target.value))}/>
     : s.type === 'time' ? <TimeInput id={id} value={value as string | null} set={set}/>
     : <input id={id} type={s.type === 'date' ? 'date' : 'text'} maxLength={s.max} value={text} onChange={e => put(e.target.value)}/>
-  return <EnterpriseField label={s.type === 'time' ? `${label} (UTC)` : label} htmlFor={id}>{control}</EnterpriseField>
+  return <EnterpriseField size={sizeOf(s)} rowStart={firstOfPair.has(s.key)} required={s.must && s.type !== 'choice'} label={s.type === 'time' ? `${label} (UTC)` : label} htmlFor={id}>{control}<FieldError id={`${id}-error`} message={x.errorOf?.(id)}/></EnterpriseField>
 }
+// The sections of a form in the order of its fields: single fields stand together, a list of rows has a section of its own.
+const sectionsOf = (fields: readonly Spec[]) => fields.reduce<Spec[][]>((all, s) => { const last = all.at(-1)
+  if (last && s.type !== 'rows' && last[0].type !== 'rows') last.push(s); else all.push([s]); return all }, [])
 // An untouched time keeps its seconds; a half typed one is not sent.
 function TimeInput({ id, value, set }: { id: string; value: string | null; set: (value: string | null) => void }) {
   const [text, setText] = useState(() => isoToZoned(value, 'UTC'))
@@ -116,20 +127,29 @@ function TimeInput({ id, value, set }: { id: string; value: string | null; set: 
 }
 // What keeps a draft from being saved: a row without its subject, or the same subject twice. Everything else may wait (POL-DEFAULT-01).
 const wrongRows = (fields: readonly Spec[], part: RecordPart) => fields.filter(s => s.type === 'rows' && (part[s.key] as RecordPart[]).some((r, n, rows) => s.columns!.some(c => c.must && !String(r[c.key] ?? '').trim() || c.unique && rows.some((o, at) => at !== n && o[c.key] === r[c.key]) || c.type === 'count' && r[c.key] !== null && !(Number.isInteger(r[c.key]) && Number(r[c.key]) >= 1 && Number(r[c.key]) <= c.max!))))
+// The fields of these rows that a save still needs.
+const wrongFields = (fields: readonly Spec[], part: RecordPart, id: string, t: Words) => fields.filter(s => s.type === 'rows').flatMap(s => (part[s.key] as RecordPart[]).flatMap((r, n, rows) => s.columns!.filter(c => c.must && !String(r[c.key] ?? '').trim()
+  || c.unique && rows.some((o, at) => at !== n && o[c.key] === r[c.key]) || c.type === 'count' && r[c.key] !== null && !(Number.isInteger(r[c.key]) && Number(r[c.key]) >= 1 && Number(r[c.key]) <= c.max!))
+  .map(c => ({ fieldId: `${id}-${s.key}-${n}-${c.key}`, label: `${t[s.label]} ${n + 1} · ${t[c.label]}`, message: t.wrongRows }))))
 const trimmed = (value: unknown): unknown => typeof value === 'string' ? value.trim() || null : Array.isArray(value) ? value.map(v => typeof v === 'string' ? v : tidy(v as RecordPart)) : value
 const tidy = (part: RecordPart): RecordPart => Object.fromEntries(Object.entries(part).map(([k, v]) => [k, trimmed(v)]))
 
-function Form({ kind, first, vessel, disabled, save, cancel }: { kind: Exclude<RecordKind, 'DPA_ACK'>; first: RecordPart; vessel: string; disabled: boolean; save: (part: RecordPart) => void; cancel: () => void }) {
+function Form({ kind, first, vessel, disabled, save, cancel, onUnsaved }: { kind: Exclude<RecordKind, 'DPA_ACK'>; first: RecordPart; vessel: string; disabled: boolean; save: (part: RecordPart) => void; cancel: () => void; onUnsaved: (unsaved: boolean) => void }) {
   const [language] = useAppLanguage(), t: Words = recordCopy[language], r: Words = riskCopy[language], [part, setPart] = useState(first), wrong = wrongRows(specs[kind], part)
   const points = kind === 'MUSTER' ? part.points as RecordPart[] : []
   // A removed assembly point must not stay in a duty.
   const set = (key: string, value: unknown) => setPart(old => { const next = { ...old, [key]: value }
     return kind === 'MUSTER' && key === 'points' ? { ...next, duties: (next.duties as RecordPart[]).map(d => (value as RecordPart[]).some(p => p.code === d.point) ? d : { ...d, point: null }) } : next })
-  return <ReferenceNames vessel={vessel} kind="SafetyRecord" records={linksOf(specs[kind], part)}><form className="hr-form technical-panel" aria-label={t['kind_' + kind]} onSubmit={e => { e.preventDefault(); if (!disabled && !wrong.length) save(tidy(part)) }}>
-    <h3>{t['kind_' + kind]}</h3><p><small>{t.draftHint}</small></p>
-    <fieldset disabled={disabled}>{specs[kind].map(s => <Input key={s.key} s={s} value={part[s.key]} set={v => set(s.key, v)} x={{ t, r, language, vessel, id: 'sr-' + kind, points }}/>)}</fieldset>
-    {wrong.length > 0 && <p role="alert" data-state="wrong-rows">{t.wrongRows} {wrong.map(s => t[s.label]).join(', ')}</p>}
-    <EnterpriseActions layout="form"><Button type="submit" disabled={disabled || wrong.length > 0}>{hrCopy[language].save}</Button><Button type="button" variant="outline" disabled={disabled} onClick={cancel}>{r.cancel}</Button></EnterpriseActions></form></ReferenceNames>
+  const dirty = JSON.stringify(part) !== JSON.stringify(first), guard = useLeaveGuard(dirty), x = { t, r, language, vessel, id: 'sr-' + kind, points, errorOf: (id: string) => check.of(id) }
+  const check = useFormAttempt(wrongFields(specs[kind], part, x.id, t))
+  useEffect(() => { onUnsaved(dirty); return () => onUnsaved(false) }, [dirty, onUnsaved])
+  return <ReferenceNames vessel={vessel} kind="SafetyRecord" records={linksOf(specs[kind], part)}><RecordForm columns className="safety-record-form" label={t['kind_' + kind]} title={t['kind_' + kind]} errors={check.shown} errorAttempt={check.attempt}>
+    <form className="form-sheet" aria-label={t['kind_' + kind]} noValidate onSubmit={e => { e.preventDefault(); if (!disabled && check.pass() && !wrong.length) save(tidy(part)) }}>{guard}
+    <p><small>{t.draftHint}</small></p>
+    {sectionsOf(specs[kind]).map((group, n) => <RecordFormSection key={group[0].key} fieldset disabled={disabled} columns={group[0].type === 'rows' ? 'rows' : true} title={group[0].type === 'rows' ? t[group[0].label] : n === 0 ? patternText('details', undefined, language) : undefined}>
+      {group.map(s => <Input key={s.key} s={s} value={part[s.key]} set={v => set(s.key, v)} x={x}/>)}</RecordFormSection>)}
+    <RecordFormActions sticky label={t['kind_' + kind]} problems={check.shown} note={dirty && patternText('unsaved', undefined, language)} language={language}
+      start={<Button type="button" variant="outline" disabled={disabled} onClick={() => leaveThen(cancel)}>{r.cancel}</Button>} submit={<Button type="submit" disabled={disabled}>{hrCopy[language].save}</Button>}/></form></RecordForm></ReferenceNames>
 }
 
 type Notice = '' | 'done' | 'conflict' | 'refused' | 'denied' | 'failed' | 'uncertain'
@@ -173,11 +193,11 @@ function Detail({ record, page, disabled, run, edit, copy }: { record: SafetyRec
   const who = (id: string) => personText(id, page.people, language), owners = page.people.filter(p => p.canOwn), asks = record.steps.some(a => needsReason(kind, a))
   return <section className="technical-panel" aria-label={t['kind_' + kind]} data-testid="safety-record"><h3>{t['kind_' + kind]}{record.versionNo !== null && ` · ${t.versionNo} ${record.versionNo}`} <RecordBadge state={record.state} t={t}/></h3>
     <p>{t.createdBy}: {who(record.createdBy)} · {instant(record.createdAt)}{record.assigneeId && <> · {t.assignee}: {who(record.assigneeId)}</>}</p>
-    <ReferenceNames vessel={record.vesselId} kind="SafetyRecord" records={linksOf(specs[kind], part)}><dl className="hr-facts">{specs[kind].map(s => <div key={s.key}><dt>{t[s.label]}</dt><dd>{shown(s, part[s.key], x)}</dd></div>)}</dl></ReferenceNames>
+    <ReferenceNames vessel={record.vesselId} kind="SafetyRecord" records={linksOf(specs[kind], part)}><div className="record-plain"><RecordFacts groups={[{ items: specs[kind].map(s => ({ key: s.key, label: t[s.label], value: shown(s, part[s.key], x), size: sizeOf(s), rowStart: firstOfPair.has(s.key) })) }]}/></div></ReferenceNames>
     {kind === 'DEPARTURE_CONTEXT' && <><p><small>{t.permitNote}</small></p>{isReferenceToken(part.riskAssessment) && <RiskOfDeparture vessel={record.vesselId} pin={part.riskAssessment}/>}</>}
     {record.missing.length > 0 && <><h4>{t.stillMissing}</h4><ul>{record.missing.map(m => <li key={m} data-missing={m}>{missingText(m, t)}</li>)}</ul></>}
-    {record.steps.length > 0 && <>{asks && <EnterpriseField label={r.reason} htmlFor="sr-reason"><textarea id="sr-reason" rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></EnterpriseField>}
-      {record.steps.includes('ASSIGN') && <EnterpriseField label={t.assignee} htmlFor="sr-assignee"><select id="sr-assignee" value={assignee} onChange={e => setAssignee(e.target.value)}><option value="">{pick[language].choose}</option>{owners.map(p => <option key={p.id} value={p.id}>{who(p.id)}</option>)}</select></EnterpriseField>}</>}
+    {(asks || record.steps.includes('ASSIGN')) && <div className="form-sheet"><div className="form-grid">{asks && <EnterpriseField size="full" label={r.reason} htmlFor="sr-reason"><textarea id="sr-reason" rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></EnterpriseField>}
+      {record.steps.includes('ASSIGN') && <EnterpriseField label={t.assignee} htmlFor="sr-assignee"><select id="sr-assignee" value={assignee} onChange={e => setAssignee(e.target.value)}><option value="">{pick[language].choose}</option>{owners.map(p => <option key={p.id} value={p.id}>{who(p.id)}</option>)}</select></EnterpriseField>}</div></div>}
     <EnterpriseActions>{record.canSave && <Button type="button" variant="outline" disabled={disabled} onClick={edit}>{r.edit}</Button>}{copy && <Button type="button" variant="outline" disabled={disabled} onClick={copy}>{t.newVersion}</Button>}
       {record.steps.map(a => <Button key={a} type="button" variant={['APPROVE', 'SUBMIT', 'ACCEPT'].includes(a) ? 'default' : 'outline'} disabled={disabled || needsReason(kind, a) && !reasonValid(reason) || a === 'ASSIGN' && !assignee}
         onClick={() => run(safetyRecordsApi.step(record, a, needsReason(kind, a) ? reason.trim() : null, a === 'ASSIGN' ? assignee : null))}>{t['a_' + a]}</Button>)}</EnterpriseActions>
@@ -192,46 +212,47 @@ const summary = (record: SafetyRecord, language: Locale) => {
 }
 
 // 61.03 §37: the DPA confirms having seen the latest decision of the Master. It approves nothing.
-export function DecisionSeen({ decision, page, disabled, acknowledge }: { decision: SafetyDecision | null; page: SafetyRecordPage; disabled: boolean; acknowledge?: (id: string) => void }) {
-  const [language] = useAppLanguage(), t: Words = recordCopy[language], d: Words = departureCopy[language]
+export function DecisionSeen({ decision, page, disabled, unsaved = false, acknowledge }: { decision: SafetyDecision | null; page: SafetyRecordPage; disabled: boolean; unsaved?: boolean; acknowledge?: (id: string) => void }) {
+  const [language] = useAppLanguage(), t: Words = recordCopy[language], d: Words = departureCopy[language], saved = useSavedSteps(unsaved)
   return <section className="technical-panel" aria-label={t.kind_DPA_ACK} data-testid="dpa-acknowledgement"><h2>{t.kind_DPA_ACK}</h2>{!decision ? <p role="status">{t.noDecision}</p> : <>
     <p>{d['decision_' + decision.decision]} · {decision.windowFrom ? moment(decision.windowFrom) : '—'} – {decision.windowTo ? moment(decision.windowTo) : '—'} · {instant(decision.recordedAt)}</p>
     <p data-state={decision.acknowledgedAt ? 'ACKNOWLEDGED' : 'OPEN'}>{decision.acknowledgedAt ? `${t.st_ACKNOWLEDGED}: ${personText(decision.acknowledgedBy, page.people, language)} · ${instant(decision.acknowledgedAt)}` : t.notAcknowledged}</p>
-    <p><small>{t.acknowledgeNote}</small></p>{decision.canAcknowledge && acknowledge && <Button type="button" disabled={disabled} onClick={() => acknowledge(decision.id)}>{t.acknowledge}</Button>}</>}</section>
+    <p><small>{t.acknowledgeNote}</small></p>{decision.canAcknowledge && acknowledge && <>{saved.note} <Button type="button" {...saved.step(disabled, () => acknowledge(decision.id))}>{t.acknowledge}</Button></>}</>}</section>
 }
 
 export function SafetyRecords({ vessel, area: part, window: days }: { vessel: string; area: SafetyRecordPage['area']; window?: { from: string; to: string } }) {
   const [language] = useAppLanguage(), t: Words = recordCopy[language], h: Words = hrCopy[language], r: Words = riskCopy[language]
   const [offset, setOffset] = useState(0), [attempt, setAttempt] = useState(0), [open, setOpen] = useState<string | null>(null), [form, setForm] = useState<{ kind: Exclude<RecordKind, 'DPA_ACK'>; first: RecordPart; record: SafetyRecord | null } | null>(null)
-  const [offline, setOffline] = useState(() => navigator.onLine === false)
+  const [offline, setOffline] = useState(() => navigator.onLine === false), [unsaved, setUnsaved] = useState(false)
   useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off); return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
   const list = useHrData(`safety-records:${vessel}:${part}:${days?.from ?? ''}:${days?.to ?? ''}:${offset}:${attempt}`, async signal => { const [user, page] = await Promise.all([readSession(signal), safetyRecordsApi.list(vessel, part, offset, signal, days)]); return { user, page } })
   const detail = useHrData(`safety-record:${vessel}:${open ?? ''}:${attempt}`, signal => open ? safetyRecordsApi.read(vessel, open, signal) : Promise.resolve(null))
-  const cmd = useRecordCommand(list.data?.user ?? null, record => { setForm(null); setOpen(record.kind === 'DPA_ACK' ? null : record.id); setAttempt(n => n + 1) }), reload = () => { cmd.clear(); setAttempt(n => n + 1) }
+  const cmd = useRecordCommand(list.data?.user ?? null, record => { releaseLeaveGuards(); setForm(null); setOpen(record.kind === 'DPA_ACK' ? null : record.id); setAttempt(n => n + 1) }), reload = () => { cmd.clear(); setAttempt(n => n + 1) }
+  const notice = useNoticeFocus(cmd.notice && cmd.notice !== 'done' ? cmd.failure ?? cmd.notice : null)
   const page = list.data?.page, disabled = cmd.busy || offline || cmd.retained !== null, kinds = part === 'departure' ? ['DEPARTURE_CONTEXT'] as const : ['MUSTER', 'DRILL', 'SUPPORT'] as const
-  const start = (kind: Exclude<RecordKind, 'DPA_ACK'>, first: RecordPart = {}) => { cmd.clear(); setOpen(null); setForm({ kind, first: emptyPart(kind, first), record: null }) }
+  const start = (kind: Exclude<RecordKind, 'DPA_ACK'>, first: RecordPart = {}) => leaveThen(() => { cmd.clear(); setOpen(null); setForm({ kind, first: emptyPart(kind, first), record: null }) })
   if (!page) return list.loading ? <p role="status">{h.loading}</p> : <section className="technical-panel" data-state={list.error?.status === 403 ? 'ACCESS_REQUIRED' : 'error'}><h2>{part === 'departure' ? t.kind_DEPARTURE_CONTEXT : t.overview}</h2><p role="status">{list.error?.status === 403 ? t.noAccess : h.notice_failed}</p>
     {list.error?.status !== 403 && <Button type="button" variant="outline" onClick={reload}>{h.retry}</Button>}</section>
   const refusal = cmd.failure?.code === 'unresolved_reference' ? pick[language].linkRefused : cmd.failure && Object.hasOwn(t, 'code_' + cmd.failure.code) ? t['code_' + cmd.failure.code]
     // UAT4 item 1: a business 409 (invalid_state, …) reads its own sentence, not the reload text.
     : cmd.failure?.status === 409 && cmd.notice === 'refused' ? businessProblemMessage(cmd.failure.code, language) : null
   return <div data-testid={`safety-records-${part}`}>
-    {cmd.notice && <div role={cmd.notice === 'done' ? 'status' : 'alert'} className="technical-banner" data-notice={cmd.notice} data-code={cmd.failure?.code}><p>{refusal ?? h['notice_' + cmd.notice]}</p>
+    {cmd.notice && <div ref={notice} tabIndex={-1} role={cmd.notice === 'done' ? 'status' : 'alert'} className="technical-banner" data-notice={cmd.notice} data-code={cmd.failure?.code}><p>{refusal ?? h['notice_' + cmd.notice]}</p>
       {cmd.failure && Object.keys(cmd.failure.errors).length > 0 && <ul>{Object.keys(cmd.failure.errors).map(f => <li key={f} data-field={f}>{missingText(f, t)}</li>)}</ul>}
       {cmd.retained && <Button type="button" disabled={cmd.busy || offline} onClick={() => void cmd.run(cmd.retained!)}>{h.retry}</Button>}{cmd.notice === 'conflict' && <Button type="button" variant="outline" onClick={reload}>{h.refresh}</Button>}</div>}
     {part === 'emergency' && <><section className="technical-panel" aria-label={t.overview}><h2>{t.overview}</h2><p><small>{t.overviewNote}</small></p>
       <p data-state={page.intervalRule === null ? 'RULE_MISSING' : 'RULE'}>{page.intervalRule === null ? <>{t.noIntervalRule} <a href="/app/tenant-configuration/rules">{t.openRules}</a></> : `${say(ruleCopy[language], 'kind_DRILL_INTERVAL_RULE')} · ${t.versionNo} ${page.intervalRule}`}</p>
       <div className="technical-table"><table className="pms-table" aria-label={t.overview}><thead><tr>{[t.scenario, t.status, t.musterList, t.lastDrill, t.lastResult, t.nextDrill].map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
         <tbody>{page.scenarios.map(s => <tr key={s.scenario} data-scenario={s.scenario}><th scope="row">{say(ruleCopy[language], 'ar_' + s.scenario)}</th><td><RecordBadge state={s.status} t={t}/></td>
-          <td>{s.musterId ? <Button type="button" variant="link" onClick={() => { setForm(null); setOpen(s.musterId) }}>{t.versionNo} {s.musterVersion}</Button> : t.noList}</td><td>{s.lastDrill ? <DateTimeText value={s.lastDrill}/> : t.noDrill}</td><td>{s.lastResult ? t['rs_' + s.lastResult] : '—'}</td>
+          <td>{s.musterId ? <Button type="button" variant="link" onClick={() => leaveThen(() => { setForm(null); setOpen(s.musterId) })}>{t.versionNo} {s.musterVersion}</Button> : t.noList}</td><td>{s.lastDrill ? <DateTimeText value={s.lastDrill}/> : t.noDrill}</td><td>{s.lastResult ? t['rs_' + s.lastResult] : '—'}</td>
           <td>{s.drillDue && <DateTimeText value={s.drillDue}/>} <RecordBadge state={s.dueState} t={t}/></td></tr>)}</tbody></table></div></section>
-      <DecisionSeen decision={page.decision} page={page} disabled={disabled} acknowledge={id => void cmd.run(safetyRecordsApi.create(vessel, 'DPA_ACK', {}, id))}/></>}
+      <DecisionSeen decision={page.decision} page={page} disabled={disabled} unsaved={unsaved} acknowledge={id => void cmd.run(safetyRecordsApi.create(vessel, 'DPA_ACK', {}, id))}/></>}
     {kinds.map(kind => { const rows = page.items.filter(i => i.kind === kind)
       return <section key={kind} className="technical-panel" aria-label={t['kind_' + kind]}><h2>{t['kind_' + kind]}</h2><p><small>{t['note_' + kind]}</small></p>{rows.length === 0 ? <p role="status" data-state="empty">{t.none}</p> :
-        <ul className="technical-list">{rows.map(i => <li key={i.id} aria-current={i.id === open ? 'true' : undefined}><Button type="button" variant="link" onClick={() => { cmd.clear(); setForm(null); setOpen(i.id) }}>{summary(i, language)}</Button> <RecordBadge state={i.state} t={t}/>{i.kind === 'DEPARTURE_CONTEXT' && i.state === 'CONFIRMED' && typeof partOf(i.kind, i.content)?.riskAssessment === 'string' && <RiskWarning vessel={vessel} pin={partOf(i.kind, i.content)!.riskAssessment as string}/>}</li>)}</ul>}
+        <ul className="technical-list">{rows.map(i => <li key={i.id} aria-current={i.id === open ? 'true' : undefined}><Button type="button" variant="link" onClick={() => leaveThen(() => { cmd.clear(); setForm(null); setOpen(i.id) })}>{summary(i, language)}</Button> <RecordBadge state={i.state} t={t}/>{i.kind === 'DEPARTURE_CONTEXT' && i.state === 'CONFIRMED' && typeof partOf(i.kind, i.content)?.riskAssessment === 'string' && <RiskWarning vessel={vessel} pin={partOf(i.kind, i.content)!.riskAssessment as string}/>}</li>)}</ul>}
         {page.canCreate.includes(kind) && <Button type="button" variant="outline" disabled={disabled} onClick={() => start(kind, days ? { windowFrom: days.from, windowTo: days.to } : {})}>{t.add}: {t['kind_' + kind]}</Button>}</section> })}
     {(offset > 0 || page.hasMore) && <EnterpriseActions><Button type="button" variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>{t.newer}</Button><Button type="button" variant="outline" disabled={!page.hasMore} onClick={() => setOffset(offset + 50)}>{t.older}</Button></EnterpriseActions>}
-    {form ? <Form key={`${form.kind}:${form.record?.id ?? 'new'}`} kind={form.kind} first={form.first} vessel={vessel} disabled={disabled} cancel={() => setForm(null)} save={p => void cmd.run(form.record ? safetyRecordsApi.save(form.record, p) : safetyRecordsApi.create(vessel, form.kind, p))}/>
+    {form ? <Form key={`${form.kind}:${form.record?.id ?? 'new'}`} kind={form.kind} first={form.first} vessel={vessel} disabled={disabled} cancel={() => setForm(null)} onUnsaved={setUnsaved} save={p => void cmd.run(form.record ? safetyRecordsApi.save(form.record, p) : safetyRecordsApi.create(vessel, form.kind, p))}/>
       : open && (detail.data ? <Detail key={detail.data.id + detail.data.version} record={detail.data} page={page} disabled={disabled} run={c => void cmd.run(c)} edit={() => { cmd.clear(); setForm({ kind: detail.data!.kind as Exclude<RecordKind, 'DPA_ACK'>, first: partOf(detail.data!.kind, detail.data!.content)!, record: detail.data }) }}
           copy={detail.data.kind === 'MUSTER' && ['APPROVED', 'SUPERSEDED'].includes(detail.data.state) && page.canCreate.includes('MUSTER') ? () => start('MUSTER', { ...partOf('MUSTER', detail.data!.content)!, effectiveFrom: null }) : null}/>
         : detail.loading ? <p role="status">{h.loading}</p> : <p role="alert">{r.error} <Button type="button" variant="outline" onClick={reload}>{h.retry}</Button></p>)}

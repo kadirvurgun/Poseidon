@@ -123,7 +123,7 @@ it('offers no name field without identity authority and refuses an incomplete pe
   await user.click(within(form).getByRole('button', { name: 'Save draft' }))
   expect(writes).toHaveLength(0)
   await user.selectOptions(within(form).getByLabelText(/Person type/), 'Shore')
-  await user.selectOptions(within(form).getByLabelText(/^Source \*/), 'UserDeclared')
+  await user.selectOptions(within(form).getByLabelText(/^Source \(required\)/), 'UserDeclared')
   await user.click(within(form).getByRole('button', { name: 'Save draft' }))
   await waitFor(() => expect(writes).toHaveLength(1))
   expect(body(0)).toEqual({ personType: 'Shore', displayName: null, sourceKind: 'UserDeclared', sourceRef: null })

@@ -24,7 +24,7 @@ import { listStateNow } from './operation-record-route';
 import { RecordHead } from './OperationRecordView';
 import { useRecordCancellation } from './RecordCancellation';
 import { WorkOrderGrid } from './TechnicalRecordGrids';
-import { RecordForm, RecordFormActions, patternText } from '../components/patterns';
+import { RecordForm, RecordFormActions, patternText, useFailureCount } from '../components/patterns';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 type Editor = {
@@ -271,6 +271,9 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
     // Leaving the form shows the record; leaving a new one goes back to the list.
     const readCurrent = () => onNavigate(editor?.record || route.id ? workOrderLocationPath({ vessel: route.vessel, id: editor?.record?.id ?? route.id, offset: 0, grid: route.grid, all: route.all }) : base);
     const savedRecord = editor?.record;
+    // Every field that a save named, with its link; the summary takes the focus after each failed save.
+    const failures = useFailureCount(failure), namedErrors = { ...failure?.errors, ...fieldErrors };
+    const fieldProblems = frozen ? [] : workOrderFieldInfo().filter(info => (namedErrors[info.key] ?? namedErrors['fields.' + info.key])?.length).map(info => ({ fieldId: 'work-order-form-' + info.key, label: localizedLabel(info, en), message: localizedText(en, "pairs.m_a6e667fd999725c3") }));
     const snapshot = savedRecord && (current?.record?.version === savedRecord.version ? current.record : current?.history?.items.find(record => record.version === savedRecord.version) ?? savedRecord);
     const planContext = current?.planContext && (!editor?.plan || current.planContext.pin.id === editor.plan.id && current.planContext.pin.revision === editor.plan.revision && current.planContext.pin.version === editor.plan.version && current.planContext.pin.hash === editor.plan.hash) ? current.planContext : undefined;
     const named = [...(editor ? [editor.fields] : []), ...(current?.history?.items ?? []).map(r => r.fields), ...(snapshot ? [snapshot.fields] : [])];
@@ -294,10 +297,10 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
           <RecordHead language={language} nav={{ back: base, go: onNavigate }} title={<bdi>{snapshot.fields.work_order_no.value ?? title} · r{snapshot.revision}</bdi>} remove={cancel.remove}
             edit={current.caps.canWrite && headEditable && !cancel.cancelled && !conflict && !denied ? () => onNavigate(workOrderLocationPath({ ...route, remove: false, edit: true })) : null}/>
           {cancel.node}{conflict && <p role="alert">{localizedText(en, "pairs.m_92325c4c9196412d")}</p>}
-          {snapshot && <WorkOrderSourceSummary value={sourceChanged ? { ...snapshot, currentRevision: false, canEdit: false } : snapshot} language={language}/>}
+          {snapshot && <WorkOrderSourceSummary value={sourceChanged ? { ...snapshot, currentRevision: false, canEdit: false } : snapshot} language={language} beside/>}
               {(editor.plan || route.plan) && <WorkOrderPlanAside value={planContext} retained={editor.plan} issue={current.planIssue ?? (editor.plan && current.planContext && !planContext ? 'stale' : undefined)} language={language} onNavigate={onNavigate}/>}
           <WorkOrderRecordFacts value={snapshot} language={language}/></> :
-          <RecordForm label={localizedText(en, "pairs.m_b1ebbc9f26d1baea")} language={language} status={frozen ? { text: patternText('unsaved', undefined, language), tone: 'unknown' } : editor.dirty ? { text: patternText('unsaved', undefined, language), tone: 'warning' }
+          <RecordForm columns errors={fieldProblems} errorAttempt={failures} label={localizedText(en, "pairs.m_b1ebbc9f26d1baea")} language={language} status={frozen ? { text: patternText('unsaved', undefined, language), tone: 'unknown' } : editor.dirty ? { text: patternText('unsaved', undefined, language), tone: 'warning' }
             : editor.record ? { text: <>{patternText('savedAt', undefined, language)} · r{editor.record.revision}</>, tone: 'success' } : { text: patternText('notSaved', undefined, language), tone: 'unknown' }}
             aside={(snapshot || editor.plan || route.plan) ? <>{snapshot && <WorkOrderSourceSummary value={sourceChanged ? { ...snapshot, currentRevision: false, canEdit: false } : snapshot} language={language}/>}
               {(editor.plan || route.plan) && <WorkOrderPlanAside value={planContext} retained={editor.plan} issue={current.planIssue ?? (editor.plan && current.planContext && !planContext ? 'stale' : undefined)} language={language} onNavigate={onNavigate}/>}</> : undefined}>
@@ -308,13 +311,13 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
           {frozen && <UncertainOutcomePanel busy={busy} language={language} onCheck={() => void save()} onEdit={() => { setFrozen(null); setFailure(null); }} onLeave={() => { onDirty(false); onNavigate(base); }}/>}
           {!frozen && (failure || conflict) && <p role="alert">{conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : linkRefusal(failure, key => { const info = workOrderFieldInfo().find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (failure?.status === 409 ? businessProblemMessage(failure.code, language) : localizedText(en, "pairs.m_95c2226079e983bd"))}</p>}
           {!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
-          <form noValidate aria-label={localizedText(en, "pairs.m_b1ebbc9f26d1baea")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
-            <WorkOrderFieldsForm vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
-            <RecordFormActions label={localizedText(en, "pairs.m_79b34eda155292bd")} start={<Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>} submit={current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || planBlocked)}>{frozen ? (localizedText(en, "pairs.m_7c830d4d474f568e")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_8ca7b135ec822147"))}</Button>}/>
+          <form noValidate className="form-sheet" aria-label={localizedText(en, "pairs.m_b1ebbc9f26d1baea")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
+            <WorkOrderFieldsForm idPrefix="work-order-form" vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={namedErrors} onChange={change}/>
+            <RecordFormActions sticky label={localizedText(en, "pairs.m_79b34eda155292bd")} start={<Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_dad8ecb8343080c2")}</Button>} submit={current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || planBlocked)}>{frozen ? (localizedText(en, "pairs.m_7c830d4d474f568e")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button>}/>
           </form>
           </RecordForm>}
           {user && !cancel.cancelled && editor.record?.currentRevision && !editor.dirty && !sourceChanged && <DowntimeSourceLaunch session={user} vessel={route.vessel!} kind="WorkOrder" sourceId={editor.record.id} revision={editor.record.revision} language={language} disabled={busy || !!frozen || !sameOwner || !sameAttempt} onNavigate={href => onNavigate(href)}/>}
-          {route.vessel && editor.record && !cancel.cancelled && <WorkOrderExecutionPanel key={editor.record.id} vessel={route.vessel} workOrder={editor.record.id} language={language}/>}
+          {route.vessel && editor.record && !cancel.cancelled && <WorkOrderExecutionPanel key={editor.record.id} vessel={route.vessel} workOrder={editor.record.id} language={language} unsaved={editor.dirty}/>}
           {editor.record && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_484e1f76cbf8d485")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_83229ffef92bbe4e")}</Button></EnterpriseActions>}
           {current.history && <WorkOrderRecordHistory value={current.history} offset={historyOffset} disabled={busy || !!frozen || editor.dirty} language={language} onOffset={setHistoryOffset}/>}
         </section>

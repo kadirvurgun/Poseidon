@@ -71,7 +71,7 @@ describe('T-S6-001/003 child assistance ownership and independent guard', () => 
         await user.click(screen.getByRole('link', { name: /Back to list/ }));
         expect(window.location.href).toBe(here);
         expect(screen.queryByRole('button', { name: 'Keep editing' })).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Save unverified draft' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'Retain document suggestions' })).toBeDisabled();
         const unload = new Event('beforeunload', { cancelable: true });
         window.dispatchEvent(unload);
@@ -87,7 +87,7 @@ describe('T-S6-001/003 child assistance ownership and independent guard', () => 
         const user = await open();
         await user.click(screen.getByRole('button', { name: 'Retain document suggestions' }));
         expect(screen.getByLabelText('Certificate number')).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'Save unverified draft' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
         const unload = new Event('beforeunload', { cancelable: true });
         window.dispatchEvent(unload);
         expect(unload.defaultPrevented).toBe(true);

@@ -28,7 +28,7 @@ The Permits to work page keeps the permits for hot work, enclosed space entry, w
 3. In **Hazards and controls** use **Take over from the risk assessment** and mark whether every required control is in place on site.
 4. In **Isolation** add every point; one person chooses **Apply**, another person **Verify**.
 5. In **Gas test** record O₂, LEL, H₂S and CO, the measuring time and point, the device and the calibration date.
-6. In **Application** send the permit with **Submit**. **Approval** lists the prerequisites; the approval button opens only when all of them are **In order**.
+6. In **Application** send the permit with **Submit**. While the application has unsaved changes, **Submit** waits and shows "Save the draft first"; nothing is saved by itself. **Approval** lists the prerequisites; the approval button opens only when all of them are **In order**.
    If other open permits of the vessel overlap the period, **Approval** lists them (an exact equipment register match first). Open a **SIMOPS review**, enter the coordinator, communication, common controls and a measure for each overlapping permit, and submit it; an independent SIMOPS coordinator decides it. Any later change of the overlapping permits makes an approval **Review required**: revise the review.
 7. When work starts use **Start the work**; if needed **Suspend** and **Resume**. When work ends use **Hand back the site**, remove the isolation points, and another person chooses **Close the permit**.
 

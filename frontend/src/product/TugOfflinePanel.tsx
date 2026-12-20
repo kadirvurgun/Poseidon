@@ -3,9 +3,9 @@ import { presentationLabel } from "../i18n/labels";
 import { type Locale as AppLocale } from "../i18n";
 import { Button } from '../components/ui/button';
 import { DateTimeText } from '../components/DateTimeText';
-import { EnterpriseActions, EnterpriseFormGrid } from './EnterprisePatterns';
+import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns';
 import { OfflineCaptureMetadata, OfflineQueueSummary } from './OfflineQueueSummary';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { ApiError } from './api';
 import { prepareOfflineShell } from './offline-application';
 import { replayGate, type SyncState } from './sync-operations';
@@ -20,7 +20,7 @@ export function TugOfflinePanel({ job, vessel, language, onDirty }: {
     language: AppLocale;
     onDirty?: (v: boolean) => void;
 }) {
-    const en = language === 'en';
+    const en = language === 'en', fid = useId();
     const [inventory, setInventory] = useState<{
         id: string;
         revokedAt: string | null;
@@ -192,18 +192,18 @@ export function TugOfflinePanel({ job, vessel, language, onDirty }: {
     <h4>{localizedText(en, "pairs.m_8100a2d4355f0baa")}</h4>
     <p>{localizedText(en, "pairs.m_089ef33386621e11")}</p>
     <p role="status">{state === 'active' ? (localizedText(en, "pairs.m_3966b8b7f23cdc8f")) : state === 'denied' ? (localizedText(en, "pairs.m_19f8e3d65b84d630")) : state === 'uncertain' ? (localizedText(en, "pairs.m_dfc256e5ef9b2f85")) : state === 'refused' ? offlineRefusalStatus(language) : (localizedText(en, "pairs.m_7720acf50c3752ab"))}</p>
-    {!app && <><label>{localizedText(en, "pairs.m_c84a75d3bede4faa")}<select value={enrollment} disabled={busy} onChange={e => setEnrollment(e.target.value)}><option value="">{localizedText(en, "pairs.m_bf4d6b0b74f4a618")}</option>{inventory.filter(e => !e.revokedAt).map(e => <option key={e.id} value={e.id}>{e.id}</option>)}</select></label>
+    {!app && <><div className="form-sheet"><div className="form-grid"><EnterpriseField htmlFor={`${fid}-enrollment`} label={localizedText(en, "pairs.m_c84a75d3bede4faa")}><select id={`${fid}-enrollment`} value={enrollment} disabled={busy} onChange={e => setEnrollment(e.target.value)}><option value="">{localizedText(en, "pairs.m_bf4d6b0b74f4a618")}</option>{inventory.filter(e => !e.revokedAt).map(e => <option key={e.id} value={e.id}>{e.id}</option>)}</select></EnterpriseField></div></div>
       <Button variant="outline" disabled={busy || !online} onClick={() => void work(authorize)}>{localizedText(en, "pairs.m_7752e7a2d18db075")}</Button>
       {state === 'keyLost' && <><p role="alert">{localizedText(en, "pairs.m_09ab69bab1b56f71")}</p><Button variant="outline" disabled={busy || !online || !enrollment} onClick={() => void work(async (current) => { await reportTugLostKey(job, vessel, enrollment, scope.current.signal); if (current())
             setState('locked'); })}>{localizedText(en, "pairs.m_eefa3216e3fb6b04")}</Button></>}
     </>}
-    {app && <><form onSubmit={e => { e.preventDefault(); void work(async (current) => { const rows = await app.capture({ plannedStart: iso(start), plannedEnd: iso(end) }); if (current()) {
+    {app && <><form className="form-sheet" onSubmit={e => { e.preventDefault(); void work(async (current) => { const rows = await app.capture({ plannedStart: iso(start), plannedEnd: iso(end) }); if (current()) {
             setPending(rows);
             setDirty(false);
             setState('active');
         } }); }}>
-      <EnterpriseFormGrid disabled={busy}><label>{localizedText(en, "pairs.m_65839c1bf1d0da96")}<input type="datetime-local" step="1" value={start} onChange={e => { setStart(e.target.value); setDirty(true); }}/></label>
-        <label>{localizedText(en, "pairs.m_b5896013c8b89991")}<input type="datetime-local" step="1" value={end} onChange={e => { setEnd(e.target.value); setDirty(true); }}/></label></EnterpriseFormGrid>
+      <EnterpriseFormGrid columns disabled={busy}><EnterpriseField size="short" rowStart htmlFor={`${fid}-start`} label={localizedText(en, "pairs.m_65839c1bf1d0da96")}><input id={`${fid}-start`} type="datetime-local" step="1" value={start} onChange={e => { setStart(e.target.value); setDirty(true); }}/></EnterpriseField>
+        <EnterpriseField size="short" htmlFor={`${fid}-end`} label={localizedText(en, "pairs.m_b5896013c8b89991")}><input id={`${fid}-end`} type="datetime-local" step="1" value={end} onChange={e => { setEnd(e.target.value); setDirty(true); }}/></EnterpriseField></EnterpriseFormGrid>
       <EnterpriseActions aria-label={localizedText(en, "pairs.m_04ba784116a2cf40")}><Button type="submit" disabled={busy}>{localizedText(en, "pairs.m_c06237d67b5bdf8e")}</Button></EnterpriseActions></form>
       {pending.length === 0 && <p>{localizedText(en, "pairs.m_b12762cacd67e426")}</p>}
       <OfflineSyncStrip view={{ online, ...offlineSyncCounts(pending), lastSyncAt: app?.context.serverTime ?? null }} language={language}/>

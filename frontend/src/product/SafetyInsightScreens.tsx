@@ -3,7 +3,7 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { roleNames } from './technical-details'
-import { DefinitionFacts, DefinitionPanel, type GridColumn } from '../components/patterns'
+import { DefinitionFacts, DefinitionPanel, RecordFacts, type GridColumn } from '../components/patterns'
 import { occurring } from './ListGrid'
 import { SafetyRecordGrid, textColumn, vesselText } from './SafetyRecordGrid'
 import { VesselChoice } from './SafetyWorkScreens'
@@ -78,7 +78,7 @@ const roleText = (codes: readonly string[], x: SafetyCopy) => codes.length ? rol
 function EventFacts({ event: e, x }: { event: FleetEvent; x: SafetyCopy }) {
   const facts: readonly (readonly [string, ReactNode])[] = [[x.e.colOccurred, utc(e.occurredAt) ?? (e.occurredOn && <DateTimeText value={e.occurredOn}/>)], [x.e.colSeverity, e.severity === null ? x.t.unknown : word(x.e, 'sev_', e.severity)], [x.e.colState, word(x.e, 's_', e.state)], [x.e.f_immediate_action_text, e.immediateAction],
     [x.ev.requirement, e.requirement], [x.ev.evidence, e.hasEvidence ? x.o.hasFile : x.ev.evidenceNone], [x.ev.fleetChange, e.fleetChange], [x.ev.notes, e.notes], [x.o.recorded, utc(e.submittedAt)]]
-  return <><dl className="risk-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? x.t.notSet}</dd></div>)}</dl>
+  return <><div className="record-plain"><RecordFacts groups={[{ items: facts.map(([label, value]) => ({ key: label, label, value: value ?? x.t.notSet })) }]}/></div>
     {e.actions.length > 0 && <ul>{e.actions.map(a => <li key={a.id}>{presentTitle(a.title)} · {x.e.owner}: {roleText(a.ownerRoles, x) ?? x.t.notSet} · {x.s.f_VERIFIER}: {roleText(a.verifierRoles, x) ?? x.t.notSet} · {x.o.verifiedAt}: {utc(a.verifiedAt) ?? x.t.notSet} · {x.o.effectReview}: {a.reviewedAt ? `${utc(a.reviewedAt)} · ${a.review ?? ''}` : x.t.notSet}</li>)}</ul>}</>
 }
 

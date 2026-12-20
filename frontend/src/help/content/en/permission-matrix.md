@@ -23,12 +23,11 @@ It shows the access of each role per module and lets you prepare your company's 
 
 ## What the states mean
 - **Read / Record / Decide / None:** the highest access of the bundle in the module.
-- **Unknown in this product:** people's MFA state does not reach this product; it is not counted as on or off.
 
 ## What you cannot do / caution
 - System roles come with the product and cannot be changed or deleted. A published role is not deleted either: assignments and the history refer to it. An unpublished draft can be discarded.
 - You cannot publish a draft you prepared, or give a role a right you do not hold.
-- The MFA policy is managed in the identity provider.
+- Password and second-step (MFA) rules are part of the identity policy under **Identity administration**; this page never shows them as on or off.
 
 ## If something goes wrong
 - **You do not have access to this page:** contact your tenant administrator.

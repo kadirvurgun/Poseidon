@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { DeleteRecord, EntityGrid, RecordFacts, RecordForm, RecordFormActions, RecordFormSection, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
-import { EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
 import {
   classificationBody, classificationRow, deleteClassification, listClassification, saveClassification, setClassificationStatus,
   type ClassificationDraft, type ClassificationResource, type ClassificationRow,
@@ -140,7 +140,8 @@ function ClassificationForm({ resource, record, csrf, onDirty, onCancel, onSaved
     if (!draft.name.trim()) next.name = c.required
     if (resource === 'vessel-types' && !record && !draft.kind) next.kind = c.required
     setErrors(next)
-    if (Object.keys(next).length) return
+    const first = (['code', 'name', 'kind'] as const).find(key => next[key])
+    if (first) { document.getElementById(`cf-${first}`)?.focus(); return }
     const body = classificationBody(resource, draft, record?.version ?? null)
     setBusy(true); setFailure(null)
     try {
@@ -153,28 +154,24 @@ function ClassificationForm({ resource, record, csrf, onDirty, onCancel, onSaved
       setFailure(failureText(c, apiError))
     } finally { setBusy(false) }
   }
-  const field = (name: keyof ClassificationDraft, label: string, input: ReactNode, hint?: string) => <div className="classification-form__field">
-    <label htmlFor={`cf-${name}`}>{label}</label>{input}
-    {hint && <p id={`cf-${name}-hint`} className="vessel-registry__hint">{hint}</p>}
-    {errors[name] && <p id={`cf-${name}-error`} role="alert">{errors[name]}</p>}
-  </div>
+  const field = (name: keyof ClassificationDraft, label: string, input: ReactNode, hint?: string) => <EnterpriseField htmlFor={`cf-${name}`} size={name === 'code' ? 'short' : name === 'description' ? 'full' : 'medium'} required={name !== 'description'} label={label}>{input}
+    {hint && <small id={`cf-${name}-hint`}>{hint}</small>}
+    {errors[name] && <small id={`cf-${name}-error`} className="field-error">{errors[name]}</small>}
+  </EnterpriseField>
   const described = (name: keyof ClassificationDraft, hint?: boolean) => [hint ? `cf-${name}-hint` : '', errors[name] ? `cf-${name}-error` : ''].filter(Boolean).join(' ') || undefined
-  return <form className="vessel-registry__section classification-form" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
-    {failure && <p role="alert">{failure}</p>}
+  return <RecordForm columns label={c.detailsTitle} language={language}>{failure && <p role="alert">{failure}</p>}
+  <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); void submit() }}><RecordFormSection columns title={c.detailsTitle}>
     {field('code', c.colCode, <input id="cf-code" value={draft.code} maxLength={40} autoComplete="off" aria-invalid={!!errors.code || undefined}
       aria-describedby={described('code', true)} onChange={e => set('code', e.target.value)}/>, c.codeHint)}
     {field('name', c.colName, <input id="cf-name" value={draft.name} maxLength={200} aria-invalid={!!errors.name || undefined} aria-describedby={described('name')} onChange={e => set('name', e.target.value)}/>)}
     {resource === 'fleet-groups' && field('description', c.colDescription, <textarea id="cf-description" value={draft.description} maxLength={500} onChange={e => set('description', e.target.value)}/>)}
     {resource === 'vessel-types' && (record
-      ? <div className="classification-form__field"><span>{c.colKind}</span><p>{record.kind === 'Ship' ? c.kindShip : c.kindTug} · <span className="vessel-registry__hint">{c.kindFixed}</span></p></div>
+      ? <EnterpriseField htmlFor="cf-kind" label={c.colKind}><output id="cf-kind">{record.kind === 'Ship' ? c.kindShip : c.kindTug}</output><small>{c.kindFixed}</small></EnterpriseField>
       : field('kind', c.colKind, <select id="cf-kind" value={draft.kind} aria-invalid={!!errors.kind || undefined} aria-describedby={described('kind')} onChange={e => set('kind', e.target.value)}>
           <option value="">—</option><option value="Ship">{c.kindShip}</option><option value="Tug">{c.kindTug}</option>
         </select>))}
-    <div className="vessel-registry__actions">
-      <Button type="submit" disabled={busy}>{c.save}</Button>
-      <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>
-    </div>
-  </form>
+    </RecordFormSection><RecordFormActions sticky label={c.detailsTitle} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>} submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
+  </form></RecordForm>
 }
 
 function ClassificationRecord({ resource, id, edit, action, session, go, onDirty }: {
@@ -194,7 +191,7 @@ function ClassificationRecord({ resource, id, edit, action, session, go, onDirty
   const back = <EntityBackLink href={base} label={c.backToList} go={go}/>
 
   const changeStatus = async (current: ClassificationRow, status: ClassificationRow['status']) => {
-    if (status === 'Retired' && !reason.trim()) { setReasonError(true); return }
+    if (status === 'Retired' && !reason.trim()) { setReasonError(true); document.getElementById('cr-reason')?.focus(); return }
     if (!session) return
     const body = { status, reason: status === 'Retired' ? reason.trim() : null, expectedVersion: current.version }
     setBusy(true); setFailure(null); setNote(null)
@@ -246,31 +243,25 @@ function ClassificationRecord({ resource, id, edit, action, session, go, onDirty
       <Button size="sm" disabled={busy} onClick={() => { setConfirmReactivate(false); void changeStatus(r, 'Active') }}>{pt('entity.confirm')}</Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmReactivate(false)}>{pt('entity.cancel')}</Button>
     </div>}
-    <section className="vessel-registry__section" aria-labelledby="cr-details">
-      <h2 id="cr-details">{c.detailsTitle}</h2>
-      <dl className="vessel-registry__facts">
-        <div><dt>{c.colCode}</dt><dd>{r.code}</dd></div>
-        <div><dt>{c.colName}</dt><dd>{r.name}</dd></div>
-        {resource === 'vessel-types' ? <div><dt>{c.colKind}</dt><dd>{r.kind === 'Ship' ? c.kindShip : c.kindTug}</dd></div>
-          : <div><dt>{c.colDescription}</dt><dd>{r.description ?? '—'}</dd></div>}
-        <div><dt>{c.colVessels}</dt><dd>{r.vesselCount}</dd></div>
-        {r.status === 'Retired' && r.statusReason && <div><dt>{c.retireReason}</dt><dd>{r.statusReason}</dd></div>}
-      </dl>
+    <RecordFacts groups={[{ title: c.detailsTitle, items: [{ label: c.colCode, value: r.code }, { label: c.colName, value: r.name },
+      ...(resource === 'vessel-types' ? [{ label: c.colKind, value: r.kind === 'Ship' ? c.kindShip : c.kindTug }] : []), { label: c.colVessels, value: r.vesselCount },
+      ...(resource === 'vessel-types' ? [] : [{ label: c.colDescription, value: r.description ?? '—', size: 'full' as const }]),
+      ...(r.status === 'Retired' && r.statusReason ? [{ label: c.retireReason, value: r.statusReason, size: 'full' as const }] : [])] }]}>
       <p className="entity-workspace__link"><a href={`/app/vessel-registry?f.${resource === 'fleet-groups' ? 'fleetGroup' : 'vesselType'}=${r.id}`}
         onClick={e => { e.preventDefault(); go(`/app/vessel-registry?f.${resource === 'fleet-groups' ? 'fleetGroup' : 'vesselType'}=${r.id}`) }}>{c.showVessels}</a></p>
       {r.canManage && !r.canDelete && <p className="vessel-registry__hint">{c.inUse}</p>}
-    </section>
-    {r.canManage && r.status === 'Active' && action === 'retire' && <section className="vessel-registry__section" aria-labelledby="cr-retire">
+    </RecordFacts>
+    {r.canManage && r.status === 'Active' && action === 'retire' && <section className="vessel-registry__section form-sheet" aria-labelledby="cr-retire">
       <h2 id="cr-retire">{c.retireTitle}</h2>
       <p>{c.retireHint}</p>
-      <label htmlFor="cr-reason">{c.retireReason}</label>
+      <div className="form-grid"><EnterpriseField required size="full" htmlFor="cr-reason" label={c.retireReason}>
       <textarea id="cr-reason" value={reason} maxLength={500} aria-invalid={reasonError || undefined} aria-describedby={reasonError ? 'cr-reason-error' : undefined}
         onChange={e => { setReason(e.target.value); setReasonError(false); onDirty(e.target.value.trim() !== '') }}/>
-      {reasonError && <p id="cr-reason-error" role="alert">{c.reasonRequired}</p>}
-      <div className="vessel-registry__actions">
-        <Button variant="destructive" disabled={busy} onClick={() => void changeStatus(r, 'Retired')}>{c.retireTitle}</Button>
+      {reasonError && <small id="cr-reason-error" className="field-error">{c.reasonRequired}</small>}</EnterpriseField></div>
+      <EnterpriseActions layout="form" aria-label={c.retireTitle}>
         <Button variant="outline" disabled={busy} onClick={() => { onDirty(false); go(`${base}/${r.id}`) }}>{pt('entity.cancel')}</Button>
-      </div>
+        <Button variant="destructive" disabled={busy} onClick={() => void changeStatus(r, 'Retired')}>{c.retireTitle}</Button>
+      </EnterpriseActions>
     </section>}
   </>
 }

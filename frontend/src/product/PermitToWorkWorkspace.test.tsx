@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
@@ -77,6 +77,7 @@ describe('contract and helpers', () => {
 describe('screens', () => {
   it('register lists permits with stage and authorization, and names the missing company rule', async () => {
     open('/app/ptw-center', permit())
+    expect(await screen.findByText('People decide every permit. This page grants no legal permit and activates none by itself.')).toBeVisible()
     expect(await screen.findByText('FICTIONAL-PTW-1')).toBeInTheDocument()
     expect(screen.getByText('FICTIONAL-V1 · Synthetic Ship', { selector: 'td *, td' })).toBeInTheDocument()
     expect(screen.getByText('The company has not approved gas limits yet.')).toBeInTheDocument()
@@ -86,7 +87,7 @@ describe('screens', () => {
     const writes = open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, permit()), user = userEvent.setup()
     const approve = await screen.findByRole('button', { name: 'Approve the permit' })
     expect(approve).toBeDisabled()
-    await user.type(screen.getByLabelText('Reason and measures *'), 'FICTIONAL all checks seen on site')
+    await user.type(screen.getByLabelText(/^Reason and measures/), 'FICTIONAL all checks seen on site')
     expect(approve).toBeEnabled(); await user.click(approve)
     expect(writes()[0].url).toContain(`hse/permits/${permitId}/steps?vesselId=${techVessel}`)
     expect(writes()[0].body).toEqual({ expectedVersion: 9, contentHash: hash, action: 'APPROVE', reason: 'FICTIONAL all checks seen on site', handback: null })
@@ -95,7 +96,7 @@ describe('screens', () => {
     const gate = gateOpen.map(g => g.key === 'gas' ? { key: 'gas', state: 'UNKNOWN', reasons: ['gas_limits_rule_missing'] } : g)
     open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, permit({ gate })); const user = userEvent.setup()
     const approve = await screen.findByRole('button', { name: 'Approve the permit' })
-    await user.type(screen.getByLabelText('Reason and measures *'), 'FICTIONAL reason for approval')
+    await user.type(screen.getByLabelText(/^Reason and measures/), 'FICTIONAL reason for approval')
     expect(approve).toBeDisabled()
     expect(within(screen.getByTestId('approve-blocked')).getByText(/No approved company gas limits/)).toBeInTheDocument()
     expect(document.querySelector('[data-check="gas"][data-state="UNKNOWN"]')).toHaveTextContent('Unknown')
@@ -104,7 +105,7 @@ describe('screens', () => {
     const writes = open(`/app/ptw-gas-check?vessel=${techVessel}&permit=${permitId}`, permit({ actions: [] })), user = userEvent.setup()
     await user.type(await screen.findByLabelText('O₂'), '18')
     expect(screen.getByText(/Outside the company limit/)).toBeInTheDocument()
-    await user.type(screen.getByLabelText('LEL'), '0'); await user.type(screen.getByLabelText('Measuring point'), 'FICTIONAL tank top'); await user.type(screen.getByLabelText('Device'), 'FICTIONAL meter')
+    await user.type(screen.getByLabelText('LEL'), '0'); await user.type(screen.getByLabelText(/^Measuring point/), 'FICTIONAL tank top'); await user.type(screen.getByLabelText(/^Device/), 'FICTIONAL meter')
     await user.click(screen.getByRole('button', { name: 'Save reading' }))
     const body = writes()[0].body
     expect(writes()[0].url).toContain(`hse/permits/${permitId}/gas-readings?vesselId=${techVessel}`)
@@ -138,6 +139,24 @@ describe('screens', () => {
   })
 })
 
+// DESIGN-06: the submission works on the saved application, so it waits for the save and says so.
+describe('unsaved edits and an untouched application', () => {
+  it('holds Submit while the application has unsaved edits and sends nothing', async () => {
+    const writes = open(`/app/ptw-application?vessel=${techVessel}&permit=${permitId}`, permit({ state: 'DRAFT', stage: 'APPLICATION', canEdit: true, actions: ['SUBMIT', 'CANCEL'] })), user = userEvent.setup()
+    const submit = await screen.findByRole('button', { name: 'Submit' }); expect(submit).toBeEnabled(); expect(submit).not.toHaveAttribute('aria-disabled')
+    await user.type(document.getElementById('ptw-title')!, ' changed')
+    expect(submit).toHaveAttribute('aria-disabled', 'true'); expect(submit).toHaveAccessibleDescription('Save the draft first')
+    await user.click(submit); expect(writes()).toHaveLength(0)
+  })
+  it('greets an untouched application without an error and names the fields only after a refused save', async () => {
+    const writes = open(`/app/ptw-application?vessel=${techVessel}`, permit()), user = userEvent.setup()
+    const save = await screen.findByRole('button', { name: 'Save draft' }); expect(save).toBeEnabled(); expect(document.querySelector('.field-error, [aria-invalid="true"]')).toBeNull()
+    const from = document.getElementById('ptw-planned_from')!, to = document.getElementById('ptw-planned_to')!
+    fireEvent.change(from, { target: { value: '2026-12-05T10:00' } }); fireEvent.change(to, { target: { value: '2026-12-05T09:00' } }); expect(document.querySelector('.field-error')).toBeNull()
+    await user.click(save); expect(writes()).toHaveLength(0); expect(document.querySelector('.field-error')).not.toBeNull()
+  })
+})
+
 // DESIGN-D2-20261206: register in the shared DataTable; step progress keeps the open screen and the server stage apart.
 describe('design patterns (D2)', () => {
   // UX-OPS-GRID: the register is the standard grid of every vessel; a row opens the record page, edit and cancel have their own address.
@@ -150,7 +169,7 @@ describe('design patterns (D2)', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel the permit' }))
     const cancel = within(screen.getByRole('region', { name: 'Cancel the permit' })).getByRole('button', { name: 'Cancel the permit' })
     expect(cancel).toBeDisabled()
-    await user.type(screen.getByLabelText('Reason and measures *'), 'FICTIONAL entered twice'); await user.click(cancel)
+    await user.type(screen.getByLabelText(/^Reason and measures/), 'FICTIONAL entered twice'); await user.click(cancel)
     expect(writes()[0].body).toEqual({ expectedVersion: 9, contentHash: hash, action: 'CANCEL', reason: 'FICTIONAL entered twice', handback: null })
   })
   it('goes from the record back to the list it was opened from', async () => {
@@ -226,7 +245,7 @@ describe('overlapping permits and the work type lookup (UAT3)', () => {
     expect(within(table).getByText('Same location')).toBeInTheDocument()
     expect(screen.getByText('1 overlapping permit(s) on this vessel')).toBeInTheDocument()
     expect(document.querySelector('[data-check="simops"][data-state="UNKNOWN"]')).toHaveTextContent('Overlapping permits need an approved SIMOPS review by an independent coordinator')
-    await user.type(screen.getByLabelText('Reason and measures *', { selector: '#ptw-reason' }), 'FICTIONAL all checks seen on site')
+    await user.type(screen.getByLabelText(/^Reason and measures/, { selector: '#ptw-reason' }), 'FICTIONAL all checks seen on site')
     expect(screen.getByRole('button', { name: 'Approve the permit' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Open a SIMOPS review' }))
     expect(writes()[0].url).toContain(`hse/simops-reviews?vesselId=${techVessel}`)
@@ -244,7 +263,7 @@ describe('overlapping permits and the work type lookup (UAT3)', () => {
     expect(writes()[0].url).toContain(`hse/simops-reviews/${reviewId}/draft?vesselId=${techVessel}`)
     expect(writes()[0].body).toEqual({ expectedVersion: 5, content: { coordinator: 'FICTIONAL chief officer', communication: 'FICTIONAL UHF 3', controls: 'FICTIONAL stop on alarm',
       measures: [{ permitId: id(2), controls: 'FICTIONAL barrier' }] } })
-    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Withdraw' })).toHaveAttribute('aria-disabled', 'true')
   })
   it('sends the independent coordinator decision with the content hash and reason, and shows the record history', async () => {
     const writes = open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, withReview()), user = userEvent.setup()
@@ -301,7 +320,7 @@ describe('overlapping permits and the work type lookup (UAT3)', () => {
   it('names a work type refused by the lookup on its field and shows a stored invalid code as invalid', async () => {
     open(`/app/ptw-application?vessel=${techVessel}&permit=${permitId}`, permit({ state: 'DRAFT', stage: 'APPLICATION', canEdit: true, actions: ['CANCEL'],
       missing: ['work_type_invalid'], content: { ...content, workType: 'HOT_WORK_FAKE' } }))
-    expect(await screen.findByText('Choose a work type from the approved company list')).toBeInTheDocument()
+    expect(await screen.findByText('! Choose a work type from the approved company list')).toBeInTheDocument()
     expect(screen.getByText('The work type is not in the approved company list')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled()
   })
@@ -309,6 +328,6 @@ describe('overlapping permits and the work type lookup (UAT3)', () => {
     await changeAppLanguage('tr', false)
     open(`/app/ptw-application?vessel=${techVessel}&permit=${permitId}`, permit({ state: 'DRAFT', stage: 'APPLICATION', canEdit: true, actions: ['CANCEL'],
       missing: ['work_type_invalid'], content: { ...content, workType: 'HOT_WORK_FAKE' } }))
-    expect(await screen.findByText('Onaylı şirket listesinden bir iş türü seçin')).toBeInTheDocument()
+    expect(await screen.findByText('! Onaylı şirket listesinden bir iş türü seçin')).toBeInTheDocument()
   })
 })

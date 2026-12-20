@@ -260,9 +260,9 @@ export const userAdminApi = {
   invitationSettings: async (signal: AbortSignal) => decodeInvitationSettings(await request<unknown>('memberships/invitation-settings', signal)),
   updateInvitationSettings: (expectedVersion: number, lifetimeHours: number): AdminCommand =>
     ({ key: key(), path: 'memberships/invitation-settings', body: { expectedVersion, lifetimeHours } }),
-  // USER-ADMIN-02: subject is the optional expected IdP subject (null = whoever holds the link and signs in).
+  // IDENTITY-LOCAL-01: issuer is POSEIDON's own sign-in (as the catalog names it); subject stays null, the server refuses any other.
   // USER-ADMIN-03: deliveryEmail (optional) queues the invitation e-mail; the address is never stored client-side.
-  create: (issuer: string, subject: string | null, grant: GrantInput, deliveryEmail: string | null = null): AdminCommand =>
+  create: (issuer: string | null, subject: string | null, grant: GrantInput, deliveryEmail: string | null = null): AdminCommand =>
     ({ key: key(), path: 'memberships', body: { issuer, subject, ...grantBody(grant), ...deliveryEmail ? { deliveryEmail } : {} } }),
   reissueInvitation: (id: string, expectedVersion: number, deliveryEmail: string | null = null): AdminCommand =>
     ({ key: key(), path: `memberships/${id}/invitation`, body: { expectedVersion, ...deliveryEmail ? { deliveryEmail } : {} } }),

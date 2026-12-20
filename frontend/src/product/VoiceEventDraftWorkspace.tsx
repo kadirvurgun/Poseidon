@@ -7,7 +7,11 @@ import { ListHeader } from './ListHeader';
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { OperationGrid, operationCopy } from './OperationGrid'
-import { patternText, type GridColumn } from '../components/patterns'
+import { RecordFacts, RecordForm, RecordFormActions, RecordFormSection, patternText, useFormAttempt, type GridColumn } from '../components/patterns'
+import { fieldCodeMessage } from './request-problem'
+import { FormField, useChangedSave, useNoticeFocus, useSavedSteps, type ControlProps } from './FormField'
+import { leaveThen, releaseLeaveGuards } from './leave-guard'
+import { useLeaveGuard } from './use-leave-guard'
 import { DateTimeText } from '../components/DateTimeText'
 import { isGuid } from './identifiers'
 import { RecordHead } from './OperationRecordView'
@@ -55,7 +59,7 @@ export function VoiceEventDraftWorkspace() {
   useEffect(() => { const pop = () => setRoute(readVoiceRoute(window.location)); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [])
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
-    if (/^\/app\/voice-event-draft(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readVoiceRoute(window.location)) }
+    if (/^\/app\/voice-event-draft(?:\/|$|\?)/.test(target)) leaveThen(() => { window.history.pushState(null, '', target); setRoute(readVoiceRoute(window.location)) })
     else navigateTo(target)
   }, [])
   return <VoiceSurface key={route.vessel ?? 'fleet'} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
@@ -114,7 +118,7 @@ function VoiceSurface({ route, language, onLanguage, onNavigate }: { route: Voic
     setBusy(true); setPending(frozen); setIssue(null); setMissing([])
     try {
       const saved = decodeVoiceDraft(await sendS9Command<unknown>(frozen, loaded.user.csrfToken, new AbortController().signal), route.vessel)
-      setPending(null); setNote(null)
+      setPending(null); releaseLeaveGuards(); setNote(null)
       reportVoiceOutcome(frozen.path, saved)
       // Receipt confirmed: keep the canonical resource identity in the URL before any re-read.
       onNavigate(href({ vessel: route.vessel, id: saved.id, ...(route.create && saved.canEdit ? { mode: 'edit' as const } : {}), list: route.list })); setLoaded(current => current ? { ...current, record: saved } : current); setAttempt(n => n + 1)
@@ -125,6 +129,7 @@ function VoiceSurface({ route, language, onLanguage, onNavigate }: { route: Voic
     } finally { setBusy(false) }
   }
   const command = (method: 'POST' | 'PUT', suffix: string, body: unknown) => route.vessel && execute(freezeS9Command(method, voicePath(route.vessel, suffix), body))
+  const notice = useNoticeFocus(issue === 'offline' ? null : issue)
   const caps = loaded?.caps, record = loaded?.record, back = pathListHref(base, route), open = pathOpener(base, route.vessel, onNavigate)
 
   return <div className="product-shell enterprise-shell technical-workspace">
@@ -135,13 +140,13 @@ function VoiceSurface({ route, language, onLanguage, onNavigate }: { route: Voic
       {(route.id || route.create) && <p className="technical-note" data-testid="voice-privacy">{t.vdPrivacy}</p>}
       {offline && <Banner issue="offline" t={t}/>}
       {pending && issue === 'offline' && <Button variant="outline" disabled={busy || offline} onClick={() => execute(pending)}>{t.retry}</Button>}
-      <Banner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? missing : undefined}/>
+      <div ref={notice} tabIndex={-1}><Banner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? missing : undefined}/></div>
       {failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.issue_forbidden : failed.status === 0 ? t.issue_offline : t.issue_error}</p><Button variant="outline" onClick={reload}>{t.reload}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
         : !route.vessel || !route.id && !route.create ? loaded.fleet && <><FleetDrafts fleet={loaded.fleet} t={t} language={language} open={open} onVessel={route.vessel ? undefined : v => onNavigate(href({ vessel: v, id: null }))}/>
             {loaded.metrics && <VoiceMetrics metrics={loaded.metrics} t={t}/>}</>
         : route.create ? <><RecordHead language={language} nav={{ back, go: onNavigate }} title={t.vdNew}/>
-            {note && caps && <NoteForm note={note} caps={caps} t={t} busy={busy || offline} vessel={route.vessel} csrf={loaded.user.csrfToken ?? ''} onChange={setNote} onCancel={() => { setNote(null); onNavigate(back) }}
+            {note && caps && <NoteForm note={note} caps={caps} t={t} busy={busy || offline} vessel={route.vessel} csrf={loaded.user.csrfToken ?? ''} onChange={setNote} onCancel={() => leaveThen(() => { setNote(null); onNavigate(back) })}
                 onCreate={n => command('POST', '', { id: n.id, transcript: n.transcript, origin: n.attestation ? 'LOCAL_SPEECH' : 'TYPED', referenceDate: n.referenceDate, speechAttestation: n.attestation })}/>}
             {caps && !caps.canWrite && <p role="note">{t.issue_forbidden}</p>}</>
         : record?.id === route.id && caps ? <VoiceDetail key={`${record.id}:${record.version}:${route.mode ?? 'view'}`} record={record} caps={caps} t={t} language={language} busy={busy || offline} onCommand={command} mode={route.mode} nav={{ back, go: onNavigate }}
@@ -201,25 +206,26 @@ function NoteForm({ note, caps, t, busy, vessel, csrf, onChange, onCancel, onCre
       r.start(); setRecording(true)
     } catch { setSpeechIssue(t.vdMicDenied) }
   }
-  const valid = note.transcript.trim().length > 0 && note.transcript.length <= 4000 && /^\d{4}-\d{2}-\d{2}$/.test(note.referenceDate)
-  return <form className="technical-panel" aria-label={t.vdNew} onSubmit={e => { e.preventDefault(); if (valid) onCreate(note) }}>
-    <h2>{t.vdNew}</h2>
+  const check = useFormAttempt([...note.transcript.trim() ? [] : [{ fieldId: 'voice-transcript', label: t.vdTranscript, message: patternText('field.required') }], ...note.transcript.length <= 4000 ? [] : [{ fieldId: 'voice-transcript', label: t.vdTranscript, message: fieldCodeMessage('too_long') }],
+    ...note.referenceDate ? /^\d{4}-\d{2}-\d{2}$/.test(note.referenceDate) ? [] : [{ fieldId: 'voice-date', label: t.vdReferenceDate, message: fieldCodeMessage('invalid') }] : [{ fieldId: 'voice-date', label: t.vdReferenceDate, message: patternText('field.required') }]])
+  const guard = useLeaveGuard(note.transcript.trim() !== '')
+  return <RecordForm columns label={t.vdNew} title={t.vdNew} errors={check.shown} errorAttempt={check.attempt}><form className="form-sheet" aria-label={t.vdNew} noValidate onSubmit={e => { e.preventDefault(); if (!busy && check.pass()) onCreate(note) }}>{guard}
     {canRecord ? <div>{recording ? <Button type="button" variant="outline" onClick={() => recorder.current?.stop()}>{t.vdStop}</Button>
         : <Button type="button" variant="outline" disabled={busy} onClick={start}>{t.vdRecord}</Button>}
         <small> {t.vdLocalEngine.replace('{engine}', caps.speechEngineVersion ?? '')}</small></div>
       : <p className="technical-note" data-testid="speech-unavailable">{t.vdSpeechUnavailable}</p>}
     {speechIssue && <p role="alert">{speechIssue}</p>}
-    <label className="technical-field"><span>{t.vdTranscript}</span>
-      <textarea value={note.transcript} maxLength={4000} rows={6} onChange={e => onChange({ ...note, transcript: e.target.value, attestation: null })}/>
-      <small>{note.attestation ? t.vdFromLocalSpeech : t.vdTypedHint}</small></label>
-    <label className="technical-field"><span>{t.vdReferenceDate}</span>
-      <input type="date" value={note.referenceDate} onChange={e => onChange({ ...note, referenceDate: e.target.value })}/><small>{t.vdReferenceHint}</small></label>
-    <div className="technical-actions"><Button type="submit" disabled={busy || !valid}>{t.vdDraft}</Button><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button></div>
-  </form>
+    <RecordFormSection columns>
+      <FormField id="voice-transcript" error={check.of('voice-transcript')} required size="full" label={t.vdTranscript} hint={note.attestation ? t.vdFromLocalSpeech : t.vdTypedHint}>{c =>
+        <textarea {...c} value={note.transcript} maxLength={4000} rows={6} onChange={e => onChange({ ...note, transcript: e.target.value, attestation: null })}/>}</FormField>
+      <FormField id="voice-date" error={check.of('voice-date')} required size="short" label={t.vdReferenceDate} hint={t.vdReferenceHint}>{c =>
+        <input {...c} type="date" value={note.referenceDate} onChange={e => onChange({ ...note, referenceDate: e.target.value })}/>}</FormField></RecordFormSection>
+    <RecordFormActions sticky label={t.vdNew} problems={check.shown} start={<Button type="button" variant="outline" onClick={onCancel}>{patternText('entity.cancel')}</Button>} submit={<Button type="submit" disabled={busy}>{t.vdDraft}</Button>}/>
+  </form></RecordForm>
 }
 
 function VoiceDetail({ record, caps, t, language, busy, mode, nav, open, onCommand }: { record: VoiceDraft; caps: VoiceDraftCapabilities; t: S9Copy; language: AppLocale; busy: boolean; mode?: 'edit' | 'remove'
-  nav: { back: string; go: (href: string) => void }; open: (mode: 'edit' | 'remove') => void
+  nav: { back: string; go: (href: string) => void }; open: (mode?: 'edit' | 'remove') => void
   onCommand: (method: 'POST' | 'PUT', suffix: string, body: unknown) => void }) {
   const [fields, setFields] = useState<VoiceDraftFields>(() => ({ ...record.fields }))
   const [reason, setReason] = useState(''), [rejectNote, setRejectNote] = useState('')
@@ -228,26 +234,34 @@ function VoiceDetail({ record, caps, t, language, busy, mode, nav, open, onComma
   const candidate = (k: VoiceFieldKey) => record.candidate.fields.find(f => f.key === k)
   const excerpt = (k: VoiceFieldKey) => candidate(k)?.spans.map(s => record.transcript.slice(s.start, s.end)).join(' … ')
   const editable = record.canEdit && mode === 'edit', rejecting = record.canEdit && mode === 'remove'
-  const input = (k: VoiceFieldKey) => k === 'eventType' ? <select aria-label={s9Label(t, 'f_', k)} value={fields.eventType ?? ''} disabled={!editable} onChange={e => set(k, e.target.value)}>
+  const saved = useSavedSteps(editable && dirty), change = useChangedSave(dirty)
+  const guard = useLeaveGuard(editable && dirty || rejecting && (reason !== '' || rejectNote !== ''))
+  const input = (k: VoiceFieldKey, c: ControlProps) => k === 'eventType' ? <select {...c} value={fields.eventType ?? ''} onChange={e => set(k, e.target.value)}>
       <option value="">{t.notSet}</option>{caps.eventTypes.map(c => <option key={c} value={c}>{s9Label(t, 'et_', c)}</option>)}</select>
-    : k === 'location' ? <select aria-label={s9Label(t, 'f_', k)} value={fields.location ?? ''} disabled={!editable} onChange={e => set(k, e.target.value)}>
+    : k === 'location' ? <select {...c} value={fields.location ?? ''} onChange={e => set(k, e.target.value)}>
       <option value="">{t.notSet}</option>{caps.locations.map(c => <option key={c} value={c}>{s9Label(t, 'loc_', c)}</option>)}</select>
-    : k === 'occurredAt' ? <input aria-label={s9Label(t, 'f_', k)} type="datetime-local" value={fields.occurredAt ?? ''} disabled={!editable} onChange={e => set(k, e.target.value)}/>
-    : k === 'locationDetail' ? <input aria-label={s9Label(t, 'f_', k)} value={fields.locationDetail ?? ''} maxLength={200} disabled={!editable} onChange={e => set(k, e.target.value)}/>
-    : <textarea aria-label={s9Label(t, 'f_', k)} value={fields[k] ?? ''} rows={3} maxLength={2000} disabled={!editable} onChange={e => set(k, e.target.value)}/>
+    : k === 'occurredAt' ? <input {...c} type="datetime-local" value={fields.occurredAt ?? ''} onChange={e => set(k, e.target.value)}/>
+    : k === 'locationDetail' ? <input {...c} value={fields.locationDetail ?? ''} maxLength={200} onChange={e => set(k, e.target.value)}/>
+    : <textarea {...c} value={fields[k] ?? ''} rows={3} maxLength={2000} onChange={e => set(k, e.target.value)}/>
+  const shown = (k: VoiceFieldKey) => k === 'eventType' ? s9Label(t, 'et_', record.fields.eventType) : k === 'location' ? s9Label(t, 'loc_', record.fields.location)
+    : k === 'occurredAt' && record.fields.occurredAt ? <DateTimeText value={record.fields.occurredAt}/> : record.fields[k] ?? t.notSet
+  const origin = (k: VoiceFieldKey) => <><Badge tone={record.fieldOrigins[k] === 'EXTRACTED' ? 'warning' : 'neutral'}>{s9Label(t, 'fo_', record.fieldOrigins[k])}</Badge>
+    {candidate(k) && <> {t.vdTrace.replace('{confidence}', String(Math.round(candidate(k)!.confidence * 100))).replace('{rule}', candidate(k)!.rule)} “{excerpt(k)}”</>}</>
+  const sizeOf = (k: VoiceFieldKey) => k === 'occurredAt' ? 'short' as const : ['eventType', 'location', 'locationDetail'].includes(k) ? 'medium' as const : 'full' as const
   return <section className="technical-panel" aria-label={s9Label(t, 'et_', record.fields.eventType)} data-testid="voice-detail">
     <RecordHead language={language} nav={nav} title={s9Label(t, 'et_', record.fields.eventType)} badges={<><Badge tone={record.state === 'DRAFT' ? 'warning' : 'neutral'} data-state={record.state}>{s9Label(t, 'vs_', record.state)}</Badge>
       <Badge tone="neutral">{s9Label(t, 'vo_', record.origin)}</Badge></>} edit={record.canEdit && mode !== 'edit' ? () => open('edit') : null} remove={record.canEdit && mode !== 'remove' ? { label: t.vdReject, run: () => open('remove') } : null}
-      actions={record.canEdit && <Button type="button" size="sm" disabled={busy || dirty || !record.canConfirm} onClick={() => onCommand('POST', `/${record.id}/confirm`, { expectedVersion: record.version, contentHash: record.hash })}>{t.vdConfirm}</Button>}/>
+      actions={record.canEdit && <>{saved.note}<Button type="button" size="sm" {...saved.step(busy || !record.canConfirm, () => onCommand('POST', `/${record.id}/confirm`, { expectedVersion: record.version, contentHash: record.hash }))}>{t.vdConfirm}</Button></>}/>
     <p className="technical-note">{t.vdVersions.replace('{extractor}', record.extractorVersion).replace('{rules}', record.ruleSetVersion)}
       {record.speech && <> · {t.vdSpeechVersion.replace('{engine}', record.speech.engineVersion).replace('{model}', record.speech.modelVersion)}</>}</p>
     <blockquote className="technical-note" data-testid="voice-transcript">{record.transcript}</blockquote>
     {record.candidate.hints.length > 0 && <ul aria-label={t.vdHints}>{record.candidate.hints.map((h, i) => <li key={i}>{s9Label(t, 'hint_', h.code)}: “{record.transcript.slice(h.span.start, h.span.end)}”</li>)}</ul>}
-    <div className="technical-grid">{voiceFieldKeys.map(k => <div key={k} className="technical-field" data-field={k} data-origin={record.fieldOrigins[k]}>
-      <span>{s9Label(t, 'f_', k)}{caps.requiredFields.includes(k) ? ' *' : ''}</span>{input(k)}
-      <small><Badge tone={record.fieldOrigins[k] === 'EXTRACTED' ? 'warning' : 'neutral'}>{s9Label(t, 'fo_', record.fieldOrigins[k])}</Badge>
-        {candidate(k) && <> {t.vdTrace.replace('{confidence}', String(Math.round(candidate(k)!.confidence * 100))).replace('{rule}', candidate(k)!.rule)} “{excerpt(k)}”</>}</small>
-    </div>)}</div>
+    {editable ? <RecordForm columns label={patternText('details', undefined, language)} title={patternText('details', undefined, language)}><form className="form-sheet" aria-label={patternText('details', undefined, language)} onSubmit={e => { e.preventDefault(); if (!busy && change.pass()) onCommand('PUT', '/' + record.id, { expectedVersion: record.version, fields, evidenceFileIds: record.evidence.map(e => e.id) }) }}>{guard}
+        <RecordFormSection columns>{voiceFieldKeys.map(k => <FormField key={k} data-field={k} data-origin={record.fieldOrigins[k]} label={s9Label(t, 'f_', k)} required={caps.requiredFields.includes(k)} size={sizeOf(k)} hint={origin(k)}>{c => input(k, c)}</FormField>)}</RecordFormSection>
+        <RecordFormActions sticky label={t.save} note={change.note ?? (dirty && patternText('unsaved', undefined, language))} start={<Button type="button" variant="outline" disabled={busy} onClick={() => open()}>{patternText('entity.cancel', undefined, language)}</Button>}
+          submit={<Button type="submit" disabled={busy}>{t.save}</Button>}/></form></RecordForm>
+      : <div className="record-plain"><RecordFacts groups={[{ items: voiceFieldKeys.map(k => ({ key: k, label: `${s9Label(t, 'f_', k)}${caps.requiredFields.includes(k) ? ' *' : ''}`, size: sizeOf(k),
+        value: <span data-field={k} data-origin={record.fieldOrigins[k]}>{shown(k)}<br/><small>{origin(k)}</small></span> })) }]}/></div>}
     {record.missing.length > 0 && <div role="status"><p>{t.vdMissing}</p><ul>{record.missing.map(m => <li key={m}>{s9Label(t, 'f_', m)}</li>)}</ul></div>}
     {record.state === 'CONFIRMED' && record.handoff === 'EVENT_DRAFT_CREATED' && record.safetyEventId && <p role="status" data-testid="voice-handoff" data-handoff="EVENT_DRAFT_CREATED">
       {t.vdHandoffCreated} <a href={`/app/safety-events?vessel=${encodeURIComponent(record.vesselId)}&event=${encodeURIComponent(record.safetyEventId)}`}>{t.vdOpenEventDraft}</a></p>}
@@ -257,15 +271,13 @@ function VoiceDetail({ record, caps, t, language, busy, mode, nav, open, onComma
     {record.state === 'CONFIRMED' && record.handoff !== 'EVENT_DRAFT_CREATED' && record.canLinkSafetyEvent === true && <div className="technical-actions">
       <Button disabled={busy} onClick={() => onCommand('POST', `/${record.id}/safety-event-link`, { expectedVersion: record.version, contentHash: record.hash })}>{t.vdLinkEventDraft}</Button></div>}
     {record.state === 'REJECTED' && record.rejection && <p role="status">{t.vdRejected.replace('{reason}', s9Label(t, 'rr_', record.rejection.reasonCode))}</p>}
-    {editable && <div className="technical-actions">
-      <Button disabled={busy || !dirty} onClick={() => onCommand('PUT', '/' + record.id, { expectedVersion: record.version, fields, evidenceFileIds: record.evidence.map(e => e.id) })}>{t.save}</Button>
-    </div>}
     {record.canEdit && <p className="technical-note">{t.vdConfirmNote}</p>}
-    {rejecting && <form aria-label={t.vdReject} onSubmit={e => { e.preventDefault(); onCommand('POST', `/${record.id}/reject`, { expectedVersion: record.version, reasonCode: reason, note: textOrNull(rejectNote) }) }}>
-      <label className="technical-field"><span>{t.vdRejectReason}</span><select value={reason} onChange={e => setReason(e.target.value)}>
-        <option value="">{t.notSet}</option>{caps.rejectionReasons.map(r => <option key={r} value={r}>{s9Label(t, 'rr_', r)}</option>)}</select></label>
-      <label className="technical-field"><span>{t.vdRejectNote}</span><input value={rejectNote} maxLength={500} onChange={e => setRejectNote(e.target.value)}/></label>
-      <Button type="submit" variant="outline" disabled={busy || !reason || reason === 'OTHER' && !rejectNote.trim()}>{t.vdReject}</Button>
+    {rejecting && <form className="form-sheet" aria-label={t.vdReject} onSubmit={e => { e.preventDefault(); onCommand('POST', `/${record.id}/reject`, { expectedVersion: record.version, reasonCode: reason, note: textOrNull(rejectNote) }) }}>{guard}
+      <RecordFormSection columns title={t.vdReject}><FormField required label={t.vdRejectReason}>{c => <select {...c} value={reason} onChange={e => setReason(e.target.value)}>
+        <option value="">{t.notSet}</option>{caps.rejectionReasons.map(r => <option key={r} value={r}>{s9Label(t, 'rr_', r)}</option>)}</select>}</FormField>
+      <FormField size="full" required={reason === 'OTHER'} label={t.vdRejectNote}>{c => <input {...c} value={rejectNote} maxLength={500} onChange={e => setRejectNote(e.target.value)}/>}</FormField></RecordFormSection>
+      <RecordFormActions start={<Button type="button" variant="outline" disabled={busy} onClick={() => open()}>{patternText('entity.cancel', undefined, language)}</Button>}
+        submit={<Button type="submit" variant="destructive" disabled={busy || !reason || reason === 'OTHER' && !rejectNote.trim()}>{t.vdReject}</Button>}/>
     </form>}
   </section>
 }

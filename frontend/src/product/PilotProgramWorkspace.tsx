@@ -13,6 +13,7 @@ import { areas, feedbackCategories, feedbackRoles, issueCategories, issueSeverit
   type CloseOutcome, type Issue, type Link, type ProgramDecision, type ProgramList, type ProgramView, type WeekView } from './pilot-program-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
+import { TechnicalDetails } from '../components/TechnicalDetails'
 import { problemText } from './request-problem'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
@@ -97,17 +98,17 @@ function Programs({ ctx, list, open }: { ctx: Ctx; list: ProgramList; open: (id:
           <Button type="button" variant="link" onClick={() => open(p.id)}>{presentTitle(p.name)}</Button> · <DateTimeText value={p.startDate}/> · <SystemValue value={p.timeZone}/>
           {p.provenance === 'SyntheticUnverified' && <> · <Badge tone="warning">{n.synthetic}</Badge></>}</li>)}</ul>}
     </section>
-    {list.canCreate && <form aria-label={t.create} onSubmit={e => { e.preventDefault(); if (ok && !disabled) void run(pilotProgramApi.create(name.trim(), ship, tug || null, start, zone.trim())) }}>
+    {list.canCreate && <form className="form-sheet form-sheet--card" aria-label={t.create} onSubmit={e => { e.preventDefault(); if (ok && !disabled) void run(pilotProgramApi.create(name.trim(), ship, tug || null, start, zone.trim())) }}>
       <h2>{t.create}</h2>
-      <label htmlFor="pp-name">{t.name}</label><input id="pp-name" required minLength={3} maxLength={120} value={name} onChange={e => setName(e.target.value)}/>
-      <label htmlFor="pp-ship">{t.shipVessel}</label>
+      <div className="form-grid"><div className="form-field"><label htmlFor="pp-name">{t.name}</label><input id="pp-name" required minLength={3} maxLength={120} value={name} onChange={e => setName(e.target.value)}/></div>
+      <div className="form-field"><label htmlFor="pp-ship">{t.shipVessel}</label>
       <select id="pp-ship" required value={ship} onChange={e => setShip(e.target.value)}><option value="">—</option>
-        {list.vessels.filter(v => v.kind === 'SHIP').map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select>
-      <label htmlFor="pp-tug">{t.tugVessel}</label>
+        {list.vessels.filter(v => v.kind === 'SHIP').map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></div>
+      <div className="form-field"><label htmlFor="pp-tug">{t.tugVessel}</label>
       <select id="pp-tug" value={tug} onChange={e => setTug(e.target.value)}><option value="">—</option>
-        {list.vessels.filter(v => v.kind === 'TUG').map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select>
-      <label htmlFor="pp-start">{t.startDate}</label><input id="pp-start" type="date" required value={start} onChange={e => setStart(e.target.value)}/>
-      <label htmlFor="pp-zone">{t.timeZone}</label><input id="pp-zone" required maxLength={64} value={zone} onChange={e => setZone(e.target.value)}/>
+        {list.vessels.filter(v => v.kind === 'TUG').map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></div>
+      <div className="form-field"><label htmlFor="pp-start">{t.startDate}</label><input id="pp-start" type="date" required value={start} onChange={e => setStart(e.target.value)}/></div>
+      <div className="form-field"><label htmlFor="pp-zone">{t.timeZone}</label><input id="pp-zone" required maxLength={64} value={zone} onChange={e => setZone(e.target.value)}/></div></div>
       <EnterpriseActions layout="form" aria-label={t.create}><Button type="submit" disabled={disabled || !ok}>{n.record}</Button></EnterpriseActions>
     </form>}
   </>
@@ -136,14 +137,16 @@ function Week({ ctx, view, week }: { ctx: Ctx; view: ProgramView; week: WeekView
   return <section aria-label={t.week + ' ' + week.definition.week} data-week={week.definition.week} data-phase={o.phase}>
     <h2>{t.week} {week.definition.number} · <DateTimeText value={week.startDate}/> → <DateTimeText value={week.endDateExclusive}/></h2>
     <p><Badge tone="neutral">{word(t, 'phase_' + o.phase)}</Badge> <Badge tone={o.recommendation === 'READY_FOR_HUMAN_CLOSE' ? 'info' : 'warning'} data-recommendation={o.recommendation}>
-      {word(t, 'rec_' + o.recommendation)}</Badge> · {week.definition.requirements.join(', ')} · <small><SystemValue value={week.definition.locator}/></small></p>
+      {word(t, 'rec_' + o.recommendation)}</Badge></p>
+    <TechnicalDetails>{week.definition.requirements.join(', ')} · <code>{week.definition.locator}</code>
+      <ul>{week.definition.items.map(item => <li key={item.code}>{item.code}: <code>{item.locator}</code></li>)}</ul></TechnicalDetails>
     {o.overdueP0 > 0 && <p role="alert" data-state="p0-overdue">{word(t, 'timing_OVERDUE')}: {o.overdueP0}</p>}
     <table><thead><tr><th scope="col">{t.item}</th><th scope="col">{t.criterion}</th><th scope="col">{t.area}</th><th scope="col">{n.state}</th><th scope="col">{t.links}</th></tr></thead>
       <tbody>{week.definition.items.map(item => {
         const state = o.items.find(i => i.code === item.code)!
         const links = week.links.filter(l => l.itemCode === item.code)
         return <tr key={item.code} data-item={item.code} data-item-state={state.state}>
-          <td><SystemValue value={item.code}/></td><td><q>{item.criterion}</q> <small><SystemValue value={item.locator}/></small>
+          <td><SystemValue value={item.code}/></td><td><q>{item.criterion}</q>
             {item.requiresCompletion && <p data-requires="completion">{t.completionRequired}</p>}
             {item.requiresAuditTrace && <p data-requires="audit-trace">{t.auditTraceMeaning}</p>}</td><td>{word(t, 'area_' + item.area)}</td>
           <td><Badge tone={state.state === 'SATISFIED' ? 'info' : state.state === 'LINK_INVALID' ? 'danger' : 'warning'}>{word(t, 'item_' + state.state)}</Badge>
@@ -166,8 +169,8 @@ function LinkRow({ ctx, programId, link, canWithdraw }: { ctx: Ctx; programId: s
   return <li data-link={link.id} data-validity={link.validity}>
     <SystemValue value={link.recordType}/> <SystemValue value={link.recordId}/> · <Badge tone={link.validity === 'VALID' ? 'info' : 'danger'}>{word(t, 'link_' + link.validity)}</Badge>
     {link.refusal && <> · <SystemValue value={link.refusal}/></>}{link.auditTracedAtLink && <> · {t.auditTraced}</>}
-    {canWithdraw && <form aria-label={t.withdraw + ' ' + link.id} onSubmit={e => { e.preventDefault(); if (reason.trim().length >= 10 && !disabled) void run(pilotProgramApi.withdraw(programId, link, reason.trim())) }}>
-      <input aria-label={t.withdrawReason} minLength={10} maxLength={500} value={reason} onChange={e => setReason(e.target.value)}/>
+    {canWithdraw && <form className="form-sheet" aria-label={t.withdraw + ' ' + link.id} onSubmit={e => { e.preventDefault(); if (reason.trim().length >= 10 && !disabled) void run(pilotProgramApi.withdraw(programId, link, reason.trim())) }}>
+      <div className="form-grid"><label>{t.withdrawReason}<input aria-label={t.withdrawReason} minLength={10} maxLength={500} value={reason} onChange={e => setReason(e.target.value)}/></label></div>
       <Button type="submit" variant="outline" disabled={disabled || reason.trim().length < 10}>{t.withdraw}</Button></form>}
   </li>
 }
@@ -177,14 +180,14 @@ function LinkForm({ ctx, programId, week }: { ctx: Ctx; programId: string; week:
   const [item, setItem] = useState(''), [type, setType] = useState(''), [record, setRecord] = useState(''), [note, setNote] = useState('')
   const types = week.definition.items.find(i => i.code === item)?.recordTypes ?? []
   const ok = !!item && types.includes(type) && isGuid(record.trim())
-  return <form aria-label={t.linkRecord + ' ' + week.definition.week} onSubmit={e => { e.preventDefault(); if (ok && !disabled)
+  return <form className="form-sheet form-sheet--card" aria-label={t.linkRecord + ' ' + week.definition.week} onSubmit={e => { e.preventDefault(); if (ok && !disabled)
     void run(pilotProgramApi.link(programId, item, type, record.trim(), note.trim() || null)) }}>
     <h3>{t.linkRecord}</h3>
-    <select aria-label={t.item} value={item} onChange={e => { setItem(e.target.value); setType('') }}><option value="">—</option>
-      {week.definition.items.map(i => <option key={i.code} value={i.code}>{i.code}</option>)}</select>
-    <select aria-label={t.recordType} value={type} onChange={e => setType(e.target.value)}><option value="">—</option>{types.map(x => <option key={x} value={x}>{x}</option>)}</select>
-    <input aria-label={t.recordId} value={record} onChange={e => setRecord(e.target.value)}/>
-    <input aria-label={n.note} maxLength={500} value={note} onChange={e => setNote(e.target.value)}/>
+    <div className="form-grid"><label>{t.item}<select aria-label={t.item} value={item} onChange={e => { setItem(e.target.value); setType('') }}><option value="">—</option>
+      {week.definition.items.map(i => <option key={i.code} value={i.code}>{i.code}</option>)}</select></label>
+    <label>{t.recordType}<select aria-label={t.recordType} value={type} onChange={e => setType(e.target.value)}><option value="">—</option>{types.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+    <label>{t.recordId}<input aria-label={t.recordId} value={record} onChange={e => setRecord(e.target.value)}/></label>
+    <label>{n.note}<input aria-label={n.note} maxLength={500} value={note} onChange={e => setNote(e.target.value)}/></label></div>
     <Button type="submit" disabled={disabled || !ok}>{t.linkRecord}</Button>
   </form>
 }
@@ -195,18 +198,18 @@ function CloseForm({ ctx, view, week }: { ctx: Ctx; view: ProgramView; week: Wee
   const [authority, setAuthority] = useState(view.authorities.length === 1 ? view.authorities[0].id : '')
   const ok = !!outcome && !!authority && rationale.trim().length >= 10 && week.allowedOutcomes.includes(outcome)
   const id = 'pp-close-' + week.definition.week
-  return <form aria-label={t.closeWeek + ' ' + week.definition.week} onSubmit={e => { e.preventDefault(); if (ok && outcome && !disabled)
+  return <form className="form-sheet form-sheet--card" aria-label={t.closeWeek + ' ' + week.definition.week} onSubmit={e => { e.preventDefault(); if (ok && outcome && !disabled)
     void run(pilotProgramApi.close(view.program.id, week, outcome, rationale.trim(), authority)) }}>
     <h3>{t.closeWeek}</h3>
-    <fieldset><legend>{t.closeWeek}</legend>
+    <div className="form-grid"><fieldset className="form-choices"><legend>{t.closeWeek}</legend>
       {(['NOT_ACCEPTED', 'ACCEPTED'] as const).map(o => <label key={o}><input type="radio" name={id} value={o} checked={outcome === o}
         disabled={!week.allowedOutcomes.includes(o)} onChange={() => setOutcome(o)}/>{word(t, 'outcome_' + o)}</label>)}</fieldset>
     {!week.allowedOutcomes.includes('ACCEPTED') && <p>{t.closeHint}</p>}
-    <label htmlFor={id + '-authority'}>{n.authority}</label>
+    <div className="form-field"><label htmlFor={id + '-authority'}>{n.authority}</label>
     <select id={id + '-authority'} required value={authority} onChange={e => setAuthority(e.target.value)}><option value="">—</option>
-      {view.authorities.map(a => <option key={a.id} value={a.id}>{n.productOwner}</option>)}</select>
-    <label htmlFor={id + '-rationale'}>{n.rationale}</label>
-    <textarea id={id + '-rationale'} required minLength={10} maxLength={2000} value={rationale} onChange={e => setRationale(e.target.value)}/>
+      {view.authorities.map(a => <option key={a.id} value={a.id}>{n.productOwner}</option>)}</select></div>
+    <div className="form-field"><label htmlFor={id + '-rationale'}>{n.rationale}</label>
+    <textarea id={id + '-rationale'} required minLength={10} maxLength={2000} value={rationale} onChange={e => setRationale(e.target.value)}/></div></div>
     <EnterpriseActions layout="form" aria-label={t.closeWeek}><Button type="submit" disabled={disabled || !ok}>{n.record}</Button></EnterpriseActions>
   </form>
 }
@@ -219,13 +222,13 @@ function Issues({ ctx, view }: { ctx: Ctx; view: ProgramView }) {
     <h2>{t.issues}</h2>
     {view.issues.length === 0 ? <p data-state="empty">{t.noIssues}</p> :
       <ul>{view.issues.map(i => <IssueRow key={i.id + i.version} ctx={ctx} programId={view.program.id} issue={i} canTriage={view.canTriage}/>)}</ul>}
-    {view.canRecord && <form aria-label={t.reportIssue} onSubmit={e => { e.preventDefault(); if (ok && !disabled) void run(pilotProgramApi.issue(view.program.id, w, area, category, severity, title.trim())) }}>
+    {view.canRecord && <form className="form-sheet form-sheet--card" aria-label={t.reportIssue} onSubmit={e => { e.preventDefault(); if (ok && !disabled) void run(pilotProgramApi.issue(view.program.id, w, area, category, severity, title.trim())) }}>
       <h3>{t.reportIssue}</h3>
-      <select aria-label={t.week} value={w} onChange={e => setW(e.target.value)}>{weeks.map(x => <option key={x} value={x}>{x}</option>)}</select>
-      <select aria-label={t.area} value={area} onChange={e => setArea(e.target.value)}>{areas.map(x => <option key={x} value={x}>{word(t, 'area_' + x)}</option>)}</select>
-      <select aria-label={t.category} value={category} onChange={e => setCategory(e.target.value)}><option value="">—</option>{issueCategories.map(x => <option key={x} value={x}>{x}</option>)}</select>
-      <select aria-label={n.severity} value={severity} onChange={e => setSeverity(e.target.value)}><option value="">—</option>{issueSeverities.map(x => <option key={x} value={x}>{x}</option>)}</select>
-      <input aria-label={t.issueTitle} minLength={5} maxLength={200} value={title} onChange={e => setTitle(e.target.value)}/>
+      <div className="form-grid"><label>{t.week}<select aria-label={t.week} value={w} onChange={e => setW(e.target.value)}>{weeks.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <label>{t.area}<select aria-label={t.area} value={area} onChange={e => setArea(e.target.value)}>{areas.map(x => <option key={x} value={x}>{word(t, 'area_' + x)}</option>)}</select></label>
+      <label>{t.category}<select aria-label={t.category} value={category} onChange={e => setCategory(e.target.value)}><option value="">—</option>{issueCategories.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <label>{n.severity}<select aria-label={n.severity} value={severity} onChange={e => setSeverity(e.target.value)}><option value="">—</option>{issueSeverities.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <label>{t.issueTitle}<input aria-label={t.issueTitle} minLength={5} maxLength={200} value={title} onChange={e => setTitle(e.target.value)}/></label></div>
       <p><small>{t.piiWarning}</small></p>
       <Button type="submit" disabled={disabled || !ok}>{t.reportIssue}</Button>
     </form>}
@@ -240,9 +243,9 @@ function IssueRow({ ctx, programId, issue, canTriage }: { ctx: Ctx; programId: s
     <Badge tone={issue.severity === 'P0' ? 'danger' : 'neutral'}>{issue.severity}</Badge> {issue.week} · <SystemValue value={issue.category}/> · {presentTitle(issue.title)} ·{' '}
     <Badge tone="neutral">{word(t, 'issue_' + issue.state)}</Badge> · <Badge tone={late ? 'danger' : 'neutral'}>{word(t, 'timing_' + issue.timing)}</Badge>
     {' '}· <DateTimeText value={issue.reportedAt}/>{issue.triagedAt && <> → <DateTimeText value={issue.triagedAt}/></>}
-    {canTriage && issue.state !== 'RESOLVED' && <form aria-label={(issue.state === 'OPEN' ? t.triage : n.resolve) + ' ' + issue.id} onSubmit={e => { e.preventDefault()
+    {canTriage && issue.state !== 'RESOLVED' && <form className="form-sheet" aria-label={(issue.state === 'OPEN' ? t.triage : n.resolve) + ' ' + issue.id} onSubmit={e => { e.preventDefault()
       if (note.trim().length >= 3 && !disabled) void run(issue.state === 'OPEN' ? pilotProgramApi.triage(programId, issue, note.trim()) : pilotProgramApi.resolve(programId, issue, note.trim(), null)) }}>
-      <input aria-label={issue.state === 'OPEN' ? t.triageNote : n.resolution} minLength={3} maxLength={500} value={note} onChange={e => setNote(e.target.value)}/>
+      <div className="form-grid"><label>{issue.state === 'OPEN' ? t.triageNote : n.resolution}<input aria-label={issue.state === 'OPEN' ? t.triageNote : n.resolution} minLength={3} maxLength={500} value={note} onChange={e => setNote(e.target.value)}/></label></div>
       <Button type="submit" variant="outline" disabled={disabled || note.trim().length < 3}>{issue.state === 'OPEN' ? t.triage : n.resolve}</Button></form>}
   </li>
 }
@@ -259,16 +262,16 @@ function FeedbackSection({ ctx, view }: { ctx: Ctx; view: ProgramView }) {
     {view.feedback.length === 0 ? <p data-state="empty">{t.noFeedback}</p> :
       <ul>{view.feedback.map(f => <li key={f.id} data-feedback={f.id}>{f.week} · {word(t, 'area_' + f.area)} · <SystemValue value={f.category}/> · <SystemValue value={f.role}/> ·
         {' '}<SystemValue value={f.participantPseudonym}/> · {f.summary} · {t.expires} <DateTimeText value={f.expiresAt}/></li>)}</ul>}
-    {view.canRecord && view.feedbackRetention === 'CONFIGURED' && <form aria-label={t.recordFeedback} onSubmit={e => { e.preventDefault(); if (ok && !disabled)
+    {view.canRecord && view.feedbackRetention === 'CONFIGURED' && <form className="form-sheet form-sheet--card" aria-label={t.recordFeedback} onSubmit={e => { e.preventDefault(); if (ok && !disabled)
       void run(pilotProgramApi.feedback(view.program.id, w, area, category, sentiment, role, summary.trim(), pseudonym)) }}>
       <h3>{t.recordFeedback}</h3>
-      <select aria-label={t.week} value={w} onChange={e => setW(e.target.value)}>{weeks.map(x => <option key={x} value={x}>{x}</option>)}</select>
-      <select aria-label={t.area} value={area} onChange={e => setArea(e.target.value)}>{areas.map(x => <option key={x} value={x}>{word(t, 'area_' + x)}</option>)}</select>
-      <select aria-label={t.category} value={category} onChange={e => setCategory(e.target.value)}><option value="">—</option>{feedbackCategories.map(x => <option key={x} value={x}>{x}</option>)}</select>
-      <select aria-label={t.sentiment} value={sentiment} onChange={e => setSentiment(e.target.value)}><option value="">—</option>{sentiments.map(x => <option key={x} value={x}>{x}</option>)}</select>
-      <select aria-label={n.role} value={role} onChange={e => setRole(e.target.value)}><option value="">—</option>{feedbackRoles.map(x => <option key={x} value={x}>{x}</option>)}</select>
-      <input aria-label={n.pseudonym} maxLength={32} value={pseudonym} onChange={e => setPseudonym(e.target.value.toUpperCase())}/>
-      <textarea aria-label={t.summary} minLength={3} maxLength={500} value={summary} onChange={e => setSummary(e.target.value)}/>
+      <div className="form-grid"><label>{t.week}<select aria-label={t.week} value={w} onChange={e => setW(e.target.value)}>{weeks.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <label>{t.area}<select aria-label={t.area} value={area} onChange={e => setArea(e.target.value)}>{areas.map(x => <option key={x} value={x}>{word(t, 'area_' + x)}</option>)}</select></label>
+      <label>{t.category}<select aria-label={t.category} value={category} onChange={e => setCategory(e.target.value)}><option value="">—</option>{feedbackCategories.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <label>{t.sentiment}<select aria-label={t.sentiment} value={sentiment} onChange={e => setSentiment(e.target.value)}><option value="">—</option>{sentiments.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <label>{n.role}<select aria-label={n.role} value={role} onChange={e => setRole(e.target.value)}><option value="">—</option>{feedbackRoles.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <label>{n.pseudonym}<input aria-label={n.pseudonym} maxLength={32} value={pseudonym} onChange={e => setPseudonym(e.target.value.toUpperCase())}/></label>
+      <label>{t.summary}<textarea aria-label={t.summary} minLength={3} maxLength={500} value={summary} onChange={e => setSummary(e.target.value)}/></label></div>
       <Button type="submit" disabled={disabled || !ok}>{t.recordFeedback}</Button>
     </form>}
   </section>
@@ -300,19 +303,19 @@ function ReadoutSection({ ctx, view }: { ctx: Ctx; view: ProgramView }) {
     <h3>{t.defects}</h3>
     <ul>{r.defects.map(d => <li key={d.mode} data-defects={d.mode} data-quality={d.state}>{pilotWord(n, 'scope_' + d.mode)}: {d.state === 'UNKNOWN' ? n.unknown :
       `${t.critical} ${d.critical} · ${t.high} ${d.high} · ${t.medium} ${d.medium} · ${t.low} ${d.low} · ${t.unassessed} ${d.unassessed}`}</li>)}</ul>
-    {view.canRecord && <form aria-label={t.recordMeasurement} onSubmit={e => { e.preventDefault(); if (ok && !disabled)
+    {view.canRecord && <form className="form-sheet form-sheet--card" aria-label={t.recordMeasurement} onSubmit={e => { e.preventDefault(); if (ok && !disabled)
       void run(pilotProgramApi.measure(view.program.id, metric, phase, Number(value), Number(sample), from, to, evidence.trim(), method.trim(), sequence)) }}>
       <h3>{t.recordMeasurement}</h3>
-      <select aria-label={t.metric} value={metric} onChange={e => setMetric(e.target.value)}><option value="">—</option>
-        {view.metricCatalog.map(m => <option key={m.id} value={m.id}>{m.id} ({m.unit})</option>)}</select>
-      <select aria-label={t.phase} value={phase} onChange={e => setPhase(e.target.value)}><option value="">—</option>
-        {measurementPhases.map(x => <option key={x} value={x}>{word(t, 'measurement_' + x)}</option>)}</select>
-      <input aria-label={t.value} inputMode="decimal" value={value} onChange={e => setValue(e.target.value)}/>
-      <input aria-label={t.sampleSize} inputMode="numeric" value={sample} onChange={e => setSample(e.target.value)}/>
-      <input aria-label={t.periodFrom} type="date" value={from} onChange={e => setFrom(e.target.value)}/>
-      <input aria-label={t.periodTo} type="date" value={to} onChange={e => setTo(e.target.value)}/>
-      <input aria-label={n.evidenceReference} maxLength={200} value={evidence} onChange={e => setEvidence(e.target.value)}/>
-      <textarea aria-label={t.method} minLength={10} maxLength={500} value={method} onChange={e => setMethod(e.target.value)}/>
+      <div className="form-grid"><label>{t.metric}<select aria-label={t.metric} value={metric} onChange={e => setMetric(e.target.value)}><option value="">—</option>
+        {view.metricCatalog.map(m => <option key={m.id} value={m.id}>{m.id} ({m.unit})</option>)}</select></label>
+      <label>{t.phase}<select aria-label={t.phase} value={phase} onChange={e => setPhase(e.target.value)}><option value="">—</option>
+        {measurementPhases.map(x => <option key={x} value={x}>{word(t, 'measurement_' + x)}</option>)}</select></label>
+      <label>{t.value}<input aria-label={t.value} inputMode="decimal" value={value} onChange={e => setValue(e.target.value)}/></label>
+      <label>{t.sampleSize}<input aria-label={t.sampleSize} inputMode="numeric" value={sample} onChange={e => setSample(e.target.value)}/></label>
+      <label>{t.periodFrom}<input aria-label={t.periodFrom} type="date" value={from} onChange={e => setFrom(e.target.value)}/></label>
+      <label>{t.periodTo}<input aria-label={t.periodTo} type="date" value={to} onChange={e => setTo(e.target.value)}/></label>
+      <label>{n.evidenceReference}<input aria-label={n.evidenceReference} maxLength={200} value={evidence} onChange={e => setEvidence(e.target.value)}/></label>
+      <label>{t.method}<textarea aria-label={t.method} minLength={10} maxLength={500} value={method} onChange={e => setMethod(e.target.value)}/></label></div>
       <Button type="submit" disabled={disabled || !ok}>{t.recordMeasurement}</Button>
     </form>}
   </section>
@@ -333,17 +336,17 @@ function DecisionSection({ ctx, view }: { ctx: Ctx; view: ProgramView }) {
         {' '}<Badge tone={d.validity === 'STALE' ? 'warning' : 'neutral'}>{pilotWord(n, 'validity_' + d.validity)}</Badge> · {d.rationale}</li>)}</ul>}
     {view.canDecide && view.decisionDutyConflicts.length > 0 && <p role="status" data-state="duty-conflict">{t.decisionDutyConflict}{' '}
       {view.decisionDutyConflicts.map(c => word(t, 'duty_' + c)).join(', ')}</p>}
-    {view.canDecide && view.decisionDutyConflicts.length === 0 && <form key={view.review.hash + view.decisionSequence} aria-label={t.decide} onSubmit={e => { e.preventDefault(); if (ok && decision && !disabled)
+    {view.canDecide && view.decisionDutyConflicts.length === 0 && <form className="form-sheet form-sheet--card" key={view.review.hash + view.decisionSequence} aria-label={t.decide} onSubmit={e => { e.preventDefault(); if (ok && decision && !disabled)
       void run(pilotProgramApi.decide(view, decision, rationale.trim(), authority)) }}>
-      <fieldset><legend>{t.decide}</legend>
+      <div className="form-grid"><fieldset className="form-choices"><legend>{t.decide}</legend>
         {(['CONTINUE', 'FIX', 'STOP', 'EXPAND'] as const).map(d => <label key={d}><input type="radio" name="pp-decision" value={d} checked={decision === d}
           disabled={!view.allowedDecisions.includes(d)} onChange={() => setDecision(d)}/>{word(t, 'decision_' + d)}</label>)}</fieldset>
       {!view.allowedDecisions.includes('EXPAND') && <p>{t.expandBlocked}</p>}
-      <label htmlFor="pp-authority">{n.authority}</label>
+      <div className="form-field"><label htmlFor="pp-authority">{n.authority}</label>
       <select id="pp-authority" required value={authority} onChange={e => setAuthority(e.target.value)}><option value="">—</option>
-        {view.authorities.map(a => <option key={a.id} value={a.id}>{n.productOwner}</option>)}</select>
-      <label htmlFor="pp-rationale">{n.rationale}</label>
-      <textarea id="pp-rationale" required minLength={10} maxLength={2000} value={rationale} onChange={e => setRationale(e.target.value)}/>
+        {view.authorities.map(a => <option key={a.id} value={a.id}>{n.productOwner}</option>)}</select></div>
+      <div className="form-field"><label htmlFor="pp-rationale">{n.rationale}</label>
+      <textarea id="pp-rationale" required minLength={10} maxLength={2000} value={rationale} onChange={e => setRationale(e.target.value)}/></div></div>
       <EnterpriseActions layout="form" aria-label={t.decide}><Button type="submit" disabled={disabled || !ok}>{n.record}</Button></EnterpriseActions>
     </form>}
   </section>

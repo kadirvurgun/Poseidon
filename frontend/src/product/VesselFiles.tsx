@@ -1,7 +1,10 @@
 import { localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
+import { Button } from '../components/ui/button';
+import { EnterpriseField } from './EnterprisePatterns';
+import { openField, useFormRules } from './form-rules'
 import { ApiError } from './api';
-import { useEffectEvent, useEffect, useRef, useState } from 'react';
+import { useEffectEvent, useId, useEffect, useRef, useState } from 'react';
 import { downloadFile, fileDetail, filePage, stageFile, uploadFile, mimeForName, type FileOwner, type FileAttempt, type FilePage, type FileRecord } from './file-api';
 import { presentTitle } from '../lib/synthetic-text';
 export function VesselFiles({ vessel, language, csrf, onDirty, onSaving, owner, onCommitted, offline = false }: {
@@ -15,7 +18,7 @@ export function VesselFiles({ vessel, language, csrf, onDirty, onSaving, owner, 
     onSaving: (v: boolean) => void;
 }) {
     const personal = owner && 'type' in owner ? owner : null;
-    const en = language === 'en';
+    const fid = useId(), en = language === 'en';
     const stateLabel = (state: FileRecord['state']) => ({ Pending: localizedText(en, "pairs.m_4968ee13c2d616dc"), Receiving: localizedText(en, "pairs.m_24f12fc5f8493db3"), CleanTransport: localizedText(en, "pairs.m_56746d61651f76af"), Abandoned: localizedText(en, "pairs.m_2d48e847fc09e31b"), SyntheticUnverified: localizedText(en, "pairs.m_73f0c18c876933d8") })[state];
     const [loaded, setLoaded] = useState<{
         key: string;
@@ -138,6 +141,7 @@ export function VesselFiles({ vessel, language, csrf, onDirty, onSaving, owner, 
             onSaving(false);
         }
     };
+    const check = useFormRules([!file && openField(fid, localizedText(en, "pairs.m_5189ff9d38e64637"), 'required', language)], language);
     return <section className="vessel-files" aria-label={personal ? (localizedText(en, "pairs.m_b62faa8eace32292")) : (localizedText(en, "pairs.m_cf579e19e2fbe540"))}>
     <h2>{personal ? (localizedText(en, "pairs.m_b62faa8eace32292")) : (localizedText(en, "pairs.m_cf579e19e2fbe540"))}</h2>
     <p>{localizedText(en, "pairs.m_7cc4e0a444bd1bc8")}</p>
@@ -145,17 +149,17 @@ export function VesselFiles({ vessel, language, csrf, onDirty, onSaving, owner, 
     {error && <p role="alert">{localizedText(en, "pairs.m_4d013976b23bc0f5")}</p>}
     {notice && <p role="status">{notice}</p>}
     {!page && !error && <p role="status">{localizedText(en, "pairs.m_0c4d53b12b542c98")}</p>}
-    {!busy && <button disabled={frozen || offline} onClick={() => setReload(x => x + 1)}>{localizedText(en, "pairs.m_c22142c3b891c66d")}</button>}
+    {!busy && <Button type="button" variant="outline" disabled={frozen || offline} onClick={() => setReload(x => x + 1)}>{localizedText(en, "pairs.m_c22142c3b891c66d")}</Button>}
     {page && <>
       {!page.available && <p role="status">{localizedText(en, "pairs.m_503fb2ae3993e500")}</p>}
-      {page.canWrite && <form onSubmit={e => { e.preventDefault(); void start(); }}>
-        <label>{localizedText(en, "pairs.m_5189ff9d38e64637")} <input type="file" accept={page.allowedTypes.join(',')} disabled={offline || frozen || busy || !page.available} onChange={e => { setFile(e.target.files?.[0] ?? null); onDirty(!!e.target.files?.length); }}/></label>
-        <p>{localizedText(en, "pairs.m_900d9d93578c8d87")} {page.allowedTypes.join(', ')} · {page.maxBytes}</p>
-        <button disabled={offline || !file || busy || !page.available}>{frozen ? (localizedText(en, "pairs.m_1e32349e01e7e112")) : (localizedText(en, "pairs.m_1d3398159be3248f"))}</button>
-        {busy && <><progress aria-label={localizedText(en, "pairs.m_08436671f27d9957")} max={100} value={progress}/><button type="button" onClick={() => controller.current?.abort()}>{localizedText(en, "pairs.m_420b03a10ed6b931")}</button></>}
-        {!busy && (file || frozen) && <button type="button" onClick={() => { attempt.current = null; setFrozen(false); setFile(null); onDirty(false); setNotice(localizedText(en, "pairs.m_68f21ddba52eaa07")); }}>{localizedText(en, "pairs.m_b1e4adc501088705")}</button>}
+      {page.canWrite && <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); if (check.pass()) void start(); }}>{check.summary}
+        <div className="form-grid"><EnterpriseField size="full" htmlFor={fid} label={localizedText(en, "pairs.m_5189ff9d38e64637")}><input id={fid} {...check.field(fid, `${fid}-help`)} type="file" accept={page.allowedTypes.join(',')} disabled={offline || frozen || busy || !page.available} onChange={e => { setFile(e.target.files?.[0] ?? null); onDirty(!!e.target.files?.length); }}/>
+        <small id={`${fid}-help`}>{localizedText(en, "pairs.m_900d9d93578c8d87")} {page.allowedTypes.join(', ')} · {page.maxBytes}</small>{check.error(fid)}</EnterpriseField></div>
+        <Button type="submit" disabled={offline || busy || !page.available}>{frozen ? (localizedText(en, "pairs.m_1e32349e01e7e112")) : (localizedText(en, "pairs.m_1d3398159be3248f"))}</Button>
+        {busy && <><progress aria-label={localizedText(en, "pairs.m_08436671f27d9957")} max={100} value={progress}/><Button type="button" variant="outline" onClick={() => controller.current?.abort()}>{localizedText(en, "pairs.m_420b03a10ed6b931")}</Button></>}
+        {!busy && (file || frozen) && <Button type="button" variant="outline" onClick={() => { attempt.current = null; setFrozen(false); setFile(null); onDirty(false); setNotice(localizedText(en, "pairs.m_68f21ddba52eaa07")); }}>{localizedText(en, "pairs.m_b1e4adc501088705")}</Button>}
       </form>}
-      {page.items.length === 0 ? <p>{localizedText(en, "pairs.m_393b1cd2a6db17d7")}</p> : <ul>{page.items.map(row => <li key={row.id}><button disabled={offline || busy || frozen} onClick={async () => { controller.current?.abort(); const c = new AbortController(); controller.current = c; try {
+      {page.items.length === 0 ? <p>{localizedText(en, "pairs.m_393b1cd2a6db17d7")}</p> : <ul>{page.items.map(row => <li key={row.id}><Button type="button" variant="outline" disabled={offline || busy || frozen} onClick={async () => { controller.current?.abort(); const c = new AbortController(); controller.current = c; try {
             const detail = await fileDetail(vessel, row.id, c.signal, owner);
             if (!c.signal.aborted)
                 setSelected(detail);
@@ -166,9 +170,9 @@ export function VesselFiles({ vessel, language, csrf, onDirty, onSaving, owner, 
                 setSelected(null);
                 setError(true);
             }
-        } }}>{presentTitle(row.name)}</button> · {stateLabel(row.state)}</li>)}</ul>}
-      <button disabled={offline || offset === 0 || busy || frozen} onClick={() => setOffset(x => Math.max(0, x - 25))}>{localizedText(en, "pairs.m_8c0a2e5c9d161c34")}</button><button disabled={offline || !page.hasMore || busy || frozen} onClick={() => setOffset(x => x + 25)}>{localizedText(en, "pairs.m_9e1a256dbab8df8f")}</button>
+        } }}>{presentTitle(row.name)}</Button> · {stateLabel(row.state)}</li>)}</ul>}
+      <Button type="button" variant="outline" disabled={offline || offset === 0 || busy || frozen} onClick={() => setOffset(x => Math.max(0, x - 25))}>{localizedText(en, "pairs.m_8c0a2e5c9d161c34")}</Button><Button type="button" variant="outline" disabled={offline || !page.hasMore || busy || frozen} onClick={() => setOffset(x => x + 25)}>{localizedText(en, "pairs.m_9e1a256dbab8df8f")}</Button>
     </>}
-    {selected && <article aria-label={localizedText(en, "pairs.m_06974cdad22193c2")}><h3>{presentTitle(selected.name)}</h3><dl><dt>{localizedText(en, "pairs.m_9e5bece03749f18e")}</dt><dd>{stateLabel(selected.state)}</dd><dt>SHA-256</dt><dd>{selected.checksum ?? '—'}</dd><dt>{localizedText(en, "pairs.m_9063738166a73fc0")}</dt><dd>{selected.revision ?? '—'}</dd></dl>{selected.state === 'CleanTransport' && <button disabled={offline || busy || !page?.available} onClick={() => void download()}>{localizedText(en, "pairs.m_4d37c7c916863368")}</button>}</article>}
+    {selected && <article aria-label={localizedText(en, "pairs.m_06974cdad22193c2")}><h3>{presentTitle(selected.name)}</h3><dl><dt>{localizedText(en, "pairs.m_9e5bece03749f18e")}</dt><dd>{stateLabel(selected.state)}</dd><dt>SHA-256</dt><dd>{selected.checksum ?? '—'}</dd><dt>{localizedText(en, "pairs.m_9063738166a73fc0")}</dt><dd>{selected.revision ?? '—'}</dd></dl>{selected.state === 'CleanTransport' && <Button type="button" variant="outline" disabled={offline || busy || !page?.available} onClick={() => void download()}>{localizedText(en, "pairs.m_4d37c7c916863368")}</Button>}</article>}
   </section>;
 }

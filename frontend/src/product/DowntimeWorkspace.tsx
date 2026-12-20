@@ -8,6 +8,7 @@ import { DraftConfirmation } from './DraftConfirmation';
 import { ApiError, session, vessel as readVessel, type Session, type Vessel } from './api';
 import { isGuid } from './identifiers';
 import { downtimeFieldInfo, emptyDowntimeFields, downtimeMutableSchema, type DowntimeFields } from './downtime-fields';
+import { RecordForm, RecordFormActions, patternText, useFailureCount } from '../components/patterns';
 import { downtimeApi, downtimeInputErrors, freezeDowntimeCommand, type DowntimeAttempt, type DowntimeOriginContext, type DowntimeOriginPin, type DowntimeCapabilities, type DowntimeHistory, type DowntimeRecord } from './downtime-api';
 import { readDowntimeLocation, downtimeLocationPath, useDowntimeLocation, type DowntimeLocation, type DowntimeOriginSelector } from './downtime-location';
 import { DowntimeFieldsForm } from './DowntimeFieldsForm';
@@ -265,6 +266,9 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
     // Leaving the form shows the record; leaving a new one goes back to the list.
     const readCurrent = () => onNavigate(editor?.record || route.id ? downtimeLocationPath({ vessel: route.vessel, id: editor?.record?.id ?? route.id, offset: 0, grid: route.grid, all: route.all }) : base);
     const savedRecord = editor?.record;
+    // Every field that a save named, with its link; the summary takes the focus after each failed save.
+    const failures = useFailureCount(failure), namedErrors = { ...failure?.errors, ...fieldErrors };
+    const fieldProblems = frozen ? [] : downtimeFieldInfo().filter(info => (namedErrors[info.key] ?? namedErrors['fields.' + info.key])?.length).map(info => ({ fieldId: 'downtime-form-' + info.key, label: localizedLabel(info, en), message: localizedText(en, "pairs.m_a6e667fd999725c3") }));
     const snapshot = savedRecord && (current?.record?.version === savedRecord.version ? current.record : current?.history?.items.find(record => record.version === savedRecord.version) ?? savedRecord);
     const originContext = current?.originContext && (!editor?.origin || current.originContext.pin.kind === editor.origin.kind && current.originContext.pin.id === editor.origin.id && current.originContext.pin.revision === editor.origin.revision && current.originContext.pin.version === editor.origin.version && current.originContext.pin.hash === editor.origin.hash) ? current.originContext : undefined;
     const named = [...(editor ? [editor.fields] : []), ...(current?.history?.items ?? []).map(r => r.fields)];
@@ -293,12 +297,14 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
           {frozen && <UncertainOutcomePanel busy={busy} language={language} onCheck={() => void save()} onEdit={() => { setFrozen(null); setFailure(null); }} onLeave={() => { onDirty(false); onNavigate(base); }}/>}
           {!frozen && (failure || conflict) && <p role="alert">{conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : linkRefusal(failure, key => { const info = downtimeFieldInfo().find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (failure?.status === 409 ? businessProblemMessage(failure.code, language) : localizedText(en, "pairs.m_62db2e30d654f3a5"))}</p>}
           {reading && snapshot ? <DowntimeRecordFacts value={snapshot} language={language}/> : <>{!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
-          <form noValidate aria-label={localizedText(en, "pairs.m_d820e3ef4ed015be")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
-            <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_0df778d42a2dbb08")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>{current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || originBlocked)}>{frozen ? (localizedText(en, "pairs.m_f2a18780a5713d10")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_8ca7b135ec822147"))}</Button>}</EnterpriseActions>
-            <DowntimeFieldsForm vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
-          </form></>}
-          {editor.record && route.vessel && !cancel.cancelled && <DowntimeLifecyclePanel vessel={route.vessel} id={editor.record.id} revision={editor.record.revision} language={language} disabled={busy || !!frozen || editor.dirty} onCommitted={readCurrent} onSaving={onSaving}/>}
-          {editor.record && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_f7ac2028e377b6fd")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_83229ffef92bbe4e")}</Button></EnterpriseActions>}
+          <RecordForm columns errors={fieldProblems} errorAttempt={failures} label={localizedText(en, "pairs.m_d820e3ef4ed015be")} language={language} status={frozen ? { text: patternText('unsaved', undefined, language), tone: 'unknown' } : editor.dirty ? { text: patternText('unsaved', undefined, language), tone: 'warning' }
+            : editor.record ? { text: <>{patternText('savedAt', undefined, language)} · r{editor.record.revision}</>, tone: 'success' } : { text: patternText('notSaved', undefined, language), tone: 'unknown' }}>
+          <form noValidate className="form-sheet" aria-label={localizedText(en, "pairs.m_d820e3ef4ed015be")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
+            <DowntimeFieldsForm idPrefix="downtime-form" vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={namedErrors} onChange={change}/>
+            <RecordFormActions sticky label={localizedText(en, "pairs.m_0df778d42a2dbb08")} start={<Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_dad8ecb8343080c2")}</Button>} submit={current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || originBlocked)}>{frozen ? (localizedText(en, "pairs.m_f2a18780a5713d10")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button>}/>
+          </form></RecordForm></>}
+          {editor.record && route.vessel && !cancel.cancelled && <DowntimeLifecyclePanel vessel={route.vessel} id={editor.record.id} revision={editor.record.revision} language={language} disabled={busy || !!frozen} unsaved={editor.dirty && !frozen} onCommitted={readCurrent} onSaving={onSaving}/>}
+          {editor.record && reading && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_f7ac2028e377b6fd")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_83229ffef92bbe4e")}</Button></EnterpriseActions>}
           {current.history && <DowntimeRecordHistory value={current.history} offset={historyOffset} disabled={busy || !!frozen || editor.dirty} language={language} onOffset={setHistoryOffset}/>}
         </section>
                                     : current.caps && !route.origin ? grid

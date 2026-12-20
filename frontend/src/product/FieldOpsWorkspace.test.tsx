@@ -122,6 +122,26 @@ it('records a Tug Master abort with appointment and reason on the exact executio
   expect(new Headers(commands[0].init.headers).get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/)
 })
 
+it('never lets an abort wait for a typed event: it says that the event is not recorded and keeps the text in view', async () => {
+  history.replaceState(null, '', `/app/towage-execution?vessel=${vessel}&id=${exe}`); const user = userEvent.setup(); render(<FieldOpsWorkspace/>)
+  const record = await screen.findByRole('form', { name: 'Record observation' }); await user.selectOptions(within(record).getByLabelText('Observation'), 'NOTE'); await user.type(within(record).getByLabelText('Note'), 'FICTIONAL typed note')
+  const form = screen.getByRole('form', { name: 'Suspend' }); await user.selectOptions(within(form).getByLabelText('Action'), 'ABORT'); await user.type(within(form).getByLabelText('Reason'), 'FICTIONAL girting risk, stop immediately')
+  const abort = within(form).getByRole('button', { name: 'Abort' }); expect(abort).toBeEnabled(); expect(abort).not.toHaveAttribute('aria-disabled'); expect(within(form).getByText('The typed event is not recorded yet.')).toBeVisible()
+  bodies.exe = executionView({ execution: execution({ state: 'ABORTED', revision: 4, version: 8, endedAt: T, endedBy: actorId }), canRecord: false, canTransition: false, allowedActions: [], recordableKinds: [], completeBlockers: [] })
+  await user.click(abort); await waitFor(() => expect(commands).toHaveLength(1)); expect(JSON.parse(String(commands[0].init.body))).toMatchObject({ action: 'ABORT' })
+  await waitFor(() => expect(screen.queryByRole('form', { name: 'Record observation' })).toBeNull()); const kept = await screen.findByText('FICTIONAL typed note')
+  expect(kept.closest('[data-state="event-not-recorded"]')).toHaveTextContent('The typed event is not recorded yet.')
+})
+
+it('holds the completion while an event is typed but not recorded, with the reason beside the button', async () => {
+  bodies.exe = executionView({ completeBlockers: [] }); history.replaceState(null, '', `/app/towage-execution?vessel=${vessel}&id=${exe}`); const user = userEvent.setup(); render(<FieldOpsWorkspace/>)
+  const record = await screen.findByRole('form', { name: 'Record observation' }); await user.selectOptions(within(record).getByLabelText('Observation'), 'NOTE'); const note = within(record).getByLabelText('Note'); await user.type(note, 'FICTIONAL typed note')
+  const form = screen.getByRole('form', { name: 'Suspend' }); await user.selectOptions(within(form).getByLabelText('Action'), 'COMPLETE'); await user.type(within(form).getByLabelText('Reason'), 'FICTIONAL work ended as planned today')
+  const complete = within(form).getByRole('button', { name: 'Complete' }); expect(complete).toBeEnabled(); expect(complete).toHaveAttribute('aria-disabled', 'true'); expect(complete).toHaveAccessibleDescription('Record the typed event first, or clear its fields.')
+  await user.click(complete); expect(commands).toHaveLength(0); expect(note).toHaveValue('FICTIONAL typed note')
+  await user.clear(note); expect(complete).not.toHaveAttribute('aria-disabled'); await user.click(complete); await waitFor(() => expect(commands).toHaveLength(1)); expect(JSON.parse(String(commands[0].init.body))).toMatchObject({ action: 'COMPLETE' })
+})
+
 it('keeps a daily log save in memory while offline and replays it with the same key when the connection returns', async () => {
   history.replaceState(null, '', `/app/tug-daily-log?vessel=${vessel}&id=${logId}&mode=edit`)
   const user = userEvent.setup()
@@ -180,6 +200,15 @@ it('opens the daily logs of every tug as records; New starts a log and a submitt
   await waitFor(() => expect(commands).toHaveLength(1)); await waitFor(() => expect(location.search).toMatch(/&id=[0-9a-f-]{36}&mode=edit&list=all$/))
 })
 
+it('offers no step on the saved log or package while its form is open; Save names a wrong value and sends nothing', async () => {
+  const user = userEvent.setup(); history.replaceState(null, '', `/app/tug-daily-log?vessel=${vessel}&id=${logId}&mode=edit`); render(<FieldOpsWorkspace/>)
+  const save = await screen.findByRole('button', { name: 'Save' }); expect(save).toBeEnabled(); expect(screen.queryByText(/^Fix /)).toBeNull(); expect(screen.queryByRole('button', { name: 'Submit for Master review' })).toBeNull()
+  await user.click(within(screen.getByRole('group', { name: 'Engine runtime meters' })).getByRole('button', { name: 'Add' })); await user.click(save)
+  expect(await screen.findByText('Fix 1 field', { selector: 'p' })).toBeInTheDocument(); expect(commands).toHaveLength(0)
+  cleanup(); history.replaceState(null, '', `/app/drydock-planning?vessel=${vessel}&id=${dockId}&mode=edit`); render(<FieldOpsWorkspace/>)
+  await screen.findByRole('form', { name: 'Drydock planning' }); expect(screen.queryByRole('form', { name: 'Change status' })).toBeNull()
+})
+
 it('lists drydock packages with the lane of the chosen vessel; the cancel step has its own address and needs a reason', async () => {
   history.replaceState(null, '', `/app/drydock-planning?vessel=${vessel}`)
   render(<FieldOpsWorkspace/>); const user = userEvent.setup()
@@ -189,7 +218,8 @@ it('lists drydock packages with the lane of the chosen vessel; the cancel step h
   expect(await rowCommands(grid, 'FICTIONAL dock')).toEqual(['View', 'Edit', 'Cancel package'])
   cleanup(); history.replaceState(null, '', `/app/drydock-planning?vessel=${vessel}&id=${dockId}&mode=remove`); render(<FieldOpsWorkspace/>)
   const form = await screen.findByRole('form', { name: 'Package transition' }).catch(() => screen.getByRole('button', { name: 'Cancel package' }).closest('form')!)
-  expect(within(form as HTMLElement).getByRole('button', { name: 'Cancel package' })).toBeDisabled()
+  await user.click(within(form as HTMLElement).getByRole('button', { name: 'Cancel package' })); expect(await within(form as HTMLElement).findByText('Fix 1 field')).toHaveClass('form-error-summary-title')
+  expect(within(form as HTMLElement).getByRole('textbox')).toHaveAttribute('aria-invalid', 'true'); expect(commands).toHaveLength(0)
   await user.type(within(form as HTMLElement).getByRole('textbox'), 'FICTIONAL reason'); await user.click(within(form as HTMLElement).getByRole('button', { name: 'Cancel package' }))
   await waitFor(() => expect(commands).toHaveLength(1)); expect(JSON.parse(String(commands[0].init.body))).toMatchObject({ action: 'CANCEL' })
 })

@@ -134,10 +134,10 @@ async function offlineAcceptance(page: Page) {
     await expect(ptwPanel.locator('tr[data-status="status_queued"]')).toHaveCount(1);
     await expect(strip(ptwPanel)).toHaveAttribute('data-state', 'offline');
 
-    await risk.getByLabel('Assessment number', { exact: true }).fill(riskNo);
+    await risk.getByLabel(/^Assessment number/).fill(riskNo);
     await risk.getByLabel('Title', { exact: true }).fill('SYNTHETIC OFF-10 offline assessment');
     await risk.getByRole('button', { name: 'Add hazard', exact: true }).click();
-    await risk.getByLabel('Hazard', { exact: true }).last().fill('SYNTHETIC hazard captured offline');
+    await risk.getByLabel(/^Hazard \(/).last().fill('SYNTHETIC hazard captured offline');
     await risk.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(risk.getByTestId('risk-offline-notice')).toBeVisible();
     await expect(riskPanel.locator('tr[data-status="status_queued"]')).toHaveCount(1);

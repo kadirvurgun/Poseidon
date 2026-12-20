@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { FieldError, RecordFacts, RecordForm, RecordFormActions, DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type FieldSize } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
-import { EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
+import { SaveNotice } from './FormField'
 import {
   deleteEquipmentType, equipmentTypeBody, equipmentTypeRow, listEquipmentTypes, saveEquipmentType, setEquipmentTypeStatus,
   type EquipmentTypeDraft, type EquipmentTypeRow,
@@ -41,7 +42,7 @@ export function EquipmentTypeWorkspace() {
         <EnterprisePageHeader eyebrow={c.eyebrow} title={c.newType}/>
         <EntityBackLink href={base} label={c.backToList} go={go}/>
         {session && <EquipmentTypeForm record={null} csrf={session.csrfToken} onDirty={setDirty}
-          onCancel={() => { setDirty(false); go(base) }} onSaved={row => { setDirty(false); go(`${base}/${row.id}`) }}/>}
+          onCancel={() => go(base)} onSaved={row => { setDirty(false); go(`${base}/${row.id}`) }}/>}
       </>
       : <EquipmentTypeRecord key={route.id + (route.edit ? ':edit' : '')} id={route.id} edit={route.edit} action={route.action} session={session} go={go} onDirty={setDirty}/>}
   </EntityWorkspace>
@@ -149,25 +150,23 @@ function EquipmentTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
     } finally { setBusy(false) }
   }
   const described = (name: DraftKey, hint?: boolean) => [hint ? `eqt-${name}-hint` : '', errors[name] ? `eqt-${name}-error` : ''].filter(Boolean).join(' ') || undefined
-  const field = (name: DraftKey, label: string, input: ReactNode, hint?: string) => <div className="classification-form__field">
-    <label htmlFor={`eqt-${name}`}>{label}</label>{input}
-    {hint && <p id={`eqt-${name}-hint`} className="vessel-registry__hint">{hint}</p>}
-    {errors[name] && <p id={`eqt-${name}-error`} role="alert">{errors[name]}</p>}
-  </div>
+  const field = (name: DraftKey, label: string, input: ReactNode, hint?: string, size: FieldSize = 'medium', required = false) => <EnterpriseField htmlFor={`eqt-${name}`} label={label} size={size} required={required}>{input}
+    {hint && <small id={`eqt-${name}-hint`}>{hint}</small>}
+    <FieldError id={`eqt-${name}-error`} message={errors[name]}/>
+  </EnterpriseField>
   // The code is fixed once the type exists (the server refuses a code on update); show that before the user types.
   const input = (name: DraftKey, max: number, hint = false) => <input id={`eqt-${name}`} value={draft[name]} maxLength={max} autoComplete="off"
     readOnly={name === 'code' && !!record || undefined} aria-invalid={!!errors[name] || undefined} aria-describedby={described(name, hint)} onChange={e => set(name, e.target.value)}/>
-  return <form className="vessel-registry__section classification-form" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
-    {failure && <p role="alert">{failure}</p>}
-    {field('code', c.colCode, input('code', 40, true), record ? c.codeFixed : c.codeHint)}
-    {field('name', c.colName, input('name', 200))}
+  return <RecordForm columns label={record ? c.editTitle : c.newType}>{failure && <SaveNotice seen={failure}>{failure}</SaveNotice>}
+  <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); void submit() }}><div className="form-grid">
+    {field('code', c.colCode, input('code', 40, true), record ? c.codeFixed : c.codeHint, 'short', !record)}
+    {field('name', c.colName, input('name', 200), undefined, 'medium', true)}
     {field('category', c.colCategory, input('category', 100, true), c.categoryHint)}
-    {field('description', c.colDescription, <textarea id="eqt-description" value={draft.description} maxLength={1000} onChange={e => set('description', e.target.value)}/>)}
-    <div className="vessel-registry__actions">
-      <Button type="submit" disabled={busy}>{c.save}</Button>
-      <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>
+    {field('description', c.colDescription, <textarea id="eqt-description" rows={3} value={draft.description} maxLength={1000} onChange={e => set('description', e.target.value)}/>, undefined, 'full')}
     </div>
-  </form>
+    <RecordFormActions sticky label={record ? c.editTitle : c.newType} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
+  </form></RecordForm>
 }
 
 function EquipmentTypeRecord({ id, edit, action, session, go, onDirty }: {
@@ -218,7 +217,7 @@ function EquipmentTypeRecord({ id, edit, action, session, go, onDirty }: {
     <EnterprisePageHeader eyebrow={c.eyebrow} title={c.editTitle} description={<span>{r.code} · {r.name}</span>}/>
     {back}
     {session && r.canManage ? <EquipmentTypeForm record={r} csrf={session.csrfToken} onDirty={onDirty}
-      onCancel={() => { onDirty(false); go(`${base}/${r.id}`) }} onSaved={saved => { onDirty(false); go(`${base}/${saved.id}`) }}/> : <p role="alert">{c.forbidden}</p>}
+      onCancel={() => go(`${base}/${r.id}`)} onSaved={saved => { onDirty(false); go(`${base}/${saved.id}`) }}/> : <p role="alert">{c.forbidden}</p>}
   </>
   return <>
     <EnterprisePageHeader eyebrow={c.eyebrow} title={`${r.code} · ${r.name}`}
@@ -237,29 +236,24 @@ function EquipmentTypeRecord({ id, edit, action, session, go, onDirty }: {
       <Button size="sm" disabled={busy} onClick={() => { setConfirmReactivate(false); void changeStatus(r, 'Active') }}>{pt('entity.confirm')}</Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmReactivate(false)}>{pt('entity.cancel')}</Button>
     </div>}
-    <section className="vessel-registry__section" aria-labelledby="eqt-details">
-      <h2 id="eqt-details">{c.detailsTitle}</h2>
-      <dl className="vessel-registry__facts">
-        <div><dt>{c.colCode}</dt><dd>{r.code}</dd></div>
-        <div><dt>{c.colName}</dt><dd>{r.name}</dd></div>
-        <div><dt>{c.colCategory}</dt><dd>{r.category ?? c.categoryUnknown}</dd></div>
-        <div><dt>{c.colDescription}</dt><dd>{r.description ?? '—'}</dd></div>
-        {r.status === 'Inactive' && r.statusReason && <div><dt>{c.reason}</dt><dd>{r.statusReason}</dd></div>}
-      </dl>
+    <section aria-label={c.detailsTitle}><RecordFacts groups={[{ title: c.detailsTitle, items: [
+      { key: 'colCode', label: c.colCode, value: r.code },
+      { key: 'colName', label: c.colName, value: r.name },
+      { key: 'colCategory', label: c.colCategory, value: r.category ?? c.categoryUnknown },
+      { key: 'colDescription', label: c.colDescription, value: r.description ?? '—', size: 'full' as const },
+      ...(r.status === 'Inactive' && r.statusReason ? [{ key: 'reason', label: c.reason, value: r.statusReason, size: 'full' as const }] : [])] }]}>
       {r.canManage && !r.canDelete && <p className="vessel-registry__hint">{c.inUse}</p>}
       <p className="vessel-registry__hint">{c.boundary}</p>
-    </section>
+    </RecordFacts></section>
     {r.canManage && r.status === 'Active' && action === 'retire' && <section className="vessel-registry__section" aria-labelledby="eqt-deactivate">
       <h2 id="eqt-deactivate">{c.deactivate}</h2>
       <p>{c.deactivateHint}</p>
-      <label htmlFor="eqt-reason">{c.reason}</label>
-      <textarea id="eqt-reason" value={reason} maxLength={500} aria-invalid={reasonError || undefined} aria-describedby={reasonError ? 'eqt-reason-error' : undefined}
-        onChange={e => { setReason(e.target.value); setReasonError(false); onDirty(e.target.value.trim() !== '') }}/>
-      {reasonError && <p id="eqt-reason-error" role="alert">{c.reasonRequired}</p>}
-      <div className="vessel-registry__actions">
-        <Button variant="destructive" disabled={busy} onClick={() => void changeStatus(r, 'Inactive')}>{c.deactivate}</Button>
-        <Button variant="outline" disabled={busy} onClick={() => { onDirty(false); go(`${base}/${r.id}`) }}>{pt('entity.cancel')}</Button>
-      </div>
+      <div className="form-sheet"><div className="form-grid"><EnterpriseField htmlFor="eqt-reason" size="full" required label={c.reason}>
+        <textarea id="eqt-reason" rows={3} value={reason} maxLength={500} aria-invalid={reasonError || undefined} aria-describedby={reasonError ? 'eqt-reason-error' : undefined}
+          onChange={e => { setReason(e.target.value); setReasonError(false); onDirty(e.target.value.trim() !== '') }}/>
+        {reasonError && <span role="alert"><FieldError id="eqt-reason-error" message={c.reasonRequired}/></span>}</EnterpriseField></div>
+      <RecordFormActions label={c.deactivate} start={<Button variant="outline" disabled={busy} onClick={() => go(`${base}/${r.id}`)}>{pt('entity.cancel')}</Button>}
+        submit={<Button variant="destructive" disabled={busy} onClick={() => void changeStatus(r, 'Inactive')}>{c.deactivate}</Button>}/></div>
     </section>}
   </>
 }

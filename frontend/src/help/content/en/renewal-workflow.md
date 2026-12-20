@@ -24,7 +24,7 @@ The Certificate renewal page records a certificate's renewal preparation and int
 ## Step by step
 1. Press a row or **View** to read a renewal; **Edit** opens its form and the cancel command leads to the cancel step with its reason. A completed or cancelled renewal can only be viewed. For a new renewal go to the [Certificate command center](/app/certificate-command-center) and use **Prepare renewal** on the certificate.
 2. Fill the **Certificate renewal form**: **Declared renewal due date**, the survey window, **Planned location**, **Assigned renewal owner role** and **Survey required declaration**, **Documents required declaration**, **Actions required declaration**. Leave a value you do not know as **Unknown**.
-3. Save the draft with **Save unverified draft**.
+3. Save the draft with **Save draft**.
 4. In **Renewal workflow**, choose the step open to your role from **Available steps**, for example **Confirm requirements complete**, **Record application** or **Await authority decision**. Fill the required fields and press **Record step**.
 5. When the authority issues the new certificate, use **Record issued replacement** and select it. Its own document is used as evidence.
 6. The verifier uses **Verify replacement** and sets **Issuer matches**, **Certificate number matches**, **Subject matches**, **Dates match** and **Scope matches** by comparing with the source.

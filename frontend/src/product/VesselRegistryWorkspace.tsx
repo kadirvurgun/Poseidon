@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { defaultGridQuery, DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { defaultGridQuery, DeleteRecord, EntityGrid, RecordFacts, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy, localizedText } from '../i18n/messages'
@@ -215,7 +215,7 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
       onCancel={() => { onDirty(false); go(`${base}/${r.id}`) }} onReload={reload} onSaved={saved => { onDirty(false); go(`${base}/${saved.id}`) }}/> : <p role="status">…</p>}
     {r.canEdit && <RegistryParticularsForm row={r} session={session} onSaved={updated => { setRow({ state: 'ready', data: updated }); refreshVessel() }} onDirty={particularsDirty}/>}
   </>
-  const fact = (label: string, value: string | number | null) => <div><dt>{label}</dt><dd>{r.particularsWithheld && label !== c.colCode ? c.withheld : value ?? '—'}</dd></div>
+  const fact = (label: string, value: string | number | null) => ({ label, value: r.particularsWithheld && label !== c.colCode ? c.withheld : value ?? '—' })
   return <>
     <EnterprisePageHeader eyebrow={c.eyebrow} title={`${r.code} · ${r.name}`} description={<span data-slot="badge" data-tone={r.status === 'Active' ? 'success' : 'neutral'}>
       {r.status === 'Active' ? c.statusActive : c.statusRetired}{r.statusChangedAt ? ' · ' + c.statusSince.replace('{{date}}', new Date(r.statusChangedAt).toLocaleDateString(language)) : ''}</span>}
@@ -233,25 +233,18 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
       <Button size="sm" disabled={statusBusy} onClick={() => { setConfirmReactivate(false); void changeStatus(r, 'Active') }}>{pt('entity.confirm')}</Button>
       <Button size="sm" variant="outline" disabled={statusBusy} onClick={() => setConfirmReactivate(false)}>{c.cancel}</Button>
     </div>}
-    <section className="vessel-registry__section" aria-labelledby="vr-definition">
+    <section className="vessel-registry__section record-plain" aria-labelledby="vr-definition">
       <h2 id="vr-definition">{c.detailsTitle}</h2>
-      <dl className="vessel-registry__facts">
-        <div><dt>{c.colCode}</dt><dd>{r.code}</dd></div>
-        <div><dt>{c.colName}</dt><dd>{r.name}</dd></div>
-        <div><dt>{c.colKind}</dt><dd>{r.kind === 'Ship' ? c.kindShip : c.kindTug}</dd></div>
-        <div><dt>{c.colCompany}</dt><dd>{r.companyName || r.companyCode}</dd></div>
-        {r.status === 'Retired' && r.statusReason && <div><dt>{c.retireReason}</dt><dd>{r.statusReason}</dd></div>}
-      </dl>
+      <RecordFacts groups={[{ items: [{ label: c.colCode, value: r.code }, { label: c.colName, value: r.name }, { label: c.colKind, value: r.kind === 'Ship' ? c.kindShip : c.kindTug },
+        { label: c.colCompany, value: r.companyName || r.companyCode }, ...r.status === 'Retired' && r.statusReason ? [{ label: c.retireReason, value: r.statusReason, size: 'full' as const }] : []] }]}/>
     </section>
     <RegistryParticularsView row={r} go={go}/>
     <VesselIdentityHistorySection vesselId={r.id} session={session} onDirty={identityDirty}/>
     <ReadinessChangePanel vessel={r.id} kind="VESSEL_TYPE" id={r.id} version={r.version}/>
     <ClassificationSection row={r} session={session} onSaved={updated => setRow({ state: 'ready', data: updated })} onDirty={otherDirty}/>
-    <section className="vessel-registry__section" aria-labelledby="vr-particulars">
+    <section className="vessel-registry__section record-plain" aria-labelledby="vr-particulars">
       <h2 id="vr-particulars">{c.particularsTitle}</h2>
-      <dl className="vessel-registry__facts">
-        {fact(c.colImo, r.imo)}{fact(c.colFlag, r.flag)}{fact(c.colType, r.shipType)}{fact(c.colClass, r.classSociety)}{fact(c.colGt, r.grossTonnage)}
-      </dl>
+      <RecordFacts groups={[{ items: [fact(c.colImo, r.imo), fact(c.colFlag, r.flag), fact(c.colType, r.shipType), fact(c.colClass, r.classSociety), fact(c.colGt, r.grossTonnage)] }]}/>
       <p className="vessel-registry__hint">{c.profileHint}</p>
       <p className="entity-workspace__link"><a href={`/app/fleet/${r.id}/profile`} onClick={e => { e.preventDefault(); go(`/app/fleet/${r.id}/profile`) }}>{c.profileLink}</a></p>
     </section>
@@ -403,17 +396,17 @@ export function RegistryParticularsForm({ row, session, onSaved, onDirty }: { ro
   return <section className="vessel-registry__section" aria-labelledby="vr-registry-edit">
     <h2 id="vr-registry-edit">{c.registryTitle}</h2>
     <p className="vessel-registry__hint">{c.registryHint}</p>
-    <div className="vessel-registry__facts">
+    <div className="form-sheet"><div className="form-grid">
       {particularFields.filter(f => !f.tug || tug).map(f => {
         const id = `vr-p-${f.key}`, error = errors[f.key]
-        return <div key={f.key}><label htmlFor={id}>{f.label(c)}</label>
+        return <div key={f.key} className="form-field"><label htmlFor={id}>{f.label(c)}</label>
           <input id={id} value={draft[f.key]} inputMode={f.mode === 'text' ? undefined : f.mode} maxLength={f.max} autoComplete="off"
             aria-invalid={error ? true : undefined} aria-describedby={error ? id + '-error' : undefined}
             onChange={e => { setDraft({ ...draft, [f.key]: e.target.value }); setErrors({ ...errors, [f.key]: undefined }); onDirty(true) }}/>
-          {error && <p id={id + '-error'} role="alert">{particularsFieldText(c, f.key, error, year)}</p>}
+          {error && <p id={id + '-error'} role="alert" className="field-error">{particularsFieldText(c, f.key, error, year)}</p>}
         </div>
       })}
-    </div>
+    </div></div>
     <div className="vessel-registry__actions"><Button disabled={busy} onClick={() => void save()}>{c.saveRegistry}</Button></div>
     {note && <p role="status">{note}</p>}
     {failure && <p role="alert">{failure}</p>}

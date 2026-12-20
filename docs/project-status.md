@@ -5,6 +5,10 @@
 ## NP-01/02 — Kalkış ve römorkör kararlarının eksik kaynakları; yerel paket, push edilmedi, kabul edilmedi (15.12.2026)
 - Acil durum ve gerekli sertifika kontrolleri gerçek kayıtları okur; römorkaj hava durumu kaydı, iki kişilik şirket sınırları ve ekranı eklendi. Olgular tamamsa Kaptan RELEASE, atanmış Tug Master GO verebilir; eksik olguda sunucu reddeder. Yetki kuralları değişmedi. Emniyet QA 1 (`a2e06c31`) ret verdi; bulgular düzeltildi (hava için ikinci kişi ve güncel gözlem, gemiden ayrılan görevli, onaylı dinlenme kuralı, donanımda olmayan ekipman). Sonra üç karar eklendi: dinlenmenin 24 saatini sayma yöntemi şirket kuralının zorunlu kalemi oldu, kalkış sağlık gereği tanımsızsa bilinmiyor kalır, yanlış kanıt taslağını yazarı geri çekebilir. Emniyet QA 2 (`02ce6291`) de ret verdi; düzeltildi: tek kişi kötü hava kaydını, arıza kritikliğini veya talim bulgusunu kaldıramaz, başka işe yazılmış kötü hava atlanmaz, dinlenme sayılan en kısa süre şirket kuralının zorunlu kalemidir.
 - Emniyet QA 3 (`a6059bf5`) de ret verdi: tek kişi ölçütü gevşeterek kararı açabiliyordu. Artık tek kural var: tek kişinin gevşettiği değişiklik ikinci kişi onaylayana kadar sayılmaz. Hedefli yerel testler geçti. Tam paketler, Playwright, yeniden bağımsız QA ve CI yapılmadı. Ayrıntı: `docs/phases/NP-01.md`, `docs/phases/NP-02.md`.
+
+## PRODUCT-UX-DESIGN-06 — Ortak form düzeni, QA bulgularının düzeltmesi; CI bekliyor (20.12.2026)
+- PR #76 (1e246ce4) bağımsız QA ile notlu kabul edildi, birleşti, UAT `uat-20261216-1e246ce`. DESIGN-06 yerelde doğrulandı (vitest 5453/5453, sunucu birim testleri yeşil); tam PostgreSQL paketi CI'de, bağımsız QA bekliyor. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-06.md`.
+
 ## PRODUCT-UX-DESIGN-02..05 — Tek grid yapısı, sade menü, gerekçeli iptal; DESIGN-04 UAT'ta, DESIGN-05 CI bekliyor (16.12.2026)
 - DESIGN-04: PR #75 CI yeşil (7f3b2722), integration'a birleşti, UAT `uat-20261216-7f3b272`. DESIGN-05 yerelde; PostgreSQL testleri CI'ye DEFERRED, bağımsız QA yapılmadı. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-02-05.md`.
 

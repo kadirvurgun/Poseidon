@@ -139,24 +139,24 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Yeni kayıt' })).not.toBeInTheDocument();
         await user.click(await screen.findByRole('button', { name: 'Düzenle' }));
-        expect(screen.getByLabelText('Ad *')).toHaveValue(vessel.name);
+        expect(screen.getByLabelText('Ad (zorunlu)')).toHaveValue(vessel.name);
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
         expect(screen.queryByRole('region', { name: 'Ayrıntılar' })).not.toBeInTheDocument();
         expect(screen.queryByRole('navigation', { name: 'Araç çalışma alanları' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Araç değiştir' })).toBeVisible();
         // DESIGN-01: the signed-in person's menu (with sign out) stays in the top bar while editing.
         expect(document.querySelector('.user-menu__trigger')).toBeVisible();
-        await user.type(screen.getByLabelText('Ad *'), ' retained');
+        await user.type(screen.getByLabelText('Ad (zorunlu)'), ' retained');
         await user.click(screen.getByRole('button', { name: 'Vazgeç' }));
         await user.click(await screen.findByRole('button', { name: 'Düzenlemeye devam et' }));
-        expect(screen.getByLabelText('Ad *')).toHaveValue(vessel.name + ' retained');
+        expect(screen.getByLabelText('Ad (zorunlu)')).toHaveValue(vessel.name + ' retained');
         expect(screen.queryByRole('region', { name: 'Ayrıntılar' })).not.toBeInTheDocument();
         expect(window.location.pathname).toBe(path);
         await user.click(screen.getByRole('button', { name: 'Vazgeç' }));
         await user.click(await screen.findByRole('button', { name: 'Taslağı bırak' }));
         await waitFor(() => expect(screen.getByRole('region', { name: 'Ayrıntılar' })).toHaveTextContent(vessel.name));
         expect(screen.getByRole('navigation', { name: 'Araç çalışma alanları' })).toBeVisible();
-        expect(screen.queryByLabelText('Ad *')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Ad (zorunlu)')).not.toBeInTheDocument();
         expect(window.location.pathname).toBe(path);
     });
     it('search and language and mobile drawer preserve a dirty profile; vessel switch uses the guard', async () => {
@@ -233,7 +233,7 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         render(<ProductApp />);
         await user.click(await screen.findByRole('button', { name: company.name }));
         await user.click(await screen.findByRole('button', { name: 'Düzenle' }));
-        await user.type(screen.getByLabelText('Ad *'), ' draft');
+        await user.type(screen.getByLabelText('Ad (zorunlu)'), ' draft');
         await user.click(screen.getByRole('button', { name: 'Kaydet' }));
         await screen.findByText(/sonucu doğrulanamadı/);
         const url = window.location.pathname;
@@ -245,9 +245,9 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         await new Promise(resolve => setTimeout(resolve, 60));
         await waitFor(() => expect(window.location.pathname).toBe(url));
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(screen.getByLabelText('Ad *')).toBeDisabled();
+        expect(screen.getByLabelText('Ad (zorunlu)')).toBeDisabled();
         await user.click(screen.getByRole('button', { name: 'Aynı komutu tekrar dene' }));
-        await waitFor(() => expect(screen.queryByLabelText('Ad *')).not.toBeInTheDocument());
+        await waitFor(() => expect(screen.queryByLabelText('Ad (zorunlu)')).not.toBeInTheDocument());
     });
     it('marks offline data unverified and never turns failed transport into success', async () => {
         history.replaceState(null, '', '/app/companies');

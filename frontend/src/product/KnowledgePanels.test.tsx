@@ -65,6 +65,11 @@ it('offers only the card steps the server allows and sends the version that was 
   await waitFor(() => expect(sent[0]).toEqual({ path: `learning-cards/${record}/steps`, body: { expectedVersion: 5, action: 'APPROVE_PRIVACY', reason: 'FICTIONAL recorded reason', followUpDue: null, result: null } }))
 })
 
+it('offers no step on the saved card while its form is open', async () => {
+  replies = { 'safety-culture-pulse': pulse(), 'learning-cards': { items: [card({ state: 'DRAFT', steps: ['SAVE', 'SUBMIT'] })], truncated: false, canWrite: true } }; render(<SafetyCulturePanel language="en" onNavigate={go}/>)
+  fireEvent.click(await gridRow('FICTIONAL card')); const steps = () => screen.queryAllByRole('button', { name: /^Submit/ }); await waitFor(() => expect(steps()).toHaveLength(1))
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' })); expect(await screen.findByRole('form', { name: 'Edit' })).toBeVisible(); expect(steps()).toHaveLength(0)
+})
 it('keeps the planned day of every check in the history of a card', async () => {
   const past = { revision: 5, action: 'PLAN_FOLLOW_UP', state: 'PUBLISHED', reason: 'FICTIONAL check', followUpDue: '2026-11-10', result: null, actorId: actor, actorIsYou: false, savedAt: at }
   replies = { 'safety-culture-pulse': pulse(), 'learning-cards': { items: [card({ state: 'PUBLISHED', steps: [], history: [past] })], truncated: false, canWrite: true } }; render(<SafetyCulturePanel language="en" onNavigate={go}/>)
@@ -74,7 +79,7 @@ it('keeps the planned day of every check in the history of a card', async () => 
 it('shows a missing starting value as missing, without a difference, and records raw numbers', async () => {
   replies = { 'customer-value': value() }; const shown = render(<CustomerValuePanel language="en" onNavigate={go}/>); await waitFor(() => expect(shown.container.querySelector('tr[data-state=NOT_MEASURED] [data-state=missing]')).toHaveTextContent('Not recorded'))
   expect(shown.container.querySelector('tr[data-state=NOT_MEASURED]')).toHaveTextContent('–Not measured yet')
-  fireEvent.change(screen.getByLabelText('Measure *'), { target: { value: 'TASK_SUCCESS' } }); const enter = await form('Tasks completed successfully')
+  fireEvent.change(screen.getByLabelText('Measure (required)'), { target: { value: 'TASK_SUCCESS' } }); const enter = await form('Tasks completed successfully')
   put(enter, /^Operation mode/, 'SHIP'); put(enter, /^Type/, 'BASELINE'); put(enter, /^First day/, '2026-09-01'); put(enter, /^Number counted/, '11'); put(enter, /^Out of/, '10'); put(enter, /^Reference/, 'FICTIONAL list'); await submit(enter)
   expect(await screen.findByText('Some fields are not valid.')).toBeInTheDocument(); expect(sent).toHaveLength(0); put(enter, /^Number counted/, '6'); await submit(enter)
   await waitFor(() => expect(sent[0]).toMatchObject({ path: 'customer-value/measurements', body: { ruleId, measure: 'TASK_SUCCESS', mode: 'SHIP', phase: 'BASELINE', periodStart: '2026-09-01', raw: { part: 6, total: 10, samples: null }, note: null, replaces: null, replaceReason: null } }))

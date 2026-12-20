@@ -40,7 +40,7 @@ export function EquipmentTypeSelect({ id, value, currentId, recordedText, option
   const offered = options.rows.filter(t => t.status === 'Active' || t.id === currentId)
   const unknownCurrent = !!currentId && options.state === 'ready' && !offered.some(t => t.id === currentId)
   const review = equipmentTypeLinkState(value, recordedText) === 'ReviewRequired'
-  return <div className="equipment-type-select" data-state={options.state}>
+  return <div className="equipment-type-select form-field" data-state={options.state}>
     <label htmlFor={id}>{c.label}</label>
     <select id={id} value={value ?? ''} disabled={disabled || options.state !== 'ready'} aria-busy={options.state === 'loading'}
       aria-describedby={review ? `${id}-review` : undefined} onChange={e => onChange(offered.find(t => t.id === e.target.value) ?? null)}>
@@ -48,7 +48,7 @@ export function EquipmentTypeSelect({ id, value, currentId, recordedText, option
       {unknownCurrent && <option value={currentId!}>{c.unavailable}</option>}
       {offered.map(t => <option key={t.id} value={t.id}>{equipmentTypeText(c, t)}</option>)}
     </select>
-    {review && <p id={`${id}-review`} data-equipment-type="review"><Badge tone="warning">{c.reviewRequired}</Badge> {c.recordedText}: <bdi>{recordedText}</bdi></p>}
+    {review && <p id={`${id}-review`} data-equipment-type="review"><Badge tone="warning" className="whitespace-normal">{c.reviewRequired}</Badge> {c.recordedText}: <bdi>{recordedText}</bdi></p>}
     {options.state === 'loading' && <p role="status">{c.loading}</p>}
     {options.state === 'error' && <p role="alert">{c.error} <Button type="button" size="sm" variant="outline" onClick={options.retry}>{c.retry}</Button></p>}
     {options.state === 'ready' && !offered.some(t => t.status === 'Active') && <p role="note">{c.empty} <a href="/app/equipment-types">{c.define}</a></p>}

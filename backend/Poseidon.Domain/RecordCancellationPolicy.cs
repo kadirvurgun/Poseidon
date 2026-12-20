@@ -34,7 +34,9 @@ public static class RecordCancellationPolicy
     // A recorded review (also a return for correction) belongs to the log it was given for.
     public static string? DailyRefusal(bool reviewed, bool inWorkflow = false) => reviewed ? Reviewed : inWorkflow ? InReview : null;
     // An offered handover waits for the relieving officer; an accepted revision carries two signatures, also after a correction was opened.
-    public static string? HandoverRefusal(string state, long? acceptedRevision) => acceptedRevision != null || !WatchHandoverPolicy.Editable(state) ? Signed : null;
+    // A return is the recorded decision of the relieving officer, also after the text was changed and saved again: the same rule as for a returned daily log.
+    public static string? HandoverRefusal(string state, long? acceptedRevision, bool everReturned) => acceptedRevision != null || state is WatchHandoverPolicy.Offered or WatchHandoverPolicy.Accepted ? Signed :
+        everReturned || !WatchHandoverPolicy.Editable(state) || state == WatchHandoverPolicy.Returned ? Reviewed : null;
     public static string? PortRefusal(string? sofState, long? finalRevision) => sofState == ShipOperationsLifecycle.SofFinal || finalRevision != null ? Final : null;
     public static string? DowntimeRefusal(string? closureState, bool everVerified, bool claimEvidence) => !ShipOperationsLifecycle.Editable(closureState) ? InReview : everVerified ? Reviewed : claimEvidence ? Evidence : null;
 }

@@ -4,6 +4,7 @@
     "noDate": "No date",
     "zoneTurkey": "TRT",
     "inputHint": "Local time ({{zone}}). Stored as UTC.",
+    "storedExact": "Recorded exactly as {{value}}. It stays like this until you change it.",
     "invalid": "Choose a valid date and time."
   },
   "session": {
@@ -959,7 +960,9 @@
     "clearSelection": "Clear selection",
     "stepOf": "Step {{current}} of {{total}}",
     "stepsDone": "{{count}} of {{total}} steps done",
+    "fixField": "Fix 1 field",
     "fixFields": "Fix {{count}} fields",
+    "valueKept": "This value is not saved. It comes back when you choose “{{state}}”:",
     "draftPolicy": "A draft can be saved with missing fields; required fields must be complete before submission.",
     "summaryPanel": "Summary and checks",
     "summary": "Summary",
@@ -970,6 +973,9 @@
     "lifecycle": "Record flow",
     "rowCount": "{{count}} records",
     "savedAt": "Saved",
+    "nothingToSave": "Nothing has changed yet",
+    "saveDraftFirst": "Save the draft first",
+    "minText": "Write at least {{count}} characters.",
     "unsaved": "Unsaved changes",
     "notSaved": "Not saved yet",
     "missingCount": "{{count}} required fields missing",

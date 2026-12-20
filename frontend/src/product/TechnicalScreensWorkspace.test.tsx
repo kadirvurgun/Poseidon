@@ -159,7 +159,7 @@ describe('screens', () => {
     expect(row).toHaveTextContent('Calendar · 30 Day'); expect(row).toHaveTextContent('Review required'); expect(row).toHaveTextContent('IncompletePlanContext')
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'New' })); expect(location.search).toBe('?new=1')
-    await user.type(await screen.findByLabelText('Code'), 'FICTIONAL-J2'); await user.type(screen.getByLabelText('Title'), 'Inspect'); await user.click(screen.getByRole('button', { name: 'Add job' }))
+    await user.type(await screen.findByLabelText('Code (required)'), 'FICTIONAL-J2'); await user.type(screen.getByLabelText('Title (required)'), 'Inspect'); await user.click(screen.getByRole('button', { name: 'Save draft' }))
     await waitFor(() => expect(location.search).toMatch(/^\?id=/))
     const call = fetch.mock.calls.find(([, init]) => init?.method === 'POST')!
     expect((call[1]!.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('synthetic-csrf'); expect(JSON.parse(String(call[1]!.body))).toMatchObject({ code: 'FICTIONAL-J2', title: 'Inspect', expectedVersion: null, details: { estimatedMinutes: null, permitRequired: null } })
@@ -316,8 +316,13 @@ describe('all vessels (OP-02)', () => {
   it('lists the plans of every vessel and keeps a plan without a full context under review', async () => {
     open('/app/maintenance-plan', { 'pms/maintenance-plans/fleet': many([{ id: plan, ...scope, version: 2, assetId: asset, assetCode: 'FICTIONAL-P1', assetName: 'Pump', jobCode: 'FICTIONAL-J1', jobTitle: 'Overhaul', planType: null, triggerType: 'Calendar', dueState: 'ReviewRequired', dueReason: 'IncompletePlanContext',
       nextDueDate: null, nextDueMeter: null, postponement: null, assetCriticality: 'UNKNOWN', canEdit: true, savedAt: at }]) })
+    expect(document.querySelector('[data-state="due-limited"]')).toBeNull()
     const row = await gridRow('FICTIONAL-J1'); expect(row).toHaveTextContent(/review/i); expect(await rowActions(row)).toEqual(['View', 'Edit'])
     await rowAction(row, 'View'); await waitFor(() => expect(location.pathname + location.search).toBe(`/app/maintenance-plan/${techVessel}?id=${plan}&list=all`))
+  })
+  it('says plainly that due plans may be missing when not every plan could be calculated', async () => {
+    open('/app/maintenance-plan', { 'pms/maintenance-plans/fleet': { ...many([]), truncated: true, coverage: ['DueSelectionLimited'] } })
+    expect(await screen.findByText(/Due plans may be missing here; choose a vessel/)).toBeVisible()
   })
   it('refuses an all-vessel row of a vessel the page does not name', async () => {
     open('/app/job-pool', { 'pms/jobs': pool({}, { vesselId: null, vessels: [] }) })

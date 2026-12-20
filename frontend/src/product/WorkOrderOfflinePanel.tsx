@@ -7,7 +7,10 @@ import { ApiError } from './api'
 import { validEvidence, type Evidence, type ExecutionState } from './work-order-execution-api'
 import { canMarkCompleted, isCompletionRow, loadCompletionRequests, projectWorkOrderQueue, replayOrder, workOrderCompletionOperation, workOrderPredecessorUnavailable, WorkOrderOfflineApplication,
   type CompletionDisplay, type CompletionEvaluation, type WorkOrderCompletionRequestList, type WorkOrderConflict, type WorkOrderPending } from './work-order-offline'
-import { EvidenceEditor, type ExecutionCopy } from './WorkOrderExecutionPanel'
+import { EvidenceEditor, evidenceProblems, type ExecutionCopy } from './WorkOrderExecutionPanel'
+import { FormErrorSummary } from '../components/a11y/FormErrorSummary'
+import { fixFieldsText, patternText, useFormAttempt } from '../components/patterns'
+import { useSavedSteps } from './FormField'
 import { SystemValue } from '../components/CodeLabel'
 import { OfflineRefusedError } from './offline-refusal'
 import { isOfflinePolicyChanged, offlinePolicyChangedStatus } from './offline-policy-change'
@@ -32,6 +35,8 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, revision, lang
   const [draft, setDraft] = useState<Evidence | null>(null), [status, setStatus] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const [conflict, setConflict] = useState<WorkOrderConflict | null>(null), [online, setOnline] = useState(() => navigator.onLine)
   const handle = useRef<WorkOrderOfflineApplication | null>(null)
+  // The evidence as last kept on this device: "completed" speaks about that record, not about text still being typed.
+  const [kept, setKept] = useState(''), check = useFormAttempt(draft ? evidenceProblems(draft, t, 'work-order-device') : []), saved = useSavedSteps(!!draft && JSON.stringify(draft) !== kept)
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false)
     window.addEventListener('online', on); window.addEventListener('offline', off)
@@ -49,9 +54,9 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, revision, lang
   }
   const prepare = () => guard(async () => {
     const c = new AbortController(); const value = await WorkOrderOfflineApplication.prepare(vessel, workOrder, c.signal)
-    handle.current?.close(); handle.current = value; setApp(value); setDraft(structuredClone(value.context.baseEvidence)); await refresh(value); setStatus(t.offlinePrepared)
+    handle.current?.close(); handle.current = value; setApp(value); setDraft(structuredClone(value.context.baseEvidence)); setKept(JSON.stringify(value.context.baseEvidence)); await refresh(value); setStatus(t.offlinePrepared)
   })
-  const capture = () => app && draft && guard(async () => { await app.capture(draft); await refresh(app); setStatus(t.offlineQueued) })
+  const capture = () => app && draft && guard(async () => { await app.capture(draft); setKept(JSON.stringify(draft)); await refresh(app); setStatus(t.offlineQueued) })
   const markCompleted = () => app && guard(async () => { await app.markCompleted(); await refresh(app); setStatus(t.completionQueued) })
   const sync = () => app && guard(async () => {
     const c = new AbortController()
@@ -92,10 +97,11 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, revision, lang
     </EnterpriseActions> : <>
       <p><Badge tone={queue.pending ? 'warning' : 'neutral'}>{t.offlinePending}: {queue.pending}</Badge>{' '}
         {queue.conflicts.length > 0 && <Badge tone="danger">{t.offlineConflicts}: {queue.conflicts.length}</Badge>}</p>
-      {draft && <form onSubmit={e => { e.preventDefault(); void capture() }}>
-        <EvidenceEditor value={draft} onChange={setDraft} disabled={busy} vessel={vessel} owner={app.context.actorId}
+      {draft && <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); if (check.pass() && validEvidence(draft)) void capture() }}>
+        <FormErrorSummary title={fixFieldsText(patternText, check.shown.length)} errors={check.shown} attempt={check.attempt}/>
+        <EvidenceEditor prefix="work-order-device" errorOf={check.of} value={draft} onChange={setDraft} disabled={busy} vessel={vessel} owner={app.context.actorId}
           spares={app.context.spareOptions.map(s => ({ id: s.id, revision: s.revision, label: `${s.partNumber} · ${s.name} (${s.unit})` }))} language={language} t={t}/>
-        <EnterpriseActions aria-label={t.offlineCapture}><Button type="submit" disabled={busy || !validEvidence(draft)}>{t.offlineCapture}</Button>
+        <EnterpriseActions aria-label={t.offlineCapture}><Button type="submit" disabled={busy}>{t.offlineCapture}</Button>
           <Button type="button" variant="outline" disabled={busy || !online || queue.pending === 0} onClick={() => void sync()}>{t.offlineSync}</Button></EnterpriseActions>
       </form>}
       <section aria-label={t.completionHeading} className="work-order-offline__completion">
@@ -103,7 +109,7 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, revision, lang
         {app.context.completionRequestAllowed ? <>
           <p className="work-order-hint">{t.completionHint}</p>
           <EnterpriseActions align="start" aria-label={t.completionHeading}>
-            <Button type="button" variant="outline" disabled={busy || !markable} onClick={() => void markCompleted()}>{t.completionMark}</Button>
+            {saved.note}<Button type="button" variant="outline" {...saved.step(busy || !markable)} onClick={() => { if (!saved.held) void markCompleted() }}>{t.completionMark}</Button>
           </EnterpriseActions>
         </> : <p className="work-order-hint">{t.completionNotConfigured}</p>}
         {queue.completions.length > 0 && <ul>{queue.completions.map(c => <li key={c.commandId}>

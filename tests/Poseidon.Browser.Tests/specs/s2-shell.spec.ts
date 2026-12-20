@@ -136,7 +136,7 @@ test('S2 global context change preserves a dirty form until explicit discard', a
     await page.goto(`/app/fleet/${vessels[0].id}`);
     await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
-    await page.getByLabel('Name *', { exact: true }).fill('Unsaved operator draft');
+    await page.getByLabel('Name (required)', { exact: true }).fill('Unsaved operator draft');
     let context = await openChooser(page);
     await context.getByRole('button', { name: 'SYN-B · FICTIONAL Beta · Ship', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Discard the unsaved draft?', exact: true });
@@ -145,7 +145,7 @@ test('S2 global context change preserves a dirty form until explicit discard', a
     await expect(page).toHaveURL(new RegExp(`/app/fleet/${vessels[0].id}$`));
     // DEV021-AC-06 / UX-038: Stay sends no switch request for the target context.
     expect(control.targetContextReads).toBe(0);
-    await expect(page.getByLabel('Name *', { exact: true })).toHaveValue('Unsaved operator draft');
+    await expect(page.getByLabel('Name (required)', { exact: true })).toHaveValue('Unsaved operator draft');
     context = page.getByRole('dialog', { name: 'Change vessel context', exact: true });
     await context.getByRole('button', { name: 'SYN-B · FICTIONAL Beta · Ship', exact: true }).click();
     await dialog.getByRole('button', { name: 'Discard draft', exact: true }).click();
@@ -167,13 +167,13 @@ test('L17-AC-RTL: Arabic navigation indents from the inline start while retainin
     await expect(back).toHaveCSS('transform', 'none');
     await page.goto(`/app/fleet/${vessels[0].id}`);
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
-    await page.getByLabel('Name *', { exact: true }).fill('SYNTHETIC retained RTL draft');
+    await page.getByLabel('Name (required)', { exact: true }).fill('SYNTHETIC retained RTL draft');
     // The field label is localized (17-locale i18n), so retention is tracked by the stable input id.
     const name = page.locator('#dir-name');
     await chooseLanguage(page, 'ar');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(name).toHaveValue('SYNTHETIC retained RTL draft');
-    await expect(page.getByLabel('الاسم *', { exact: true })).toHaveValue('SYNTHETIC retained RTL draft');
+    await expect(page.getByLabel('الاسم (إلزامي)', { exact: true })).toHaveValue('SYNTHETIC retained RTL draft');
     const trigger = page.locator('.workspace-menu');
     if (await trigger.isVisible()) await trigger.click();
     // DESIGN-02: the sidebar is the only navigation; the area of the current page starts expanded and lists the fleet page.
@@ -250,7 +250,7 @@ test('existing vessel form actions align and remain keyboard accessible without 
     await page.goto(`/app/fleet/${vessels[0].id}`);
     await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
-    await expect(page.getByLabel('Name *', { exact: true })).toHaveValue(vessels[0].name);
+    await expect(page.getByLabel('Name (required)', { exact: true })).toHaveValue(vessels[0].name);
     const actions = page.getByRole('group', { name: 'Form actions', exact: true });
     const cancel = actions.getByRole('button', { name: 'Cancel', exact: true });
     const save = actions.getByRole('button', { name: 'Save', exact: true });

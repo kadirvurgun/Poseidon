@@ -26030,6 +26030,8 @@ export interface components {
             grouping: string;
             qualifications: string[];
             sourceVersion: string;
+            /** Format: int32 */
+            cancelled: number;
         };
         FuelLedgerEntryDto: {
             record: components["schemas"]["ShipOpsRecordDto"];
@@ -33014,6 +33016,8 @@ export interface components {
             durationUnit: string;
             qualifications: string[];
             sourceVersion: string;
+            /** Format: int32 */
+            cancelled: number;
         };
         PortTimelineEntryDto: {
             record: components["schemas"]["ShipOpsRecordDto"];
@@ -42600,6 +42604,7 @@ export interface components {
             preparedByYou: boolean;
             /** Format: date-time */
             savedAt: string;
+            cancelled: boolean;
         };
         WatchHandoverFleetRow: {
             /** Format: uuid */

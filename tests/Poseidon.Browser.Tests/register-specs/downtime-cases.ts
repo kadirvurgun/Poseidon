@@ -25,7 +25,7 @@ async function downtimeExactLoss(page: Page) {
         await route.continue();
         return;
     } body = route.request().postData() ?? ''; key = route.request().headers()['idempotency-key'] ?? ''; const actual = await route.fetch(); expect(actual.status()).toBe(200); receipt = await actual.text(); await route.abort('connectionfailed'); await page.unroute(lost); });
-    await form.getByRole('button', { name: 'Save unassessed draft', exact: true }).click();
+    await form.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'The save outcome is unknown.' })).toBeVisible();
     expect(writes).toBe(1);
     await expect(form.getByLabel('Declared duration (minutes)', { exact: true })).toBeDisabled();
@@ -74,7 +74,7 @@ async function downtimePinnedInterval(page: Page) {
     page.on('request', request => { if (new URL(request.url()).pathname === root && request.method() === 'POST')
         writes++; });
     const response = page.waitForResponse(result => new URL(result.url()).pathname === root && result.request().method() === 'POST');
-    await form.getByRole('button', { name: 'Save unassessed draft', exact: true }).click();
+    await form.getByRole('button', { name: 'Save draft', exact: true }).click();
     const actual = await response;
     expect(actual.status()).toBe(200);
     const saved = await actual.json(), command = actual.request().postDataJSON();

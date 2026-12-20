@@ -80,7 +80,10 @@ it('locks a submitted control and opens the edit form of a draft from the row me
   const draft = control({ state: 'DRAFT', preparedByYou: true }); replies[base + 'cyber-controls'] = controls(draft); replies[`${base}cyber-controls/${record}`] = { control: draft, history: [step(controlContent)], historyTruncated: false, canWrite: true, canReview: true }
   render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_controls']} vessel={ship} language="en"/>)
   expect(await rowActions(await gridRow('FICTIONAL-C1'))).toEqual(['View', 'Edit', 'Retire'])
+  await rowAction(await gridRow('FICTIONAL-C1'), 'View'); expect((await screen.findAllByRole('button', { name: /^Submit/, hidden: true })).length).toBeGreaterThan(0)
   await rowAction(await gridRow('FICTIONAL-C1'), 'Edit'); expect(await screen.findByRole('form', { name: 'Edit' })).toBeVisible(); expect(window.location.hash).toBe('')
+  // No step on the saved version is offered while its form is open.
+  expect(screen.queryAllByRole('button', { name: /^Submit/, hidden: true })).toHaveLength(0)
 })
 
 it('sends a new vessel system and names the refusal of a secret without showing it', async () => {
@@ -97,7 +100,7 @@ it('sends a new vessel system and names the refusal of a secret without showing 
 it('keeps the digital inventory fields of a system when the panel edits it', async () => {
   replies[base + 'cyber-assets'] = assets(); replies[`${base}cyber-assets/${system}`] = { id: system, history: [], historyTruncated: false }
   render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_assets']} vessel={ship} language="en"/>)
-  fireEvent.click(await gridRow(/FICTIONAL-NAV/)); const form = screen.getByRole('form', { name: 'Edit', hidden: true })
+  fireEvent.click(await gridRow(/FICTIONAL-NAV/)); fireEvent.click(await screen.findByRole('button', { name: 'Edit' })); const form = screen.getByRole('form', { name: 'Edit', hidden: true })
   type(form, /^Name/, 'FICTIONAL navigation renamed')
   await waitFor(() => expect(within(form).getByRole('button', { name: 'Save', hidden: true })).toHaveProperty('disabled', false)); fireEvent.submit(form)
   await waitFor(() => expect(sent[0]).toMatchObject({ path: base + 'cyber-assets', body: { expectedVersion: 4, content: { name: 'FICTIONAL navigation renamed', deviceClass: 'NAVIGATION', manufacturer: 'FICTIONAL maker', softwareVersion: null } } }))

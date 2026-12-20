@@ -3,6 +3,7 @@ import { localizedLabel, localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
+import { RecordForm, RecordFormActions, patternText, useFailureCount } from '../components/patterns';
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { DraftConfirmation } from './DraftConfirmation';
@@ -270,6 +271,11 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
             }
         }
     }
+    // Every field that a save named, with its link; without one the message itself takes the focus after a failed save.
+    const namedErrors = { ...failure?.errors, ...fieldErrors }, failures = useFailureCount(failure), problem = useRef<HTMLParagraphElement>(null);
+    const refusedLink = linkRefusal(failure, key => { const info = shipOpsFields(route.kind).find(f => f.key === key); return info && localizedLabel(info, en); }, language);
+    const fieldProblems = frozen || conflict || refusedLink ? [] : shipOpsFields(route.kind).filter(info => (namedErrors[info.key] ?? namedErrors['fields.' + info.key])?.length).map(info => ({ fieldId: 'ship-ops-form-' + info.key, label: localizedLabel(info, en), message: localizedText(en, "pairs.m_af9d7f28266f0409") }));
+    useEffect(() => { if (failures) problem.current?.focus(); }, [failures]);
     // Leaving the form shows the record; leaving a new one goes back to the list.
     const readCurrent = () => onNavigate(editor?.record || route.id ? shipOpsLocationPath({ kind: route.kind, vessel: route.vessel, id: editor?.record?.id ?? route.id, offset: 0, grid: route.grid, all: route.all }) : base);
     const named = [...(editor ? [editor.fields] : []), ...(route.vessel ? current?.fleet?.items ?? [] : []).map(r => r.fields), ...(current?.history?.items ?? []).map(r => r.fields)];
@@ -294,12 +300,14 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
           {(editor.origin || route.origin) && <ShipOperationOriginView value={current.origin} unavailable={!current.origin} language={language} onNavigate={onNavigate}/>}
           {originBlocked && !frozen && <p role="alert">{localizedText(en, "pairs.m_4a421d82377c8fa8")}</p>}
           {originBlocked && !frozen && <Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_7b4bced7fecd20ad")}</Button>}
-          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_f331d9a7efce29ac")) : conflict ? (localizedText(en, "pairs.m_673804b47f3c71bb")) : linkRefusal(failure, key => { const info = shipOpsFields(route.kind).find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (failure?.status === 409 ? businessProblemMessage(failure.code, language) : localizedText(en, "pairs.m_95c2226079e983bd"))}</p>}
+          {(failure || conflict) && fieldProblems.length === 0 && <p role="alert" ref={problem} tabIndex={-1}>{frozen ? (localizedText(en, "pairs.m_f331d9a7efce29ac")) : conflict ? (localizedText(en, "pairs.m_673804b47f3c71bb")) : refusedLink ?? (failure?.status === 409 ? businessProblemMessage(failure.code, language) : localizedText(en, "pairs.m_95c2226079e983bd"))}</p>}
           {reading && editor.record ? <ShipOpsRecordFacts value={editor.record} language={language}/> : <>{!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
-          <form noValidate aria-label={route.kind === 'Fuel' ? (localizedText(en, "pairs.m_630e765614476f41")) : (localizedText(en, "pairs.m_405093a8a4f26293"))} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
-            <ShipOperationsFields kind={route.kind} vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
-            <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_ffd4d19cd64aed61")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>{current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || originBlocked)}>{frozen ? (localizedText(en, "pairs.m_42c1d428a22ca926")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_1057f80f39b6b640"))}</Button>}</EnterpriseActions>
-          </form></>}
+          <RecordForm columns label={route.kind === 'Fuel' ? (localizedText(en, "pairs.m_630e765614476f41")) : (localizedText(en, "pairs.m_405093a8a4f26293"))} language={language} errors={fieldProblems} errorAttempt={failures}>
+          <form noValidate className="form-sheet" aria-label={route.kind === 'Fuel' ? (localizedText(en, "pairs.m_630e765614476f41")) : (localizedText(en, "pairs.m_405093a8a4f26293"))} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
+            <ShipOperationsFields idPrefix="ship-ops-form" kind={route.kind} vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={namedErrors} onChange={change}/>
+            <RecordFormActions sticky label={localizedText(en, "pairs.m_ffd4d19cd64aed61")} problems={fieldProblems} language={language} note={editor.dirty && patternText('unsaved', undefined, language)} start={<Button type="button" variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{patternText('entity.cancel', undefined, language)}</Button>}
+              submit={current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || originBlocked)}>{frozen ? (localizedText(en, "pairs.m_42c1d428a22ca926")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button>}/>
+          </form></RecordForm></>}
           {editor.record && route.kind === 'Port' && route.vessel && !cancel.cancelled && <SofFinalizationPanel vessel={route.vessel} id={editor.record.id} revision={editor.record.revision} language={language} disabled={busy || !!frozen || editor.dirty} onCommitted={readCurrent} onSaving={onSaving}/>}
           {editor.record && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_6abad8c133e1acac")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_391249d8f314090a")}</Button></EnterpriseActions>}
           {current.history && <ShipOpsRecordHistory value={current.history} language={language} offset={historyOffset} disabled={busy || !!frozen || editor.dirty} onOffset={setHistoryOffset}/>}

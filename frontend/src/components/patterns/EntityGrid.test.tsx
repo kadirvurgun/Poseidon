@@ -44,6 +44,17 @@ describe('gridCsv', () => {
     expect(lines[1]).toBe('"\'=HYPERLINK(""http://x"")";Gemi;1')
     expect(lines[2]).toBe('"A; B";Römorkör;')
   })
+  it('keeps a negative number a number and guards everything else that could start a formula', () => {
+    const one = (name: string) => gridCsv([{ id: 'x', name, kind: 'Ship', gt: null }] as Ship[], [columns[0]]).slice(1).split('\r\n').slice(1).join('\r\n')
+    // A cell with a comma is in quotes, as every other one; the spreadsheet still reads a number.
+    const quoted = (text: string) => text.includes(',') ? `"${text}"` : text
+    for (const number of ['-5', '-5,2', '-5.2', '-0,0001', '5', '5,2']) expect(one(number)).toBe(quoted(number))
+    for (const text of ['-', '-5+3', '-5-3', '-A1', '--5', '-5,2,1', '-5 mt', '-5%', '=5', '+5', '+905550000000', '@SUM(A1)', '\t-5']) expect(one(text)).toBe(quoted("'" + text))
+    for (const text of ['\r=1', '-5\n=1', '-5\n']) expect(one(text)).toBe(`"'${text}"`)
+  })
+  it('exports a negative number of a numeric column as it is', () => {
+    expect(gridCsv([{ id: 'x', name: 'A', kind: 'Ship', gt: -5.2 }] as Ship[], columns).split('\r\n')[1]).toMatch(/;-5[.,]2$/)
+  })
 })
 
 describe('search, text filters and CSV use what the reader sees', () => {

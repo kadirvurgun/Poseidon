@@ -1,23 +1,26 @@
+import { RecordFacts } from '../components/patterns';
 import { localizedLabel, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { EnterprisePagination } from './EnterprisePatterns';
 import type { WorkOrderPlanContext, WorkOrderPlanPin, WorkOrderHistory, WorkOrderRecord } from './work-order-api';
-import { workOrderCodeLabel, workOrderFactLabel, workOrderFieldInfo } from './work-order-fields';
+import { workOrderGroups, workOrderRows, workOrderSchema, workOrderCodeLabel, workOrderFactLabel, workOrderFieldInfo } from './work-order-fields';
 import { factValue } from './RecordReferences';
 import { workOrderBlockerLabel, workOrderOption } from './work-order-copy';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
-export function WorkOrderSourceSummary({ value, language }: {
+export function WorkOrderSourceSummary({ value, language, beside = false }: {
     value: WorkOrderRecord;
     language: AppLocale;
+    /** The facts of the record stand beside it: they are not said twice. */
+    beside?: boolean;
 }) {
     const en = language === 'en', phase = value.fields.execution_stage;
-    return <section className="work-order-source" aria-label={localizedText(en, "pairs.m_f43a0a4d8ccef23e")}><div className="work-order-status"><Badge tone="neutral">{localizedText(en, "pairs.m_6f7b0af9992cd6bf")}</Badge><Badge tone="warning">{localizedText(en, "pairs.m_6edb7d9a4aca3fd7")}</Badge><Badge tone="neutral">{value.currentRevision ? (localizedText(en, "pairs.m_1a3d3c3350a777f0")) : (localizedText(en, "pairs.m_ff547086f1eac9a3"))}</Badge></div><p>r{value.revision} · <DateTimeText value={value.savedAt}/></p>
+    return <section className="work-order-source enterprise-summary-stack" aria-label={localizedText(en, "pairs.m_f43a0a4d8ccef23e")}><div className="work-order-status"><Badge tone="neutral">{localizedText(en, "pairs.m_6f7b0af9992cd6bf")}</Badge><Badge tone="warning">{localizedText(en, "pairs.m_6edb7d9a4aca3fd7")}</Badge><Badge tone="neutral">{value.currentRevision ? (localizedText(en, "pairs.m_1a3d3c3350a777f0")) : (localizedText(en, "pairs.m_ff547086f1eac9a3"))}</Badge></div><p>r{value.revision} · <DateTimeText value={value.savedAt}/></p>
     <p>{localizedText(en, "pairs.m_e81e83068386a55c")}{phase.state === 'Known' ? workOrderCodeLabel(phase.value!, en) + (localizedText(en, "pairs.m_6c12608d1399f4ac")) : workOrderFactLabel(phase.state, en)}</p>
-    <dl className="work-order-summary-grid">{workOrderFieldInfo().filter(field => ['equipment_id', 'job_id', 'work_order_type', 'priority', 'criticality', 'assigned_to', 'due_date'].includes(field.key)).map(field => <div key={field.key}><dt>{localizedLabel(field, en)}</dt><dd>{value.fields[field.key].state === 'Known' ? factValue(field.key, workOrderOption(field.key, value.fields[field.key].value!, language)) : workOrderFactLabel(value.fields[field.key].state, en)}</dd></div>)}</dl>
+    {!beside && <dl className="work-order-summary-grid">{workOrderFieldInfo().filter(field => ['equipment_id', 'job_id', 'work_order_type', 'priority', 'criticality', 'assigned_to', 'due_date'].includes(field.key)).map(field => <div key={field.key}><dt>{localizedLabel(field, en)}</dt><dd>{value.fields[field.key].state === 'Known' ? factValue(field.key, workOrderOption(field.key, value.fields[field.key].value!, language)) : workOrderFactLabel(value.fields[field.key].state, en)}</dd></div>)}</dl>}
     <p className="work-order-hint">{localizedText(en, "pairs.m_d4ded3f8a1bec68c")}</p>
     <details><summary>{localizedText(en, "pairs.m_acaca6ac79bc7f42")}</summary><p>{value.id} / {value.revision} / {value.version} · {value.provenance}</p><SystemValue value={value.hash}/><p><SystemValue value={value.sourceVersion}/></p><dl className="work-order-summary-grid">{workOrderFieldInfo().map(field => <div key={field.key}><dt>{localizedLabel(field, en)}</dt><dd>{value.fields[field.key].state === 'Known' ? factValue(field.key, workOrderOption(field.key, value.fields[field.key].value!, language)) : workOrderFactLabel(value.fields[field.key].state, en)}</dd></div>)}</dl>{value.plan && <p>{localizedText(en, "pairs.m_a7baebb651ea8368")}: {value.plan.id} / {value.plan.revision} / {value.plan.version}<br /><SystemValue value={value.plan.hash}/><br /><SystemValue value={value.plan.sourceVersion}/></p>}</details>
     <details><summary>{localizedText(en, "pairs.m_f3756323508b1048")}</summary><ul>{value.blockers.map(code => <li key={code}>{workOrderBlockerLabel(code, en)}</li>)}</ul></details>
@@ -36,8 +39,10 @@ export function WorkOrderPlanAside({ value, retained, issue, language, onNavigat
 // Every entered field of the record, to read. A field nobody entered or knows stays marked so.
 export function WorkOrderRecordFacts({ value, language }: { value: WorkOrderRecord; language: AppLocale }) {
     const en = language === 'en';
-    return <dl className="work-order-summary-grid" data-record={value.id}>{workOrderFieldInfo().map(field => { const fact = value.fields[field.key]; return <div key={field.key}><dt>{localizedLabel(field, en)}</dt>
-        <dd>{fact.state !== 'Known' ? workOrderFactLabel(fact.state, en) : factValue(field.key, workOrderOption(field.key, fact.value!, language))}</dd></div>; })}</dl>;
+    // The same sections and columns as the form; a narrative takes the full row in both.
+    const full = (key: string) => workOrderSchema().find(field => field.key === key)?.type === 'Narrative';
+    return <RecordFacts data-record={value.id} groups={workOrderGroups.map(group => ({ key: group.en, title: localizedLabel(group, en), items: workOrderRows(group.fields).map(field => { const fact = value.fields[field.key];
+        return { key: field.key, label: localizedLabel(field, en), size: full(field.key) ? 'full' as const : undefined, rowStart: field.rowStart, value: fact.state !== 'Known' ? workOrderFactLabel(fact.state, en) : factValue(field.key, workOrderOption(field.key, fact.value!, language)) }; }) }))}/>;
 }
 export function WorkOrderRecordHistory({ value, offset, disabled, language, onOffset }: {
     value: WorkOrderHistory;

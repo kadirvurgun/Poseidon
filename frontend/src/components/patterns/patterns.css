@@ -39,6 +39,7 @@
 .step-progress__item[aria-current="step"] { background: var(--accent); color: var(--accent-foreground); font-weight: 600; }
 .step-progress__item[data-state="done"], .step-progress__item[data-state="blocked"] { color: var(--foreground); }
 .step-progress__button:is(button, #d2) { min-height: 32px; display: inline-flex; align-items: center; gap: 8px; min-block-size: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+@media (pointer: coarse), (max-width: 900px) { .step-progress__button:is(button, #d2) { min-height: 44px; min-block-size: 44px; min-inline-size: 44px; } }
 .step-progress__button:is(button, #d2):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; border-radius: var(--radius-tag); }
 .step-progress__button:is(button, #d2):disabled { cursor: not-allowed; opacity: .6; }
 .step-progress__mark { display: inline-grid; place-items: center; flex: none; inline-size: 24px; block-size: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--input); background: var(--card); color: var(--muted-foreground); font-size: 11px; font-weight: 600; font-family: var(--font-mono); }

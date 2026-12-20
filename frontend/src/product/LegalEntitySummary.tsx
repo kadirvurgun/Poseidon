@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '../components/ui/button';
 import type { components } from '../generated/api';
 import * as api from './api';
+import { RecordFacts } from '../components/patterns';
 import { editorCopy } from './editor-copy';
 import type { Language } from './editor-copy';
 
@@ -53,18 +54,17 @@ export function LegalEntitySummary({ companyId, language }: { companyId: string;
       {state.kind === 'unavailable' && <p role="status">{t.leUnavailable}</p>}
       {state.kind === 'failed' && <p role="alert">{t.leFailed}</p>}
       {state.kind === 'ready' && <>
-        <dl>
-          <dt>{t.leStatus}</dt><dd data-status={state.entity.status}>{status(state.entity.status)}</dd>
-          <dt>{t.leLegalName}</dt><dd>{known(state.entity.legalName)}</dd>
-          <dt>{t.leCountry}</dt><dd>{known(state.entity.countryCode)}</dd>
-          <dt>{t.leTimeZone}</dt><dd>{known(state.entity.hrTimeZone)}</dd>
-          {state.entity.missingForActivation.length > 0 && <><dt>{t.leMissing}</dt><dd>{state.entity.missingForActivation.length}</dd></>}
-          {/* This summary always shows the mask, even when the reader may see the full value. */}
-          {current(state.entity.identifiers).length > 0 && <><dt>{t.leIdentifiers}</dt><dd><ul>
-            {current(state.entity.identifiers).map(x => <li key={x.id} data-identifier-type={x.type}>{x.type}: <span translate="no">{x.maskedValue}</span></li>)}
-          </ul></dd></>}
-        </dl>
-        <p>{t.leNote}</p>
+        <RecordFacts groups={[{ items: [
+          { label: t.leStatus, value: <span data-status={state.entity.status}>{status(state.entity.status)}</span> },
+          { label: t.leLegalName, value: known(state.entity.legalName) },
+          { label: t.leCountry, value: known(state.entity.countryCode) },
+          { label: t.leTimeZone, value: known(state.entity.hrTimeZone) },
+          ...state.entity.missingForActivation.length > 0 ? [{ label: t.leMissing, value: state.entity.missingForActivation.length }] : [],
+          // This summary always shows the mask, even when the reader may see the full value.
+          ...current(state.entity.identifiers).length > 0 ? [{ label: t.leIdentifiers, value: <ul>
+            {current(state.entity.identifiers).map(x => <li key={x.id} data-identifier-type={x.type}>{x.type}: <span translate="no">{x.maskedValue}</span></li>)}</ul> }] : [],
+        ] }]}/>
+        <p className="technical-note">{t.leNote}</p>
       </>}
     </section>;
 }

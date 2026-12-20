@@ -4,6 +4,7 @@
     "noDate": "Nincs dátum",
     "zoneTurkey": "TRT",
     "inputHint": "Helyi idő ({{zone}}). UTC-ben tárolva.",
+    "storedExact": "Pontosan így rögzítve: {{value}}. Így marad, amíg meg nem változtatja.",
     "invalid": "Válasszon érvényes dátumot és időt."
   },
   "session": {
@@ -959,7 +960,9 @@
     "clearSelection": "Kijelölés törlése",
     "stepOf": "{{current}}. lépés / {{total}}",
     "stepsDone": "{{count}} / {{total}} lépés kész",
+    "fixField": "Javítson 1 mezőt",
     "fixFields": "Javítson {{count}} mezőt",
+    "valueKept": "Ez az érték nem kerül mentésre. Visszatér, ha ezt választja: „{{state}}”:",
     "draftPolicy": "A piszkozat hiányzó mezőkkel is menthető; beküldés előtt a kötelező mezőket ki kell tölteni.",
     "summaryPanel": "Összegzés és ellenőrzések",
     "summary": "Összegzés",
@@ -970,6 +973,9 @@
     "lifecycle": "Rekord folyamata",
     "rowCount": "{{count}} rekord",
     "savedAt": "Mentve",
+    "nothingToSave": "Még semmi sem változott",
+    "saveDraftFirst": "Előbb mentse a piszkozatot",
+    "minText": "Írjon legalább {{count}} karaktert.",
     "unsaved": "Nem mentett változások",
     "notSaved": "Még nincs mentve",
     "missingCount": "{{count}} kötelező mező hiányzik",

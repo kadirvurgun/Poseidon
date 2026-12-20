@@ -24,7 +24,7 @@ The Certificate command center lists the certificate **declarations** of the sel
 1. See the declarations in the list with their type, number, issuer, expiry, calendar state and record state. Sort or filter with the column headers.
 2. If you hold the permission, **Certificate scope** also offers **Protected crew declarations**; that view is read for one vessel and has its own **Declared calendar filter**.
 3. Press a row or **View** to read the record. **Edit** opens the form; a superseded revision can only be viewed.
-4. For a new record press **New** and choose the vessel. Fill **Document name**, **Declared regulatory basis**, **Declared flag**, the survey window and **Declared availability** from the source document, then press **Save unverified draft**.
+4. For a new record press **New** and choose the vessel. Fill **Document name**, **Declared regulatory basis**, **Declared flag**, the survey window and **Declared availability** from the source document, then press **Save draft**.
 5. To get suggestions from the linked document press **Extract from linked document** in **Review document facts**. Compare each suggestion with the source, tick **I checked this fact against the source** and **I checked that this document belongs to this vessel and certificate**, then press **Confirm selected facts and save draft**.
 6. As an assigned Auditor, in **Human assertion record** fill **Select actual assignment** and **Select recorded claim** and enter the reason, then press **Record unassessed assertion**.
 7. To start a renewal use **Prepare renewal** on the row or on the record. This takes you to the [Certificate renewal](/app/renewal-workflow) flow.

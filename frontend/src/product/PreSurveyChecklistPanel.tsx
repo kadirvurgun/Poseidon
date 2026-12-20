@@ -5,7 +5,9 @@ import { type Locale as AppLocale } from '../i18n'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns'
+import { patternText, RecordFacts, RecordForm, RecordFormActions } from '../components/patterns'
+import { EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns'
+import { openField, useFormRules, useSavedSteps } from './form-rules'
 import { ApiError, session, type Session } from './api'
 import { isGuid } from './identifiers'
 import { CertificateDocumentPicker } from './CertificateDocumentPicker'
@@ -24,7 +26,7 @@ type Attempt = { owner: string; key: string; kind: 'update' | 'verify'; body: st
 type Decision = { decision: 'VERIFIED' | 'REJECTED' | ''; reason: RejectReason | '' }
 type Props = { vessel: string; record: PreSurveyChecklist; capabilities: PreSurveyCapabilities; language: AppLocale; onDirty: (value: boolean) => void; onApplied: (record: PreSurveyChecklist) => void; onReload: () => void
   /** The read-only record: the plan and the answers are shown as they are; only the independent verification stays open. */
-  viewing?: boolean }
+  viewing?: boolean; /** Leaves the edit address; the screen asks first when something is not saved. */ onCancel?: () => void }
 
 export function ReadinessBadge({ state, t }: { state: PreSurveyChecklist['readiness']['state']; t: SurveyCopy }) {
   // Never a success tone: the best state is still "pending human confirmation".
@@ -48,7 +50,7 @@ function useOnline() {
   return online
 }
 
-export function PreSurveyChecklistPanel({ vessel, record, capabilities, language, onDirty, onApplied, onReload, viewing = false }: Props) {
+export function PreSurveyChecklistPanel({ vessel, record, capabilities, language, onDirty, onApplied, onReload, viewing = false, onCancel }: Props) {
   const t = surveyCopy[language], id = useId(), online = useOnline()
   const [owner, setOwner] = useState<string | null>(null)
   const [plan, setPlan] = useState<PreSurveyPlan>(record.plan), [items, setItems] = useState<ItemInput[]>(() => record.items.map(toInput))
@@ -73,6 +75,9 @@ export function PreSurveyChecklistPanel({ vessel, record, capabilities, language
   const original = JSON.stringify({ plan: record.plan, items: record.items.map(toInput) })
   const dirty = JSON.stringify({ plan, items }) !== original
   const chosen = Object.values(decisions).some(d => d.decision)
+  const steps = useSavedSteps(dirty, language), [unchanged, setUnchanged] = useState(false)
+  const open = record.items.filter(i => i.answer !== 'OPEN' && !i.answeredByCurrentActor), reasonless = open.filter(i => decisions[i.itemId]?.decision === 'REJECTED' && !decisions[i.itemId].reason)
+  const check = useFormRules(pending || dirty ? [] : [!chosen && open.length > 0 && openField(`${id}-decision-${open[0].itemId}`, t.decision, 'required', language), ...reasonless.map(i => openField(`${id}-reason-${i.itemId}`, `${t.reason} ${i.itemCode}`, 'required', language))], language)
   useEffect(() => { onDirty(dirty || chosen || !!pending) }, [dirty, chosen, pending, onDirty])
   // UAT4 item 1: only a version conflict locks the form behind "reload"; a business 409 reads its own sentence.
   const stale = !record.currentRevision, conflict = failure?.status === 409 && isVersionConflict(409, failure.code) && !pending
@@ -115,12 +120,12 @@ export function PreSurveyChecklistPanel({ vessel, record, capabilities, language
   const ownerLabel = (roleId: string) => roleId.slice(0, 8)
   return <section className="survey-checklist" aria-label={t.checklistTitle} aria-busy={busy}>
     <p className="certificate-field-hint">{t.qualification}</p>
-    <dl className="survey-summary">
-      <div><dt>{t.readiness}</dt><dd><ReadinessBadge state={record.readiness.state} t={t}/> · {record.readiness.verified}/{record.readiness.total}</dd></div>
-      <div><dt>{t.window}</dt><dd><WindowBadge state={record.window.state} t={t}/> <DateTimeText value={record.window.start}/> → <DateTimeText value={record.window.end}/></dd></div>
-      <div><dt>{t.fit}</dt><dd><FitBadge state={record.voyageFit.state} t={t}/><Codes codes={record.voyageFit.reasons}/></dd></div>
-      <div><dt>{t.template}</dt><dd><SystemValue language={language} value={record.templateCode}/> r{record.templateRevision} · {t.templateStatus}</dd></div>
-    </dl>
+    <RecordFacts groups={[{ items: [
+      { key: 'readiness', label: t.readiness, value: <><ReadinessBadge state={record.readiness.state} t={t}/> · {record.readiness.verified}/{record.readiness.total}</> },
+      { key: 'window', label: t.window, value: <><WindowBadge state={record.window.state} t={t}/> <DateTimeText value={record.window.start}/> → <DateTimeText value={record.window.end}/></> },
+      { key: 'template', label: t.template, value: <><SystemValue language={language} value={record.templateCode}/> r{record.templateRevision} · {t.templateStatus}</> },
+      { key: 'fit', label: t.fit, value: <><FitBadge state={record.voyageFit.state} t={t}/><Codes codes={record.voyageFit.reasons}/></> },
+    ] }]}/>
     {record.readiness.blockers.length > 0 && <details><summary>{t.blockers}</summary><Codes codes={record.readiness.blockers}/></details>}
     {!online && <p role="status" data-state="offline">{t.offline}</p>}
     {stale && <p role="alert">{t.stale}</p>}
@@ -128,10 +133,11 @@ export function PreSurveyChecklistPanel({ vessel, record, capabilities, language
     {recorded && !failure && <p role="status">{t.saved}</p>}
     {failure && <p role="alert">{pending ? t.unknownOutcome : conflict ? t.conflict : business ? businessProblemMessage(failure.code, language) : t.failed}{failure.code && !business && <> · <SystemValue language={language} value={failure.code}/></>}</p>}
     {itemErrors.length > 0 && <div role="alert"><p>{t.itemErrors}</p><ul>{itemErrors.map(e => <li key={e.itemId}><SystemValue language={language} value={record.items.find(i => i.itemId === e.itemId)?.itemCode ?? '—'}/> · <SystemValue language={language} value={e.code}/></li>)}</ul></div>}
-    <form noValidate aria-label={t.plan} onSubmit={event => { event.preventDefault(); void send('update') }}>
-      <EnterpriseFormGrid disabled={!may || !canEdit}><legend>{t.plan}</legend>
-        <EnterpriseField htmlFor={`${id}-start`} label={t.plannedStart}><input id={`${id}-start`} type="date" value={plan.plannedStart ?? ''} onChange={e => may && canEdit && setPlan(p => ({ ...p, plannedStart: e.target.value || null }))}/></EnterpriseField>
-        <EnterpriseField htmlFor={`${id}-end`} label={t.plannedEnd}><input id={`${id}-end`} type="date" value={plan.plannedEnd ?? ''} onChange={e => may && canEdit && setPlan(p => ({ ...p, plannedEnd: e.target.value || null }))}/></EnterpriseField>
+    <RecordForm columns label={t.plan} language={language} errors={check.shown} errorAttempt={check.attempt}><form className="form-sheet" noValidate aria-label={t.plan} onSubmit={event => { event.preventDefault(); if (!canEdit) return; if (dirty || pending) void send('update'); else setUnchanged(true) }}>
+      {viewing ? <RecordFacts groups={[{ title: t.plan, items: [{ label: t.plannedStart, value: record.plan.plannedStart ? <DateTimeText value={record.plan.plannedStart}/> : '—', rowStart: true }, { label: t.plannedEnd, value: record.plan.plannedEnd ? <DateTimeText value={record.plan.plannedEnd}/> : '—' },
+        { label: t.location, value: record.plan.locationText ?? '—' }, { label: t.portCall, value: record.portCall ? <SystemValue language={language} value={record.portCall.reference}/> : t.noPortCall }] }]}/> : <EnterpriseFormGrid columns disabled={!may || !canEdit}><legend>{t.plan}</legend>
+        <EnterpriseField size="short" rowStart htmlFor={`${id}-start`} label={t.plannedStart}><input id={`${id}-start`} type="date" value={plan.plannedStart ?? ''} onChange={e => may && canEdit && setPlan(p => ({ ...p, plannedStart: e.target.value || null }))}/></EnterpriseField>
+        <EnterpriseField size="short" htmlFor={`${id}-end`} label={t.plannedEnd}><input id={`${id}-end`} type="date" value={plan.plannedEnd ?? ''} onChange={e => may && canEdit && setPlan(p => ({ ...p, plannedEnd: e.target.value || null }))}/></EnterpriseField>
         <EnterpriseField htmlFor={`${id}-location`} label={t.location}><input id={`${id}-location`} maxLength={200} value={plan.locationText ?? ''} onChange={e => may && canEdit && setPlan(p => ({ ...p, locationText: e.target.value || null }))}/></EnterpriseField>
         <EnterpriseField htmlFor={`${id}-port`} label={t.portCall}>
           <select id={`${id}-port`} value={plan.portCallId ? `${plan.portCallId}@${plan.portCallRevision}` : ''} disabled={!capabilities.canReadPortCalls}
@@ -141,9 +147,9 @@ export function PreSurveyChecklistPanel({ vessel, record, capabilities, language
             {ports?.map(o => <option key={`${o.id}@${o.revision}`} value={`${o.id}@${o.revision}`}>{o.label} · {formatDay(o.from, { locale: language })} → {formatDay(o.to, { locale: language })}</option>)}
           </select>
         </EnterpriseField>
-      </EnterpriseFormGrid>
-      <p className="certificate-field-hint">{t.voyage}{record.portCall && <> · <SystemValue language={language} value={record.portCall.reference}/></>}</p>
-      <table className="survey-items"><caption>{t.items}</caption>
+      </EnterpriseFormGrid>}
+      <p className="form-section__description">{t.voyage}{record.portCall && <> · <SystemValue language={language} value={record.portCall.reference}/></>}</p>
+      <div className="form-table"><table className="survey-items"><caption>{t.items}</caption>
         <thead><tr><th scope="col">{t.item}</th><th scope="col">{t.owner}</th><th scope="col">{t.due}</th><th scope="col">{t.answer}</th><th scope="col">{t.evidence}</th><th scope="col">{t.finding}</th><th scope="col">{t.verification}</th></tr></thead>
         <tbody>{record.items.map(item => {
           const input = items.find(i => i.itemId === item.itemId)!, decision = decisions[item.itemId] ?? { decision: '', reason: '' }
@@ -166,25 +172,23 @@ export function PreSurveyChecklistPanel({ vessel, record, capabilities, language
             <td><Badge tone={item.verificationState === 'REJECTED' ? 'danger' : 'warning'} data-verification={item.verificationState}>{t[`ver${item.verificationState}`]}</Badge>
               {item.answeredByCurrentActor && <p className="certificate-field-hint">{t.answeredByYou}</p>}
               {canVerify && item.answer !== 'OPEN' && !item.answeredByCurrentActor && <>
-                <select aria-label={`${t.decision} ${item.itemCode}`} value={decision.decision} disabled={!may || dirty} onChange={e => setDecisions(d => ({ ...d, [item.itemId]: { decision: e.target.value as Decision['decision'], reason: '' } }))}>
+                <select id={`${id}-decision-${item.itemId}`} {...check.field(`${id}-decision-${item.itemId}`)} aria-label={`${t.decision} ${item.itemCode}`} value={decision.decision} disabled={!may || dirty} onChange={e => setDecisions(d => ({ ...d, [item.itemId]: { decision: e.target.value as Decision['decision'], reason: '' } }))}>
                   <option value="">{t.noDecision}</option><option value="VERIFIED">{t.decisionVERIFIED}</option><option value="REJECTED">{t.decisionREJECTED}</option>
-                </select>
-                {decision.decision === 'REJECTED' && <select aria-label={`${t.reason} ${item.itemCode}`} value={decision.reason} disabled={!may} onChange={e => setDecisions(d => ({ ...d, [item.itemId]: { decision: 'REJECTED', reason: e.target.value as RejectReason } }))}>
+                </select>{check.error(`${id}-decision-${item.itemId}`)}
+                {decision.decision === 'REJECTED' && <><select id={`${id}-reason-${item.itemId}`} {...check.field(`${id}-reason-${item.itemId}`)} aria-label={`${t.reason} ${item.itemCode}`} value={decision.reason} disabled={!may} onChange={e => setDecisions(d => ({ ...d, [item.itemId]: { decision: 'REJECTED', reason: e.target.value as RejectReason } }))}>
                   <option value="">{t.noDecision}</option>{rejectReasons.map(r => <option key={r} value={r}>{r}</option>)}
-                </select>}
+                </select>{check.error(`${id}-reason-${item.itemId}`)}</>}
               </>}</td>
           </tr>
         })}</tbody>
-      </table>
+      </table></div>
       {picking && <CertificateDocumentPicker vessel={vessel} owner={owner ?? ''} value={null} language={language} disabled={!may}
         onChange={pin => { if (!pin) return; const target = items.find(i => i.itemId === picking); if (target && !target.evidence.some(e => e.id === pin.id)) patch(picking, { evidence: [...target.evidence, pin] }); setPicking(null) }}/>}
-      <EnterpriseActions aria-label={t.save}>
-        {conflict && <Button variant="outline" type="button" disabled={busy} onClick={() => { setFailure(null); onReload() }}>{t.reload}</Button>}
-        {canEdit && <Button type="submit" disabled={busy || !online || !owner || stale || conflict || (!pending && !dirty) || pending?.kind === 'verify'}>{pending?.kind === 'update' ? t.retrySame : t.save}</Button>}
-        {canVerify && <Button type="button" variant="outline" disabled={busy || !online || !owner || stale || conflict || dirty || (!pending && !chosen) || pending?.kind === 'update' ||
-          Object.values(decisions).some(d => d.decision === 'REJECTED' && !d.reason)} onClick={() => void send('verify')}>{pending?.kind === 'verify' ? t.retrySame : t.verify}</Button>}
-      </EnterpriseActions>
+      <RecordFormActions sticky label={t.save} language={language} problems={check.shown} note={steps.reason || (dirty ? patternText('unsaved', undefined, language) : unchanged && <span role="status">{patternText('nothingToSave', undefined, language)}</span>)} start={onCancel && <Button variant="outline" type="button" disabled={busy} onClick={onCancel}>{patternText('entity.cancel', undefined, language)}</Button>}
+        draft={conflict && <Button variant="outline" type="button" disabled={busy} onClick={() => { setFailure(null); onReload() }}>{t.reload}</Button>}
+        submit={<>{canEdit && <Button type="submit" disabled={busy || !online || !owner || stale || conflict || pending?.kind === 'verify'}>{pending?.kind === 'update' ? t.retrySame : t.save}</Button>}
+        {canVerify && <Button type="button" variant="outline" disabled={busy || !online || !owner || stale || conflict || pending?.kind === 'update'} {...steps.step()} onClick={() => { if (!dirty && check.pass()) void send('verify') }}>{pending?.kind === 'verify' ? t.retrySame : t.verify}</Button>}</>}/>
       {canVerify && <p className="certificate-field-hint">{t.verifyIntro}</p>}
-    </form>
+    </form></RecordForm>
   </section>
 }

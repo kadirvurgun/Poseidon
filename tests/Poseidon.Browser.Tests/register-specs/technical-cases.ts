@@ -83,7 +83,7 @@ async function hierarchyPlan(page: Page) {
     await page.getByRole('button', { name: 'Equipment', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Stay', exact: true }).click();
     await expect(page.getByLabel('Interval value (exact decimal)', { exact: true })).toHaveValue('1.2');
-    await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Discard', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Maintenance plan', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -236,8 +236,8 @@ async function observationControlledResponseLoss(page: Page) {
         await page.goto(`/app/equipment-hierarchy/${vessel}?id=${asset}`);
         await chooseLanguage(page, 'en');
         const observations = page.getByRole('region', { name: 'Meter and condition observations', exact: true });
-        const configured = observations.getByLabel('Configured source', { exact: true });
-        const sourceRevision = observations.getByLabel('Source revision', { exact: true });
+        const configured = observations.getByLabel('Configured source (required)', { exact: true });
+        const sourceRevision = observations.getByLabel('Source revision (required)', { exact: true });
         const value = observations.getByLabel('Observed value (exact declaration)', { exact: true });
         const observedAt = observations.getByLabel('Observation instant (ISO with offset)', { exact: true });
         const record = observations.getByRole('button', { name: 'Record observation', exact: true });

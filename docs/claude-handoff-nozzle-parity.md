@@ -115,3 +115,14 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - PR #77 ilk CI kırmızıydı (16.12): API kapısı hiç koşmadı, çünkü `s1-current-scope.v1.json` 263788 bayt > `critical_write_coverage.py` rapor sınırı 262144; kılavuz üretici Purchasing/HR/Management ve iki Türkçe rol adını tanımıyordu; ERP sınır testi satın alma tablolarını yasaklıyordu. Düzeltme 8e6dfe47 itildi (kılavuz testi 14/14, coverage unittest OK, ERP testi 1/1, yardım vitest 1064/1064). CI bekleniyor.
 - Eski oturumun ajanları kapandı. Yeni: NP-01/02 bitirme ajanı (np-readiness, 89fc7eed'den) ve PR #77 bağımsız QA ajanı (kendi worktree'si qa-pr77, iş bitince silecek).
 - Eski scratchpad temizlenmiş; birleştirme yardımcı betikleri (mres.py, remig.py, prof.py) yok, gerekirse yeniden yazılacak.
+
+## Durum 20.12 21:20
+- PR #77 CI: e1b09ee9'da sunucu testleri ve arayüz testleri geçti; tek kalan `persistence-and-security / Merge PostgreSQL API integration gate parts` → `CRITICAL_WRITE_COVERAGE_FAILED_OR_UNPROVEN`, eksik tek işlem `StockLocationStatus` (başarılı HTTP çağrısı hiçbir testte yok). Düzeltme 88cb73bc yerelde (boş stok yerini pasif/aktif yapan test), derleme 0/0; Docker kapalı olduğundan yerelde koşmadı.
+- Dalda arka arkaya 3 kırmızı koşu oldu (5154b00e, 8e6dfe47, e1b09ee9) → AGENTS.md durma sınırı: push için kullanıcı onayı bekleniyor.
+- NP-01/02 emniyet QA 4 REJECT (b0232cdf): sertifika düzenleyenin kendi doğrulaması, gemi tipi oluşturarak gereği kapatma, geri gönderilen iş emrinde yedeğin stoğa dönmesi, karar listesi eksik setler, kendi belgesini doğrulama, kişi bağlantısız hesap, listelerde bekleyen değer. Düzeltme ajanı çalışıyor (np-readiness, önce nozzle-parity'yi birleştirecek).
+
+## Durum 21.12 (kullanıcı: CI'ı ilerleyince başlat, geliştirmeye devam, tam bitir; 5 saatlik kota dolmaya yaklaşınca dur, sıfırlanınca devam)
+- PR #77 push'u bilerek bekletiliyor (88cb73bc + docs yerelde). Sonraki paketler birleşince tek seferde gönderilecek.
+- Dalga 2 başladı (worktree'ler nozzle-parity 54336262'den): np-finance (NP-13 finans + tedarikçi portalı), np-emissions (NP-05 emisyon/EPI/çamur), np-selfservice (NP-06 ekip self-servis + NP-09 başlangıç risk şablonları). np-readiness'te QA4 düzeltmesi sürüyor.
+- Sırada: NP-04 (dinlenme formu/imza; np-readiness birleşince, CREW_REST_RULE üstüne), NP-07 PWA/kamera/push; dalga 3: NP-14 bordro, NP-10 rapor, NP-08 ERP/API, NP-15 AIS.
+- Docker kapalı: veritabanı testleri yalnız CI'da.

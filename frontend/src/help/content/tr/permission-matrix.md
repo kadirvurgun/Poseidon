@@ -23,12 +23,11 @@ Rollerin modül bazında erişimini gösterir ve şirketinizin kendi rollerini t
 
 ## Durumlar ne anlama gelir
 - **Okuma / Kayıt / Karar / Yok:** paketin modüldeki en yüksek erişimi.
-- **Bu üründe bilinmiyor:** kişilerin MFA durumu bu ürüne gelmez; açık veya kapalı sayılmaz.
 
 ## Yapamazsınız / dikkat
 - Sistem rolleri ürünle gelir; değiştirilemez ve silinemez. Yayınlanmış rol de silinmez: atamalar ve geçmiş ona bağlıdır. Yayınlanmamış taslak atılabilir.
 - Kendi hazırladığınız taslağı yayınlayamaz, kendinizde olmayan bir yetkiyi role veremezsiniz.
-- MFA politikası kimlik sağlayıcıda yönetilir.
+- Parola ve ikinci adım (MFA) kuralları **Kimlik yönetimi** altındaki kimlik politikasındadır; bu sayfa bunları açık veya kapalı göstermez.
 
 ## Sorun olursa
 - **Bu sayfa için yetkiniz yok:** kiracı yöneticinize başvurun.

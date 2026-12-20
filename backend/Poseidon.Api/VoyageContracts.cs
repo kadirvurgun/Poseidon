@@ -11,7 +11,8 @@ public sealed record WatchHandoverCommand([property: JsonRequired] Guid Id, uint
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record WatchHandoverStateCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Action, string? Reason, bool StandingOrdersAcknowledged, DateTimeOffset? TakenOverAt);
 // PreparedByYou: this account wrote, corrected or offered this handover at any time, also before an earlier acceptance, and therefore cannot accept or return it.
-public sealed record WatchHandoverDto(Guid Id, string State, long Revision, long? AcceptedRevision, uint Version, WatchHandoverContent Content, string[] MissingFields, bool PreparedByYou, DateTimeOffset SavedAt);
+// Cancelled: the handover stays readable and takes no further step, whatever the rights of the reader are.
+public sealed record WatchHandoverDto(Guid Id, string State, long Revision, long? AcceptedRevision, uint Version, WatchHandoverContent Content, string[] MissingFields, bool PreparedByYou, DateTimeOffset SavedAt, bool Cancelled);
 public sealed record WatchHandoverRevisionDto(long Revision, string State, string Action, string? Reason, bool StandingOrdersAcknowledged, DateTimeOffset? TakenOverAt, Guid ActorId, bool ActorIsYou,
     DateTimeOffset SavedAt, WatchHandoverContent Content);
 public sealed record WatchHandoverList(Guid VesselId, WatchHandoverDto[] Items, bool Truncated, string CrewState, CrewMemberLabel[] Crew, bool CanPrepare, bool CanSign, bool CanAccept,

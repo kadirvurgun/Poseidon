@@ -1,5 +1,6 @@
 import { localizedCopy } from "../i18n/messages";
-import { RefreshButton } from './EnterprisePatterns'
+import { EnterpriseActions, EnterpriseField, RefreshButton } from './EnterprisePatterns'
+import { openField, useFormRules, useSavedSteps } from './form-rules'
 import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -13,10 +14,10 @@ import './daily-operations.css';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 const copy = localizedCopy('DailyEngineReferencePanel_tsx_copy');
 const boundary = (user: Session | null | undefined) => user?.authenticated && user.canRead && isGuid(user.tenantId) && isGuid(user.actorId) ? `${user.tenantId}/${user.actorId}` : null;
-export type DailyEngineReferencePanelProps = { owner: string; session: Session | null; record: DailyRecord; language: AppLocale; enabled: boolean; onSaving?: (value: boolean) => void };
+export type DailyEngineReferencePanelProps = { owner: string; session: Session | null; record: DailyRecord; language: AppLocale; enabled: boolean; /** The report form holds unsaved edits: a link to the saved report waits. */ unsaved?: boolean; onSaving?: (value: boolean) => void };
 // DEV-099: WO/defect links of one engine log entry. Online-only; UNKNOWN stays UNKNOWN and
 // every link is REVIEW_REQUIRED lineage, never a verified, closed or approved state.
-export function DailyEngineReferencePanel({ owner, session, record, language, enabled, onSaving }: DailyEngineReferencePanelProps) {
+export function DailyEngineReferencePanel({ owner, session, record, language, enabled, unsaved = false, onSaving }: DailyEngineReferencePanelProps) {
     const t = copy[language], id = useId(), epoch = useWorkspaceRevalidation();
     const [attempt, retry] = useState(0), [source, setSource] = useState<{ scope: string; data?: EngineReferences; user?: Session; failed?: boolean; other?: boolean } | null>(null);
     const [kind, setKind] = useState<EngineReferenceKind | ''>(''), [candidates, setCandidates] = useState<{ kind: EngineReferenceKind; page?: EngineReferenceCandidatePage; failed?: boolean } | null>(null), [choice, setChoice] = useState('');
@@ -64,7 +65,9 @@ export function DailyEngineReferencePanel({ owner, session, record, language, en
             if (!uncertain) retry(n => n + 1);
         } finally { clearTimeout(timer); running.current = false; if (mounted.current) { setBusy(false); onSaving?.(uncertain); } }
     }
+    const steps = useSavedSteps(unsaved, language), check = useFormRules([!kind ? openField(`${id}-kind`, t.kind, 'required', language) : !choice && openField(candidates?.page?.items.length ? `${id}-target` : `${id}-kind`, t.target, 'required', language)], language);
     const link = () => {
+        if (!canWrite || unsaved || !check.pass()) return;
         const chosen = candidates?.page?.items.find(row => row.pin.id === choice);
         if (data && chosen) void send(engineReferenceAttempt(data, 'LINK', chosen.pin));
     };
@@ -79,15 +82,15 @@ export function DailyEngineReferencePanel({ owner, session, record, language, en
         {data.items.length === 0 ? <p>{t.empty}</p> : <ul aria-label={t.linked}>{data.items.map(item => <li key={`${item.kind}/${item.sequence}`}>
           <Badge tone="warning">{stateLabel(item.state)}</Badge> {kindLabel(item.kind)} · {item.pin ? <a href={item.href ?? undefined}>{item.label ?? t.noNumber}</a> : t.unknown} {item.pin && <small>r{item.pin.revision}</small>} · {t.reviewRequired}
           {item.reason === 'REFERENCE_CHANGED_SINCE_LINK' && <span> · {t.changed}</span>}
-          {item.pin && canWrite && !frozen && <Button variant="outline" size="sm" onClick={() => void send(engineReferenceAttempt(data, 'UNLINK', item.pin!))}>{t.unlink}</Button>}
+          {item.pin && canWrite && !frozen && <Button variant="outline" size="sm" {...steps.step()} onClick={() => { if (!unsaved) void send(engineReferenceAttempt(data, 'UNLINK', item.pin!)) }}>{t.unlink}</Button>}
         </li>)}</ul>}
-        {!data.canLink ? <p>{t.noLink}</p> : <form noValidate aria-label={t.linkForm} onSubmit={event => { event.preventDefault(); link(); }}>
-          <label htmlFor={`${id}-kind`}>{t.kind}</label><select id={`${id}-kind`} value={kind} disabled={!canWrite || !!frozen} onChange={e => { setKind(e.target.value as EngineReferenceKind | ''); setChoice(''); setCandidates(null); }}>
-            <option value="">{t.choose}</option>{engineReferenceKinds.filter(k => data.sources.some(s => s.kind === k && s.state === 'AVAILABLE')).map(k => <option key={k} value={k}>{kindLabel(k)}</option>)}</select>
+        {!data.canLink ? <p>{t.noLink}</p> : <form className="form-sheet" noValidate aria-label={t.linkForm} onSubmit={event => { event.preventDefault(); link(); }}>{check.summary}
+          <div className="form-grid"><EnterpriseField htmlFor={`${id}-kind`} label={t.kind}><select id={`${id}-kind`} {...check.field(`${id}-kind`)} value={kind} disabled={!canWrite || !!frozen} onChange={e => { setKind(e.target.value as EngineReferenceKind | ''); setChoice(''); setCandidates(null); }}>
+            <option value="">{t.choose}</option>{engineReferenceKinds.filter(k => data.sources.some(s => s.kind === k && s.state === 'AVAILABLE')).map(k => <option key={k} value={k}>{kindLabel(k)}</option>)}</select>{check.error(`${id}-kind`)}</EnterpriseField>
           {kind && (candidates?.kind !== kind ? <p role="status">{t.loading}</p> : candidates.failed ? <p role="alert">{t.lookupUnavailable}</p> : candidates.page?.items.length === 0 ? <p>{t.noCandidates}</p> : <>
-            <label htmlFor={`${id}-target`}>{t.target}</label><select id={`${id}-target`} value={choice} disabled={!canWrite || !!frozen} onChange={e => setChoice(e.target.value)}>
-              <option value="">{t.choose}</option>{candidates.page?.items.map(row => <option key={row.pin.id} value={row.pin.id}>{row.label ?? t.noNumber} · r{row.pin.revision}{row.detail ? ` · ${row.detail}` : ''}</option>)}</select></>)}
-          {frozen?.uncertain ? <Button type="button" disabled={busy} onClick={() => void send(frozen.attempt)}>{t.retrySame}</Button> : <Button type="submit" disabled={!canWrite || !choice}>{busy ? t.saving : t.link}</Button>}
+            <EnterpriseField htmlFor={`${id}-target`} label={t.target}><select id={`${id}-target`} {...check.field(`${id}-target`)} value={choice} disabled={!canWrite || !!frozen} onChange={e => setChoice(e.target.value)}>
+              <option value="">{t.choose}</option>{candidates.page?.items.map(row => <option key={row.pin.id} value={row.pin.id}>{row.label ?? t.noNumber} · r{row.pin.revision}{row.detail ? ` · ${row.detail}` : ''}</option>)}</select>{check.error(`${id}-target`)}</EnterpriseField></>)}</div>
+          <EnterpriseActions layout="form" aria-label={t.linkForm}>{steps.reason}{frozen?.uncertain ? <Button type="button" disabled={busy} onClick={() => void send(frozen.attempt)}>{t.retrySame}</Button> : <Button type="submit" disabled={!canWrite} {...steps.step()}>{busy ? t.saving : t.link}</Button>}</EnterpriseActions>
         </form>}
       </>}
       <RefreshButton size="sm" disabled={!online || !visible || busy} onClick={() => retry(n => n + 1)} label={t.refresh}/>

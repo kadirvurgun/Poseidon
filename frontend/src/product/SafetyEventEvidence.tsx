@@ -6,6 +6,7 @@ import { ApiError, session } from './api'
 import { useHrData } from './hr-shared'
 import { evidenceApi, type EvidenceFile, type EvidencePurpose, type SafetyPerson } from './safety-event-files-api'
 import type { SafetyEvent } from './safety-events-api'
+import { RecordFormActions } from '../components/patterns'
 import { roleNames } from './technical-details'
 import { formatInstant } from '../lib/datetime'
 
@@ -51,7 +52,7 @@ export function SafetyEventEvidence({ vessel, event, people, disabled }: { vesse
     const url = URL.createObjectURL(await evidenceApi.open(vessel, row, csrf, signal)), link = document.createElement('a')
     link.href = url; link.download = row.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); return ''
   })
-  return <section aria-label={t.evidence} data-testid="safety-evidence"><h3>{t.evidence}</h3><p><small>{t.evidenceHint}</small></p>
+  return <section className="safety-card" aria-label={t.evidence} data-testid="safety-evidence"><h3>{t.evidence}</h3><p><small>{t.evidenceHint}</small></p>
     {!data ? loading ? <p role="status">{c.loading}</p> : <p role="alert">{error?.status === 403 ? c.denied : c.unavailable} <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{c.retry}</Button></p> : <>
       {!data.available && <p data-state="unavailable">{f.documentUnavailable}</p>}
       {data.items.length === 0 ? <p data-state="empty">{t.evidenceNone}</p> : <ul>{data.items.map(x => <li key={x.id} data-status={x.state}>
@@ -59,10 +60,10 @@ export function SafetyEventEvidence({ vessel, event, people, disabled }: { vesse
         {x.uploadedBy && <> · {personText(x.uploadedBy, people, language)}</>} · {x.state === 'Withdrawn' ? t.fileRemoved : f[`document_${x.state}`]}{' '}
         {x.state === 'CleanTransport' && data.available && <Button type="button" variant="outline" disabled={disabled || busy} onClick={() => open(x)}>{f.documentOpen}</Button>}{' '}
         {x.canWithdraw && <Button type="button" variant="ghost" disabled={disabled || busy} onClick={() => void work(async (csrf, signal) => { await evidenceApi.withdraw(vessel, x, csrf, signal); setReload(n => n + 1); return t.fileRemoved })}>{t.fileRemove}</Button>}</li>)}</ul>}
-      {targets.length > 0 && <form aria-label={f.documentUpload} onSubmit={e => { e.preventDefault(); upload() }}><fieldset disabled={disabled || busy}>
+      {targets.length > 0 && <form className="form-sheet" aria-label={f.documentUpload} onSubmit={e => { e.preventDefault(); upload() }}><fieldset className="form-grid" disabled={disabled || busy}>
         <div className="tug-pair"><label htmlFor="se-file-for">{t.fileFor}</label><select id="se-file-for" value={chosen?.key ?? ''} onChange={e => setTarget(e.target.value)}>{targets.map(x => <option key={x.key} value={x.key}>{purposeText(x.purpose, x.actionId)}</option>)}</select></div>
         <div className="tug-pair"><label htmlFor="se-file-caption">{t.fileCaption}</label><input id="se-file-caption" value={caption} maxLength={200} onChange={e => setCaption(e.target.value)}/></div>
         <div className="tug-pair"><label htmlFor="se-file">{f.documentChoose}</label><input ref={input} id="se-file" type="file" accept={data.allowedTypes.join(',')}/><small>{t.fileSize.replace('{size}', String(megabytes(data.maxBytes)))}</small></div></fieldset>
-        <Button type="submit" disabled={disabled || busy}>{f.documentUpload}</Button></form>}</>}
+        <RecordFormActions submit={<Button type="submit" disabled={disabled || busy}>{f.documentUpload}</Button>}/></form>}</>}
     <p role="status">{notice}</p></section>
 }

@@ -173,13 +173,13 @@ function ThresholdForm({ t, summary, disabled, run }: { t: PilotCopy; summary: U
   const [pass, setPass] = useState(''), [majors, setMajors] = useState('0'), [design, setDesign] = useState(true), [ref, setRef] = useState(''), [why, setWhy] = useState('')
   const p = Number(pass), m = Number(majors)
   const ok = Number.isInteger(p) && p >= 1 && p <= 100 && Number.isInteger(m) && m >= 0 && ref.trim().length >= 3 && why.trim().length >= 10
-  return <form aria-label={t.recordThreshold} onSubmit={e => { e.preventDefault(); if (ok && !disabled) void run(uatApi.threshold(summary.scope, p, m, design, ref.trim(), why.trim(), summary.thresholdSequence)) }}>
+  return <form className="form-sheet form-sheet--card" aria-label={t.recordThreshold} onSubmit={e => { e.preventDefault(); if (ok && !disabled) void run(uatApi.threshold(summary.scope, p, m, design, ref.trim(), why.trim(), summary.thresholdSequence)) }}>
     <h2>{t.recordThreshold}</h2><p>{t.thresholdHint}</p>
-    <label htmlFor="uat-pass">{t.threshold} (%)</label><input id="uat-pass" type="number" min={1} max={100} required value={pass} onChange={e => setPass(e.target.value)}/>
-    <label htmlFor="uat-majors">{t.maxMajors}</label><input id="uat-majors" type="number" min={0} required value={majors} onChange={e => setMajors(e.target.value)}/>
+    <div className="form-grid"><div className="form-field"><label htmlFor="uat-pass">{t.threshold} (%)</label><input id="uat-pass" type="number" min={1} max={100} required value={pass} onChange={e => setPass(e.target.value)}/></div>
+    <div className="form-field"><label htmlFor="uat-majors">{t.maxMajors}</label><input id="uat-majors" type="number" min={0} required value={majors} onChange={e => setMajors(e.target.value)}/></div>
     <label><input type="checkbox" checked={design} onChange={e => setDesign(e.target.checked)}/>{t.designConformance}</label>
-    <label htmlFor="uat-agreement">{t.agreementReference}</label><input id="uat-agreement" required maxLength={200} value={ref} onChange={e => setRef(e.target.value)}/>
-    <label htmlFor="uat-rationale">{t.rationale}</label><textarea id="uat-rationale" required minLength={10} maxLength={500} value={why} onChange={e => setWhy(e.target.value)}/>
+    <div className="form-field"><label htmlFor="uat-agreement">{t.agreementReference}</label><input id="uat-agreement" required maxLength={200} value={ref} onChange={e => setRef(e.target.value)}/></div>
+    <div className="form-field"><label htmlFor="uat-rationale">{t.rationale}</label><textarea id="uat-rationale" required minLength={10} maxLength={500} value={why} onChange={e => setWhy(e.target.value)}/></div></div>
     <EnterpriseActions layout="form" aria-label={t.recordThreshold}><Button type="submit" disabled={disabled || !ok}>{t.record}</Button></EnterpriseActions>
   </form>
 }
@@ -187,12 +187,12 @@ function ThresholdForm({ t, summary, disabled, run }: { t: PilotCopy; summary: U
 function RunForm({ t, scope, roles, environments, disabled, run }: { t: PilotCopy; scope: UatScope; roles: string[]; environments: string[]; disabled: boolean; run: (c: Command) => Promise<void> }) {
   const [role, setRole] = useState(''), [env, setEnv] = useState(''), [commit, setCommit] = useState(''), [pseudonym, setPseudonym] = useState('')
   const ok = !!role && !!env && /^[0-9a-f]{7,40}$/.test(commit) && /^[A-Z0-9-]{3,32}$/.test(pseudonym)
-  return <form aria-label={t.newRun} onSubmit={e => { e.preventDefault(); if (ok && !disabled) void run(uatApi.createRun(scope, role, env, commit, pseudonym)) }}>
+  return <form className="form-sheet form-sheet--card" aria-label={t.newRun} onSubmit={e => { e.preventDefault(); if (ok && !disabled) void run(uatApi.createRun(scope, role, env, commit, pseudonym)) }}>
     <h3>{t.newRun}</h3>
-    <label htmlFor="uat-role">{t.role}</label><select id="uat-role" required value={role} onChange={e => setRole(e.target.value)}><option value="">—</option>{roles.map(r => <option key={r} value={r}>{r}</option>)}</select>
-    <label htmlFor="uat-env">{t.environment}</label><select id="uat-env" required value={env} onChange={e => setEnv(e.target.value)}><option value="">—</option>{environments.map(x => <option key={x} value={x}>{x}</option>)}</select>
-    <label htmlFor="uat-commit">{t.build}</label><input id="uat-commit" required pattern="[0-9a-f]{7,40}" value={commit} onChange={e => setCommit(e.target.value.trim())}/>
-    <label htmlFor="uat-pseudonym">{t.pseudonym}</label><input id="uat-pseudonym" required aria-describedby="uat-pseudonym-hint" value={pseudonym} onChange={e => setPseudonym(e.target.value.trim().toUpperCase())}/>
+    <div className="form-grid"><div className="form-field"><label htmlFor="uat-role">{t.role}</label><select id="uat-role" required value={role} onChange={e => setRole(e.target.value)}><option value="">—</option>{roles.map(r => <option key={r} value={r}>{r}</option>)}</select></div>
+    <div className="form-field"><label htmlFor="uat-env">{t.environment}</label><select id="uat-env" required value={env} onChange={e => setEnv(e.target.value)}><option value="">—</option>{environments.map(x => <option key={x} value={x}>{x}</option>)}</select></div>
+    <div className="form-field"><label htmlFor="uat-commit">{t.build}</label><input id="uat-commit" required pattern="[0-9a-f]{7,40}" value={commit} onChange={e => setCommit(e.target.value.trim())}/></div>
+    <div className="form-field"><label htmlFor="uat-pseudonym">{t.pseudonym}</label><input id="uat-pseudonym" required aria-describedby="uat-pseudonym-hint" value={pseudonym} onChange={e => setPseudonym(e.target.value.trim().toUpperCase())}/></div></div>
     <p id="uat-pseudonym-hint">{t.pseudonymHint}</p>
     <EnterpriseActions layout="form" aria-label={t.newRun}><Button type="submit" disabled={disabled || !ok}>{t.record}</Button></EnterpriseActions>
   </form>
@@ -210,28 +210,28 @@ function RunPanel({ t, detail, scenarios, actor, disabled, run }: { t: PilotCopy
       return <li key={id} data-scenario={id} data-outcome={x?.outcome ?? 'NOT_RUN'}><SystemValue value={id}/> · {pilotWord(t, 'outcome_' + (x?.outcome ?? 'NOT_RUN'))}
         {x?.assisted ? <> · {t.assisted}</> : null}{x?.automatedEvidenceReference ? <> · {t.automatedEvidence}: <SystemValue value={x.automatedEvidenceReference}/></> : null}</li> })}</ul>
     <p>{t.automatedNote}</p>
-    {detail.canRecord && <form aria-label={t.recordResult} onSubmit={e => { e.preventDefault(); if (scenario && outcome && !disabled)
+    {detail.canRecord && <form className="form-sheet form-sheet--card" aria-label={t.recordResult} onSubmit={e => { e.preventDefault(); if (scenario && outcome && !disabled)
       void run(uatApi.result(r.id, scenario, outcome, null, assisted, evidence.trim() || null, null)) }}>
       <h3>{t.recordResult}</h3>
-      <label htmlFor="uat-scenario">{t.scenario}</label><select id="uat-scenario" required value={scenario} onChange={e => setScenario(e.target.value)}><option value="">—</option>{scenarios.map(s => <option key={s} value={s}>{s}</option>)}</select>
-      <label htmlFor="uat-outcome">{t.outcome}</label><select id="uat-outcome" required value={outcome} onChange={e => setOutcome(e.target.value)}><option value="">—</option>{uatOutcomes.map(o => <option key={o} value={o}>{pilotWord(t, 'outcome_' + o)}</option>)}</select>
+      <div className="form-grid"><div className="form-field"><label htmlFor="uat-scenario">{t.scenario}</label><select id="uat-scenario" required value={scenario} onChange={e => setScenario(e.target.value)}><option value="">—</option>{scenarios.map(s => <option key={s} value={s}>{s}</option>)}</select></div>
+      <div className="form-field"><label htmlFor="uat-outcome">{t.outcome}</label><select id="uat-outcome" required value={outcome} onChange={e => setOutcome(e.target.value)}><option value="">—</option>{uatOutcomes.map(o => <option key={o} value={o}>{pilotWord(t, 'outcome_' + o)}</option>)}</select></div>
       <label><input type="checkbox" checked={assisted} onChange={e => setAssisted(e.target.checked)}/>{t.assisted}</label>
-      <label htmlFor="uat-evidence">{t.automatedEvidence}</label><input id="uat-evidence" maxLength={200} value={evidence} onChange={e => setEvidence(e.target.value)}/>
+      <div className="form-field"><label htmlFor="uat-evidence">{t.automatedEvidence}</label><input id="uat-evidence" maxLength={200} value={evidence} onChange={e => setEvidence(e.target.value)}/></div></div>
       <EnterpriseActions layout="form" aria-label={t.recordResult}><Button type="submit" disabled={disabled || !scenario || !outcome}>{t.record}</Button></EnterpriseActions>
     </form>}
-    {detail.canRecord && <form aria-label={t.recordFinding} onSubmit={e => { e.preventDefault(); if (scenario && severity && title.trim().length >= 5 && !disabled)
+    {detail.canRecord && <form className="form-sheet form-sheet--card" aria-label={t.recordFinding} onSubmit={e => { e.preventDefault(); if (scenario && severity && title.trim().length >= 5 && !disabled)
       void run(uatApi.finding(r.id, scenario, severity, ux, design, title.trim())) }}>
       <h3>{t.recordFinding}</h3>
-      <label htmlFor="uat-severity">{t.severity}</label><select id="uat-severity" required value={severity} onChange={e => setSeverity(e.target.value)}><option value="">—</option>{uatSeverities.map(s => <option key={s} value={s}>{pilotWord(t, 'severity_' + s)}</option>)}</select>
-      <label htmlFor="uat-title">{t.findingTitle}</label><input id="uat-title" required minLength={5} maxLength={200} value={title} onChange={e => setTitle(e.target.value)}/>
+      <div className="form-grid"><div className="form-field"><label htmlFor="uat-severity">{t.severity}</label><select id="uat-severity" required value={severity} onChange={e => setSeverity(e.target.value)}><option value="">—</option>{uatSeverities.map(s => <option key={s} value={s}>{pilotWord(t, 'severity_' + s)}</option>)}</select></div>
+      <div className="form-field"><label htmlFor="uat-title">{t.findingTitle}</label><input id="uat-title" required minLength={5} maxLength={200} value={title} onChange={e => setTitle(e.target.value)}/></div>
       <label><input type="checkbox" checked={ux} onChange={e => setUx(e.target.checked)}/>{t.ux}</label>
-      <label><input type="checkbox" checked={design} onChange={e => setDesign(e.target.checked)}/>{t.designConformance}</label>
+      <label><input type="checkbox" checked={design} onChange={e => setDesign(e.target.checked)}/>{t.designConformance}</label></div>
       <EnterpriseActions layout="form" aria-label={t.recordFinding}><Button type="submit" disabled={disabled || !scenario || !severity || title.trim().length < 5}>{t.record}</Button></EnterpriseActions>
     </form>}
     {detail.canRecord && <EnterpriseActions aria-label={t.submitRun}><Button type="button" disabled={disabled} onClick={() => void run(uatApi.submit(r))}>{t.submitRun}</Button></EnterpriseActions>}
-    {detail.canAttest && <form aria-label={t.attest} onSubmit={e => { e.preventDefault(); if (statement.trim().length >= 10 && !disabled) void run(uatApi.attest(r, statement.trim())) }}>
+    {detail.canAttest && <form className="form-sheet form-sheet--card" aria-label={t.attest} onSubmit={e => { e.preventDefault(); if (statement.trim().length >= 10 && !disabled) void run(uatApi.attest(r, statement.trim())) }}>
       <h3>{t.attest}</h3><p>{t.attestHint}</p>
-      <label htmlFor="uat-statement">{t.statement}</label><textarea id="uat-statement" required minLength={10} maxLength={500} value={statement} onChange={e => setStatement(e.target.value)}/>
+      <div className="form-grid"><div className="form-field"><label htmlFor="uat-statement">{t.statement}</label><textarea id="uat-statement" required minLength={10} maxLength={500} value={statement} onChange={e => setStatement(e.target.value)}/></div></div>
       <EnterpriseActions layout="form" aria-label={t.attest}><Button type="submit" disabled={disabled || statement.trim().length < 10}>{t.record}</Button></EnterpriseActions>
     </form>}
     {r.state === 'SUBMITTED' && !detail.canAttest && <p data-state="attestation-other">{t.attestOther}</p>}
@@ -244,9 +244,9 @@ function FindingItem({ t, f, canResolve, disabled, run }: { t: PilotCopy; f: Uat
   const ok = !!state && resolution.trim().length >= 10
   return <li data-severity={f.severity}><Badge tone={f.severity === 'BLOCKER' ? 'danger' : 'warning'}>{pilotWord(t, 'severity_' + f.severity)}</Badge> <SystemValue value={f.scenarioId}/> · {f.title}
     {f.isUx ? <> · {t.ux}</> : null}{f.designConformance ? <> · {t.designConformance}</> : null}
-    {canResolve && <form aria-label={t.resolve} onSubmit={e => { e.preventDefault(); if (ok && !disabled) void run(uatApi.resolve(f, state, resolution.trim(), null)) }}>
-      <select aria-label={t.resolution} value={state} onChange={e => setState(e.target.value)}><option value="">—</option>{states.map(s => <option key={s} value={s}>{pilotWord(t, 'finding_' + s)}</option>)}</select>
-      <input aria-label={t.resolutionNote} minLength={10} maxLength={500} value={resolution} onChange={e => setResolution(e.target.value)}/>
+    {canResolve && <form className="form-sheet" aria-label={t.resolve} onSubmit={e => { e.preventDefault(); if (ok && !disabled) void run(uatApi.resolve(f, state, resolution.trim(), null)) }}>
+      <div className="form-grid"><label>{t.resolution}<select aria-label={t.resolution} value={state} onChange={e => setState(e.target.value)}><option value="">—</option>{states.map(s => <option key={s} value={s}>{pilotWord(t, 'finding_' + s)}</option>)}</select></label>
+      <label>{t.resolutionNote}<input aria-label={t.resolutionNote} minLength={10} maxLength={500} value={resolution} onChange={e => setResolution(e.target.value)}/></label></div>
       <Button type="submit" disabled={disabled || !ok}>{t.resolve}</Button></form>}
   </li>
 }

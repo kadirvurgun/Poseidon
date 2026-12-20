@@ -11,6 +11,7 @@ import { EffectiveView, RevisionBadge, RiskBadge, ScopeView, StatusBadge, ValueV
 import { inheritAllowed, parameterApi, parseInteger, reasonValid, revisionRefValid, selectorValue, type Change, type ChangePage, type ChangeSummary, type Context, type Definition,
   type Effective, type Inventory, type InventoryItem, type ParameterValue, type Revision, type RevisionRef, type Scope, type ValueMode } from './parameter-api'
 import { SystemValue } from '../components/CodeLabel'
+import { TechnicalDetails } from '../components/TechnicalDetails'
 
 const base = '/app/tenant-configuration'
 type Move = (href: string) => void
@@ -67,8 +68,6 @@ function ContextFields({ t, item, form, onChange, offered, prefix, disabled = fa
 function Facts({ t, item }: { t: Copy; item: InventoryItem }) {
   const rows: [string, ReactNode][] = [
     [t.owner, item.ownerDomain],
-    [t.sourceDocument, <span className="parameter-wrap">{item.ownerDocument ?? t.notDeclared}</span>],
-    [t.locator, <code>54.01 {item.sourceLocator}</code>],
     [t.kind, word(t, 'kind_' + item.classification)],
     [t.valueType, <><SystemValue value={item.valueType ?? t.notDeclared}/>{item.unit && <> · {word(t, 'unit_' + item.unit)}</>}</>],
     [t.range, item.minimum !== null || item.maximum !== null ? `${item.minimum ?? '…'} – ${item.maximum ?? '…'}` : t.notDeclared],
@@ -77,7 +76,8 @@ function Facts({ t, item }: { t: Copy; item: InventoryItem }) {
     [t.selector, item.requiredSelectors.length ? <SystemValue value={item.requiredSelectors.join(', ')}/> : t.none],
     [t.fallback, word(t, 'fallback_' + item.fallback)],
     [t.sourceDefault, item.sourceDefault === null ? t.none : <><SystemValue value={item.sourceDefault}/> <small>{t.defaultNotActive}</small></>]]
-  return <dl className="parameter-facts">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+  return <><dl className="parameter-facts">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <TechnicalDetails>{t.sourceDocument}: {item.ownerDocument ?? t.notDeclared} · {t.locator}: <code>54.01 {item.sourceLocator}</code></TechnicalDetails></>
 }
 
 // Effective value of one exact context, now or as it was known at a past instant (effectiveAt and knownAt are separate).
@@ -96,14 +96,14 @@ function Resolver({ t, lang, item, disabled }: { t: Copy; lang: AppLocale; item:
   }
   return <section aria-label={t.resolve}>
     <h3>{t.resolve}</h3>
-    <form className="parameter-form" aria-label={t.resolve} onSubmit={e => { e.preventDefault(); void read() }}>
+    <form className="form-sheet parameter-form" aria-label={t.resolve} onSubmit={e => { e.preventDefault(); void read() }}>
       <ContextFields t={t} item={item} form={form} onChange={f => { setForm(f); reset() }} offered={['TENANT', 'COMPANY', 'VESSEL']} prefix="pm-r" disabled={busy}/>
-      <div className="parameter-check"><input id="pm-r-hist" type="checkbox" checked={historical} disabled={busy} onChange={e => { setHistorical(e.target.checked); reset() }}/><label htmlFor="pm-r-hist">{t.asOf}</label></div>
+      <div className="form-grid"><div className="form-field parameter-check"><input id="pm-r-hist" type="checkbox" checked={historical} disabled={busy} onChange={e => { setHistorical(e.target.checked); reset() }}/><label htmlFor="pm-r-hist">{t.asOf}</label></div>
       {historical && <>
-        <label htmlFor="pm-r-eff">{t.effectiveAt} ({localZone()})</label>
-        <input id="pm-r-eff" type="datetime-local" required disabled={busy} value={effectiveAt} onChange={e => { setEffectiveAt(e.target.value); reset() }}/>
-        <label htmlFor="pm-r-known">{t.knownAt} ({localZone()})</label>
-        <input id="pm-r-known" type="datetime-local" required disabled={busy} value={knownAt} onChange={e => { setKnownAt(e.target.value); reset() }}/></>}
+        <div className="form-field"><label htmlFor="pm-r-eff">{t.effectiveAt} ({localZone()})</label>
+        <input id="pm-r-eff" type="datetime-local" required disabled={busy} value={effectiveAt} onChange={e => { setEffectiveAt(e.target.value); reset() }}/></div>
+        <div className="form-field"><label htmlFor="pm-r-known">{t.knownAt} ({localZone()})</label>
+        <input id="pm-r-known" type="datetime-local" required disabled={busy} value={knownAt} onChange={e => { setKnownAt(e.target.value); reset() }}/></div></>}</div>
       <EnterpriseActions layout="form"><Button type="submit" variant="outline" disabled={disabled || busy || !ready}>{t.resolve}</Button></EnterpriseActions>
     </form>
     {problem && <p role="alert" data-code={problem}>{word(t, 'code_' + problem)}</p>}
@@ -187,34 +187,34 @@ export function DraftForm({ t, lang, item, definitionVersion, canResolve, change
     <h2 className="parameter-wrap">{t.newDraft}: <bdi dir="ltr">{item.key}</bdi></h2>
     <Facts t={t} item={item}/>
     {revision && <p role="note" data-state="rollback">{t.rollbackNote} {t.revision} {revision.sequence}</p>}
-    <form className="parameter-form" aria-label={t.newDraft} onSubmit={e => { e.preventDefault(); void check() }}>
+    <form className="form-sheet parameter-form" aria-label={t.newDraft} onSubmit={e => { e.preventDefault(); void check() }}>
       <ContextFields t={t} item={item} form={form} onChange={f => { setForm(f); edited() }} offered={offered} prefix="pm-d" disabled={busy || change !== null}/>
-      <label htmlFor="pm-d-mode">{t.valueMode}</label>
+      <div className="form-grid"><div className="form-field"><label htmlFor="pm-d-mode">{t.valueMode}</label>
       <select id="pm-d-mode" value={mode} disabled={busy} onChange={e => { setMode(e.target.value as ValueMode); edited() }}><option value="VALUE">{t.mode_VALUE}</option>
-        {(canInherit || mode === 'INHERIT') && <option value="INHERIT">{t.mode_INHERIT}</option>}</select>
+        {(canInherit || mode === 'INHERIT') && <option value="INHERIT">{t.mode_INHERIT}</option>}</select></div>
       {mode === 'VALUE' && item.valueType === 'INTEGER' && <>
-        <label htmlFor="pm-d-value">{t.newValue}{item.unit && <> ({word(t, 'unit_' + item.unit)})</>}</label>
+        <div className="form-field"><label htmlFor="pm-d-value">{t.newValue}{item.unit && <> ({word(t, 'unit_' + item.unit)})</>}</label>
         <input id="pm-d-value" inputMode="numeric" required maxLength={17} autoComplete="off" value={raw} disabled={busy} aria-invalid={raw !== '' && value === null} aria-describedby="pm-d-value-hint"
           onChange={e => { setRaw(e.target.value); edited() }}/>
-        <small id="pm-d-value-hint">{t.range}: {item.minimum ?? '…'} – {item.maximum ?? '…'}</small></>}
+        <small id="pm-d-value-hint">{t.range}: {item.minimum ?? '…'} – {item.maximum ?? '…'}</small></div></>}
       {mode === 'VALUE' && item.valueType === 'BOOLEAN' && <>
-        <label htmlFor="pm-d-value">{t.newValue}</label>
+        <div className="form-field"><label htmlFor="pm-d-value">{t.newValue}</label>
         <select id="pm-d-value" required value={raw} disabled={busy} onChange={e => { setRaw(e.target.value); edited() }}><option value="">—</option><option value="true">{t.yes}</option>
-          <option value="false">{t.no}</option></select></>}
+          <option value="false">{t.no}</option></select></div></>}
       {mode === 'VALUE' && item.valueType === 'REVISION_REF' && <fieldset><legend>{t.refLegend}</legend>
         <p><small>{t.refHint}</small></p>
         <p>{t.ref_ownerDomain}: <SystemValue value={item.ownerDomain}/></p>
         {refFields.map(f => <div key={f} className="parameter-field"><label htmlFor={'pm-d-' + f}>{word(t, 'ref_' + f)}</label>
           <input id={'pm-d-' + f} required maxLength={64} autoComplete="off" spellCheck={false} value={ref[f]} disabled={busy}
             aria-invalid={ref[f] !== '' && !revisionRefValid({ ...validRef, [f]: ref[f] })} onChange={e => { setRef({ ...ref, [f]: e.target.value.trim() }); edited() }}/></div>)}</fieldset>}
-      <label htmlFor="pm-d-from">{t.effectiveFrom} ({localZone()})</label>
+      <div className="form-field"><label htmlFor="pm-d-from">{t.effectiveFrom} ({localZone()})</label>
       <input id="pm-d-from" type="datetime-local" value={from} disabled={busy} aria-describedby="pm-d-from-hint" onChange={e => { setFrom(e.target.value); edited() }}/>
-      <small id="pm-d-from-hint">{effectiveFrom ? <When lang={lang} value={effectiveFrom}/> : t.fromHint}</small>
-      <label htmlFor="pm-d-to">{t.effectiveTo} ({localZone()})</label>
-      <input id="pm-d-to" type="datetime-local" value={to} disabled={busy} aria-invalid={!datesValid} onChange={e => { setTo(e.target.value); edited() }}/>
-      <label htmlFor="pm-d-reason">{t.reason}</label>
+      <small id="pm-d-from-hint">{effectiveFrom ? <When lang={lang} value={effectiveFrom}/> : t.fromHint}</small></div>
+      <div className="form-field"><label htmlFor="pm-d-to">{t.effectiveTo} ({localZone()})</label>
+      <input id="pm-d-to" type="datetime-local" value={to} disabled={busy} aria-invalid={!datesValid} onChange={e => { setTo(e.target.value); edited() }}/></div>
+      <div className="form-field"><label htmlFor="pm-d-reason">{t.reason}</label>
       <textarea id="pm-d-reason" required minLength={10} maxLength={2000} rows={3} value={reason} disabled={busy} aria-describedby="pm-d-reason-hint" onChange={e => { setReason(e.target.value); edited() }}/>
-      <small id="pm-d-reason-hint">{t.reasonHint}</small>
+      <small id="pm-d-reason-hint">{t.reasonHint}</small></div></div>
       <EnterpriseActions layout="form"><Button type="submit" variant="outline" disabled={disabled || busy || !ready}>{t.check}</Button></EnterpriseActions>
     </form>
     {problem && <p role="alert" data-code={problem}>{word(t, 'code_' + problem)}</p>}
@@ -255,10 +255,10 @@ export function ChangeDetail({ t, lang, change, summary, item, inventory, actorI
       {own && <FourEyesNote language={lang}><span data-state="own-proposal">{t.ownProposal}</span></FourEyesNote>}
       {synthetic && <p role="note" data-state="synthetic">{t.code_synthetic_not_approvable}</p>}
       {own ? null : !inventory.canApprove && !inventory.canReject ? <p data-state="cannot-decide">{t.cannotDecide}</p>
-        : <form className="parameter-form" aria-label={t.decision} onSubmit={e => e.preventDefault()}>
-          <label htmlFor="pm-decision">{t.decisionReason}</label>
+        : <form className="form-sheet parameter-form" aria-label={t.decision} onSubmit={e => e.preventDefault()}>
+          <div className="form-grid"><div className="form-field"><label htmlFor="pm-decision">{t.decisionReason}</label>
           <textarea id="pm-decision" required minLength={10} maxLength={2000} rows={3} value={reason} aria-describedby="pm-decision-hint" onChange={e => setReason(e.target.value)}/>
-          <small id="pm-decision-hint">{t.reasonHint}</small>
+          <small id="pm-decision-hint">{t.reasonHint}</small></div></div>
           <EnterpriseActions layout="form" aria-label={t.decision}>
             {inventory.canApprove && !synthetic && <ConfirmAction label={t.approve} language={lang} disabled={closed} onConfirm={() => void run(parameterApi.decide(change, pending.id, 'approve', reason))}/>}
             {inventory.canReject && <ConfirmAction variant="destructive" label={t.reject} language={lang} disabled={closed} onConfirm={() => void run(parameterApi.decide(change, pending.id, 'reject', reason))}/>}
