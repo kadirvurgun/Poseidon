@@ -2,6 +2,9 @@
 
 
 
+## NP-13 — Bütçe, fatura, üçlü eşleştirme, ödeme kaydı, tedarikçi portalı; yerel paket, push edilmedi, kabul edilmedi (21.12.2026)
+- Dal `feature/np-finance-20261220`. Yerel: build 0/0, Domain 2922/2922, Persistence 373/373, API 850/850 (Integration dışı), tsc 0, ilgili vitest geçti. PostgreSQL testleri ve bağımsız QA DEFERRED. Yasal defter değildir. Ayrıntı: `docs/phases/NP-13.md`.
+
 ## PRODUCT-UX-DESIGN-02..05 — Tek grid yapısı, sade menü, gerekçeli iptal; DESIGN-04 UAT'ta, DESIGN-05 CI bekliyor (16.12.2026)
 - DESIGN-04: PR #75 CI yeşil (7f3b2722), integration'a birleşti, UAT `uat-20261216-7f3b272`. DESIGN-05 yerelde; PostgreSQL testleri CI'ye DEFERRED, bağımsız QA yapılmadı. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-02-05.md`.
 
