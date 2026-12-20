@@ -2,6 +2,10 @@
 
 
 
+## STCW-PERSON-CREDENTIALS-01 — Personel belgeleri kişiye bağlı (PO UAT, 19.12.2026); yerel doğrulandı, CI bekliyor, kabul edilmedi (21.12.2026)
+- Kişi kartında belge yönetimi (taslak/gönder/doğrula/yenile, taranmış kopya, beyan eden doğrulayamaz); gemi mürettebat kartı yalnız okur. Uygunluk, sicil, OCIMF ve çevrimdışı kopya kişiden okur; eski gemi kartı şablonu kişiye taslak yazar. Yeni PO analizleri kaynak sistemine eklendi.
+- Yerel: Domain 2892/2892, API 853/853, Persistence 360/360 (Integration hariç), tsc 0, ilgili vitest geçti. PostgreSQL DEFERRED → CI; bağımsız QA bekliyor. STCW-02..05 açık. Ayrıntı: `docs/phases/STCW-PERSON-CREDENTIALS-01.md`.
+
 ## PRODUCT-UX-DESIGN-06 — Ortak form düzeni, QA bulgularının düzeltmesi; CI bekliyor (20.12.2026)
 - PR #76 (1e246ce4) bağımsız QA ile notlu kabul edildi, birleşti, UAT `uat-20261216-1e246ce`. DESIGN-06 yerelde doğrulandı (vitest 5453/5453, sunucu birim testleri yeşil); tam PostgreSQL paketi CI'de, bağımsız QA bekliyor. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-06.md`.
 

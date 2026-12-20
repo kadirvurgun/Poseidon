@@ -1,7 +1,12 @@
 # Claude handoff
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-11-18 (Claude Opus 5.5, Codex'ten devralma oturumu)
+Güncelleme: 2026-12-21 (Claude Opus 5.5)
+
+## Aktif çalışma (21.12.2026) — STCW kişi belgeleri (PO UAT 19.12.2026)
+- Dal `feature/stcw-person-credentials-20261221`, worktree `.runtime/worktrees/stcw-person` (taban `origin/feature/product-ux-20261211`). `frontend/node_modules` npm ci ile kurulu (junction değil).
+- Biten: STCW-01 (kişi belgesi, API, UI, okuyucular, eski şablon → kişiye taslak, geçiş, testler). Rapor: `docs/phases/STCW-PERSON-CREDENTIALS-01.md`. Plan: `docs/analysis/stcw-person-credentials-20261221.md`.
+- Sıradaki: push + entegrasyon dalına PR + CI; STCW-02 (belge türü kataloğu, matris–pozisyon bağı), STCW-03 (bildirim kademeleri, alıcılar, haftalık e-posta), STCW-04 (Advisory'de aşılamayan yasal kapı, römorkör haftalık plan, hızlı değişim), STCW-05; düzenleyici girdi zinciri (TugReadiness, OperationEquipment, ComplianceInput, CrewOwningInput, CertificateReader) kişiye taşınacak; 15 dilin çevirisi.
 
 ## Durduruldu (11.12.2026, kullanıcı isteği) — kaldığın yer
 - Dal `feature/local-identity-20261209` (PR #72), worktree `.runtime/worktrees/local-identity`.
