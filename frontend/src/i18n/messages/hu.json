@@ -13105,7 +13105,6 @@
       "sp_ABSENT": "Nincs meg",
       "sp_UNVERIFIED": "Ellenőrizetlen",
       "tr_PASSED": "Megfelelt",
-      "tr_PASSED_WITH_FINDINGS": "Megfelelt észrevételekkel",
       "tr_FAILED": "Nem felelt meg",
       "cs_MISSING": "Nincs tanúsítvány",
       "cs_DECLARED": "Bejelentve",
@@ -13237,7 +13236,11 @@
       "err_summary_has_no_time": "A munkaösszefoglalónak nincs ideje.",
       "err_review_open": "Már van nyitott felülvizsgálat.",
       "err_invalid_state": "A rekord nem megfelelő állapotban van ehhez a lépéshez.",
-      "err_idempotency_key_reused": "Ezt a kérést már elküldték más tartalommal."
+      "err_idempotency_key_reused": "Ezt a kérést már elküldték más tartalommal.",
+      "tr_UNKNOWN": "Ismeretlen",
+      "due_DEVICE_UNKNOWN": "Eszköz ismeretlen",
+      "checkPackage": "Ellenőrzési eredmény rögzítése",
+      "checkNote": "Egyszer rögzítse a fedélzeti vizsgálat eredményét és a tartalom osztályát. Ismeretlen osztályú csomagból nem készül másolat."
     }
   },
   "pairs": {

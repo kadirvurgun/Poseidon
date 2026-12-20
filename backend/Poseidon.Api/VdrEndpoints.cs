@@ -39,10 +39,12 @@ public static partial class VdrEndpoints
         g.MapPost("/cases/{caseId:guid}/tasks", (Guid caseId, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<VdrTaskOpenCommand>(h, db, "VdrTaskOpen", Command, true, caseId, null,
             (a, _) => Writer(a, VdrPolicy.TaskOpen), c => c.Id, OpenTask, FreshCase(h, caseId))).WithName("VdrTaskOpen").Accepts<VdrTaskOpenCommand>("application/json").Produces<VdrCaseDto>();
         g.MapPost("/tasks/{taskId:guid}/statements", (Guid taskId, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<VdrStatementCommand>(h, db, "VdrTaskStatement", Command, true, taskId, null,
-            (a, _) => Writer(a, VdrPolicy.TaskReport) || Writer(a, VdrPolicy.TaskOpen) || Writer(a, VdrPolicy.TaskVerify) || Writer(a, VdrPolicy.ExceptionReviewPermission), c => c.Id, Statement, FreshTaskCase(h, taskId)))
+            (a, _) => Writer(a, VdrPolicy.TaskReport) || Writer(a, VdrPolicy.TaskOpen) || Writer(a, VdrPolicy.TaskVerify) || Writer(a, VdrPolicy.ExceptionReviewPermission), c => c.Id, c => Statement(c, CertificateRenewalEndpoints.Human(h, c.Actor)), FreshTaskCase(h, taskId)))
             .WithName("VdrTaskStatement").Accepts<VdrStatementCommand>("application/json").Produces<VdrCaseDto>().Produces<RiskFailure>(422);
         g.MapPost("/cases/{caseId:guid}/packages", (Guid caseId, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<VdrPackageCommand>(h, db, "VdrPackageRegister", Command, true, caseId, null,
             (a, _) => Writer(a, VdrPolicy.PackageImport), c => c.Id, RegisterPackage, FreshCase(h, caseId))).WithName("VdrPackageRegister").Accepts<VdrPackageCommand>("application/json").Produces<VdrCaseDto>();
+        g.MapPost("/cases/{caseId:guid}/package-checks", (Guid caseId, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<VdrPackageCheckCommand>(h, db, "VdrPackageCheck", Command, true, caseId, null,
+            (a, _) => Writer(a, VdrPolicy.PackageImport), c => c.PackageId, CheckPackage, FreshCase(h, caseId))).WithName("VdrPackageCheck").Accepts<VdrPackageCheckCommand>("application/json").Produces<VdrCaseDto>();
         g.MapPost("/packages/{packageId:guid}/copies", (Guid packageId, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<VdrCopyCommand>(h, db, "VdrCopyCreate", Command, true, packageId, null,
             (a, _) => Writer(a, VdrPolicy.PackageImport), c => c.Id, CreateCopy, FreshCopy)).WithName("VdrCopyCreate").Accepts<VdrCopyCommand>("application/json").Produces<VdrCopyDto>().Produces<RiskFailure>(422);
         g.MapPost("/copies/{copyId:guid}/chunks", (Guid copyId, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<VdrChunkCommand>(h, db, "VdrCopyChunk", Command, true, copyId, null,
@@ -119,7 +121,8 @@ public static partial class VdrEndpoints
         if (row.Version != x.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
         if (VdrPolicy.ApplicabilityRefusal(x.State, x.Basis, Trim(x.ExemptionRef)) is { } refusal) return RiskOutcome.Fail(refusal == "invalid_request" ? 400 : 422, refusal);
         // The person who described the device does not also decide its applicability (G22 maker/checker spirit; 54.02 separation of duties).
-        if (x.State != VdrPolicy.ReviewRequired && row.SavedBy == c.Actor.Id) return RiskOutcome.Fail(403, "separation_of_duties");
+        if (x.State != VdrPolicy.ReviewRequired && (row.SavedBy == c.Actor.Id ||
+            await c.Db.VdrDeviceRevisions.AnyAsync(v => v.DeviceId == row.Id && v.ReasonCode != "APPLICABILITY" && v.ActorId == c.Actor.Id, c.Ct))) return RiskOutcome.Fail(403, "separation_of_duties");
         row.Revision += 1; row.Applicability = x.State; row.ApplicabilityBasis = Trim(x.Basis); row.ExemptionRef = Trim(x.ExemptionRef);
         row.ApplicabilityBy = x.State == VdrPolicy.ReviewRequired && x.Basis == null ? null : c.Actor.Id; row.ApplicabilityAt = row.ApplicabilityBy == null ? null : c.Now;
         AddRevision(c.Db, row, "APPLICABILITY", c.Actor.Id, c.Now);
@@ -168,7 +171,7 @@ public static partial class VdrEndpoints
         var earlier = await c.Db.VdrPreservationTasks.AsNoTracking().Where(t => t.CaseId == c.RouteId && t.SourceKey == key).OrderByDescending(t => t.AttemptNo).ToArrayAsync(c.Ct);
         if (earlier.Any(t => VdrPolicy.IsOpen(t.State))) return RiskOutcome.Fail(409, "task_open");
         // A device decided later is reconciled with the task that had none (G19 PreservationTask): no second open task for the same case.
-        if (key != Guid.Empty && await c.Db.VdrPreservationTasks.AnyAsync(t => t.CaseId == c.RouteId && t.SourceKey == Guid.Empty && VdrPolicy.OpenTaskStates.Contains(t.State), c.Ct))
+        if (await c.Db.VdrPreservationTasks.AnyAsync(t => t.CaseId == c.RouteId && (key == Guid.Empty || t.SourceKey == Guid.Empty) && VdrPolicy.OpenTaskStates.Contains(t.State), c.Ct))
             return RiskOutcome.Fail(409, "task_open");
         var previous = earlier.FirstOrDefault();
         // With a matching company rule the task waits for confirmation; without one the master first assesses (G03). No legal period is invented.
@@ -179,7 +182,7 @@ public static partial class VdrEndpoints
         return RiskOutcome.Ok(x.Id, 1);
     }
 
-    private static async Task<RiskOutcome> Statement(RiskContext<VdrStatementCommand> c)
+    private static async Task<RiskOutcome> Statement(RiskContext<VdrStatementCommand> c, bool human)
     {
         var x = c.Command; var vessel = c.Vessel!.Value;
         if (x.Id == Guid.Empty || !VdrPolicy.In(x.Kind, VdrPolicy.StatementKinds)) return RiskOutcome.Fail(400, "invalid_request");
@@ -194,6 +197,8 @@ public static partial class VdrEndpoints
             _ => Writer(c.Actor, VdrPolicy.TaskReport)
         };
         if (!right) return RiskOutcome.Fail(403, "permission_denied");
+        // Verifying, returning and reviewing an exception are a person's decisions, never an automated or impersonated actor's.
+        if (x.Kind is VdrPolicy.Verify or VdrPolicy.Return or VdrPolicy.ExceptionReview && !human) return RiskOutcome.Fail(403, "permission_denied");
         if (task.Revision != x.ExpectedRevision) return RiskOutcome.Fail(409, "version_conflict");
         string? source = null; DateTimeOffset? utc = null;
         if (x.OccurredAt != null && (!VdrPolicy.ParseSourceTime(x.OccurredAt, out utc, out _) || utc == null || utc > c.Now.AddMinutes(5))) return RiskOutcome.Fail(400, "occurred_at_invalid");
@@ -206,13 +211,16 @@ public static partial class VdrEndpoints
         if (x.Kind == VdrPolicy.DeclareNotPreserved && string.IsNullOrWhiteSpace(x.AlternativeSource)) missing.Add("alternative_source");
         if (missing.Count > 0) return RiskOutcome.Fail(422, "statement_incomplete", [.. missing]);
         // NOT_APPLICABLE: the device is confirmed absent by an authorised person; the device obligation itself stays open in E01 (G03 table).
-        if (x.Kind == VdrPolicy.DeclareNotApplicable && task.DeviceId is { } dev && await c.Db.VdrDevices.AnyAsync(d => d.Id == dev && d.DeviceStatus != VdrPolicy.NoDevice, c.Ct))
+        // A task opened without a device checks the vessel's profile: UNKNOWN or no profile never becomes "not applicable".
+        if (x.Kind == VdrPolicy.DeclareNotApplicable && !await c.Db.VdrDevices.AnyAsync(d => d.VesselId == vessel && (task.DeviceId == null || d.Id == task.DeviceId) && d.DeviceStatus == VdrPolicy.NoDevice, c.Ct))
             return RiskOutcome.Fail(422, "device_present");
         var pending = task.PendingReportId is { } pid ? await c.Db.VdrTaskStatements.AsNoTracking().SingleAsync(s => s.Id == pid, c.Ct) : null;
         var hasEvidence = x.Kind == VdrPolicy.Verify ? pending?.EvidenceRef != null : !string.IsNullOrWhiteSpace(x.EvidenceRef);
         var (next, refusal) = VdrPolicy.Transition(task.State, x.Kind, c.Actor.Id, task.PendingReporterId, hasEvidence);
         if (refusal != null) return RiskOutcome.Fail(refusal switch { "separation_of_duties" => 403, "invalid_request" => 400, "evidence_required" => 422, _ => 409 }, refusal);
         if (x.Kind == VdrPolicy.ExceptionReview && task.ExceptionReviewed) return RiskOutcome.Fail(409, "invalid_state");
+        if (x.Kind == VdrPolicy.ExceptionReview && await c.Db.VdrTaskStatements.AnyAsync(s => s.TaskId == task.Id && s.ToState == VdrPolicy.NotPreserved && s.Kind == VdrPolicy.DeclareNotPreserved && s.ActorId == c.Actor.Id, c.Ct))
+            return RiskOutcome.Fail(403, "separation_of_duties");
         var seq = await c.Db.VdrTaskStatements.Where(s => s.TaskId == task.Id).Select(s => (long?)s.Seq).MaxAsync(c.Ct) ?? 0;
         c.Db.VdrTaskStatements.Add(new() { TenantId = c.Actor.TenantId, VesselId = vessel, Id = x.Id, TaskId = task.Id, Seq = seq + 1, Kind = x.Kind, FromState = task.State, ToState = next!,
             OccurredAtSource = source, OccurredAtUtc = utc, Method = x.Method, EvidenceRef = Trim(x.EvidenceRef), Reason = Trim(x.Reason), AlternativeSource = Trim(x.AlternativeSource),
@@ -248,12 +256,38 @@ public static partial class VdrEndpoints
                 ByteCount = x.ByteCount, ContentClass = x.ContentClass, Format = x.Format.Trim(), SourceVersion = Trim(x.SourceVersion), RangeFrom = x.RangeFrom, RangeTo = x.RangeTo,
                 ScanResult = x.ScanResult, State = state, ErrorCode = error, LocalRef = x.LocalRef.Trim(), ReceivedBy = c.Actor.Id, ReceivedAt = c.Now });
         }
-        else if (existing.State == VdrPolicy.Quarantined || source != null && source != existing.SourceSha256 && existing.SourceSha256 != null) return RiskOutcome.Fail(409, "package_conflict");
+        else if (existing.State == VdrPolicy.Quarantined || source != null && source != sha) return RiskOutcome.Fail(409, "package_conflict");
         // The same bytes are one package; another authorised case only adds a link (G06). The answer never says which other case uses it.
         if (!await c.Db.VdrCaseLinks.AnyAsync(l => l.CaseId == c.RouteId && l.Kind == "PACKAGE" && l.TargetId == packageId, c.Ct))
             c.Db.VdrCaseLinks.Add(new() { TenantId = c.Actor.TenantId, VesselId = vessel, Id = Guid.NewGuid(), CaseId = c.RouteId!.Value, Kind = "PACKAGE", TargetId = packageId, Reason = x.Reason.Trim(), LinkedBy = c.Actor.Id, LinkedAt = c.Now });
         await c.Db.SaveChangesAsync(c.Ct);
         return RiskOutcome.Ok(packageId, 1);
+    }
+
+    // G05 steps 2-3 after receipt: the malware scan result and the content classification are recorded once by an authorised person;
+    // a package still QUEUED/VERIFYING gets its scan outcome, an UNKNOWN content class its class. Nothing else of a package ever changes.
+    private static async Task<RiskOutcome> CheckPackage(RiskContext<VdrPackageCheckCommand> c)
+    {
+        var x = c.Command; var vessel = c.Vessel!.Value;
+        if (x.PackageId == Guid.Empty || x.ScanResult == null && x.ContentClass == null || x.ScanResult != null && !VdrPolicy.In(x.ScanResult, VdrPolicy.ScanResults) ||
+            x.ContentClass != null && x.ContentClass is not (VdrPolicy.Audio or VdrPolicy.NoAudio)) return RiskOutcome.Fail(400, "invalid_request");
+        if (await CaseOf(c.Db, c.Actor, vessel, c.RouteId!.Value, c.Ct) == null) return RiskOutcome.Fail(404, "resource_not_found");
+        if (!await c.Db.VdrCaseLinks.AnyAsync(l => l.CaseId == c.RouteId && l.Kind == "PACKAGE" && l.TargetId == x.PackageId, c.Ct)) return RiskOutcome.Fail(404, "resource_not_found");
+        var p = await c.Db.VdrSourcePackages.SingleOrDefaultAsync(k => k.VesselId == vessel && k.Id == x.PackageId, c.Ct);
+        if (p == null) return RiskOutcome.Fail(404, "resource_not_found");
+        if (x.ScanResult != null)
+        {
+            if (p.State is not (VdrPolicy.Queued or VdrPolicy.Verifying) || x.ScanResult == "NOT_SCANNED") return RiskOutcome.Fail(409, "invalid_state");
+            var (state, _, error) = VdrPolicy.Receive(p.Sha256, p.SourceSha256, x.ScanResult, p.Format);
+            p.ScanResult = x.ScanResult; p.State = state; p.ErrorCode = error;
+        }
+        if (x.ContentClass != null)
+        {
+            if (p.ContentClass != VdrPolicy.UnknownContent || p.State == VdrPolicy.Quarantined) return RiskOutcome.Fail(409, "invalid_state");
+            p.ContentClass = x.ContentClass;
+        }
+        await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(p.Id, 1);
     }
 
     private static async Task<RiskOutcome> CreateCopy(RiskContext<VdrCopyCommand> c)

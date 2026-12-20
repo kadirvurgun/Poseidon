@@ -230,4 +230,41 @@ public sealed partial class DirectoryWorkspaceTests
         await VdrCode(await Send(c, Vdr("device"), VdrDeviceCmd(view.Device?.Version, VdrPolicy.SVdr), key), HttpStatusCode.Conflict, "idempotency_key_reused");
         await VdrCode(await Send(c, Vdr("device"), VdrDeviceCmd(view.Device?.Version)), HttpStatusCode.Conflict, "version_conflict");
     }
+
+    [Fact]
+    [Trait("Requirement", "PS-VDR-AN-01-G05")] // QA VDR-PHASE1: UNKNOWN never "not applicable"; a package is checked once after receipt; a differing source digest never joins silently
+    public async Task Unknown_device_never_becomes_not_applicable_and_a_package_is_checked_once()
+    {
+        await using var host = Host(); using var c = Client(host);
+        var describer = Guid.NewGuid(); await VdrAs(c, host.Services, describer, VdrAll);
+        var before = await VdrGet<VdrDeviceViewDto>(c, "device");
+        var unknown = await RiskOk<VdrDeviceViewDto>(await Send(c, Vdr("device"), VdrDeviceCmd(before.Device?.Version, VdrPolicy.Unknown)));
+        Assert.Equal("DEVICE_UNKNOWN", unknown.TestDueState);
+        Assert.Equal("DEVICE_UNKNOWN", (await c.GetFromJsonAsync<VdrFleetDto>("/api/v1/vdr/fleet", Ct))!.Items.Single(r => r.VesselId == SeedVessel.Id).TestDueState);
+        // A task opened without a device cannot be declared "not applicable" while the profile says UNKNOWN.
+        var caseId = await VdrCase();
+        var opened = await RiskOk<VdrCaseDto>(await Send(c, Vdr($"cases/{caseId}/tasks"), new VdrTaskOpenCommand(Guid.NewGuid(), null, null, VdrWhy, null, null)));
+        var task = Assert.Single(opened.Tasks);
+        await VdrCode(await Send(c, Vdr($"tasks/{task.Id}/statements"), new VdrStatementCommand(Guid.NewGuid(), task.Revision, VdrPolicy.DeclareNotApplicable, null, null, null, VdrWhy, null)),
+            HttpStatusCode.UnprocessableEntity, "device_present");
+        // A second open task of the same case is refused whatever its source.
+        await VdrCode(await Send(c, Vdr($"cases/{caseId}/tasks"), new VdrTaskOpenCommand(Guid.NewGuid(), null, null, VdrWhy, null, null)), HttpStatusCode.Conflict, "task_open");
+        // Package registered before its scan and classification: verifying, no copy until a person records both.
+        var device = (await RiskOk<VdrDeviceViewDto>(await Send(c, Vdr("device"), VdrDeviceCmd(unknown.Device!.Version)))).Device!;
+        var digest = Sha("FICTIONAL unchecked package " + Guid.NewGuid());
+        var registered = await RiskOk<VdrCaseDto>(await Send(c, Vdr($"cases/{caseId}/packages"), new VdrPackageCommand(Guid.NewGuid(), device.Id, digest, null, 2048, VdrPolicy.UnknownContent, VdrPolicy.SyntheticCsv, "1",
+            null, null, "NOT_SCANNED", "FICTIONAL onboard store /vdr/2", VdrWhy)));
+        var package = Assert.Single(registered.Packages); Assert.Equal(VdrPolicy.Verifying, package.State);
+        await VdrCode(await Send(c, Vdr($"packages/{package.Id}/copies"), new VdrCopyCommand(Guid.NewGuid(), VdrPolicy.SyntheticCsv + "/r1", ["SOG"], "FICTIONAL-CONSENT")), HttpStatusCode.UnprocessableEntity, "package_not_ready");
+        // The same bytes with a source digest that differs never join the case silently.
+        await VdrCode(await Send(c, Vdr($"cases/{caseId}/packages"), new VdrPackageCommand(Guid.NewGuid(), device.Id, digest, Sha("FICTIONAL other " + Guid.NewGuid()), 2048, VdrPolicy.NoAudio, VdrPolicy.SyntheticCsv, "1",
+            null, null, "CLEAN", "FICTIONAL onboard store /vdr/2", VdrWhy)), HttpStatusCode.Conflict, "package_conflict");
+        var checkedCase = await RiskOk<VdrCaseDto>(await Send(c, Vdr($"cases/{caseId}/package-checks"), new VdrPackageCheckCommand(package.Id, "CLEAN", VdrPolicy.NoAudio)));
+        Assert.Equal((VdrPolicy.ReadyForReview, VdrPolicy.NoAudio, "CLEAN"), (checkedCase.Packages[0].State, checkedCase.Packages[0].ContentClass, checkedCase.Packages[0].ScanResult));
+        await VdrCode(await Send(c, Vdr($"cases/{caseId}/package-checks"), new VdrPackageCheckCommand(package.Id, "INFECTED", null)), HttpStatusCode.Conflict, "invalid_state");
+        await VdrCode(await Send(c, Vdr($"cases/{caseId}/package-checks"), new VdrPackageCheckCommand(package.Id, null, VdrPolicy.Audio)), HttpStatusCode.Conflict, "invalid_state");
+        await RiskOk<VdrCopyDto>(await Send(c, Vdr($"packages/{package.Id}/copies"), new VdrCopyCommand(Guid.NewGuid(), VdrPolicy.SyntheticCsv + "/r1", ["SOG"], "FICTIONAL-CONSENT")));
+        // The case list covers every vessel in scope without a vessel query.
+        Assert.Contains((await c.GetFromJsonAsync<VdrCaseListDto>("/api/v1/vdr/cases", Ct))!.Items, r => r.CaseId == caseId && r.VesselId == SeedVessel.Id);
+    }
 }

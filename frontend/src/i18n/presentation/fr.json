@@ -236,7 +236,14 @@
       "assessment_state_locked": "L'évaluation n'est plus un brouillon sur le serveur (soumise, revue ou approuvée) ; la modification hors ligne n'a donc pas été appliquée.",
       "offline_replay_refused": "Le serveur a refusé d'appliquer cet enregistrement hors ligne car il aurait modifié le statut ou l'approbation de l'évaluation. Rien n'a été modifié.",
       "offline_effectiveness_online": "Déclarer une mesure de maîtrise efficace exige une connexion et une personne ; l'enregistrement hors ligne n'a pas été appliqué.",
-      "offline_policy_setting_unreadable": "La révision enregistrée de la politique hors ligne est illisible et ne peut pas être décidée ; proposez une nouvelle révision."
+      "offline_policy_setting_unreadable": "La révision enregistrée de la politique hors ligne est illisible et ne peut pas être décidée ; proposez une nouvelle révision.",
+      "task_open": "Une tâche de préservation est déjà ouverte pour cet événement.",
+      "test_task_open": "Une tâche d'essai est déjà ouverte.",
+      "package_conflict": "Cette empreinte est enregistrée pour un autre appareil.",
+      "review_open": "Une revue est déjà ouverte.",
+      "chunk_conflict": "Ce fragment a déjà été envoyé avec un autre contenu.",
+      "copy_exists": "Une copie avec cette révision de correspondance existe déjà.",
+      "copy_sealed": "La copie est scellée et ne peut pas changer."
     }
   },
   "code": {

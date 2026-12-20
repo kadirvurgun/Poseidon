@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 665,
-  "criticalRouteTemplates": 628,
-  "criticalOperations": 663,
+  "mutationRouteTemplates": 666,
+  "criticalRouteTemplates": 629,
+  "criticalOperations": 664,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -3975,6 +3975,7 @@
     { "operationId": "VdrTaskOpen", "method": "POST", "routePattern": "/api/v1/vdr/cases/{caseId:guid}/tasks", "family": "Risk", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "VdrCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "VdrTaskStatement", "method": "POST", "routePattern": "/api/v1/vdr/tasks/{taskId:guid}/statements", "family": "Risk", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "VdrCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "VdrPackageRegister", "method": "POST", "routePattern": "/api/v1/vdr/cases/{caseId:guid}/packages", "family": "Risk", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "VdrCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "VdrPackageCheck", "method": "POST", "routePattern": "/api/v1/vdr/cases/{caseId:guid}/package-checks", "family": "Risk", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "VdrCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "VdrCopyCreate", "method": "POST", "routePattern": "/api/v1/vdr/packages/{packageId:guid}/copies", "family": "Risk", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "VdrCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "VdrCopyChunk", "method": "POST", "routePattern": "/api/v1/vdr/copies/{copyId:guid}/chunks", "family": "Risk", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "VdrCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "VdrCopySeal", "method": "POST", "routePattern": "/api/v1/vdr/copies/{copyId:guid}/seal", "family": "Risk", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "VdrCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },

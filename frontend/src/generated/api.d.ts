@@ -6072,6 +6072,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vdr/cases/{caseId}/package-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrPackageCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vdr/packages/{packageId}/copies": {
         parameters: {
             query?: never;
@@ -39770,6 +39786,12 @@ export interface components {
             tugJobId: string;
             reason: string;
         };
+        VdrPackageCheckCommand: {
+            /** Format: uuid */
+            packageId: string;
+            scanResult: null | string;
+            contentClass: null | string;
+        };
         VdrPackageCommand: {
             /** Format: uuid */
             id: string;
@@ -40040,7 +40062,7 @@ export interface components {
             tugJobId: string;
             jobNumber: null | string;
             /** Format: uuid */
-            tugVesselId: string;
+            tugVesselId: null | string;
             tugName: null | string;
             reason: string;
             /** Format: date-time */
@@ -56557,6 +56579,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VdrPackageCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrPackageCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrPackageCheckCommand"];
             };
         };
         responses: {

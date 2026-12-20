@@ -9,7 +9,7 @@ import { EntityBackLink, EntityWorkspace, useCommandKey } from './EntityWorkspac
 import { isGuid } from './identifiers'
 import { ListGrid, occurring } from './ListGrid'
 import {
-  addEntry, addStatement, applicabilities, assessApplicability, decideReview, deviceStatuses, entrySources, hasZone, isSha256, linkTugJob, openTask, planTest, readCase, readCases, readDashboard,
+  addEntry, addStatement, applicabilities, assessApplicability, checkPackage, decideReview, deviceStatuses, entrySources, hasZone, isSha256, linkTugJob, openTask, planTest, readCase, readCases, readDashboard,
   readDevice, readFleet, readTimeline, recordTest, registerPackage, saveDevice, saveReview, supports, testResults, timeQualities,
   type Case, type CaseRow, type Channel, type Dashboard, type DeviceView, type Fleet, type FleetRow, type Task, type Timeline,
 } from './vdr-api'
@@ -117,9 +117,9 @@ function DeviceView({ c, vesselId, csrf, go }: { c: Copy; vesselId: string; csrf
   const [edit, setEdit] = useState<{ key: string; draft: DeviceDraft } | null>(null), [error, setError] = useState<unknown>(null), [notice, setNotice] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const command = useCommandKey()
   const run = useCallback(async (payload: unknown, action: (key: string) => Promise<DeviceView>, done: string) => {
-    if (!csrf) return
+    if (!csrf) return false
     setBusy(true); setError(null); setNotice(null)
-    try { const next = await action(command.keyFor(JSON.stringify(payload))); command.done(); read.set(next); setNotice(done) } catch (e) { setError(e) } finally { setBusy(false) }
+    try { const next = await action(command.keyFor(JSON.stringify(payload))); command.done(); read.set(next); setNotice(done); return true } catch (e) { setError(e); return false } finally { setBusy(false) }
   }, [csrf, command, read])
   const back = <EntityBackLink href={`${base}?tab=fleet`} label={c.backToFleet} go={go}/>
   const draftKey = read.data ? `${read.data.device?.id ?? 'none'}:${read.data.device?.version ?? 0}` : ''
@@ -170,7 +170,7 @@ function DeviceView({ c, vesselId, csrf, go }: { c: Copy; vesselId: string; csrf
       <label>{c.maintenancePlan} <input value={draft.plan} onChange={e => set({ plan: e.target.value })} maxLength={120}/></label>
       <Button type="submit" disabled={busy || !csrf}>{c.save}</Button>
     </form>}
-    {v.canAssess && d && <ApplicabilityForm c={c} version={d.version} busy={busy} onSubmit={body => run(body, key => assessApplicability(vesselId, body, csrf!, key), c.saved)}/>}
+    {v.canAssess && d && <ApplicabilityForm c={c} version={d.version} busy={busy} onSubmit={body => void run(body, key => assessApplicability(vesselId, body, csrf!, key), c.saved)}/>}
     <TestSection c={c} view={v} busy={busy || !csrf}
       onPlan={body => run(body, key => planTest(vesselId, body, csrf!, key), c.saved)} onRecord={body => run(body, key => recordTest(vesselId, body, csrf!, key), c.saved)}/>
   </section>
@@ -178,7 +178,7 @@ function DeviceView({ c, vesselId, csrf, go }: { c: Copy; vesselId: string; csrf
 
 function ApplicabilityForm({ c, version, busy, onSubmit }: { c: Copy; version: number; busy: boolean; onSubmit: (body: { expectedVersion: number; state: string; basis: string | null; exemptionRef: string | null }) => void }) {
   const [state, setState] = useState('REVIEW_REQUIRED'), [basis, setBasis] = useState(''), [ref, setRef] = useState('')
-  return <form aria-label={c.assess} className="record-form" onSubmit={e => { e.preventDefault(); onSubmit({ expectedVersion: version, state, basis: opt(basis), exemptionRef: opt(ref) }) }}>
+  return <form aria-label={c.assess} className="record-form" onSubmit={e => { e.preventDefault(); onSubmit({ expectedVersion: version, state, basis: opt(basis), exemptionRef: state === 'DOCUMENTED_EXEMPTION' ? opt(ref) : null }) }}>
     <h3>{c.assess}</h3><p className="ir-note">{c.assessNote}</p>
     <label>{c.applicability} <select value={state} onChange={e => setState(e.target.value)}>{applicabilities.map(s => <option key={s} value={s}>{word(c, 'ap_', s)}</option>)}</select></label>
     <label>{c.basis} <textarea value={basis} onChange={e => setBasis(e.target.value)} maxLength={2000}/></label>
@@ -188,19 +188,19 @@ function ApplicabilityForm({ c, version, busy, onSubmit }: { c: Copy; version: n
 }
 
 function TestSection({ c, view, busy, onPlan, onRecord }: { c: Copy; view: DeviceView; busy: boolean
-  onPlan: (body: { id: string; period: string; dueOn: string | null }) => void
-  onRecord: (body: { id: string; testedOn: string; result: string; organisation: string | null; certificateNo: string | null; evidenceRef: string | null; validityBasis: string | null }) => void }) {
+  onPlan: (body: { id: string; period: string; dueOn: string | null }) => Promise<boolean>
+  onRecord: (body: { id: string; testedOn: string; result: string; organisation: string | null; certificateNo: string | null; evidenceRef: string | null; validityBasis: string | null }) => Promise<boolean> }) {
   const [period, setPeriod] = useState(String(new Date().getFullYear())), [due, setDue] = useState('')
   const [t, setT] = useState({ testedOn: '', result: 'PASSED', organisation: '', certificateNo: '', evidenceRef: '', validityBasis: '' })
-  const [ids] = useState(() => ({ plan: crypto.randomUUID(), test: crypto.randomUUID() }))
+  const [ids, setIds] = useState(() => ({ plan: crypto.randomUUID(), test: crypto.randomUUID() }))
   return <section aria-labelledby="vdr-tests"><h3 id="vdr-tests">{c.annualTest}</h3>
     {view.openTestTask ? <p>{c.openTestTask}: {view.openTestTask.period} · {view.openTestTask.dueOn ?? c.dueUnknown}</p>
-      : view.canEdit && view.device && <form aria-label={c.planTest} className="record-form" onSubmit={e => { e.preventDefault(); onPlan({ id: ids.plan, period: period.trim(), dueOn: opt(due) }) }}>
+      : view.canEdit && view.device && <form aria-label={c.planTest} className="record-form" onSubmit={async e => { e.preventDefault(); if (await onPlan({ id: ids.plan, period: period.trim(), dueOn: opt(due) })) setIds({ ...ids, plan: crypto.randomUUID() }) }}>
         <label>{c.period} <input value={period} onChange={e => setPeriod(e.target.value)} maxLength={20} required/></label>
         <label>{c.dueOn} <input type="date" value={due} onChange={e => setDue(e.target.value)}/></label>
         <Button type="submit" variant="outline" disabled={busy}>{c.planTest}</Button></form>}
-    {view.canEdit && view.device && <form aria-label={c.recordTest} className="record-form" onSubmit={e => { e.preventDefault()
-      onRecord({ id: ids.test, testedOn: t.testedOn, result: t.result, organisation: opt(t.organisation), certificateNo: opt(t.certificateNo), evidenceRef: opt(t.evidenceRef), validityBasis: opt(t.validityBasis) }) }}>
+    {view.canEdit && view.device && <form aria-label={c.recordTest} className="record-form" onSubmit={async e => { e.preventDefault()
+      if (await onRecord({ id: ids.test, testedOn: t.testedOn, result: t.result, organisation: opt(t.organisation), certificateNo: opt(t.certificateNo), evidenceRef: opt(t.evidenceRef), validityBasis: opt(t.validityBasis) })) setIds({ ...ids, test: crypto.randomUUID() }) }}>
       <label>{c.testedOn} <input type="date" value={t.testedOn} onChange={e => setT({ ...t, testedOn: e.target.value })} required/></label>
       <label>{c.result} <select value={t.result} onChange={e => setT({ ...t, result: e.target.value })}>{testResults.map(r => <option key={r} value={r}>{word(c, 'tr_', r)}</option>)}</select></label>
       <label>{c.organisation} <input value={t.organisation} onChange={e => setT({ ...t, organisation: e.target.value })} maxLength={200}/></label>
@@ -278,14 +278,14 @@ function CaseView({ c, vesselId, caseId, csrf, go }: { c: Copy; vesselId: string
 type PanelProps = { c: Copy; v: Case; busy: boolean; vesselId: string; csrf: string; run: (payload: unknown, action: (key: string) => Promise<Case>) => Promise<boolean> }
 
 function TaskPanel({ c, v, busy, run, vesselId, csrf }: PanelProps) {
-  const [reason, setReason] = useState(''), [policy, setPolicy] = useState(''), [openId] = useState(() => crypto.randomUUID())
+  const [reason, setReason] = useState(''), [policy, setPolicy] = useState(''), [openId, setOpenId] = useState(() => crypto.randomUUID())
   const open = v.tasks.find(t => !['CONFIRMATION_VERIFIED', 'NOT_PRESERVED', 'NOT_APPLICABLE'].includes(t.state))
   return <section aria-label={c.ct_task}>
     {v.tasks.length === 0 && <p>{c.noTaskText}</p>}
     {v.tasks.map(t => <TaskCard key={t.id} c={c} t={t} busy={busy} run={run} vesselId={vesselId} csrf={csrf}/>)}
     {!open && v.rights.openTask && <form aria-label={c.openTask} className="record-form" onSubmit={e => { e.preventDefault()
       const body = { id: openId, deviceId: v.device?.id ?? null, policyRef: opt(policy), reason: reason.trim(), assigneeId: null, dueAt: null }
-      void run(body, key => openTask(vesselId, v.caseId, body, csrf, key)) }}>
+      void run(body, key => openTask(vesselId, v.caseId, body, csrf, key)).then(ok => { if (ok) { setOpenId(crypto.randomUUID()); setReason(''); setPolicy('') } }) }}>
       <h3>{c.openTask}</h3><p className="ir-note">{c.openTaskNote}</p>
       <label>{c.reason} <textarea value={reason} onChange={e => setReason(e.target.value)} required minLength={10} maxLength={1000}/></label>
       <label>{c.policyRef} <input value={policy} onChange={e => setPolicy(e.target.value)} maxLength={120}/></label>
@@ -327,9 +327,9 @@ function TaskCard({ c, t, busy, run, vesselId, csrf }: Omit<PanelProps, "v"> & {
 }
 
 function PackagePanel({ c, v, busy, run, vesselId, csrf }: PanelProps) {
-  const empty = { sha256: '', sourceSha256: '', byteCount: '', contentClass: 'UNKNOWN', format: 'POSEIDON_DERIVED_CSV_1', sourceVersion: '', rangeFrom: '', rangeTo: '', scanResult: 'NOT_SCANNED', localRef: '', reason: '' }
+  const empty = { sha256: '', sourceSha256: '', byteCount: '', contentClass: '', format: 'POSEIDON_DERIVED_CSV_1', sourceVersion: '', rangeFrom: '', rangeTo: '', scanResult: '', localRef: '', reason: '' }
   const [f, setF] = useState(empty), [id, setId] = useState(() => crypto.randomUUID())
-  const valid = isSha256(f.sha256) && (f.sourceSha256 === '' || isSha256(f.sourceSha256)) && /^\d+$/.test(f.byteCount) && f.localRef.trim() !== '' && f.reason.trim().length >= 10 && !!v.device
+  const valid = isSha256(f.sha256) && (f.sourceSha256 === '' || isSha256(f.sourceSha256)) && /^\d+$/.test(f.byteCount) && f.localRef.trim() !== '' && f.reason.trim().length >= 10 && f.contentClass !== '' && f.scanResult !== '' && !!v.device
   return <section aria-label={c.ct_packages}>
     <p className="ir-note">{c.packagesNote}</p>
     {v.packages.length === 0 ? <p>{c.noPackages}</p> : <table className="data-table"><caption className="sr-only">{c.ct_packages}</caption>
@@ -337,6 +337,8 @@ function PackagePanel({ c, v, busy, run, vesselId, csrf }: PanelProps) {
       <tbody>{v.packages.map(p => <tr key={p.id} data-state={p.state}><td><code title={p.sha256}>{p.sha256.slice(0, 12)}…</code></td><td><Badge c={c} prefix="ps_" value={p.state}/>{p.errorCode && <> · {word(c, 'pe_', p.errorCode)}</>}</td>
         <td>{word(c, 'hb_', p.hashBasis)}</td><td>{word(c, 'cc_', p.contentClass)}</td><td>{p.rangeFrom ?? '?'} – {p.rangeTo ?? '?'}</td>
         <td>{p.copies.length === 0 ? c.none : p.copies.map(k => `${k.mappingRevision} (${word(c, 'cp_', k.state)}, ${k.sampleCount})`).join('; ')}</td></tr>)}</tbody></table>}
+    {v.rights.import && v.packages.filter(p => p.state === 'QUEUED' || p.state === 'VERIFYING' || p.contentClass === 'UNKNOWN' && p.state !== 'QUARANTINED').map(p =>
+      <PackageCheck key={p.id} c={c} p={p} busy={busy} onSubmit={body => run(body, key => checkPackage(vesselId, v.caseId, body, csrf, key))}/>)}
     {v.rights.import && (v.device ? <form aria-label={c.registerPackage} className="record-form" onSubmit={async e => { e.preventDefault()
       const body = { id, deviceId: v.device!.id, sha256: f.sha256.trim().toLowerCase(), sourceSha256: opt(f.sourceSha256)?.toLowerCase() ?? null, byteCount: Number(f.byteCount), contentClass: f.contentClass, format: f.format.trim(),
         sourceVersion: opt(f.sourceVersion), rangeFrom: opt(f.rangeFrom), rangeTo: opt(f.rangeTo), scanResult: f.scanResult, localRef: f.localRef.trim(), reason: f.reason.trim() }
@@ -345,16 +347,31 @@ function PackagePanel({ c, v, busy, run, vesselId, csrf }: PanelProps) {
       <label>{c.sha} <input value={f.sha256} onChange={e => setF({ ...f, sha256: e.target.value })} maxLength={64} required/></label>
       <label>{c.sourceSha} <input value={f.sourceSha256} onChange={e => setF({ ...f, sourceSha256: e.target.value })} maxLength={64}/></label>
       <label>{c.byteCount} <input inputMode="numeric" value={f.byteCount} onChange={e => setF({ ...f, byteCount: e.target.value })} required/></label>
-      <label>{c.contentClass} <select value={f.contentClass} onChange={e => setF({ ...f, contentClass: e.target.value })}>{['UNKNOWN', 'NO_AUDIO', 'AUDIO'].map(x => <option key={x} value={x}>{word(c, 'cc_', x)}</option>)}</select></label>
+      <label>{c.contentClass} <select value={f.contentClass} onChange={e => setF({ ...f, contentClass: e.target.value })} required><option value="">{c.choose}</option>{['UNKNOWN', 'NO_AUDIO', 'AUDIO'].map(x => <option key={x} value={x}>{word(c, 'cc_', x)}</option>)}</select></label>
       <label>{c.format} <input value={f.format} onChange={e => setF({ ...f, format: e.target.value })} maxLength={80} required/></label>
       <label>{c.rangeFrom} <input value={f.rangeFrom} onChange={e => setF({ ...f, rangeFrom: e.target.value })} placeholder="2026-12-15T10:00:00Z"/></label>
       <label>{c.rangeTo} <input value={f.rangeTo} onChange={e => setF({ ...f, rangeTo: e.target.value })} placeholder="2026-12-15T11:00:00Z"/></label>
-      <label>{c.scanResult} <select value={f.scanResult} onChange={e => setF({ ...f, scanResult: e.target.value })}>{['NOT_SCANNED', 'CLEAN', 'INFECTED'].map(x => <option key={x} value={x}>{word(c, 'sc_', x)}</option>)}</select></label>
+      <label>{c.scanResult} <select value={f.scanResult} onChange={e => setF({ ...f, scanResult: e.target.value })} required><option value="">{c.choose}</option>{['NOT_SCANNED', 'CLEAN', 'INFECTED'].map(x => <option key={x} value={x}>{word(c, 'sc_', x)}</option>)}</select></label>
       <label>{c.localRef} <input value={f.localRef} onChange={e => setF({ ...f, localRef: e.target.value })} maxLength={300} required/></label>
       <label>{c.reason} <textarea value={f.reason} onChange={e => setF({ ...f, reason: e.target.value })} maxLength={1000} required/></label>
       <Button type="submit" disabled={busy || !valid}>{c.registerPackage}</Button>
     </form> : <p role="status">{c.noDeviceForPackage}</p>)}
   </section>
+}
+
+function PackageCheck({ c, p, busy, onSubmit }: { c: Copy; p: Case['packages'][number]; busy: boolean
+  onSubmit: (body: { packageId: string; scanResult: string | null; contentClass: string | null }) => Promise<boolean> }) {
+  const scanning = p.state === 'QUEUED' || p.state === 'VERIFYING', classifying = p.contentClass === 'UNKNOWN'
+  const [scan, setScan] = useState(''), [cls, setCls] = useState('')
+  return <form aria-label={`${c.checkPackage} ${p.sha256.slice(0, 12)}`} className="record-form" data-testid="vdr-package-check" onSubmit={async e => { e.preventDefault()
+    if (await onSubmit({ packageId: p.id, scanResult: opt(scan), contentClass: opt(cls) })) { setScan(''); setCls('') } }}>
+    <h3>{c.checkPackage} · <code>{p.sha256.slice(0, 12)}…</code></h3><p className="ir-note">{c.checkNote}</p>
+    {scanning && <label>{c.scanResult} <select value={scan} onChange={e => setScan(e.target.value)}><option value="">{c.choose}</option>
+      {['CLEAN', 'INFECTED'].map(x => <option key={x} value={x}>{word(c, 'sc_', x)}</option>)}</select></label>}
+    {classifying && <label>{c.contentClass} <select value={cls} onChange={e => setCls(e.target.value)}><option value="">{c.choose}</option>
+      {['NO_AUDIO', 'AUDIO'].map(x => <option key={x} value={x}>{word(c, 'cc_', x)}</option>)}</select></label>}
+    <Button type="submit" variant="outline" disabled={busy || scan === '' && cls === ''}>{c.checkPackage}</Button>
+  </form>
 }
 
 function TimelinePanel({ c, v, busy, run, vesselId, csrf }: PanelProps) {
@@ -419,7 +436,9 @@ function TimelinePanel({ c, v, busy, run, vesselId, csrf }: PanelProps) {
 function ReviewPanel({ c, v, busy, run, vesselId, csrf }: PanelProps) {
   const current = v.reviews.find(r => r.state === 'DRAFT' || r.state === 'SUBMITTED') ?? null
   const sealedCopies = v.packages.flatMap(p => p.copies).filter(k => k.state === 'SEALED')
-  const [f, setF] = useState({ observations: current?.observations ?? '', limitations: current?.limitations ?? '', gaps: current?.gaps.join('\n') ?? '' }), [id, setId] = useState(() => current?.id ?? crypto.randomUUID())
+  const [f, setF] = useState({ observations: current?.observations ?? '', limitations: current?.limitations ?? '', gaps: current?.gaps.join('\n') ?? '' }), [freshId, setFreshId] = useState(() => crypto.randomUUID())
+  // The open review keeps its id; after a decision the next revision is a new record.
+  const id = current?.id ?? freshId
   const [copyIds, setCopyIds] = useState<string[]>(current?.copyIds ?? []), [decision, setDecision] = useState({ kind: '', reason: '' })
   return <section aria-label={c.ct_review}>
     <p className="ir-note">{c.reviewNote}</p>
@@ -428,7 +447,7 @@ function ReviewPanel({ c, v, busy, run, vesselId, csrf }: PanelProps) {
       {r.decisionReason && <p>{c.decisionReason}: {r.decisionReason}</p>}</article>)}
     {v.rights.draft && (!current || current.state === 'DRAFT') && <form aria-label={c.saveReview} className="record-form" onSubmit={async x => { x.preventDefault()
       const body = { id, expectedVersion: current?.version ?? null, copyIds, timeRules: [], gaps: f.gaps.split('\n').map(g => g.trim()).filter(Boolean), observations: f.observations.trim(), limitations: opt(f.limitations) }
-      if (await run(body, key => saveReview(vesselId, v.caseId, body, csrf, key)) && !current) setId(id) }}>
+      await run(body, key => saveReview(vesselId, v.caseId, body, csrf, key)) }}>
       <fieldset><legend>{c.copies}</legend>{sealedCopies.length === 0 ? <p>{c.noSealedCopies}</p> : sealedCopies.map(k => <label key={k.id}>
         <input type="checkbox" checked={copyIds.includes(k.id)} onChange={x => setCopyIds(x.target.checked ? [...copyIds, k.id] : copyIds.filter(i => i !== k.id))}/> {k.mappingRevision} · {k.sampleCount}</label>)}</fieldset>
       <label>{c.observations} <textarea value={f.observations} onChange={x => setF({ ...f, observations: x.target.value })} maxLength={4000} required/></label>
@@ -438,7 +457,7 @@ function ReviewPanel({ c, v, busy, run, vesselId, csrf }: PanelProps) {
     </form>}
     {current && (current.state === 'DRAFT' && v.rights.draft || current.state === 'SUBMITTED' && v.rights.reviewDecide) && <form aria-label={c.decide} className="record-form" onSubmit={async x => { x.preventDefault()
       const body = { expectedVersion: current.version, decision: decision.kind, reason: opt(decision.reason) }
-      if (await run(body, key => decideReview(vesselId, current.id, body, csrf, key))) setDecision({ kind: '', reason: '' }) }}>
+      if (await run(body, key => decideReview(vesselId, current.id, body, csrf, key))) { setDecision({ kind: '', reason: '' }); setFreshId(crypto.randomUUID()) } }}>
       <label>{c.decision} <select value={decision.kind} onChange={x => setDecision({ ...decision, kind: x.target.value })} required><option value="">{c.choose}</option>
         {(current.state === 'DRAFT' ? ['SUBMIT'] : ['VERIFY', 'RETURN']).map(k => <option key={k} value={k}>{word(c, 'rd_', k)}</option>)}</select></label>
       {current.state === 'SUBMITTED' && <><label>{c.reason} <textarea value={decision.reason} onChange={x => setDecision({ ...decision, reason: x.target.value })} maxLength={1000} required/></label>

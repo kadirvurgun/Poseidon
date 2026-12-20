@@ -13105,7 +13105,6 @@
       "sp_ABSENT": "Nicht vorhanden",
       "sp_UNVERIFIED": "Nicht verifiziert",
       "tr_PASSED": "Bestanden",
-      "tr_PASSED_WITH_FINDINGS": "Mit Feststellungen bestanden",
       "tr_FAILED": "Nicht bestanden",
       "cs_MISSING": "Kein Zertifikat",
       "cs_DECLARED": "Angegeben",
@@ -13237,7 +13236,11 @@
       "err_summary_has_no_time": "Eine Auftragszusammenfassung hat keine Zeit.",
       "err_review_open": "Es gibt bereits eine offene Überprüfung.",
       "err_invalid_state": "Der Datensatz befindet sich nicht in einem Zustand für diesen Schritt.",
-      "err_idempotency_key_reused": "Diese Anfrage wurde bereits mit anderem Inhalt gesendet."
+      "err_idempotency_key_reused": "Diese Anfrage wurde bereits mit anderem Inhalt gesendet.",
+      "tr_UNKNOWN": "Unbekannt",
+      "due_DEVICE_UNKNOWN": "Gerät unbekannt",
+      "checkPackage": "Prüfergebnis erfassen",
+      "checkNote": "Erfassen Sie das Scanergebnis an Bord und die Inhaltsklasse einmalig. Aus einem Paket mit unbekannter Klasse wird keine Kopie erstellt."
     }
   },
   "pairs": {

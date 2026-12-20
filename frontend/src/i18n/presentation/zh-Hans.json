@@ -236,7 +236,14 @@
       "assessment_state_locked": "该评估在服务器上已不再是草稿（已提交、审查或批准），因此未应用离线更改。",
       "offline_replay_refused": "服务器拒绝应用此离线记录，因为它会改变评估的状态或批准。没有任何更改。",
       "offline_effectiveness_online": "声明控制措施有效需要网络连接和人员操作；离线记录未被应用。",
-      "offline_policy_setting_unreadable": "无法读取已存储的离线策略修订，也无法对其作出决定；请提出新的修订。"
+      "offline_policy_setting_unreadable": "无法读取已存储的离线策略修订，也无法对其作出决定；请提出新的修订。",
+      "task_open": "此事件已有未完成的保全任务。",
+      "test_task_open": "已有未完成的测试任务。",
+      "package_conflict": "此摘要已登记到另一台设备。",
+      "review_open": "已有未完成的复核。",
+      "chunk_conflict": "此分块已以不同内容发送过。",
+      "copy_exists": "此映射版本的副本已存在。",
+      "copy_sealed": "副本已封存，无法更改。"
     }
   },
   "code": {

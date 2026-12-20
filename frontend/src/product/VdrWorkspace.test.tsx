@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
 import { VdrWorkspace } from './VdrWorkspace'
@@ -34,6 +34,8 @@ beforeEach(async () => {
     if ((init?.method ?? 'GET') === 'POST') { calls.push({ url, body: JSON.parse(String(init!.body)), headers: init!.headers as Record<string, string> }); return postReply() }
     if (url.includes('/vdr/device?')) return deviceReply()
     if (url.includes(`/vdr/cases/${caseId}`)) return caseReply()
+    if (url.endsWith('/vdr/cases')) return json({ items: [{ caseId, vesselId: ship, vesselName: 'FICTIONAL Alpha', eventNo: 'RK-SYNTH-1', state: 'SUBMITTED', category: 'NEAR_MISS', restricted: false,
+      taskState: 'CONFIRMATION_REPORTED', packages: 1, reviewState: null }] })
     if (url.endsWith('/vdr/fleet')) return json({ items: [{ vesselId: ship, vesselName: 'FICTIONAL Alpha', kind: 'Ship', deviceStatus: 'VDR', applicability: 'REVIEW_REQUIRED', lastTestedOn: null, lastResult: null,
       nextTestDue: null, testDueState: 'DUE_DATE_UNKNOWN', openTasks: 0, missingCount: 3 }], canEdit: true })
     return json({ code: 'resource_not_found' }, 404)
@@ -79,6 +81,27 @@ describe('vdr workspace', () => {
     expect(calls[0].body).toMatchObject({ expectedRevision: 2, kind: 'VERIFY' })
     expect(calls[0].headers['X-CSRF-TOKEN']).toBe('synthetic-only'); expect(calls[0].headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
     expect(await screen.findByText(/Separation of duties/)).toHaveAttribute('role', 'alert')
+  })
+  it('lists every case in scope without a vessel query and opens it with its vessel', async () => {
+    history.replaceState(null, '', '/app/vdr?tab=cases')
+    render(<VdrWorkspace/>)
+    expect(await screen.findByText('RK-SYNTH-1')).toBeInTheDocument()
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url) === '/api/v1/vdr/cases')).toBe(true)
+  })
+  it('records the scan and the class of a package still being checked', async () => {
+    const sha = 'b'.repeat(64)
+    caseReply = () => json(theCase({ packages: [{ id: taskId, deviceId, sha256: sha, sourceSha256: null, hashBasis: 'FIRST_RECEIPT', byteCount: 10, contentClass: 'UNKNOWN', format: 'POSEIDON_DERIVED_CSV_1',
+      sourceVersion: null, rangeFrom: null, rangeTo: null, scanResult: 'NOT_SCANNED', state: 'VERIFYING', errorCode: null, onboardOnly: true, receivedBy: actor, receivedAt: at, copies: [] }] }))
+    history.replaceState(null, '', `/app/vdr/${caseId}?vessel=${ship}`)
+    render(<VdrWorkspace/>)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Recording packages' }))
+    const form = await screen.findByTestId('vdr-package-check')
+    await userEvent.selectOptions(within(form).getByLabelText('Scan result'), 'CLEAN')
+    await userEvent.selectOptions(within(form).getByLabelText('Content class'), 'NO_AUDIO')
+    await userEvent.click(within(form).getByRole('button', { name: 'Record check result' }))
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0].url).toBe(`/api/v1/vdr/cases/${caseId}/package-checks?vesselId=${ship}`)
+    expect(calls[0].body).toEqual({ packageId: taskId, scanResult: 'CLEAN', contentClass: 'NO_AUDIO' })
   })
   it('opens a case only with its vessel in the address', async () => {
     history.replaceState(null, '', `/app/vdr/${caseId}`)

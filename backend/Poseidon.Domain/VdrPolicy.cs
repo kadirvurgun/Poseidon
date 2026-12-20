@@ -169,6 +169,8 @@ public static partial class VdrPolicy
         if (source == JobSummary && (sourceTime != null || timeQuality != TimeUnknown)) return "summary_has_no_time";
         if (source is TugLog or JobSummary && tugJob == null) return "tug_job_required";
         if (timeQuality == TimeUnknown != (sourceTime == null)) return "invalid_request";
+        // EXACT needs a time that names its zone; a time without one is never placed on the UTC line and so cannot be exact.
+        if (timeQuality == Exact && sourceTime != null && (!ParseSourceTime(sourceTime, out var utc, out _) || utc == null)) return "occurred_at_invalid";
         return null;
     }
 

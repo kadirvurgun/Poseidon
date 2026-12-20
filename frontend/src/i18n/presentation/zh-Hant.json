@@ -236,7 +236,14 @@
       "assessment_state_locked": "該評估在伺服器上已不再是草稿（已提交、審查或核准），因此未套用離線變更。",
       "offline_replay_refused": "伺服器拒絕套用此離線記錄，因為它會改變評估的狀態或核准。沒有任何變更。",
       "offline_effectiveness_online": "聲明控制措施有效需要網路連線與人員操作；離線記錄未被套用。",
-      "offline_policy_setting_unreadable": "無法讀取已儲存的離線政策修訂，也無法對其作出決定；請提出新的修訂。"
+      "offline_policy_setting_unreadable": "無法讀取已儲存的離線政策修訂，也無法對其作出決定；請提出新的修訂。",
+      "task_open": "此事件已有未完成的保全任務。",
+      "test_task_open": "已有未完成的測試任務。",
+      "package_conflict": "此摘要已登記到另一台設備。",
+      "review_open": "已有未完成的覆核。",
+      "chunk_conflict": "此分塊已以不同內容傳送過。",
+      "copy_exists": "此對應版本的副本已存在。",
+      "copy_sealed": "副本已封存，無法變更。"
     }
   },
   "code": {

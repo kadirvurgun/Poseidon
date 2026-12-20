@@ -236,7 +236,14 @@
       "assessment_state_locked": "Değerlendirme sunucuda artık taslak değil (gönderildi, incelendi veya onaylandı), bu yüzden çevrimdışı değişiklik uygulanmadı.",
       "offline_replay_refused": "Sunucu bu çevrimdışı kaydı uygulamayı reddetti; uygulasaydı değerlendirmenin durumu veya onayı değişecekti. Hiçbir şey değişmedi.",
       "offline_effectiveness_online": "Bir kontrol önleminin etkili olduğunu beyan etmek bağlantı ve bir kişi gerektirir; çevrimdışı kayıt uygulanmadı.",
-      "offline_policy_setting_unreadable": "Kayıtlı çevrimdışı politika sürümü okunamıyor ve karara bağlanamaz; yeni bir sürüm önerin."
+      "offline_policy_setting_unreadable": "Kayıtlı çevrimdışı politika sürümü okunamıyor ve karara bağlanamaz; yeni bir sürüm önerin.",
+      "task_open": "Bu olay için açık bir koruma görevi zaten var.",
+      "test_task_open": "Açık bir test görevi zaten var.",
+      "package_conflict": "Bu özet başka bir cihaza kayıtlı.",
+      "review_open": "Açık bir inceleme zaten var.",
+      "chunk_conflict": "Bu parça farklı içerikle zaten gönderildi.",
+      "copy_exists": "Bu eşleme sürümüyle bir kopya zaten var.",
+      "copy_sealed": "Kopya mühürlendi; değiştirilemez."
     }
   },
   "code": {

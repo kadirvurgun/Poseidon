@@ -236,7 +236,14 @@
       "assessment_state_locked": "La evaluación ya no es borrador en el servidor (se envió, revisó o aprobó), por lo que no se aplicó el cambio sin conexión.",
       "offline_replay_refused": "El servidor se negó a aplicar este registro sin conexión porque habría cambiado el estado o la aprobación de la evaluación. No se cambió nada.",
       "offline_effectiveness_online": "Declarar eficaz una medida de control requiere conexión y una persona; el registro sin conexión no se aplicó.",
-      "offline_policy_setting_unreadable": "La revisión guardada de la política sin conexión no se puede leer ni decidir; proponga una nueva revisión."
+      "offline_policy_setting_unreadable": "La revisión guardada de la política sin conexión no se puede leer ni decidir; proponga una nueva revisión.",
+      "task_open": "Ya hay una tarea de conservación abierta para este suceso.",
+      "test_task_open": "Ya hay una tarea de prueba abierta.",
+      "package_conflict": "Esta huella está registrada para otro equipo.",
+      "review_open": "Ya hay una revisión abierta.",
+      "chunk_conflict": "Este fragmento ya se envió con otro contenido.",
+      "copy_exists": "Ya existe una copia con esta revisión de asignación.",
+      "copy_sealed": "La copia está sellada y no puede cambiar."
     }
   },
   "code": {

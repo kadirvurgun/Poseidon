@@ -13105,7 +13105,6 @@
       "sp_ABSENT": "Absent",
       "sp_UNVERIFIED": "Non vérifié",
       "tr_PASSED": "Réussi",
-      "tr_PASSED_WITH_FINDINGS": "Réussi avec constatations",
       "tr_FAILED": "Échoué",
       "cs_MISSING": "Aucun certificat",
       "cs_DECLARED": "Déclaré",
@@ -13237,7 +13236,11 @@
       "err_summary_has_no_time": "Un résumé de mission n'a pas d'heure.",
       "err_review_open": "Une revue est déjà ouverte.",
       "err_invalid_state": "L'enregistrement n'est pas dans un état permettant cette étape.",
-      "err_idempotency_key_reused": "Cette requête a déjà été envoyée avec un autre contenu."
+      "err_idempotency_key_reused": "Cette requête a déjà été envoyée avec un autre contenu.",
+      "tr_UNKNOWN": "Inconnu",
+      "due_DEVICE_UNKNOWN": "Appareil inconnu",
+      "checkPackage": "Enregistrer le résultat du contrôle",
+      "checkNote": "Enregistrez une seule fois le résultat de l'analyse à bord et la classe de contenu. Aucune copie n'est faite d'un paquet de classe inconnue."
     }
   },
   "pairs": {

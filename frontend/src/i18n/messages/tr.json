@@ -13105,7 +13105,6 @@
       "sp_ABSENT": "Yok",
       "sp_UNVERIFIED": "Doğrulanmadı",
       "tr_PASSED": "Geçti",
-      "tr_PASSED_WITH_FINDINGS": "Bulgularla geçti",
       "tr_FAILED": "Kaldı",
       "cs_MISSING": "Sertifika yok",
       "cs_DECLARED": "Beyan edildi",
@@ -13237,7 +13236,11 @@
       "err_summary_has_no_time": "İş özetine zaman girilmez.",
       "err_review_open": "Açık bir inceleme zaten var.",
       "err_invalid_state": "Kayıt bu adım için uygun durumda değil.",
-      "err_idempotency_key_reused": "Bu istek farklı içerikle zaten gönderildi."
+      "err_idempotency_key_reused": "Bu istek farklı içerikle zaten gönderildi.",
+      "tr_UNKNOWN": "Bilinmiyor",
+      "due_DEVICE_UNKNOWN": "Cihaz bilinmiyor",
+      "checkPackage": "Kontrol sonucunu kaydet",
+      "checkNote": "Gemideki tarama sonucunu ve içerik sınıfını bir kez kaydedin. Sınıfı bilinmeyen paketten kopya üretilmez."
     }
   },
   "pairs": {

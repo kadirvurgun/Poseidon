@@ -13105,7 +13105,6 @@
       "sp_ABSENT": "不存在",
       "sp_UNVERIFIED": "未查核",
       "tr_PASSED": "通過",
-      "tr_PASSED_WITH_FINDINGS": "通過但有發現項",
       "tr_FAILED": "未通過",
       "cs_MISSING": "無證書",
       "cs_DECLARED": "已申報",
@@ -13237,7 +13236,11 @@
       "err_summary_has_no_time": "作業摘要沒有時間。",
       "err_review_open": "已有未完成的覆核。",
       "err_invalid_state": "該記錄的狀態不適合此步驟。",
-      "err_idempotency_key_reused": "此請求已用不同內容傳送過。"
+      "err_idempotency_key_reused": "此請求已用不同內容傳送過。",
+      "tr_UNKNOWN": "未知",
+      "due_DEVICE_UNKNOWN": "設備未知",
+      "checkPackage": "記錄檢查結果",
+      "checkNote": "船上掃描結果和內容類別只記錄一次。類別未知的資料包不會產生副本。"
     }
   },
   "pairs": {

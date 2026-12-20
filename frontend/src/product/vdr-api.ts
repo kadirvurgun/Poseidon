@@ -7,14 +7,14 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check }
 export const deviceStatuses = ['VDR', 'S_VDR', 'NONE', 'UNKNOWN'] as const
 export const applicabilities = ['REQUIRED', 'OUT_OF_SCOPE', 'DOCUMENTED_EXEMPTION', 'REVIEW_REQUIRED'] as const
 export const supports = ['PRESENT', 'ABSENT', 'UNVERIFIED'] as const
-export const testResults = ['PASSED', 'PASSED_WITH_FINDINGS', 'FAILED'] as const
+export const testResults = ['PASSED', 'FAILED', 'UNKNOWN'] as const
 export const taskStates = ['ASSESSMENT', 'AWAITING_CONFIRMATION', 'CONFIRMATION_REPORTED', 'CONFIRMATION_VERIFIED', 'NOT_PRESERVED', 'NOT_APPLICABLE'] as const
 export const statementKinds = ['CONFIRM_NEED', 'REPORT', 'VERIFY', 'RETURN', 'NOT_PRESERVED', 'NOT_APPLICABLE', 'EXCEPTION_REVIEW'] as const
 export const packageStates = ['QUEUED', 'VERIFYING', 'QUARANTINED', 'READY_FOR_REVIEW', 'REFERENCE_ONLY'] as const
 export const reviewStates = ['DRAFT', 'SUBMITTED', 'VERIFIED', 'RETURNED'] as const
 export const entrySources = ['TUG_LOG', 'MASTER_STATEMENT', 'JOB_SUMMARY', 'WITNESS_STATEMENT', 'OTHER'] as const
 export const timeQualities = ['EXACT', 'APPROXIMATE', 'UNKNOWN'] as const
-export const dueStates = ['NOT_APPLICABLE', 'DUE_DATE_UNKNOWN', 'OVERDUE', 'DUE_SOON', 'PLANNED', 'NO_DEVICE'] as const
+export const dueStates = ['NOT_APPLICABLE', 'DEVICE_UNKNOWN', 'DUE_DATE_UNKNOWN', 'OVERDUE', 'DUE_SOON', 'PLANNED', 'NO_DEVICE'] as const
 
 const any: Check<string> = (v): v is string => typeof v === 'string' && v.length <= 4096
 const day: Check<string> = (v): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
@@ -46,7 +46,7 @@ export type FleetRow = { vesselId: string; vesselName: string; kind: string; dev
 const fleetRow = rec<FleetRow>({ vesselId: guid, vesselName: text, kind: text, deviceStatus: text, applicability: text, lastTestedOn: nul(day), lastResult: nul(text), nextTestDue: nul(day),
   testDueState: one(dueStates), openTasks: int, missingCount: int })
 export type Fleet = { items: FleetRow[]; canEdit: boolean }
-const fleet = rec<Fleet>({ items: arr(fleetRow, 1000), canEdit: bool })
+const fleet = rec<Fleet>({ items: arr(fleetRow, 2000), canEdit: bool })
 
 export type Statement = { id: string; seq: number; kind: string; fromState: string; toState: string; occurredAtSource: string | null; occurredAtUtc: string | null; method: string | null
   evidenceRef: string | null; reason: string | null; alternativeSource: string | null; actorId: string; savedAt: string }
@@ -69,8 +69,8 @@ export type Entry = { id: string; source: string; tugJobId: string | null; sourc
   unit: string | null; evidenceRef: string | null; actorId: string; savedAt: string }
 const entry = rec<Entry>({ id: guid, source: one(entrySources), tugJobId: nul(guid), sourceTime: nul(text), utc: nul(time), timeQuality: one(timeQualities), observation: any, value: nul(num),
   unit: nul(text), evidenceRef: nul(text), actorId: guid, savedAt: time })
-export type TugLink = { id: string; tugJobId: string; jobNumber: string | null; tugVesselId: string; tugName: string | null; reason: string; linkedAt: string }
-const tugLink = rec<TugLink>({ id: guid, tugJobId: guid, jobNumber: nul(text), tugVesselId: guid, tugName: nul(text), reason: any, linkedAt: time })
+export type TugLink = { id: string; tugJobId: string; jobNumber: string | null; tugVesselId: string | null; tugName: string | null; reason: string; linkedAt: string }
+const tugLink = rec<TugLink>({ id: guid, tugJobId: guid, jobNumber: nul(text), tugVesselId: nul(guid), tugName: nul(text), reason: any, linkedAt: time })
 export type TimeRule = { copyId: string; correctionSeconds: number; basis: string }
 const timeRule = rec<TimeRule>({ copyId: guid, correctionSeconds: long, basis: any })
 export type Review = { id: string; revision: number; previousId: string | null; state: typeof reviewStates[number]; copyIds: string[]; timeRules: TimeRule[]; gaps: string[]; observations: string
@@ -135,6 +135,9 @@ export type PackageCommand = { id: string; deviceId: string; sha256: string; sou
 export const registerPackage = (vesselId: string, caseId: string, body: PackageCommand, csrf: string, key: string) => post(case0, `cases/${encodeURIComponent(caseId)}/packages`, vesselId, body, csrf, key)
 export type EntryCommand = { id: string; source: string; tugJobId: string | null; sourceTime: string | null; timeQuality: string; observation: string; value: number | null; unit: string | null; evidenceRef: string | null }
 export const addEntry = (vesselId: string, caseId: string, body: EntryCommand, csrf: string, key: string) => post(case0, `cases/${encodeURIComponent(caseId)}/entries`, vesselId, body, csrf, key)
+/** G05 steps 2-3 after receipt: record the scan result of a package still being checked, or the class of an UNKNOWN content. */
+export const checkPackage = (vesselId: string, caseId: string, body: { packageId: string; scanResult: string | null; contentClass: string | null }, csrf: string, key: string) =>
+  post(case0, `cases/${encodeURIComponent(caseId)}/package-checks`, vesselId, body, csrf, key)
 export const linkTugJob = (vesselId: string, caseId: string, body: { id: string; tugJobId: string; reason: string }, csrf: string, key: string) =>
   post(case0, `cases/${encodeURIComponent(caseId)}/tug-links`, vesselId, body, csrf, key)
 export const saveReview = (vesselId: string, caseId: string, body: { id: string; expectedVersion: number | null; copyIds: string[]; timeRules: TimeRule[]; gaps: string[]; observations: string; limitations: string | null },

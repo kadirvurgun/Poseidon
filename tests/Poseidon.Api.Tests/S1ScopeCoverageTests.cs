@@ -130,10 +130,10 @@ public sealed partial class DirectoryWorkspaceTests
         // key enroll, renew, revoke, key lost, cleanup, replay). OFF-09 adds 2: offline policy setting propose and decision (maker-checker).
         // DEF-GRID-20261215 adds 4: delete of an unused vessel, job title, user group and identity provider.
         // UX-OPS-REMOVE adds 1: cancellation of a draft or open operational record (nine record families, one command).
-        // PS-VDR-AN-01 adds 14: device save, applicability, test task, test, preservation task, statement, package, copy, chunk, seal, entry, tug link, review save and decision.
-        Assert.Equal(665, observed.Count);
-        Assert.Equal(628, observed.Count(x => x.IsCritical));
-        Assert.Equal(663, S1SecurityContract.CriticalOperationIds.Count);
+        // PS-VDR-AN-01 adds 15: device save, applicability, test task, test, preservation task, statement, package, package check, copy, chunk, seal, entry, tug link, review save and decision.
+        Assert.Equal(666, observed.Count);
+        Assert.Equal(629, observed.Count(x => x.IsCritical));
+        Assert.Equal(664, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(37, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

@@ -18456,6 +18456,48 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/vdr/cases/{caseId}/package-checks": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "VdrPackageCheck",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VdrPackageCheckCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrCaseDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/vdr/packages/{packageId}/copies": {
       "post": {
         "tags": [
@@ -146097,6 +146139,33 @@
         },
         "additionalProperties": false
       },
+      "VdrPackageCheckCommand": {
+        "required": [
+          "packageId",
+          "scanResult",
+          "contentClass"
+        ],
+        "type": "object",
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scanResult": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentClass": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "VdrPackageCommand": {
         "required": [
           "id",
@@ -147195,7 +147264,10 @@
             ]
           },
           "tugVesselId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "tugName": {

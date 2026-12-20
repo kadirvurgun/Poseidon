@@ -13105,7 +13105,6 @@
       "sp_ABSENT": "Assente",
       "sp_UNVERIFIED": "Non verificato",
       "tr_PASSED": "Superata",
-      "tr_PASSED_WITH_FINDINGS": "Superata con rilievi",
       "tr_FAILED": "Non superata",
       "cs_MISSING": "Nessun certificato",
       "cs_DECLARED": "Dichiarato",
@@ -13237,7 +13236,11 @@
       "err_summary_has_no_time": "Un riepilogo del lavoro non ha orario.",
       "err_review_open": "Esiste già una revisione aperta.",
       "err_invalid_state": "Il record non è in uno stato adatto a questo passaggio.",
-      "err_idempotency_key_reused": "Questa richiesta è già stata inviata con contenuto diverso."
+      "err_idempotency_key_reused": "Questa richiesta è già stata inviata con contenuto diverso.",
+      "tr_UNKNOWN": "Sconosciuto",
+      "due_DEVICE_UNKNOWN": "Dispositivo sconosciuto",
+      "checkPackage": "Registra esito del controllo",
+      "checkNote": "Registrare una sola volta l'esito della scansione a bordo e la classe del contenuto. Da un pacchetto con classe sconosciuta non si crea alcuna copia."
     }
   },
   "pairs": {

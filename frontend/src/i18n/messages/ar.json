@@ -13105,7 +13105,6 @@
       "sp_ABSENT": "غير موجود",
       "sp_UNVERIFIED": "لم يُتحقق منه",
       "tr_PASSED": "نجح",
-      "tr_PASSED_WITH_FINDINGS": "نجح مع ملاحظات",
       "tr_FAILED": "فشل",
       "cs_MISSING": "لا توجد شهادة",
       "cs_DECLARED": "مُصرَّح بها",
@@ -13237,7 +13236,11 @@
       "err_summary_has_no_time": "ملخص العمل ليس له وقت.",
       "err_review_open": "توجد مراجعة مفتوحة بالفعل.",
       "err_invalid_state": "السجل ليس في حالة مناسبة لهذه الخطوة.",
-      "err_idempotency_key_reused": "أُرسل هذا الطلب سابقًا بمحتوى مختلف."
+      "err_idempotency_key_reused": "أُرسل هذا الطلب سابقًا بمحتوى مختلف.",
+      "tr_UNKNOWN": "غير معروف",
+      "due_DEVICE_UNKNOWN": "الجهاز غير معروف",
+      "checkPackage": "تسجيل نتيجة الفحص",
+      "checkNote": "سجّل نتيجة الفحص على متن السفينة وفئة المحتوى مرة واحدة. لا تُنشأ نسخة من حزمة فئتها غير معروفة."
     }
   },
   "pairs": {

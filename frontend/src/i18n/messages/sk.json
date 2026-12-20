@@ -13105,7 +13105,6 @@
       "sp_ABSENT": "Neprítomné",
       "sp_UNVERIFIED": "Neoverené",
       "tr_PASSED": "Vyhovelo",
-      "tr_PASSED_WITH_FINDINGS": "Vyhovelo s nálezmi",
       "tr_FAILED": "Nevyhovelo",
       "cs_MISSING": "Žiadny certifikát",
       "cs_DECLARED": "Deklarovaný",
@@ -13237,7 +13236,11 @@
       "err_summary_has_no_time": "Súhrn zákazky nemá čas.",
       "err_review_open": "Otvorené posúdenie už existuje.",
       "err_invalid_state": "Záznam nie je v stave vhodnom pre tento krok.",
-      "err_idempotency_key_reused": "Táto požiadavka už bola odoslaná s iným obsahom."
+      "err_idempotency_key_reused": "Táto požiadavka už bola odoslaná s iným obsahom.",
+      "tr_UNKNOWN": "Neznáme",
+      "due_DEVICE_UNKNOWN": "Zariadenie neznáme",
+      "checkPackage": "Zaznamenať výsledok kontroly",
+      "checkNote": "Raz zaznamenajte výsledok kontroly na palube a triedu obsahu. Z balíka s neznámou triedou sa kópia nevytvára."
     }
   },
   "pairs": {

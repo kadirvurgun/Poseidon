@@ -236,7 +236,14 @@
       "assessment_state_locked": "Die Beurteilung ist auf dem Server kein Entwurf mehr (eingereicht, geprüft oder freigegeben), daher wurde die Offline-Änderung nicht übernommen.",
       "offline_replay_refused": "Der Server hat diesen Offline-Datensatz nicht übernommen, weil er Status oder Freigabe der Beurteilung geändert hätte. Nichts wurde geändert.",
       "offline_effectiveness_online": "Die Angabe, dass eine Schutzmaßnahme wirksam ist, erfordert eine Verbindung und eine Person; der Offline-Datensatz wurde nicht übernommen.",
-      "offline_policy_setting_unreadable": "Die gespeicherte Offline-Richtlinienrevision kann nicht gelesen und nicht entschieden werden; schlagen Sie eine neue Revision vor."
+      "offline_policy_setting_unreadable": "Die gespeicherte Offline-Richtlinienrevision kann nicht gelesen und nicht entschieden werden; schlagen Sie eine neue Revision vor.",
+      "task_open": "Für dieses Ereignis gibt es bereits eine offene Sicherungsaufgabe.",
+      "test_task_open": "Es gibt bereits eine offene Prüfaufgabe.",
+      "package_conflict": "Dieser Digest ist für ein anderes Gerät registriert.",
+      "review_open": "Es gibt bereits eine offene Überprüfung.",
+      "chunk_conflict": "Dieser Teil wurde bereits mit anderem Inhalt gesendet.",
+      "copy_exists": "Eine Kopie mit dieser Zuordnungsversion existiert bereits.",
+      "copy_sealed": "Die Kopie ist versiegelt und kann nicht geändert werden."
     }
   },
   "code": {

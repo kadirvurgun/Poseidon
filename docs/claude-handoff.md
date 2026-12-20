@@ -3,6 +3,12 @@
 STATUS: IN_PROGRESS
 Güncelleme: 2026-11-18 (Claude Opus 5.5, Codex'ten devralma oturumu)
 
+## VDR faz 1 (21.12.2026) — aktif
+- PO talebi: test-po/5 (PS-VDR-AN-01). Dal `feature/vdr-20261221` (taban product-ux @7687b367 = PR #78 head), worktree `.runtime/worktrees/vdr`.
+- Teslim: backend + migration `VdrPhase1` + seed + sözleşmeler + `/app/vdr` + 17 dil. Rapor `docs/phases/VDR-PHASE1-20261221.md`.
+- Yerel: Domain 2877/2877, API birim 853/853, Persistence 360/360, tsc/lint temiz; PostgreSQL `VdrApiTests` CI'de.
+- Sıradaki: CI sonucunu oku (CI hata protokolü), bağımsız QA bulgularını düzelt, PR (taban product-ux; #78 birleşince yeniden hedefle), UAT dağıtımı, worktree temizliği (önce node_modules junction).
+
 ## Durduruldu (11.12.2026, kullanıcı isteği) — kaldığın yer
 - Dal `feature/local-identity-20261209` (PR #72), worktree `.runtime/worktrees/local-identity`.
 - Son push c550fdb9 (CI sonucu henüz okunmadı). Yerelde push edilmemiş: 63c82dd0 (TenantRole testi Ok<T> yardımcısı durum/kodu kapı formatında raporlar).

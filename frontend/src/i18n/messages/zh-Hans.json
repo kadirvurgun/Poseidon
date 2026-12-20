@@ -13105,7 +13105,6 @@
       "sp_ABSENT": "不存在",
       "sp_UNVERIFIED": "未核实",
       "tr_PASSED": "通过",
-      "tr_PASSED_WITH_FINDINGS": "通过但有发现项",
       "tr_FAILED": "未通过",
       "cs_MISSING": "无证书",
       "cs_DECLARED": "已申报",
@@ -13237,7 +13236,11 @@
       "err_summary_has_no_time": "作业摘要没有时间。",
       "err_review_open": "已有未完成的复核。",
       "err_invalid_state": "该记录的状态不适合此步骤。",
-      "err_idempotency_key_reused": "此请求已用不同内容发送过。"
+      "err_idempotency_key_reused": "此请求已用不同内容发送过。",
+      "tr_UNKNOWN": "未知",
+      "due_DEVICE_UNKNOWN": "设备未知",
+      "checkPackage": "记录检查结果",
+      "checkNote": "船上扫描结果和内容类别只记录一次。类别未知的数据包不会生成副本。"
     }
   },
   "pairs": {

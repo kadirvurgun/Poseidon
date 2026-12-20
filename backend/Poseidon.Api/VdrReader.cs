@@ -35,9 +35,21 @@ public static partial class VdrEndpoints
     }
     private static VdrTestDto TestDto(VdrAnnualTest t) => new(t.Id, t.TestedOn, t.Result, t.Organisation, t.CertificateNo, t.EvidenceRef, t.ValidityBasis,
         VdrPolicy.CertificateState(t.CertificateNo, t.EvidenceRef), t.Result == VdrPolicy.TestFailed, t.ActorId, t.SavedAt);
-    // DUE_DATE_UNKNOWN: no planned date is known ("Tarih doğrulanmalı"); OVERDUE/DUE_SOON within 30 days; NOT_APPLICABLE when no device is fitted.
-    private static string TestDue(VdrDevice? d, VdrTestTask? task, DateOnly today) => d == null || d.DeviceStatus is not (VdrPolicy.Vdr or VdrPolicy.SVdr) ? "NOT_APPLICABLE" :
+    // DUE_DATE_UNKNOWN: no planned date is known ("Tarih doğrulanmalı"); OVERDUE/DUE_SOON within 30 days. An undeclared or UNKNOWN device is
+    // DEVICE_UNKNOWN (UNKNOWN never becomes "not applicable"); a declared "no device" is NO_DEVICE until a person records an out-of-scope or
+    // exemption decision, and only then NOT_APPLICABLE.
+    internal static string TestDue(VdrDevice? d, VdrTestTask? task, DateOnly today) =>
+        d == null || d.DeviceStatus == VdrPolicy.Unknown ? "DEVICE_UNKNOWN" :
+        d.DeviceStatus == VdrPolicy.NoDevice ? (d.Applicability is VdrPolicy.OutOfScope or VdrPolicy.Exempted ? "NOT_APPLICABLE" : "NO_DEVICE") :
         task?.DueOn is not { } due ? "DUE_DATE_UNKNOWN" : due < today ? "OVERDUE" : due <= today.AddDays(30) ? "DUE_SOON" : "PLANNED";
+
+    /// <summary>Case ids among <paramref name="cases"/> this actor may see (G15: every count and list is filtered before it is shown).</summary>
+    private static async Task<HashSet<Guid>> VisibleCases(PoseidonDbContext db, TrustedActor a, IEnumerable<(Guid Vessel, Guid Case)> cases, CancellationToken ct)
+    {
+        var visible = new HashSet<Guid>();
+        foreach (var (vessel, id) in cases.Distinct()) if (await CaseOf(db, a, vessel, id, ct) != null) visible.Add(id);
+        return visible;
+    }
 
     private static async Task<VdrDeviceViewDto?> DeviceViewOf(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct)
     {
@@ -71,8 +83,10 @@ public static partial class VdrEndpoints
         var lastTests = (await db.VdrAnnualTests.AsNoTracking().Where(t => deviceIds.Contains(t.DeviceId)).ToArrayAsync(ct)).GroupBy(t => t.DeviceId)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(t => t.TestedOn).ThenByDescending(t => t.SavedAt).First());
         var tasks = await db.VdrTestTasks.AsNoTracking().Where(t => deviceIds.Contains(t.DeviceId) && t.State == "OPEN").ToDictionaryAsync(t => t.DeviceId, ct);
-        var open = await db.VdrPreservationTasks.AsNoTracking().Where(t => ids.Contains(t.VesselId) && VdrPolicy.OpenTaskStates.Contains(t.State)).GroupBy(t => t.VesselId)
-            .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+        var openTasks = await db.VdrPreservationTasks.AsNoTracking().Where(t => ids.Contains(t.VesselId) && VdrPolicy.OpenTaskStates.Contains(t.State)).Select(t => new { t.VesselId, t.CaseId }).ToArrayAsync(ct);
+        // A confidential case is not counted for a reader who may not see it (G15).
+        var seen = await VisibleCases(db, a, openTasks.Select(t => (t.VesselId, t.CaseId)), ct);
+        var open = openTasks.Where(t => seen.Contains(t.CaseId)).GroupBy(t => t.VesselId).ToDictionary(g => g.Key, g => g.Count());
         var rows = vessels.Select(v =>
         {
             var d = devices.GetValueOrDefault(v.Id); var test = d == null ? null : lastTests.GetValueOrDefault(d.Id); var task = d == null ? null : tasks.GetValueOrDefault(d.Id);
@@ -86,18 +100,20 @@ public static partial class VdrEndpoints
     // ---- cases -------------------------------------------------------------------------------------------------------------
     private static async Task<IResult> Cases(HttpContext h, PoseidonDbContext db)
     {
-        var (a, failure) = await Reader(h, db, true, AnyCaseRight); if (failure != null) return failure;
-        var ct = h.RequestAborted; var vessel = VesselOf(h);
-        var name = await db.Vessels.AsNoTracking().Where(v => v.Id == vessel).Select(v => v.Name).SingleAsync(ct);
-        var events = await db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel && e.State != SafetyEventPolicy.Withdrawn).OrderByDescending(e => e.CreatedAt).Take(500).ToArrayAsync(ct);
-        var visible = new List<SafetyEvent>();
-        foreach (var e in events) if (await CaseOf(db, a!, vessel, e.Id, ct) != null) visible.Add(e);
+        // Every vessel in the reader's scope (OP-01 grid); each event still passes the case visibility check.
+        var (a, failure) = await Reader(h, db, false, AnyCaseRight); if (failure != null) return failure;
+        var ct = h.RequestAborted;
+        var names = await a!.Scope(db.Vessels.AsNoTracking()).Select(v => new { v.Id, v.Name }).ToDictionaryAsync(v => v.Id, v => v.Name, ct);
+        var scope = names.Keys.ToArray();
+        var events = await db.SafetyEvents.AsNoTracking().Where(e => scope.Contains(e.VesselId) && e.State != SafetyEventPolicy.Withdrawn).OrderByDescending(e => e.CreatedAt).ThenBy(e => e.Id).Take(500).ToArrayAsync(ct);
+        var seen = await VisibleCases(db, a, events.Select(e => (e.VesselId, e.Id)), ct);
+        var visible = events.Where(e => seen.Contains(e.Id)).ToList();
         var ids = visible.Select(e => e.Id).ToArray();
         var tasks = (await db.VdrPreservationTasks.AsNoTracking().Where(t => ids.Contains(t.CaseId)).ToArrayAsync(ct)).ToLookup(t => t.CaseId);
         var packages = (await db.VdrCaseLinks.AsNoTracking().Where(l => ids.Contains(l.CaseId) && l.Kind == "PACKAGE").ToArrayAsync(ct)).ToLookup(l => l.CaseId);
         var reviews = (await db.VdrReviews.AsNoTracking().Where(r => ids.Contains(r.CaseId)).ToArrayAsync(ct)).ToLookup(r => r.CaseId);
         await RiskCommands.Audit(h, Read, "Success");
-        return Results.Json(new VdrCaseListDto([.. visible.Select(e => new VdrCaseRowDto(e.Id, vessel, name, e.EventNo, e.State, e.Category, Restricted(e),
+        return Results.Json(new VdrCaseListDto([.. visible.Select(e => new VdrCaseRowDto(e.Id, e.VesselId, names[e.VesselId], e.EventNo, e.State, e.Category, Restricted(e),
             tasks[e.Id].OrderByDescending(t => t.AttemptNo).ThenByDescending(t => t.OpenedAt).FirstOrDefault()?.State, packages[e.Id].Count(),
             reviews[e.Id].OrderByDescending(r => r.Revision).FirstOrDefault()?.State))]), RiskCommands.Json);
     }
@@ -146,7 +162,7 @@ public static partial class VdrEndpoints
                 p.State, p.ErrorCode, p.ContentClass != VdrPolicy.NoAudio, p.ReceivedBy, p.ReceivedAt, [.. copies.Where(k => k.PackageId == p.Id).Select(CopyDto)]))],
             [.. entries.Select(x => new VdrEntryDto(x.Id, x.Source, x.TugJobId, x.SourceTime, x.Utc, x.TimeQuality, x.Observation, x.ValueNumber, x.Unit, x.EvidenceRef, x.ActorId, x.SavedAt))],
             [.. links.Where(l => l.Kind == "TUG_JOB").Select(l => new VdrTugLinkDto(l.Id, l.TargetId, jobs.GetValueOrDefault(l.TargetId)?.JobNumber,
-                jobs.GetValueOrDefault(l.TargetId)?.VesselId ?? Guid.Empty, jobs.GetValueOrDefault(l.TargetId) is { } j ? tugs.GetValueOrDefault(j.VesselId) : null, l.Reason, l.LinkedAt))],
+                jobs.GetValueOrDefault(l.TargetId)?.VesselId, jobs.GetValueOrDefault(l.TargetId) is { } j ? tugs.GetValueOrDefault(j.VesselId) : null, l.Reason, l.LinkedAt))],
             [.. reviews.Select(r => ReviewDto(r, copyHashes))], rights, VdrPolicy.AutomaticIntakeEnabled, VdrPolicy.AiSummaryEnabled);
     }
     // Stale: a cited copy is no longer what the review saw (it cannot change once sealed, so this only flags a copy that became unreadable).
@@ -200,9 +216,11 @@ public static partial class VdrEndpoints
         var onAxis = entries.Where(x => x.Utc != null && x.Utc >= from && x.Utc < to).Select(EntryRow).ToArray();
         // Samples are paged in the database; the few case entries are merged in memory.
         var sampleCount = await samples.CountAsync(ct);
-        var taken = await samples.OrderBy(s => s.Utc).ThenBy(s => s.Channel).ThenBy(s => s.Seq).Take(offset + limit + onAxis.Length).ToArrayAsync(ct);
-        var merged = taken.Select(s => new VdrTimelineRowDto("SAMPLE", s.CopyId, "VDR", s.Channel, s.Utc, s.SourceTime, s.OffsetMinutes, VdrPolicy.Exact, s.ValueNumber, s.ValueText, s.Unit, s.Quality, null, null)).Concat(onAxis)
-            .OrderBy(r => r.Utc).ThenBy(r => r.Kind == "SAMPLE" ? 1 : 0).ThenBy(r => r.Channel, StringComparer.Ordinal).ToArray();
+        // One total order in the database (UTC, channel, copy, sequence); the merge keeps that order (its position) so a page boundary never
+        // drops or repeats a sample of the same second.
+        var taken = await samples.OrderBy(s => s.Utc).ThenBy(s => s.Channel).ThenBy(s => s.CopyId).ThenBy(s => s.Seq).Take(offset + limit + onAxis.Length).ToArrayAsync(ct);
+        var merged = taken.Select((s, i) => (Row: new VdrTimelineRowDto("SAMPLE", s.CopyId, "VDR", s.Channel, s.Utc, s.SourceTime, s.OffsetMinutes, VdrPolicy.Exact, s.ValueNumber, s.ValueText, s.Unit, s.Quality, null, null), Order: i))
+            .Concat(onAxis.Select((r, i) => (Row: r, Order: i))).OrderBy(x => x.Row.Utc).ThenBy(x => x.Row.Kind == "SAMPLE" ? 1 : 0).ThenBy(x => x.Order).Select(x => x.Row).ToArray();
         var page = merged.Skip(offset).Take(limit).ToArray();
         var total = sampleCount + onAxis.Length; var next = offset + page.Length < total ? Cursor(offset + page.Length) : null;
         var unresolved = (await db.VdrTimelineSamples.AsNoTracking().Where(s => copyIds.Contains(s.CopyId) && s.Utc == null).OrderBy(s => s.CopyId).ThenBy(s => s.Seq).Take(MaxPage).ToArrayAsync(ct))
@@ -250,14 +268,21 @@ public static partial class VdrEndpoints
         var devices = await db.VdrDevices.AsNoTracking().Where(d => ids.Contains(d.VesselId) && (d.DeviceStatus == VdrPolicy.Vdr || d.DeviceStatus == VdrPolicy.SVdr)).Select(d => d.Id).ToArrayAsync(ct);
         var testTasks = await db.VdrTestTasks.AsNoTracking().Where(t => devices.Contains(t.DeviceId) && t.State == "OPEN").ToArrayAsync(ct);
         var withTask = testTasks.Select(t => t.DeviceId).ToHashSet();
-        var transfer = await db.VdrSourcePackages.AsNoTracking().CountAsync(p => ids.Contains(p.VesselId) && (p.State == VdrPolicy.Quarantined || p.State == VdrPolicy.Queued || p.State == VdrPolicy.Verifying), ct)
-            + await db.VdrDerivedCopies.AsNoTracking().CountAsync(k => ids.Contains(k.VesselId) && k.State == "OPEN", ct);
+        // Package problems count only packages linked to a case this reader may see (G15).
+        var packageLinks = await db.VdrCaseLinks.AsNoTracking().Where(l => ids.Contains(l.VesselId) && l.Kind == "PACKAGE").Select(l => new { l.VesselId, l.CaseId, l.TargetId }).ToArrayAsync(ct);
+        var linkSeen = await VisibleCases(db, a, packageLinks.Select(l => (l.VesselId, l.CaseId)), ct);
+        var seenPackages = packageLinks.Where(l => linkSeen.Contains(l.CaseId)).Select(l => l.TargetId).ToHashSet();
+        var transfer = (await db.VdrSourcePackages.AsNoTracking().Where(p => ids.Contains(p.VesselId) && (p.State == VdrPolicy.Quarantined || p.State == VdrPolicy.Queued || p.State == VdrPolicy.Verifying))
+                .Select(p => p.Id).ToArrayAsync(ct)).Count(seenPackages.Contains)
+            + (await db.VdrDerivedCopies.AsNoTracking().Where(k => ids.Contains(k.VesselId) && k.State == "OPEN").Select(k => k.PackageId).ToArrayAsync(ct)).Count(seenPackages.Contains);
+        // A vessel without a declared device, or with UNKNOWN, has no known test date either (UNKNOWN is never "not applicable").
+        var undeclared = ids.Length - await db.VdrDevices.AsNoTracking().CountAsync(d => ids.Contains(d.VesselId) && d.DeviceStatus != VdrPolicy.Unknown, ct);
         var failedTests = (await db.VdrAnnualTests.AsNoTracking().Where(t => devices.Contains(t.DeviceId)).ToArrayAsync(ct)).GroupBy(t => t.DeviceId)
             .Count(g => g.OrderByDescending(t => t.TestedOn).ThenByDescending(t => t.SavedAt).First().Result == VdrPolicy.TestFailed);
         VdrDashboardTaskDto Row(VdrPreservationTask t) => new(t.Id, t.CaseId, t.VesselId, vessels[t.VesselId], events[t.CaseId].EventNo, t.State, t.OpenedAt, t.AssigneeId);
         await RiskCommands.Audit(h, Read, "Success");
         return Results.Json(new VdrDashboardDto(waiting.Length, exceptions.Length, verified, needed, VdrPolicy.VerifiedRatio(verified, needed),
-            testTasks.Count(t => t.DueOn is { } d && d <= today.AddDays(30)), devices.Count(d => !withTask.Contains(d)) + testTasks.Count(t => t.DueOn == null), transfer, failedTests, now,
+            testTasks.Count(t => t.DueOn is { } d && d <= today.AddDays(30)), devices.Count(d => !withTask.Contains(d)) + testTasks.Count(t => t.DueOn == null) + undeclared, transfer, failedTests, now,
             [.. waiting.OrderBy(t => t.OpenedAt).Take(MaxPage).Select(Row)], [.. exceptions.OrderBy(t => t.OpenedAt).Take(MaxPage).Select(Row)]), RiskCommands.Json);
     }
 }

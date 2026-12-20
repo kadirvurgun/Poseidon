@@ -39,6 +39,8 @@ public sealed record VdrSealCommand([property: JsonRequired] uint ExpectedVersio
 public sealed record VdrEntryCommand([property: JsonRequired] Guid Id, [property: JsonRequired] string Source, Guid? TugJobId, string? SourceTime, [property: JsonRequired] string TimeQuality,
     [property: JsonRequired] string Observation, decimal? Value, string? Unit, string? EvidenceRef);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record VdrPackageCheckCommand([property: JsonRequired] Guid PackageId, string? ScanResult, string? ContentClass);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record VdrLinkCommand([property: JsonRequired] Guid Id, [property: JsonRequired] Guid TugJobId, [property: JsonRequired] string Reason);
 
 public sealed record VdrTimeRule(Guid CopyId, int CorrectionSeconds, string Basis);
@@ -72,7 +74,7 @@ public sealed record VdrCopyDto(Guid Id, Guid PackageId, string MappingRevision,
     string? ContentHash, uint Version, DateTimeOffset CreatedAt, DateTimeOffset? SealedAt);
 public sealed record VdrEntryDto(Guid Id, string Source, Guid? TugJobId, string? SourceTime, DateTimeOffset? Utc, string TimeQuality, string Observation, decimal? Value, string? Unit,
     string? EvidenceRef, Guid ActorId, DateTimeOffset SavedAt);
-public sealed record VdrTugLinkDto(Guid Id, Guid TugJobId, string? JobNumber, Guid TugVesselId, string? TugName, string Reason, DateTimeOffset LinkedAt);
+public sealed record VdrTugLinkDto(Guid Id, Guid TugJobId, string? JobNumber, Guid? TugVesselId, string? TugName, string Reason, DateTimeOffset LinkedAt);
 public sealed record VdrReviewDto(Guid Id, long Revision, Guid? PreviousId, string State, Guid[] CopyIds, VdrTimeRule[] TimeRules, string[] Gaps, string Observations, string? Limitations,
     string Hash, uint Version, Guid AuthorId, DateTimeOffset CreatedAt, DateTimeOffset? SubmittedAt, Guid? ReviewerId, DateTimeOffset? DecidedAt, string? DecisionReason, bool Stale);
 public sealed record VdrCaseDto(Guid CaseId, Guid VesselId, string EventNo, string State, string? Category, bool Restricted, VdrDeviceDto? Device, VdrTaskDto[] Tasks,

@@ -236,7 +236,14 @@
       "assessment_state_locked": "Arviointi ei ole enää luonnos palvelimella (lähetetty, tarkastettu tai hyväksytty), joten offline-muutosta ei sovellettu.",
       "offline_replay_refused": "Palvelin kieltäytyi soveltamasta tätä offline-tietuetta, koska se olisi muuttanut arvioinnin tilaa tai hyväksyntää. Mitään ei muutettu.",
       "offline_effectiveness_online": "Hallintatoimenpiteen ilmoittaminen tehokkaaksi vaatii yhteyden ja henkilön; offline-tietuetta ei sovellettu.",
-      "offline_policy_setting_unreadable": "Tallennettua offline-käytännön versiota ei voi lukea eikä siitä voi päättää; ehdota uutta versiota."
+      "offline_policy_setting_unreadable": "Tallennettua offline-käytännön versiota ei voi lukea eikä siitä voi päättää; ehdota uutta versiota.",
+      "task_open": "Tälle tapahtumalle on jo avoin säilytystehtävä.",
+      "test_task_open": "Avoin testitehtävä on jo olemassa.",
+      "package_conflict": "Tämä tiiviste on rekisteröity toiselle laitteelle.",
+      "review_open": "Avoin tarkastelu on jo olemassa.",
+      "chunk_conflict": "Tämä osa on jo lähetetty eri sisällöllä.",
+      "copy_exists": "Tällä vastaavuusversiolla on jo kopio.",
+      "copy_sealed": "Kopio on sinetöity eikä sitä voi muuttaa."
     }
   },
   "code": {

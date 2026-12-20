@@ -98,6 +98,9 @@ public sealed class VdrPolicyTests
         Assert.Equal("tug_job_required", VdrPolicy.EntryRefusal(VdrPolicy.TugLog, "2026-12-15T10:12:00Z", VdrPolicy.Exact, null));
         Assert.Null(VdrPolicy.EntryRefusal(VdrPolicy.MasterStatement, "2026-12-15T10:14:26Z", VdrPolicy.Approximate, null));
         Assert.Equal("invalid_request", VdrPolicy.EntryRefusal(VdrPolicy.MasterStatement, null, VdrPolicy.Exact, null));
+        // EXACT needs a zone: a time without one is never on the UTC line.
+        Assert.Equal("occurred_at_invalid", VdrPolicy.EntryRefusal(VdrPolicy.MasterStatement, "2026-12-15T13:14:18", VdrPolicy.Exact, null));
+        Assert.Null(VdrPolicy.EntryRefusal(VdrPolicy.MasterStatement, "2026-12-15T13:14:18", VdrPolicy.Approximate, null));
     }
 
     [Fact] // G11: the researcher never approves his own output; a decision needs a reason.

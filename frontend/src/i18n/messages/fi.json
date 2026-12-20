@@ -13105,7 +13105,6 @@
       "sp_ABSENT": "Puuttuu",
       "sp_UNVERIFIED": "Varmistamaton",
       "tr_PASSED": "Hyväksytty",
-      "tr_PASSED_WITH_FINDINGS": "Hyväksytty huomautuksin",
       "tr_FAILED": "Hylätty",
       "cs_MISSING": "Ei todistusta",
       "cs_DECLARED": "Ilmoitettu",
@@ -13237,7 +13236,11 @@
       "err_summary_has_no_time": "Työyhteenvedolla ei ole aikaa.",
       "err_review_open": "Avoin tarkastelu on jo olemassa.",
       "err_invalid_state": "Tietue ei ole tähän vaiheeseen sopivassa tilassa.",
-      "err_idempotency_key_reused": "Tämä pyyntö on jo lähetetty eri sisällöllä."
+      "err_idempotency_key_reused": "Tämä pyyntö on jo lähetetty eri sisällöllä.",
+      "tr_UNKNOWN": "Tuntematon",
+      "due_DEVICE_UNKNOWN": "Laite tuntematon",
+      "checkPackage": "Kirjaa tarkastuksen tulos",
+      "checkNote": "Kirjaa aluksella tehdyn tarkistuksen tulos ja sisältöluokka kerran. Paketista, jonka luokka on tuntematon, ei tehdä kopiota."
     }
   },
   "pairs": {

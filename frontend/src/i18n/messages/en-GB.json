@@ -13105,7 +13105,6 @@
       "sp_ABSENT": "Absent",
       "sp_UNVERIFIED": "Unverified",
       "tr_PASSED": "Passed",
-      "tr_PASSED_WITH_FINDINGS": "Passed with findings",
       "tr_FAILED": "Failed",
       "cs_MISSING": "No certificate",
       "cs_DECLARED": "Declared",
@@ -13237,7 +13236,11 @@
       "err_summary_has_no_time": "A job summary has no time.",
       "err_review_open": "There is already an open review.",
       "err_invalid_state": "The record is not in a state for this step.",
-      "err_idempotency_key_reused": "This request was already sent with other content."
+      "err_idempotency_key_reused": "This request was already sent with other content.",
+      "tr_UNKNOWN": "Unknown",
+      "due_DEVICE_UNKNOWN": "Device unknown",
+      "checkPackage": "Record check result",
+      "checkNote": "Record the on-board scan result and the content class once. No copy is made from a package whose class is unknown."
     }
   },
   "pairs": {

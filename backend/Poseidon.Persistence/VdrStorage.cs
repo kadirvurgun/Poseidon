@@ -458,7 +458,11 @@ internal static class VdrStorage
                     break;
                 case VdrSourcePackage when e.State == EntityState.Modified:
                     // Only a package still being checked changes, and only its check outcome.
-                    if ((string)e.Property("State").OriginalValue! is not (VdrPolicy.Queued or VdrPolicy.Verifying) || Others(e, ["State", "ScanResult", "ErrorCode"]))
+                    // Only a package still being checked gets its check outcome, and an UNKNOWN content class its class, once.
+                    var checking = (string)e.Property("State").OriginalValue! is VdrPolicy.Queued or VdrPolicy.Verifying;
+                    var classifying = e.Property("ContentClass").IsModified && (string)e.Property("ContentClass").OriginalValue! == VdrPolicy.UnknownContent;
+                    if (Others(e, ["State", "ScanResult", "ErrorCode", "ContentClass"]) || e.Property("ContentClass").IsModified && !classifying ||
+                        (e.Property("State").IsModified || e.Property("ScanResult").IsModified || e.Property("ErrorCode").IsModified) && !checking)
                         throw new InvalidOperationException("A received package is immutable.");
                     break;
                 case VdrDerivedCopy when e.State == EntityState.Modified:

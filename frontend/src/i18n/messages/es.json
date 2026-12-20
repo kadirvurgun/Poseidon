@@ -13105,7 +13105,6 @@
       "sp_ABSENT": "Ausente",
       "sp_UNVERIFIED": "No verificado",
       "tr_PASSED": "Superada",
-      "tr_PASSED_WITH_FINDINGS": "Superada con observaciones",
       "tr_FAILED": "No superada",
       "cs_MISSING": "Sin certificado",
       "cs_DECLARED": "Declarado",
@@ -13237,7 +13236,11 @@
       "err_summary_has_no_time": "Un resumen de trabajo no tiene hora.",
       "err_review_open": "Ya hay una revisión abierta.",
       "err_invalid_state": "El registro no está en un estado adecuado para este paso.",
-      "err_idempotency_key_reused": "Esta solicitud ya se envió con otro contenido."
+      "err_idempotency_key_reused": "Esta solicitud ya se envió con otro contenido.",
+      "tr_UNKNOWN": "Desconocido",
+      "due_DEVICE_UNKNOWN": "Dispositivo desconocido",
+      "checkPackage": "Registrar resultado de la comprobación",
+      "checkNote": "Registre una sola vez el resultado del análisis a bordo y la clase de contenido. No se crea copia de un paquete con clase desconocida."
     }
   },
   "pairs": {
