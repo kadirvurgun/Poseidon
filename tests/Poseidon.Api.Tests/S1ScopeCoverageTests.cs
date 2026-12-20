@@ -133,16 +133,18 @@ public sealed partial class DirectoryWorkspaceTests
         // NP-12 adds purchasing and stock.
         // NP-11 adds the Master's SMS review and crew appraisal.
         // UX-OPS-REMOVE adds the reasoned cancellation of an operational record.
-        Assert.Equal(686, observed.Count);
-        Assert.Equal(649, observed.Count(x => x.IsCritical));
-        Assert.Equal(684, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(37, observed.Count(x => !x.IsCritical));
+        // NP-13 adds 10 finance writes (settings save/decision, budget save/step, invoice save/step, payment, portal link issue/revoke, portal
+        // submission decision) and 3 anonymous supplier portal observations (view, quotation, invoice draft) that change no business record.
+        Assert.Equal(699, observed.Count);
+        Assert.Equal(659, observed.Count(x => x.IsCritical));
+        Assert.Equal(694, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(40, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).
         var anonymous = S1AnonymousIdentityOperations(host.Services);
         Assert.Equal(["ChangeRequiredPassword", "ConfirmSignInTotp", "EnrollSignInTotp", "ForgotPassword", "LdapSignIn",
             "MembershipInvitationAccept", "MembershipInvitationPreview", "PasswordSignIn", "ResetPassword", "SendSignInEmailCode",
-            "VerifyEmail", "VerifySignInSecondFactor"], anonymous.Select(x => x.OperationId).Order(StringComparer.Ordinal));
+            "SupplierPortalInvoice", "SupplierPortalQuote", "SupplierPortalView", "VerifyEmail", "VerifySignInSecondFactor"], anonymous.Select(x => x.OperationId).Order(StringComparer.Ordinal));
         Assert.Equal(["MembershipInvitationAccept"], anonymous.Where(x => x.IsCritical).Select(x => x.OperationId));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
