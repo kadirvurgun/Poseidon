@@ -47,6 +47,15 @@ describe('T-OPS2-004/005 ledger review aid panel', () => {
         expect(await screen.findByText('60 min')).toBeInTheDocument();
         expect(screen.getByText(/No Statement of Facts signature or finalization is recorded/)).toBeInTheDocument();
     });
+    it.each([['Fuel', fuelLedgerFixture], ['Port', portTimelineFixture]] as const)('%s says how many cancelled records are left out, and nothing when there are none', async (kind, fixture) => {
+        transport({ ...fixture(), cancelled: 2 });
+        const { unmount } = render(<ShipOperationsLedgerPanel kind={kind} vessel={shipOpsVessel} language="en" onOpen={vi.fn()}/>);
+        expect(await screen.findByText('Cancelled records of this period that are left out here: 2')).toBeVisible(); unmount();
+        transport(fixture());
+        render(<ShipOperationsLedgerPanel kind={kind} vessel={shipOpsVessel} language="en" onOpen={vi.fn()}/>);
+        await screen.findByRole('button', { name: 'Open record' });
+        expect(screen.queryByText(/Cancelled records of this period/)).toBeNull();
+    });
     it('fails closed with a retry on a denied or malformed ledger read', async () => {
         transport({ ...fuelLedgerFixture(), qualifications: [] });
         render(<ShipOperationsLedgerPanel kind="Fuel" vessel={shipOpsVessel} language="en" onOpen={vi.fn()}/>);

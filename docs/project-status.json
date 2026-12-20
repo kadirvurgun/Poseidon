@@ -19032,5 +19032,20 @@
       "help picture recapture",
       "independent QA"
     ]
+  },
+  "product_ux_design_06": {
+    "state": "LOCALLY_VALIDATED_CI_PENDING_NOT_ACCEPTED",
+    "date": "2026-12-20",
+    "report": "docs/phases/PRODUCT-UX-DESIGN-06.md",
+    "verification": {
+      "backend_unit": "PASS_2866_360_853",
+      "frontend_vitest": "PASS_5453_OF_5453",
+      "typecheck_lint": "PASS",
+      "postgres_narrow": "PASS_43",
+      "postgres_full": "DEFERRED_CI",
+      "register_specs": "DEFERRED",
+      "independent_qa": "PENDING",
+      "required_ci": "PENDING"
+    }
   }
 }

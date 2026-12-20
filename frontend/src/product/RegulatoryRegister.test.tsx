@@ -53,15 +53,16 @@ describe('REG-SOURCE-DRAFT-01 authored component/transport tests; mocked transpo
   })
 
   it('keeps register navigation separate from the explicitly submitted draft command', async () => {
+    history.replaceState(null, '', `/app/sources/${id}`)
     const fetch = mock(); const p = props(); const user = userEvent.setup()
     render(<RegulatoryRegister {...p} />)
-    await screen.findByLabelText('Title · State')
+    await screen.findByRole('button', { name: 'Edit' })
     const actions = screen.getByRole('group', { name: 'Draft actions' })
     const back = within(actions).getByRole('button', { name: 'Back to register' })
     back.focus(); await user.keyboard('{Enter}')
     expect(p.onNavigate).toHaveBeenCalledWith('/app/sources')
     expect(fetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(0)
-    await user.click(within(actions).getByRole('button', { name: 'Save draft' }))
+    await user.click(within(actions).getByRole('button', { name: 'Edit' })); await user.click(within(actions).getByRole('button', { name: 'Save draft' }))
     await screen.findByText('Draft saved. Unverified.')
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1)
   })
@@ -131,9 +132,17 @@ describe('REG-SOURCE-DRAFT-01 authored component/transport tests; mocked transpo
   })
   it('opens a saved draft read-only and edits it only after Edit', async () => {
     history.replaceState(null, '', `/app/sources/${id}`); mock(); render(<RegulatoryRegister {...props()} />)
-    expect(await screen.findByLabelText('Title · State')).toBeDisabled(); expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeVisible(); expect(screen.getAllByText('Title', { selector: 'dt' })[0]).toBeVisible(); expect(screen.queryByLabelText('Title · State')).not.toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
     expect(screen.getByLabelText('Title · State')).toBeEnabled(); expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled()
+  })
+  it('asks before Cancel drops typed values and then shows the saved record again', async () => {
+    const fetch = mock(); const user = userEvent.setup(); render(<RegulatoryRegister {...props()} />)
+    await user.type(await screen.findByLabelText('Title', { exact: true }), 'FICTIONAL typed'); await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' })); expect(screen.getByLabelText('Title', { exact: true })).toHaveValue('FICTIONAL typed')
+    await user.click(screen.getByRole('button', { name: 'Cancel' })); await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Discard|Leave/ }))
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeVisible(); expect(screen.queryByLabelText('Title · State')).not.toBeInTheDocument()
+    expect(fetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(0)
   })
   it('lists drafts in the grid: Edit only where the server allows it, no removal', async () => {
     const locked = { ...draft, canEdit: false, current: { ...draft.current, id: source, content: { ...blankContent(), title: { state: 'Known', value: 'FICTIONAL locked' } } } }
@@ -145,8 +154,8 @@ describe('REG-SOURCE-DRAFT-01 authored component/transport tests; mocked transpo
   })
   it('denies editing for a server read-only projection and exposes immutable history', async () => {
     vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(response(url.includes('history') ? page([draft.current]) : { ...draft, canEdit: false }))))
-    render(<RegulatoryRegister {...props()} />); await screen.findByLabelText('Title · State')
-    expect(screen.getByLabelText('Title · State')).toBeDisabled(); expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument()
+    render(<RegulatoryRegister {...props()} />); await screen.findByRole('button', { name: 'Back to register' })
+    expect(screen.queryByLabelText('Title · State')).not.toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Immutable history' })).toBeVisible()
   })
   it.each([401, 403])('shows a %s response and retains declared edits without another write', async status => {

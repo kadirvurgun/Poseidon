@@ -18,7 +18,7 @@ it('guards the actual Tug workspace link and retains a cancelled unsaved vessel 
         : url.includes('vessels?') ? { items: [vessel], offset: 0, limit: 25, hasMore: false } : vessel)))
   const user = userEvent.setup(); render(<ProductApp />)
   await user.click(await screen.findByRole('button', { name: /^Düzenle$/ }))
-  await user.type(screen.getByLabelText('Ad *'), ' retained')
+  await user.type(screen.getByLabelText('Ad (zorunlu)'), ' retained')
   // The single role view is applied without a selector (DESIGN-04).
   // UAT2 menu v2: the tug command screen is a tab of the "Tug centre" page of the Römorkör section.
   // DESIGN-02: work areas are expanded by default; open the area only when it is folded.
@@ -28,6 +28,6 @@ it('guards the actual Tug workspace link and retains a cancelled unsaved vessel 
   expect(await screen.findByRole('dialog')).toBeVisible()
   expect(window.location.pathname).toBe(`/app/fleet/${id}`)
   await user.click(screen.getByRole('button', { name: 'Düzenlemeye devam et' }))
-  expect(screen.getByLabelText('Ad *')).toHaveValue('Synthetic Tug retained')
+  expect(screen.getByLabelText('Ad (zorunlu)')).toHaveValue('Synthetic Tug retained')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

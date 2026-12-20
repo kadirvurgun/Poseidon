@@ -100,16 +100,16 @@ export function TotpEnrollment({ language, onDone, onCancel, flow = 'account' }:
       <div className="identity-actions"><Button type="button" variant="outline" size="sm" onClick={() => void copyText(step.setup.secret).then(ok => setCopied(ok ? 'ok' : 'failed'))}>{t.copySecret}</Button></div>
       {copied && <small role="status" className="identity-hint">{copied === 'ok' ? shared.copied : shared.copyFailed}</small>}
     </div>
-    <form className="identity-form" onSubmit={e => { e.preventDefault(); void confirm() }}>
-      <div className="identity-field">
+    <form className="form-sheet identity-form" onSubmit={e => { e.preventDefault(); void confirm() }}>
+      <div className="form-grid"><div className="form-field identity-field">
         <label htmlFor="totp-code">{t.code}</label>
         <input id="totp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={e => setCode(e.target.value)}
           aria-invalid={!!problem} aria-describedby={problem ? 'totp-problem' : undefined}/>
-      </div>
+      </div></div>
       {problem && <p id="totp-problem" role="alert" className="identity-alert">{problem}</p>}
       <div className="identity-actions">
-        <Button type="submit" disabled={busy}>{busy ? t.confirming : t.confirm}</Button>
         {onCancel && <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{shared.cancel}</Button>}
+        <Button type="submit" disabled={busy}>{busy ? t.confirming : t.confirm}</Button>
       </div>
     </form>
   </section>

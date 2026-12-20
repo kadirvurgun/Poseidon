@@ -59,11 +59,20 @@ describe('employee ideas', () => {
     const sent = serve(`/app/idea-new?id=${id(11)}`, route => route === 'ideas' ? ideas({ items: [draft] }) : undefined), user = userEvent.setup()
     render(<IdeasWorkspace/>)
     await user.click(await screen.findByRole('button', { name: 'Send' }))
-    expect(screen.getByLabelText('Title')).toHaveAttribute('aria-invalid', 'true'); expect(screen.getAllByText('This field is needed for sending.')).toHaveLength(2)
+    expect(screen.getByLabelText('Title')).toHaveAttribute('aria-invalid', 'true'); expect(document.querySelectorAll('.field-error')).toHaveLength(2); expect(document.getElementById('idea-title-error')).toHaveTextContent('This field is needed for sending.')
     expect(sent).toHaveLength(0)
     await user.click(screen.getByRole('button', { name: 'Save draft' }))
     expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ method: 'PUT', path: `ideas/${id(11)}`, body: { expectedVersion: 5, companyId: company.id, vesselId: null, content: { title: null, anonymous: false } } })
     expect(screen.getByRole('checkbox', { name: /Do not show my name/ })).toBeDisabled()
+  })
+
+  it('holds Send while the idea has unsaved edits', async () => {
+    const draft = idea({ id: id(11), state: 'DRAFT', mine: true, submitterId: techActor, canEdit: true, canSubmit: true, canEvaluate: false })
+    const sent = serve(`/app/idea-new?id=${id(11)}`, route => route === 'ideas' ? ideas({ items: [draft] }) : undefined), user = userEvent.setup()
+    render(<IdeasWorkspace/>)
+    const send = await screen.findByRole('button', { name: 'Send' }); expect(send).not.toHaveAttribute('aria-disabled')
+    await user.type(screen.getByLabelText('Title'), ' changed')
+    expect(send).toHaveAttribute('aria-disabled', 'true'); expect(send).toHaveAccessibleDescription('Save the draft first'); await user.click(send); expect(sent).toHaveLength(0)
   })
 
   it('lets another person decide only with every criterion scored and a reason', async () => {
@@ -155,6 +164,8 @@ describe('registers of safety events and actions', () => {
     const line = (await screen.findByText('FICTIONAL fix the railing')).closest('tr')!
     expect(line.querySelector('[data-overdue="true"]')).not.toBeNull(); expect(within(line).getByText('Unsafe condition')).toBeVisible(); expect(within(line).getByText('EV-FIC-1')).toBeVisible()
     expect(await rowCommands(document, 'EV-FIC-1')).toEqual(['View'])
+    // Who decides stays on the page, not only behind the info button.
+    expect(screen.getByText('People complete, verify and judge the effect of an action inside its event. This list only shows.')).toBeVisible()
     // OP-01: without a vessel the register lists every vessel in scope; a row of a vessel the page does not name is refused.
     expect(decodeActionRegister({ ...register, vesselId: null }, null).items).toHaveLength(1)
     expect(() => decodeActionRegister({ ...register, vesselId: null, vessels: [] }, null)).toThrow()

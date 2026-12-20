@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import type { GridCommand } from '../components/patterns'
+import { RecordFacts, type GridCommand } from '../components/patterns'
 import { isGuid } from './identifiers'
 import { CommandSection } from './PmsCommandCenterWorkspace'
 import { MeasurementPointsPanel } from './PmsPanels'
@@ -9,7 +9,7 @@ import { readPoints, readReadings, type MeasurementPoint } from './pms-api'
 import { plans as readPlans, snapshot, type Asset, type OwnerRole, type Plan } from './technical-api'
 import { codeName, detailsCopy, jobApi, ownerRoleName, roleNames, type Job, type JobDetails } from './technical-details'
 import { JobDecisionForm, JobForm } from './MaintenanceJobForm'
-import { assetDetailRows, assetLinks, jobDetailRows, jobLinks, missingAnswer } from './TechnicalDetailFields'
+import { assetDetailRows, assetLinks, jobDetailGroups, jobDetailRows, jobLinks, missingAnswer } from './TechnicalDetailFields'
 import { ReferenceNames } from './RecordReferences'
 import { technicalApi } from './technical-records-api'
 import { technicalScreensApi, type HistoryEntry, type NextDue } from './technical-screens-api'
@@ -77,7 +77,7 @@ export function JobPoolScreen({ vessel, x, go, id = null, create, mode, list }: 
     // A published revision stays in force while somebody edits a draft.
     const earlier = (j: Job) => j.inForce && j.inForce.revision !== j.revision ? j.inForce : null
     const state = (j: Job) => <>{badge(j.state)} <small>r{j.revision}</small>{earlier(j) && <> {badge('PUBLISHED')} <small>r{earlier(j)!.revision}</small></>}</>
-    const content = (details: JobDetails, more: [string, ReactNode][] = []) => <ReferenceNames vessel={vessel} kind="Job" records={jobLinks(details)}><Facts x={x} rows={[...jobDetailRows(details, x.language), ...more]}/></ReferenceNames>
+    const content = (details: JobDetails, more: [string, ReactNode][] = []) => <ReferenceNames vessel={vessel} kind="Job" records={jobLinks(details)}><div className="record-plain"><RecordFacts groups={jobDetailGroups(details, x.language, more)}/></div></ReferenceNames>
     const planList = (j: Job) => !used(j).length ? x.s.noPlan : <ul>{used(j).map(p => { const a = assets.get(p.assetId); return <li key={p.id}>
       <Button variant="link" onClick={() => go(planHref(vessel, p.id))}>{name(a?.code, a?.name) || x.plan}</Button> {[technicalValue('triggerType', p.inputs.triggerType, x.language), interval(p), technicalValue('criticality', p.inputs.criticality, x.language)].filter(Boolean).join(' · ')} <DueMark due={planDue(p)} x={x}/></li> })}</ul>
     const title = (text: ReactNode, parts: Partial<Parameters<typeof RecordHead>[0]> = {}) => <RecordHead language={x.language} nav={{ back, go }} title={text} {...parts}/>

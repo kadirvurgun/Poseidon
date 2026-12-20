@@ -4,6 +4,7 @@
     "noDate": "Sin fecha",
     "zoneTurkey": "TRT",
     "inputHint": "Hora local ({{zone}}). Se guarda en UTC.",
+    "storedExact": "Registrado exactamente como {{value}}. Se mantiene así hasta que lo cambie.",
     "invalid": "Elija una fecha y hora válidas."
   },
   "session": {
@@ -840,7 +841,9 @@
     "clearSelection": "Borrar selección",
     "stepOf": "Paso {{current}} de {{total}}",
     "stepsDone": "{{count}} de {{total}} pasos completados",
+    "fixField": "Corrija 1 campo",
     "fixFields": "Corrija {{count}} campos",
+    "valueKept": "Este valor no se guarda. Vuelve al elegir «{{state}}»:",
     "draftPolicy": "Un borrador puede guardarse con campos vacíos; los campos obligatorios deben completarse antes del envío.",
     "summaryPanel": "Resumen y comprobaciones",
     "summary": "Resumen",
@@ -851,6 +854,9 @@
     "lifecycle": "Flujo del registro",
     "rowCount": "{{count}} registros",
     "savedAt": "Guardado",
+    "nothingToSave": "Todavía no hay cambios",
+    "saveDraftFirst": "Guarde primero el borrador",
+    "minText": "Escriba al menos {{count}} caracteres.",
     "unsaved": "Cambios sin guardar",
     "notSaved": "Aún no guardado",
     "missingCount": "Faltan {{count}} campos obligatorios",

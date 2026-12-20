@@ -53,13 +53,16 @@ public sealed class RecordCancellationPolicyTests
     }
 
     [Theory]
-    [InlineData("DRAFT", null, true)]
-    [InlineData("RETURNED", null, true)]
-    [InlineData("OFFERED", null, false)]
-    [InlineData("ACCEPTED", 2L, false)]
-    [InlineData("DRAFT", 2L, false)] // a correction of an accepted handover: the signatures stay
-    public void A_handover_is_cancelled_only_while_nobody_signed(string state, long? accepted, bool open) =>
-        Assert.Equal(open ? null : RecordCancellationPolicy.Signed, RecordCancellationPolicy.HandoverRefusal(state, accepted));
+    [InlineData("DRAFT", null, false, null)]
+    [InlineData("OFFERED", null, false, RecordCancellationPolicy.Signed)]
+    [InlineData("OFFERED", null, true, RecordCancellationPolicy.Signed)]
+    [InlineData("ACCEPTED", 2L, false, RecordCancellationPolicy.Signed)]
+    [InlineData("DRAFT", 2L, false, RecordCancellationPolicy.Signed)] // a correction of an accepted handover: the signatures stay
+    [InlineData("RETURNED", null, true, RecordCancellationPolicy.Reviewed)] // the decision of the relieving officer stays, like a returned daily log
+    [InlineData("RETURNED", null, false, RecordCancellationPolicy.Reviewed)]
+    [InlineData("DRAFT", null, true, RecordCancellationPolicy.Reviewed)] // saved again after the return
+    public void A_handover_is_cancelled_only_while_nobody_signed_or_returned_it(string state, long? accepted, bool returned, string? refusal) =>
+        Assert.Equal(refusal, RecordCancellationPolicy.HandoverRefusal(state, accepted, returned));
 
     [Theory]
     [InlineData(null, null, true)]

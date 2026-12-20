@@ -18,14 +18,15 @@ import { assetFields, planFields } from './technical-fields';
 import { AssetDetailsList, TechnicalOverview, TechnicalEmptyDetail, EquipmentSummary, MaintenancePlanSummary } from './TechnicalReadViews';
 import { Button } from '../components/ui/button';
 import { Plus } from 'lucide-react';
-import { SegmentedControl } from '../components/patterns';
+import { patternText, RecordForm, RecordFormActions, SegmentedControl, type FieldSize } from '../components/patterns';
+import { FormField, SaveNotice } from './FormField';
 import { copyOf, Grid, name } from './technical-screens-view';
 import { equipmentColumns, equipmentRow, equipmentSteps, planColumns, planRow, planSteps } from './TechnicalAssetGrids';
 import { listStateNow, pathListHref, pathRecordHref, pathRecordKey, readPathRecord, type ListState } from './operation-record-route';
 import { EntityBackLink } from './EntityWorkspace';
 import { presentationText } from '../i18n/presentation';
 import * as api from './technical-api';
-import { ownerRoleName, type AssetDetails } from './technical-details';
+import { detailsCopy, ownerRoleName, type AssetDetails } from './technical-details';
 import { linkRefusal } from './RecordReferences';
 import { AssetDetailsFields, assetLinkLabel } from './TechnicalDetailFields';
 import './technical-workspace.css';
@@ -415,6 +416,16 @@ export function TechnicalWorkspace() {
     if (!route)
         return <main><p role="alert">{localizedText(en, "pairs.m_6a8ef4f6b2013466")}</p><a href="/app/fleet">{localizedText(en, "pairs.m_624c9bbf6ccfa3dd")}</a></main>;
     const tabBlocked = busy || uncertain || observationBusy || observationUncertain || (!!draftContext || observationDirty) && !canShowPrivate;
+    // DESIGN-06: one label, one control; notes take the full row, a day or a number a short field. The server keeps notes without line breaks, so none is entered here.
+    const formLocked = busy || uncertain || conflict || offline || !canWrite;
+    const formStatus = dirty || uncertain ? { text: patternText('unsaved', undefined, language), tone: uncertain ? 'unknown' as const : 'warning' as const } : undefined;
+    const saveNotice = notice && canShowPrivate && (editor || jobDraft) ? <SaveNotice seen={notice}>{notice}</SaveNotice> : null;
+    const assetLabel = (key: (typeof assetFields)[number][0]) => { const [, english, turkish] = assetFields.find(([field]) => field === key)!; return localizedLabel({ en: english, tr: turkish }, en); };
+    const assetInput = (key: Exclude<(typeof assetFields)[number][0], 'equipmentType' | 'criticality'>, size: FieldSize = 'medium') => editor && !('inputs' in editor) && <FormField size={size} label={assetLabel(key)}>{c => key === 'notes'
+        ? <textarea {...c} rows={3} maxLength={2000} value={editor[key] ?? ''} onChange={e => change(key, e.target.value.replace(/\r?\n/g, ' '))}/>
+        : <input {...c} maxLength={2000} type={key === 'commissionDate' ? 'date' : 'text'} value={editor[key] ?? ''} onChange={e => change(key, e.target.value)}/>}</FormField>;
+    const planInput = (key: (typeof planFields)[number][0], size: FieldSize = 'medium', rowStart = false) => { const [, english, turkish] = planFields.find(([field]) => field === key)!;
+        return editor && 'inputs' in editor && <FormField size={size} rowStart={rowStart} label={localizedLabel({ en: english, tr: turkish }, en)}>{c => <input {...c} maxLength={2000} type={key === 'lastDoneDate' ? 'date' : 'text'} value={editor.inputs[key] ?? ''} onChange={e => change(key, e.target.value, true)}/>}</FormField>; };
     const technicalViews = [
         { key: 'equipment', label: localizedText(en, "pairs.m_77e9d3d4c2e4b44f"), href: path({ ...route, plan: false, id: null }), current: !route.plan, disabled: tabBlocked },
         { key: 'plans', label: localizedText(en, "pairs.m_aa23756ffbae97e7"), href: path({ ...route, plan: true, id: null }), current: route.plan, disabled: tabBlocked },
@@ -459,13 +470,13 @@ export function TechnicalWorkspace() {
           {!route.id && !editor && <TechnicalEmptyDetail plan={route.plan} en={en}/>}
           {!editor && asset && !route.plan && <EquipmentSummary asset={asset} vessel={route.vessel} roles={assets.roles} language={language} en={en}/>}
           {!editor && asset && !route.plan && canShowPrivate && <EquipmentLifecyclePanel key={`${owner}:${asset.id}:${asset.version}`} vessel={route.vessel} asset={asset} canWrite={!!canWrite} language={language}
-              disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onChanged={() => setAttempt(x => x + 1)}/>}
+              disabled={busy || observationBusy || uncertain || observationUncertain || offline} unsaved={dirty || observationDirty} onChanged={() => setAttempt(x => x + 1)}/>}
           {!editor && asset && !route.plan && <button onClick={() => guard(() => navigateTo(`/app/equipment-component-profile/${route.vessel}?id=${asset.id}`))}>{screensCopy[language].openCard}</button>}
-          {!editor && asset && !route.plan && user && <DefectEquipmentLaunch session={user} vessel={route.vessel} assetId={asset.id} revision={asset.revision} language={language} disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onNavigate={href => guard(() => navigateTo(href))}/>}
+          {!editor && asset && !route.plan && user && <DefectEquipmentLaunch session={user} vessel={route.vessel} assetId={asset.id} revision={asset.revision} language={language} disabled={busy || observationBusy || uncertain || observationUncertain || offline} unsaved={dirty || observationDirty} onNavigate={href => guard(() => navigateTo(href))}/>}
           {!editor && plan && route.plan && <MaintenancePlanSummary plan={plan} asset={assets.items.find(asset => asset.id === plan.assetId)} references={refs} roles={assets.roles} language={language} en={en}/>}
           {!editor && asset && !route.plan && canShowPrivate && <MeasurementPointsPanel key={`${owner}:${route.vessel}:${asset.id}`} vessel={route.vessel} asset={asset.id} language={language}/>}
           {!editor && plan && route.plan && canShowPrivate && <PostponementPanel key={`${owner}:${route.vessel}:${plan.id}:${plan.revision}`} vessel={route.vessel} plan={plan.id} language={language}/>}
-          {!editor && plan && route.plan && user && <WorkOrderPlanLaunch session={user} vessel={route.vessel} planId={plan.id} revision={plan.revision} language={language} disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onNavigate={href => guard(() => navigateTo(href))}/>}
+          {!editor && plan && route.plan && user && <WorkOrderPlanLaunch session={user} vessel={route.vessel} planId={plan.id} revision={plan.revision} language={language} disabled={busy || observationBusy || uncertain || observationUncertain || offline} unsaved={dirty || observationDirty} onNavigate={href => guard(() => navigateTo(href))}/>}
           {historyError && <p role="alert">{localizedText(en, "pairs.m_8918abcb6db89258")}</p>}
           {history && <ol>{history.map((r, i) => {
                     const record = r as {
@@ -487,34 +498,59 @@ export function TechnicalWorkspace() {
       {observationContext && !editor && <MaintenanceObservations key={`${observationContext.owner}:${observationContext.vessel}:${observationContext.asset}`} vessel={observationContext.vessel} asset={observationContext.asset} owner={observationContext.owner} en={en} onDirty={setObservationDirty} onUncertain={setObservationUncertain} onBusy={setObservationBusy} onAccessLost={recheckObservationAccess}
           suspended={!canShowPrivate || observationContext.owner !== owner || route.plan || observationContext.vessel !== route.vessel || observationContext.asset !== route.id}/>}
       {route.plan && canWrite && !editor && !jobDraft && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_b5993fcb908c17b7")}><Button variant="outline" disabled={busy || uncertain || observationBusy || observationUncertain || offline} onClick={() => guard(() => { if (!owner) return; setDraftContext({ owner, vessel: route.vessel, plan: true }); setJobDraft({ id: crypto.randomUUID(), code: '', title: '' }); })}>{localizedText(en, "pairs.m_dcc7486f86fd92d9")}</Button></EnterpriseActions>}
-      {canShowPrivate && jobDraft && route.plan && <form className="enterprise-editor-panel" onSubmit={e => { e.preventDefault(); saveJob(); }}><EnterpriseFormGrid disabled={busy || uncertain || conflict || offline || !canWrite}><legend>{localizedText(en, "pairs.m_519c4012eb685675")}</legend>
-        <label>{localizedText(en, "pairs.m_060d3419b817d68d")}<input required maxLength={2000} value={jobDraft.code} onChange={e => { setJobDraft({ ...jobDraft, code: e.target.value }); setDirty(true); }}/></label>
-        <label>{localizedText(en, "pairs.m_1581566562f17d98")}<input required maxLength={2000} value={jobDraft.title} onChange={e => { setJobDraft({ ...jobDraft, title: e.target.value }); setDirty(true); }}/></label>
-        </EnterpriseFormGrid><EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_a3d7221596f12c68")}><Button variant="outline" disabled={busy || uncertain} onClick={() => guard(clear)}>{localizedText(en, "pairs.m_b8c70a3fdcf207b3")}</Button><Button type="submit" disabled={busy || offline || conflict || !canWrite}>{uncertain ? localizedText(en, 'pairs.m_9f97920d4c817430') : localizedText(en, "pairs.m_fa8a706b6220e82c")}</Button></EnterpriseActions></form>}
-      {canShowPrivate && editor && <form className="enterprise-editor-panel" onSubmit={e => { e.preventDefault(); save(); }}><EnterpriseFormGrid disabled={busy || uncertain || conflict || offline || !canWrite}><legend>{localizedText(en, "pairs.m_9714969a2eddcfe7")}</legend>
+      {canShowPrivate && jobDraft && route.plan && <RecordForm columns label={localizedText(en, "pairs.m_519c4012eb685675")} title={localizedText(en, "pairs.m_519c4012eb685675")} language={language} status={formStatus}>{saveNotice}
+        <form className="form-sheet" onSubmit={e => { e.preventDefault(); saveJob(); }}><EnterpriseFormGrid columns disabled={formLocked} aria-label={localizedText(en, "pairs.m_519c4012eb685675")}>
+        <FormField size="short" required label={localizedText(en, "pairs.m_060d3419b817d68d")}>{c => <input {...c} required maxLength={2000} value={jobDraft.code} onChange={e => { setJobDraft({ ...jobDraft, code: e.target.value }); setDirty(true); }}/>}</FormField>
+        <FormField required label={localizedText(en, "pairs.m_1581566562f17d98")}>{c => <input {...c} required maxLength={2000} value={jobDraft.title} onChange={e => { setJobDraft({ ...jobDraft, title: e.target.value }); setDirty(true); }}/>}</FormField>
+        </EnterpriseFormGrid><RecordFormActions sticky label={localizedText(en, "pairs.m_a3d7221596f12c68")} start={<Button variant="outline" disabled={busy || uncertain} onClick={() => guard(clear)}>{localizedText(en, "pairs.m_dad8ecb8343080c2")}</Button>}
+          submit={<Button type="submit" disabled={busy || offline || conflict || !canWrite}>{uncertain ? localizedText(en, 'pairs.m_9f97920d4c817430') : localizedText(en, "pairs.m_fa8a706b6220e82c")}</Button>}/></form></RecordForm>}
+      {canShowPrivate && editor && <RecordForm columns label={localizedText(en, "pairs.m_9714969a2eddcfe7")} language={language} status={formStatus}>{saveNotice}
+        <form className="form-sheet" onSubmit={e => { e.preventDefault(); save(); }}>
         {'inputs' in editor ? <>
-          <label>{localizedText(en, "pairs.m_77e9d3d4c2e4b44f")}<select required value={editor.assetId} onChange={e => change('assetId', e.target.value)}><option value="">{localizedText(en, "pairs.m_01b23fcd15621f8f")}</option>{assets?.items.map(a => <option key={a.id} value={a.id}>{a.name || a.code || a.id}</option>)}</select></label>
-          <label>{localizedText(en, "pairs.m_519c4012eb685675")}<select value={editor.jobId ?? ''} onChange={e => change('jobId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{refs?.jobs.map(j => <option key={j.id} value={j.id}>{j.code} · {presentTitle(j.title)}</option>)}</select></label>
-          <label>{localizedText(en, "pairs.m_aad8c1474d4ec372")}<select value={editor.ownerRoleId ?? ''} onChange={e => change('ownerRoleId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{refs?.owners.map(o => <option key={o} value={o}>{ownerRoleName(o, assets?.roles, language)}</option>)}</select></label>
-          <label>{localizedText(en, "pairs.m_3a79b494843d5477")}<select value={editor.inputs.triggerType ?? ''} onChange={e => change('triggerType', e.target.value, true)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option><option value="Calendar">{localizedText(en, "pairs.m_74edb9597529c78a")}</option><option value="Meter">{localizedText(en, "pairs.m_896af24280cadb66")}</option><option value="Condition">{localizedText(en, "pairs.m_6867907ad1d51eb8")}</option></select></label>
-          <label>{localizedText(en, "pairs.m_9b7af1a254187cf1")}<select value={editor.inputs.condition ?? ''} onChange={e => change('condition', e.target.value, true)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option><option value="True">{localizedText(en, "pairs.m_129a7406352aa95e")}</option><option value="False">{localizedText(en, "pairs.m_f2b1c53b82a3e806")}</option></select></label>
-          {planFields.map(([key, english, turkish]) => <label key={key}>{localizedLabel({ en: english, tr: turkish }, en)}<input maxLength={2000} type={key === 'lastDoneDate' ? 'date' : 'text'} value={editor.inputs[key] ?? ''} onChange={e => change(key, e.target.value, true)}/></label>)}
-          <label>{localizedText(en, "pairs.m_6bdf5c708d6282c1")}<input required value={editor.referenceAt} onChange={e => change('referenceAt', e.target.value)}/></label>
+          <EnterpriseFormGrid columns disabled={formLocked}><legend>{localizedText(en, "pairs.m_73a694a0f8096511")}</legend>
+          <FormField required label={localizedText(en, "pairs.m_77e9d3d4c2e4b44f")}>{c => <select {...c} required value={editor.assetId} onChange={e => change('assetId', e.target.value)}><option value="">{localizedText(en, "pairs.m_01b23fcd15621f8f")}</option>{assets?.items.map(a => <option key={a.id} value={a.id}>{a.name || a.code || a.id}</option>)}</select>}</FormField>
+          <FormField label={localizedText(en, "pairs.m_519c4012eb685675")}>{c => <select {...c} value={editor.jobId ?? ''} onChange={e => change('jobId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{refs?.jobs.map(j => <option key={j.id} value={j.id}>{j.code} · {presentTitle(j.title)}</option>)}</select>}</FormField>
+          <FormField label={localizedText(en, "pairs.m_aad8c1474d4ec372")}>{c => <select {...c} value={editor.ownerRoleId ?? ''} onChange={e => change('ownerRoleId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{refs?.owners.map(o => <option key={o} value={o}>{ownerRoleName(o, assets?.roles, language)}</option>)}</select>}</FormField>
+          </EnterpriseFormGrid>
+          <EnterpriseFormGrid columns disabled={formLocked}><legend>{localizedText(en, "pairs.m_3a79b494843d5477")}</legend>
+          <FormField label={localizedText(en, "pairs.m_3a79b494843d5477")}>{c => <select {...c} value={editor.inputs.triggerType ?? ''} onChange={e => change('triggerType', e.target.value, true)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option><option value="Calendar">{localizedText(en, "pairs.m_74edb9597529c78a")}</option><option value="Meter">{localizedText(en, "pairs.m_896af24280cadb66")}</option><option value="Condition">{localizedText(en, "pairs.m_6867907ad1d51eb8")}</option></select>}</FormField>
+          {planInput('planType')}{planInput('intervalValue', 'short', true)}{planInput('intervalUnit', 'short')}{planInput('lastDoneDate', 'short', true)}{planInput('lastDoneMeter', 'short')}{planInput('warningLead', 'medium', true)}{planInput('gracePeriod')}
+          </EnterpriseFormGrid>
+          <EnterpriseFormGrid columns disabled={formLocked}><legend>{localizedText(en, "pairs.m_b4261ffcaea607fb")}</legend>
+          <FormField required label={localizedText(en, "pairs.m_6bdf5c708d6282c1")}>{c => <input {...c} required value={editor.referenceAt} onChange={e => change('referenceAt', e.target.value)}/>}</FormField>{planInput('timeZone')}
+          <FormField label={localizedText(en, "pairs.m_9b7af1a254187cf1")}>{c => <select {...c} value={editor.inputs.condition ?? ''} onChange={e => change('condition', e.target.value, true)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option><option value="True">{localizedText(en, "pairs.m_129a7406352aa95e")}</option><option value="False">{localizedText(en, "pairs.m_f2b1c53b82a3e806")}</option></select>}</FormField>
+          {planInput('observedAt')}{planInput('currentMeter', 'short')}{planInput('meterSource')}{planInput('observationId')}{planInput('observationRevision')}{planInput('provenance')}
+          </EnterpriseFormGrid>
+          <EnterpriseFormGrid columns disabled={formLocked}><legend>{detailsCopy[language].requirement}</legend>
+          {planInput('criticality')}{planInput('applicableRequirement')}{planInput('approvalRule')}{planInput('postponementAllowed')}
+          </EnterpriseFormGrid>
         </> : <>
-          <label>{localizedText(en, "pairs.m_95b612a214a9ed88")}<select value={editor.parentId ?? ''} onChange={e => change('parentId', e.target.value)}><option value="">{localizedText(en, "pairs.m_fff1cf175aa1a66a")}</option>{assets?.items.filter(a => a.id !== editor.id).map(a => <option key={a.id} value={a.id}>{a.name || a.code || a.id}</option>)}</select></label>
-          <label>{localizedText(en, "pairs.m_496c84d8d0354fa1")}<select value={editor.level} onChange={e => change('level', e.target.value)}><option value="System">{localizedText(en, "pairs.m_0e986037a7ebffd5")}</option><option value="Equipment">{localizedText(en, "pairs.m_77e9d3d4c2e4b44f")}</option><option value="Component">{localizedText(en, "pairs.m_1015c6735bd0c910")}</option></select></label>
-          <label>{localizedText(en, "pairs.m_4932250e7b636bb1")}<select value={editor.responsibleRoleId ?? ''} onChange={e => change('responsibleRoleId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{owners.map(o => <option key={o} value={o}>{ownerRoleName(o, assets?.roles, language)}</option>)}</select></label>
+          {/* The same sections as the record: identity, manufacturer, responsibility, recorded facts. */}
+          <EnterpriseFormGrid columns disabled={formLocked}><legend>{localizedText(en, "pairs.m_522036cca84ed10a")}</legend>
+          {assetInput('code', 'short')}{assetInput('name')}
+          <FormField label={localizedText(en, "pairs.m_496c84d8d0354fa1")}>{c => <select {...c} value={editor.level} onChange={e => change('level', e.target.value)}><option value="System">{localizedText(en, "pairs.m_0e986037a7ebffd5")}</option><option value="Equipment">{localizedText(en, "pairs.m_77e9d3d4c2e4b44f")}</option><option value="Component">{localizedText(en, "pairs.m_1015c6735bd0c910")}</option></select>}</FormField>
+          <FormField label={localizedText(en, "pairs.m_95b612a214a9ed88")}>{c => <select {...c} value={editor.parentId ?? ''} onChange={e => change('parentId', e.target.value)}><option value="">{localizedText(en, "pairs.m_fff1cf175aa1a66a")}</option>{assets?.items.filter(a => a.id !== editor.id).map(a => <option key={a.id} value={a.id}>{a.name || a.code || a.id}</option>)}</select>}</FormField>
+          {assetInput('systemFamily')}
           <EquipmentTypeSelect id="technical-equipment-type" value={editor.equipmentTypeId ?? null} currentId={asset?.id === editor.id ? asset.equipmentTypeId ?? null : null}
-            recordedText={editor.equipmentType} options={equipmentTypes} disabled={busy || uncertain || conflict || offline || !canWrite} onChange={changeType}/>
-          {assetFields.filter(([key]) => key !== 'equipmentType').map(([key, english, turkish]) => <label key={key}>{localizedLabel({ en: english, tr: turkish }, en)}{key === 'criticality'
-            // DEV-052: closed criticality vocabulary; an empty choice stays UNKNOWN, never "not critical".
-            ? <select value={editor.criticality ?? ''} onChange={e => change('criticality', e.target.value)}><option value="">{pmsCopy[language].crit_UNKNOWN}</option>
-                {(['CRITICAL', 'IMPORTANT', 'STANDARD'] as const).map(c => <option key={c} value={c}>{pmsCopy[language][`crit_${c}`]}</option>)}</select>
-            : <input maxLength={2000} type={key === 'commissionDate' ? 'date' : 'text'} value={editor[key] ?? ''} onChange={e => change(key, e.target.value)}/>}</label>)}
-          <AssetDetailsFields vessel={route.vessel} value={editor.details ?? null} language={language} disabled={busy || uncertain || conflict || offline || !canWrite} onChange={changeDetails}/>
+            recordedText={editor.equipmentType} options={equipmentTypes} disabled={formLocked} onChange={changeType}/>
+          {/* DEV-052: closed criticality vocabulary; an empty choice stays UNKNOWN, never "not critical". */}
+          <FormField label={assetLabel('criticality')}>{c => <select {...c} value={editor.criticality ?? ''} onChange={e => change('criticality', e.target.value)}><option value="">{pmsCopy[language].crit_UNKNOWN}</option>
+                {(['CRITICAL', 'IMPORTANT', 'STANDARD'] as const).map(v => <option key={v} value={v}>{pmsCopy[language][`crit_${v}`]}</option>)}</select>}</FormField>
+          </EnterpriseFormGrid>
+          <EnterpriseFormGrid columns disabled={formLocked}><legend>{localizedText(en, "pairs.m_11363e2c839c0d1e")}</legend>
+          {assetInput('maker')}{assetInput('model')}{assetInput('serialNumber')}{assetInput('location')}{assetInput('commissionDate', 'short')}
+          </EnterpriseFormGrid>
+          <EnterpriseFormGrid columns disabled={formLocked}><legend>{localizedText(en, "pairs.m_9672c29ab351df60")}</legend>
+          <FormField label={localizedText(en, "pairs.m_4932250e7b636bb1")}>{c => <select {...c} value={editor.responsibleRoleId ?? ''} onChange={e => change('responsibleRoleId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{owners.map(o => <option key={o} value={o}>{ownerRoleName(o, assets?.roles, language)}</option>)}</select>}</FormField>
+          {assetInput('notes', 'full')}
+          </EnterpriseFormGrid>
+          <EnterpriseFormGrid columns disabled={formLocked}><legend>{detailsCopy[language].assetFacts}</legend>
+          <AssetDetailsFields vessel={route.vessel} value={editor.details ?? null} language={language} disabled={formLocked} onChange={changeDetails}/>
+          </EnterpriseFormGrid>
         </>}
-      </EnterpriseFormGrid><EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_ae1f2ff34e96c6a8")}><Button variant="outline" disabled={busy || uncertain} onClick={leaveForm}>{localizedText(en, "pairs.m_b8c70a3fdcf207b3")}</Button><Button type="submit" disabled={busy || offline || conflict || !canWrite}>{uncertain ? (localizedText(en, "pairs.m_9f97920d4c817430")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button></EnterpriseActions></form>}
-      {notice && <p role="status">{notice}</p>}
+      <RecordFormActions sticky label={localizedText(en, "pairs.m_ae1f2ff34e96c6a8")} start={<Button variant="outline" disabled={busy || uncertain} onClick={leaveForm}>{localizedText(en, "pairs.m_dad8ecb8343080c2")}</Button>}
+        submit={<Button type="submit" disabled={busy || offline || conflict || !canWrite}>{uncertain ? (localizedText(en, "pairs.m_9f97920d4c817430")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button>}/></form></RecordForm>}
+      {notice && !saveNotice && <p role="status">{notice}</p>}
       {pending && canShowPrivate && <TechnicalDiscard en={en} onStay={() => setPending(null)} onDiscard={() => { const action = pending; setPending(null); clear(); action(); }}/>}
     </main>
   </div>;

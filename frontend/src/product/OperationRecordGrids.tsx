@@ -47,6 +47,7 @@ export function RecordGrid<T extends OperationRow>({ id, label, note, language, 
     {above}{note && <p role="note" className="technical-note">{note}</p>}
     {data?.coverage.includes('VesselScopeLimitExceeded') && <p role="note" data-state="vessel-limit">{shipOps[language].vesselLimit}</p>}
     {data?.coverage.some(c => c.endsWith('Withheld')) && <p role="note" data-state="withheld">{shipOps[language].withheld}</p>}
+    {data?.coverage.includes('DueSelectionLimited') && <p role="note" data-state="due-limited">{shipOps[language].dueLimited}</p>}
     <OperationGrid id={id} label={label} language={language} rows={data?.items ?? []} vessels={vessels} columns={columns} rowLabel={rowLabel} truncated={data?.truncated ?? false} loading={list.loading}
       onOpen={r => open(r.vesselId, r.id)} onNew={canNew && data?.canWrite ? v => open(v, 'new') : null} emptyText={emptyText ?? shipOps[language].empty} extraCommands={commands} onVessel={vessel === null ? onVessel : undefined}/>
   </section>

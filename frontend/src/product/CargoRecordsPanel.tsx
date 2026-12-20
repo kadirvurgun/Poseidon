@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { RefreshButton } from './EnterprisePatterns'
+import { EnterpriseField, RefreshButton } from './EnterprisePatterns'
+import { useFormRules } from './form-rules'
+import { patternText, RecordFormSection } from '../components/patterns'
+import { releaseLeaveGuards } from './leave-guard'
+import { useLeaveGuard } from './use-leave-guard'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import type { Locale } from '../i18n'
@@ -8,7 +12,7 @@ import { localizedCopy } from '../i18n/messages'
 import { session as readSession } from './api'
 import { fill } from './AnalyticsShell'
 import { checkAnswers, type RuleRef } from './company-rule-api'
-import { answerBody, answered, draftOf, ruleCopyOf, RuleAnswerList, RuleAnswers, RuleLine, type AnswerDraft } from './CompanyRuleParts'
+import { answerBody, openAnswers, draftOf, ruleCopyOf, RuleAnswerList, RuleAnswers, RuleLine, type AnswerDraft } from './CompanyRuleParts'
 import { bases, bulkPurposes, cargoApi, cargoCommand, causes, choices, controlKinds, forms, identifierKinds, packingGroups, purposes, qualities, responsePurposes, temperatureKinds, temperatureUnits,
   type CargoCase, type CargoList, type CargoView, type Details, type Logistics, type Observation, type Option, type Review } from './cargo-records-api'
 import { Confirm, Missing, planningCopy, RecordState, say, showInstant, type Ctx } from './crew-planning-shared'
@@ -58,11 +62,11 @@ export function CargoRecordsPanel({ screen, vessel, language, onNavigate, nav }:
   const at = useRef(nav)
   useEffect(() => { at.current = nav })
   // After a save, a new file and a closed form go to the record view; the steps of the view stay on it.
-  const saved = useCallback((id: string) => { refresh(); const n = at.current; if (n?.record === 'new') n.go(n.href(id)); else if (n && n.mode !== 'view') n.go(n.href(n.record)) }, [refresh])
+  const saved = useCallback((id: string) => { refresh(); const n = at.current; releaseLeaveGuards(); if (n?.record === 'new') n.go(n.href(id)); else if (n && n.mode !== 'view') n.go(n.href(n.record)) }, [refresh])
   const cmd = useHrCommand(user, offline, saved), title = (dashboard[language] as Record<string, string>)[`sec_${own[screen].section}`]
   const ctx: View = { t: v, v, open, setOpen, language, vessel, window: null, reload, refresh, disabled: cmd.busy || offline || user === null || cmd.notice === 'uncertain', run: cmd.run, go: onNavigate }
-  return <div className="hr-workspace" data-testid="cargo-records">
-    <HrNotice t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
+  return <div className="hr-workspace record-plain" data-testid="cargo-records">
+    <HrNotice focus t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
     <section className="technical-panel" aria-label={title} data-own={own[screen].section}>{nav ? <FileRecord ctx={ctx} screen={screen} nav={nav}/> : <><h2>{title}</h2>
       <p><RefreshButton size="sm" onClick={refresh} label={v.refresh}/></p><Response ctx={ctx}/></>}</section>
@@ -76,7 +80,7 @@ const pick = (v: Copy, name: string, list: readonly string[], initial: string | 
   ({ name, kind: 'select', required: true, options: choose(v, list, prefix), initial: initial ?? (list[0] === 'UNKNOWN' ? 'UNKNOWN' : '') })
 const reason = (v: Copy): Field => ({ ...reasonField(v), kind: 'area', max: 2000, hint: v.reasonMin })
 const paperName = (v: Copy, purpose: string) => say(v, 'd_' + purpose)
-const Codes = ({ v, label, codes }: { v: Copy; label: string; codes: string[] }) => <div data-state="blocked"><p>{label}</p><ul>{codes.map(c => <li key={c} data-code={c}>{say(v, 'why_' + c)}</li>)}</ul></div>
+const Codes = ({ v, label, codes }: { v: Copy; label: string; codes: string[] }) => <div data-state="blocked" className="mb-5"><p>{label}</p><ul>{codes.map(c => <li key={c} data-code={c}>{say(v, 'why_' + c)}</li>)}</ul></div>
 
 function Rows({ ctx, items, detail }: { ctx: View; items: CargoCase[]; detail: (x: CargoCase) => ReactNode }) {
   const { v, open, setOpen } = ctx
@@ -92,7 +96,7 @@ function FileRecord({ ctx, screen, nav }: { ctx: View; screen: string; nav: Reco
   if (!list) return <>{back}<HrState t={v} loading={read.loading} error={read.error} retry={ctx.refresh}/></>
   const rules = <><p className="technical-note">{v.fileNote}</p><RuleLine rule={list.rule} kind="CARGO_RULE_SET" language={language} go={ctx.go}/>
     {list.requiredPapers.length > 0 && <p className="technical-note">{ruleCopyOf(language).requiredPapers}: {list.requiredPapers.map(p => paperName(v, p)).join(', ')}</p>}<Codes v={v} label={v.notConfirmable} codes={list.missingSources}/></>
-  if (!view) return <>{back}{rules}{list.rights.write ? <FileForm ctx={ctx} list={list} form={own[screen].initial}/> : <p role="alert">{v.forbidden}</p>}</>
+  if (!view) return <>{back}{rules}{list.rights.write ? <FileForm ctx={ctx} nav={nav} list={list} form={own[screen].initial}/> : <p role="alert">{v.forbidden}</p>}</>
   return <File key={view.case.revision} ctx={ctx} view={view} list={list} nav={nav} rules={rules}/>
 }
 
@@ -101,19 +105,19 @@ function Values({ ctx, details: d, logistics: l, voyages }: { ctx: View; details
   const { v, language } = ctx, many = (rows: ReactNode[]) => rows.length === 0 ? v.notRecorded : <ul>{rows.map((r, i) => <li key={i}>{r}</li>)}</ul>
   const join = (...parts: (string | null)[]) => parts.filter(Boolean).join(' · ')
   return <>
-    {d === null ? <p className="technical-note" data-withheld="details">{v.detailsWithheld}</p> : <Facts items={[[v.f_unNumber, note(d.unNumber, v)], [v.f_properShippingName, note(d.properShippingName, v)], [v.f_classCode, note(d.classCode, v)],
+    {d === null ? <p className="technical-note" data-withheld="details">{v.detailsWithheld}</p> : <Facts page items={[[v.f_unNumber, note(d.unNumber, v)], [v.f_properShippingName, note(d.properShippingName, v)], [v.f_classCode, note(d.classCode, v)],
       [v.f_subsidiaryRisks, note(d.subsidiaryRisks.join(', ') || null, v)], [v.f_packingGroup, word(v, d.packingGroup)], [v.f_marinePollutant, word(v, d.marinePollutant)], [v.f_hazardCategory, note(d.hazardCategory, v)], [v.f_pollutionCategory, note(d.pollutionCategory, v)],
       [v.f_bulkSchedule, note(d.bulkSchedule, v)], [v.f_grainProfile, note(d.grainProfile, v)], [v.f_temperatures, many(d.temperatures.map(t => `${word(v, t.kind)}: ${t.value === null ? v.notRecorded : `${t.value} ${word(v, t.unit)} (${word(v, t.quality)})`}`))],
       [v.f_amounts, many(d.amounts.map(a => `${word(v, a.basis)}: ${a.value === null ? v.notRecorded : `${a.value} ${a.unit}`}`))], [v.f_packages, many(d.packages.map(p => `${p.type}: ${p.count ?? v.notRecorded}`))],
-      [v.f_responsibleRole, note(d.responsibleRole, v)], [v.f_remarks, note(d.remarks, v)], [v.f_documents, many(d.documents.map(p => <span data-purpose={p.purpose}>{paperName(v, p.purpose)}: <bdi>{join(p.reference, p.edition, p.issuer, p.lot, p.method)}</bdi>
+      [v.f_responsibleRole, note(d.responsibleRole, v)], [v.f_remarks, note(d.remarks, v), 'full'], [v.f_documents, many(d.documents.map(p => <span data-purpose={p.purpose}>{paperName(v, p.purpose)}: <bdi>{join(p.reference, p.edition, p.issuer, p.lot, p.method)}</bdi>
         {p.issuedOn && ` · ${v.f_issuedOn} ${formatDay(p.issuedOn, { locale: language })}`}{p.validUntil && ` · ${v.f_validUntil} ${formatDay(p.validUntil, { locale: language })}`}{p.noExpiry && ` · ${v.f_noExpiry}`}{p.sampledAt && ` · ${v.f_sampledAt} ${showInstant(language, p.sampledAt, v)}`}{p.measure !== null && ` · ${v.f_measure} ${p.measure} ${p.measureUnit}`}</span>))]]}/>}
-    {l === null ? <p className="technical-note" data-withheld="logistics">{v.logisticsWithheld}</p> : <Facts items={[[v.f_voyageId, note(l.voyageId && (voyages.find(x => x.id === l.voyageId)?.label ?? l.voyageId.slice(0, 8)), v)], [v.f_reportedStowage, note(l.reportedStowage, v)],
+    {l === null ? <p className="technical-note" data-withheld="logistics">{v.logisticsWithheld}</p> : <Facts page items={[[v.f_voyageId, note(l.voyageId && (voyages.find(x => x.id === l.voyageId)?.label ?? l.voyageId.slice(0, 8)), v)], [v.f_reportedStowage, note(l.reportedStowage, v)],
       [v.f_units, many(l.units.map(u => `${join(u.identifier, u.seal && `${v.f_seal} ${u.seal}`, u.position)} (${word(v, u.identifierKind)})`))]]}/>}
   </>
 }
 function Summary({ ctx, item: x }: { ctx: View; item: CargoCase }) {
   const { v, language } = ctx, c = x.content
-  return <><Facts items={[[v.f_form, word(v, c.form)], [v.f_declaredBy, note(c.declaredBy, v)], [v.f_declaredAt, showInstant(language, c.declaredAt, v)], [v.f_submittedVersion, x.versionNo === 0 ? v.none : x.versionNo],
+  return <><Facts page items={[[v.f_form, word(v, c.form)], [v.f_declaredBy, note(c.declaredBy, v)], [v.f_declaredAt, showInstant(language, c.declaredAt, v)], [v.f_submittedVersion, x.versionNo === 0 ? v.none : x.versionNo],
       [v.f_classificationReview, x.classification === null ? v.notReviewed : word(v, x.classification)], [v.f_applicability, word(v, x.applicability)], ...(x.validUntil ? [[v.resultValidUntil, showInstant(language, x.validUntil, v)] as [string, ReactNode]] : []), ...(x.retractionCause ? [[v.f_cause, word(v, x.retractionCause)] as [string, ReactNode]] : [])]}/>
     {x.result === 'READY' ? <p role="status" data-state="ready">{v.readyNote}</p> : <Codes v={v} label={`${v.f_result}: ${word(v, x.result)}`} codes={x.reasons}/>}</>
 }
@@ -127,7 +131,7 @@ function File({ ctx, view, list, nav, rules }: { ctx: View; view: CargoView; lis
   const papers = x.missingFields.filter(f => f.startsWith('DOCUMENT_'))
   const head = <RecordHead language={ctx.language} nav={nav} title={<bdi>{x.content.code} · {x.content.cargoName}</bdi>} badges={<><RecordState t={v} state={x.state}/><Badge tone={x.result === 'NOT_READY' ? 'danger' : x.result === 'READY' ? 'info' : 'warning'} data-result={x.result}>{word(v, x.result)}</Badge></>}
     edit={canEdit && nav.mode !== 'edit' ? () => nav.go(nav.href(x.id, 'edit')) : null} remove={canRetract && nav.mode !== 'remove' ? { label: say(v, 'a_REQUEST_RETRACTION'), run: () => nav.go(nav.href(x.id, 'remove')) } : null}/>
-  if (nav.mode === 'edit' && canEdit) return <>{head}<FileForm ctx={ctx} list={list} item={x} form={x.content.form}/></>
+  if (nav.mode === 'edit' && canEdit) return <>{head}<FileForm ctx={ctx} nav={nav} list={list} item={x} form={x.content.form}/></>
   return <div data-record={x.id}>{head}{nav.mode === 'remove' && canRetract && step('REQUEST_RETRACTION', true)}{rules}
     <Summary ctx={ctx} item={x}/><Missing t={v} fields={x.missingFields.filter(f => !papers.includes(f))} label={v.stillMissing}/>
     {papers.length > 0 && <div data-state="missing-papers"><p>{v.papersMissing}</p><ul>{papers.map(f => <li key={f} data-field={f}>{paperName(v, f.slice(9))}</li>)}</ul></div>}
@@ -145,10 +149,10 @@ function ReviewForm({ ctx, id, label, results, path, version }: { ctx: View; id:
 }
 // A positive decision answers the questions of the cargo rule set for this point. The server checks the answers, the person and the version again.
 function AcceptForm({ ctx, id, label, rule, area, result, path, version }: { ctx: View; id: string; label: string; rule: RuleRef; area: string; result: string; path: string; version: number }) {
-  const { v, vessel, language } = ctx, items = rule.items.filter(i => i.area === area), [draft, setDraft] = useState<AnswerDraft>(() => draftOf()), [open, setOpen] = useState(false)
+  const { v, vessel, language } = ctx, items = rule.items.filter(i => i.area === area), [draft, setDraft] = useState<AnswerDraft>(() => draftOf()), check = useFormRules(openAnswers(id, items, draft, language), language)
   return <HrForm t={v} id={id} label={label} submit={label} disabled={ctx.disabled} fields={[reason(v)]}
-    onSubmit={s => answered(items, draft) ? void ctx.run(cargoCommand(vessel, path, { expectedVersion: version, result, reason: s.reason, ruleId: rule.id, answers: answerBody(items, draft) })) : setOpen(true)}>
-    <RuleAnswers id={id} items={items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/>{open && !answered(items, draft) && <p role="alert">{v.answerAll}</p>}</HrForm>
+    onSubmit={s => { if (check.pass()) void ctx.run(cargoCommand(vessel, path, { expectedVersion: version, result, reason: s.reason, ruleId: rule.id, answers: answerBody(items, draft) })) }}>{check.summary}
+    <RuleAnswers check={check} id={id} items={items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/></HrForm>
 }
 const Reviewed = ({ ctx, review: r }: { ctx: View; review: Review }) => <div data-review={r.result}>{word(ctx.v, r.result)} · {showInstant(ctx.language, r.savedAt, ctx.v)} · {r.actorIsYou ? ctx.v.you : ctx.v.otherPerson}<br/><bdi>{r.reason}</bdi>
   {r.rule && r.answers && <><RuleLine rule={r.rule} kind="CARGO_RULE_SET" language={ctx.language} go={ctx.go}/><RuleAnswerList items={r.rule.items} answers={r.answers} language={ctx.language}/></>}</div>
@@ -200,12 +204,12 @@ type Choices = readonly (readonly [string, string])[]
 type Line = Record<string, string>
 type Cell = { name: string; options?: (row: Line) => Choices; type?: 'date' | 'datetime-local' | 'number'; max?: number; required?: boolean; hidden?: (row: Line) => boolean }
 function Lines({ v, id, label, cells, rows, limit, blank, checked, onChange }: { v: Copy; checked: boolean; id: string; label: string; cells: Cell[]; rows: Line[]; limit: number; blank: Line; onChange: (rows: Line[]) => void }) {
-  return <fieldset data-lines={id}><legend>{label}</legend>{rows.map((row, i) => <fieldset key={i}><legend>{label} {i + 1}</legend>
-    {cells.filter(c => !c.hidden?.(row)).map(c => { const set = (value: string) => onChange(rows.map((x, n) => n === i ? { ...x, [c.name]: value } : x)), cell = `${id}-${i}-${c.name}`, bad = checked && c.required === true && !row[c.name].trim()
-      return <p key={c.name}><label htmlFor={cell}>{say(v, 'f_' + c.name)}{c.required && ' *'}{c.type === 'datetime-local' && ' (UTC)'}</label>{c.options ? <select id={cell} value={row[c.name]} onChange={e => set(e.target.value)}>{c.options(row).map(([k, text]) => <option key={k} value={k}>{text}</option>)}</select>
-        : <input id={cell} required={c.required} aria-invalid={bad} aria-describedby={bad ? cell + '-hint' : undefined} autoComplete="off" type={c.type ?? 'text'} min={c.type === 'number' ? 0 : undefined} maxLength={c.type ? undefined : c.max ?? 80} value={row[c.name]} onChange={e => set(e.target.value)}/>}{bad && <small id={cell + '-hint'} data-invalid>{v.required}</small>}</p> })}
-    <Button type="button" variant="outline" size="sm" aria-label={`${v.remove}: ${label} ${i + 1}`} onClick={() => onChange(rows.filter((_, n) => n !== i))}>{v.remove}</Button></fieldset>)}
-    {rows.length < limit && <Button type="button" variant="outline" size="sm" aria-label={`${v.addRow}: ${label}`} onClick={() => onChange([...rows, { ...blank }])}>{v.addRow}</Button>}</fieldset>
+  return <RecordFormSection columns="rows" fieldset title={label}>{rows.map((row, i) => <div key={i} className="form-row" data-lines={id} role="group" aria-label={`${label} ${i + 1}`}>
+    <div className="form-row__head"><h4 className="form-row__title">{label} {i + 1}</h4><Button type="button" variant="outline" size="sm" aria-label={`${v.remove}: ${label} ${i + 1}`} onClick={() => onChange(rows.filter((_, n) => n !== i))}>{v.remove}</Button></div>
+    <div className="form-grid">{cells.filter(c => !c.hidden?.(row)).map(c => { const set = (value: string) => onChange(rows.map((x, n) => n === i ? { ...x, [c.name]: value } : x)), cell = `${id}-${i}-${c.name}`, bad = checked && c.required === true && !row[c.name].trim()
+      return <EnterpriseField key={c.name} htmlFor={cell} size={c.type || c.max !== undefined && c.max <= 32 ? 'short' : 'medium'} required={c.required} label={<>{say(v, 'f_' + c.name)}{c.type === 'datetime-local' && ' (UTC)'}</>}>{c.options ? <select id={cell} value={row[c.name]} onChange={e => set(e.target.value)}>{c.options(row).map(([k, text]) => <option key={k} value={k}>{text}</option>)}</select>
+        : <input id={cell} required={c.required} aria-invalid={bad} aria-describedby={bad ? cell + '-hint' : undefined} autoComplete="off" type={c.type ?? 'text'} min={c.type === 'number' ? 0 : undefined} maxLength={c.type ? undefined : c.max ?? 80} value={row[c.name]} onChange={e => set(e.target.value)}/>}{bad && <small id={cell + '-hint'} data-invalid>{v.required}</small>}</EnterpriseField> })}</div></div>)}
+    {rows.length < limit && <Button type="button" variant="outline" size="sm" aria-label={`${v.addRow}: ${label}`} onClick={() => onChange([...rows, { ...blank }])}>{v.addRow}</Button>}</RecordFormSection>
 }
 const line = (row: Record<string, string | number | boolean | null>): Line => Object.fromEntries(Object.entries(row).map(([k, x]) => [k, x === null ? '' : String(x)]))
 const orNull = (value: string) => value.trim() || null
@@ -213,7 +217,7 @@ const isBulk = (purpose: string) => (bulkPurposes as readonly string[]).includes
 // An untouched sampling time goes back exactly as it was stored, with its seconds.
 const sampled = (row: Line) => row.sampledAt === '' ? null : row.sampledIso && wall(row.sampledIso, 'UTC') === row.sampledAt ? row.sampledIso : new Date(row.sampledAt + 'Z').toISOString()
 
-function FileForm({ ctx, list, item, form }: { ctx: View; list: CargoList; item?: CargoCase; form: string }) {
+function FileForm({ ctx, nav, list, item, form }: { ctx: View; nav: RecordNav; list: CargoList; item?: CargoCase; form: string }) {
   const { v, vessel } = ctx, c = item?.content, d = c?.details, l = c?.logistics, [id] = useState(() => item?.id ?? crypto.randomUUID()), key = item?.id ?? 'new'
   const [temperatures, setTemperatures] = useState(() => (d?.temperatures ?? []).map(line)), [amounts, setAmounts] = useState(() => (d?.amounts ?? []).map(line)), [packages, setPackages] = useState(() => (d?.packages ?? []).map(line))
   const [units, setUnits] = useState(() => (l?.units ?? []).map(line)), [papers, setPapers] = useState(() => (d?.documents ?? []).map((p): Line => ({ ...line(p), sampledAt: wall(p.sampledAt, 'UTC'), sampledIso: p.sampledAt ?? '' })))
@@ -224,16 +228,21 @@ function FileForm({ ctx, list, item, form }: { ctx: View; list: CargoList; item?
     ...(isBulk(p.purpose) ? { lot: orNull(p.lot), method: orNull(p.method), sampledAt: sampled(p), measure: orNull(p.measure), measureUnit: orNull(p.measureUnit) } : { lot: null, method: null, sampledAt: null, measure: null, measureUnit: null }) })
   const [checked, setChecked] = useState(false), blanks = [[amounts, 'unit'], [packages, 'type'], [units, 'identifier'], [papers, 'reference']] as const
   const bulkCell = (name: string, max: number, type?: Cell['type']): Cell => ({ name, max, type, hidden: row => !isBulk(row.purpose) })
-  return <HrForm open t={v} id={'cargo-' + key} label={item ? v.edit : v.newFile} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'code', required: true, max: 40, initial: c?.code, hint: v.codeHint }, { name: 'cargoName', required: true, max: 240, initial: c?.cargoName },
+  // The rows below the fields are typed values too; a row with an empty required cell is refused and gets the focus.
+  const [first] = useState([temperatures, amounts, packages, units, papers]), leaving = useLeaveGuard([temperatures, amounts, packages, units, papers].some((rows, n) => rows !== first[n]))
+  const refuse = () => { setChecked(true); setTimeout(() => document.querySelector<HTMLElement>(`[data-lines$="-${key}"] [aria-invalid="true"]`)?.focus()) }
+  return <HrForm page onCancel={() => nav.go(item ? nav.href(item.id) : nav.back)} sections={[{ title: patternText('details'), fields: ['code', 'cargoName', 'form', 'declaredBy', 'declaredAt'] },
+      { title: v.f_properShippingName, fields: ['unNumber', 'properShippingName', 'classCode', 'subsidiaryRisks', 'packingGroup', 'marinePollutant', 'hazardCategory', 'pollutionCategory', 'bulkSchedule', 'grainProfile'] },
+      { title: v.f_reportedStowage, fields: ['voyageId', 'reportedStowage', 'responsibleRole', 'remarks'] }]} t={v} id={'cargo-' + key} label={item ? v.edit : v.newFile} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'code', required: true, max: 40, initial: c?.code, hint: v.codeHint }, { name: 'cargoName', required: true, max: 240, initial: c?.cargoName },
       pick(v, 'form', forms, c?.form ?? form), { name: 'declaredBy', required: true, max: 160, initial: c?.declaredBy }, { name: 'declaredAt', kind: 'time', initial: wall(c?.declaredAt ?? null, 'UTC'), iso: c?.declaredAt },
       text('unNumber', 4, d?.unNumber, v.unHint), text('properShippingName', 240, d?.properShippingName), text('classCode', 32, d?.classCode), text('subsidiaryRisks', 340, d?.subsidiaryRisks.join(', '), v.riskHint), pick(v, 'packingGroup', packingGroups, d?.packingGroup),
       pick(v, 'marinePollutant', choices, d?.marinePollutant), text('hazardCategory', 160, d?.hazardCategory), text('pollutionCategory', 160, d?.pollutionCategory), text('bulkSchedule', 160, d?.bulkSchedule), text('grainProfile', 160, d?.grainProfile),
       text('responsibleRole', 160, d?.responsibleRole), { ...text('remarks', 2000, d?.remarks), kind: 'area' }, { name: 'voyageId', kind: 'select', initial: l?.voyageId ?? '', options: keep(list.voyages, l?.voyageId ?? '') }, text('reportedStowage', 240, l?.reportedStowage)]}
-    onSubmit={({ code, cargoName, form: shape, declaredBy, declaredAt, voyageId, reportedStowage, subsidiaryRisks, ...x }) => blanks.some(([rows, name]) => rows.some(r => !r[name].trim())) ? setChecked(true) : void ctx.run(cargoCommand(vessel, '', { id, expectedVersion: item?.version ?? null, content: { code, cargoName, form: shape, declaredBy, declaredAt,
+    onSubmit={({ code, cargoName, form: shape, declaredBy, declaredAt, voyageId, reportedStowage, subsidiaryRisks, ...x }) => blanks.some(([rows, name]) => rows.some(r => !r[name].trim())) ? refuse() : void ctx.run(cargoCommand(vessel, '', { id, expectedVersion: item?.version ?? null, content: { code, cargoName, form: shape, declaredBy, declaredAt,
       details: { ...x, subsidiaryRisks: (subsidiaryRisks ?? '').split(',').map(r => r.trim()).filter(Boolean), temperatures: temperatures.map(t => ({ kind: t.kind, value: orNull(t.value), unit: t.unit, quality: t.quality })),
         amounts: amounts.map(a => ({ basis: a.basis, value: orNull(a.value), unit: a.unit.trim() })), packages: packages.map(p => ({ type: p.type.trim(), count: p.count === '' ? null : Number(p.count) })), documents: papers.map(paper) },
-      logistics: { voyageId, reportedStowage, units: units.map(u => ({ identifierKind: u.identifierKind, identifier: u.identifier.trim(), seal: orNull(u.seal), position: orNull(u.position) })) } } }))} after={<>
-    <p className="technical-note">{v.decimalHint}</p>
+      logistics: { voyageId, reportedStowage, units: units.map(u => ({ identifierKind: u.identifierKind, identifier: u.identifier.trim(), seal: orNull(u.seal), position: orNull(u.position) })) } } }))} after={<>{leaving}
+    <p className="form-section__description">{v.decimalHint}</p>
     <Lines v={v} checked={checked} id={`temperatures-${key}`} label={v.f_temperatures} limit={10} rows={temperatures} onChange={setTemperatures} blank={{ kind: 'FLASH_POINT', value: '', unit: 'CELSIUS', quality: 'DECLARED' }}
       cells={[{ name: 'kind', options: options(temperatureKinds) }, { name: 'value', max: 20 }, { name: 'unit', options: options(temperatureUnits) }, { name: 'quality', options: options(qualities) }]}/>
     <Lines v={v} checked={checked} id={`amounts-${key}`} label={v.f_amounts} limit={20} rows={amounts} onChange={setAmounts} blank={{ basis: 'GROSS', value: '', unit: '' }} cells={[{ name: 'basis', options: options(bases) }, { name: 'value', max: 20 }, { name: 'unit', max: 32, required: true }]}/>

@@ -119,11 +119,13 @@ export function applyGridQuery<T>(rows: readonly T[], columns: readonly GridColu
   return out
 }
 
+// A negative number with at most one fraction (-5, -5.2, -5,2) is a number for the spreadsheet, never a formula.
+const plainNegative = /^-\d+(?:[.,]\d+)?$/
 /** CSV with a BOM (Excel opens UTF-8 correctly) and a guard against spreadsheet formula injection. */
 export function gridCsv<T>(rows: readonly T[], columns: readonly GridColumn<T>[], language?: Locale): string {
   const cols = columns.filter(c => c.value && c.exported !== false)
   const cell = (raw: string) => {
-    const guarded = /^[=+\-@\t\r]/.test(raw) ? "'" + raw : raw
+    const guarded = /^[=+\-@\t\r]/.test(raw) && !plainNegative.test(raw) ? "'" + raw : raw
     return /[",;\r\n]/.test(guarded) ? '"' + guarded.replace(/"/g, '""') + '"' : guarded
   }
   const lines = [cols.map(c => cell(c.header)).join(';'), ...rows.map(row => cols.map(c => cell(exportText(c, row, language))).join(';'))]

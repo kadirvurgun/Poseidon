@@ -14,21 +14,28 @@ beforeEach(async () => {
 })
 afterEach(() => { vi.unstubAllGlobals() })
 const options = (patch: Record<string, unknown> = {}) => ({ vesselId: ship, kind: 'Port', field: 'voyage_id', state: 'AVAILABLE', companyList: null, items: [option], hasMore: false, ...patch })
-const picker = (value: string | null, onChange = vi.fn(), disabled = false) => <RecordReferenceSelect id="pick" vessel={ship} kind="Port" field="voyage_id" label="Voyage" value={value} disabled={disabled} onChange={onChange}/>
+const picker = (value: string | null, onChange = vi.fn(), disabled = false) => <RecordReferenceSelect id="pick" vessel={ship} kind="Port" field="voyage_id" label="Voyage" known={false} value={value} disabled={disabled} onChange={onChange}/>
 
 it('searches on the server and stores the exact link of the chosen name', async () => {
-  reply = () => options(); const change = vi.fn(); render(picker(null, change))
+  reply = () => options(); const change = vi.fn(); render(picker(null, change)); fireEvent.focus(screen.getByRole('combobox'))
   await screen.findByRole('option', { name: option.label })
   fireEvent.change(screen.getByRole('combobox'), { target: { value: token } }); expect(change).toHaveBeenCalledWith(token)
   fireEvent.change(screen.getByRole('searchbox', { name: 'Search: Voyage' }), { target: { value: 'FIC' } })
   await waitFor(() => expect(calls.at(-1)!.searchParams.get('search')).toBe('FIC'))
 })
 
+it('reads the choices only when a person comes to the field or a link is stored, and warns about nothing before', async () => {
+  reply = () => null; const { unmount } = render(picker(null)); await new Promise(r => setTimeout(r, 350))
+  expect(calls).toHaveLength(0); expect(screen.queryByRole('alert')).toBeNull(); expect(screen.queryByRole('status')).toBeNull()
+  fireEvent.focus(screen.getByRole('searchbox')); expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded'); unmount()
+  reply = () => options(); render(picker(token)); expect(await screen.findByRole('option', { name: option.label })).toBeInTheDocument()
+})
+
 it('says why nothing can be chosen and keeps a failed read apart from an empty list', async () => {
   reply = () => options({ state: 'LIST_NOT_APPROVED', companyList: 'PORT_LIST', items: [] })
-  const { container, unmount } = render(picker(null)); await waitFor(() => expect(container.querySelector('[data-rule-missing="PORT_LIST"]')).not.toBeNull()); unmount()
-  reply = () => options({ items: [] }); const empty = render(picker(null)); expect(await screen.findByText(/There is no record to choose yet/)).toBeInTheDocument(); empty.unmount()
-  reply = () => null; render(picker(null)); expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded')
+  const { container, unmount } = render(picker(null)); fireEvent.focus(screen.getByRole('combobox')); await waitFor(() => expect(container.querySelector('[data-rule-missing="PORT_LIST"]')).not.toBeNull()); unmount()
+  reply = () => options({ items: [] }); const empty = render(picker(null)); fireEvent.focus(screen.getByRole('combobox')); expect(await screen.findByText(/There is no record to choose yet/)).toBeInTheDocument(); empty.unmount()
+  reply = () => null; render(picker(null)); fireEvent.focus(screen.getByRole('combobox')); expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded')
   reply = () => options(); fireEvent.click(screen.getByRole('button', { name: 'Try again' })); await screen.findByRole('option', { name: option.label })
 })
 
@@ -55,7 +62,7 @@ it('limits a port call to the voyage and the port of the same record, and refuse
 })
 
 it('keeps the list and the names of a page when one row cannot be read', async () => {
-  reply = () => options({ items: [{ ...option, label: '' }, option] }); const picked = render(picker(null)); await screen.findByRole('option', { name: option.label }); expect(screen.getAllByRole('option')).toHaveLength(2); picked.unmount()
+  reply = () => options({ items: [{ ...option, label: '' }, option] }); const picked = render(picker(null)); fireEvent.focus(screen.getByRole('combobox')); await screen.findByRole('option', { name: option.label }); expect(screen.getAllByRole('option')).toHaveLength(2); picked.unmount()
   const facts = { voyage_id: { state: 'Known', value: token }, port: { state: 'Known', value: port } }
   reply = () => ({ vesselId: ship, kind: 'Port', items: [{ field: 'voyage_id', token, state: 'CURRENT', label: '' }, { field: 'port', token: port, state: 'REVIEW_REQUIRED', label: 'FICTIONAL North' }] })
   const { container } = render(<ReferenceNames vessel={ship} kind="Port" records={[facts]}><p>{factValue('voyage_id', token)}</p><p>{factValue('port', port)}</p></ReferenceNames>)

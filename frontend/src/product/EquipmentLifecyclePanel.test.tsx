@@ -45,6 +45,12 @@ describe('EquipmentLifecyclePanel (MD-04)', () => {
     expect(calls[0].headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
   })
 
+  it('waits for the unsaved entries of the page and says so', async () => {
+    render(<EquipmentLifecyclePanel vessel={vessel} asset={asset()} canWrite disabled={false} unsaved language="tr" onChanged={vi.fn()}/>)
+    const step = screen.getByRole('button', { name: 'Aktif et' }); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Önce taslağı kaydedin')
+    await userEvent.click(step); expect(calls).toHaveLength(0)
+  })
+
   it('names the missing identity fields when the server refuses activation', async () => {
     reply = () => json({ code: 'required_fields_missing', errors: { code: ['required'] } }, 422)
     render(<EquipmentLifecyclePanel vessel={vessel} asset={asset({ code: null })} canWrite disabled={false} language="tr" onChanged={vi.fn()}/>)

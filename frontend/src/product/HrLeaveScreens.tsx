@@ -146,7 +146,7 @@ function NewRequest({ ctx, id }: { ctx: LeaveCtx; id: string }) {
       <Facts items={[[t.person, <PersonName key="p" t={t} person={data.employment.person}/>], [t.f_legalEntityId, companyName(ws, data.employment.legalEntityId)],
         [t.employment, <bdi key="e">{data.employment.employeeNo}</bdi>], [t.f_startAt, showTime(language, data.employment.startAt, companyZone(ws, data.employment.legalEntityId), t)]]}/>
       {data.employment.state !== 'Active' ? <p role="alert">{t.code_hr_employment_not_active}</p> : data.types.length === 0 ? <p data-state="empty">{t.noTypes}</p>
-        : <HrForm t={t} id="leave-new" open label={t.newRequest} submit={t.saveDraft} disabled={disabled}
+        : <HrForm t={t} id="leave-new" page onCancel={() => go(base)} label={t.newRequest} submit={t.saveDraft} disabled={disabled}
           fields={[{ name: 'leaveTypeId', kind: 'select', required: true, options: data.types.map(x => [x.id, `${x.code} · ${x.name}`] as const) }, ...planFields(t, companyZone(ws, data.employment.legalEntityId))]}
           onSubmit={v => void run(hrCommand('POST', 'leave-requests', { employmentId: id, leaveTypeId: v.leaveTypeId, ...planBody(v) }), x => `${base}/${x}`)}/>}
     </>}
@@ -307,7 +307,7 @@ function NewAbsence({ ctx, id }: { ctx: LeaveCtx; id: string }) {
     {!id || !readable ? <EmploymentPicker ctx={ctx} states={['Active', 'Ended']} open={e => go(`${base}/absences/new/${e}`)}/> : !data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : <>
       <Facts items={[[t.person, <PersonName key="p" t={t} person={data.employment.person}/>], [t.f_legalEntityId, companyName(ws, data.employment.legalEntityId)], [t.employment, <bdi key="e">{data.employment.employeeNo}</bdi>]]}/>
       {data.leave === null && <p data-state="hidden">{t.leaveHidden}</p>}
-      <HrForm t={t} id="absence-new" open label={t.newAbsence} submit={t.save} disabled={disabled} fields={[
+      <HrForm t={t} id="absence-new" page onCancel={() => go(`${base}/absences`)} label={t.newAbsence} submit={t.save} disabled={disabled} fields={[
         { name: 'zoneId', kind: 'zone', required: true, initial: companyZone(ws, data.employment.legalEntityId) }, { name: 'actualFrom', kind: 'time', required: true },
         { name: 'actualTo', kind: 'time', hint: t.actualToHint },
         ...data.leave?.length ? [{ name: 'leaveRequestId', kind: 'select' as const, hint: t.leaveLinkHint,

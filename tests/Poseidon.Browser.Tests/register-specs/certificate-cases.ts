@@ -31,7 +31,7 @@ async function declarationExactReceipt(page: Page) {
         await route.abort('connectionfailed');
         await page.unroute('**/certificates/' + id);
     });
-    await form.getByRole('button', { name: 'Save unverified draft', exact: true }).click();
+    await form.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Outcome unknown.' })).toBeVisible();
     expect(writes).toBe(1);
     expect(JSON.parse(originalBody)).toMatchObject({ id, expectedVersion: row.version, content: { metadata: { declaration: { issueDate: null, expiryDate: null }, renewalLeadDaysNumeric: '9007199254740993.123456789' } } });
@@ -105,7 +105,7 @@ async function renewalRetainsOriginal(page: Page) {
     await expect(form.getByLabel('Declared replacement issue date', { exact: true })).toHaveValue('');
     await expect(form.getByLabel('Declared replacement expiry date', { exact: true })).toHaveValue('');
     const saving = page.waitForResponse(response => response.url().includes('/api/v1/renewal-workflow?vesselId=') && response.request().method() === 'POST');
-    await form.getByRole('button', { name: 'Save unverified draft', exact: true }).click();
+    await form.getByRole('button', { name: 'Save draft', exact: true }).click();
     const response = await saving;
     expect(response.status()).toBe(200);
     const saved = await response.json();

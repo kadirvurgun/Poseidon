@@ -4,7 +4,8 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
+import { openField, useFormRules } from './form-rules'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
 import { isGuid } from './identifiers'
@@ -110,6 +111,7 @@ function ComparePanel({ document, vessel, csrf, t, offline, onReload }: { docume
   const l = compared ? pick(compared.left) : undefined, r = compared ? pick(compared.right) : undefined
   const comparison = l && r ? compareRevisions(l, r) : null
   const policy = document.contentPolicy!
+  const check = useFormRules([left === '' && openField('dc-left', t.dcLeft), right === '' && openField('dc-right', t.dcRight)])
   const compare = () => {
     if (left === '' || right === '') return
     generation.current++; revoke(); setPanels({ left: { state: 'IDLE' }, right: { state: 'IDLE' } }); setCompared({ left, right })
@@ -156,7 +158,7 @@ function ComparePanel({ document, vessel, csrf, t, offline, onReload }: { docume
           </div>
         : <Button variant="outline" disabled={offline || p.state === 'LOADING'} onClick={() => load(side, revision)}>{p.state === 'LOADING' ? t.loading : t.dcLoad}</Button>}
       {revision.acknowledgedByMeAt ? <p role="status">{t.dcAcknowledged.replace('{at}', formatInstant(revision.acknowledgedByMeAt))}</p>
-        : revision.canAcknowledge && <div><label><input type="checkbox" checked={statement} onChange={e => setStatement(e.target.checked)}/> {t.dcAckStatement}</label>
+        : revision.canAcknowledge && <div className="confirm-step"><label><input type="checkbox" checked={statement} onChange={e => setStatement(e.target.checked)}/> {t.dcAckStatement}</label>
             <Button disabled={busy || offline || !statement} onClick={() => acknowledge(revision)}>{t.dcAcknowledge}</Button></div>}
     </section>
   }
@@ -165,13 +167,13 @@ function ComparePanel({ document, vessel, csrf, t, offline, onReload }: { docume
     <div className="technical-status"><Badge tone="neutral">{s9Label(t, 'cl_', document.classification)}</Badge>{document.ispsRestricted && <Badge tone="warning">{t.dcIsps}</Badge>}</div>
     <p className="technical-note" data-testid="content-policy">{s9Label(t, 'dl_', policy.download)} · {s9Label(t, 'pr_', policy.print)}</p>
     <Banner issue={issue} t={t}/>
-    {revisions.length === 0 ? <p role="status">{t.dcNoRevisions}</p> : <form aria-label={t.dcSelect} onSubmit={e => { e.preventDefault(); compare() }}>
-      <label className="technical-field"><span>{t.dcLeft}</span><select value={left} onChange={e => setLeft(e.target.value === '' ? '' : Number(e.target.value))}>
-        <option value="">{t.notSet}</option>{revisions.map(option)}</select></label>
-      <label className="technical-field"><span>{t.dcRight}</span><select value={right} onChange={e => setRight(e.target.value === '' ? '' : Number(e.target.value))}>
-        <option value="">{t.notSet}</option>{revisions.map(option)}</select></label>
-      <Button type="submit" disabled={left === '' || right === '' || offline}>{t.dcCompare}</Button>
-      <Button type="button" variant="outline" onClick={() => { setLeft(right); setRight(left); setCompared(null) }}>{t.dcSwap}</Button>
+    {revisions.length === 0 ? <p role="status">{t.dcNoRevisions}</p> : <form className="form-sheet" noValidate aria-label={t.dcSelect} onSubmit={e => { e.preventDefault(); if (check.pass()) compare() }}>{check.summary}
+      <div className="form-grid"><EnterpriseField htmlFor="dc-left" label={t.dcLeft}><select id="dc-left" {...check.field('dc-left')} value={left} onChange={e => setLeft(e.target.value === '' ? '' : Number(e.target.value))}>
+        <option value="">{t.notSet}</option>{revisions.map(option)}</select>{check.error('dc-left')}</EnterpriseField>
+      <EnterpriseField htmlFor="dc-right" label={t.dcRight}><select id="dc-right" {...check.field('dc-right')} value={right} onChange={e => setRight(e.target.value === '' ? '' : Number(e.target.value))}>
+        <option value="">{t.notSet}</option>{revisions.map(option)}</select>{check.error('dc-right')}</EnterpriseField></div>
+      <EnterpriseActions layout="form" aria-label={t.dcSelect}><Button type="button" variant="outline" onClick={() => { setLeft(right); setRight(left); setCompared(null) }}>{t.dcSwap}</Button>
+      <Button type="submit" disabled={offline}>{t.dcCompare}</Button></EnterpriseActions>
     </form>}
     {comparison && l && r && <>
       {comparison.state === 'SAME_REVISION' ? <p role="status">{t.dcSameRevision}</p> : <>

@@ -12,9 +12,11 @@ import type { RuleKind } from './company-rule-api'
 import { ruleCopyOf, RuleLine, rulesHref, ruleWord } from './CompanyRuleParts'
 import { planningCopy, RecordState, say, showInstant } from './crew-planning-shared'
 import { EnterpriseField, RefreshButton } from './EnterprisePatterns'
+import { openField, useFormRules } from './form-rules'
 import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, type Field, type HrCmd } from './hr-shared'
 import { effects, knowledgeApi, knowledgeCommand, phases, unitOf, type Card, type CopilotAnswer, type CustomerValue, type Measurement, type Replacement, type Snapshot } from './knowledge-api'
-import { HrRecordList } from './HrRecordList'
+import { patternText } from '../components/patterns'
+import { EditableRecord, HrRecordList } from './HrRecordList'
 import { ContextLine, type PageContext } from './ContextLine'
 import { occurring } from './ListGrid'
 import { useOnline } from './UatWorkspace'
@@ -39,8 +41,8 @@ type Panel = { v: Copy; language: Locale; go: (href: string) => void; reload: nu
 function Shell({ language, onNavigate, title, testId, children, page }: { /** Set for the list that the page is about: the page has its title and Refresh. */ page?: PageContext; language: Locale; onNavigate: (href: string) => void; title: (v: Copy) => string; testId: string; children: (p: Panel) => ReactNode }) {
   const v = useMemo(() => copyOf(language), [language]), offline = useOnline(), [reload, setReload] = useState(0), refresh = useCallback(() => setReload(x => x + 1), [setReload])
   const head = useHrData(`session:${reload}`, readSession), cmd = useHrCommand(head.data, offline, refresh)
-  return <div className="hr-workspace" data-testid={testId}>
-    <HrNotice t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>{head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
+  return <div className="hr-workspace record-plain" data-testid={testId}>
+    <HrNotice focus t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>{head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
     <section className={page ? undefined : 'technical-panel'} aria-label={title(v)}>{!page && <><h2>{title(v)}</h2><p><RefreshButton size="sm" onClick={refresh} label={v.refresh}/></p></>}
       {children({ v, page, language, go: onNavigate, reload, refresh, cmd, disabled: cmd.busy || offline || head.data === null || cmd.notice === 'uncertain' })}</section></div>
 }
@@ -66,9 +68,9 @@ function Pulse({ p }: { p: Panel }) {
       <tbody>{x.snapshots.map(s => <tr key={s.id} data-state={s.state}><th scope="row">{span(p.language, s.periodStart, s.periodEnd)}</th><td>{shown(s, s.submissions)}</td><td>{shown(s, s.published)}</td><td>{shown(s, s.followUpPercent, ' %')}</td>
         <td><bdi>{s.ruleTitle}</bdi> · {s.ruleRevision}</td></tr>)}</tbody></table></div>}</>
 }
-function CardForm({ p, card }: { p: Panel; card?: Card }) {
+function CardForm({ p, card, close }: { p: Panel; card?: Card; close: () => void }) {
   const { v } = p, [id] = useState(() => card?.id ?? crypto.randomUUID()), c = card?.content
-  return <HrForm t={v} id={'card-' + id} open={!card} label={card ? v.edit : v.newCard} submit={v.save} disabled={p.disabled} fields={[{ name: 'title', required: true, max: 200, initial: c?.title }, { name: 'lesson', kind: 'area', required: true, max: 4000, initial: c?.lesson, hint: v.cardHint },
+  return <HrForm page onCancel={close} sections={[{ title: patternText('details'), fields: [] }]} t={v} id={'card-' + id} label={card ? v.edit : v.newCard} submit={v.save} disabled={p.disabled} fields={[{ name: 'title', required: true, max: 200, initial: c?.title }, { name: 'lesson', kind: 'area', required: true, max: 4000, initial: c?.lesson, hint: v.cardHint },
     { name: 'change', kind: 'area', max: 4000, initial: c?.change ?? '' }]} onSubmit={s => void p.cmd.run(knowledgeCommand('learning-cards', { id, expectedVersion: card?.version ?? null, content: { title: s.title, lesson: s.lesson, change: s.change } }))}/>
 }
 function Cards({ p }: { p: Panel }) {
@@ -79,22 +81,21 @@ function Cards({ p }: { p: Panel }) {
     <HrRecordList id="learning-cards" label={v.cards} language={p.language} rows={x.items} reload={p.reload} emptyText={v.empty} rowLabel={c => c.content.title}
       columns={[{ key: 'title', header: v.f_title, value: c => c.content.title, sortable: true }, { key: 'state', header: v.status, value: c => c.state, cell: c => <RecordState t={v} state={c.state}/>, sortable: true, filter: occurring(x.items, c => c.state, s => say(v, 'st_' + s)) },
         { key: 'publishedAt', header: v.st_PUBLISHED, value: c => c.publishedAt, cell: c => c.publishedAt ? showInstant(p.language, c.publishedAt, v) : '—', sortable: true }, { key: 'due', header: v.checkOn, value: c => c.followUpDue, cell: c => c.followUpDue ?? '—', sortable: true }]}
-      detail={c => <OneCard key={c.revision} p={p} card={c} writer={x.canWrite}/>} create={x.canWrite && { label: v.newCard, form: <CardForm key={'new' + p.reload} p={p}/> }}
+      detail={c => <OneCard key={c.revision} p={p} card={c} writer={x.canWrite}/>} create={x.canWrite && { label: v.newCard, form: close => <CardForm key={'new' + p.reload} p={p} close={close}/> }}
       steps={[{ key: 'edit', kind: 'edit', hidden: c => !x.canWrite || !['DRAFT', 'RETURNED'].includes(c.state), form: c => 'card-' + c.id },
         { key: 'withdraw', kind: 'retire', label: say(v, 'a_WITHDRAW'), hidden: c => !c.steps.includes('WITHDRAW'), form: c => 'WITHDRAW-' + c.id }]}/></>
 }
 function OneCard({ p, card: c, writer }: { p: Panel; card: Card; writer: boolean }) {
   const { v, language } = p, step = (action: string, why: string | null, followUpDue: string | null = null, result: string | null = null) => void p.cmd.run(knowledgeCommand(`learning-cards/${c.id}/steps`, { expectedVersion: c.version, action, reason: why, followUpDue, result }))
   const fields = (action: string): Field[] => action === 'PLAN_FOLLOW_UP' ? [reason(v), { name: 'followUpDue', kind: 'date', required: true }] : action === 'VERIFY_FOLLOW_UP' ? [{ name: 'result', kind: 'select', required: true, options: effects.map(e => [e, say(v, 'e_' + e)] as const) }, reason(v)] : [reason(v)]
-  return <div><p className="voyage-text"><bdi>{c.content.lesson}</bdi></p>
-    <Facts items={[...(c.content.change ? [[v.f_change, <bdi key="c" className="voyage-text">{c.content.change}</bdi>] as [string, ReactNode]] : []), ...(c.publishedAt ? [[v.st_PUBLISHED, showInstant(language, c.publishedAt, v)] as [string, ReactNode]] : []),
+  return <EditableRecord form={'card-' + c.id} label={v.edit} editor={writer && ['DRAFT', 'RETURNED'].includes(c.state) && (close => <CardForm p={p} card={c} close={close}/>)}><p className="voyage-text"><bdi>{c.content.lesson}</bdi></p>
+    <Facts page items={[...(c.content.change ? [[v.f_change, <bdi key="c" className="voyage-text">{c.content.change}</bdi>, 'full'] as [string, ReactNode, 'full']] : []), ...(c.publishedAt ? [[v.st_PUBLISHED, showInstant(language, c.publishedAt, v)] as [string, ReactNode]] : []),
       ...(c.state === 'SUBMITTED' ? [[v.a_APPROVE_CONTENT, c.contentReviewed ? v.yes : v.no], [v.a_APPROVE_PRIVACY, c.privacyReviewed ? v.yes : v.no]] as [string, ReactNode][] : []),
       ...(c.followUpText ? [[v.checkOn, c.followUpDue], [v.a_PLAN_FOLLOW_UP, <bdi key="f">{c.followUpText}</bdi>], [v.outcome, c.followUpResult ? say(v, 'e_' + c.followUpResult) : v.notRecorded]] as [string, ReactNode][] : [])]}/>
-    {writer && ['DRAFT', 'RETURNED'].includes(c.state) && <CardForm p={p} card={c}/>}
     {c.steps.filter(a => a !== 'SAVE').map(a => a === 'SUBMIT' ? <p key={a}><Button type="button" disabled={p.disabled} onClick={() => step(a, null)}>{v.a_SUBMIT}</Button></p>
       : <HrForm key={a} t={v} id={`${a}-${c.id}`} label={say(v, 'a_' + a)} submit={say(v, 'a_' + a)} disabled={p.disabled} fields={fields(a)} onSubmit={s => step(a, s.reason, s.followUpDue ?? null, s.result ?? null)}/>)}
     {c.history.length > 0 && <details><summary>{v.history}</summary><ol className="hr-list">{c.history.map(h => <li key={h.revision}>{say(v, 'a_' + h.action)} · {showInstant(language, h.savedAt, v)} · {h.actorIsYou ? v.you : v.otherPerson}{h.followUpDue && <> · {v.checkOn} <DateTimeText value={h.followUpDue} language={language}/></>}{h.result && <> · {say(v, 'e_' + h.result)}</>}
-      {h.reason && <><br/><bdi>{h.reason}</bdi></>}</li>)}</ol></details>}</div>
+      {h.reason && <><br/><bdi>{h.reason}</bdi></>}</li>)}</ol></details>}</EditableRecord>
 }
 
 export function CustomerValuePanel({ language, onNavigate }: { language: Locale; onNavigate: (href: string) => void }) {
@@ -118,7 +119,7 @@ function Value({ p }: { p: Panel }) {
 function OneMeasurement({ p, m, show }: { p: Panel; m: Measurement; show: ReactNode }) {
   const { v, language } = p, raw = m.raw.samples ? m.raw.samples.join(', ') : `${m.raw.part} / ${m.raw.total}`
   return <><strong>{ruleWord(v.rules, 'ar_' + m.measure)}</strong> · {say(v, 'ph_' + m.phase)} · {say(v, 'md_' + m.mode)} · {span(p.language, m.periodStart, m.periodEnd)} <RecordState t={v} state={m.state}/>
-    <Facts items={[[v.value, m.value === null ? v.noValue : show], [v.rawNumbers, <bdi key="r">{raw}</bdi>], [v.f_reference, <bdi key="b">{m.reference}</bdi>], ...(m.note ? [[v.f_note, <bdi key="n">{m.note}</bdi>] as [string, ReactNode]] : []),
+    <Facts page items={[[v.value, m.value === null ? v.noValue : show], [v.rawNumbers, <bdi key="r">{raw}</bdi>], [v.f_reference, <bdi key="b">{m.reference}</bdi>], ...(m.note ? [[v.f_note, <bdi key="n">{m.note}</bdi>, 'full'] as [string, ReactNode, 'full']] : []),
       [v.method, `${m.ruleRevision}${m.currentRule ? '' : ` · ${v.rules.st_SUPERSEDED}`}`], [v.savedAt, `${showInstant(language, m.savedAt, v)} · ${m.actorIsYou ? v.you : v.otherPerson}`], ...(m.reviewReason ? [[v.f_reason, <bdi key="w">{m.reviewReason}</bdi>] as [string, ReactNode]] : []),
       ...(m.replaceReason ? [[v.f_replaceReason, <bdi key="o">{m.replaceReason}</bdi>] as [string, ReactNode]] : [])]}/>
     {m.state === 'RECORDED' && m.actorIsYou && <p className="technical-note">{v.writtenByYou}</p>}
@@ -127,8 +128,8 @@ function OneMeasurement({ p, m, show }: { p: Panel; m: Measurement; show: ReactN
 }
 function MeasurementForm({ p, data, method }: { p: Panel; data: CustomerValue; method: NonNullable<CustomerValue['method']> }) {
   const { v } = p, [measure, setMeasure] = useState('')
-  return <details className="hr-form"><summary>{v.newMeasurement}</summary><EnterpriseField label={v.measure + ' *'} htmlFor="value-measure"><select id="value-measure" value={measure} onChange={e => setMeasure(e.target.value)}><option value="">{v.choose}</option>
-      {method.rule.items.map(i => i.area!).map(m => <option key={m} value={m}>{ruleWord(v.rules, 'ar_' + m)}</option>)}</select></EnterpriseField>
+  return <details className="hr-form"><summary>{v.newMeasurement}</summary><div className="form-sheet"><div className="form-grid"><EnterpriseField required label={v.measure} htmlFor="value-measure"><select id="value-measure" value={measure} onChange={e => setMeasure(e.target.value)}><option value="">{v.choose}</option>
+      {method.rule.items.map(i => i.area!).map(m => <option key={m} value={m}>{ruleWord(v.rules, 'ar_' + m)}</option>)}</select></EnterpriseField></div></div>
     {measure && <NumbersForm key={measure} p={p} data={data} method={method} measure={measure}/>}</details>
 }
 // With replaces: the same place again. A confirmed value is replaced by new numbers with a reason, and another person has to confirm them.
@@ -167,10 +168,11 @@ function ModelInEffect({ v, model, source, ruleModel }: { v: Copy; model: string
 function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boolean }) {
   const { v, language } = p, data = useHrData(`copilot:${p.reload}`, knowledgeApi.copilot), x = data.data, [question, setQuestion] = useState(''), [reply, setReply] = useState<CopilotAnswer | null>(null), [failed, setFailed] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const running = useRef<AbortController | null>(null); useEffect(() => () => running.current?.abort(), [])
+  const check = useFormRules([!question.trim() && openField('copilot-question', v.question, 'required', language)], language)
   if (!x) return <HrState t={v} loading={data.loading} error={data.error} retry={p.refresh}/>
   const missing = x.missingSetting, setting = missing?.replace(':VALUE', '').replaceAll(':', '__')
   const send = async (e: FormEvent) => {
-    e.preventDefault(); if (busy || !x.rule || !question.trim()) return
+    e.preventDefault(); if (busy || p.disabled || !x.rule || !check.pass()) return
     const c = new AbortController(); running.current = c; setBusy(true); setReply(null); setFailed(null)
     try { const a = await knowledgeApi.ask(question.trim(), x.rule.id, vessel, c.signal); if (!c.signal.aborted) setReply(a) }
     catch (error) { if (!c.signal.aborted) setFailed(error instanceof ApiError ? error.code || 'failed' : 'failed') }
@@ -182,9 +184,9 @@ function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boo
     <CopilotClosed p={p} blocker={x.blocker}/>
     {missing && <details data-state="NOT_CONFIGURED" data-setting={missing}><summary>{v.technicalDetail}</summary><p>{fill(missing.endsWith(':VALUE') ? v.emptySecret : v.missingSetting, { name: setting! })}</p></details>}
     {(ask && x.blocker === null || reply) && <AssistantPanel data-testid="assistant-panel">
-    {ask && x.blocker === null && <form onSubmit={e => void send(e)}>{x.provider === 'ANTHROPIC' && <p className="technical-banner">{v.external}</p>}
-      <EnterpriseField label={v.question} htmlFor="copilot-question"><textarea id="copilot-question" rows={3} maxLength={x.maxQuestion} value={question} onChange={e => setQuestion(e.target.value)}/></EnterpriseField>
-      <p><Button type="submit" disabled={busy || p.disabled || !question.trim()}>{v.ask}</Button>{busy && <> <span role="status">{v.waiting}</span> <Button type="button" variant="outline" onClick={() => { running.current?.abort(); setBusy(false) }}>{v.stop}</Button></>}</p></form>}
+    {ask && x.blocker === null && <form className="form-sheet" noValidate aria-label={v.ask} onSubmit={e => void send(e)}>{check.summary}{x.provider === 'ANTHROPIC' && <p className="technical-banner">{v.external}</p>}
+      <div className="form-grid"><EnterpriseField size="full" label={v.question} htmlFor="copilot-question"><textarea id="copilot-question" {...check.field('copilot-question')} rows={3} maxLength={x.maxQuestion} value={question} onChange={e => setQuestion(e.target.value)}/>{check.error('copilot-question')}</EnterpriseField></div>
+      <p><Button type="submit" disabled={busy || p.disabled}>{v.ask}</Button>{busy && <> <span role="status">{v.waiting}</span> <Button type="button" variant="outline" onClick={() => { running.current?.abort(); setBusy(false) }}>{v.stop}</Button></>}</p></form>}
     {failed && <p role="alert" data-code={failed}>{failed === 'request_limit' ? fill(v.code_request_limit, { n: x.questionsPerHour }) : failed === 'permission_denied' ? v.forbidden : say(v, 'code_' + failed, v.code_copilot_unavailable)}</p>}
     {reply && <section aria-live="polite" data-answer={reply.status} data-provider={reply.provider}><p><Badge tone="warning">{reply.provider === 'ANTHROPIC' ? fill(v.aiLabel, { model: reply.model ?? '' }) : v.testLabel}</Badge></p><p className="technical-banner">{v.notADecision}</p>
       {reply.status !== 'ANSWER' && <p role="status">{reply.omitted ? v.omitted : say(v, 'an_' + reply.status)}</p>}

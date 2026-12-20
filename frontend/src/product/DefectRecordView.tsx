@@ -1,3 +1,4 @@
+import { RecordFacts } from '../components/patterns';
 import { localizedLabel, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { AlertTriangle } from 'lucide-react';
@@ -5,21 +6,21 @@ import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { EnterprisePagination } from './EnterprisePatterns';
 import type { DefectAssetContext, DefectAssetPin, DefectHistory, DefectRecord } from './defect-api';
-import { defectCodeLabel, defectFactLabel, defectFieldInfo } from './defect-fields';
+import { defectGroups, defectSchema, defectCodeLabel, defectFactLabel, defectFieldInfo } from './defect-fields';
 import { defectBlockerLabel, defectTemporalLabel } from './defect-copy';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
-import { factValue } from './RecordReferences';
+import { defectValue } from './defect-value';
 import { presentTitle } from '../lib/synthetic-text';
-// A code by its word, a day or an instant in the form of the language, a typed text as it was written.
-const defectValue = (key: string, value: string, en: boolean) => key === 'criticality' || key === 'lifecycle_stage' ? defectCodeLabel(value, en) : factValue(key, value);
-export function DefectSourceSummary({ value, language }: {
+export function DefectSourceSummary({ value, language, beside = false }: {
     value: DefectRecord;
     language: AppLocale;
+    /** The facts of the record stand beside it: they are not said twice. */
+    beside?: boolean;
 }) {
     const en = language === 'en', criticality = value.fields.criticality, phase = value.fields.lifecycle_stage;
-    return <section className="defect-source" aria-label={localizedText(en, "pairs.m_289bcc682e7d9f10")}><div className="defect-status"><Badge tone="neutral">{localizedText(en, "pairs.m_074e9aea13e833df")}</Badge><Badge tone="warning">{localizedText(en, "pairs.m_6edb7d9a4aca3fd7")}</Badge><Badge tone="neutral">{value.currentRevision ? (localizedText(en, "pairs.m_1a3d3c3350a777f0")) : (localizedText(en, "pairs.m_ff547086f1eac9a3"))}</Badge></div><p>r{value.revision} · <DateTimeText value={value.savedAt}/></p>
-    <dl className="defect-summary-grid"><div><dt>{localizedText(en, "pairs.m_442bb3be7a6d4b52")}</dt><dd>{criticality.state === 'Known' ? defectCodeLabel(criticality.value!, en) + (localizedText(en, "pairs.m_6c12608d1399f4ac")) : defectFactLabel(criticality.state, en)}</dd></div><div><dt>{localizedText(en, "pairs.m_cbc2daebbf53f126")}</dt><dd>{phase.state === 'Known' ? defectCodeLabel(phase.value!, en) + (localizedText(en, "pairs.m_6c12608d1399f4ac")) : defectFactLabel(phase.state, en)}</dd></div></dl>
+    return <section className="defect-source enterprise-summary-stack" aria-label={localizedText(en, "pairs.m_289bcc682e7d9f10")}><div className="defect-status"><Badge tone="neutral">{localizedText(en, "pairs.m_074e9aea13e833df")}</Badge><Badge tone="warning">{localizedText(en, "pairs.m_6edb7d9a4aca3fd7")}</Badge><Badge tone="neutral">{value.currentRevision ? (localizedText(en, "pairs.m_1a3d3c3350a777f0")) : (localizedText(en, "pairs.m_ff547086f1eac9a3"))}</Badge></div><p>r{value.revision} · <DateTimeText value={value.savedAt}/></p>
+    {!beside && <dl className="defect-summary-grid"><div><dt>{localizedText(en, "pairs.m_442bb3be7a6d4b52")}</dt><dd>{criticality.state === 'Known' ? defectCodeLabel(criticality.value!, en) + (localizedText(en, "pairs.m_6c12608d1399f4ac")) : defectFactLabel(criticality.state, en)}</dd></div><div><dt>{localizedText(en, "pairs.m_cbc2daebbf53f126")}</dt><dd>{phase.state === 'Known' ? defectCodeLabel(phase.value!, en) + (localizedText(en, "pairs.m_6c12608d1399f4ac")) : defectFactLabel(phase.state, en)}</dd></div></dl>}
     <details><summary>{localizedText(en, "pairs.m_169261526212a0b5")}</summary><p>{value.id} / {value.revision} / {value.version} · {value.provenance}</p><SystemValue value={value.hash}/><p><SystemValue value={value.sourceVersion}/></p><dl className="defect-summary-grid">{defectFieldInfo().map(field => <div key={field.key}><dt>{localizedLabel(field, en)}</dt><dd>{value.fields[field.key].state === 'Known' ? defectValue(field.key, value.fields[field.key].value!, en) : defectFactLabel(value.fields[field.key].state, en)}</dd></div>)}</dl>{value.asset && <p>{localizedText(en, "pairs.m_6122a260d22d86da")}: {value.asset.id} / {value.asset.revision} / {value.asset.version}<br /><SystemValue value={value.asset.hash}/></p>}<ul>{value.blockers.map(code => <li key={code}>{defectBlockerLabel(code, en)} · <SystemValue value={code}/></li>)}</ul></details>
   </section>;
 }
@@ -48,8 +49,10 @@ export function DefectAssetAside({ value, retained, issue, language, onNavigate 
 // Every entered field of the record, to read. A field nobody entered or knows stays marked so.
 export function DefectRecordFacts({ value, language }: { value: DefectRecord; language: AppLocale }) {
     const en = language === 'en';
-    return <dl className="defect-summary-grid" data-record={value.id}>{defectFieldInfo().map(field => { const fact = value.fields[field.key]; return <div key={field.key}><dt>{localizedLabel(field, en)}</dt>
-        <dd>{fact.state !== 'Known' ? defectFactLabel(fact.state, en) : defectValue(field.key, fact.value!, en)}</dd></div>; })}</dl>;
+    // The same sections and columns as the form; a narrative takes the full row in both.
+    const full = (key: string) => defectSchema().find(field => field.key === key)?.type === 'Narrative';
+    return <RecordFacts data-record={value.id} groups={defectGroups.map(group => ({ key: group.en, title: localizedLabel(group, en), items: group.fields.map(field => { const fact = value.fields[field.key];
+        return { key: field.key, label: localizedLabel(field, en), size: full(field.key) ? 'full' as const : undefined, value: fact.state !== 'Known' ? defectFactLabel(fact.state, en) : defectValue(field.key, fact.value!, en) }; }) }))}/>;
 }
 export function DefectRecordHistory({ value, offset, disabled, language, onOffset }: {
     value: DefectHistory;

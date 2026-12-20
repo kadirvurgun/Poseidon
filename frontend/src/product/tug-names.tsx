@@ -69,7 +69,7 @@ function Hint({ data, failed, language }: { data: { state: string; hasMore: bool
 export function TugChoiceList(props: PickerProps & { value: string[]; onChange: (ids: string[]) => void; max: number }) {
   const { id, label, value, onChange, disabled, max } = props, { language } = useTugNames(), [search, setSearch] = useState(''), { open, saved, find } = useChoices(props, value, search), t = ops[language]
   const name = (x: string) => find(x) ? choiceText(find(x)!, language) : saved.loading ? short(x) : `${t.state_UNAVAILABLE} ${short(x)}`
-  return <fieldset><legend>{label}</legend>
+  return <fieldset className="tug-choice-list"><legend>{label}</legend>
     {value.length === 0 ? <p>{hrCopy[language].none}</p> : <ul>{value.map(x => <li key={x} data-choice={x}><bdi>{name(x)}</bdi> {!disabled && <button type="button" aria-label={`${t.remove}: ${name(x)}`} onClick={() => onChange(value.filter(y => y !== x))}>{t.remove}</button>}</li>)}</ul>}
     {!disabled && value.length < max && open.data?.state === 'AVAILABLE' && <>{(open.data.hasMore || search) && <Search id={id} label={label} language={language} onSearch={setSearch}/>}
       <select id={id} aria-label={`${t.add}: ${label}`} value="" onChange={e => { if (e.target.value) onChange([...value, e.target.value]) }}><option value="">{t.add}…</option>

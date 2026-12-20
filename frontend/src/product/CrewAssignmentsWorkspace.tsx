@@ -17,6 +17,7 @@ import { EntityCard } from '../components/cards/entity-card'
 import '../components/cards/cards.css'
 import { blockedText, Changes, companyName, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, showTime, StateBadge, useHrCommand, useHrData, value,
   vesselName, type HrCopy, type Run } from './hr-shared'
+import { leaveThen } from './leave-guard'
 import { navigateTo } from './app-navigation';
 
 // SCREENS-HR "Atama ve giriş/çıkış" (13.05 crew-assignments; 52.01 paragraph:404-418, P5201-D17). Plan and actual facts are
@@ -50,7 +51,7 @@ export function CrewAssignmentsWorkspace() {
   const move = useCallback((href: string) => {
     if (busy) return
     if (!/^\/app\/crew-assignments(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
-    clear(); go(href)
+    leaveThen(() => { clear(); go(href) })
   }, [busy, clear, go])
   const head = useHrData(`ws:${reload}`, async signal => { setUser(await readSession(signal)); return hrApi.workspace(signal) })
   const ws = head.data, disabled = busy || offline || cmd.notice === 'uncertain'
@@ -123,20 +124,20 @@ function NewAssignment({ ctx, employmentId }: { ctx: Ctx; employmentId: string }
 }
 
 function PlanForm({ ctx, k, load }: { ctx: Ctx; k: string; load: (signal: AbortSignal) => Promise<Employment[]> }) {
-  const { t, ws, reload, refresh, disabled, run } = ctx
+  const { t, ws, reload, refresh, disabled, run, go } = ctx
   const { data, error, loading } = useHrData(`${k}:${reload}`, load)
   if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
   // The server approves only for an active employment; a plan for anything else would be a dead end.
   const active = data.filter(e => e.state === 'Active')
   if (active.length === 0) return <p data-state="empty">{t.noActiveEmployment}</p>
   const name = (e: Employment) => `${e.person?.displayName ?? value(t, 'Name' + (e.person?.nameState ?? 'Restricted'))} · ${e.employeeNo} · ${companyName(ws, e.legalEntityId)}`
-  return <HrForm t={t} id="hr-plan" open label={t.newAssignment} submit={t.saveDraft} disabled={disabled} fields={[
+  return <HrForm t={t} id="hr-plan" page onCancel={() => go(base)} label={t.newAssignment} submit={t.saveDraft} disabled={disabled} fields={[
     { name: 'employmentId', kind: 'select', required: true, options: active.map(e => [e.id, name(e)] as const), initial: active.length === 1 ? active[0].id : '' },
     { name: 'kind', kind: 'select', required: true, options: options(t, assignmentKinds) },
     { name: 'vesselId', kind: 'select', options: ws.vessels.map(v => [v.id, `${v.code} · ${v.name}`] as const), hint: t.vesselKindHint },
     { name: 'positionId', kind: 'select', options: ws.positions.map(p => [p.id, `${vesselName(ws, t, p.vesselId)} · ${positionName(ws, t, p.id)}`] as const), hint: t.positionKindHint },
     { name: 'plannedZoneId', kind: 'zone', required: true, initial: active.length === 1 ? ws.legalEntities.find(c => c.id === active[0].legalEntityId)?.hrTimeZone ?? '' : '' },
-    { name: 'plannedFrom', kind: 'time', required: true }, { name: 'plannedTo', kind: 'time', required: true }]}
+    { name: 'plannedFrom', kind: 'time', required: true, rowStart: true }, { name: 'plannedTo', kind: 'time', required: true }]}
     onSubmit={v => void run(hrCommand('POST', 'assignments', { employmentId: v.employmentId, kind: v.kind, vesselId: v.vesselId, positionId: v.positionId,
       plannedFrom: v.plannedFrom, plannedTo: v.plannedTo, plannedZoneId: v.plannedZoneId }), id => `${base}/${id}`)}><p>{t.planHint}</p></HrForm>
 }

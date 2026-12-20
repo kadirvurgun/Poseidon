@@ -84,7 +84,7 @@ it('sends a new file with empty cells as unknown and without zero', async () => 
   replies[base + 'cargo-cases'] = list([]); show('bulk-cargo-readiness', 'new'); const root = await form('New cargo file'); await ready(root)
   put(root, /^Code/, 'FICTIONAL-B1'); put(root, /Name of the cargo/, 'FICTIONAL ore'); put(root, /Declared by/, 'FICTIONAL shipper')
   fireEvent.click(within(root).getByRole('button', { name: 'Add a row: Packages', hidden: true })); put(root, /^Type/, 'FICTIONAL bag')
-  fireEvent.click(within(root).getByRole('button', { name: 'Add a row: Papers and references', hidden: true })); const line = root.querySelector<HTMLElement>('[data-lines^=papers] fieldset')!
+  fireEvent.click(within(root).getByRole('button', { name: 'Add a row: Papers and references', hidden: true })); const line = root.querySelector<HTMLElement>('[data-lines^=papers]')!
   expect(within(line).queryByLabelText(/Lot/)).toBeNull(); put(line, /^Type/, 'LAB_RESULT'); put(line, /Reference/, 'FICTIONAL-LAB'); put(line, /Lot/, 'FICTIONAL-L1'); put(line, /Sampled at/, '2026-12-01T10:30'); put(line, /Value on the paper/, '1.5'); put(line, /Unit/, '%')
   fireEvent.click(within(root).getByRole('button', { name: 'Add a row: Cargo units', hidden: true })); fireEvent.submit(root); expect(sent).toEqual([]); expect(within(root).getByLabelText(/Identifier/, { selector: 'input' }).getAttribute('aria-invalid')).toBe('true')
   fireEvent.click(within(root).getByRole('button', { name: 'Remove: Cargo units 1', hidden: true }))
@@ -97,7 +97,7 @@ it('sends a new file with empty cells as unknown and without zero', async () => 
 it('keeps every recorded value and link when a draft is saved again', async () => {
   const hiddenVoyage = '77777777-7777-4777-8777-777777777777', stored = content({ logistics: { voyageId: hiddenVoyage, reportedStowage: 'FICTIONAL hold 1', units: [{ identifierKind: 'OTHER', identifier: 'FICTIONAL-U', seal: null, position: null }] },
     details: details({ documents: [paper({ purpose: 'SAMPLING', sampledAt: '2026-12-01T10:30:15+00:00', documentId: hiddenVoyage })] }) })
-  serve(item({ state: 'DRAFT', content: stored })); show('imdg-control', record, 'edit'); const root = await form('Edit'); await ready(root); fireEvent.submit(root)
+  serve(item({ state: 'DRAFT', content: stored })); show('imdg-control', record, 'edit'); const root = await form('Edit'); await ready(root); expect(screen.queryAllByRole('button', { name: /^Submit/, hidden: true })).toHaveLength(0); fireEvent.submit(root)
   await waitFor(() => expect(sent).toEqual([{ path: base + 'cargo-cases', body: { id: record, expectedVersion: 7, content: stored } }]))
 })
 
@@ -119,7 +119,7 @@ it('shows recorded emergency papers only, with the missing texts and no form', a
 
 it('confirms a classification and accepts a check only with an answer to every question of the rule', async () => {
   serve(item(), { rights: rights(decider) }, { rule: rule(), rights: rights(decider) }); show('imdg-control'); await open(); expect(await screen.findByText(/Defined by the company: FICTIONAL cargo rules, version 2/)).toBeTruthy()
-  const confirm = await form('Confirm the classification'); await ready(confirm); put(confirm, /^Reason/, 'FICTIONAL review reason'); fireEvent.submit(confirm); expect(await within(confirm).findByRole('alert', { hidden: true })).toBeTruthy(); expect(sent).toEqual([])
+  const confirm = await form('Confirm the classification'); await ready(confirm); put(confirm, /^Reason/, 'FICTIONAL review reason'); fireEvent.submit(confirm); await waitFor(() => expect(within(confirm).getByLabelText(/Answer: FICTIONAL class question/)).toHaveAttribute('aria-invalid', 'true')); expect(within(confirm).getByRole('link', { name: /FICTIONAL class question: This field is required/, hidden: true })).toBeTruthy(); expect(sent).toEqual([])
   expect([...confirm.querySelectorAll('option')].map(o => o.value)).not.toContain('NOT_APPLICABLE'); expect(within(confirm).queryByText('FICTIONAL segregation question')).toBeNull(); put(confirm, /Answer: FICTIONAL class question/, 'YES'); fireEvent.submit(confirm)
   await waitFor(() => expect(sent).toEqual([{ path: `${base}cargo-cases/${record}/classification-review`, body: { expectedVersion: 7, result: 'VERIFIED', reason: 'FICTIONAL review reason', ruleId, answers: [{ key: 'CLASS', answer: 'YES', note: null }] } }]))
   const accept = await form('Accept the check as passed'); await ready(accept); put(accept, /^Reason/, 'FICTIONAL review reason'); put(accept, /Answer: FICTIONAL segregation question/, 'YES'); fireEvent.submit(accept)
@@ -140,7 +140,7 @@ it('shows a ready file with its end of validity and without a release', async ()
 
 it('says that a paper has no end date only when a person chose it, and never together with an end date', async () => {
   serve(item({ state: 'DRAFT', content: content({ details: details({ documents: [paper({ noExpiry: true }), paper({ purpose: 'MANIFEST', validUntil: '2027-01-01' })] }) }) })); show('imdg-control'); await open(); expect((await screen.findAllByText(/Has no end date/)).length).toBeGreaterThan(0); cleanup(); show('imdg-control', record, 'edit')
-  const root = await form('Edit'); await ready(root); const lines = root.querySelectorAll<HTMLElement>('[data-lines^=papers] fieldset'); expect(within(lines[1]).queryByLabelText(/Has no end date/)).toBeNull(); put(lines[0], /Valid until|Validity/, '2027-02-01'); expect(within(lines[0]).queryByLabelText(/Has no end date/)).toBeNull()
+  const root = await form('Edit'); await ready(root); const lines = root.querySelectorAll<HTMLElement>('[data-lines^=papers]'); expect(within(lines[1]).queryByLabelText(/Has no end date/)).toBeNull(); put(lines[0], /Valid until|Validity/, '2027-02-01'); expect(within(lines[0]).queryByLabelText(/Has no end date/)).toBeNull()
   fireEvent.submit(root); await waitFor(() => expect((sent[0].body.content as ReturnType<typeof content>).details.documents).toMatchObject([{ validUntil: '2027-02-01', noExpiry: null }, { validUntil: '2027-01-01', noExpiry: null }]))
 })
 it('lets a reviewer take an acceptance back and keeps the earlier decision visible', async () => {

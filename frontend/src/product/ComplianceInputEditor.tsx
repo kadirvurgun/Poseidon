@@ -2,6 +2,7 @@ import { presentationLabel, type PresentationLabel } from '../i18n/labels';
 import { localizedCopy, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import type { Content } from './control-evidence-api';
+import { Button } from '../components/ui/button';
 import { complianceKeys, type OwningReferences } from './compliance-input-contract';
 const words = localizedCopy('CrewPlanning_tsx_copy');
 export function ComplianceInputEditor({ value, onChange, offline, language }: {
@@ -52,10 +53,10 @@ export function ComplianceEvaluationSelector({ value, onChange, offline, languag
     language: AppLocale;
 }) {
     const update = (v: Partial<OwningReferences>) => onChange({ operationId: null, cargoPlanId: null, winchFitmentId: null, ...value, ...v });
-    return <fieldset disabled={offline}><legend>{localizedText(language, "pairs.m_a1160f55ab8a5c71")}</legend><p>{localizedText(language, "pairs.m_4828caa5d42e78d5")}</p>
+    return <div className="form-sheet form-sheet--card"><fieldset className="form-grid" disabled={offline}><legend>{localizedText(language, "pairs.m_a1160f55ab8a5c71")}</legend><p className="form-section__note">{localizedText(language, "pairs.m_4828caa5d42e78d5")}</p>
     {(['classPackId', 'msmdId', 'sourceEvidenceId'] as const).map((k, i) => <label key={k}>{[localizedText(language, "pairs.m_f8813d03b08a0846"), localizedText(language, "pairs.m_a9a23777c88bf89e"), localizedText(language, "pairs.m_b8fbfac99a3660f1")][i]}<input value={value?.[k] ?? ''} onChange={e => update({ [k]: e.target.value || null })}/></label>)}
     <label>{localizedText(language, "pairs.m_f332a474e7ac0756")}<textarea value={value?.roleAssessmentIds?.join('\n') ?? ''} onChange={e => update({ roleAssessmentIds: e.target.value ? e.target.value.split('\n') : null })}/></label>
     {(['evaluationId', 'ruleId', 'ruleRevision'] as const).map((k, i) => <label key={k}>{[localizedText(language, "pairs.m_396de12ea59201a1"), localizedText(language, "pairs.m_500132af606d7b96"), localizedText(language, "pairs.m_2be609e43c1f4841")][i]}<input value={value?.ism?.[k] ?? ''} type={k === 'ruleRevision' ? 'number' : 'text'} min={1} onChange={e => update({ ism: { evaluationId: '', ruleId: '', ruleRevision: 0, ...value?.ism, [k]: k === 'ruleRevision' ? Number(e.target.value) : e.target.value } })}/></label>)}
-    <button type="button" onClick={() => update({ classPackId: null, msmdId: null, sourceEvidenceId: null, roleAssessmentIds: null, ism: null })}>{localizedText(language, "pairs.m_16b139f3de883303")}</button>
-  </fieldset>;
+    <Button type="button" variant="outline" onClick={() => update({ classPackId: null, msmdId: null, sourceEvidenceId: null, roleAssessmentIds: null, ism: null })}>{localizedText(language, "pairs.m_16b139f3de883303")}</Button>
+  </fieldset></div>;
 }

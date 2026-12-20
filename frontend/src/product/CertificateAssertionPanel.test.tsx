@@ -33,11 +33,17 @@ async function open() {
   return { user: userEvent.setup(), onDirty, onSaving, onRecorded }
 }
 async function fill(user: ReturnType<typeof userEvent.setup>) {
-  await user.selectOptions(screen.getByLabelText('Assigned Auditor authority'), assertionAuthority)
-  await user.selectOptions(screen.getByLabelText('Human assertion state'), 'Verified')
-  await user.type(screen.getByLabelText('Reason and source review'), 'PRIVATE source comparison; human claim remains unassessed')
+  await user.selectOptions(screen.getByLabelText(/^Assigned Auditor authority/), assertionAuthority)
+  await user.selectOptions(screen.getByLabelText(/^Human assertion state/), 'Verified')
+  await user.type(screen.getByLabelText(/^Reason and source review/), 'PRIVATE source comparison; human claim remains unassessed')
 }
 describe('S6 exact human assertion workflow — authored, not run', () => {
+  it('waits with the statement while the certificate form has unsaved edits', async () => {
+    const { fetch } = transport(); render(<CertificateAssertionPanel vessel={certificateVessel} record={assertionCertificate()} enabled={false} unsaved language="en" onDirty={vi.fn()} onSaving={vi.fn()} onRecorded={vi.fn()} />)
+    const step = screen.getByRole('button')
+    expect(step).toBeEnabled(); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first')
+    await userEvent.setup().click(step); expect(posts(fetch)).toHaveLength(0)
+  })
   it('keeps absent appointments unavailable without manufacturing authority or an approved history', async () => {
     const { state, fetch } = transport(); state.canRecord = false
     render(<CertificateAssertionPanel vessel={certificateVessel} record={assertionCertificate()} enabled language="en" onDirty={vi.fn()} onSaving={vi.fn()} onRecorded={vi.fn()} />)

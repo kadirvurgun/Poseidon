@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { usePatternText, type GridColumn, type GridCommand } from '../components/patterns'
+import { FieldError, RecordFacts, RecordForm, RecordFormActions, RecordFormSection, usePatternText, type FieldSize, type GridColumn, type GridCommand, type RecordFact } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, useCommandKey } from './EntityWorkspace'
-import { EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
+import { SaveNotice } from './FormField'
 import { isGuid } from './identifiers'
 import { fill } from './AnalyticsShell'
 import { rulesHref } from './CompanyRuleParts'
@@ -163,15 +164,14 @@ function NewDigitalAsset({ session, go, onDirty }: { session: api.Session | null
   if (writable.length === 0) return <p role="alert">{c.forbidden}</p>
   const chosen = writable.find(v => v.id === vessel)
   return <>
-    <div className="classification-form__field">
-      <label htmlFor="da-vessel">{c.vessel}</label>
+    <div className="form-sheet form-sheet--card"><div className="form-grid"><EnterpriseField htmlFor="da-vessel" label={c.vessel} required>
       <select id="da-vessel" value={chosen?.id ?? ''} onChange={e => setVessel(e.target.value)}>
         <option value="">{c.chooseVessel}</option>
         {writable.map(v => <option key={v.id} value={v.id}>{operationVesselLabel(v, language)}</option>)}
       </select>
-    </div>
+    </EnterpriseField></div></div>
     {chosen && session && <DigitalAssetForm key={chosen.id} vesselId={chosen.id} record={null} csrf={session.csrfToken} equipmentReadable={fleet.data.equipmentState === 'AVAILABLE'} dotted={fleet.data.dottedVersionsAllowed} onDirty={onDirty}
-      onCancel={() => { onDirty(false); go(base) }} onSaved={id => { onDirty(false); go(`${base}/${id}`) }}/>}
+      onCancel={() => go(base)} onSaved={id => { onDirty(false); go(`${base}/${id}`) }}/>}
   </>
 }
 
@@ -183,7 +183,7 @@ function DigitalAssetForm({ vesselId, record, csrf, equipmentReadable, dotted, o
   const [draft, setDraft] = useState<DigitalAssetDraft>(record ? draftOf(record.asset.content) : emptyDraft)
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({})
   const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null), [attempts, setAttempts] = useState(0)
   const [equipment, setEquipment] = useState<{ id: string; label: string }[]>([])
   const [id] = useState(() => record?.asset.id ?? crypto.randomUUID())
   const command = useCommandKey()
@@ -204,7 +204,7 @@ function DigitalAssetForm({ vesselId, record, csrf, equipmentReadable, dotted, o
     if (!draft.name.trim()) next.name = c.required
     if (draft.lastVerifiedOn && draft.lastVerifiedOn > today) next.lastVerifiedOn = c.futureDate
     setErrors(next)
-    if (Object.keys(next).length) return
+    if (Object.keys(next).length) { setAttempts(n => n + 1); return }
     const content = contentOf(draft, record?.asset.content ?? null)
     const expected = record?.asset.version ?? null
     setBusy(true); setFailure(null)
@@ -219,11 +219,10 @@ function DigitalAssetForm({ vesselId, record, csrf, equipmentReadable, dotted, o
     } finally { setBusy(false) }
   }
   const described = (name: FieldKey, hint?: boolean) => [hint ? `da-${name}-hint` : '', errors[name] ? `da-${name}-error` : ''].filter(Boolean).join(' ') || undefined
-  const field = (name: FieldKey, label: string, input: ReactNode, hint?: string) => <div className="classification-form__field" key={name}>
-    <label htmlFor={`da-${name}`}>{label}</label>{input}
-    {hint && <p id={`da-${name}-hint`} className="vessel-registry__hint">{hint}</p>}
-    {errors[name] && <p id={`da-${name}-error`} role="alert">{errors[name]}</p>}
-  </div>
+  const field = (name: FieldKey, label: string, input: ReactNode, hint?: string, size: FieldSize = 'medium', required = false) => <EnterpriseField key={name} htmlFor={`da-${name}`} label={label} size={size} required={required}>{input}
+    {hint && <small id={`da-${name}-hint`}>{hint}</small>}
+    <FieldError id={`da-${name}-error`} message={errors[name]}/>
+  </EnterpriseField>
   const text = (name: FieldKey, max: number, hint = false) => <input id={`da-${name}`} value={draft[name]} maxLength={max} autoComplete="off" aria-invalid={!!errors[name] || undefined}
     aria-describedby={described(name, hint)} onChange={e => set(name, e.target.value)}/>
   const choice = (name: FieldKey, prefix: string, values: readonly string[], empty: string | null) => <select id={`da-${name}`} value={draft[name]} aria-invalid={!!errors[name] || undefined}
@@ -233,30 +232,34 @@ function DigitalAssetForm({ vesselId, record, csrf, equipmentReadable, dotted, o
   </select>
   const linked = draft.equipmentId
   const equipmentOptions = [...equipment, ...(linked && !equipment.some(e => e.id === linked) ? [{ id: linked, label: linked.slice(0, 8) }] : [])]
-  return <form className="vessel-registry__section classification-form" noValidate aria-label={record ? c.editTitle : c.newTitle} onSubmit={e => { e.preventDefault(); void submit() }}>
-    {failure && <p role="alert">{failure}</p>}
-    {field('code', c.colCode, text('code', 40, true), c.codeHint)}
-    {field('name', c.colName, text('name', 160))}
-    {field('deviceClass', c.colDeviceClass, choice('deviceClass', 'dc_', deviceClasses, c.choose))}
-    {field('manufacturer', c.colMaker, text('manufacturer', 120))}
-    {field('model', c.colModel, text('model', 120))}
-    {field('softwareVersion', c.colSoftware, text('softwareVersion', 80, true), dotted ? c.softwareHintDotted : c.softwareHint)}
-    {field('typeApproval', c.colTypeApproval, text('typeApproval', 160, true), c.typeApprovalHint)}
-    {field('connectionState', c.colConnection, choice('connectionState', 'cs_', connectionStates, c.choose))}
-    {field('lastVerifiedOn', c.colLastVerified, <input id="da-lastVerifiedOn" type="date" value={draft.lastVerifiedOn} max={today} aria-invalid={!!errors.lastVerifiedOn || undefined}
-      aria-describedby={described('lastVerifiedOn', true)} onChange={e => set('lastVerifiedOn', e.target.value)}/>, c.lastVerifiedHint)}
-    {field('itOt', c.colItOt, choice('itOt', 'it_', itOtClasses, c.choose))}
-    {field('criticality', c.colCriticality, choice('criticality', 'cr_', criticalities, null))}
-    {field('zoneName', c.colZone, text('zoneName', 120))}
-    {equipmentReadable && field('equipmentId', c.colEquipment, <select id="da-equipmentId" value={draft.equipmentId} onChange={e => set('equipmentId', e.target.value)}>
-      <option value="">{c.none}</option>{equipmentOptions.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}</select>)}
-    {field('notes', c.colNotes, <textarea id="da-notes" value={draft.notes} maxLength={2000} onChange={e => set('notes', e.target.value)}/>)}
-    <p className="vessel-registry__hint">{c.noSecrets}</p>
-    <div className="vessel-registry__actions">
-      <Button type="submit" disabled={busy}>{c.save}</Button>
-      <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>
-    </div>
-  </form>
+  const labels: Partial<Record<FieldKey, string>> = { code: c.colCode, name: c.colName, lastVerifiedOn: c.colLastVerified }
+  const problems = (['code', 'name', 'lastVerifiedOn'] as const).filter(name => errors[name]).map(name => ({ fieldId: `da-${name}`, label: labels[name]!, message: errors[name]! }))
+  return <RecordForm columns label={record ? c.editTitle : c.newTitle} errors={problems} errorAttempt={attempts}>
+    {failure && <SaveNotice seen={failure}>{failure}</SaveNotice>}
+    <form className="form-sheet" noValidate aria-label={record ? c.editTitle : c.newTitle} onSubmit={e => { e.preventDefault(); void submit() }}>
+    <RecordFormSection columns title={pt('details')}>
+      {field('code', c.colCode, text('code', 40, true), c.codeHint, 'short', true)}
+      {field('name', c.colName, text('name', 160), undefined, 'medium', true)}
+      {field('deviceClass', c.colDeviceClass, choice('deviceClass', 'dc_', deviceClasses, c.choose))}
+      {field('manufacturer', c.colMaker, text('manufacturer', 120))}
+      {field('model', c.colModel, text('model', 120))}
+      {field('typeApproval', c.colTypeApproval, text('typeApproval', 160, true), c.typeApprovalHint)}
+    </RecordFormSection>
+    <RecordFormSection columns title={c.colConnection} description={c.noSecrets}>
+      {field('connectionState', c.colConnection, choice('connectionState', 'cs_', connectionStates, c.choose))}
+      {field('softwareVersion', c.colSoftware, text('softwareVersion', 80, true), dotted ? c.softwareHintDotted : c.softwareHint)}
+      {field('lastVerifiedOn', c.colLastVerified, <input id="da-lastVerifiedOn" type="date" value={draft.lastVerifiedOn} max={today} aria-invalid={!!errors.lastVerifiedOn || undefined}
+        aria-describedby={described('lastVerifiedOn', true)} onChange={e => set('lastVerifiedOn', e.target.value)}/>, c.lastVerifiedHint, 'short')}
+      {field('zoneName', c.colZone, text('zoneName', 120))}
+      {field('itOt', c.colItOt, choice('itOt', 'it_', itOtClasses, c.choose))}
+      {field('criticality', c.colCriticality, choice('criticality', 'cr_', criticalities, null))}
+      {equipmentReadable && field('equipmentId', c.colEquipment, <select id="da-equipmentId" value={draft.equipmentId} onChange={e => set('equipmentId', e.target.value)}>
+        <option value="">{c.none}</option>{equipmentOptions.map(e => <option key={e.id} value={e.id}>{e.label}</option>)}</select>)}
+      {field('notes', c.colNotes, <textarea id="da-notes" rows={3} value={draft.notes} maxLength={2000} onChange={e => set('notes', e.target.value)}/>, undefined, 'full')}
+    </RecordFormSection>
+    <RecordFormActions sticky label={record ? c.editTitle : c.newTitle} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
+  </form></RecordForm>
 }
 
 function DigitalAssetRecord({ id, edit, action, session, go, onDirty }: {
@@ -295,19 +298,18 @@ function DigitalAssetRecord({ id, edit, action, session, go, onDirty }: {
     <EnterprisePageHeader eyebrow={c.eyebrow} title={c.editTitle} description={<span>{r.vesselCode} · {content.code} · {content.name}</span>}/>
     {back}
     {session && canWrite && a.state === 'DECLARED' ? <DigitalAssetForm vesselId={r.vesselId} record={r} csrf={session.csrfToken} equipmentReadable={fleet.data.equipmentState === 'AVAILABLE'} dotted={fleet.data.dottedVersionsAllowed} onDirty={onDirty}
-      onCancel={() => { onDirty(false); go(`${base}/${a.id}`) }} onSaved={saved => { onDirty(false); go(`${base}/${saved}`) }}/> : <p role="alert">{a.state === 'RETIRED' ? c.invalidTransition : c.forbidden}</p>}
+      onCancel={() => go(`${base}/${a.id}`)} onSaved={saved => { onDirty(false); go(`${base}/${saved}`) }}/> : <p role="alert">{a.state === 'RETIRED' ? c.invalidTransition : c.forbidden}</p>}
   </>
   const stateAction = a.state === 'DECLARED' ? 'RETIRE' as const : 'RESTORE' as const
   const showState = canWrite && (action === 'retire' && a.state === 'DECLARED' || action === 'restore' && a.state === 'RETIRED')
   const equipment = a.equipmentState === 'WITHHELD' ? c.equipmentWithheld : a.equipmentLabel ? <bdi>{a.equipmentLabel}</bdi> : content.equipmentId ? content.equipmentId.slice(0, 8) : c.none
-  const facts: [string, ReactNode][] = [
-    [c.vessel, vessel ? operationVesselLabel(vessel, language) : `${r.vesselCode} · ${r.vesselName}`],
-    [c.colDeviceClass, valueOrUnknown(c, content.deviceClass, v => word(c, 'dc_', v))], [c.colMaker, valueOrUnknown(c, content.manufacturer)], [c.colModel, valueOrUnknown(c, content.model)],
-    [c.colSoftware, valueOrUnknown(c, content.softwareVersion)], [c.colTypeApproval, valueOrUnknown(c, content.typeApproval)],
-    [c.colConnection, valueOrUnknown(c, content.connectionState, v => word(c, 'cs_', v))], [c.colLastVerified, valueOrUnknown(c, content.lastVerifiedOn, v => showDay(language, v))],
-    [c.colItOt, valueOrUnknown(c, content.itOt, v => word(c, 'it_', v))], [c.colCriticality, content.criticality === 'UNKNOWN' ? unknownBadge(c) : word(c, 'cr_', content.criticality)],
-    [c.colZone, content.zoneName ? <bdi>{content.zoneName}</bdi> : c.none], [c.colEquipment, equipment], [c.colNotes, content.notes ? <bdi>{content.notes}</bdi> : c.none],
-  ]
+  const fact = (label: string, value: ReactNode, size?: FieldSize): RecordFact => ({ key: label, label, value, size })
+  // The same sections and columns as the form.
+  const facts = [{ key: 'details', title: c.detailsTitle, items: [fact(c.vessel, vessel ? operationVesselLabel(vessel, language) : `${r.vesselCode} · ${r.vesselName}`),
+    fact(c.colDeviceClass, valueOrUnknown(c, content.deviceClass, v => word(c, 'dc_', v))), fact(c.colMaker, valueOrUnknown(c, content.manufacturer)), fact(c.colModel, valueOrUnknown(c, content.model)), fact(c.colTypeApproval, valueOrUnknown(c, content.typeApproval))] },
+  { key: 'connection', title: c.colConnection, items: [fact(c.colConnection, valueOrUnknown(c, content.connectionState, v => word(c, 'cs_', v))), fact(c.colSoftware, valueOrUnknown(c, content.softwareVersion)),
+    fact(c.colLastVerified, valueOrUnknown(c, content.lastVerifiedOn, v => showDay(language, v))), fact(c.colZone, content.zoneName ? <bdi>{content.zoneName}</bdi> : c.none), fact(c.colItOt, valueOrUnknown(c, content.itOt, v => word(c, 'it_', v))),
+    fact(c.colCriticality, content.criticality === 'UNKNOWN' ? unknownBadge(c) : word(c, 'cr_', content.criticality)), fact(c.colEquipment, equipment), fact(c.colNotes, content.notes ? <bdi>{content.notes}</bdi> : c.none, 'full')] }]
   return <>
     <EnterprisePageHeader eyebrow={c.eyebrow} title={`${content.code} · ${content.name}`} description={<span>{reviewBadge(c, r)} {stateBadge(c, r)}</span>}
       actions={canWrite ? <>
@@ -318,25 +320,21 @@ function DigitalAssetRecord({ id, edit, action, session, go, onDirty }: {
     {back}
     {note && <p role="status">{note}</p>}
     {failure && <p role="alert">{failure}</p>}
-    <section className="vessel-registry__section" aria-labelledby="da-details">
-      <h2 id="da-details">{c.detailsTitle}</h2>
-      <dl className="vessel-registry__facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <section aria-label={c.detailsTitle}><RecordFacts groups={facts}>
       {a.inventoryGaps.length > 0 && a.state !== 'RETIRED' && <StateMessage kind="warning" title={c.gapsTitle} data-testid="digital-asset-gaps">
         {a.inventoryGaps.map(g => (c as Record<string, string>)['gap_' + g] ?? g).join(', ')}</StateMessage>}
       <p className="vessel-registry__hint">{c.boundary}</p>
-    </section>
+    </RecordFacts></section>
     <InventoryRuleNote c={c} page={fleet.data} go={go}/>
     {showState && <section className="vessel-registry__section" aria-labelledby="da-state">
       <h2 id="da-state">{stateAction === 'RETIRE' ? c.retire : c.restore}</h2>
       <p>{stateAction === 'RETIRE' ? c.retireHint : c.restoreHint}</p>
-      <label htmlFor="da-reason">{c.reason}</label>
-      <textarea id="da-reason" value={reason} maxLength={2000} aria-invalid={reasonError || undefined} aria-describedby={reasonError ? 'da-reason-error' : undefined}
-        onChange={e => { setReason(e.target.value); setReasonError(false); onDirty(e.target.value.trim() !== '') }}/>
-      {reasonError && <p id="da-reason-error" role="alert">{c.reasonRequired}</p>}
-      <div className="vessel-registry__actions">
-        <Button variant={stateAction === 'RETIRE' ? 'destructive' : 'default'} disabled={busy} onClick={() => void changeState(stateAction)}>{stateAction === 'RETIRE' ? c.retire : c.restore}</Button>
-        <Button variant="outline" disabled={busy} onClick={() => { onDirty(false); go(`${base}/${a.id}`) }}>{pt('entity.cancel')}</Button>
-      </div>
+      <div className="form-sheet"><div className="form-grid"><EnterpriseField htmlFor="da-reason" size="full" required label={c.reason}>
+        <textarea id="da-reason" rows={3} value={reason} maxLength={2000} aria-invalid={reasonError || undefined} aria-describedby={reasonError ? 'da-reason-error' : undefined}
+          onChange={e => { setReason(e.target.value); setReasonError(false); onDirty(e.target.value.trim() !== '') }}/>
+        <FieldError id="da-reason-error" message={reasonError ? c.reasonRequired : null}/></EnterpriseField></div>
+      <RecordFormActions label={stateAction === 'RETIRE' ? c.retire : c.restore} start={<Button variant="outline" disabled={busy} onClick={() => go(`${base}/${a.id}`)}>{pt('entity.cancel')}</Button>}
+        submit={<Button variant={stateAction === 'RETIRE' ? 'destructive' : 'default'} disabled={busy} onClick={() => void changeState(stateAction)}>{stateAction === 'RETIRE' ? c.retire : c.restore}</Button>}/></div>
     </section>}
     <DigitalAssetHistory vesselId={r.vesselId} id={a.id} revision={a.revision}/>
   </>

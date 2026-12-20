@@ -12,7 +12,10 @@ import type { DrydockRow, LogRow } from './safety-tug-fleet-api'
 
 // UX-SAFETY-GRID: the daily logs and the drydock packages of every vessel the reader may see, or of the chosen one, in the standard grid.
 // Edit and the cancel step are offered only where the server allows them for that record.
-const copy = localizedCopy('FieldOps_tsx_copy')
+const copy = localizedCopy('FieldOps_tsx_copy'), fleetCopy = localizedCopy('DailyFleet_tsx_copy')
+// The list reads a bounded number of vessels: past it, records of the other vessels are missing and the page says so.
+const VesselLimit = ({ coverage, language }: { coverage: readonly string[]; language: Locale }) =>
+  coverage.includes('VesselScopeLimitExceeded') ? <p role="note" data-state="vessel-limit">{fleetCopy[language].vesselLimit}</p> : null
 type Props<T> = { page: Fleet<T>; language: Locale; open: (row: T, mode?: 'edit' | 'remove') => void; onNew: (vessel: string) => void; onVessel?: (vessel: string) => void }
 const word = (language: Locale, key: string) => (copy[language] as Record<string, string>)[key] ?? key
 const State = ({ state, language }: { state: string; language: Locale }) =>
@@ -27,9 +30,9 @@ export function DailyLogGrid({ page, language, open, onNew, onVessel }: Props<Lo
     { key: 'missing', header: tugFleetCopy(language).missing, value: r => r.missingCount, sortable: true },
     { key: 'savedAt', header: t.syncedAt, value: r => r.savedAt, sortable: true, cell: r => <DateTimeText value={r.savedAt}/> },
   ]
-  return <OperationGrid id="tug-daily-log" label={t.screenDailyLog} language={language} rows={page.items} vessels={page.fleet} columns={columns} rowLabel={r => `${r.vesselCode} · ${formatDay(r.logDate, { locale: language })} · ${watch(r)}`}
+  return <><VesselLimit coverage={page.coverage} language={language}/><OperationGrid id="tug-daily-log" label={t.screenDailyLog} language={language} rows={page.items} vessels={page.fleet} columns={columns} rowLabel={r => `${r.vesselCode} · ${formatDay(r.logDate, { locale: language })} · ${watch(r)}`}
     truncated={page.truncated} emptyText={t.noLogs} onOpen={r => open(r)} onNew={page.fleet.some(v => v.canWrite) ? onNew : null} onVessel={onVessel}
-    extraCommands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => open(r, 'edit') }]}/>
+    extraCommands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => open(r, 'edit') }]}/></>
 }
 
 export function DrydockGrid({ page, language, open, onNew, onVessel }: Props<DrydockRow>) {
@@ -42,8 +45,8 @@ export function DrydockGrid({ page, language, open, onNew, onVessel }: Props<Dry
     { key: 'finish', header: t.plannedFinish, value: r => r.plannedFinish, sortable: true, cell: r => day(r.plannedFinish) },
     { key: 'items', header: t.scopeItems, value: r => r.items, sortable: true },
   ]
-  return <OperationGrid id="drydock-planning" label={t.screenDrydock} language={language} rows={page.items} vessels={page.fleet} columns={columns} rowLabel={r => `${r.projectReference ?? t.unnamed} · ${r.vesselCode}`}
+  return <><VesselLimit coverage={page.coverage} language={language}/><OperationGrid id="drydock-planning" label={t.screenDrydock} language={language} rows={page.items} vessels={page.fleet} columns={columns} rowLabel={r => `${r.projectReference ?? t.unnamed} · ${r.vesselCode}`}
     truncated={page.truncated} emptyText={t.noPackages} onOpen={r => open(r)} onNew={page.fleet.some(v => v.canWrite) ? onNew : null} onVessel={onVessel}
     extraCommands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => open(r, 'edit') },
-      { key: 'cancel', kind: 'delete', selection: 'one', label: word(language, 'ddaction_CANCEL'), hidden: r => !r.canCancel, run: ([r]) => open(r, 'remove') }]}/>
+      { key: 'cancel', kind: 'delete', selection: 'one', label: word(language, 'ddaction_CANCEL'), hidden: r => !r.canCancel, run: ([r]) => open(r, 'remove') }]}/></>
 }

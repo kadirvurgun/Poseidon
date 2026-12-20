@@ -1,13 +1,16 @@
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
+import { patternText, RecordForm, RecordFormActions } from '../components/patterns'
 import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns'
+import { openField, useFormRules } from './form-rules'
 import { ListHeader } from './ListHeader'
 import * as api from './api'
 import { isGuid } from './identifiers'
 import { certificatesApi, type CertificateDto } from './certificates-api'
-import { unsavedState, useUnsavedChangesSource } from './unsaved-changes'
+import { leaveThen } from './leave-guard'
+import { useLeaveGuard } from './use-leave-guard'
 import { Codes, FitBadge, PreSurveyChecklistPanel, ReadinessBadge, WindowBadge, surveyCopy, type SurveyCopy } from './PreSurveyChecklistPanel'
 import { surveyApi, type Planner, type PreSurveyCapabilities, type PreSurveyChecklist, type PreSurveyListItem, type PreSurveyListPage } from './survey-api'
 import { OperationGrid, operationCopy } from './OperationGrid'
@@ -61,9 +64,7 @@ export function SurveyWorkspace() {
   const [language, setLanguage] = useAppLanguage(), t = surveyCopy[language], online = useOnline()
   const [route, setRoute] = useState<SurveyRoute>(() => readSurveyLocation(window.location.pathname, window.location.search))
   const [identity, setIdentity] = useState<{ user?: api.Session; error?: boolean } | null>(null), [attempt, retry] = useState(0)
-  const dirty = useRef(false)
-  useUnsavedChangesSource(() => unsavedState(dirty.current, false))
-  const onDirty = useCallback((value: boolean) => { dirty.current = value }, [])
+  const [dirty, onDirty] = useState(false), leaving = useLeaveGuard(dirty)
   useEffect(() => {
     if (route.invalid || !online) return
     const c = new AbortController(); let active = true; const timer = setTimeout(() => c.abort(), 10000)
@@ -76,16 +77,15 @@ export function SurveyWorkspace() {
     const pop = () => setRoute(readSurveyLocation(window.location.pathname, window.location.search))
     window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop)
   }, [])
-  const go = (href: string) => {
-    if (dirty.current && !window.confirm(t.discard)) return
-    dirty.current = false
+  const go = (href: string) => leaveThen(() => {
+    onDirty(false)
     // Persist the canonical resource identity in the URL before any optional read.
     history.pushState(null, '', href); const [p, q = ''] = href.split('?'); setRoute(readSurveyLocation(p, q ? '?' + q : ''))
-  }
+  })
   const words = cardWords[language], user = identity?.user ?? null, allowed = !!user?.authenticated && !!user.canRead
   return <div className="product-shell enterprise-shell"><EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage}
       onNavigate={(href, committed) => { committed?.(); navigateTo(href) }} title={title} mainId="survey-main"/>
-    <main id="survey-main" tabIndex={-1} data-testid={route.page === 'planner' ? 'survey-planner' : 'pre-survey-checklist'}>
+    {leaving}<main id="survey-main" tabIndex={-1} data-testid={route.page === 'planner' ? 'survey-planner' : 'pre-survey-checklist'}>
       <ListHeader language={language} title={title} description={route.page === 'planner' ? t.plannerDescription : t.checklistDescription} note={route.page === 'planner' ? undefined : 'survey'}
         onRefresh={() => retry(n => n + 1)} refreshDisabled={!online}
         actions={route.page === 'planner' && allowed && <div role="group" aria-label={words.viewLabel} className="tug-board-view-toggle">{[false, true].map(list => <button key={String(list)} type="button" aria-pressed={list === route.asList}
@@ -162,10 +162,10 @@ export function PlannerView({ online, t, onOpen, asList = false }: { online: boo
       : <PlannerGrid planner={result?.data ?? null} filters={filters} t={t} language={language} onOpen={onOpen}/>
   }
   return <>
-    <form noValidate aria-label={t.range} onSubmit={apply}>
-      <EnterpriseFormGrid disabled={!online}><legend>{t.range}</legend>
-        <EnterpriseField htmlFor={`${id}-from`} label={t.from}><input id={`${id}-from`} type="date" value={draft.from} onChange={e => setDraft(d => ({ ...d, from: e.target.value }))}/></EnterpriseField>
-        <EnterpriseField htmlFor={`${id}-to`} label={t.to}><input id={`${id}-to`} type="date" value={draft.to} onChange={e => setDraft(d => ({ ...d, to: e.target.value }))}/></EnterpriseField>
+    <form className="form-sheet form-sheet--card" noValidate aria-label={t.range} onSubmit={apply}>
+      <EnterpriseFormGrid columns disabled={!online}><legend>{t.range}</legend>
+        <EnterpriseField size="short" rowStart htmlFor={`${id}-from`} label={t.from}><input id={`${id}-from`} type="date" value={draft.from} onChange={e => setDraft(d => ({ ...d, from: e.target.value }))}/></EnterpriseField>
+        <EnterpriseField size="short" htmlFor={`${id}-to`} label={t.to}><input id={`${id}-to`} type="date" value={draft.to} onChange={e => setDraft(d => ({ ...d, to: e.target.value }))}/></EnterpriseField>
       </EnterpriseFormGrid>
       <EnterpriseActions align="start" aria-label={t.range}><Button type="submit" disabled={!online || !valid}>{t.apply}</Button></EnterpriseActions>
     </form>
@@ -227,17 +227,17 @@ function NewChecklist({ route, vessel, online, t, language, go }: { route: Surve
   const result = useLoad<PreSurveyCapabilities>(signal => surveyApi.capabilities(vessel, signal), online, [vessel])
   return <><RecordHead language={language} nav={{ back: listHref(route), go }} title={t.create}/>
     {!result ? online && <p role="status">{t.loading}</p> : !result.data ? <p role="alert">{failureText(t, result.error)}</p> : !result.data.canWrite ? <p role="note">{t.readOnly}</p>
-      : <CreateChecklist vessel={vessel} certificateId={route.certificateId} capabilities={result.data} online={online} t={t} onCreated={id => go(checklistHref(vessel, id, null, { edit: true, list: route.list }))}/>}</>
+      : <CreateChecklist onCancel={() => go(listHref(route))} vessel={vessel} certificateId={route.certificateId} capabilities={result.data} online={online} t={t} onCreated={id => go(checklistHref(vessel, id, null, { edit: true, list: route.list }))}/>}</>
 }
 
-function CreateChecklist({ vessel, certificateId, capabilities, online, t, onCreated }: { vessel: string; certificateId: string | null; capabilities: PreSurveyCapabilities; online: boolean; t: SurveyCopy; onCreated: (id: string) => void }) {
+function CreateChecklist({ vessel, certificateId, capabilities, online, t, onCreated, onCancel }: { onCancel: () => void; vessel: string; certificateId: string | null; capabilities: PreSurveyCapabilities; online: boolean; t: SurveyCopy; onCreated: (id: string) => void }) {
   const id = useId()
   const certificates = useLoad<CertificateDto[]>(async signal => (await certificatesApi.center(vessel, 'Vessel', 0, null, null, signal)).items.filter(c => c.state !== 'SUPERSEDED'), online, [vessel])
   const [certificate, setCertificate] = useState(certificateId ?? ''), [template, setTemplate] = useState(capabilities.templates[0]?.code ?? '')
   const [pending, setPending] = useState<{ key: string; body: string; id: string } | null>(null), [busy, setBusy] = useState(false), [failure, setFailure] = useState<api.ApiError | null>(null)
-  const chosen = certificates?.data?.find(c => c.id === certificate)
+  const chosen = certificates?.data?.find(c => c.id === certificate), check = useFormRules(pending ? [] : [!chosen && openField(`${id}-certificate`, t.certificate), !template && openField(`${id}-template`, t.template)])
   async function submit() {
-    if (busy || !online || !chosen && !pending) return
+    if (busy || !online || !check.pass() || !chosen && !pending) return
     setBusy(true); setFailure(null)
     const c = new AbortController(); const timer = setTimeout(() => c.abort(), 20000)
     let attempt = pending, sent = false
@@ -256,21 +256,21 @@ function CreateChecklist({ vessel, certificateId, capabilities, online, t, onCre
       setFailure(problem); if (!sent || problem.status > 0 && problem.status < 500) setPending(null)
     } finally { clearTimeout(timer); setBusy(false) }
   }
-  return <form noValidate aria-label={t.create} onSubmit={e => { e.preventDefault(); void submit() }}>
-    <EnterpriseFormGrid disabled={!online || busy || !!pending}><legend>{t.create}</legend>
-      <EnterpriseField htmlFor={`${id}-certificate`} label={t.certificate}><select id={`${id}-certificate`} value={certificate} onChange={e => setCertificate(e.target.value)}>
+  return <RecordForm columns label={t.create} errors={check.shown} errorAttempt={check.attempt}><form className="form-sheet" noValidate aria-label={t.create} onSubmit={e => { e.preventDefault(); void submit() }}>
+    <EnterpriseFormGrid columns disabled={!online || busy || !!pending}><legend>{t.create}</legend>
+      <EnterpriseField required htmlFor={`${id}-certificate`} label={t.certificate}><select id={`${id}-certificate`} {...check.field(`${id}-certificate`)} value={certificate} onChange={e => setCertificate(e.target.value)}>
         <option value="">{t.chooseCertificate}</option>
         {certificates?.data?.map(c => <option key={c.id} value={c.id}>{c.content.documentName ?? c.content.metadata.declaration.certificateTypeReference ?? c.id.slice(0, 8)} · r{c.revision}</option>)}
-      </select></EnterpriseField>
-      <EnterpriseField htmlFor={`${id}-template`} label={t.template}><select id={`${id}-template`} value={template} onChange={e => setTemplate(e.target.value)}>
+      </select>{check.error(`${id}-certificate`)}</EnterpriseField>
+      <EnterpriseField htmlFor={`${id}-template`} label={t.template}><select id={`${id}-template`} {...check.field(`${id}-template`)} value={template} onChange={e => setTemplate(e.target.value)}>
         {capabilities.templates.map(x => <option key={x.code} value={x.code}>{x.code} · {x.surveyType}</option>)}
-      </select></EnterpriseField>
+      </select>{check.error(`${id}-template`)}</EnterpriseField>
     </EnterpriseFormGrid>
-    <p className="certificate-field-hint">{t.templateStatus}</p>
+    <p className="form-section__description">{t.templateStatus}</p>
     {certificates && !certificates.data && <p role="alert">{failureText(t, certificates.error)}</p>}
     {failure && <p role="alert">{pending ? t.unknownOutcome : t.failed}{failure.code && <> · <SystemValue value={failure.code}/></>}</p>}
-    <EnterpriseActions align="start" aria-label={t.create}><Button type="submit" disabled={!online || busy || !pending && (!chosen || !template)}>{pending ? t.retrySame : t.startCreate}</Button></EnterpriseActions>
-  </form>
+    <RecordFormActions sticky label={t.create} problems={check.shown} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{patternText('entity.cancel')}</Button>} submit={<Button type="submit" disabled={!online || busy}>{pending ? t.retrySame : t.startCreate}</Button>}/>
+  </form></RecordForm>
 }
 
 function ChecklistDetail({ route, vessel, id, online, t, language, onDirty, go }: { route: SurveyRoute; vessel: string; id: string; online: boolean; t: SurveyCopy; language: AppLocale; onDirty: (value: boolean) => void; go: (href: string) => void }) {
@@ -285,7 +285,7 @@ function ChecklistDetail({ route, vessel, id, online, t, language, onDirty, go }
   return <>
     <RecordHead language={language} nav={nav} title={<><SystemValue value={record.templateCode}/> · r{record.revision}</>} badges={<ReadinessBadge state={record.readiness.state} t={t}/>}
       edit={editable && !route.edit ? () => go(checklistHref(vessel, id, null, { edit: true, list: route.list })) : null}/>
-    <PreSurveyChecklistPanel key={`${record.id}/${record.revision}`} vessel={vessel} record={record} capabilities={capabilities} language={language} viewing={!route.edit} onDirty={onDirty}
+    <PreSurveyChecklistPanel key={`${record.id}/${record.revision}`} vessel={vessel} record={record} capabilities={capabilities} language={language} viewing={!route.edit} onCancel={route.edit ? () => go(checklistHref(vessel, id, null, { list: route.list })) : undefined} onDirty={onDirty}
       onApplied={() => setReload(n => n + 1)} onReload={() => setReload(n => n + 1)}/>
   </>
 }

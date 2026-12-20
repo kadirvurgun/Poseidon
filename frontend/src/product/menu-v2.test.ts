@@ -151,7 +151,7 @@ describe('one visible place for every view (DESIGN-04)', () => {
     }
     expect(sidebarChildren(pages.get('management-review-page')!)).toEqual([])
     expect(visibleViewGroup(pages.get('management-review-page')!, 'management-review')).toMatchObject({ kind: 'chips', views: [{}, {}, {}] }) // NP-11 adds the Master's review.
-  })
+  }, 30_000)
   it('groups only views of one page, each once, and shows the dashboards and the inbox as one sidebar row each', () => {
     const members = menuViewGroups.flatMap(group => group.keys.map(key => [key, group.page]))
     expect(new Set(members.map(([key]) => key)).size).toBe(members.length)

@@ -134,6 +134,15 @@ public sealed partial class DirectoryWorkspaceTests
         var handover = new WatchHandoverCommand(Guid.NewGuid(), null, Handover(new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero).AddDays(-1))); var saved = await Accepted(client, VesselPath(SeedVessel.Id) + "/watch-handovers", handover);
         saved = await Accepted(client, $"{VesselPath(SeedVessel.Id)}/watch-handovers/{handover.Id}/state", new WatchHandoverStateCommand(saved.Version, "OFFER", null, false, null));
         Assert.Contains("record_signed", await Refused(client, CancelPath("watch-handovers", handover.Id), new RecordCancellationCommand(saved.Version, "FICTIONAL reason"), HttpStatusCode.Conflict));
+        // The relieving officer sends it back: that decision stays with the record, also after the outgoing officer saved the text again.
+        var settings = host.Services.GetRequiredService<FederationSettings>(); var mine = settings.Memberships[0]; var state = $"{VesselPath(SeedVessel.Id)}/watch-handovers/{handover.Id}";
+        settings.Memberships[0] = mine with { ActorId = Guid.NewGuid(), Permissions = [.. mine.Permissions, "operations.watch.accept"] }; await Token(client);
+        saved = await Accepted(client, state + "/state", new WatchHandoverStateCommand(saved.Version, "RETURN", "FICTIONAL wrong watch", false, null));
+        settings.Memberships[0] = mine; await Token(client);
+        Assert.Contains("record_reviewed", await Refused(client, CancelPath("watch-handovers", handover.Id), new RecordCancellationCommand(saved.Version, "FICTIONAL reason"), HttpStatusCode.Conflict));
+        saved = await Accepted(client, VesselPath(SeedVessel.Id) + "/watch-handovers", handover with { ExpectedVersion = saved.Version });
+        Assert.Contains("record_reviewed", await Refused(client, CancelPath("watch-handovers", handover.Id), new RecordCancellationCommand(saved.Version, "FICTIONAL reason"), HttpStatusCode.Conflict));
+        var still = await Read<WatchHandoverView>(client, state); Assert.Equal(("DRAFT", false, true), (still.Handover.State, still.Handover.Cancelled, still.CanPrepare));
 
         var (id, version, _) = await OpenRecord(client, "noon-reports"); var command = new RecordCancellationCommand(version, "FICTIONAL reason");
         CancelActor(host.Services, "Human", "daily.noon.write"); await Token(client);
@@ -200,6 +209,21 @@ public sealed partial class DirectoryWorkspaceTests
         await Accepted(client, CancelPath("watch-handovers", id), new RecordCancellationCommand(version, "FICTIONAL made twice"));
         Assert.DoesNotContain(id.ToString("D"), await client.GetStringAsync(dashboard, Ct));
         Assert.True(Assert.Single((await Read<OperationFleetPage<WatchHandoverFleetRow>>(client, "watch-handovers")).Items, r => r.Id == id).Cancelled);
+        // The list and the page of one vessel say it too, and the page offers no step although the reader keeps the rights.
+        var own = await Read<WatchHandoverList>(client, VesselPath(SeedVessel.Id) + "/watch-handovers"); Assert.True(own.CanPrepare && own.CanSign); Assert.True(Assert.Single(own.Items, r => r.Id == id).Cancelled);
+        var page = await Read<WatchHandoverView>(client, $"{VesselPath(SeedVessel.Id)}/watch-handovers/{id}"); Assert.True(page.Handover.Cancelled); Assert.False(page.CanPrepare || page.CanSign || page.CanAccept);
+    }
+
+    [Theory]
+    [InlineData("fuel-bunker-logs", "ledger")]
+    [InlineData("port-activity-sof", "timeline")]
+    public async Task A_cancelled_entry_leaves_the_ledger_and_is_counted(string module, string view)
+    {
+        await using var host = Host(); using var client = Client(host); CancelActor(host.Services); await Token(client); var path = $"/api/v1/{module}/{view}?vesselId={SeedVessel.Id}";
+        async Task<(int Cancelled, string Text)> ledger() { var text = await client.GetStringAsync(path, Ct); using var json = JsonDocument.Parse(text); return (json.RootElement.GetProperty("cancelled").GetInt32(), text); }
+        var (id, version, _) = await OpenRecord(client, module); await Token(client); var before = await ledger(); Assert.Contains(id.ToString("D"), before.Text);
+        await Accepted(client, CancelPath(module, id), new RecordCancellationCommand(version, "FICTIONAL made twice"));
+        var after = await ledger(); Assert.DoesNotContain(id.ToString("D"), after.Text); Assert.Equal(before.Cancelled + 1, after.Cancelled);
     }
 
     [Fact]

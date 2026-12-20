@@ -8,6 +8,7 @@ import { ApiError, session as readSession, type Session } from './api'
 import './technical-records.css'
 import './analytics.css'
 import { navigateTo } from './app-navigation';
+import { leaveThen } from './leave-guard'
 import { knownCodeOr } from '../lib/code-label'
 
 // SCREENS-REPORTS: shared frame of the executive dashboard, report library and metric catalog (all read-only).
@@ -33,7 +34,7 @@ export function useAnalyticsLocation(path: string): [string, (href: string) => v
   }, [])
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
-    if (target === path || target.startsWith(path + '/') || target.startsWith(path + '?')) { window.history.pushState(null, '', target); setHref(target) }
+    if (target === path || target.startsWith(path + '/') || target.startsWith(path + '?')) leaveThen(() => { window.history.pushState(null, '', target); setHref(target) })
     else navigateTo(target)
   }, [path])
   return [href, navigate]

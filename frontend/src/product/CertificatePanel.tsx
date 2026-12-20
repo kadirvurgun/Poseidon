@@ -2,7 +2,10 @@ import { formatDay } from '../lib/datetime';
 import { localizedText } from "../i18n/messages";
 import { presentationLabel } from '../i18n/labels'
 import { type Locale as AppLocale } from "../i18n";
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Button } from '../components/ui/button';
+import { RecordFormSection } from '../components/patterns';
+import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { ApiError, request } from './api';
 import { crewFileVersions, type CrewFileVersion } from './crew-files-api';
@@ -74,7 +77,7 @@ export function CertificatePanel({ vessel, assignment, language, csrf, onDirty, 
     csrf: string;
     onDirty: (value: boolean) => void;
 }) {
-    const en = language === 'en', path = `vessels/${vessel}/crew/${assignment}/certificates`;
+    const en = language === 'en', fid = useId(), path = `vessels/${vessel}/crew/${assignment}/certificates`;
     const [rows, setRows] = useState<Credential[] | null>(null), [error, setError] = useState(0), [errorCode, setErrorCode] = useState(''), [version, reload] = useState(0);
     const [editor, setEditor] = useState<{
         id: string;
@@ -165,28 +168,27 @@ export function CertificatePanel({ vessel, assignment, language, csrf, onDirty, 
     {!rows && !error && <p role="status">{localizedText(en, "pairs.m_36ecada1f3696f83")}</p>}
     {rows && <>
       {rows.length === 0 && <p>{localizedText(en, "pairs.m_58d30a297b01e84e")}</p>}
-      {!editor && <button onClick={() => { setEditor({ id: crypto.randomUUID(), version: null, metadata: blank() }); onDirty(true); }}>{localizedText(en, "pairs.m_c0333bcdea432247")}</button>}
+      {!editor && <Button type="button" variant="outline" onClick={() => { setEditor({ id: crypto.randomUUID(), version: null, metadata: blank() }); onDirty(true); }}>{localizedText(en, "pairs.m_c0333bcdea432247")}</Button>}
       <ul>{rows.map((r, i) => <li key={r.id}>{localizedText(en, "pairs.m_0f8b179e58b474b2")} {i + 1} · {localizedText(en, "pairs.m_b980704b1fa89cd9")} · {r.metadata.declaration.certificateNumber ?? '—'}
         {r.lookupState === 'LegacyDocumentReferenceUnavailable' && <span role="status">{localizedText(en, "pairs.m_dd2a1fa9566b87bb")}</span>}
         <span> · {localizedText(en, "pairs.m_7968c71442d3eb2d")}: <DateTimeText value={r.referenceDate}/>; {localizedText(en, "pairs.m_c23ba1443c8f2992")}: {calendarFact(r.dates.issue, false, en)} / {calendarFact(r.dates.expiry, false, en)} / {calendarFact(r.dates.order, true, en)}</span>
-        <button disabled={!!editor} onClick={() => { setEditor({ id: r.id, version: r.version, metadata: structuredClone(r.metadata) }); onDirty(true); }}>{localizedText(en, "pairs.m_59e5e4b44fb02a49")}</button></li>)}</ul>
+        <Button type="button" variant="outline" size="sm" disabled={!!editor} onClick={() => { setEditor({ id: r.id, version: r.version, metadata: structuredClone(r.metadata) }); onDirty(true); }}>{localizedText(en, "pairs.m_59e5e4b44fb02a49")}</Button></li>)}</ul>
       <a href={`/app/excel-migration/${vessel}?assignment=${assignment}`}>{localizedText(en, "pairs.m_1825999a24d3a86b")}</a>
     </>}
-    {editor && <form onSubmit={e => { e.preventDefault(); void save(); }}><fieldset disabled={busy || uncertain}>
-      <legend>{localizedText(en, "pairs.m_c40a21c926ace158")}</legend>
-      {declarationFields.map(([key, field, type]) => <label key={key}>{label(field, language)}<input type={type} value={editor.metadata.declaration[key] ?? ''} onChange={e => { const value = e.target.value || null; setEditor({ ...editor, metadata: { ...editor.metadata, declaration: { ...editor.metadata.declaration, [key]: value } } }); }}/></label>)}
-      <label>{label('document_ref', language)}<select value={editor.metadata.documentReference ?? ''} onChange={e => setEditor({ ...editor, metadata: { ...editor.metadata, documentReference: e.target.value || null } })}>
+    {editor && <form className="form-sheet" aria-label={localizedText(en, "pairs.m_c40a21c926ace158")} onSubmit={e => { e.preventDefault(); void save(); }}><RecordFormSection columns fieldset disabled={busy || uncertain} title={localizedText(en, "pairs.m_c40a21c926ace158")}>
+      {declarationFields.map(([key, field, type]) => <EnterpriseField key={key} size={type === 'date' ? 'short' : 'medium'} htmlFor={`${fid}-${key}`} label={label(field, language)}><input id={`${fid}-${key}`} type={type} value={editor.metadata.declaration[key] ?? ''} onChange={e => { const value = e.target.value || null; setEditor({ ...editor, metadata: { ...editor.metadata, declaration: { ...editor.metadata.declaration, [key]: value } } }); }}/></EnterpriseField>)}
+      <EnterpriseField htmlFor={`${fid}-document`} label={label('document_ref', language)}><select id={`${fid}-document`} value={editor.metadata.documentReference ?? ''} onChange={e => setEditor({ ...editor, metadata: { ...editor.metadata, documentReference: e.target.value || null } })}>
         <option value="">{localizedText(en, "pairs.m_9aa28c27df900212")}</option>
         {editor.metadata.documentReference && !documentChoices.some(x => x.id === editor.metadata.documentReference) && <option value={editor.metadata.documentReference} disabled>{localizedText(en, "pairs.m_c51d77aec57e6c6b")}</option>}
         {documentChoices.map(x => <option key={x.id} value={x.id}>{localizedText(en, "pairs.m_eb241d06d2fabd35")} {x.revision} · {x.expiresOn ? formatDay(x.expiresOn, { locale: language }) : (localizedText(en, "pairs.m_e32290c3d5424d23"))}</option>)}
-      </select></label>
-      <button type="button" onClick={() => refreshDocuments(n => n + 1)}>{localizedText(en, "pairs.m_e3486e5436e0d57b")}</button>
-      {fields.map(([key, field, type]) => <label key={key}>{label(field, language)}<input type={type} value={editor.metadata[key] ?? ''} onChange={e => { const value = e.target.value || null; setEditor({ ...editor, metadata: { ...editor.metadata, [key]: value } }); }}/></label>)}
-      <label>{label('endorsement_required', language)}<select value={editor.metadata.endorsementRequired == null ? '' : String(editor.metadata.endorsementRequired)} onChange={e => setEditor({ ...editor, metadata: { ...editor.metadata, endorsementRequired: e.target.value === '' ? null : e.target.value === 'true' } })}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option><option value="true">{localizedText(en, "pairs.m_b0df697bd7b8694e")}</option><option value="false">{localizedText(en, "pairs.m_63083b11c5b758e1")}</option></select></label>
-    </fieldset>
+      </select></EnterpriseField>
+      <div className="form-row__tail"><Button type="button" variant="outline" onClick={() => refreshDocuments(n => n + 1)}>{localizedText(en, "pairs.m_e3486e5436e0d57b")}</Button></div>
+      {fields.map(([key, field, type]) => <EnterpriseField key={key} size={type === 'date' ? 'short' : 'medium'} htmlFor={`${fid}-${key}`} label={label(field, language)}><input id={`${fid}-${key}`} type={type} value={editor.metadata[key] ?? ''} onChange={e => { const value = e.target.value || null; setEditor({ ...editor, metadata: { ...editor.metadata, [key]: value } }); }}/></EnterpriseField>)}
+      <EnterpriseField htmlFor={`${fid}-endorsement`} label={label('endorsement_required', language)}><select id={`${fid}-endorsement`} value={editor.metadata.endorsementRequired == null ? '' : String(editor.metadata.endorsementRequired)} onChange={e => setEditor({ ...editor, metadata: { ...editor.metadata, endorsementRequired: e.target.value === '' ? null : e.target.value === 'true' } })}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option><option value="true">{localizedText(en, "pairs.m_b0df697bd7b8694e")}</option><option value="false">{localizedText(en, "pairs.m_63083b11c5b758e1")}</option></select></EnterpriseField>
+    </RecordFormSection>
       {uncertain && <p role="alert">{localizedText(en, "pairs.m_8836c9831e0c9d9d")}</p>}
-      <button disabled={busy} type="submit">{uncertain ? (localizedText(en, "pairs.m_171cd3e729d37709")) : (localizedText(en, "pairs.m_1057f80f39b6b640"))}</button>
-      <button disabled={busy || uncertain} type="button" onClick={() => { setEditor(null); onDirty(false); attempt.current = null; }}>{localizedText(en, "pairs.m_dad8ecb8343080c2")}</button>
+      <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_c40a21c926ace158")}><Button variant="outline" disabled={busy || uncertain} type="button" onClick={() => { setEditor(null); onDirty(false); attempt.current = null; }}>{localizedText(en, "pairs.m_dad8ecb8343080c2")}</Button>
+      <Button disabled={busy} type="submit">{uncertain ? (localizedText(en, "pairs.m_171cd3e729d37709")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button></EnterpriseActions>
     </form>}
   </section>;
 }

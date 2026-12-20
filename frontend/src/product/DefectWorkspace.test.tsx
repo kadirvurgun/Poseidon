@@ -1,11 +1,14 @@
 import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, configure, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DefectWorkspace } from './DefectWorkspace';
 import { defectSourceVersion } from './defect-fields';
 import type { DefectRecord } from './defect-api';
 import { defectActor, defectAssetFixture, defectAssetPinFixture, defectCapsFixture, defectId, defectRecordFixture, defectTenant, defectVessel } from './defect-test-fixtures';
+// Measured alone on 20.12.2026 with --maxWorkers=2: the slowest test takes 2.0 s (9.7 s for the file); a first findBy waits up to about 1.5 s for its record.
+// Under the full suite both run two to three times slower, so the waits and the test limit get room here. Nothing is skipped.
+configure({ asyncUtilTimeout: 5000 }); vi.setConfig({ testTimeout: 15000 });
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 function transport() {
     const state = { actor: defectActor, writable: true, writeStatus: 200, readStatus: 200, assetStatus: 200, sessionDenied: false, denyAfterReceipt: false, linked: false, cancelled: false, canCancel: true };
@@ -67,7 +70,7 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
     it('saves an incomplete unassessed declaration then establishes current edit rights from owning GET', async () => {
         const { fetch } = transport(), user = await open();
         await editNew(user);
-        await user.click(screen.getByRole('button', { name: 'Save unassessed declaration' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Declaration outcome recorded for revision/);
         // T34: the confirmed save is also announced in a success toast.
         expect(await screen.findByText(/^Defect record saved \(revision r\d+\)$/)).toBeInTheDocument();
@@ -89,7 +92,7 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled());
         await editNew(user);
-        await user.click(screen.getByRole('button', { name: 'Save unassessed declaration' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Defect records or current access are unavailable/);
         const body = JSON.parse(writes(fetch)[0][1]!.body as string);
         expect(window.location.search).toBe('?id=' + body.id);
@@ -126,7 +129,7 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
         state.writeStatus = 503;
         const user = await open();
         await editNew(user);
-        await user.click(screen.getByRole('button', { name: 'Save unassessed declaration' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByRole('button', { name: 'Retry exact defect command' });
         state.actor = defectId;
         act(() => requestWorkspaceRevalidation());
@@ -147,7 +150,7 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
         state.denyAfterReceipt = true;
         const user = await open();
         await editNew(user);
-        await user.click(screen.getByRole('button', { name: 'Save unassessed declaration' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Defect records or current access are unavailable/);
         // U-07: an unknown or refused result no longer locks leaving; the frozen command stays in the page.
         expect(screen.getByRole('button', { name: 'Back to declarations' })).toBeEnabled();
@@ -173,7 +176,7 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
         expect(screen.queryByText('Synthetic equipment')).not.toBeInTheDocument();
         await user.selectOptions(screen.getByLabelText('Declaration notes value state'), 'Known');
         await user.type(screen.getByLabelText('Declaration notes'), 'Retain exact equipment provenance');
-        await user.click(screen.getByRole('button', { name: 'Save unassessed declaration' }));
+        await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Declaration outcome recorded for revision/);
         expect(JSON.parse(writes(fetch)[0][1]!.body as string).asset).toEqual(defectAssetPinFixture());
     });
@@ -186,7 +189,7 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
         const user = userEvent.setup();
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         await screen.findByText(/This equipment context cannot be captured/);
-        expect(screen.getByRole('button', { name: 'Save unassessed declaration' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
         expect(writes(fetch)).toHaveLength(0);
     });
     const english = async () => { render(<DefectWorkspace />); const user = userEvent.setup(); await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); return user; };

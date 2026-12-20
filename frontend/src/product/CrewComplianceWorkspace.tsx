@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { EnterpriseChrome } from './EnterpriseChrome';
-import { EnterprisePageHeader } from './EnterprisePatterns';
+import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns';
 import { ApiError, session as readSession } from './api';
 import type { Session } from './directory-contract';
 import { positions as crewPositions } from './crew-api';
@@ -17,6 +17,8 @@ import { Facts, PersonName } from './hr-shared';
 import { label as importLabel } from './import-api';
 import './crew-enterprise.css';
 import { SystemValue } from '../components/CodeLabel';
+import { FormErrorSummary } from '../components/a11y/FormErrorSummary';
+import { FieldError, fieldErrorText, fixFieldsText, invalidProps, patternText, useFormAttempt } from '../components/patterns';
 import { MatrixGrid, insightsCopy, type MatrixAxis, type MatrixCell } from '../components/insights';
 import { navigateTo } from './app-navigation';
 import { ListGrid, occurring } from './ListGrid';
@@ -100,11 +102,11 @@ function Verification({ t, vessel, assignment, id, onChanged }: { t: Copy; vesse
         {v.blockers.length > 0 && <ul aria-label={t.blockers}>{v.blockers.map(b => <li key={b}><SystemValue value={b}/></li>)}</ul>}
         {v.history.length > 0 && <table><caption>{t.history}</caption><tbody>{v.history.map(a => <tr key={a.id}><td>#{a.sequence}</td><td>{a.state}</td><td>{a.duty}</td>
             <td><DateTimeText value={a.savedAt} day/></td><td>{a.current ? t.current : t.notCurrent}</td></tr>)}</tbody></table>}
-        {v.canRecord ? <form onSubmit={e => { e.preventDefault(); void command.run({ credentialRevision: v.credentialRevision, expectedSequence: v.sequence, authorityId: authority, state, rationale },
+        {v.canRecord ? <form className="form-sheet" onSubmit={e => { e.preventDefault(); void command.run({ credentialRevision: v.credentialRevision, expectedSequence: v.sequence, authorityId: authority, state, rationale },
             (body, csrf, key, signal) => api.recordAssertion(vessel, assignment, id, body, csrf, key, signal)); }}>
-            <label>{t.authority}<select required value={authority} onChange={e => setAuthority(e.target.value)}><option value="">—</option>{v.authorities.map(a => <option key={a.id} value={a.id}>{a.duty}</option>)}</select></label>
+            <div className="form-grid"><label>{t.authority}<select required value={authority} onChange={e => setAuthority(e.target.value)}><option value="">—</option>{v.authorities.map(a => <option key={a.id} value={a.id}>{a.duty}</option>)}</select></label>
             <label>{t.assertionState}<select required value={state} onChange={e => setState(e.target.value)}><option value="">—</option>{v.states.map(s => <option key={s}>{s}</option>)}</select></label>
-            <label>{t.rationale}<textarea required maxLength={2000} value={rationale} onChange={e => setRationale(e.target.value)}/></label>
+            <label>{t.rationale}<textarea required maxLength={2000} value={rationale} onChange={e => setRationale(e.target.value)}/></label></div>
             <Button type="submit" disabled={command.busy || !authority || !state || !rationale.trim()}>{t.verify}</Button>
         </form> : <p role="status">{t.noAuthority}</p>}
         <CommandStatus t={t} command={command}/>
@@ -153,6 +155,7 @@ type RequirementDraft = { id: string; expectedVersion: number | null; positionId
 // Empty optional fields are left out of the command, as in earlier versions of this form.
 const filled = <K extends string>(keys: readonly K[], from: Record<K, string>): Partial<Record<K, string>> => Object.fromEntries(keys.filter(k => from[k].trim()).map(k => [k, from[k].trim()])) as Partial<Record<K, string>>;
 function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
+    const [language] = useAppLanguage();
     const view = useLoad(signal => api.matrix(vessel, signal), vessel);
     const positions = useLoad(signal => crewPositions(vessel, signal), `positions/${vessel}`);
     const options = positions.current?.value ?? [];
@@ -169,7 +172,10 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
         competenceLinkId: r?.competenceLinkId ?? '', familiarizationLinkId: r?.familiarizationLinkId ?? '', trainingType: r?.trainingType ?? null, ...Object.fromEntries(requirementTexts.map(k => [k, r?.[k] ?? ''])) as Record<keyof RequirementTexts, string> });
     const set = (patch: Partial<RequirementDraft>) => setDraft(d => d && { ...d, ...patch });
     const order = !draft?.effectiveFrom || !draft.effectiveTo || draft.effectiveFrom <= draft.effectiveTo;
-    const save = () => draft && void command.run({ id: draft.id, expectedVersion: draft.expectedVersion, positionId: draft.positionId, requirementType: draft.requirementType, reference: draft.reference.trim(), mandatory: draft.mandatory, status: draft.status,
+    const required = fieldErrorText({ x: ['required'] }, 'x') ?? '', wrongOrder = fieldErrorText({ x: ['end_before_start'] }, 'x') ?? '';
+    const check = useFormAttempt(!draft ? [] : [...typeMissing ? [{ fieldId: 'matrix-training-type', label: trainingTypeSelectCopy[language].label, message: required }] : !draft.reference.trim() ? [{ fieldId: 'matrix-reference', label: t.reference, message: required }] : [],
+        ...!order ? [{ fieldId: 'matrix-effectiveTo', label: t.f_effectiveTo, message: wrongOrder }] : []]);
+    const save = () => draft && check.pass() && void command.run({ id: draft.id, expectedVersion: draft.expectedVersion, positionId: draft.positionId, requirementType: draft.requirementType, reference: draft.reference.trim(), mandatory: draft.mandatory, status: draft.status,
         validityMonths: draft.validityMonths ? Number(draft.validityMonths) : null, vesselTypeScope: draft.vesselTypeScope || null, cargoScope: draft.cargoScope || null, competenceLinkId: draft.competenceLinkId || null,
         familiarizationLinkId: draft.familiarizationLinkId || null, ...filled(requirementTexts, draft), ...typed && draft.trainingType ? { trainingTypeId: draft.trainingType.id } : {} }, (body, csrf, key, signal) => api.saveRequirement(vessel, body, csrf, key, signal));
     return <Loading t={t} view={view}>{v => { const named = (id: string | null | undefined) => { if (!id) return '—'; const r = v.items.find(x => x.id === id); return r ? `${label(t, 'type_', r.requirementType)}: ${r.reference}` : t.unknown; };
@@ -179,7 +185,7 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
         return <>
         <p>{t.trainingNote}</p>
         {v.items.length > 0 && <PositionMatrix t={t} items={v.items}/>}
-        {v.items.length === 0 ? <p>{t.empty}</p> : <div className="matrix-sticky" tabIndex={0} role="region" aria-label={t.titleMatrix}><table className="crew-compliance-table"><thead><tr><th>{t.colPosition}</th><th>{t.colRequirement}</th><th>{t.reference}</th>
+        {v.items.length === 0 ? <p>{t.empty}</p> : <div className="matrix-sticky" tabIndex={0} role="region" aria-label={t.titleMatrix}><div className="form-table"><table className="crew-compliance-table"><thead><tr><th>{t.colPosition}</th><th>{t.colRequirement}</th><th>{t.reference}</th>
             <th>{t.colMandatory}</th><th>{t.f_requiredLevel}</th><th>{t.colValidity}</th><th>{t.f_renewalRule}</th><th>{t.colScope}</th><th>{t.f_owner}</th><th>{t.f_effectiveFrom} – {t.f_effectiveTo}</th><th>{t.status}</th><th/></tr></thead>
         <tbody>{v.items.map(r => <tr key={r.id} data-requirement={r.id}><td>{r.positionCode ?? t.unknown}</td><td>{label(t, 'type_', r.requirementType)}</td><td>
                 {r.trainingTypeState === 'None' ? <bdi>{r.reference}</bdi> : <TrainingTypeLink type={r.trainingType} state={r.trainingTypeState} text={r.reference}/>}
@@ -188,29 +194,30 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
                 {r.notes && <p>{t.f_notes}: <bdi>{r.notes}</bdi></p>}
                 {r.effectiveTo && r.effectiveTo < new Date().toISOString().slice(0, 10) && <p role="note" data-state="expired">{t.expiredRequirement.replace('{date}', formatDay(r.effectiveTo))}</p>}</td>
             <td>{r.mandatory ? t.yes : t.no}</td><td>{r.requiredLevel ?? '—'}</td><td>{r.validityMonths ?? '—'}</td><td>{r.renewalRule ?? '—'}</td><td>{[r.vesselTypeScope, r.cargoScope].filter(Boolean).join(' / ') || '—'}</td><td>{r.owner ?? '—'}</td><td><DateTimeText value={r.effectiveFrom}/> – <DateTimeText value={r.effectiveTo}/></td><td>{label(t, 'st_', r.status)}</td>
-            <td>{v.canWrite && <Button variant="outline" disabled={!!draft} onClick={() => setDraft(start(r))}>{t.edit}</Button>}</td></tr>)}</tbody></table></div>}
+            <td>{v.canWrite && <Button variant="outline" disabled={!!draft} onClick={() => setDraft(start(r))}>{t.edit}</Button>}</td></tr>)}</tbody></table></div></div>}
         {v.canWrite && !draft && options.length > 0 && <Button onClick={() => setDraft(start(null))}>{t.add}</Button>}
-        {draft && <form onSubmit={e => { e.preventDefault(); save(); }}>
-            <label>{t.colPosition}<select value={draft.positionId} disabled={draft.expectedVersion !== null} onChange={e => set({ positionId: e.target.value, competenceLinkId: '', familiarizationLinkId: '' })}>
+        {draft && <form className="form-sheet form-sheet--card" noValidate onSubmit={e => { e.preventDefault(); save(); }}>
+            <FormErrorSummary title={fixFieldsText(patternText, check.shown.length)} errors={check.shown} attempt={check.attempt}/>
+            <div className="form-grid"><label>{t.colPosition}<select value={draft.positionId} disabled={draft.expectedVersion !== null} onChange={e => set({ positionId: e.target.value, competenceLinkId: '', familiarizationLinkId: '' })}>
                 {[...new Map([...options.map(p => [p.id, p.code] as const), ...v.items.map(r => [r.positionId, r.positionCode ?? r.positionId] as const)]).entries()].map(([id, code]) => <option key={id} value={id}>{code}</option>)}</select></label>
             <label>{t.colRequirement}<select value={draft.requirementType} disabled={draft.expectedVersion !== null} onChange={e => setDraft({ ...draft, requirementType: e.target.value, trainingType: null, reference: '' })}>
                 {requirementTypes.map(x => <option key={x} value={x}>{label(t, 'type_', x)}</option>)}</select></label>
             {typed ? <>
-                <TrainingTypeSelect id="matrix-training-type" required={draft.expectedVersion === null} value={draft.trainingType?.id ?? ''} current={current} options={trainingTypes}
+                <TrainingTypeSelect id="matrix-training-type" error={check.of('matrix-training-type')} required={draft.expectedVersion === null} value={draft.trainingType?.id ?? ''} current={current} options={trainingTypes}
                     onChange={type => set({ trainingType: type, reference: type?.code ?? (original?.trainingTypeState === 'ReviewRequired' ? original.reference : '') })}/>
                 {!draft.trainingType && draft.reference && <p role="note"><TrainingTypeLink type={null} state="ReviewRequired" text={draft.reference}/></p>}</>
-                : <label>{t.reference}<input required maxLength={200} value={draft.reference} onChange={e => setDraft({ ...draft, reference: e.target.value })}/></label>}
+                : <label>{t.reference}<input id="matrix-reference" required maxLength={200} value={draft.reference} {...invalidProps(check.of('matrix-reference'), 'matrix-reference-error')} onChange={e => setDraft({ ...draft, reference: e.target.value })}/><FieldError id="matrix-reference-error" message={check.of('matrix-reference')}/></label>}
             <label><input type="checkbox" checked={draft.mandatory} onChange={e => setDraft({ ...draft, mandatory: e.target.checked })}/>{t.colMandatory}</label>
             <label>{t.colValidity}<input type="number" min={1} max={240} value={draft.validityMonths} onChange={e => setDraft({ ...draft, validityMonths: e.target.value })}/></label>
             <label>{t.vesselScope}<input maxLength={100} value={draft.vesselTypeScope} onChange={e => setDraft({ ...draft, vesselTypeScope: e.target.value })}/></label>
             <label>{t.cargoScope}<input maxLength={100} value={draft.cargoScope} onChange={e => setDraft({ ...draft, cargoScope: e.target.value })}/></label>
             {(['requiredLevel', 'renewalRule', 'regulatoryReference', 'companyStandardReference', 'owner'] as const).map(k => <label key={k}>{label(t, 'f_', k)}<input maxLength={['requiredLevel', 'owner'].includes(k) ? 100 : 200} value={draft[k]} onChange={e => set({ [k]: e.target.value })}/></label>)}
             {linkSelect('competenceLinkId', 'COMPETENCE')}{linkSelect('familiarizationLinkId', 'FAMILIARIZATION')}
-            <label>{t.f_effectiveFrom}<input type="date" value={draft.effectiveFrom} onChange={e => set({ effectiveFrom: e.target.value })}/></label>
-            <label>{t.f_effectiveTo}<input type="date" min={draft.effectiveFrom || undefined} aria-invalid={!order} value={draft.effectiveTo} onChange={e => set({ effectiveTo: e.target.value })}/></label>
+            <label data-row-start>{t.f_effectiveFrom}<input type="date" value={draft.effectiveFrom} onChange={e => set({ effectiveFrom: e.target.value })}/></label>
+            <label>{t.f_effectiveTo}<input id="matrix-effectiveTo" type="date" min={draft.effectiveFrom || undefined} {...invalidProps(order ? null : wrongOrder, 'matrix-effectiveTo-error')} value={draft.effectiveTo} onChange={e => set({ effectiveTo: e.target.value })}/><FieldError id="matrix-effectiveTo-error" message={order ? null : wrongOrder}/></label>
             <label>{t.f_notes}<textarea maxLength={2000} value={draft.notes} onChange={e => set({ notes: e.target.value })}/></label>
-            <label>{t.status}<select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value })}>{['ACTIVE', 'RETIRED'].map(x => <option key={x} value={x}>{label(t, 'st_', x)}</option>)}</select></label>
-            <Button variant="outline" type="button" onClick={() => setDraft(null)}>{t.cancel}</Button><Button type="submit" disabled={command.busy || !draft.reference.trim() || typeMissing || !order}>{t.save}</Button>
+            <label>{t.status}<select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value })}>{['ACTIVE', 'RETIRED'].map(x => <option key={x} value={x}>{label(t, 'st_', x)}</option>)}</select></label></div>
+            <EnterpriseActions layout="form"><Button variant="outline" type="button" onClick={() => setDraft(null)}>{t.cancel}</Button><Button type="submit" disabled={command.busy}>{t.save}</Button></EnterpriseActions>
         </form>}
         <CommandStatus t={t} command={command}/>
     </>; }}</Loading>;
@@ -247,20 +254,20 @@ function SafeManning({ t, vessel }: { t: Copy; vessel: string }) {
             {v.msmd && <Facts items={[[t.msmdNo, v.msmd.documentReference ?? t.notRecorded], [t.issuer, v.msmd.issuerReference ?? t.notRecorded], [t.watchPattern, v.msmd.watchPattern ?? t.notRecorded],
                 [t.f_effectiveFrom, <DateTimeText value={v.msmd.validFrom} day empty={t.notRecorded}/>], [t.f_effectiveTo, <DateTimeText value={v.msmd.validUntil} day empty={t.notRecorded}/>], [t.revisionNo, v.msmd.revision]]}/>}
             <Reasons t={t} result={v.evaluation}/>
-            {v.evaluation.roles.length > 0 && <table className="crew-compliance-table"><caption>{t.roles}</caption><thead><tr><th>{t.colPosition}</th><th>{t.required}</th><th>{t.qualified}</th><th>{t.unknownCount}</th><th>{t.status}</th></tr></thead>
-                <tbody>{v.evaluation.roles.map(r => <tr key={r.positionId}><td><bdi>{post(r.positionId)}</bdi></td><td>{r.required}</td><td>{r.qualified}</td><td>{r.unknown}</td><td>{r.state}</td></tr>)}</tbody></table>}
-            {v.evaluation.members.length === 0 ? <p>{t.empty}</p> : <table className="crew-compliance-table"><caption>{t.members}</caption><thead><tr><th>{t.crewMember}</th><th>{t.colPosition}</th><th>{t.status}</th><th>{t.colReasons}</th></tr></thead>
+            {v.evaluation.roles.length > 0 && <div className="form-table"><table className="crew-compliance-table"><caption>{t.roles}</caption><thead><tr><th>{t.colPosition}</th><th>{t.required}</th><th>{t.qualified}</th><th>{t.unknownCount}</th><th>{t.status}</th></tr></thead>
+                <tbody>{v.evaluation.roles.map(r => <tr key={r.positionId}><td><bdi>{post(r.positionId)}</bdi></td><td>{r.required}</td><td>{r.qualified}</td><td>{r.unknown}</td><td>{r.state}</td></tr>)}</tbody></table></div>}
+            {v.evaluation.members.length === 0 ? <p>{t.empty}</p> : <div className="form-table"><table className="crew-compliance-table"><caption>{t.members}</caption><thead><tr><th>{t.crewMember}</th><th>{t.colPosition}</th><th>{t.status}</th><th>{t.colReasons}</th></tr></thead>
                 <tbody>{v.evaluation.members.map(m => <tr key={m.assignmentId}><td><a href={`/app/crew-roster/${vessel}/crew-profile/${m.assignmentId}`}><bdi>{who(m.assignmentId)}</bdi></a></td><td>{post(m.positionId)}</td>
-                    <td><Badge tone={eligibilityTone(m.state)}>{label(t, 'state_', m.state)}</Badge></td><td><ul>{m.reasons.map((r, i) => <li key={i}>{label(t, 'dim_', r.dimension)}: <ReasonText t={t} code={r.code}/></li>)}</ul></td></tr>)}</tbody></table>}
+                    <td><Badge tone={eligibilityTone(m.state)}>{label(t, 'state_', m.state)}</Badge></td><td><ul>{m.reasons.map((r, i) => <li key={i}>{label(t, 'dim_', r.dimension)}: <ReasonText t={t} code={r.code}/></li>)}</ul></td></tr>)}</tbody></table></div>}
             {v.latestDecision && <p role="status">{t.latestDecision}: {label(t, 'dec_', v.latestDecision.decision)} · {v.latestDecision.duty} · {v.latestDecision.savedAt.slice(0, 10)} · {label(t, 'state_', v.latestDecision.evaluationState)}</p>}
-            {v.canDecide ? <form onSubmit={e => { e.preventDefault(); const accepting = decision === 'MANNING_ACCEPTED' && v.evaluation.state !== 'ELIGIBLE' && v.evaluation.state !== 'ATTENTION';
+            {v.canDecide ? <form className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault(); const accepting = decision === 'MANNING_ACCEPTED' && v.evaluation.state !== 'ELIGIBLE' && v.evaluation.state !== 'ATTENTION';
                 void command.run({ from: applied.from, to: applied.to, evaluationHash: v.evaluation.hash, expectedSequence: v.sequence, authorityId: authority, decision, rationale,
                     acknowledgements: accepting ? (v.reviewReasonCodes ?? []).map(code => ({ reasonCode: code, statement: acks[code] ?? '' })) : null,
                     dispensations: accepting && v.evaluation.state === 'NOT_ELIGIBLE' ? (v.dispensationMembers ?? []).map(m => toDispensation(m.assignmentId, m.positionId ?? '', dispensations[m.assignmentId] ?? emptyDispensation(applied))) : null },
                     (body, csrf, key, signal) => api.recordDecision(vessel, body, csrf, key, signal)); }}>
                 <h3>{t.decision}</h3>
                 <ul className="crew-compliance-rules" aria-label={t.rulesTitle}><li>{t.ruleMsmd}</li><li>{t.ruleDispensation}</li><li>{t.ruleCommand}</li></ul>
-                <label>{t.authority}<select required value={authority} onChange={e => setAuthority(e.target.value)}><option value="">—</option>{v.authorities.map(a => <option key={a.id} value={a.id}>{a.duty}</option>)}</select></label>
+                <div className="form-grid"><label>{t.authority}<select required value={authority} onChange={e => setAuthority(e.target.value)}><option value="">—</option>{v.authorities.map(a => <option key={a.id} value={a.id}>{a.duty}</option>)}</select></label>
                 <label>{t.decision}<select required value={decision} onChange={e => setDecision(e.target.value)}><option value="">—</option>{v.decisions.map(d => <option key={d} value={d}>{label(t, 'dec_', d)}</option>)}</select></label>
                 <label>{t.rationale}<textarea required maxLength={2000} value={rationale} onChange={e => setRationale(e.target.value)}/></label>
                 {decision === 'MANNING_ACCEPTED' && v.evaluation.state !== 'ELIGIBLE' && v.evaluation.state !== 'ATTENTION' && (v.reviewReasonCodes ?? []).length > 0 &&
@@ -276,7 +283,7 @@ function SafeManning({ t, vessel }: { t: Copy; vessel: string }) {
                             <label>{t.from}<input type="date" required value={d.validFrom} onChange={e => set({ validFrom: e.target.value })}/></label>
                             <label>{t.to}<input type="date" required value={d.validTo} onChange={e => set({ validTo: e.target.value })}/></label>
                             <label><input type="checkbox" checked={d.below} onChange={e => set({ below: e.target.checked })}/>{t.holdsBelow}</label>
-                            <label><input type="checkbox" checked={d.forceMajeure} onChange={e => set({ forceMajeure: e.target.checked })}/>{t.forceMajeure}</label></div>; })}</fieldset>}
+                            <label><input type="checkbox" checked={d.forceMajeure} onChange={e => set({ forceMajeure: e.target.checked })}/>{t.forceMajeure}</label></div>; })}</fieldset>}</div>
                 <Button type="submit" disabled={command.busy || !authority || !decision || !rationale.trim()}>{t.decision}</Button>
             </form> : <p role="status">{t.noAuthority}</p>}
             <CommandStatus t={t} command={command}/>
@@ -291,11 +298,13 @@ const recordDraft = (requirementId: string, kind: string, r: CompetenceRecord | 
 const linkKey = (x: EvidenceLink) => `${x.kind}|${x.id}|${x.revision}`;
 function readLink(value: string): EvidenceLink | undefined { const [kind, id, revision] = value.split('|'); return id ? { kind: kind as EvidenceLink['kind'], id, revision: Number(revision) } : undefined; }
 function RecordForm({ t, view, draft, busy, onChange, onSave, onCancel }: { t: Copy; view: CompetenceView; draft: RecordDraft; busy: boolean; onChange: (patch: Partial<RecordDraft>) => void; onSave: () => void; onCancel: () => void }) {
-    const order = !draft.completedOn || !draft.validUntil || draft.completedOn <= draft.validUntil, stored = view.records.find(r => r.id === draft.id);
-    return <form onSubmit={e => { e.preventDefault(); if (order) onSave(); }}>
+    const wrongOrder = fieldErrorText({ x: ['end_before_start'] }, 'x') ?? '', order = !draft.completedOn || !draft.validUntil || draft.completedOn <= draft.validUntil, stored = view.records.find(r => r.id === draft.id);
+    const check = useFormAttempt(order ? [] : [{ fieldId: 'competence-validUntil', label: t.validUntil, message: wrongOrder }]);
+    return <form className="form-sheet form-sheet--card" noValidate onSubmit={e => { e.preventDefault(); if (check.pass()) onSave(); }}>
+        <FormErrorSummary title={fixFieldsText(patternText, check.shown.length)} errors={check.shown} attempt={check.attempt}/>
         <p>{label(t, 'kind_', draft.kind)} · <bdi>{view.requirements.find(r => r.id === draft.requirementId)?.reference ?? t.unknown}</bdi></p>
-        <label>{t.completedOn}<input type="date" value={draft.completedOn} max={today()} onChange={e => onChange({ completedOn: e.target.value })}/></label>
-        <label>{t.validUntil}<input type="date" value={draft.validUntil} aria-invalid={!order} onChange={e => onChange({ validUntil: e.target.value })}/></label>
+        <div className="form-grid"><label>{t.completedOn}<input type="date" value={draft.completedOn} max={today()} onChange={e => onChange({ completedOn: e.target.value })}/></label>
+        <label>{t.validUntil}<input id="competence-validUntil" type="date" value={draft.validUntil} {...invalidProps(order ? null : wrongOrder, 'competence-validUntil-error')} onChange={e => onChange({ validUntil: e.target.value })}/><FieldError id="competence-validUntil-error" message={order ? null : wrongOrder}/></label>
         <label>{t.reference}<input maxLength={200} value={draft.reference} onChange={e => onChange({ reference: e.target.value })}/></label>
         <label>{t.f_currentLevel}<input maxLength={100} value={draft.currentLevel} onChange={e => onChange({ currentLevel: e.target.value })}/></label>
         <label>{t.f_assessmentMethod}<select value={draft.assessmentMethod} onChange={e => onChange({ assessmentMethod: e.target.value })}><option value="">—</option>{evidenceTypes.map(x => <option key={x} value={x}>{label(t, 'e_', x)}</option>)}</select></label>
@@ -303,8 +312,8 @@ function RecordForm({ t, view, draft, busy, onChange, onSave, onCancel }: { t: C
             {draft.evidence && !view.evidenceOptions.some(o => linkKey(o) === draft.evidence) && <option value={draft.evidence}>{stored?.evidenceLabel ?? t.hidden}</option>}
             {view.evidenceOptions.map(o => <option key={linkKey(o)} value={linkKey(o)}>{o.label}</option>)}</select></label>
         {view.evidenceOptions.length === 0 && <small>{t.noDispensationEvidence}</small>}
-        {(['objectiveEvidence', 'developmentAction', 'notes'] as const).map(k => <label key={k}>{label(t, 'f_', k)}<textarea maxLength={k === 'objectiveEvidence' ? 4000 : 2000} value={draft[k]} onChange={e => onChange({ [k]: e.target.value })}/></label>)}
-        <Button variant="outline" type="button" onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={busy || !order}>{t.save}</Button></form>;
+        {(['objectiveEvidence', 'developmentAction', 'notes'] as const).map(k => <label key={k}>{label(t, 'f_', k)}<textarea maxLength={k === 'objectiveEvidence' ? 4000 : 2000} value={draft[k]} onChange={e => onChange({ [k]: e.target.value })}/></label>)}</div>
+        <EnterpriseActions layout="form"><Button variant="outline" type="button" onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={busy}>{t.save}</Button></EnterpriseActions></form>;
 }
 export function CrewCompetencePanel({ vessel, assignment, language }: { vessel: string; assignment: string; language: AppLocale }) {
     const t = copyOf(language);
@@ -316,15 +325,15 @@ export function CrewCompetencePanel({ vessel, assignment, language }: { vessel: 
         <Loading t={t} view={view}>{v => <>
             <p><Badge tone={eligibilityTone(v.evaluation.state)}>{label(t, 'state_', v.evaluation.state)}</Badge></p>
             <Reasons t={t} result={v.evaluation}/>
-            {v.evaluation.gaps.length > 0 && <table className="crew-compliance-table"><caption>{t.gaps}</caption><tbody>{v.evaluation.gaps.map(g => <tr key={g.requirementId}>
+            {v.evaluation.gaps.length > 0 && <div className="form-table"><table className="crew-compliance-table"><caption>{t.gaps}</caption><tbody>{v.evaluation.gaps.map(g => <tr key={g.requirementId}>
                 <td>{label(t, 'type_', g.type)}</td><td><bdi>{v.requirements.find(r => r.id === g.requirementId)?.reference ?? t.unknown}</bdi></td><td>{g.mandatory ? t.mandatory : t.optional}</td><td>{label(t, 'g_', g.state)}</td><td><ReasonText t={t} code={g.reason}/></td>
                 <td>{v.canWrite && !['CERTIFICATE', 'ENDORSEMENT', 'MEDICAL'].includes(g.type) && <Button variant="outline" disabled={!!record} onClick={() =>
-                    setRecord(recordDraft(g.requirementId, g.type === 'TRAINING' ? 'TRAINING_COMPLETION' : g.type === 'FAMILIARIZATION' ? 'FAMILIARIZATION' : 'COMPETENCE_ASSESSMENT', null))}>{t.recordAdd}</Button>}</td></tr>)}</tbody></table>}
+                    setRecord(recordDraft(g.requirementId, g.type === 'TRAINING' ? 'TRAINING_COMPLETION' : g.type === 'FAMILIARIZATION' ? 'FAMILIARIZATION' : 'COMPETENCE_ASSESSMENT', null))}>{t.recordAdd}</Button>}</td></tr>)}</tbody></table></div>}
             {record && <RecordForm t={t} view={v} draft={record} busy={command.busy} onChange={patch => setRecord({ ...record, ...patch })} onCancel={() => setRecord(null)} onSave={() => {
                 const evidence = readLink(record.evidence);
                 void command.run({ id: record.id, expectedVersion: record.expectedVersion, requirementId: record.requirementId, kind: record.kind, completedOn: record.completedOn || null, validUntil: record.validUntil || null,
                     reference: record.reference.trim() || null, ...filled(recordTexts, record), ...evidence ? { evidence } : {} }, (body, csrf, key, signal) => api.saveRecord(vessel, assignment, body, csrf, key, signal)).then(ok => { if (ok) setRecord(null); }); }}/>}
-            {v.records.length > 0 && <table className="crew-compliance-table"><caption>{t.records}</caption><thead><tr><th>{t.colRequirement}</th><th>{t.completedOn}</th><th>{t.validUntil}</th><th>{t.f_currentLevel}</th><th>{t.f_assessmentMethod}</th><th>{t.f_evidence}</th><th>{t.signOff}</th><th/></tr></thead>
+            {v.records.length > 0 && <div className="form-table"><table className="crew-compliance-table"><caption>{t.records}</caption><thead><tr><th>{t.colRequirement}</th><th>{t.completedOn}</th><th>{t.validUntil}</th><th>{t.f_currentLevel}</th><th>{t.f_assessmentMethod}</th><th>{t.f_evidence}</th><th>{t.signOff}</th><th/></tr></thead>
                 <tbody>{v.records.map(r => <tr key={r.id} data-record={r.id}>
                 <td>{label(t, 'kind_', r.kind)} · <bdi>{v.requirements.find(x => x.id === r.requirementId)?.reference ?? t.unknown}</bdi>{r.reference && <p>{t.reference}: <bdi>{r.reference}</bdi></p>}
                     {(['objectiveEvidence', 'developmentAction', 'notes'] as const).map(k => r[k] && <p key={k}>{label(t, 'f_', k)}: <bdi>{r[k]}</bdi></p>)}</td>
@@ -332,13 +341,13 @@ export function CrewCompetencePanel({ vessel, assignment, language }: { vessel: 
                 <td>{r.evidence ? r.evidenceLabel ?? t.hidden : '—'}</td>
                 <td>{r.signOff ? <>{r.signOff.outcome === 'CONFIRMED' ? t.r_signed : t.r_signOffNo} · {t.assessor}: <bdi>{[r.assessorName, r.signOff.duty].filter(Boolean).join(' · ')}</bdi> · {showInstant(language, r.signOff.savedAt, t)}{!r.signOff.current && <> · {t.notCurrent}</>}</> : t.notSignedOff}</td>
                 <td>{v.canWrite && <Button variant="outline" disabled={!!record} onClick={() => setRecord(recordDraft(r.requirementId, r.kind, r))}>{t.edit}</Button>}{v.canSignOff && !r.actorIsRecorder && <Button variant="outline" disabled={!!signing} onClick={() => setSigning({ id: r.id, revision: Number(r.revision), sequence: Number(r.signOff?.sequence ?? 0),
-                    authorityId: v.authorities[0]?.id ?? '', outcome: '', rationale: '' })}>{t.signOff}</Button>}</td></tr>)}</tbody></table>}
-            {signing && <form onSubmit={e => { e.preventDefault(); void command.run({ recordRevision: signing.revision, expectedSequence: signing.sequence, authorityId: signing.authorityId,
+                    authorityId: v.authorities[0]?.id ?? '', outcome: '', rationale: '' })}>{t.signOff}</Button>}</td></tr>)}</tbody></table></div>}
+            {signing && <form className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault(); void command.run({ recordRevision: signing.revision, expectedSequence: signing.sequence, authorityId: signing.authorityId,
                 outcome: signing.outcome, rationale: signing.rationale }, (body, csrf, key, signal) => api.signOff(vessel, assignment, signing.id, body, csrf, key, signal)).then(ok => { if (ok) setSigning(null); }); }}>
-                <label>{t.authority}<select required value={signing.authorityId} onChange={e => setSigning({ ...signing, authorityId: e.target.value })}>{v.authorities.map(a => <option key={a.id} value={a.id}>{a.duty}</option>)}</select></label>
+                <div className="form-grid"><label>{t.authority}<select required value={signing.authorityId} onChange={e => setSigning({ ...signing, authorityId: e.target.value })}>{v.authorities.map(a => <option key={a.id} value={a.id}>{a.duty}</option>)}</select></label>
                 <label>{t.outcome}<select required value={signing.outcome} onChange={e => setSigning({ ...signing, outcome: e.target.value })}><option value="">—</option><option value="CONFIRMED">{t.r_signed}</option><option value="NOT_CONFIRMED">{t.r_signOffNo}</option></select></label>
-                <label>{t.rationale}<textarea required maxLength={2000} value={signing.rationale} onChange={e => setSigning({ ...signing, rationale: e.target.value })}/></label>
-                <Button variant="outline" type="button" onClick={() => setSigning(null)}>{t.cancel}</Button><Button type="submit" disabled={command.busy || !signing.outcome || !signing.rationale.trim()}>{t.signOff}</Button></form>}
+                <label>{t.rationale}<textarea required maxLength={2000} value={signing.rationale} onChange={e => setSigning({ ...signing, rationale: e.target.value })}/></label></div>
+                <EnterpriseActions layout="form"><Button variant="outline" type="button" onClick={() => setSigning(null)}>{t.cancel}</Button><Button type="submit" disabled={command.busy || !signing.outcome || !signing.rationale.trim()}>{t.signOff}</Button></EnterpriseActions></form>}
             <CommandStatus t={t} command={command}/>
         </>}</Loading>
     </section>;

@@ -134,7 +134,7 @@ function NewRoster({ ctx }: { ctx: ShiftCtx }) {
   return <section aria-label={t.newRoster}><h3>{t.newRoster}</h3><p>{t.newRosterHint}</p>
     <div className="hr-filters"><CompanySelect ctx={ctx} id="roster-new-company" selected={company} onChange={setCompany} empty={t.choose}/></div>
     {company && !data && <HrState t={t} loading={loading} error={error} retry={refresh}/>}
-    {company && data && <HrForm key={company} t={t} id="roster-new" open label={t.newRoster} submit={t.saveDraft} disabled={disabled} fields={[
+    {company && data && <HrForm key={company} t={t} id="roster-new" page onCancel={() => ctx.go(base)} label={t.newRoster} submit={t.saveDraft} disabled={disabled} fields={[
       ...data.length > 0 ? [{ name: 'departmentId', kind: 'select' as const, options: data.map(x => [x.id, `${x.code} · ${x.name}`] as const), hint: t.unitHint }] : [],
       { name: 'periodFrom', kind: 'date', required: true }, { name: 'periodTo', kind: 'date', required: true, hint: t.periodHint }]}
       onSubmit={v => void run(hrCommand('POST', 'shift-rosters', { legalEntityId: company, departmentId: v.departmentId ?? null, periodFrom: v.periodFrom, periodTo: v.periodTo }), id => `${base}/${id}`)}>

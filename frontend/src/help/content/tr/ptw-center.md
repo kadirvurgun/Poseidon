@@ -28,7 +28,7 @@ reviewed: false
 3. **Tehlike ve kontrol** adımında **Risk değerlendirmesinden al** ile tehlikeleri alın ve her zorunlu kontrolün sahada uygulanıp uygulanmadığını işaretleyin.
 4. **İzolasyon** adımında her noktayı ekleyin; bir kişi **Uygula**, başka bir kişi **Doğrula** der.
 5. **Gaz ölçümü** adımında O₂, LEL, H₂S ve CO değerlerini, ölçüm zamanını, ölçüm noktasını, cihazı ve kalibrasyon tarihini kaydedin.
-6. **Başvuru** adımında **Gönder** ile izni onaya gönderin. **Onay** adımında ön koşul listesi görünür; hepsi **Uygun** olduğunda onay düğmesi açılır.
+6. **Başvuru** adımında **Gönder** ile izni onaya gönderin. Başvuruda kaydedilmemiş değişiklik varken **Gönder** bekler ve "Önce taslağı kaydedin" yazar; hiçbir şey kendiliğinden kaydedilmez. **Onay** adımında ön koşul listesi görünür; hepsi **Uygun** olduğunda onay düğmesi açılır.
    Geminin başka açık izinleri aynı süreyle çakışıyorsa **Onay** adımında listelenir (ekipman kaydında tam eşleşme önce gelir). **SIMOPS incelemesi aç** ile koordinatörü, iletişimi, ortak kontrolleri ve her çakışan izin için bir önlemi girip gönderin; bağımsız bir SIMOPS koordinatörü karar verir. Çakışan izinler sonradan değişirse onay **Yeniden inceleme gerekli** olur; incelemeyi revize edin.
 7. İş başlarken **İşi başlat**, gerekirse **Askıya al** ve **Devam ettir** kullanılır. İş bitince **Sahayı teslim et**, izolasyonları kaldırın ve başka bir kişi **İzni kapat** der.
 

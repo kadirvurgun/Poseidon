@@ -89,11 +89,11 @@ function SupportItem({ t, item, latest, canRecord, disabled, run }: { t: PilotCo
   return <li data-support={item} data-support-state={latest?.state ?? 'UNMARKED'}>
     <SystemValue value={item}/> · {latest ? <><Badge tone={latest.state === 'READY' ? 'info' : 'danger'}>{pilotWord(t, 'support_' + latest.state)}</Badge>{latest.evidenceReference && <> · <SystemValue value={latest.evidenceReference}/></>}</>
       : <Badge tone="warning">{t.unmarked}</Badge>}
-    {canRecord && <form aria-label={t.markSupport + ' ' + item} onSubmit={e => { e.preventDefault(); if (ok && !disabled)
+    {canRecord && <form className="form-sheet" aria-label={t.markSupport + ' ' + item} onSubmit={e => { e.preventDefault(); if (ok && !disabled)
       void run(pilotGateApi.support(item, state, evidence.trim() || null, note.trim(), latest?.sequence ?? 0)) }}>
-      <select aria-label={t.state} value={state} onChange={e => setState(e.target.value)}><option value="">—</option>{supportStates.map(s => <option key={s} value={s}>{pilotWord(t, 'support_' + s)}</option>)}</select>
-      <input aria-label={t.evidenceReference} maxLength={200} value={evidence} onChange={e => setEvidence(e.target.value)}/>
-      <input aria-label={t.note} minLength={3} maxLength={500} value={note} onChange={e => setNote(e.target.value)}/>
+      <div className="form-grid"><label>{t.state}<select aria-label={t.state} value={state} onChange={e => setState(e.target.value)}><option value="">—</option>{supportStates.map(s => <option key={s} value={s}>{pilotWord(t, 'support_' + s)}</option>)}</select></label>
+      <label>{t.evidenceReference}<input aria-label={t.evidenceReference} maxLength={200} value={evidence} onChange={e => setEvidence(e.target.value)}/></label>
+      <label>{t.note}<input aria-label={t.note} minLength={3} maxLength={500} value={note} onChange={e => setNote(e.target.value)}/></label></div>
       <Button type="submit" disabled={disabled || !ok}>{t.markSupport}</Button></form>}
   </li>
 }
@@ -103,20 +103,20 @@ function DecisionForm({ t, data, disabled, run }: { t: PilotCopy; data: PilotGat
   const [authority, setAuthority] = useState(data.authorities.length === 1 ? data.authorities[0].id : '')
   const list = conditions.split('\n').map(x => x.trim()).filter(Boolean)
   const ok = !!decision && !!authority && rationale.trim().length >= 10 && (decision !== 'CONDITIONAL_GO' || list.length > 0) && (decision === 'CONDITIONAL_GO' || list.length === 0)
-  return <form aria-label={t.decide} onSubmit={e => { e.preventDefault(); if (ok && !disabled && decision) void run(pilotGateApi.decide(data, decision, rationale.trim(), list, authority)) }}>
+  return <form className="form-sheet form-sheet--card" aria-label={t.decide} onSubmit={e => { e.preventDefault(); if (ok && !disabled && decision) void run(pilotGateApi.decide(data, decision, rationale.trim(), list, authority)) }}>
     <h3>{t.decide}</h3>
-    <fieldset><legend>{t.decide}</legend>
+    <div className="form-grid"><fieldset className="form-choices"><legend>{t.decide}</legend>
       {(['NO_GO', 'CONDITIONAL_GO', 'GO'] as const).map(d => <label key={d}><input type="radio" name="pilot-decision" value={d} checked={decision === d}
         disabled={!data.allowedDecisions.includes(d)} onChange={() => setDecision(d)}/>{pilotWord(t, 'decision_' + d)}</label>)}
     </fieldset>
     {!data.allowedDecisions.includes('GO') && <p>{t.goBlocked}</p>}
-    <label htmlFor="pilot-authority">{t.authority}</label>
+    <div className="form-field"><label htmlFor="pilot-authority">{t.authority}</label>
     <select id="pilot-authority" required value={authority} onChange={e => setAuthority(e.target.value)}><option value="">—</option>
-      {data.authorities.map(a => <option key={a.id} value={a.id}>{t.productOwner}</option>)}</select>
-    <label htmlFor="pilot-rationale">{t.rationale}</label>
-    <textarea id="pilot-rationale" required minLength={10} maxLength={2000} value={rationale} onChange={e => setRationale(e.target.value)}/>
-    {decision === 'CONDITIONAL_GO' && <><label htmlFor="pilot-conditions">{t.conditions}</label>
-      <textarea id="pilot-conditions" required value={conditions} onChange={e => setConditions(e.target.value)}/></>}
+      {data.authorities.map(a => <option key={a.id} value={a.id}>{t.productOwner}</option>)}</select></div>
+    <div className="form-field"><label htmlFor="pilot-rationale">{t.rationale}</label>
+    <textarea id="pilot-rationale" required minLength={10} maxLength={2000} value={rationale} onChange={e => setRationale(e.target.value)}/></div>
+    {decision === 'CONDITIONAL_GO' && <><div className="form-field"><label htmlFor="pilot-conditions">{t.conditions}</label>
+      <textarea id="pilot-conditions" required value={conditions} onChange={e => setConditions(e.target.value)}/></div></>}</div>
     <EnterpriseActions layout="form" aria-label={t.decide}><Button type="submit" disabled={disabled || !ok}>{t.record}</Button></EnterpriseActions>
   </form>
 }

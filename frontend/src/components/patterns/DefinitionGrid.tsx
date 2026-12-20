@@ -4,6 +4,7 @@ import { Button } from '../ui/button'
 import { DetailDrawer, DrawerLayout } from '../manage/drawer'
 import { PublishFlow, type PublishStage } from '../manage/publish-flow'
 import { EntityGrid, defaultGridQuery, type GridColumn, type GridCommand, type GridFilter, type GridQuery, type GridValue } from './EntityGrid'
+import type { FieldSize } from './RecordFacts'
 import { FieldError } from './RecordForm'
 import { usePatternText } from './text'
 import './patterns.css'
@@ -114,11 +115,11 @@ export function DefinitionFacts({ items }: { items: readonly Readonly<{ key: str
 }
 
 /** A labelled field with its hint and its error right next to it (never only at the top of the page). */
-export function FormField({ id, label, hint, error, required, children, language }: {
-  id: string; label: ReactNode; hint?: ReactNode; error?: string | null; required?: boolean; children: ReactNode; language?: Locale
+export function FormField({ id, label, hint, error, required, children, language, size }: {
+  id: string; label: ReactNode; hint?: ReactNode; error?: string | null; required?: boolean; children: ReactNode; language?: Locale; size?: FieldSize
 }) {
   const t = usePatternText(language)
-  return <div className="form-field" data-invalid={error ? 'true' : undefined}>
+  return <div className="form-field" data-size={size} data-invalid={error ? 'true' : undefined}>
     <label htmlFor={id}>{label}{required && <span className="form-field__required"> ({t('field.required')})</span>}</label>
     {children}
     {hint && <p id={`${id}-hint`} className="form-field__hint">{hint}</p>}

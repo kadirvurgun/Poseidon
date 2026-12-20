@@ -81,3 +81,5 @@
 /* Refresh alone stays on the line of the title at every width; other actions take the next line on a phone as before. */
 .enterprise-shell .enterprise-page-header:has(> .enterprise-heading-actions > .refresh-button:only-child) { flex-wrap: nowrap; }
 .enterprise-shell .enterprise-page-header > .enterprise-heading-actions:has(> .refresh-button:only-child) { flex: 0 0 auto; width: auto; margin-inline-start: auto; }
+/* DESIGN-06: the question before unsaved values are left stands in the middle (the base reset removes the native dialog margin). */
+dialog.draft-confirmation { margin: auto; }

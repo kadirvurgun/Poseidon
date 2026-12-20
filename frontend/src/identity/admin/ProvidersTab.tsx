@@ -114,15 +114,15 @@ export function ProviderForm({ provider, t, language, onClose, onSaved }: { prov
   const field = (id: string, label: string, value: string, set: (v: string) => void, hint?: string, extra: Record<string, unknown> = {}) =>
     <div className="identity-field"><label htmlFor={id}>{label}</label><input id={id} value={value} onChange={e => set(e.target.value)} aria-describedby={hint ? `${id}-hint` : undefined} {...extra}/>
       {hint && <small id={`${id}-hint`} className="identity-hint">{hint}</small>}</div>
-  return <form className="identity-form identity-section" aria-label={provider ? t.providerEdit : t.providerCreate} data-testid="provider-form" onSubmit={e => { e.preventDefault(); void submit() }}>
+  return <form className="form-sheet identity-form identity-section" aria-label={provider ? t.providerEdit : t.providerCreate} data-testid="provider-form" onSubmit={e => { e.preventDefault(); void submit() }}>
     <CommandNotice state={cmd} language={language} t={t}/>
-    <div className="identity-field"><label htmlFor="prov-kind">{t.providerKind}</label>
+    <div className="form-grid"><div className="form-field identity-field"><label htmlFor="prov-kind">{t.providerKind}</label>
       <select id="prov-kind" value={kind} disabled={!!provider} onChange={e => changeKind(e.target.value as ProviderKind)} aria-describedby="prov-kind-hint">
         {providerKinds.map(k => <option key={k} value={k}>{word(t, 'kind_' + k)}</option>)}</select>
       <small id="prov-kind-hint" className="identity-hint">{provider ? t.kindImmutable : word(t, 'kindh_' + kind)}</small></div>
     {field('prov-code', t.code, code, v => setCode(v.toUpperCase()), provider ? t.kindImmutable : t.codeHint, { disabled: !!provider, maxLength: 40 })}
     {field('prov-name', t.providerDisplayName, displayName, setDisplayName, t.providerDisplayNameHint, { maxLength: 100, required: true })}
-    <div className="identity-field"><label><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)}/> {t.providerEnabled}</label>
+    <div className="form-field identity-field"><label><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)}/> {t.providerEnabled}</label>
       <small className="identity-hint">{t.providerEnabledHint}</small></div>
     {kind === 'Microsoft' && field('prov-tenant', t.directoryTenant, directoryTenant, changeTenant, t.directoryTenantHint)}
     {!ldap && <>
@@ -133,20 +133,20 @@ export function ProviderForm({ provider, t, language, onClose, onSaved }: { prov
     {ldap && <>
       {field('prov-ldap-host', t.ldapHost, ldapHost, setLdapHost)}
       {field('prov-ldap-port', t.ldapPort, ldapPort, setLdapPort, undefined, { type: 'number', min: 1, max: 65535 })}
-      <div className="identity-field"><label><input type="checkbox" checked={ldapUseSsl} onChange={e => setLdapUseSsl(e.target.checked)}/> {t.ldapUseSsl}</label>
+      <div className="form-field identity-field"><label><input type="checkbox" checked={ldapUseSsl} onChange={e => setLdapUseSsl(e.target.checked)}/> {t.ldapUseSsl}</label>
         <small className="identity-hint">{t.ldapUseSslHint}</small></div>
       {field('prov-ldap-base', t.ldapBaseDn, ldapBaseDn, setLdapBaseDn)}
       {field('prov-ldap-bind', t.ldapBindDn, ldapBindDn, setLdapBindDn, t.ldapBindDnHint)}
       {field('prov-ldap-filter', t.ldapUserFilter, ldapUserFilter, setLdapUserFilter, t.ldapUserFilterHint)}
       {field('prov-ldap-mail', t.ldapEmailAttribute, ldapEmailAttribute, setLdapEmailAttribute)}
     </>}
-    <div className="identity-field"><label htmlFor="prov-secret">{ldap ? t.ldapBindPasswordLabel : t.clientSecretLabel}</label>
+    <div className="form-field identity-field"><label htmlFor="prov-secret">{ldap ? t.ldapBindPasswordLabel : t.clientSecretLabel}</label>
       <input id="prov-secret" type="password" autoComplete="new-password" value={secret} onChange={e => setSecret(e.target.value)} disabled={clearSecret}
         placeholder={provider?.secretSet ? t.secretStoredPlaceholder : ''} aria-describedby="prov-secret-hint"/>
       <small id="prov-secret-hint" className="identity-hint" data-secret-set={provider?.secretSet ?? false}>{provider?.secretSet ? t.secretStored : t.secretNone} {t.secretWriteOnly}</small></div>
-    {provider?.secretSet && <div className="identity-field"><label><input type="checkbox" checked={clearSecret} onChange={e => { setClearSecret(e.target.checked); if (e.target.checked) setSecret('') }}/> {t.clearSecret}</label></div>}
-    {field('prov-domains', t.allowedDomains, domains, setDomains, t.allowedDomainsHint)}
-    <div className="identity-actions"><Button type="submit" disabled={cmd.busy || !codeOk || !displayName.trim()}>{shared.save}</Button>
-      <Button type="button" variant="outline" onClick={onClose}>{shared.cancel}</Button></div>
+    {provider?.secretSet && <div className="form-field identity-field"><label><input type="checkbox" checked={clearSecret} onChange={e => { setClearSecret(e.target.checked); if (e.target.checked) setSecret('') }}/> {t.clearSecret}</label></div>}
+    {field('prov-domains', t.allowedDomains, domains, setDomains, t.allowedDomainsHint)}</div>
+    <div className="identity-actions"><Button type="button" variant="outline" onClick={onClose}>{shared.cancel}</Button>
+      <Button type="submit" disabled={cmd.busy || !codeOk || !displayName.trim()}>{shared.save}</Button></div>
   </form>
 }

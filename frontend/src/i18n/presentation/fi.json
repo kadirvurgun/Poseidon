@@ -4,6 +4,7 @@
     "noDate": "Ei päivämäärää",
     "zoneTurkey": "TRT",
     "inputHint": "Paikallinen aika ({{zone}}). Tallennetaan UTC-aikana.",
+    "storedExact": "Tallennettu täsmälleen muodossa {{value}}. Se pysyy tällaisena, kunnes muutat sitä.",
     "invalid": "Valitse kelvollinen päivämäärä ja aika."
   },
   "session": {
@@ -840,7 +841,9 @@
     "clearSelection": "Tyhjennä valinta",
     "stepOf": "Vaihe {{current}}/{{total}}",
     "stepsDone": "{{count}}/{{total}} vaihetta valmis",
+    "fixField": "Korjaa 1 kenttä",
     "fixFields": "Korjaa {{count}} kenttää",
+    "valueKept": "Tätä arvoa ei tallenneta. Se palaa, kun valitset ”{{state}}”:",
     "draftPolicy": "Luonnoksen voi tallentaa puutteellisena; pakolliset kentät on täytettävä ennen lähettämistä.",
     "summaryPanel": "Yhteenveto ja tarkistukset",
     "summary": "Yhteenveto",
@@ -851,6 +854,9 @@
     "lifecycle": "Tietueen kulku",
     "rowCount": "{{count}} tietuetta",
     "savedAt": "Tallennettu",
+    "nothingToSave": "Mitään ei ole vielä muutettu",
+    "saveDraftFirst": "Tallenna luonnos ensin",
+    "minText": "Kirjoita vähintään {{count}} merkkiä.",
     "unsaved": "Tallentamattomia muutoksia",
     "notSaved": "Ei vielä tallennettu",
     "missingCount": "{{count}} pakollista kenttää puuttuu",

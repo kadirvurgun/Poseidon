@@ -4,6 +4,7 @@
     "noDate": "Aucune date",
     "zoneTurkey": "TRT",
     "inputHint": "Heure locale ({{zone}}). Enregistrée en UTC.",
+    "storedExact": "Enregistré exactement comme {{value}}. Cela reste ainsi tant que vous ne le modifiez pas.",
     "invalid": "Choisissez une date et une heure valides."
   },
   "session": {
@@ -840,7 +841,9 @@
     "clearSelection": "Effacer la sélection",
     "stepOf": "Étape {{current}} sur {{total}}",
     "stepsDone": "{{count}} étapes sur {{total}} terminées",
+    "fixField": "Corrigez 1 champ",
     "fixFields": "Corrigez {{count}} champs",
+    "valueKept": "Cette valeur n’est pas enregistrée. Elle revient si vous choisissez « {{state}} » :",
     "draftPolicy": "Un brouillon peut être enregistré avec des champs manquants ; les champs obligatoires doivent être complets avant la soumission.",
     "summaryPanel": "Résumé et contrôles",
     "summary": "Résumé",
@@ -851,6 +854,9 @@
     "lifecycle": "Déroulement de l’enregistrement",
     "rowCount": "{{count}} enregistrements",
     "savedAt": "Enregistré",
+    "nothingToSave": "Rien n’a encore changé",
+    "saveDraftFirst": "Enregistrez d’abord le brouillon",
+    "minText": "Saisissez au moins {{count}} caractères.",
     "unsaved": "Modifications non enregistrées",
     "notSaved": "Pas encore enregistré",
     "missingCount": "{{count}} champs obligatoires manquants",

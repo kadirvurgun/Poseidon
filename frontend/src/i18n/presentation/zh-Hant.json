@@ -4,6 +4,7 @@
     "noDate": "無日期",
     "zoneTurkey": "TRT",
     "inputHint": "本地時間（{{zone}}）。以 UTC 儲存。",
+    "storedExact": "按原樣記錄為 {{value}}。在您變更之前保持不變。",
     "invalid": "請選擇有效的日期和時間。"
   },
   "session": {
@@ -840,7 +841,9 @@
     "clearSelection": "清除選取",
     "stepOf": "第 {{current}} 步，共 {{total}} 步",
     "stepsDone": "已完成 {{count}}/{{total}} 步",
+    "fixField": "請更正 1 個欄位",
     "fixFields": "請更正 {{count}} 個欄位",
+    "valueKept": "此值不會儲存。選擇「{{state}}」後會恢復：",
     "draftPolicy": "草稿可在欄位不完整時儲存；提交前必須填寫所有必填欄位。",
     "summaryPanel": "摘要與檢查",
     "summary": "摘要",
@@ -851,6 +854,9 @@
     "lifecycle": "記錄流程",
     "rowCount": "{{count}} 筆記錄",
     "savedAt": "已儲存",
+    "nothingToSave": "尚無變更",
+    "saveDraftFirst": "請先儲存草稿",
+    "minText": "請至少輸入 {{count}} 個字元。",
     "unsaved": "有未儲存的變更",
     "notSaved": "尚未儲存",
     "missingCount": "缺少 {{count}} 個必填欄位",

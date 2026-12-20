@@ -40,7 +40,7 @@ async function fuelExactReceipt(page: Page) {
         await route.abort('connectionfailed');
         await page.unroute(lostRoute);
     });
-    await form.getByRole('button', { name: 'Save unverified draft', exact: true }).click();
+    await form.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Outcome unknown.' })).toBeVisible();
     expect(writes).toBe(1);
     await expect(form.getByLabel('Quantity received (mt)', { exact: true })).toBeDisabled();
@@ -100,7 +100,7 @@ async function portDeclaredTimeline(page: Page) {
     await expect(form.getByLabel('Event start', { exact: true })).toHaveValue('2026-11-05T15:30:00.1234567+03:00');
     expect(writes).toBe(0);
     const response = page.waitForResponse(result => new URL(result.url()).pathname === root && result.request().method() === 'POST');
-    await form.getByRole('button', { name: 'Save unverified draft', exact: true }).click();
+    await form.getByRole('button', { name: 'Save draft', exact: true }).click();
     const actual = await response;
     expect(actual.status()).toBe(200);
     const saved = await actual.json(), command = actual.request().postDataJSON();

@@ -161,6 +161,14 @@ describe('ProfileFieldProvenance (DEV-020)', () => {
     expect(fetchMock.mock.calls.some(([url]) => url === `/api/v1/vessels/${vessel}/regulatory-profile/fields/gt/history?offset=0`)).toBe(true)
   })
 
+  it('holds a source declaration while the profile has unsaved edits', async () => {
+    const fetchMock = vi.fn(async () => reply(fields())); vi.stubGlobal('fetch', fetchMock); const user = userEvent.setup()
+    render(<ProfileFieldProvenance vessel={vessel} language="en" revision={2} dirty/>); await user.click((await screen.findAllByRole('button', { name: /^Declare/ }))[0])
+    const step = document.querySelector<HTMLButtonElement>('form button[type=submit]')!, reads = fetchMock.mock.calls.length
+    expect(step).toBeEnabled(); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first')
+    await user.click(step); expect(fetchMock).toHaveBeenCalledTimes(reads)
+  })
+
   it('treats a 403 on field history like any other denial and withdraws loaded details', async () => {
     const fetchMock = vi.fn(async (url: string) => url.includes('/history') ? reply({ code: 'permission_denied' }, 403) : reply(fields()))
     vi.stubGlobal('fetch', fetchMock)

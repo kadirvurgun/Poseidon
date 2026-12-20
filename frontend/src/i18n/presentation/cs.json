@@ -4,6 +4,7 @@
     "noDate": "Bez data",
     "zoneTurkey": "TRT",
     "inputHint": "Místní čas ({{zone}}). Ukládá se v UTC.",
+    "storedExact": "Zaznamenáno přesně jako {{value}}. Zůstane tak, dokud to nezměníte.",
     "invalid": "Zvolte platné datum a čas."
   },
   "session": {
@@ -840,7 +841,9 @@
     "clearSelection": "Zrušit výběr",
     "stepOf": "Krok {{current}} z {{total}}",
     "stepsDone": "Hotovo {{count}} z {{total}} kroků",
+    "fixField": "Opravte 1 pole",
     "fixFields": "Opravte pole ({{count}})",
+    "valueKept": "Tato hodnota se neuloží. Vrátí se po volbě „{{state}}“:",
     "draftPolicy": "Koncept lze uložit s chybějícími poli; před odesláním musí být povinná pole vyplněna.",
     "summaryPanel": "Souhrn a kontroly",
     "summary": "Souhrn",
@@ -851,6 +854,9 @@
     "lifecycle": "Průběh záznamu",
     "rowCount": "Záznamů: {{count}}",
     "savedAt": "Uloženo",
+    "nothingToSave": "Zatím se nic nezměnilo",
+    "saveDraftFirst": "Nejprve uložte koncept",
+    "minText": "Napište alespoň {{count}} znaků.",
     "unsaved": "Neuložené změny",
     "notSaved": "Zatím neuloženo",
     "missingCount": "Chybí povinná pole: {{count}}",

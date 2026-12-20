@@ -1,12 +1,13 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { FieldError, RecordFacts, RecordForm, RecordFormActions, DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type FieldSize } from '../components/patterns'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
-import { EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
+import { SaveNotice } from './FormField'
 import { EquipmentTypeSelect, equipmentTypeSelectCopy, useEquipmentTypeOptions } from './EquipmentTypeSelect'
 import type { EquipmentTypeRow } from './equipment-types-api'
 import { deletePart, listParts, partBody, partRow, savePart, setPartStatus, type PartDraft, type PartRow } from './part-catalog-api'
@@ -50,7 +51,7 @@ export function PartCatalogWorkspace() {
         <EnterprisePageHeader eyebrow={c.eyebrow} title={c.newPart}/>
         <EntityBackLink href={base} label={c.backToList} go={go}/>
         {session && <PartForm record={null} csrf={session.csrfToken} onDirty={setDirty}
-          onCancel={() => { setDirty(false); go(base) }} onSaved={row => { setDirty(false); go(`${base}/${row.id}`) }}/>}
+          onCancel={() => go(base)} onSaved={row => { setDirty(false); go(`${base}/${row.id}`) }}/>}
       </>
       : <PartRecord key={route.id + (route.edit ? ':edit' : '')} id={route.id} edit={route.edit} action={route.action} session={session} go={go} onDirty={setDirty}/>}
   </EntityWorkspace>
@@ -168,31 +169,29 @@ function PartForm({ record, csrf, onDirty, onCancel, onSaved }: {
     } finally { setBusy(false) }
   }
   const described = (name: DraftKey, hint?: boolean) => [hint ? `pc-${name}-hint` : '', errors[name] ? `pc-${name}-error` : ''].filter(Boolean).join(' ') || undefined
-  const field = (name: DraftKey, label: string, input: ReactNode, hint?: string) => <div className="classification-form__field">
-    <label htmlFor={`pc-${name}`}>{label}</label>{input}
-    {hint && <p id={`pc-${name}-hint`} className="vessel-registry__hint">{hint}</p>}
-    {errors[name] && <p id={`pc-${name}-error`} role="alert">{errors[name]}</p>}
-  </div>
+  const field = (name: DraftKey, label: string, input: ReactNode, hint?: string, size: FieldSize = 'medium', required = false) => <EnterpriseField htmlFor={`pc-${name}`} label={label} size={size} required={required}>{input}
+    {hint && <small id={`pc-${name}-hint`}>{hint}</small>}
+    <FieldError id={`pc-${name}-error`} message={errors[name]}/>
+  </EnterpriseField>
   const input = (name: Exclude<DraftKey, 'equipmentTypeId'>, max: number, hint = false) => <input id={`pc-${name}`} value={draft[name]} maxLength={max} autoComplete="off"
     aria-invalid={!!errors[name] || undefined} aria-describedby={described(name, hint)} onChange={e => set(name, e.target.value)}/>
-  return <form className="vessel-registry__section classification-form" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
-    {failure && <p role="alert">{failure}</p>}
-    {field('code', c.colCode, input('code', 40, true), c.codeHint)}
-    {field('name', c.colName, input('name', 200))}
+  return <RecordForm columns label={record ? c.editTitle : c.newPart}>{failure && <SaveNotice seen={failure}>{failure}</SaveNotice>}
+  <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); void submit() }}><div className="form-grid">
+    {field('code', c.colCode, input('code', 40, true), c.codeHint, 'short', true)}
+    {field('name', c.colName, input('name', 200), undefined, 'medium', true)}
     {field('maker', c.colMaker, input('maker', 120))}
     {field('makerPartNumber', c.colMakerPartNumber, input('makerPartNumber', 80))}
-    {field('unit', c.colUnit, input('unit', 16, true), c.unitHint)}
-    <div className="classification-form__field">
+    {field('unit', c.colUnit, input('unit', 16, true), c.unitHint, 'short', true)}
+    <div>
       <EquipmentTypeSelect id="pc-equipmentTypeId" value={draft.equipmentTypeId} currentId={record?.equipmentTypeId ?? null}
         recordedText={draft.equipmentType.trim() || null} options={equipmentTypes} disabled={busy} onChange={changeType}/>
-      {(errors.equipmentTypeId || errors.equipmentType) && <p id="pc-equipmentTypeId-error" role="alert">{errors.equipmentTypeId ?? errors.equipmentType}</p>}
+      <FieldError id="pc-equipmentTypeId-error" message={errors.equipmentTypeId ?? errors.equipmentType}/>
     </div>
-    {field('notes', c.colNotes, <textarea id="pc-notes" value={draft.notes} maxLength={1000} onChange={e => set('notes', e.target.value)}/>)}
-    <div className="vessel-registry__actions">
-      <Button type="submit" disabled={busy}>{c.save}</Button>
-      <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>
+    {field('notes', c.colNotes, <textarea id="pc-notes" rows={3} value={draft.notes} maxLength={1000} onChange={e => set('notes', e.target.value)}/>, undefined, 'full')}
     </div>
-  </form>
+    <RecordFormActions sticky label={record ? c.editTitle : c.newPart} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
+  </form></RecordForm>
 }
 
 function PartRecord({ id, edit, action, session, go, onDirty }: {
@@ -243,7 +242,7 @@ function PartRecord({ id, edit, action, session, go, onDirty }: {
     <EnterprisePageHeader eyebrow={c.eyebrow} title={c.editTitle} description={<span>{r.code} · {r.name}</span>}/>
     {back}
     {session && r.canManage ? <PartForm record={r} csrf={session.csrfToken} onDirty={onDirty}
-      onCancel={() => { onDirty(false); go(`${base}/${r.id}`) }} onSaved={saved => { onDirty(false); go(`${base}/${saved.id}`) }}/> : <p role="alert">{c.forbidden}</p>}
+      onCancel={() => go(`${base}/${r.id}`)} onSaved={saved => { onDirty(false); go(`${base}/${saved.id}`) }}/> : <p role="alert">{c.forbidden}</p>}
   </>
   return <>
     <EnterprisePageHeader eyebrow={c.eyebrow} title={`${r.code} · ${r.name}`}
@@ -262,32 +261,27 @@ function PartRecord({ id, edit, action, session, go, onDirty }: {
       <Button size="sm" disabled={busy} onClick={() => { setConfirmReactivate(false); void changeStatus(r, 'Active') }}>{pt('entity.confirm')}</Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmReactivate(false)}>{pt('entity.cancel')}</Button>
     </div>}
-    <section className="vessel-registry__section" aria-labelledby="pc-details">
-      <h2 id="pc-details">{c.detailsTitle}</h2>
-      <dl className="vessel-registry__facts">
-        <div><dt>{c.colCode}</dt><dd>{r.code}</dd></div>
-        <div><dt>{c.colName}</dt><dd>{r.name}</dd></div>
-        <div><dt>{c.colMaker}</dt><dd>{r.maker ?? '—'}</dd></div>
-        <div><dt>{c.colMakerPartNumber}</dt><dd>{r.makerPartNumber ?? '—'}</dd></div>
-        <div><dt>{c.colUnit}</dt><dd>{r.unit}</dd></div>
-        <div><dt>{c.colEquipmentType}</dt><dd><PartEquipmentType row={r}/></dd></div>
-        <div><dt>{c.colNotes}</dt><dd>{r.notes ?? '—'}</dd></div>
-        {r.status === 'Inactive' && r.statusReason && <div><dt>{c.reason}</dt><dd>{r.statusReason}</dd></div>}
-      </dl>
+    <section aria-label={c.detailsTitle}><RecordFacts groups={[{ title: c.detailsTitle, items: [
+      { key: 'colCode', label: c.colCode, value: r.code },
+      { key: 'colName', label: c.colName, value: r.name },
+      { key: 'colMaker', label: c.colMaker, value: r.maker ?? '—' },
+      { key: 'colMakerPartNumber', label: c.colMakerPartNumber, value: r.makerPartNumber ?? '—' },
+      { key: 'colUnit', label: c.colUnit, value: r.unit },
+      { key: 'colEquipmentType', label: c.colEquipmentType, value: <PartEquipmentType row={r}/> },
+      { key: 'colNotes', label: c.colNotes, value: r.notes ?? '—', size: 'full' as const },
+      ...(r.status === 'Inactive' && r.statusReason ? [{ key: 'reason', label: c.reason, value: r.statusReason, size: 'full' as const }] : [])] }]}>
       <p className="vessel-registry__hint">{c.boundary}</p>
       {r.canManage && !r.canDelete && <p className="vessel-registry__hint">{c.inUse}</p>}
-    </section>
+    </RecordFacts></section>
     {r.canManage && r.status === 'Active' && action === 'retire' && <section className="vessel-registry__section" aria-labelledby="pc-deactivate">
       <h2 id="pc-deactivate">{c.deactivate}</h2>
       <p>{c.deactivateHint}</p>
-      <label htmlFor="pc-reason">{c.reason}</label>
-      <textarea id="pc-reason" value={reason} maxLength={500} aria-invalid={reasonError || undefined} aria-describedby={reasonError ? 'pc-reason-error' : undefined}
-        onChange={e => { setReason(e.target.value); setReasonError(false); onDirty(e.target.value.trim() !== '') }}/>
-      {reasonError && <p id="pc-reason-error" role="alert">{c.reasonRequired}</p>}
-      <div className="vessel-registry__actions">
-        <Button variant="destructive" disabled={busy} onClick={() => void changeStatus(r, 'Inactive')}>{c.deactivate}</Button>
-        <Button variant="outline" disabled={busy} onClick={() => { onDirty(false); go(`${base}/${r.id}`) }}>{pt('entity.cancel')}</Button>
-      </div>
+      <div className="form-sheet"><div className="form-grid"><EnterpriseField htmlFor="pc-reason" size="full" required label={c.reason}>
+        <textarea id="pc-reason" rows={3} value={reason} maxLength={500} aria-invalid={reasonError || undefined} aria-describedby={reasonError ? 'pc-reason-error' : undefined}
+          onChange={e => { setReason(e.target.value); setReasonError(false); onDirty(e.target.value.trim() !== '') }}/>
+        {reasonError && <span role="alert"><FieldError id="pc-reason-error" message={c.reasonRequired}/></span>}</EnterpriseField></div>
+      <RecordFormActions label={c.deactivate} start={<Button variant="outline" disabled={busy} onClick={() => go(`${base}/${r.id}`)}>{pt('entity.cancel')}</Button>}
+        submit={<Button variant="destructive" disabled={busy} onClick={() => void changeStatus(r, 'Inactive')}>{c.deactivate}</Button>}/></div>
     </section>}
   </>
 }
