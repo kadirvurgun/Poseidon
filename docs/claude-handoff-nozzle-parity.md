@@ -110,3 +110,8 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - NP-01/02: ortak ikinci kişi kuralı yazıldı, testleri sürüyor (son ara kayıt 89fc7eed). Sonra emniyet QA 4.
 - **Haftalık kota %93** (yenilenme 20.12 03:00). Yeni ajan yok; %96'da dur. 20.12 03:08'e devam görevi kuruldu (oturum kapanırsa kaybolur).
 - **DESIGN-06 sonrası bizde yapılacak küçük işler:** (1) kullanıcıya görünen belge numaralarını kaldır: `DepartureReadiness_tsx_copy.gap_EMERGENCY_SOURCE_UNAVAILABLE` "(61.02)" (SOLAS III/19 kalabilir), `CrewDutyViews.tsx:16` sunucu değeri "90.01 paragraph:371"; aynı tür yer belirteçlerini yeni ekranlarda da ara. (2) `RecordReferences known={false}` boş alanlarda, `ShipRecordsPanel` için. (3) Yeni formlarda Kaydet dokunulmamış formda da açık, basınca hataları gösterir (`useFormAttempt` / `form-rules.tsx` `useFormRules`); kaydedilmemiş değişiklik varken kayıtlı sürüm üzerinde adım çalışmaz, nedeni düğmenin yanında yazar.
+
+## Durum 20.12 20:10 (yeni oturum, kota sıfırlandı)
+- PR #77 ilk CI kırmızıydı (16.12): API kapısı hiç koşmadı, çünkü `s1-current-scope.v1.json` 263788 bayt > `critical_write_coverage.py` rapor sınırı 262144; kılavuz üretici Purchasing/HR/Management ve iki Türkçe rol adını tanımıyordu; ERP sınır testi satın alma tablolarını yasaklıyordu. Düzeltme 8e6dfe47 itildi (kılavuz testi 14/14, coverage unittest OK, ERP testi 1/1, yardım vitest 1064/1064). CI bekleniyor.
+- Eski oturumun ajanları kapandı. Yeni: NP-01/02 bitirme ajanı (np-readiness, 89fc7eed'den) ve PR #77 bağımsız QA ajanı (kendi worktree'si qa-pr77, iş bitince silecek).
+- Eski scratchpad temizlenmiş; birleştirme yardımcı betikleri (mres.py, remig.py, prof.py) yok, gerekirse yeniden yazılacak.
