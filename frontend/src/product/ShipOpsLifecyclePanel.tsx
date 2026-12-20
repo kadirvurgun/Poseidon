@@ -60,8 +60,9 @@ function Status({ t, command, fields, language }: { t: (typeof copy)['en']; comm
 }
 
 // DEV-101: SOF finalization by an appointed human; never a signature or external agreement.
-export function SofFinalizationPanel({ vessel, id, revision, language, disabled, onCommitted, onSaving }: Props) {
-    const t = copy[language], uid = useId(), command = useCommand(onCommitted, onSaving);
+// DESIGN-07: finalizing acts on the saved revision; while the record form above holds unsaved edits it waits and says so.
+export function SofFinalizationPanel({ vessel, id, revision, language, disabled, unsaved = false, onCommitted, onSaving }: Props) {
+    const t = copy[language], uid = useId(), command = useCommand(onCommitted, onSaving), saved = useSavedSteps(unsaved, undefined, language);
     const { current, online, retry } = useView<SofFinalization>(signal => opsLifecycleApi.sof(vessel, id, signal), `${vessel}/${id}/${revision}`);
     const [authority, setAuthority] = useState(''), [acknowledged, setAcknowledged] = useState<string[]>([]);
     const view = current?.value;
@@ -76,7 +77,8 @@ export function SofFinalizationPanel({ vessel, id, revision, language, disabled,
                     {view.unresolvedReferences.map(key => <label key={key}><input type="checkbox" checked={acknowledged.includes(key)} onChange={event => setAcknowledged(previous => event.target.checked ? [...previous, key] : previous.filter(k => k !== key))}/> <SystemValue value={key}/></label>)}
                     <label htmlFor={uid}>{t.authority}</label>
                     <select id={uid} value={authority} onChange={event => setAuthority(event.target.value)}><option value="">—</option>{view.authorities.map(a => <option key={a.id} value={a.id}>{a.duty}</option>)}</select>
-                    <Button disabled={!view.canFinalize || !authority || acknowledged.length !== view.unresolvedReferences.length} onClick={() => { try { void command.run(freezeSofFinalize(view, authority, acknowledged)); } catch { /* invalid input stays local */ } }}>{t.finalize}</Button>
+                    <Button {...saved.step(!view.canFinalize || !authority || acknowledged.length !== view.unresolvedReferences.length, () => { try { void command.run(freezeSofFinalize(view, authority, acknowledged)); } catch { /* invalid input stays local */ } })}>{t.finalize}</Button>
+                    {saved.note && <p>{saved.note}</p>}
                 </fieldset>)}
                 {command.frozen && !command.busy && <Button variant="outline" onClick={() => void command.run(command.frozen!)}>{t.retry}</Button>}
                 <Status t={t} command={command} fields={shipOpsFields('Port')} language={language}/>
@@ -87,7 +89,7 @@ export function SofFinalizationPanel({ vessel, id, revision, language, disabled,
 
 // DEV-102: downtime review/closure with separation of duties; LoH is a candidate only.
 export function DowntimeLifecyclePanel({ vessel, id, revision, language, disabled, unsaved = false, onCommitted, onSaving }: Props) {
-    const saved = useSavedSteps(unsaved);
+    const saved = useSavedSteps(unsaved, undefined, language);
     const t = copy[language], uid = useId(), command = useCommand(onCommitted, onSaving);
     const { current, online, retry } = useView<DowntimeLifecycleView>(signal => opsLifecycleApi.downtime(vessel, id, signal), `${vessel}/${id}/${revision}`);
     const [authority, setAuthority] = useState(''), [evidence, setEvidence] = useState('');

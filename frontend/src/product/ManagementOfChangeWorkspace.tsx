@@ -27,6 +27,7 @@ import { RecordFacts, RecordForm, RecordFormActions, RecordFormSection, RecordSu
 import { navigateTo } from './app-navigation';
 import { leaveThen, releaseLeaveGuards } from './leave-guard';
 import { useLeaveGuard } from './use-leave-guard';
+import { useSavedSteps } from './FormField';
 import { PersonRef } from './person-directory';
 import { DateTimeText } from '../components/DateTimeText'
 
@@ -176,6 +177,9 @@ function mocSteps(state: Moc['state'], x: SafetyCopy) {
 function MocDetail({ record, x, language, busy, go, back, open, cancelling, onCommand, csrf, offline, onReload }: { record: Moc; x: SafetyCopy; language: Locale; busy: boolean; go: (href: string) => void; back: string; open: (mode: 'edit' | 'remove') => void; cancelling: boolean; onCommand: (method: 'POST' | 'PUT', suffix: string, body: unknown) => void
   csrf: string | null; offline: boolean; onReload: () => void }) {
   const [reason, setReason] = useState(''), c = record.content, risk = record.risk, t = x.r, ready = !busy && reasonValid(reason), bound = { contentHash: record.hash }
+  // DESIGN-07: submit, the reviews, the approval and the revision act on the saved change. While added field values are typed but not saved they
+  // wait and say so; the cancel step never waits.
+  const [extraDirty, setExtraDirty] = useState(false), saved = useSavedSteps(extraDirty, undefined, language)
   const step = (suffix: string, extra: Record<string, unknown> = {}) => onCommand('POST', `/${record.id}/${suffix}`, { expectedVersion: record.version, ...extra, reason: reason.trim() })
   const send = (suffix: string, body: Record<string, unknown>) => onCommand('POST', `/${record.id}/${suffix}`, body)
   const fact = (label: string, value: ReactNode, size?: FieldSize): RecordFact => ({ key: label, label, value, size })
@@ -199,20 +203,21 @@ function MocDetail({ record, x, language, busy, go, back, open, cancelling, onCo
         fact(x.o.criteria, lines(c.verificationCriteria)), fact(x.o.training, lines(c.trainingRequirements)), fact(x.o.rollback, c.rollbackPlan ?? x.t.notSet, 'full'), fact(x.o.communication, c.communicationPlan ?? x.t.notSet, 'full')] }]}/>
     {/* v6 dynamic-fields: the tenant's added fields of the change form; a required one stops the submission below. */}
     {/* UAT4-FIELDS-ATTR-20261207: conditions may test the change type and the temporary flag of this record. */}
-    <DynamicFieldsSection recordType="MOC" recordId={record.id} vessel={record.vesselId} csrf={csrf} language={language} offline={offline} onSaved={onReload}
+    <DynamicFieldsSection recordType="MOC" recordId={record.id} vessel={record.vesselId} csrf={csrf} language={language} offline={offline} onSaved={onReload} onDirty={setExtraDirty}
       attributes={{ type: c.type, temporary: c.temporary === null ? null : String(c.temporary) }}/>
-    <MocImpactSection record={record} x={x} language={language} busy={busy} go={go} send={send}/>
+    <MocImpactSection record={record} x={x} language={language} busy={busy} go={go} send={send} unsaved={extraDirty}/>
     {record.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{record.missing.map(m => <li key={m} data-missing={m}>{m.startsWith('extra_field:') ? configCopy[language].extraFieldMissing : missingName(m, x)}</li>)}</ul></>}
     {record.pendingReviews.length > 0 && <><h3>{x.o.pendingReviews}</h3><ul>{record.pendingReviews.map(r => <li key={r}>{reviewName(r, x)}</li>)}</ul></>}
     {!cancelling && (record.canSubmit || record.canReview || record.canApprove || record.canRevise) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/>
-      {record.canSubmit && <EnterpriseActions><Button disabled={!ready} onClick={() => step('submit', bound)}>{t.submit}</Button></EnterpriseActions>}
+      {saved.note && <p>{saved.note}</p>}
+      {record.canSubmit && <EnterpriseActions><Button {...saved.step(!ready, () => step('submit', bound))}>{t.submit}</Button></EnterpriseActions>}
       {record.reviewTypes.map(type => <fieldset key={type} className="risk-rating"><legend>{reviewName(type, x)}</legend><EnterpriseActions>
-        <Button disabled={!ready} onClick={() => step('reviews', { ...bound, reviewType: type, decision: 'APPROVE' })}>{x.e.rd_APPROVE}</Button>
-        <Button variant="outline" disabled={!ready} onClick={() => step('reviews', { ...bound, reviewType: type, decision: 'RETURN' })}>{x.e.rd_RETURN}</Button>
-        <Button variant="outline" disabled={!ready} onClick={() => step('reviews', { ...bound, reviewType: type, decision: 'REJECT' })}>{x.e.rd_REJECT}</Button></EnterpriseActions></fieldset>)}
-      <EnterpriseActions>{record.canApprove && <Button disabled={!ready} onClick={() => step('approve', bound)}>{x.o.finalApproval}</Button>}
-        {record.canRevise && <Button variant="outline" disabled={!ready} onClick={() => step('revise')}>{t.revise}</Button>}</EnterpriseActions></div>}
-    <MocStepsSection record={record} x={x} language={language} busy={busy} go={go} send={send}/>
+        <Button {...saved.step(!ready, () => step('reviews', { ...bound, reviewType: type, decision: 'APPROVE' }))}>{x.e.rd_APPROVE}</Button>
+        <Button variant="outline" {...saved.step(!ready, () => step('reviews', { ...bound, reviewType: type, decision: 'RETURN' }))}>{x.e.rd_RETURN}</Button>
+        <Button variant="outline" {...saved.step(!ready, () => step('reviews', { ...bound, reviewType: type, decision: 'REJECT' }))}>{x.e.rd_REJECT}</Button></EnterpriseActions></fieldset>)}
+      <EnterpriseActions>{record.canApprove && <Button {...saved.step(!ready, () => step('approve', bound))}>{x.o.finalApproval}</Button>}
+        {record.canRevise && <Button variant="outline" {...saved.step(!ready, () => step('revise'))}>{t.revise}</Button>}</EnterpriseActions></div>}
+    <MocStepsSection record={record} x={x} language={language} busy={busy} go={go} send={send} unsaved={extraDirty}/>
     {record.decisions.length > 0 && <><h3>{t.decisions}</h3><ul>{record.decisions.map(d => <li key={d.id} data-current={d.current}>{reviewName(d.reviewType, x)} · {word(x.e, 'rd_', d.decision)} · {t.revision} {d.submittedRevision}{!d.current && <> · {x.o.earlierCycle}</>} · <PersonRef id={d.actorId}/> · {utc(d.decidedAt)}<br/>{d.reason}</li>)}</ul></>}
     <details><summary>{t.revisions}</summary><ul>{record.revisions.map(r => <li key={r.revision}>{r.revision} · {changeState(r.state, x)} · {utc(r.savedAt)}{r.reason && <> · {r.reason}</>}</li>)}</ul></details>
   </section>

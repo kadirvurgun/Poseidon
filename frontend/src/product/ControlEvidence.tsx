@@ -25,6 +25,7 @@ import { DateTimeText } from '../components/DateTimeText';
 import { presentTitle } from '../lib/synthetic-text';
 import { businessProblemMessage } from './request-problem';
 import { usePersonLabels } from './person-directory';
+import { useSavedSteps } from './FormField';
 type Props = {
     owner?: string | null;
     language: AppLocale;
@@ -217,6 +218,8 @@ function Editor({ vessel, kind, language, csrf, offline, onDirty, onSaving, isTu
         return () => { active = false; c.abort(); };
     }, [sourceId, sourceOffset, offline, rows, read]);
     const locked = recovery.locked || uploadBusy || reviewDirty || reviewBusy;
+    // DESIGN-07: recording completion acts on the saved submitted revision; with unsaved edits it waits and says so.
+    const saved = useSavedSteps(dirty, undefined, language);
     const mutate = (key: keyof service.Content, value: string | boolean | null) => { if (!recovery.edit()) return; setContent(c => ({ ...c, [key]: value })); setDirty(true); };
     function choose(row: service.Row | null) {
         if (!recovery.canShow || dirty || recovery.dirty || frozen || recovery.confirmed || uploadDirty || busy || uploadBusy || reviewDirty || reviewBusy)
@@ -299,7 +302,7 @@ function Editor({ vessel, kind, language, csrf, offline, onDirty, onSaving, isTu
       <EnterpriseActions aria-label={localizedText(language, "pairs.m_b6af93a4bfb1b689")}>
        <Button type="submit" disabled={offline || busy || reviewDirty || reviewBusy || !rows?.canWrite || (!frozen && (conflict || !!recovery.confirmed || [401, 403, 404].includes(error ?? -1)))}>{frozen ? localizedText(language, "pairs.m_eb449a06e44678ab") : localizedText(language, "pairs.m_bd59c5fb1d6040b0")}</Button>
       <Button variant="outline" type="button" disabled={locked || offline || !selected} onClick={() => void save('submit')}>{localizedText(language, "pairs.m_8a068b1629e78502")}</Button>
-      <Button variant="outline" type="button" disabled={locked || offline || selected?.lifecycle !== 'SUBMITTED' || dirty} onClick={() => void save('complete')}>{localizedText(language, "pairs.m_cf1b3085d3f59f3b")}</Button>
+      <Button variant="outline" type="button" {...saved.step(locked || offline || selected?.lifecycle !== 'SUBMITTED')} onClick={() => { if (!saved.held) void save('complete'); }}>{localizedText(language, "pairs.m_cf1b3085d3f59f3b")}</Button>
       {kind === 'Evidence' && requirements.filter(p => p.ruleId !== null).map(p => <Button key={p.ruleId} type="button" disabled={locked || offline} onClick={() => {
                 if (humanBlocked()) return;
                 ackRead.current?.abort();
@@ -324,11 +327,12 @@ function Editor({ vessel, kind, language, csrf, offline, onDirty, onSaving, isTu
                 }, current).finally(() => { if (ackRead.current === c) ackRead.current = null; });
             }}>{localizedText(language, "pairs.m_e771121463b43c62")} · {p.ruleId}</Button>)}
       </EnterpriseActions>
+      {saved.note && <p>{saved.note}</p>}
     </form>
     <ul aria-label={localizedText(language, "pairs.m_91c721ee7d562f1b")}>{requirements.map(p => <li key={`${p.requirementId}/${p.requirementRevision}`}>{p.requirementId}/{p.requirementRevision} → {p.sourceId}/{p.sourceRevision}<Button disabled={offline} onClick={() => { setSourceId(p.sourceId); setSourceOffset(0); }}>{localizedText(language, "pairs.m_8f506dbe88c3ebd3")}</Button><Button disabled={locked} onClick={() => { if (!recovery.edit()) return; setRequirements(ps => ps.filter(x => x !== p)); setDirty(true); }}>{localizedText(language, "pairs.m_96775b6b3f3e1c01")}</Button></li>)}{links.map(p => <li key={`${p.kind}/${p.id}/${p.revision}`}>{p.kind} {p.id}/{p.revision}<Button disabled={locked} onClick={() => { if (!recovery.edit()) return; setLinks(ps => ps.filter(x => x !== p)); setDirty(true); }}>{localizedText(language, "pairs.m_96775b6b3f3e1c01")}</Button></li>)}</ul>
     {source && <><ul aria-label={localizedText(language, "pairs.m_90a42aea41718d5b")}>{source.items.map(r => <li key={r.revision}>{r.id}/{r.revision} · {r.content.title.value} · {r.content.locator.value} · {r.hash} · {r.lifecycle}</li>)}</ul>{pages(sourceOffset, source.hasMore, setSourceOffset, localizedText(language, "pairs.m_d64eac926438b43c"))}</>}
     {selected && <section aria-label={localizedText(language, "pairs.m_d21b2e2163abcf4b")}><h3>{localizedText(language, "pairs.m_d21b2e2163abcf4b")}</h3><label>{localizedText(language, "pairs.m_285a2e9b5a7e00f7")}<input value={asOf} onChange={e => setAsOf(e.target.value)}/></label><Button disabled={offline || !!asOf && !timestamp(asOf)} onClick={() => { setHistoryAsOf(asOf); setHistoryOffset(0); }}>{localizedText(language, "pairs.m_abe27a0e178299f8")}</Button>{history?.items.map(r => <article key={r.revision}><h4>{r.revision} · {presentTitle(r.content.title)}</h4><p><DateTimeText value={r.savedAt}/> · {timeLabel(r.timeState)} · {r.hash}</p><p>{localizedText(language, "pairs.m_eb51fdc14888edff")}</p><p>{r.file ? `${r.file.id}/${r.file.revision} · ${r.file.checksum}` : localizedText(language, "pairs.m_f63c1fd92ab739ba")}</p><ul>{r.requirements.map(p => <li key={`${p.requirementId}/${p.requirementRevision}`}>{p.requirementId}/{p.requirementRevision} → {p.sourceId}/{p.sourceRevision} · {p.ruleId ?? '—'}/{p.ruleRevision ?? '—'}</li>)}{r.links.map(p => <li key={`${p.kind}/${p.id}/${p.revision}`}>{p.kind} {p.id}/{p.revision}</li>)}</ul><p>{localizedText(language, "pairs.m_ef764cb14360bfc4")}</p><details><summary>{localizedText(language, "pairs.m_976f026914e9fe02")}</summary><ul>{r.blockers.map(b => <li key={b}>{blockerLabel(b)}</li>)}</ul></details></article>)}{history && pages(historyOffset, history.hasMore, setHistoryOffset, localizedText(language, "pairs.m_bb5ad118ccbb2107"))}</section>}
-    {selected && kind === 'Control' && recovery.canShow && <ControlLifecycle key={selected.id} vessel={vessel} control={selected} language={language} csrf={csrf} offline={offline} locked={locked || dirty || busy || !!frozen} timeLabel={timeLabel} onChanged={() => setReload(x => x + 1)}/>}
+    {selected && kind === 'Control' && recovery.canShow && <ControlLifecycle key={selected.id} vessel={vessel} control={selected} language={language} csrf={csrf} offline={offline} locked={locked || busy || !!frozen} unsaved={dirty} timeLabel={timeLabel} onChanged={() => setReload(x => x + 1)}/>}
     {orphan && <p role="status">{orphan.available ? localizedText(language, "pairs.m_23e7a96b7b285e82") : localizedText(language, "pairs.m_bd6299ce40586f12")} · {orphan.reason} · {orphan.uncontrolledObligations.map(o => `${o.requirementId}/${o.requirementRevision}`).join(' · ')}</p>}
     </>}
     {discard && <DraftConfirmation language={language} onStay={() => setDiscard(false)} onDiscard={async () => {

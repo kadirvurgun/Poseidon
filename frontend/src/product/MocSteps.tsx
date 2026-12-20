@@ -10,13 +10,16 @@ import { RiskField, RiskReason, reasonValid } from './RiskWorkspaceParts'
 import { utc, type SafetyCopy } from './safety-screens-view'
 import { word } from './technical-screens-view'
 import { PersonRef } from './person-directory'
+import { useSavedSteps } from './FormField'
 
 // 50.01 Rev3 §14-15. The impact is assessed by a person with the approved method of the company; the steps after the approval are records of what was done
 // and checked on board. The server offers a step only when the state, the right and the independence of the person are given.
 type Send = (suffix: string, body: Record<string, unknown>) => void
-type Props = { record: Moc; x: SafetyCopy; language: Locale; busy: boolean; go: (href: string) => void; send: Send }
+// DESIGN-07: `unsaved`: the page holds typed values not yet saved; a step bound to the saved change waits and says so.
+type Props = { record: Moc; x: SafetyCopy; language: Locale; busy: boolean; go: (href: string) => void; send: Send; unsaved?: boolean }
 
-export function MocImpactSection({ record, x, language, busy, go, send }: Props) {
+export function MocImpactSection({ record, x, language, busy, go, send, unsaved = false }: Props) {
+  const saved = useSavedSteps(unsaved, undefined, language)
   const rollback = record.state === 'ROLLBACK_PENDING', current = rollback ? record.rollbackImpact : record.impact, [draft, setDraft] = useState<AnswerDraft>(() => current && current.rule.id === record.method?.id ? draftOf(current.answers) : {}), method = record.method
   const shown = (i: MocImpact, label: string) => <section aria-label={label} data-impact={i.state}><h4>{label}</h4><RuleLine rule={i.rule} kind="MOC_IMPACT_METHOD" language={language} go={go}/>
     {i.state === 'INCOMPLETE' && <p className="risk-banner" role="status">{x.o.impactIncomplete}</p>}<RuleAnswerList items={i.rule.items} answers={i.answers} language={language}/><p className="risk-note">{i.actorId.slice(0, 8)} · {utc(i.recordedAt)}</p></section>
@@ -25,7 +28,7 @@ export function MocImpactSection({ record, x, language, busy, go, send }: Props)
     {record.impact && shown(record.impact, x.o.impact)}{record.rollbackImpact && shown(record.rollbackImpact, x.o.rollbackImpact)}
     {record.canAssessImpact && method && <details><summary>{rollback ? x.o.rollbackImpact : x.o.assessImpact}</summary>{method.id !== current?.rule.id && <RuleLine rule={method} kind="MOC_IMPACT_METHOD" language={language} go={go}/>}
       <RuleAnswers id="moc-impact" items={method.items} options={impactAnswers} draft={draft} onChange={setDraft} language={language} disabled={busy}/>
-      <EnterpriseActions><Button disabled={busy || !answered(method.items, draft)} onClick={() => send('impact', { expectedVersion: record.version, contentHash: record.hash, ruleId: method.id, answers: answerBody(method.items, draft) })}>{x.o.assessImpact}</Button></EnterpriseActions></details>}
+      <EnterpriseActions><Button {...saved.step(busy || !answered(method.items, draft), () => send('impact', { expectedVersion: record.version, contentHash: record.hash, ruleId: method.id, answers: answerBody(method.items, draft) }))}>{x.o.assessImpact}</Button>{saved.note}</EnterpriseActions></details>}
   </section>
 }
 
@@ -34,7 +37,8 @@ const criterionItems = (record: Moc): RuleItem[] => record.content.verificationC
 const criterionAnswers: readonly Answer[] = ['YES', 'NO', 'UNKNOWN']
 const local = (instant: string | null) => instant === null ? '' : new Date(instant).toISOString().slice(0, 16)
 
-export function MocStepsSection({ record, x, language, busy, send }: Props) {
+export function MocStepsSection({ record, x, language, busy, send, unsaved = false }: Props) {
+  const saved = useSavedSteps(unsaved, undefined, language)
   const { o } = x, [action, setAction] = useState<MocAction | ''>(''), [d, setDetail] = useState(emptyStep), [criteria, setCriteria] = useState<AnswerDraft>({}), [reason, setReason] = useState(''), c = record.content, items = criterionItems(record)
   const set = (patch: Partial<MocStepDetail>) => setDetail(v => ({ ...v, ...patch })), choose = (next: string) => { setAction(record.stepActions.find(a => a === next) ?? ''); setDetail(emptyStep()); setCriteria({}) }
   if (record.steps.length === 0 && record.stepActions.length === 0) return null
@@ -59,7 +63,7 @@ export function MocStepsSection({ record, x, language, busy, send }: Props) {
       {action !== '' && <RiskField label={`${o.evidence}${fact ? ' *' : ''}`} hint={o.perLine}><textarea key={action} rows={2} onChange={e => set({ evidenceRefs: [...new Set(splitList(e.target.value))] })}/></RiskField>}
       {(action === 'VERIFY_PASS' || action === 'SUBMIT_VERIFICATION') && done.size === 0 && <p className="risk-note" role="status">{o.factMissing}</p>}
       <RiskReason value={reason} onChange={setReason} t={x.r}/>
-      <EnterpriseActions><Button disabled={busy || !complete || !reasonValid(reason)} onClick={submit}>{x.d.record}</Button></EnterpriseActions></div>}
+      <EnterpriseActions><Button {...saved.step(busy || !complete || !reasonValid(reason), submit)}>{x.d.record}</Button>{saved.note}</EnterpriseActions></div>}
   </section>
 }
 function StepFacts({ detail: d, items, x, language, action }: { detail: MocStepDetail; items: RuleItem[]; x: SafetyCopy; language: Locale; action: MocAction }) {

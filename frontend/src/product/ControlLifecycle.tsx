@@ -5,6 +5,7 @@ import { Button } from '../components/ui/button'
 import * as service from './control-evidence-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { presentTitle } from '../lib/synthetic-text'
+import { useSavedSteps } from './FormField'
 
 // DEV-028 lifecycle + DEV-029 inverse evidence view for one selected control. Loaded only on
 // demand; approval/publication are never shown as verification, completion or effectiveness.
@@ -27,8 +28,11 @@ function actions(data: service.Lifecycle): service.LifecycleReason[] {
     : state === 'APPROVED' ? (canReview ? ['PUBLISH'] : []) : []
   return canReview && data.publishedRevision !== null && state !== 'RETIRED' ? [...candidate, 'RETIRE'] : candidate
 }
-type Props = { vessel: string; control: service.Row; language: AppLocale; csrf: string; offline: boolean; locked: boolean; onChanged: () => void; timeLabel: (state: service.Row['timeState']) => string }
-export function ControlLifecycle({ vessel, control, language, csrf, offline, locked, onChanged, timeLabel }: Props) {
+// DESIGN-07: `unsaved`: the control form above holds unsaved edits. A step on the saved revision waits and says so; retiring (taking the published
+// control out of use) never waits.
+type Props = { vessel: string; control: service.Row; language: AppLocale; csrf: string; offline: boolean; locked: boolean; unsaved?: boolean; onChanged: () => void; timeLabel: (state: service.Row['timeState']) => string }
+export function ControlLifecycle({ vessel, control, language, csrf, offline, locked, unsaved = false, onChanged, timeLabel }: Props) {
+  const saved = useSavedSteps(unsaved, undefined, language), waits = (reason: service.LifecycleReason) => unsaved && reason !== 'RETIRE'
   const [open, setOpen] = useState(false), [reload, setReload] = useState(0)
   const [data, setData] = useState<service.Lifecycle | null>(null), [support, setSupport] = useState<Awaited<ReturnType<typeof service.supportingEvidence>> | null>(null)
   const [error, setError] = useState(false), [failed, setFailed] = useState(false), [notice, setNotice] = useState(false), [busy, setBusy] = useState(false)
@@ -42,7 +46,7 @@ export function ControlLifecycle({ vessel, control, language, csrf, offline, loc
     return () => { active = false; c.abort() }
   }, [open, offline, vessel, control.id, control.revision, reload])
   async function run(reason: service.LifecycleReason) {
-    if (!data || busy || locked || offline || !rationale.trim()) return
+    if (!data || busy || locked || offline || !rationale.trim() || waits(reason)) return
     const revision = reason === 'RETIRE' && data.publishedRevision !== null ? data.publishedRevision : data.revision
     const body = JSON.stringify({ expectedVersion: data.version, revision, reasonCode: reason, rationale: rationale.trim() } satisfies service.LifecycleCommand)
     // Retain the original key for an identical unresolved command; a new body is a new command.
@@ -70,7 +74,9 @@ export function ControlLifecycle({ vessel, control, language, csrf, offline, loc
       <p>{localizedText(language, K.state)}{data.successorPending ? ` (r${data.revision})` : ''}: <strong data-state={data.state}>{localizedText(language, STATES[data.state])}</strong></p>
       {actions(data).length > 0 && <>
         <label>{localizedText(language, K.reason)}<textarea value={rationale} maxLength={2000} disabled={busy || locked} onChange={e => setRationale(e.target.value)}/></label>
-        <div>{actions(data).map(reason => <Button key={reason} type="button" variant="outline" disabled={busy || locked || offline || !rationale.trim()} onClick={() => void run(reason)}>{localizedText(language, REASONS[reason])}</Button>)}</div>
+        <div>{actions(data).map(reason => { const off = busy || locked || offline || !rationale.trim(), press = () => void run(reason)
+          return <Button key={reason} type="button" variant="outline" {...(waits(reason) ? saved.step(off, press) : { disabled: off, onClick: press })}>{localizedText(language, REASONS[reason])}</Button> })}</div>
+        {actions(data).some(waits) && <p>{saved.note}</p>}
       </>}
       <h4>{localizedText(language, K.history)}</h4>
       <ol>{data.events.map(e => <li key={e.sequence}><DateTimeText value={e.savedAt}/> · {localizedText(language, REASONS[e.reasonCode])} · {localizedText(language, STATES[e.fromState])} → {localizedText(language, STATES[e.toState])} · r{e.controlRevision}{e.supersedesRevision !== null ? ` · ${localizedText(language, K.supersedes)} r${e.supersedesRevision}` : ''}{e.rationale ? ` · ${e.rationale}` : ''}</li>)}</ol>
