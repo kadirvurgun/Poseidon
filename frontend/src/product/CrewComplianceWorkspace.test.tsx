@@ -99,11 +99,17 @@ describe('safe manning decision form', () => {
     vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(response(String(url).includes('auth/session') ? session
       : decide({ reviewReasonCodes: ['MSMD_SOURCE_QUALIFIED_MSMD_REQUIRED', 'WORK_REST_SOURCE_UNAVAILABLE'], dispensationMembers: [], evidenceOptions: [] })))))
     render(<CrewComplianceWorkspace view="safe-manning" vessel={vessel}/>)
-    const select = await screen.findByLabelText('Record Safe Manning decision')
+    const select = await screen.findByLabelText('Record Safe Manning decision (required)')
     await userEvent.selectOptions(select, 'MANNING_ACCEPTED')
     expect(screen.getByRole('group', { name: 'Per-reason acknowledgement' })).toBeVisible()
     expect(screen.getByLabelText('Per-reason acknowledgement: WORK_REST_SOURCE_UNAVAILABLE')).toBeRequired()
     expect(screen.getByLabelText('Per-reason acknowledgement: MSMD_SOURCE_QUALIFIED_MSMD_REQUIRED')).toBeRequired()
+    // DESIGN-07: an accepting press with open acknowledgements names them (and the other open fields) and sends nothing.
+    expect(screen.getByRole('group', { name: 'Record Safe Manning decision: Actions' })).toHaveClass('record-form-actions--sticky')
+    await userEvent.click(screen.getByRole('button', { name: 'Record Safe Manning decision' }))
+    expect(within(screen.getByRole('group', { name: 'Fix 4 fields' })).getAllByRole('link').map(a => a.textContent?.split(': ').slice(0, -1).join(': '))).toEqual(['Appointment', 'Rationale',
+      'Per-reason acknowledgement: MSMD_SOURCE_QUALIFIED_MSMD_REQUIRED', 'Per-reason acknowledgement: WORK_REST_SOURCE_UNAVAILABLE'])
+    expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false)
     await userEvent.selectOptions(select, 'MANNING_HOLD')
     expect(screen.queryByRole('group', { name: 'Per-reason acknowledgement' })).not.toBeInTheDocument()
   })
@@ -112,7 +118,7 @@ describe('safe manning decision form', () => {
     vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(response(String(url).includes('auth/session') ? session
       : decide({ evaluation: notEligible, reviewReasonCodes: [], dispensationMembers: [{ assignmentId: assignment, positionId: position }], evidenceOptions: [] })))))
     render(<CrewComplianceWorkspace view="safe-manning" vessel={vessel}/>)
-    await userEvent.selectOptions(await screen.findByLabelText('Record Safe Manning decision'), 'MANNING_ACCEPTED')
+    await userEvent.selectOptions(await screen.findByLabelText('Record Safe Manning decision (required)'), 'MANNING_ACCEPTED')
     expect(screen.getByRole('group', { name: 'Flag Administration dispensation' })).toBeVisible()
     expect(screen.getByText('No readable evidence or controlled document is available to link.')).toBeVisible()
     expect(screen.getByLabelText('Force majeure declared (required for master or chief engineer)')).not.toBeChecked()
