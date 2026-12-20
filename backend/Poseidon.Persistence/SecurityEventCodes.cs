@@ -103,6 +103,8 @@ public static class SecurityEventCodes
         "AccountProfile", "UserGroupAdministration", "TenantAdministration",
         // IDENTITY-LOCAL-01 WP-C: the signed-in user links / unlinks an external identity.
         "ExternalLink",
+        // NP-06 crew self-service: the own profile and commands, and the HR review of drafts and correction requests.
+        "CrewSelfServiceRead", "CrewSelfServiceCommand", "CrewSelfServiceReviewRead", "CrewSelfServiceReviewCommand",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static IReadOnlySet<string> Results { get; } = ((string[])
     [
@@ -279,6 +281,8 @@ public static class SecurityEventCodes
         "decision_authority_not_groupable", "single_tenant_mode", "tenancy_multiple_tenants",
         // MD-01 vessel registry: retire/reactivate asked for the status the vessel already has.
         "status_unchanged",
+        // NP-06: a draft is verified only by a known person and only with a scanned document.
+        "reviewer_person_required", "credential_file_missing",
         // NP-12 purchasing and stock.
         "negative_stock", "invalid_quantity", "invalid_movement", "location_parent_unavailable", "location_inactive", "location_cycle", "location_too_deep", "location_has_children",
         "location_not_empty", "location_required", "spare_already_linked", "unit_mismatch", "stock_in_ledger", "part_unit_in_use", "supplier_inactive", "part_inactive",

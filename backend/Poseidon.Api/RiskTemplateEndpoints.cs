@@ -97,9 +97,9 @@ public static class RiskTemplateEndpoints
     }
 
     private static RiskTemplateContent Content(string json) => JsonSerializer.Deserialize<RiskTemplateContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("risk_template_unavailable");
-    private static string Hash(RiskTemplate t, RiskTemplateRevision r) => RegisterStorage.Hash(JsonSerializer.Serialize(new { t.Id, t.TemplateCode, r.Revision, r.Status,
+    internal static string Hash(RiskTemplate t, RiskTemplateRevision r) => RegisterStorage.Hash(JsonSerializer.Serialize(new { t.Id, t.TemplateCode, r.Revision, r.Status,
         content = r.ContentJson, r.EffectiveFrom, RiskPolicy.SourceVersion }, RiskCommands.Json));
-    private static string MethodHash(RiskMethod m) => RegisterStorage.Hash(JsonSerializer.Serialize(new { m.Id, m.Code, m.Revision, content = m.ContentJson }, RiskCommands.Json));
+    internal static string MethodHash(RiskMethod m) => RegisterStorage.Hash(JsonSerializer.Serialize(new { m.Id, m.Code, m.Revision, content = m.ContentJson }, RiskCommands.Json));
 
     private static async Task<RiskOutcome> Create(RiskContext<RiskTemplateCreateCommand> c)
     {

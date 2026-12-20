@@ -10993,6 +10993,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewSelfProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/credential-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewCredentialDraftCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/credential-drafts/{id}/bytes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CrewCredentialDraftUpload"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/credential-drafts/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewCredentialDraftWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/correction-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewCorrectionRequestCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-self-service/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewSelfServiceReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-self-service/credential-drafts/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewCredentialDraftReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-self-service/credential-drafts/{id}/file-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewCredentialDraftFileAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-self-service/credential-drafts/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewCredentialDraftFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-self-service/correction-requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewCorrectionRequestDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/risk-starters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RiskStarterList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/risk-starters/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RiskStarterCopy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/safety-event-offline": {
         parameters: {
             query?: never;
@@ -22030,6 +22222,18 @@ export interface components {
             requirements: components["schemas"]["CrewRequirementOption"][];
             evidenceOptions: components["schemas"]["ManningEvidenceOption"][];
         };
+        CrewCorrectionRequestCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            field: string;
+            requested: string;
+        };
+        CrewCorrectionRequestDecideCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            note: string;
+        };
         CrewCredentialAssertionCommand: {
             /** Format: int64 */
             credentialRevision: number;
@@ -22058,6 +22262,31 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
             current: boolean;
+        };
+        CrewCredentialDraftCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            certificateType: string;
+            certificateNumber: null | string;
+            issuer: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            mime: string;
+            /** Format: int64 */
+            length: number;
+            checksum: string;
+        };
+        CrewCredentialDraftReviewCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+        };
+        CrewCredentialDraftWithdrawCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
         };
         CrewCredentialVerificationView: {
             /** Format: uuid */
@@ -35942,6 +36171,52 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
         };
+        RiskStarterCopyCommand: {
+            /** Format: uuid */
+            id: string;
+            starterCode: string;
+            code: string;
+        };
+        RiskStarterCopyDto: {
+            /** Format: uuid */
+            id: string;
+            starterCode: string;
+            starterVersion: string;
+            targetKind: string;
+            /** Format: uuid */
+            targetId: string;
+            targetCode: null | string;
+            /** Format: int64 */
+            targetRevision: null | number;
+            targetStatus: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            copiedAt: string;
+        };
+        RiskStarterDto: {
+            code: string;
+            kind: string;
+            version: string;
+            title: string;
+            workType: string;
+            sourceNotes: string[];
+            /** Format: int32 */
+            likelihoods: number;
+            /** Format: int32 */
+            severities: number;
+            /** Format: int32 */
+            hazardCount: number;
+            method: null | components["schemas"]["RiskMethodContent"];
+            template: null | components["schemas"]["RiskTemplateContent"];
+        };
+        RiskStarterListDto: {
+            items: components["schemas"]["RiskStarterDto"][];
+            copies: components["schemas"]["RiskStarterCopyDto"][];
+            canCopyMethods: boolean;
+            canCopyTemplates: boolean;
+            qualification: string;
+        };
         RiskStopCondition: {
             /** Format: uuid */
             id: string;
@@ -37315,6 +37590,190 @@ export interface components {
         SecretReference: {
             secretId: string;
             versionRef: string;
+        };
+        SelfAppraisalDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+            state: string;
+            acknowledgement: null | string;
+        };
+        SelfAssignmentDto: {
+            /** Format: uuid */
+            id: string;
+            vesselCode: string;
+            vesselName: string;
+            positionCode: null | string;
+            rank: null | string;
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+            status: string;
+        };
+        SelfCorrectionRequestDto: {
+            /** Format: uuid */
+            id: string;
+            field: string;
+            requested: string;
+            state: string;
+            decisionNote: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uint32 */
+            version: number;
+        };
+        SelfCredentialDraftDto: {
+            /** Format: uuid */
+            id: string;
+            certificateType: string;
+            certificateNumber: null | string;
+            issuer: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            state: string;
+            expiry: string;
+            fileState: string;
+            reviewReason: null | string;
+            /** Format: date-time */
+            reviewedAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uint32 */
+            version: number;
+            canWithdraw: boolean;
+            canUpload: boolean;
+        };
+        SelfCredentialDto: {
+            /** Format: uuid */
+            id: string;
+            certificateType: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            verification: string;
+            expiry: string;
+            /** Format: int32 */
+            daysLeft: null | number;
+        };
+        SelfPersonalDto: {
+            nameState: string;
+            fullName: null | string;
+            employeeNo: null | string;
+            detailState: string;
+            nationality: null | string;
+            /** Format: date */
+            dateOfBirth: null | string;
+            /** Format: date */
+            passportExpiry: null | string;
+            /** Format: date */
+            seamanBookExpiry: null | string;
+            /** Format: date */
+            medicalExpiry: null | string;
+            preferredLanguage: null | string;
+            contactPhone: null | string;
+            email: null | string;
+            emergencyContact: null | string;
+        };
+        SelfProfileDto: {
+            linkState: string;
+            personal: null | components["schemas"]["SelfPersonalDto"];
+            credentials: components["schemas"]["SelfCredentialDto"][];
+            drafts: components["schemas"]["SelfCredentialDraftDto"][];
+            requests: components["schemas"]["SelfCorrectionRequestDto"][];
+            rest: components["schemas"]["SelfRestRecordDto"][];
+            appraisals: components["schemas"]["SelfAppraisalDto"][];
+            assignments: components["schemas"]["SelfAssignmentDto"][];
+            rotation: components["schemas"]["SelfRotationDto"][];
+            canUploadFiles: boolean;
+            /** Format: int64 */
+            maxBytes: number;
+            allowedTypes: string[];
+            correctionFields: string[];
+            qualifications: string[];
+        };
+        SelfRestRecordDto: {
+            /** Format: uuid */
+            id: string;
+            vesselCode: string;
+            /** Format: date-time */
+            coverageStart: string;
+            /** Format: date-time */
+            coverageEnd: string;
+            state: string;
+            /** Format: int64 */
+            workSeconds: number;
+            /** Format: int64 */
+            restSeconds: number;
+            /** Format: int64 */
+            unknownSeconds: number;
+        };
+        SelfRotationDto: {
+            /** Format: uuid */
+            id: string;
+            vesselCode: string;
+            planningReason: string;
+            /** Format: date */
+            plannedReliefOn: null | string;
+            /** Format: date */
+            proposedFrom: null | string;
+            /** Format: date */
+            proposedTo: null | string;
+            state: string;
+        };
+        SelfServiceFileAccessDto: {
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        SelfServiceReviewDraftDto: {
+            /** Format: uuid */
+            id: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            certificateType: string;
+            certificateNumber: null | string;
+            issuer: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            state: string;
+            fileState: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uint32 */
+            version: number;
+            canReview: boolean;
+            canOpenFile: boolean;
+        };
+        SelfServiceReviewPageDto: {
+            drafts: components["schemas"]["SelfServiceReviewDraftDto"][];
+            requests: components["schemas"]["SelfServiceReviewRequestDto"][];
+            readsDrafts: boolean;
+            readsRequests: boolean;
+        };
+        SelfServiceReviewRequestDto: {
+            /** Format: uuid */
+            id: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            field: string;
+            requested: string;
+            state: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uint32 */
+            version: number;
+            canDecide: boolean;
         };
         ServiceAuthorizationReference: {
             /** Format: uuid */
@@ -67528,6 +67987,361 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    CrewSelfProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfProfileDto"];
+                };
+            };
+        };
+    };
+    CrewCredentialDraftCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewCredentialDraftCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfCredentialDraftDto"];
+                };
+            };
+        };
+    };
+    CrewCredentialDraftUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfCredentialDraftDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewCredentialDraftWithdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewCredentialDraftWithdrawCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfCredentialDraftDto"];
+                };
+            };
+        };
+    };
+    CrewCorrectionRequestCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewCorrectionRequestCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfCorrectionRequestDto"];
+                };
+            };
+        };
+    };
+    CrewSelfServiceReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfServiceReviewPageDto"];
+                };
+            };
+        };
+    };
+    CrewCredentialDraftReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewCredentialDraftReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfServiceReviewDraftDto"];
+                };
+            };
+        };
+    };
+    CrewCredentialDraftFileAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfServiceFileAccessDto"];
+                };
+            };
+        };
+    };
+    CrewCredentialDraftFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewCorrectionRequestDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewCorrectionRequestDecideCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfServiceReviewRequestDto"];
+                };
+            };
+        };
+    };
+    RiskStarterList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskStarterListDto"];
+                };
+            };
+        };
+    };
+    RiskStarterCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskStarterCopyCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskStarterCopyDto"];
                 };
             };
         };

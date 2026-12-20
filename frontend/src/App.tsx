@@ -111,6 +111,8 @@ import { CyberResilienceWorkspace } from './product/CyberResilienceWorkspace';
 import { EmissionApplicabilityWorkspace } from './product/EmissionApplicabilityWorkspace';
 import { AppraisalTemplatesWorkspace } from './product/AppraisalTemplatesWorkspace';
 import { CrewAppraisalsWorkspace } from './product/CrewAppraisalsWorkspace';
+import { MyProfileWorkspace, SelfServiceReviewsWorkspace } from './product/CrewSelfServiceWorkspace';
+import { RiskStartersWorkspace } from './product/RiskStartersWorkspace';
 import { MasterSmsReviewWorkspace } from './product/MasterSmsReviewWorkspace';
 import { SetupChecklistWorkspace } from './product/SetupChecklistWorkspace';
 import { CompanyListWorkspace } from './product/CompanyListWorkspace';
@@ -191,6 +193,9 @@ const appRoutes: readonly AppRouteRule[] = [
     ['EmissionApplicabilityWorkspace', path => /^\/app\/emission-applicability(?:\/|$)/.test(path), () => <EmissionApplicabilityWorkspace />],
     ['MasterSmsReviewWorkspace', path => /^\/app\/master-sms-review(?:\/|$)/.test(path), () => <MasterSmsReviewWorkspace />],
     ['CrewAppraisalsWorkspace', path => /^\/app\/crew-appraisals(?:\/|$)/.test(path), () => <CrewAppraisalsWorkspace />],
+    ['MyProfileWorkspace', path => /^\/app\/my-profile\/?$/.test(path), () => <MyProfileWorkspace />],
+    ['SelfServiceReviewsWorkspace', path => /^\/app\/self-service-reviews\/?$/.test(path), () => <SelfServiceReviewsWorkspace />],
+    ['RiskStartersWorkspace', path => /^\/app\/risk-starters\/?$/.test(path), () => <RiskStartersWorkspace />],
     ['AppraisalTemplatesWorkspace', path => /^\/app\/appraisal-templates(?:\/|$)/.test(path), () => <AppraisalTemplatesWorkspace />],
     ['RecognitionWorkspace', path => /^\/app\/recognition-review(?:\/|$)/.test(path), () => <RecognitionWorkspace />],
     // IDEAS-RISK (PO UAT 05.12.2026 U-01)

@@ -33208,6 +33208,470 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/me/profile": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewSelfProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfProfileDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/me/credential-drafts": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewCredentialDraftCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewCredentialDraftCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfCredentialDraftDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/me/credential-drafts/{id}/bytes": {
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewCredentialDraftUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "byte"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "byte"
+              }
+            },
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "byte"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfCredentialDraftDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-CLIENT-ID-COMMAND-1"
+      }
+    },
+    "/api/v1/me/credential-drafts/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewCredentialDraftWithdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewCredentialDraftWithdrawCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfCredentialDraftDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/me/correction-requests": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewCorrectionRequestCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewCorrectionRequestCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfCorrectionRequestDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/crew-self-service/reviews": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewSelfServiceReviews",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfServiceReviewPageDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/crew-self-service/credential-drafts/{id}/review": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewCredentialDraftReview",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewCredentialDraftReviewCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfServiceReviewDraftDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/crew-self-service/credential-drafts/{id}/file-access": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewCredentialDraftFileAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfServiceFileAccessDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
+      }
+    },
+    "/api/v1/crew-self-service/credential-drafts/{id}/file": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewCredentialDraftFile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/crew-self-service/correction-requests/{id}/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewCorrectionRequestDecide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewCorrectionRequestDecideCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelfServiceReviewRequestDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hse/risk-starters": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "RiskStarterList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskStarterListDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/hse/risk-starters/copy": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "RiskStarterCopy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskStarterCopyCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskStarterCopyDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/safety-event-offline": {
       "get": {
         "tags": [
@@ -75148,6 +75612,48 @@
           }
         }
       },
+      "CrewCorrectionRequestCreateCommand": {
+        "required": [
+          "id",
+          "field",
+          "requested"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "field": {
+            "type": "string"
+          },
+          "requested": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrewCorrectionRequestDecideCommand": {
+        "required": [
+          "expectedVersion",
+          "decision",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "CrewCredentialAssertionCommand": {
         "required": [
           "credentialRevision",
@@ -75232,6 +75738,100 @@
             "type": "boolean"
           }
         }
+      },
+      "CrewCredentialDraftCreateCommand": {
+        "required": [
+          "id",
+          "certificateType",
+          "certificateNumber",
+          "issuer",
+          "issueDate",
+          "expiryDate",
+          "mime",
+          "length",
+          "checksum"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "certificateType": {
+            "type": "string"
+          },
+          "certificateNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issuer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "expiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "length": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "checksum": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrewCredentialDraftReviewCommand": {
+        "required": [
+          "expectedVersion",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrewCredentialDraftWithdrawCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
       },
       "CrewCredentialVerificationView": {
         "required": [
@@ -130880,6 +131480,192 @@
           }
         }
       },
+      "RiskStarterCopyCommand": {
+        "required": [
+          "id",
+          "starterCode",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "starterCode": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RiskStarterCopyDto": {
+        "required": [
+          "id",
+          "starterCode",
+          "starterVersion",
+          "targetKind",
+          "targetId",
+          "targetCode",
+          "targetRevision",
+          "targetStatus",
+          "actorId",
+          "copiedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "starterCode": {
+            "type": "string"
+          },
+          "starterVersion": {
+            "type": "string"
+          },
+          "targetKind": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "targetStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "copiedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RiskStarterDto": {
+        "required": [
+          "code",
+          "kind",
+          "version",
+          "title",
+          "workType",
+          "sourceNotes",
+          "likelihoods",
+          "severities",
+          "hazardCount",
+          "method",
+          "template"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "workType": {
+            "type": "string"
+          },
+          "sourceNotes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "likelihoods": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "severities": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hazardCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "method": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RiskMethodContent"
+              }
+            ]
+          },
+          "template": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RiskTemplateContent"
+              }
+            ]
+          }
+        }
+      },
+      "RiskStarterListDto": {
+        "required": [
+          "items",
+          "copies",
+          "canCopyMethods",
+          "canCopyTemplates",
+          "qualification"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskStarterDto"
+            }
+          },
+          "copies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskStarterCopyDto"
+            }
+          },
+          "canCopyMethods": {
+            "type": "boolean"
+          },
+          "canCopyTemplates": {
+            "type": "boolean"
+          },
+          "qualification": {
+            "type": "string"
+          }
+        }
+      },
       "RiskStopCondition": {
         "required": [
           "id",
@@ -136401,6 +137187,742 @@
           }
         },
         "additionalProperties": false
+      },
+      "SelfAppraisalDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "periodFrom",
+          "periodTo",
+          "state",
+          "acknowledgement"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "periodFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "acknowledgement": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SelfAssignmentDto": {
+        "required": [
+          "id",
+          "vesselCode",
+          "vesselName",
+          "positionCode",
+          "rank",
+          "from",
+          "to",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "positionCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rank": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "SelfCorrectionRequestDto": {
+        "required": [
+          "id",
+          "field",
+          "requested",
+          "state",
+          "decisionNote",
+          "decidedAt",
+          "createdAt",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "field": {
+            "type": "string"
+          },
+          "requested": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "decisionNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        }
+      },
+      "SelfCredentialDraftDto": {
+        "required": [
+          "id",
+          "certificateType",
+          "certificateNumber",
+          "issuer",
+          "issueDate",
+          "expiryDate",
+          "state",
+          "expiry",
+          "fileState",
+          "reviewReason",
+          "reviewedAt",
+          "createdAt",
+          "version",
+          "canWithdraw",
+          "canUpload"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "certificateType": {
+            "type": "string"
+          },
+          "certificateNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issuer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "expiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "expiry": {
+            "type": "string"
+          },
+          "fileState": {
+            "type": "string"
+          },
+          "reviewReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "canWithdraw": {
+            "type": "boolean"
+          },
+          "canUpload": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SelfCredentialDto": {
+        "required": [
+          "id",
+          "certificateType",
+          "issueDate",
+          "expiryDate",
+          "verification",
+          "expiry",
+          "daysLeft"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "certificateType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "expiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "verification": {
+            "type": "string"
+          },
+          "expiry": {
+            "type": "string"
+          },
+          "daysLeft": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SelfPersonalDto": {
+        "required": [
+          "nameState",
+          "fullName",
+          "employeeNo",
+          "detailState",
+          "nationality",
+          "dateOfBirth",
+          "passportExpiry",
+          "seamanBookExpiry",
+          "medicalExpiry",
+          "preferredLanguage",
+          "contactPhone",
+          "email",
+          "emergencyContact"
+        ],
+        "type": "object",
+        "properties": {
+          "nameState": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "employeeNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "detailState": {
+            "type": "string"
+          },
+          "nationality": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dateOfBirth": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "passportExpiry": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "seamanBookExpiry": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "medicalExpiry": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "preferredLanguage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contactPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emergencyContact": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SelfProfileDto": {
+        "required": [
+          "linkState",
+          "personal",
+          "credentials",
+          "drafts",
+          "requests",
+          "rest",
+          "appraisals",
+          "assignments",
+          "rotation",
+          "canUploadFiles",
+          "maxBytes",
+          "allowedTypes",
+          "correctionFields",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "linkState": {
+            "type": "string"
+          },
+          "personal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SelfPersonalDto"
+              }
+            ]
+          },
+          "credentials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelfCredentialDto"
+            }
+          },
+          "drafts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelfCredentialDraftDto"
+            }
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelfCorrectionRequestDto"
+            }
+          },
+          "rest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelfRestRecordDto"
+            }
+          },
+          "appraisals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelfAppraisalDto"
+            }
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelfAssignmentDto"
+            }
+          },
+          "rotation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelfRotationDto"
+            }
+          },
+          "canUploadFiles": {
+            "type": "boolean"
+          },
+          "maxBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "allowedTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "correctionFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SelfRestRecordDto": {
+        "required": [
+          "id",
+          "vesselCode",
+          "coverageStart",
+          "coverageEnd",
+          "state",
+          "workSeconds",
+          "restSeconds",
+          "unknownSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "coverageStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "coverageEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "workSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "restSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unknownSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SelfRotationDto": {
+        "required": [
+          "id",
+          "vesselCode",
+          "planningReason",
+          "plannedReliefOn",
+          "proposedFrom",
+          "proposedTo",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "planningReason": {
+            "type": "string"
+          },
+          "plannedReliefOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "proposedFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "proposedTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "SelfServiceFileAccessDto": {
+        "required": [
+          "token",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SelfServiceReviewDraftDto": {
+        "required": [
+          "id",
+          "person",
+          "certificateType",
+          "certificateNumber",
+          "issuer",
+          "issueDate",
+          "expiryDate",
+          "state",
+          "fileState",
+          "createdAt",
+          "version",
+          "canReview",
+          "canOpenFile"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "person": {
+            "$ref": "#/components/schemas/HrPersonLabelDto"
+          },
+          "certificateType": {
+            "type": "string"
+          },
+          "certificateNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issuer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "expiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "fileState": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "canReview": {
+            "type": "boolean"
+          },
+          "canOpenFile": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SelfServiceReviewPageDto": {
+        "required": [
+          "drafts",
+          "requests",
+          "readsDrafts",
+          "readsRequests"
+        ],
+        "type": "object",
+        "properties": {
+          "drafts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelfServiceReviewDraftDto"
+            }
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelfServiceReviewRequestDto"
+            }
+          },
+          "readsDrafts": {
+            "type": "boolean"
+          },
+          "readsRequests": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SelfServiceReviewRequestDto": {
+        "required": [
+          "id",
+          "person",
+          "field",
+          "requested",
+          "state",
+          "createdAt",
+          "version",
+          "canDecide"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "person": {
+            "$ref": "#/components/schemas/HrPersonLabelDto"
+          },
+          "field": {
+            "type": "string"
+          },
+          "requested": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "canDecide": {
+            "type": "boolean"
+          }
+        }
       },
       "ServiceAuthorizationReference": {
         "type": "object",

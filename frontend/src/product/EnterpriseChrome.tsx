@@ -98,6 +98,10 @@ const labels: Record<string, {
     'emission-applicability': { tr: sourceText("tr", "pairs.m_e1a5000000000001"), en: sourceText("en", "pairs.m_e1a5000000000001"), icon: ShieldCheck, group: 'assurance' },
     'master-sms-review': { tr: sourceText("tr", "pairs.m_11a0000000000001"), en: sourceText("en", "pairs.m_11a0000000000001"), icon: ShieldCheck, group: 'assurance' },
     'crew-appraisals': { tr: sourceText("tr", "pairs.m_11b0000000000001"), en: sourceText("en", "pairs.m_11b0000000000001"), icon: Users, group: 'operations' },
+    // NP-06 / NP-09.
+    'my-profile': { tr: sourceText("tr", "pairs.m_06a0000000000001"), en: sourceText("en", "pairs.m_06a0000000000001"), icon: Users, group: 'operations' },
+    'self-service-reviews': { tr: sourceText("tr", "pairs.m_06a0000000000002"), en: sourceText("en", "pairs.m_06a0000000000002"), icon: Users, group: 'operations' },
+    'risk-starters': { tr: sourceText("tr", "pairs.m_09a0000000000001"), en: sourceText("en", "pairs.m_09a0000000000001"), icon: ClipboardList, group: 'operations' },
     'appraisal-templates': { tr: sourceText("tr", "pairs.m_11b0000000000002"), en: sourceText("en", "pairs.m_11b0000000000002"), icon: ClipboardList, group: 'operations' },
     'regulatory-source-governance': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3009"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3009"), icon: ShieldCheck, group: 'assurance' },
     'ism-requirements': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300a"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300a"), icon: BookOpen, group: 'assurance' },

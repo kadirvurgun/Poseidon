@@ -118,9 +118,11 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("crew-appraisals", await c.GetStringAsync("/api/v1/workspace", Ct)); Assert.Equal(AppraisalSecret, (await AppraisalRead(c, shared)).Content!.Summary);
         Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync($"/api/v1/vessels/{SeedVessel.Id}", Ct)).StatusCode);
         // Without any right and any vessel, only the link of the account is left, and it is enough for the answer.
-        // QA N4: the menu holds that one entry and nothing else; another account without rights gets no menu.
+        // QA N4: the menu holds the own entries and nothing else; another account without rights gets no menu.
         await Moved(Guid.NewGuid()); Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/workspace", Ct)).StatusCode);
-        await Moved(x.Person); var menu = (await c.GetFromJsonAsync<WorkspaceDto>("/api/v1/workspace", Ct))!; Assert.Equal(new NavigationDto("crew-appraisals", "/app/crew-appraisals"), Assert.Single(menu.Destinations)); Assert.Equal((false, false, null), (menu.CanSearch, menu.CanWriteRegulatory, menu.Landing));
+        await Moved(x.Person); var menu = (await c.GetFromJsonAsync<WorkspaceDto>("/api/v1/workspace", Ct))!; Assert.Equal([new NavigationDto("my-profile", "/app/my-profile"), new NavigationDto("crew-appraisals", "/app/crew-appraisals")], menu.Destinations);
+        // NP-06: the own profile beside it.
+        Assert.Equal((false, false, null), (menu.CanSearch, menu.CanWriteRegulatory, menu.Landing));
         foreach (var path in new[] { "workspace/search", "workspace/lenses", "workspace/badges", "vessels" }) Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/" + path, Ct)).StatusCode);
         Assert.Single(await AppraisalRows(c)); var noted = await RiskOk<CrewAppraisalDto>(await AppraisalTry(c, await AppraisalRead(c, shared), "ACKNOWLEDGE", comment: "FICTIONAL from elsewhere")); Assert.Equal(CrewAppraisalPolicy.Self, noted.Acknowledgement!.Kind);
         await RiskOk<CrewAppraisalDto>(await AppraisalTry(c, noted, "ADDENDUM", comment: "FICTIONAL second word"));

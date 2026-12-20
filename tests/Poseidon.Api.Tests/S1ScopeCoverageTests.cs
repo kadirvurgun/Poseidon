@@ -133,10 +133,11 @@ public sealed partial class DirectoryWorkspaceTests
         // NP-12 adds purchasing and stock.
         // NP-11 adds the Master's SMS review and crew appraisal.
         // UX-OPS-REMOVE adds the reasoned cancellation of an operational record.
-        Assert.Equal(686, observed.Count);
-        Assert.Equal(649, observed.Count(x => x.IsCritical));
-        Assert.Equal(684, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(37, observed.Count(x => !x.IsCritical));
+        // NP-06 adds 7 (crew self-service drafts, upload, withdrawal, correction requests, review, decision; the file access is an observation) and NP-09 adds 1 (starter copy).
+        Assert.Equal(694, observed.Count);
+        Assert.Equal(656, observed.Count(x => x.IsCritical));
+        Assert.Equal(691, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(38, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).
         var anonymous = S1AnonymousIdentityOperations(host.Services);

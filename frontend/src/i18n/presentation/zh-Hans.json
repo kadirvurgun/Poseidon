@@ -57,6 +57,8 @@
       "invalid_transition": "The record cannot move to this step from its current state.",
       "idempotency_key_reused": "This request was already sent with different content. Reload the page and try again.",
       "duplicate_code": "This code is already in use. Choose another code.",
+      "reviewer_person_required": "只有关联到已知人员的账户才能核验文件。",
+      "credential_file_missing": "文件扫描并接收之前，草稿无法核验。",
       "code_already_used": "This code is already in use. Choose another code.",
       "separation_of_duties": "You cannot approve a record you prepared; another authorised person must decide.",
       "hr_employment_not_active": "The person's employment is not active.",

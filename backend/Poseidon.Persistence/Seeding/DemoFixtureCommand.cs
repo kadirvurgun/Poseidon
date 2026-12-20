@@ -58,6 +58,8 @@ public static class DemoFixtureCommand
         await SmsReviewFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // One FICTIONAL appraisal template DRAFT per tenant. Nobody is appraised and nothing is approved (CrewAppraisalFixtures).
         await CrewAppraisalFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // NP-06/NP-09: a FICTIONAL certificate draft and correction request per synthetic person, a FICTIONAL starter template draft per tenant (SelfServiceFixtures).
+        await SelfServiceFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // U-13: FICTIONAL, unverified vessel particulars (flag, type, GT, class, build date, trading area, cargo) on untouched synthetic profiles.
         await VesselProfileFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // MD-01: FICTIONAL registry particulars (IMO 1000xxx with check digit, MMSI on the unallocated MID 200, FIC call signs) on untouched vessels.
