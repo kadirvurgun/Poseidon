@@ -22,7 +22,7 @@ public sealed record HrPersonPageDto(HrPersonListItemDto[] Items, int Offset, bo
 
 public sealed record HrCapabilitiesDto(bool LegalEntityRead, bool LegalEntityWrite, bool PersonRead, bool PersonWrite, bool PersonVerify, bool IdentityWrite,
     bool EmploymentRead, bool EmploymentWrite, bool EmploymentApprove, bool OrganizationRead, bool OrganizationWrite, bool OrganizationApprove,
-    bool AssignmentRead, bool AssignmentWrite, bool AssignmentApprove, bool ActualRecord);
+    bool AssignmentRead, bool AssignmentWrite, bool AssignmentApprove, bool ActualRecord, bool CredentialRead);
 public sealed record HrCompanyOptionDto(Guid Id, string Code, string Name, string Status, string? HrTimeZone);
 public sealed record HrVesselOptionDto(Guid Id, string Code, string Name);
 public sealed record HrPositionOptionDto(Guid Id, Guid VesselId, string Code, string? Rank, string? Capacity, string? Department, string Provenance);
@@ -119,7 +119,7 @@ public static partial class HrEndpoints
                 Write("hr.person.write") && h.RequestServices.GetRequiredService<CrewIdentityPolicy>().Allows(a, true),
                 Can("hr.employment.read"), Write("hr.employment.write"), Decide("hr.employment.approve"),
                 Can("hr.organization.read"), Write("hr.organization.write"), Decide("hr.organization.approve"),
-                Can("hr.assignment.read"), Write("hr.assignment.write"), Decide("hr.assignment.approve"), Write("hr.actual.record")),
+                Can("hr.assignment.read"), Write("hr.assignment.write"), Decide("hr.assignment.approve"), Write("hr.actual.record"), Can(CredentialRead)),
             companies.Take(500).ToArray(), vessels.Take(500).ToArray(), positions.Take(2000).ToArray(),
             companies.Length > 500 || vessels.Length > 500 || positions.Length > 2000, LeaveCapabilities(h, a), ContractCapabilities(h, a), ShiftCapabilities(h, a), RuleCapabilities(h, a)));
     }

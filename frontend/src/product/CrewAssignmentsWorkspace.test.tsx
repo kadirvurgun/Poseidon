@@ -9,7 +9,7 @@ const actorId = '44444444-4444-4444-8444-444444444444', tenantId = '55555555-555
 const ref = '22222222-2222-4222-8222-222222222222', vesselId = '33333333-3333-4333-8333-333333333333'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const all = { legalEntityRead: true, legalEntityWrite: true, personRead: true, personWrite: true, personVerify: true, identityWrite: true, employmentRead: true, employmentWrite: true,
-  employmentApprove: true, organizationRead: true, organizationWrite: true, organizationApprove: true, assignmentRead: true, assignmentWrite: true, assignmentApprove: true, actualRecord: true }
+  employmentApprove: true, organizationRead: true, organizationWrite: true, organizationApprove: true, assignmentRead: true, assignmentWrite: true, assignmentApprove: true, actualRecord: true, credentialRead: false }
 const row = (patch: object = {}) => ({ id, employmentId: ref, personId: ref, legalEntityId: ref, kind: 'Vessel', vesselId, positionId: null,
   plan: { plannedFrom: '2026-12-01T08:00:00Z', plannedTo: '2026-12-31T08:00:00Z', plannedZoneId: 'Europe/Istanbul', state: 'Approved', plannedAt: '2026-11-20T08:00:00Z', approvedAt: '2026-11-21T08:00:00Z' },
   actual: { status: 'NotStarted', actualFrom: null, actualTo: null, pendingReconciliation: 0, sessions: [], events: [] }, revision: 2, version: 9, canApprove: false, stateChanges: null,

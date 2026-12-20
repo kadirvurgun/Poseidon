@@ -649,7 +649,15 @@
     "CreateEquipmentType": "PREPARATION_COMMAND",
     "UpdateEquipmentType": "PREPARATION_COMMAND",
     "ChangeEquipmentTypeStatus": "PREPARATION_COMMAND",
-    "DeleteEquipmentType": "PREPARATION_COMMAND"
+    "DeleteEquipmentType": "PREPARATION_COMMAND",
+    "HrCreatePersonCredential": "PREPARATION_COMMAND",
+    "HrUpdatePersonCredential": "PREPARATION_COMMAND",
+    "HrSubmitPersonCredential": "PREPARATION_COMMAND",
+    "HrRenewPersonCredential": "PREPARATION_COMMAND",
+    "HrCancelPersonCredential": "PREPARATION_COMMAND",
+    "HrVerifyPersonCredential": "HUMAN_REVIEW_WORKFLOW",
+    "HrStagePersonCredentialFile": "PREPARATION_COMMAND",
+    "HrUploadPersonCredentialFile": "PREPARATION_COMMAND"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",

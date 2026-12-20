@@ -64,7 +64,7 @@ await using (var credentialDb = new PoseidonDbContext(SeedImporter.Options(conne
     try
     {
         await using var credentialTransaction = await credentialDb.Database.BeginTransactionAsync();
-        var movedCredentials = await PersonCredentialLegacyBackfill.RunAsync(credentialDb, DateTimeOffset.UtcNow);
+        var movedCredentials = await PersonCredentialLegacyBackfill.RunAsync(credentialDb, credentialDb.Clock.GetUtcNow());
         await credentialTransaction.CommitAsync();
         Console.WriteLine($"Person credentials: {movedCredentials.Moved} declaration(s) moved to the person, {movedCredentials.Merged} identical copy(ies) joined, " +
             $"{movedCredentials.Empty} empty declaration(s) not moved.");

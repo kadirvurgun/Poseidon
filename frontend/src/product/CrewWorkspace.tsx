@@ -15,7 +15,7 @@ import { CrewCatalog } from './CrewCatalog';
 import { OfflineApplicationPanel } from './OfflineApplicationPanel';
 import { CrewPersonalFiles } from './CrewPersonalFiles';
 import { CrewPersonalProfile } from './CrewPersonalProfile';
-import { CertificatePanel } from './CertificatePanel';
+import { CrewPersonCredentialSummary } from './HrPersonCredentials';
 import { CrewCompetencePanel } from './CrewComplianceWorkspace';
 import { CrewSuitabilityPanel } from './CrewSuitabilityPanel';
 import { useEffect, useRef, useState } from 'react';
@@ -60,12 +60,11 @@ export function CrewWorkspace({ vessel, assignment }: {
     const [generation, setGeneration] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(0);
-    const [certificateDirty, setCertificateDirty] = useState(false);
     const [profileDirty, setProfileDirty] = useState(false);
     const [fileDirty, setFileDirty] = useState(false);
     const [offlineDirty, setOfflineDirty] = useState(false);
     const [catalogDirty, setCatalogDirty] = useState(false), [catalogOpen, setCatalogOpen] = useState(false);
-    const childDirty = certificateDirty || profileDirty || fileDirty || offlineDirty || catalogDirty;
+    const childDirty = profileDirty || fileDirty || offlineDirty || catalogDirty;
     const [personMode, setPersonMode] = useState(false);
     const [conversion, setConversion] = useState(false);
     const [positionVersion, setPositionVersion] = useState<string | null>(null);
@@ -265,6 +264,6 @@ export function CrewWorkspace({ vessel, assignment }: {
       {assignment && detail && user && !editor && !paused && online && error === 0 && <CrewOwningInputs key={`owning-inputs:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language}/>}
       {assignment && detail && user && !editor && !paused && error === 0 && <CrewPersonalProfile key={`profile:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language} csrf={user.csrfToken} onDirty={setProfileDirty}/>}
       {assignment && row && detail && user && !editor && !paused && error === 0 && <CrewPersonalFiles key={`files:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} person={row.personId} language={language} csrf={user.csrfToken} onDirty={setFileDirty}/>}
-      {assignment && detail && user && !editor && !paused && error === 0 && <CertificatePanel key={`${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} person={row?.personId} language={language} csrf={user.csrfToken} onDirty={setCertificateDirty}/>}
+      {assignment && row && detail && user && !editor && !paused && error === 0 && <CrewPersonCredentialSummary key={`credentials:${user.actorId}:${user.tenantId}:${row.personId}`} person={row.personId} language={language}/>}
     </main></div>;
 }
