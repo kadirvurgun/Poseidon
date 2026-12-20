@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 namespace Poseidon.Persistence;
 
 // A deliberately closed projection. Never serialize an entity, command, identity claim or ContentJson.
-internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? Kind,
+internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? Kind,
     long? BeforeRevision, long? AfterRevision, string Summary)
 {
     internal static AuditMetadata From(EntityEntry entry, Guid? parentVessel, AuditCommandContext? command, bool requireResolvedScope)
@@ -206,6 +206,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         if (PilotMetricsProjection(entry) is { } pilot) return pilot;
         if (TowageProjection(entry) is { } towage) return towage;
         if (SafetyEventProjection(entry) is { } safety) return safety;
+        if (VdrProjection(entry) is { } vdr) return vdr;
         if (AssuranceProjection(entry) is { } assurance) return assurance;
         if (FieldOperationsProjection(entry) is { } field) return field;
         if (TugOperationsOfflineProjection(entry) is { } tugOffline) return tugOffline;
