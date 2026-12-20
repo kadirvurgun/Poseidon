@@ -218,7 +218,7 @@ public static class BudgetEndpoints
             foreach (var l in lines) committed.Add(new(Math.Max(0, new Money(l.Quantity * l.UnitPrice, l.Currency).Rounded().Amount - invoiced.GetValueOrDefault((l.OrderId, l.LineNo))), l.Currency));
         }
         var rates = await PurchaseRfqEndpoints.RatesOf(db, invoices.Select(i => i.Currency).Concat(committed.Select(m => m.Currency)).Append(b.Currency), ct);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(db.Clock.GetUtcNow().UtcDateTime);
         var use = FinancePolicy.Use(planned, committed, [.. invoices.Select(i => (new Money(i.Total - i.TaxTotal, i.Currency), i.IssuedOn))], b.Currency, rates, today);
         var months = Enumerable.Range(1, 12).Select(m => FinancePolicy.Use(0, [], [.. invoices.Where(i => i.IssuedOn.Month == m).Select(i => (new Money(i.Total - i.TaxTotal, i.Currency), i.IssuedOn))], b.Currency, rates, today).Actual).ToArray();
         return (use, months);
@@ -331,7 +331,7 @@ public static class InvoiceEndpoints
     {
         var (a, reach, page, error) = await SupplyAccess.BeginPage(h, db, Finance.Read, Finance.Reads, "shore", "kind", "overdue"); if (error != null) return error; var ct = h.RequestAborted;
         var kind = (string?)h.Request.Query["kind"] ?? FinancePolicy.Purchase; if (!FinancePolicy.InvoiceKinds.Contains(kind)) return await RiskCommands.Fail(h, Finance.Read, 400, "invalid_query");
-        var overdue = h.Request.Query["overdue"] == "true"; var today = DateOnly.FromDateTime(DateTime.UtcNow); var number = page!.Number(Prefix(kind));
+        var overdue = h.Request.Query["overdue"] == "true"; var today = DateOnly.FromDateTime(db.Clock.GetUtcNow().UtcDateTime); var number = page!.Number(Prefix(kind));
         var found = Finance.Seen(h, db.Invoices.AsNoTracking(), a!, reach!).Where(i => i.Kind == kind && (page.State == null || i.State == page.State) &&
             (!overdue || i.State == FinancePolicy.Approved && i.DueOn != null && i.DueOn < today && db.Payments.Where(p => p.InvoiceId == i.Id).Sum(p => (decimal?)p.Amount) != i.Total) &&
             (page.Q == "" || i.Number == number || i.ExternalNumber != null && i.ExternalNumber.ToUpper().Contains(page.Q) || i.Counterparty != null && i.Counterparty.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) ||
@@ -395,7 +395,7 @@ public static class InvoiceEndpoints
         var payments = (await db.Payments.AsNoTracking().Where(p => ids.Contains(p.InvoiceId)).OrderBy(p => p.Sequence).ToArrayAsync(ct)).ToLookup(p => p.InvoiceId);
         var rateIds = rows.Select(r => r.BaseRateId).OfType<Guid>().Distinct().ToArray(); var rates = await db.ExchangeRates.AsNoTracking().Where(r => rateIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, ct);
         var events = history ? (await db.FinanceEvents.AsNoTracking().Where(e => e.InvoiceId != null && ids.Contains(e.InvoiceId.Value)).OrderByDescending(e => e.Revision).Take(200).ToArrayAsync(ct)).ToLookup(e => e.InvoiceId!.Value) : null;
-        var settings = Finance.Content(await Finance.Settings(db, ct)); var today = DateOnly.FromDateTime(DateTime.UtcNow); var result = new List<InvoiceDto>();
+        var settings = Finance.Content(await Finance.Settings(db, ct)); var today = DateOnly.FromDateTime(db.Clock.GetUtcNow().UtcDateTime); var result = new List<InvoiceDto>();
         foreach (var i in rows)
         {
             var mine = lines[i.Id].ToArray(); var paid = payments[i.Id].ToArray(); var sum = paid.Sum(p => p.Amount); var content = Content(i, mine);

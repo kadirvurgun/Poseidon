@@ -1948,6 +1948,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/choices/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceChoiceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-portal/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierPortalView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-portal/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierPortalQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-portal/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierPortalInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tug-operation-history": {
         parameters: {
             query?: never;
@@ -14326,6 +14390,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceSettingList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/settings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["FinanceSettingSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/settings/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceSettingDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BudgetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/budgets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BudgetRead"];
+        put: operations["BudgetSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/budgets/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BudgetStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InvoiceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InvoiceRead"];
+        put: operations["InvoiceSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InvoiceStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/portal-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplierPortalLinkList"];
+        put?: never;
+        post: operations["SupplierPortalLinkIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/portal-links/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierPortalLinkRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/portal-submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplierPortalSubmissionList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/portal-submissions/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierPortalSubmissionDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hse/risk-reviews": {
         parameters: {
             query?: never;
@@ -19587,6 +19875,113 @@ export interface components {
             assessments: components["schemas"]["BarrierAssessmentRef"][];
             controls: components["schemas"]["BarrierControlRef"][];
             observations: components["schemas"]["BarrierObservation"][];
+        };
+        BaseRateDto: {
+            /** Format: uuid */
+            id: string;
+            rate: string;
+            /** Format: date */
+            rateOn: string;
+            source: string;
+        };
+        BudgetContent: {
+            title: string;
+            /** Format: int32 */
+            year: number;
+            costCentre: string;
+            currency: string;
+            notes: null | string;
+            lines: components["schemas"]["BudgetLineInput"][];
+        };
+        BudgetDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            seriesId: string;
+            /** Format: int32 */
+            versionNo: number;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            vesselName: null | string;
+            /** Format: int32 */
+            year: number;
+            costCentre: string;
+            currency: string;
+            title: string;
+            notes: null | string;
+            total: string;
+            state: string;
+            lines: components["schemas"]["BudgetLineDto"][];
+            periods: components["schemas"]["BudgetPeriodDto"][];
+            use: components["schemas"]["BudgetUseDto"];
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            canRevise: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["FinanceEventDto"][];
+        };
+        BudgetLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: int32 */
+            period: number;
+            category: string;
+            amount: string;
+        };
+        BudgetLineInput: {
+            /** Format: int32 */
+            period: number;
+            category: string;
+            amount: string;
+        };
+        BudgetPeriodDto: {
+            /** Format: int32 */
+            period: number;
+            planned: string;
+            actual: null | string;
+        };
+        BudgetSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["BudgetContent"];
+            /** Format: uuid */
+            revisesId?: null | string;
+        };
+        BudgetsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["BudgetDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            currencies: string[];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            canWriteShore: boolean;
+            showsShore: boolean;
+            coverage: string[];
+        };
+        BudgetUseDto: {
+            planned: string;
+            committed: null | string;
+            actual: null | string;
+            remaining: null | string;
+            percent: null | string;
+            /** Format: int32 */
+            unconverted: number;
         };
         CargoAmount: {
             basis: string;
@@ -25659,6 +26054,95 @@ export interface components {
             maxBytes: number;
             allowedTypes: string[];
         };
+        FinanceChoiceDto: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            detail: null | string;
+            /** Format: uuid */
+            vesselId: null | string;
+            currency: null | string;
+        };
+        FinanceChoicesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["FinanceChoiceDto"][];
+            /** Format: int32 */
+            total: number;
+        };
+        FinanceEventDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            reason: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        FinanceSettingContent: {
+            title: string;
+            basis: string;
+            baseCurrency: null | string;
+            priceTolerancePercent: null | string;
+            quantityTolerancePercent: null | string;
+            /** Format: int32 */
+            portalLinkDays: null | number;
+        };
+        FinanceSettingDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+        };
+        FinanceSettingSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["FinanceSettingContent"];
+        };
+        FinanceSettingsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["FinanceSettingSetDto"][];
+            currencies: string[];
+            /** Format: int32 */
+            maxPortalDays: number;
+            canDraft: boolean;
+            canApprove: boolean;
+        };
+        FinanceSettingSetDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            content: components["schemas"]["FinanceSettingContent"];
+            provenance: string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            approvalReason: null | string;
+            /** Format: uuid */
+            endedBy: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            endReason: null | string;
+            /** Format: uint32 */
+            version: number;
+            canEdit: boolean;
+            approveRefusal: null | string;
+            withdrawRefusal: null | string;
+        };
+        FinanceStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            action: string;
+            reason: null | string;
+        };
         FleetAction: {
             /** Format: uuid */
             id: string;
@@ -28891,6 +29375,128 @@ export interface components {
         InvitationTokenCommand: {
             token: null | string;
         };
+        InvoiceContent: {
+            /** Format: uuid */
+            supplierId: null | string;
+            /** Format: uuid */
+            orderId: null | string;
+            counterparty: null | string;
+            externalNumber: null | string;
+            /** Format: date */
+            issuedOn: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            currency: string;
+            costCentre: null | string;
+            category: null | string;
+            notes: null | string;
+            lines: components["schemas"]["InvoiceLineInput"][];
+        };
+        InvoiceDto: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            number: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            vesselName: null | string;
+            /** Format: uuid */
+            supplierId: null | string;
+            supplierName: null | string;
+            /** Format: uuid */
+            orderId: null | string;
+            orderNumber: null | string;
+            counterparty: null | string;
+            externalNumber: null | string;
+            /** Format: date */
+            issuedOn: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            currency: string;
+            total: string;
+            taxTotal: string;
+            costCentre: null | string;
+            category: null | string;
+            notes: null | string;
+            state: string;
+            origin: string;
+            /** Format: uuid */
+            submissionId: null | string;
+            baseState: string;
+            baseCurrency: null | string;
+            baseTotal: null | string;
+            baseRate: null | components["schemas"]["BaseRateDto"];
+            lines: components["schemas"]["InvoiceLineDto"][];
+            missing: string[];
+            match: components["schemas"]["MatchDto"];
+            paid: string;
+            outstanding: string;
+            paymentState: string;
+            overdue: boolean;
+            payments: components["schemas"]["PaymentDto"][];
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            approvedMatch: null | string;
+            overrideReason: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            canPay: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["FinanceEventDto"][];
+        };
+        InvoiceLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            description: string;
+            quantity: string;
+            unitPrice: string;
+            taxAmount: string;
+            amount: string;
+            /** Format: int32 */
+            orderLineNo: null | number;
+        };
+        InvoiceLineInput: {
+            description: string;
+            quantity: string;
+            unitPrice: string;
+            taxAmount: null | string;
+            /** Format: int32 */
+            orderLineNo: null | number;
+        };
+        InvoiceSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            kind: string;
+            content: components["schemas"]["InvoiceContent"];
+        };
+        InvoicesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["InvoiceDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            kind: string;
+            methods: string[];
+            currencies: string[];
+            toleranceApproved: boolean;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            canWriteShore: boolean;
+            showsShore: boolean;
+            coverage: string[];
+        };
         JobTitleDto: {
             /** Format: uuid */
             id: string;
@@ -29727,6 +30333,23 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
             content: components["schemas"]["MappingContent"];
+        };
+        MatchDto: {
+            state: string;
+            lines: components["schemas"]["MatchLineDto"][];
+            priceTolerancePercent: null | string;
+            quantityTolerancePercent: null | string;
+        };
+        MatchLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: int32 */
+            orderLineNo: null | number;
+            state: string;
+            findings: string[];
+            orderedPrice: null | string;
+            accepted: null | string;
+            invoiced: null | string;
         };
         MeasurementPage: {
             items: components["schemas"]["MeasurementPointDto"][];
@@ -31627,6 +32250,40 @@ export interface components {
             password: null | string;
             org?: null | string;
         };
+        PaymentCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            amount: string;
+            currency: string;
+            /** Format: date */
+            paidOn: string;
+            method: string;
+            reference: null | string;
+            /** Format: uuid */
+            reversesId?: null | string;
+            reason?: null | string;
+        };
+        PaymentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            sequence: number;
+            amount: string;
+            currency: string;
+            /** Format: date */
+            paidOn: string;
+            method: string;
+            reference: null | string;
+            /** Format: uuid */
+            reversesId: null | string;
+            reason: null | string;
+            /** Format: uuid */
+            reversedById: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
         PermissionOptionDto: {
             code: string;
             module: string;
@@ -32743,6 +33400,224 @@ export interface components {
         PmsWhy: {
             code: string;
             detail?: null | string;
+        };
+        PortalInvoiceCommand: {
+            token: string;
+            /** Format: uuid */
+            submissionId: string;
+            content: components["schemas"]["PortalInvoiceContent"];
+        };
+        PortalInvoiceContent: {
+            /** Format: uuid */
+            orderId: string;
+            externalNumber: string;
+            /** Format: date */
+            issuedOn: string;
+            /** Format: date */
+            dueOn: null | string;
+            currency: string;
+            notes: null | string;
+            lines: components["schemas"]["InvoiceLineInput"][];
+        };
+        PortalLinkDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierCode: string;
+            supplierName: string;
+            /** Format: date-time */
+            expiresAt: string;
+            allowQuotes: boolean;
+            allowInvoices: boolean;
+            note: null | string;
+            state: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            revokedBy: null | string;
+            /** Format: date-time */
+            revokedAt: null | string;
+            revokeReason: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            canRevoke: boolean;
+            token: null | string;
+        };
+        PortalLinkIssueCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            supplierId: string;
+            /** Format: int32 */
+            days: number;
+            allowQuotes: boolean;
+            allowInvoices: boolean;
+            note: null | string;
+        };
+        PortalLinkRevokeCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        PortalLinksDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PortalLinkDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            linkDays: null | number;
+            canIssue: boolean;
+        };
+        PortalOrderDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** Format: int32 */
+            orderRevision: number;
+            state: string;
+            currency: string;
+            total: string;
+            deliveryPlace: null | string;
+            /** Format: date */
+            deliveryOn: null | string;
+            lines: components["schemas"]["PortalOrderLineDto"][];
+        };
+        PortalOrderLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            description: string;
+            quantity: string;
+            unit: string;
+            unitPrice: string;
+            accepted: string;
+        };
+        PortalOwnSubmissionDto: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            reference: null | string;
+            state: string;
+            /** Format: date-time */
+            submittedAt: string;
+            decisionReason: null | string;
+        };
+        PortalQuoteCommand: {
+            token: string;
+            /** Format: uuid */
+            submissionId: string;
+            content: components["schemas"]["PortalQuoteContent"];
+        };
+        PortalQuoteContent: {
+            /** Format: uuid */
+            rfqId: string;
+            reference: string;
+            currency: string;
+            /** Format: date */
+            validUntil: string;
+            remarks: null | string;
+            lines: components["schemas"]["QuotationLineInput"][];
+        };
+        PortalReceiptDto: {
+            /** Format: uuid */
+            submissionId: string;
+            kind: string;
+            state: string;
+            /** Format: date-time */
+            submittedAt: string;
+        };
+        PortalRfqDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** Format: date */
+            dueOn: null | string;
+            lines: components["schemas"]["PortalRfqLineDto"][];
+        };
+        PortalRfqLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            description: string;
+            quantity: string;
+            unit: string;
+            /** Format: date */
+            neededBy: null | string;
+        };
+        PortalSubmissionDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: null | string;
+        };
+        PortalSubmissionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            linkId: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierName: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            kind: string;
+            /** Format: uuid */
+            rfqId: null | string;
+            rfqNumber: null | string;
+            /** Format: uuid */
+            orderId: null | string;
+            orderNumber: null | string;
+            content: components["schemas"]["JsonElement"];
+            state: string;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: uuid */
+            decidedBy: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            /** Format: uuid */
+            resultId: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            acceptRefusal: null | string;
+            declineRefusal: null | string;
+        };
+        PortalSubmissionsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PortalSubmissionDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        PortalViewCommand: {
+            token: string;
+        };
+        PortalViewDto: {
+            schemaVersion: string;
+            supplierName: string;
+            /** Format: date-time */
+            expiresAt: string;
+            allowQuotes: boolean;
+            allowInvoices: boolean;
+            rfqs: components["schemas"]["PortalRfqDto"][];
+            orders: components["schemas"]["PortalOrderDto"][];
+            submissions: components["schemas"]["PortalOwnSubmissionDto"][];
         };
         PortSofFinalizationDto: {
             /** Format: uuid */
@@ -49902,6 +50777,142 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RecommendationInboxDto"];
                 };
+            };
+        };
+    };
+    FinanceChoiceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceChoicesDto"];
+                };
+            };
+        };
+    };
+    SupplierPortalView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalViewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalViewDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SupplierPortalQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalQuoteCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalReceiptDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SupplierPortalInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalInvoiceCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalReceiptDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -73888,6 +74899,453 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PurchaseLimitSetDto"];
+                };
+            };
+        };
+    };
+    FinanceSettingList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceSettingsDto"];
+                };
+            };
+        };
+    };
+    FinanceSettingSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceSettingSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceSettingSetDto"];
+                };
+            };
+        };
+    };
+    FinanceSettingDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceSettingDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceSettingSetDto"];
+                };
+            };
+        };
+    };
+    BudgetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetsDto"];
+                };
+            };
+        };
+    };
+    BudgetRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDto"];
+                };
+            };
+        };
+    };
+    BudgetSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    BudgetStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    InvoiceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicesDto"];
+                };
+            };
+        };
+    };
+    InvoiceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDto"];
+                };
+            };
+        };
+    };
+    InvoiceSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    InvoiceStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PaymentRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SupplierPortalLinkList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinksDto"];
+                };
+            };
+        };
+    };
+    SupplierPortalLinkIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalLinkIssueCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinkDto"];
+                };
+            };
+        };
+    };
+    SupplierPortalLinkRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalLinkRevokeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinkDto"];
+                };
+            };
+        };
+    };
+    SupplierPortalSubmissionList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSubmissionsDto"];
+                };
+            };
+        };
+    };
+    SupplierPortalSubmissionDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalSubmissionDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSubmissionDto"];
                 };
             };
         };
