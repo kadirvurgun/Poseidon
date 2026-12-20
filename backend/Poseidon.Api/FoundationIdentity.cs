@@ -243,6 +243,8 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "sync.policy.read", "sync.policy.draft", "sync.policy.approve",
         // NP-12 purchasing and stock. Never bundled: the company gives them with its own roles; the two approvals are decision authorities.
         "purchase.read", "purchase.price.read", "purchase.request", "purchase.request.approve", "purchase.buy", "purchase.order.approve", "supplier.write", "stock.read", "stock.write",
+        // NP-13 finance and supplier portal. Never bundled; invoice approval and budget approval are decision authorities.
+        "finance.read", "finance.budget.write", "finance.budget.approve", "finance.invoice.write", "finance.invoice.approve", "finance.payment.write", "supplier.portal.manage",
     ];
     private static readonly HashSet<string> Known = new(KnownPermissions, StringComparer.Ordinal);
     public static string[] TrustedPermissions(string[]? permissions) => (permissions ?? []).Where(x => x != null && Known.Contains(x)).Distinct().ToArray();
