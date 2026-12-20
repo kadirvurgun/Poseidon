@@ -249,7 +249,7 @@ internal sealed class CriticalWriteCoverageCapture
                 commit == null || !Regex.IsMatch(commit, @"\A[0-9a-f]{40}\z") || tree == null || !Regex.IsMatch(tree, @"\A[0-9a-f]{40}\z") || scope is not ("integration" or "all"))
                 throw new InvalidOperationException("critical-write-coverage-binding-invalid");
             SafeDirectory(directory); SafeDirectory(Path.GetDirectoryName(contract)!);
-            if ((File.GetAttributes(contract) & FileAttributes.ReparsePoint) != 0 || new FileInfo(contract).Length is < 1 or > 262144 ||
+            if ((File.GetAttributes(contract) & FileAttributes.ReparsePoint) != 0 || new FileInfo(contract).Length is < 1 or > 4 * 1024 * 1024 ||
                 Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(contract))) != digest)
                 throw new InvalidOperationException("critical-write-coverage-contract-invalid");
             using var embedded = typeof(S1SecurityContract).Assembly.GetManifestResourceStream("Poseidon.S1SecurityScope");

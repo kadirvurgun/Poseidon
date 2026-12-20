@@ -285,7 +285,16 @@
       "rate_replaced": "Tento kurz už bol opravený. Opravte namiesto neho novší.",
       "invalid_percentage": "Zadajte percento od 0 do 100 s najviac dvoma desatinnými miestami.",
       "excess_to_take_over": "Pre tento riadok je už tu tovar nad objednávku. Najprv ho prevezmite; ďalší príjem by ho započítal dvakrát.",
-      "rate_pair_changed": "Oprava zachováva obe meny kurzu, ktorý nahrádza. Kurz iných mien zaznamenajte ako nový záznam."
+      "rate_pair_changed": "Oprava zachováva obe meny kurzu, ktorý nahrádza. Kurz iných mien zaznamenajte ako nový záznam.",
+      "appraisal_exists": "Pre túto osobu, dôvod a obdobie už hodnotenie existuje.",
+      "appraisal_training_planned": "Školenie pre túto potrebu je už naplánované; nemožno ju odstrániť ani znova naplánovať.",
+      "appraisal_appraiser_active": "Hodnotiteľ môže na tomto hodnotení stále pracovať, preto ho nemožno prevziať.",
+      "definition_limit_reached": "Dosiahol sa maximálny počet definícií. Najprv vyraďte nepoužívanú.",
+      "mandatory_notice": "Toto upozornenie je povinné a v aplikácii ho nemožno stlmiť.",
+      "rule_identity_immutable": "Kľúč a zdroj pravidla nemožno zmeniť; vytvorte radšej nové pravidlo.",
+      "sms_review_not_acknowledged": "Kancelária ešte nepotvrdila prijatie preskúmania, preto na jeho odporúčania zatiaľ nemožno odpovedať.",
+      "sms_review_period_exists": "Preskúmanie pre toto plavidlo a obdobie už bolo odoslané.",
+      "sms_review_recommendation_decided": "Odporúčanie, o ktorom kancelária už rozhodla, nemožno zmeniť ani odstrániť."
     }
   },
   "code": {

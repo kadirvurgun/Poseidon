@@ -285,7 +285,16 @@
       "rate_replaced": "Este tipo ya se corrigió. Corrija el más reciente.",
       "invalid_percentage": "Introduzca un porcentaje de 0 a 100 con dos decimales como máximo.",
       "excess_to_take_over": "Ya hay mercancía por encima del pedido para esta línea. Asúmala primero; otra recepción la contaría dos veces.",
-      "rate_pair_changed": "Una corrección mantiene las dos monedas del tipo que sustituye. Registre un tipo de otras monedas como entrada nueva."
+      "rate_pair_changed": "Una corrección mantiene las dos monedas del tipo que sustituye. Registre un tipo de otras monedas como entrada nueva.",
+      "appraisal_exists": "Ya existe una evaluación para esta persona, motivo y periodo.",
+      "appraisal_training_planned": "Ya hay formación planificada para esta necesidad; no se puede quitar ni planificar de nuevo.",
+      "appraisal_appraiser_active": "El evaluador aún puede actuar sobre esta evaluación; no se puede asumir.",
+      "definition_limit_reached": "Se alcanzó el número máximo de definiciones. Retire primero una que ya no use.",
+      "mandatory_notice": "Este aviso es obligatorio y no se puede silenciar en la aplicación.",
+      "rule_identity_immutable": "La clave y el origen de la regla no se pueden cambiar; cree una regla nueva.",
+      "sms_review_not_acknowledged": "La oficina aún no ha acusado recibo de la revisión; todavía no se pueden responder sus recomendaciones.",
+      "sms_review_period_exists": "Ya se envió una revisión para este buque y periodo.",
+      "sms_review_recommendation_decided": "Una recomendación sobre la que la oficina ya decidió no se puede cambiar ni quitar."
     }
   },
   "code": {

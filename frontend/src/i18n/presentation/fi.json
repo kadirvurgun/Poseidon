@@ -285,7 +285,16 @@
       "rate_replaced": "Tämä kurssi on jo korjattu. Korjaa sen sijaan uudempi.",
       "invalid_percentage": "Anna prosenttiluku 0–100, enintään kaksi desimaalia.",
       "excess_to_take_over": "Tälle riville on jo tilauksen ylittäviä tavaroita. Ota ne ensin vastaan; uusi vastaanotto laskisi ne kahdesti.",
-      "rate_pair_changed": "Korjaus säilyttää korvattavan kurssin molemmat valuutat. Kirjaa muiden valuuttojen kurssi uutena merkintänä."
+      "rate_pair_changed": "Korjaus säilyttää korvattavan kurssin molemmat valuutat. Kirjaa muiden valuuttojen kurssi uutena merkintänä.",
+      "appraisal_exists": "Tälle henkilölle, syylle ja jaksolle on jo arviointi.",
+      "appraisal_training_planned": "Tälle tarpeelle on jo suunniteltu koulutus; sitä ei voi poistaa eikä suunnitella uudelleen.",
+      "appraisal_appraiser_active": "Arvioija voi yhä käsitellä tätä arviointia, joten sitä ei voi ottaa haltuun.",
+      "definition_limit_reached": "Määritysten enimmäismäärä on täynnä. Poista ensin käyttämätön määritys.",
+      "mandatory_notice": "Tämä ilmoitus on pakollinen, eikä sitä voi mykistää sovelluksessa.",
+      "rule_identity_immutable": "Säännön avainta ja lähdettä ei voi muuttaa; luo sen sijaan uusi sääntö.",
+      "sms_review_not_acknowledged": "Toimisto ei ole vielä kuitannut katselmusta, joten sen suosituksiin ei voi vielä vastata.",
+      "sms_review_period_exists": "Tämän aluksen ja jakson katselmus on jo lähetetty.",
+      "sms_review_recommendation_decided": "Suositusta, josta toimisto on jo päättänyt, ei voi muuttaa eikä poistaa."
     }
   },
   "code": {

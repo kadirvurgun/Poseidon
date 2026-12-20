@@ -285,7 +285,16 @@
       "rate_replaced": "Ce taux a déjà été corrigé. Corrigez plutôt le plus récent.",
       "invalid_percentage": "Saisissez un pourcentage de 0 à 100 avec deux décimales au plus.",
       "excess_to_take_over": "Des marchandises au-delà de la commande sont déjà là pour cette ligne. Reprenez-les d'abord ; une autre réception les compterait deux fois.",
-      "rate_pair_changed": "Une correction conserve les deux devises du taux qu'elle remplace. Enregistrez un taux pour d'autres devises comme nouvelle entrée."
+      "rate_pair_changed": "Une correction conserve les deux devises du taux qu'elle remplace. Enregistrez un taux pour d'autres devises comme nouvelle entrée.",
+      "appraisal_exists": "Une évaluation existe déjà pour cette personne, ce motif et cette période.",
+      "appraisal_training_planned": "Une formation est déjà planifiée pour ce besoin ; il ne peut être ni retiré ni replanifié.",
+      "appraisal_appraiser_active": "L’évaluateur peut encore agir sur cette évaluation ; elle ne peut pas être reprise.",
+      "definition_limit_reached": "Le nombre maximal de définitions est atteint. Retirez d’abord une définition inutilisée.",
+      "mandatory_notice": "Cet avis est obligatoire et ne peut pas être désactivé dans l’application.",
+      "rule_identity_immutable": "La clé et la source de la règle ne peuvent pas être modifiées ; créez plutôt une nouvelle règle.",
+      "sms_review_not_acknowledged": "Le bureau n’a pas encore accusé réception de la revue ; ses recommandations ne peuvent pas encore recevoir de réponse.",
+      "sms_review_period_exists": "Une revue pour ce navire et cette période a déjà été envoyée.",
+      "sms_review_recommendation_decided": "Une recommandation déjà tranchée par le bureau ne peut être ni modifiée ni supprimée."
     }
   },
   "code": {
