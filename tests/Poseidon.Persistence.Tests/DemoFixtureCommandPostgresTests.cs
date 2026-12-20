@@ -108,6 +108,10 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         var reviews = await first.SmsReviews.ToArrayAsync(ct); Assert.Equal(seed.Vessels.Count(), reviews.Length); Assert.All(reviews, r => { Assert.Equal("DRAFT", r.State); Assert.Null(r.ReviewedOn); }); Assert.Empty(await first.SmsReviewActions.ToArrayAsync(ct));
         var templates = await first.AppraisalTemplates.ToArrayAsync(ct); Assert.Equal(seed.Tenants.Count(), templates.Length); Assert.All(templates, t => { Assert.Equal("DRAFT", t.State); Assert.Null(t.ApprovedBy); Assert.Contains("FICTIONAL", t.ContentJson, StringComparison.Ordinal); });
         Assert.Empty(await first.CrewAppraisals.ToArrayAsync(ct));
+        // NP-06/NP-09: a FICTIONAL draft and request per synthetic person, never reviewed or answered, and a starter template draft per tenant; no matrix.
+        var selfDrafts = await first.CrewCredentialDrafts.ToArrayAsync(ct); Assert.NotEmpty(selfDrafts); Assert.All(selfDrafts, d => Assert.Equal(("DRAFT", "SyntheticUnverified", (Guid?)null), (d.State, d.Provenance, d.ReviewedBy)));
+        Assert.Empty(await first.CrewCredentialDraftFiles.ToArrayAsync(ct)); Assert.All(await first.CrewCorrectionRequests.ToArrayAsync(ct), r => Assert.Equal(("OPEN", (Guid?)null), (r.State, r.DecidedBy)));
+        var starterCopies = await first.RiskStarterCopies.ToArrayAsync(ct); Assert.Equal(seed.Tenants.Count(), starterCopies.Length); Assert.All(starterCopies, x => Assert.Equal("TEMPLATE", x.TargetKind));
     }
 
     [Fact]
