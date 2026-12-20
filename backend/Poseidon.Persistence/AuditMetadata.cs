@@ -25,6 +25,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             HrTrainingPlanItem or HrTrainingPlanEvent or HrQualificationReview or HrQualificationDecision => "TenantPerson",
             // NP-11: a template is a company setting; an appraisal itself belongs to its vessel.
             AppraisalTemplate or AppraisalTemplateRevision => "Tenant",
+            // NP-05: emission factor sets are company settings; a fuel report belongs to its vessel.
+            EmissionFactorSet or EmissionFactorSetRevision => "Tenant",
             CommandReceipt { Action: "HrPositionDefinitionCreate" or "HrPositionDefinitionUpdate" or "HrPositionDefinitionStatus" or "HrPositionLinkSave" } => "Tenant",
             CommandReceipt { Action: "HrTrainingPlanCreate" or "HrTrainingPlanUpdate" or "HrTrainingPlanStatus" or "HrTrainingPlanCompletion" or "HrTrainingPlanVerification" or
                 "HrQualificationReviewOpen" or "HrQualificationReviewDecision" } => "TenantPerson",
@@ -1836,6 +1838,19 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CrewAppraisalRevision r => new(r.VesselId, r.AppraisalId, "CrewAppraisalRevision", null, r.Revision, Fields(
                 Field("Action", null, Closed(r.Action, Poseidon.Domain.CrewAppraisalPolicy.Actions)), Field("Revision", null, Number(r.Revision)), Field("State", null, Closed(r.State, Poseidon.Domain.CrewAppraisalPolicy.States)), Field("Personal", null, null, "ValuesWithheld"))),
             CrewAppraisalTraining r => new(r.VesselId, r.AppraisalId, "CrewAppraisalTraining", null, null, Fields(Field("Binding", null, "TrainingPlanReference"))),
+            // NP-05: closed states, kinds and revisions only. Factor values, fuel quantities and reasons stay in the records.
+            EmissionFactorSet x => new(null, x.Id, "EmissionFactorSet", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, x.Revision, Fields(
+                Field("Kind", null, Closed(x.Kind, Poseidon.Domain.EmissionFactorPolicy.Kinds)), Field("Number", null, Number(x.Number)), Field("Revision", null, Number(x.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.EmissionFactorPolicy.States), Closed(x.State, Poseidon.Domain.EmissionFactorPolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
+            EmissionFactorSetRevision x => new(null, x.SetId, "EmissionFactorSetRevision", null, x.Revision, Fields(
+                Field("Action", null, Closed(x.Action, EmissionStorage.SetActions)), Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.EmissionFactorPolicy.States)),
+                Field("Reason", null, null, "ValuesWithheld"), Field("ContentJson", null, null, "RevisionReference"))),
+            EmissionReport x => new(x.VesselId, x.Id, "EmissionReport", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, x.Revision, Fields(
+                Field("Revision", null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.EmissionReportPolicy.States), Closed(x.State, Poseidon.Domain.EmissionReportPolicy.States)),
+                Field("ContentJson", null, null, "RevisionReference"))),
+            EmissionReportRevision x => new(x.VesselId, x.ReportId, "EmissionReportRevision", null, x.Revision, Fields(
+                Field("Action", null, Closed(x.Action, Poseidon.Domain.EmissionReportPolicy.Actions)), Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.EmissionReportPolicy.States)),
+                Field("Reason", null, null, "ValuesWithheld"), Field("ContentJson", null, null, "RevisionReference"))),
             // NP-11: closed states, steps, editions and revisions only. The words of the Master and every reason stay in the review.
             SmsReview r => new(r.VesselId, r.Id, "SmsReview", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, r.Revision, Fields(
                 Field("Revision", null, Number(r.Revision)), Field("Edition", null, Number(r.Edition)), Field("State", BeforeState("State", Poseidon.Domain.SmsReviewPolicy.States), Closed(r.State, Poseidon.Domain.SmsReviewPolicy.States)),
@@ -2087,7 +2102,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         "PurchaseQuotationRecord", "PurchaseAwardRecord", "ExchangeRateRecord", "PurchaseOrderSave", "PurchaseOrderStep", "PurchaseOrderReceive", "PurchaseOrderTakeOver", "PurchaseLimitSave", "PurchaseLimitDecide",
         "WorkflowDefinitionCreate", "WorkflowDefinitionDraftSave", "WorkflowDefinitionSubmit", "WorkflowDefinitionDecide", "WorkflowDefinitionRevise", "WorkflowDefinitionRetire",
         "WorkflowDefinitionPublish", "WorkflowDefinitionUnpublish", "WorkflowSettingCreate", "WorkflowSettingDraftSave", "WorkflowSettingSubmit", "WorkflowSettingDecide", "WorkflowSettingRevise", "WorkflowSettingRetire",
-        "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign", "AppraisalTemplateCreate", "AppraisalTemplateSave", "AppraisalTemplateStep", "CrewAppraisalCreate", "CrewAppraisalSave", "CrewAppraisalStep", "CrewAppraisalTrainingPlan", "SmsReviewCreate", "SmsReviewSave", "SmsReviewStep", "SmsReviewRecommendationStep", "SafetyRecordCreate", "SafetyRecordSave", "SafetyRecordStep"];
+        "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign", "AppraisalTemplateCreate", "AppraisalTemplateSave", "AppraisalTemplateStep", "CrewAppraisalCreate", "CrewAppraisalSave", "CrewAppraisalStep", "CrewAppraisalTrainingPlan", "SmsReviewCreate", "SmsReviewSave", "SmsReviewStep", "EmissionFactorSetCreate", "EmissionFactorSetSave", "EmissionFactorSetStep", "EmissionReportCreate", "EmissionReportSave", "EmissionReportStep", "SmsReviewRecommendationStep", "SafetyRecordCreate", "SafetyRecordSave", "SafetyRecordStep"];
 
     // PLAN-1511-5201: closed HR audit summaries. Names, legal names, registration values, employee numbers,
     // source references and reasons are never copied into audit summaries.

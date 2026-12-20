@@ -378,6 +378,10 @@ public sealed class PoseidonDbContext(
     public DbSet<SafetyRecord> SafetyRecords => Set<SafetyRecord>();
     public DbSet<SafetyRecordRevision> SafetyRecordRevisions => Set<SafetyRecordRevision>();
     public DbSet<SmsReview> SmsReviews => Set<SmsReview>();
+    public DbSet<EmissionFactorSet> EmissionFactorSets => Set<EmissionFactorSet>();
+    public DbSet<EmissionFactorSetRevision> EmissionFactorSetRevisions => Set<EmissionFactorSetRevision>();
+    public DbSet<EmissionReport> EmissionReports => Set<EmissionReport>();
+    public DbSet<EmissionReportRevision> EmissionReportRevisions => Set<EmissionReportRevision>();
     public DbSet<SmsReviewRevision> SmsReviewRevisions => Set<SmsReviewRevision>();
     public DbSet<SmsReviewAction> SmsReviewActions => Set<SmsReviewAction>();
     public DbSet<SmsReviewActionStep> SmsReviewActionSteps => Set<SmsReviewActionStep>();
@@ -788,6 +792,11 @@ public sealed class PoseidonDbContext(
         SafetyEventFileStorage.Configure(model);
         SafetyRecordStorage.Configure(model);
         SmsReviewStorage.Configure(model);
+        EmissionStorage.Configure(model);
+        model.Entity<EmissionFactorSet>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<EmissionFactorSetRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<EmissionReport>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<EmissionReportRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SmsReview>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SmsReviewRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SmsReviewAction>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1576,6 +1585,7 @@ public sealed class PoseidonDbContext(
         SafetyEventFileStorage.Guard(changes);
         SafetyRecordStorage.Guard(changes);
         SmsReviewStorage.Guard(changes);
+        EmissionStorage.Guard(changes);
         CrewAppraisalStorage.Guard(changes);
         FieldOperationsStorage.Guard(changes);
         if(changes.Any(e=>e.Entity is ShipOpsLifecycleEvent && e.State!=EntityState.Added))

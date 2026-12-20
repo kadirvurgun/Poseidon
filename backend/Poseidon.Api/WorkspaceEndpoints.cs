@@ -159,6 +159,9 @@ public static class WorkspaceEndpoints
         if (CrewAppraisalEndpoints.ReadsTemplates(actor)) destinations = [.. destinations, new("appraisal-templates", "/app/appraisal-templates")];
         // NP-11: the same predicate as GET /api/v1/sms-reviews.
         if (SmsReviewEndpoints.Reads(actor)) destinations = [.. destinations, new("master-sms-review", "/app/master-sms-review")];
+        // NP-05: the same predicates as GET /api/v1/emissions/reports and /factor-sets.
+        if (EmissionEndpoints.ReadsReports(actor)) destinations = [.. destinations, new("emissions", "/app/emissions")];
+        if (EmissionEndpoints.ReadsFactors(actor)) destinations = [.. destinations, new("emission-factors", "/app/emission-factors")];
         // RAD-012: the same predicate as GET /api/v1/emission-applicability.
         if (EmissionApplicabilityEndpoints.CanRead(actor)) destinations = [.. destinations, new("emission-applicability", "/app/emission-applicability")];
         if (CertificateReader.Read(actor)) destinations = [.. destinations,
