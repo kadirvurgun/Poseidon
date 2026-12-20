@@ -294,7 +294,11 @@
       "rule_identity_immutable": "A szabály kulcsa és forrása nem módosítható; hozzon létre helyette új szabályt.",
       "sms_review_not_acknowledged": "Az iroda még nem igazolta az átvizsgálás átvételét, ezért a javaslataira még nem lehet válaszolni.",
       "sms_review_period_exists": "Ehhez a hajóhoz és időszakhoz már elküldtek egy átvizsgálást.",
-      "sms_review_recommendation_decided": "Az iroda által már eldöntött javaslat nem módosítható és nem törölhető."
+      "sms_review_recommendation_decided": "Az iroda által már eldöntött javaslat nem módosítható és nem törölhető.",
+      "emission_factor_incomplete": "A tényezőkészlet nem teljes, ezért még nem hagyható jóvá. Töltsön ki minden hiányzó értéket a forrásával, majd kérje meg egy második személyt a jóváhagyásra.",
+      "emission_factor_draft_exists": "Már nyitva van egy ilyen fajtájú tényezőkészlet-piszkozat. Fejezze be vagy vonja vissza azt a piszkozatot, mielőtt újat kezdene.",
+      "emission_report_incomplete": "Az üzemanyag-jelentés nem teljes. Adjon meg minden hiányzó részt, vagy jelölje ismeretlennek az indokkal, majd küldje el újra.",
+      "emission_report_overlap": "A hajó egy másik elküldött üzemanyag-jelentése már lefedi ennek az időszaknak egy részét. Módosítsa az időszakot, vagy küldesse vissza és javíttassa azt a jelentést."
     }
   },
   "code": {

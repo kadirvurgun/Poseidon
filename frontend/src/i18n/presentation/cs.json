@@ -294,7 +294,11 @@
       "rule_identity_immutable": "Klíč a zdroj pravidla nelze změnit; vytvořte raději nové pravidlo.",
       "sms_review_not_acknowledged": "Kancelář ještě nepotvrdila přijetí přezkumu, proto na jeho doporučení zatím nelze odpovědět.",
       "sms_review_period_exists": "Přezkum pro toto plavidlo a období již byl odeslán.",
-      "sms_review_recommendation_decided": "Doporučení, o kterém kancelář již rozhodla, nelze změnit ani odebrat."
+      "sms_review_recommendation_decided": "Doporučení, o kterém kancelář již rozhodla, nelze změnit ani odebrat.",
+      "emission_factor_incomplete": "Sada faktorů není úplná, proto ji zatím nelze schválit. Doplňte každou chybějící hodnotu se zdrojem a poté požádejte druhou osobu o schválení.",
+      "emission_factor_draft_exists": "Koncept sady faktorů tohoto druhu je již otevřený. Než začnete další, dokončete nebo stáhněte tento koncept.",
+      "emission_report_incomplete": "Palivová zpráva není úplná. Zadejte každou chybějící část nebo ji označte jako neznámou s uvedením důvodu a poté ji odešlete znovu.",
+      "emission_report_overlap": "Část tohoto období již pokrývá jiná odeslaná palivová zpráva tohoto plavidla. Změňte období nebo nechte tu zprávu vrátit a opravit."
     }
   },
   "code": {

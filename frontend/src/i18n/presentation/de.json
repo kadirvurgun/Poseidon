@@ -294,7 +294,11 @@
       "rule_identity_immutable": "Regelschlüssel und Quelle können nicht geändert werden; legen Sie stattdessen eine neue Regel an.",
       "sms_review_not_acknowledged": "Das Büro hat die Überprüfung noch nicht bestätigt; ihre Empfehlungen können noch nicht beantwortet werden.",
       "sms_review_period_exists": "Für dieses Schiff und diesen Zeitraum wurde bereits eine Überprüfung gesendet.",
-      "sms_review_recommendation_decided": "Eine Empfehlung, über die das Büro bereits entschieden hat, kann nicht geändert oder entfernt werden."
+      "sms_review_recommendation_decided": "Eine Empfehlung, über die das Büro bereits entschieden hat, kann nicht geändert oder entfernt werden.",
+      "emission_factor_incomplete": "Der Faktorsatz ist nicht vollständig und kann daher noch nicht genehmigt werden. Füllen Sie jeden fehlenden Wert mit seiner Quelle aus und bitten Sie dann eine zweite Person um Genehmigung.",
+      "emission_factor_draft_exists": "Ein Entwurf eines Faktorsatzes dieser Art ist bereits offen. Schließen Sie diesen Entwurf ab oder ziehen Sie ihn zurück, bevor Sie einen neuen beginnen.",
+      "emission_report_incomplete": "Der Kraftstoffbericht ist nicht vollständig. Geben Sie jeden fehlenden Teil ein oder markieren Sie ihn mit Begründung als unbekannt und senden Sie ihn dann erneut.",
+      "emission_report_overlap": "Ein anderer gesendeter Kraftstoffbericht dieses Schiffes deckt bereits einen Teil dieses Zeitraums ab. Ändern Sie den Zeitraum oder lassen Sie jenen Bericht zurückgeben und korrigieren."
     }
   },
   "code": {

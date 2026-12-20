@@ -294,7 +294,11 @@
       "rule_identity_immutable": "A chave e a origem da regra não podem ser alteradas; crie uma nova regra.",
       "sms_review_not_acknowledged": "O escritório ainda não confirmou o recebimento da revisão; suas recomendações ainda não podem ser respondidas.",
       "sms_review_period_exists": "Uma revisão para esta embarcação e período já foi enviada.",
-      "sms_review_recommendation_decided": "Uma recomendação já decidida pelo escritório não pode ser alterada nem removida."
+      "sms_review_recommendation_decided": "Uma recomendação já decidida pelo escritório não pode ser alterada nem removida.",
+      "emission_factor_incomplete": "O conjunto de fatores não está completo, portanto ainda não pode ser aprovado. Preencha cada valor faltante com a sua fonte e depois peça a uma segunda pessoa para aprová-lo.",
+      "emission_factor_draft_exists": "Já existe um rascunho de conjunto de fatores deste tipo aberto. Conclua ou retire esse rascunho antes de iniciar outro.",
+      "emission_report_incomplete": "O relatório de combustível não está completo. Informe cada parte faltante, ou marque-a como desconhecida com o motivo, e depois envie-o novamente.",
+      "emission_report_overlap": "Outro relatório de combustível enviado desta embarcação já cobre parte deste período. Altere o período ou solicite a devolução e a correção daquele relatório."
     }
   },
   "code": {

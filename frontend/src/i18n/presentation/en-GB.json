@@ -294,7 +294,11 @@
       "rule_identity_immutable": "The rule key and source cannot be changed; create a new rule instead.",
       "sms_review_not_acknowledged": "The office has not yet acknowledged the review, so its recommendations cannot be answered yet.",
       "sms_review_period_exists": "A review for this vessel and period has already been sent.",
-      "sms_review_recommendation_decided": "A recommendation the office has already decided on cannot be changed or removed."
+      "sms_review_recommendation_decided": "A recommendation the office has already decided on cannot be changed or removed.",
+      "emission_factor_incomplete": "The factor set is not complete, so it cannot be approved yet. Fill every missing value with its source, then ask a second person to approve it.",
+      "emission_factor_draft_exists": "A draft factor set of this kind is already open. Complete or withdraw that draft before starting another.",
+      "emission_report_incomplete": "The fuel report is not complete. Enter every missing part, or mark it unknown with the reason, then send it again.",
+      "emission_report_overlap": "Another sent fuel report of this vessel already covers part of this time. Change the period, or have that report returned and corrected."
     }
   },
   "code": {

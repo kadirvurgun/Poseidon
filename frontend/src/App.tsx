@@ -112,6 +112,8 @@ import { EmissionApplicabilityWorkspace } from './product/EmissionApplicabilityW
 import { AppraisalTemplatesWorkspace } from './product/AppraisalTemplatesWorkspace';
 import { CrewAppraisalsWorkspace } from './product/CrewAppraisalsWorkspace';
 import { MasterSmsReviewWorkspace } from './product/MasterSmsReviewWorkspace';
+import { EmissionsWorkspace } from './product/EmissionsWorkspace';
+import { EmissionFactorsWorkspace } from './product/EmissionFactorsWorkspace';
 import { SetupChecklistWorkspace } from './product/SetupChecklistWorkspace';
 import { CompanyListWorkspace } from './product/CompanyListWorkspace';
 import { CompaniesWorkspace } from './product/CompaniesWorkspace';
@@ -190,6 +192,8 @@ const appRoutes: readonly AppRouteRule[] = [
     // RAD-012: emission regulation applicability (Uyum › Mevzuat).
     ['EmissionApplicabilityWorkspace', path => /^\/app\/emission-applicability(?:\/|$)/.test(path), () => <EmissionApplicabilityWorkspace />],
     ['MasterSmsReviewWorkspace', path => /^\/app\/master-sms-review(?:\/|$)/.test(path), () => <MasterSmsReviewWorkspace />],
+    ['EmissionsWorkspace', path => /^\/app\/emissions(?:\/|$)/.test(path), () => <EmissionsWorkspace />],
+    ['EmissionFactorsWorkspace', path => /^\/app\/emission-factors(?:\/|$)/.test(path), () => <EmissionFactorsWorkspace />],
     ['CrewAppraisalsWorkspace', path => /^\/app\/crew-appraisals(?:\/|$)/.test(path), () => <CrewAppraisalsWorkspace />],
     ['AppraisalTemplatesWorkspace', path => /^\/app\/appraisal-templates(?:\/|$)/.test(path), () => <AppraisalTemplatesWorkspace />],
     ['RecognitionWorkspace', path => /^\/app\/recognition-review(?:\/|$)/.test(path), () => <RecognitionWorkspace />],

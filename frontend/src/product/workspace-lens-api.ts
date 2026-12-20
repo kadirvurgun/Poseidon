@@ -79,6 +79,8 @@ export const lensLabels: Record<string, readonly [
     'regulatory-trace': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3007"), sourceText("en", "pairs.m_7c1d2e9a4b6f3007")],
     'applicability': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3008"), sourceText("en", "pairs.m_7c1d2e9a4b6f3008")],
     'emission-applicability': [sourceText("tr", "pairs.m_e1a5000000000001"), sourceText("en", "pairs.m_e1a5000000000001")],
+    'emissions': [sourceText("tr", "pairs.m_e505000000000001"), sourceText("en", "pairs.m_e505000000000001")],
+    'emission-factors': [sourceText("tr", "pairs.m_e505000000000002"), sourceText("en", "pairs.m_e505000000000002")],
     'master-sms-review': [sourceText("tr", "pairs.m_11a0000000000001"), sourceText("en", "pairs.m_11a0000000000001")],
     'crew-appraisals': [sourceText("tr", "pairs.m_11b0000000000001"), sourceText("en", "pairs.m_11b0000000000001")],
     'appraisal-templates': [sourceText("tr", "pairs.m_11b0000000000002"), sourceText("en", "pairs.m_11b0000000000002")],

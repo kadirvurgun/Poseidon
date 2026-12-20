@@ -1,0 +1,111 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { changeAppLanguage } from '../i18n'
+import { EmissionsWorkspace } from './EmissionsWorkspace'
+import { EmissionFactorsWorkspace } from './EmissionFactorsWorkspace'
+
+// NP-05. Mocked API only; synthetic ids and FICTIONAL names.
+const ship = '11111111-1111-4111-8111-111111111111', id = '22222222-2222-4222-8222-222222222222', me = '44444444-4444-4444-8444-444444444444', set = '77777777-7777-4777-8777-777777777777'
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+const named = { vesselId: ship, vesselCode: 'SYN-1', vesselName: 'Fictional ship' }, at = '2026-12-14T08:00:00Z'
+const fleet = (items: unknown[]) => ({ items, truncated: false, canWrite: true, fleet: [{ id: ship, code: 'SYN-1', name: 'Fictional ship', kind: 'Ship', canWrite: true, status: 'Active' }], coverage: [] })
+const unknown = (...reasons: string[]) => ({ state: 'UNKNOWN', value: null, reasons })
+const known = (value: number) => ({ state: 'KNOWN', value, reasons: [] })
+const na = { applicability: 'NOT_APPLICABLE', applicabilityReasons: ['TUG_NOT_CII_SHIP_TYPE'] }
+const summary = (patch = {}) => ({ ...named, year: 2026, asOf: at, facts: { kind: 'TUG', shipType: null, shipTypeKnowledge: 'Unknown', grossTonnage: 480, grossTonnageKnowledge: 'Known', deadweight: null },
+  coverage: { from: '2026-01-01T00:00:00Z', coveredUntil: null, fullYear: false, gaps: [{ from: '2026-01-01T00:00:00Z', to: at }], reports: 0, unverified: 0, open: 1 },
+  sets: ['FUEL_FACTORS', 'CII_REFERENCE', 'CII_REDUCTION', 'EU_ETS', 'FUELEU'].map(kind => ({ kind, id: null, number: null, approvedAt: null })),
+  totals: { fuels: [{ fuel: 'MDO_MGO', mass: known(1.5) }], co2: unknown('NO_APPROVED_FUEL_FACTORS', 'COVERAGE_GAP'), distance: known(12), transportWork: known(0) },
+  cii: { ...na, attained: unknown(), reference: unknown(), reductionFactor: unknown(), required: unknown(), rating: null, boundaries: null, capacity: null, metric: null, reasons: [] },
+  eeoi: unknown('NO_TRANSPORT_WORK'), ets: { ...na, applicabilityReasons: ['NOT_CARGO_OR_PASSENGER_SHIP'], emissions: unknown(), surrenderShare: unknown(), surrender: unknown(), nonCo2Included: false },
+  fuelEu: { ...na, applicabilityReasons: ['NOT_CARGO_OR_PASSENGER_SHIP'], energy: unknown(), intensity: unknown(), target: unknown(), balance: unknown(), penalty: unknown() }, limits: ['NOT_A_VERIFIED_REPORT'], ...patch })
+const content = { startAt: '2026-12-01T00:00:00Z', endAt: null, scope: null, scopeReason: null, fromPort: null, toPort: null, distance: null, cargo: null, fuels: [], records: [], note: null }
+const report = (patch = {}) => ({ id, ...named, state: 'DRAFT', version: 3, revision: 1, content, missing: ['endAt', 'scope', 'distance', 'cargo', 'fuels'], steps: ['SUBMIT', 'WITHDRAW'], canSave: true,
+  createdBy: me, createdAt: at, savedAt: at, verifiedBy: null, verifiedAt: null, records: [], history: [], ...patch })
+const sent: { url: string; method: string; body: Record<string, unknown> }[] = []
+let shown: unknown, record: unknown
+beforeEach(async () => {
+  await changeAppLanguage('en', false)
+  shown = summary(); record = report(); sent.length = 0
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, canReadCompanies: true, canCreate: false, canSearch: false, actorId: me, tenantId: '55555555-5555-4555-8555-555555555555', csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (init?.method && init.method !== 'GET') { sent.push({ url, method: init.method, body: JSON.parse(String(init.body)) as Record<string, unknown> }); return json(record) }
+    if (url.includes('/summary')) return json(shown)
+    if (url.includes('/waste-balance')) return json({ ...named, from: '2026-01-01T00:00:00Z', to: at, tanks: [], pending: 2, records: [],
+      epi: [{ stream: 'OIL_RESIDUE', measure: 'GENERATED', quantity: { state: 'UNKNOWN', quantity: null, unit: null, reasons: ['NO_RETENTION_RECORD'] }, verified: true, records: [] }] })
+    if (url.includes(`/emissions/reports/${id}`)) return json(record)
+    if (url.includes('/emissions/reports')) return json(fleet([{ id, ...named, state: 'DRAFT', version: 3, startAt: at, endAt: null, scope: null, fromPort: null, toPort: null, missingCount: 5, canEdit: true, savedAt: at }]))
+    if (url.includes('/factor-sets/proposals')) return json([])
+    if (url.includes(`/factor-sets/${set}`)) return json({ id: set, kind: 'EU_ETS', number: 1, state: 'DRAFT', version: 2, revision: 1, invalid: [], missing: ['parameters'], steps: ['APPROVE', 'WITHDRAW'], canSave: true,
+      content: { title: 'FICTIONAL title', note: null, sources: [], fuels: [], bands: [], years: [{ year: 2026, value: 70, source: 'S1' }], parameters: [{ key: 'GWP_CH4', value: null, source: 'S1' }] },
+      createdBy: me, createdAt: at, savedAt: at, approvedBy: null, approvedAt: null, history: [] })
+    if (url.includes('/factor-sets')) return json({ items: [{ id: set, kind: 'EU_ETS', number: 1, state: 'DRAFT', version: 2, title: 'FICTIONAL title', missingCount: 1, approvedAt: null, savedAt: at, canEdit: true }], canDraft: true, canApprove: true })
+    return json({}, 404)
+  }))
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+const open = (address: string) => { history.replaceState(null, '', address); return render(<EmissionsWorkspace/>) }
+
+describe('energy and emissions', () => {
+  it('shows a tug as not rated with the reason and every missing figure as unknown, never zero', async () => {
+    open(`/app/emissions?vessel=${ship}`)
+    const cii = await screen.findByTestId('emission-cii')
+    expect(cii).toHaveAttribute('data-applicability', 'NOT_APPLICABLE')
+    expect(within(cii).getByText(/A tug is not a ship type/)).toBeInTheDocument()
+    expect(cii.querySelector('[data-status="A"], [data-status="B"], [data-status="C"], [data-status="D"], [data-status="E"]')).toBeNull()
+    const totals = screen.getByTestId('emission-totals')
+    expect(totals.querySelector('[data-reasons="NO_APPROVED_FUEL_FACTORS COVERAGE_GAP"]')).not.toBeNull()
+    expect(within(totals).queryByText(/^0 t$/)).toBeNull()
+    expect(document.querySelector('[data-state="NO_APPROVED_SET"]')).not.toBeNull()
+    expect(document.querySelector('[data-state="COVERAGE_GAP"]')).not.toBeNull()
+  })
+  it('refuses a rating for a ship that is not rated', async () => {
+    shown = summary({ cii: { ...(summary().cii), rating: 'A' } }); open(`/app/emissions?vessel=${ship}`)
+    await waitFor(() => expect(screen.queryByTestId('emission-cii')).toBeNull())
+    expect(await screen.findByRole('button', { name: /try again|retry/i })).toBeInTheDocument()
+  })
+  it('lists the fuel reports of every vessel without a vessel chosen', async () => {
+    open('/app/emissions')
+    expect(await screen.findByText('Choose a vessel in the list to see its year figures and its waste balance.')).toBeInTheDocument()
+    expect((await screen.findAllByText('Draft')).length).toBeGreaterThan(0)
+  })
+  it('shows the sludge generated as unknown without a sounding and counts the unsent records apart', async () => {
+    open(`/app/emissions?vessel=${ship}`); await screen.findByTestId('emission-cii')
+    await userEvent.click(screen.getByRole('radio', { name: 'Sludge and waste' }))
+    const epi = await screen.findByTestId('emission-epi')
+    expect(epi.querySelector('[data-measure="GENERATED"] [data-state="UNKNOWN"]')).not.toBeNull()
+    expect(document.querySelector('[data-state="PENDING"]')).toHaveTextContent('2')
+  })
+  it('names what is missing and keeps Submit closed', async () => {
+    open(`/app/emissions?vessel=${ship}&record=${id}`)
+    const missing = await screen.findByTestId('emission-report-missing')
+    expect(within(missing).getByText('Cargo carried (or why it is not known)')).toBeInTheDocument()
+    await userEvent.click(screen.getByText('Submit', { selector: 'summary' }))
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled()
+  })
+  it('sends a step with the expected version', async () => {
+    record = report({ missing: [] }); open(`/app/emissions?vessel=${ship}&record=${id}`)
+    await userEvent.click(await screen.findByText('Submit', { selector: 'summary' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Submit' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toMatchObject({ method: 'POST', body: { action: 'SUBMIT', expectedVersion: 3, reason: null } })
+    expect(sent[0].url).toContain(`/emissions/reports/${id}/steps?vesselId=${ship}`)
+  })
+})
+
+describe('emission factors', () => {
+  it('shows a draft with its missing values and keeps Approve closed', async () => {
+    history.replaceState(null, '', `/app/emission-factors?set=${set}`); render(<EmissionFactorsWorkspace/>)
+    const missing = await screen.findByTestId('emission-factor-missing')
+    expect(within(missing).getByText('Every parameter')).toBeInTheDocument()
+    expect(document.querySelector('[data-state="MISSING"]')).not.toBeNull()
+    await userEvent.click(screen.getByText('Approve', { selector: 'summary' }))
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
+  })
+  it('says which kinds have no approved set', async () => {
+    history.replaceState(null, '', '/app/emission-factors'); render(<EmissionFactorsWorkspace/>)
+    expect((await screen.findAllByText('No approved set of this kind: the figures that need it stay unknown.')).length).toBe(5)
+  })
+})
