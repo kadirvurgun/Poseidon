@@ -126,3 +126,11 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - Dalga 2 başladı (worktree'ler nozzle-parity 54336262'den): np-finance (NP-13 finans + tedarikçi portalı), np-emissions (NP-05 emisyon/EPI/çamur), np-selfservice (NP-06 ekip self-servis + NP-09 başlangıç risk şablonları). np-readiness'te QA4 düzeltmesi sürüyor.
 - Sırada: NP-04 (dinlenme formu/imza; np-readiness birleşince, CREW_REST_RULE üstüne), NP-07 PWA/kamera/push; dalga 3: NP-14 bordro, NP-10 rapor, NP-08 ERP/API, NP-15 AIS.
 - Docker kapalı: veritabanı testleri yalnız CI'da.
+
+## Durum 21.12 03:20
+- PR #77 dalı 4ee802fc'de: NP-03, NP-12, NP-11, DESIGN-06 (59f6818f), NP-06+NP-09, NP-05, NP-13 birleşti (her biri bağımsız QA notlu kabul). CI koşuyor.
+- ce1553f6 CI kırmızısı teşhis edildi ve bf9b66a1'de düzeltildi: VesselReferences kararları (DueNoticeEmission.RecordId, RiskStarterCopy.TargetId), menü etiket testi CrewSelfServiceEndpoints'i de okur, CrewSelfServiceApiTests bağsız+yetkisiz hesap için 403 kabul eder, NP-11 `.record-form` CSS'i DESIGN-06 RecordForm'u daraltıyordu → bizim sınıflar `entry-form*`.
+- Birleştirme aracı: scratchpad `jmerge.py` (git :1/:2/:3 aşamalarından anahtar bazlı JSON birleştirme). S1 sayaçları: base + her paketin artışı.
+- NP-01/02: QA5 düzeltmesi ajanda (np-readiness 007fc9dc), kendi CI'ını bekliyor. Sonra emniyet QA 6.
+- Üç pakette ayrı kişi karşılaştırma yardımcıları var (EmissionSecondPerson, FinanceSecondPerson, readiness PersonAccounts.Distinct): NP-01/02 birleşince tek yardımcıya indir.
+- Sırada: NP-04 (dinlenme formu/imza, NP-01/02 sonrası), NP-07 PWA/kamera/push; dalga 3: NP-14, NP-10, NP-08, NP-15.
