@@ -210,6 +210,10 @@ public static class RegulatoryQualificationEndpoints
                 var failure = RegulatoryQualificationPolicy.Transition(prior?.State, cmd.State, content, prior?.AuthorId != a.Id && r.ActorId != a.Id,
                     prior?.ActorId != a.Id, cmd.Evidence, DateOnly.FromDateTime(now.UtcDateTime), r.RuleJson == null ? new("DRAFT", "9999-12-31") : ApplicabilityEngine.Parse(r.RuleJson).Lifecycle);
                 if (failure != null) return await Fail(h, 409, failure);
+                // NP-01/02 safety QA6: IN_FORCE is the step that lets the qualified content (tug calculation, eligibility criteria, owning document roles, control age and
+                // acknowledgement) decide RELEASE and GO. It compares persons both ways (PersonAccounts.Distinct) with the draft author, the rule author and the previous step.
+                if (cmd.State == "IN_FORCE" && await PersonAccounts.Distinct(db, a.Id, [prior!.AuthorId, r.ActorId, prior.ActorId], ct) is { } distinct)
+                    return await Fail(h, 409, distinct == PersonAccounts.SamePerson ? "independent_reviewer_required" : distinct);
                 if (content.OwnerId != null) {
                     var owners = h.RequestServices.GetRequiredService<FederationSettings>().People(a.TenantId).Where(m => m.ActorId == content.OwnerId && m.ActorKind == "Human" &&
                         ActorResolver.TrustedRoleContext(m.RoleReferences)?.Split(',').Contains(content.OwnerRole?.ToString("D")) == true &&

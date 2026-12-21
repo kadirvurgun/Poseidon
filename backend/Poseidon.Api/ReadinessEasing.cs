@@ -70,6 +70,23 @@ internal static class PersonAccounts
         var ids = accounts.Where(a => a != Guid.Empty).Distinct().ToArray(); if (ids.Length == 0) return [];
         return [.. await db.HrPersonAccounts.AsNoTracking().Where(l => ids.Contains(l.AccountId) && l.ApprovedBy != null).Select(l => l.AccountId).Distinct().ToArrayAsync(ct)];
     }
+    // NP-01/02 safety QA6: the reader form of Distinct. A step taken earlier (a verification, a closure) counts only when its decider and every involved account are resolved
+    // to persons (approved links; ended links count) and the decider is none of those persons. An unknown (null) involved account never counts: UNKNOWN is never ready.
+    // Counter resolves the accounts of many steps with two queries; Counted is the one-step form.
+    internal static async Task<Func<Guid, IEnumerable<Guid?>, bool>> Counter(PoseidonDbContext db, IEnumerable<Guid?> accounts, CancellationToken ct)
+    {
+        var ids = accounts.OfType<Guid>().Where(a => a != Guid.Empty).Distinct().ToArray();
+        var known = await Resolved(db, ids, ct); var person = await Canonical(db, ids, ct);
+        return (decider, involved) =>
+        {
+            var others = involved.ToArray();
+            return known.Contains(decider) && others.All(o => o is { } g && g != Guid.Empty && known.Contains(g)) && others.All(o => person(o!.Value) != person(decider));
+        };
+    }
+    internal static async Task<bool> Counted(PoseidonDbContext db, Guid decider, IEnumerable<Guid?> involved, CancellationToken ct)
+    {
+        var others = involved.ToArray(); return (await Counter(db, [decider, .. others], ct))(decider, others);
+    }
     // The status of a refusal from Distinct when the caller has no own code for it.
     internal static int Status(string refusal) => refusal == SamePerson ? 403 : 409;
     // Every person this account was ever linked to; ended links count.

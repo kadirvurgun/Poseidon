@@ -38,7 +38,7 @@ public sealed class ReadinessReaderGuardTests
         // ---- Held by the older rule for defects, with the same comparison of persons
         ["Defects"] = (Held, "DefectLifecyclePolicy.Lowered: a lower criticality waits for the assessment of another person; a critical, high or unknown defect cannot be cancelled (RecordCancellationPolicy)"),
         ["DefectRevisions"] = (Held, "DefectLifecyclePolicy.Lowered: append-only; every earlier criticality is compared"),
-        ["DefectLifecycles"] = (Evidence, "a defect counts as closed only after the verification and the closure by another person, for that revision of the declaration"),
+        ["DefectLifecycles"] = (Evidence, "a defect counts as closed only for that revision of the declaration and only while the verifier, the effectiveness reviewer and the closer are persons resolved by approved links and none of them is the person of an account that recorded a corrective action (PersonAccounts.Distinct at the step, PersonAccounts.Counter in the reader, safety QA6)"),
         ["DefectLifecycleRecords"] = (Evidence, "append-only steps of that lifecycle"),
         // ---- Counts only after a second person decided
         ["CompanyRules"] = (Approved, "weather limits, hours of rest, drill intervals, certificate list and severity policy: a second person approves; without an approved rule the answer is unknown"),
@@ -68,7 +68,7 @@ public sealed class ReadinessReaderGuardTests
         ["CertificateAssertionHeads"] = (Evidence, "the verification by an appointed person who is not the same person as anyone who wrote any revision of that certificate (ended links count; two accounts of one person count) and who has a person link"), ["CertificateAssertionEvents"] = (Evidence, "append-only events of that verification"),
         ["ControlEvidenceHeads"] = (Evidence, "minimum manning, capability and condition documents count only reviewed by another person; a withdrawn one proves nothing"), ["ControlEvidenceRevisions"] = (Evidence, "append-only"),
         ["ControlEvidenceEdges"] = (Evidence, "links of one evidence revision"), ["ControlEvidenceRequirements"] = (Evidence, "requirements of one evidence revision"),
-        ["HumanReviewHeads"] = (Evidence, "the review by another person"), ["HumanReviewEvents"] = (Evidence, "append-only events of that review"), ["OperationEquipmentBindings"] = (Evidence, "says which document kind a reviewed revision is"),
+        ["HumanReviewHeads"] = (Evidence, "the review by another person, compared by person both ways (PersonAccounts.Distinct at VERIFIED, PersonAccounts.Counted in the readers, safety QA6)"), ["HumanReviewEvents"] = (Evidence, "append-only events of that review"), ["OperationEquipmentBindings"] = (Evidence, "says which document kind a reviewed revision is"),
         ["ApplicabilityEvaluations"] = (Evidence, "the calculated result that a review pins"), ["EvaluationOwningReferences"] = (Evidence, "what that result read"),
         ["TugDraftPlanTugs"] = (Evidence, "append-only tugs of one plan revision; they count only for the revision that a reviewed document pins, and a tug the reader may not see withholds the document"),
         ["RegulatoryDraftRevisions"] = (Evidence, "append-only profile snapshots that an evaluation pins; a newer profile or a changed construction file makes the pinned evaluation stale, and the evaluation counts only reviewed by another person"),

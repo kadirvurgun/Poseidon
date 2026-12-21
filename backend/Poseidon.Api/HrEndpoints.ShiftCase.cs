@@ -368,6 +368,20 @@ public static partial class HrEndpoints
         return MoveAccountLink(c, row, cmd.Action == "Cancel" ? "Cancelled" : "Ended", cmd.ReasonCode);
     }
     private static bool MayConfirm(HrPersonAccount x, Guid actor) => HrAuthorship.Independent(x.Authors, actor.ToString()) && x.AccountId != actor;
+    // NP-01/02 safety QA6: a link is what tells two accounts of one human apart in every second-person step, so its approval compares persons, never only accounts.
+    // The approver needs an active link of its own (person_link_required_to_decide); it is never the person being linked, nor a person the linked account was ever linked to,
+    // and every proposing account must be resolved to a person other than the approver's (writer_person_link_required / separation_of_duties; PersonAccounts.Distinct).
+    // Bootstrap: with no linked HR approver in a tenant nobody approves through this API; the first approver link is an operator step outside the API (NP-02.md), never one person alone.
+    private static async Task<string?> ApprovalRefusal(PoseidonDbContext db, HrPersonAccount x, Guid actor, CancellationToken ct)
+    {
+        if (!MayConfirm(x, actor)) return PersonAccounts.SamePerson;
+        var proposers = x.Authors.Select(a => Guid.TryParse(a, out var id) ? (Guid?)id : null).ToArray();
+        if (proposers.Length == 0 || proposers.Contains(null)) return await PersonAccounts.Linked(db, actor, ct) ? PersonAccounts.WriterLinkRequired : PersonAccounts.LinkRequired;
+        var refusal = await PersonAccounts.Distinct(db, actor, proposers, ct);
+        if (refusal is not (null or PersonAccounts.WriterLinkRequired)) return refusal;
+        if ((await PersonAccounts.Persons(db, actor, ct)).Contains(x.PersonId) || await PersonAccounts.Same(db, actor, [x.AccountId], ct)) return PersonAccounts.SamePerson;
+        return refusal;
+    }
     private static async Task<Outcome> DecideAccountLink(Ctx c, Guid? id, Guid? _, HrShiftActionCommand cmd)
     {
         var row = await c.Db.HrPersonAccounts.SingleOrDefaultAsync(x => x.Id == id, c.Ct);
@@ -378,18 +392,20 @@ public static partial class HrEndpoints
         // Neither the person who stated the link nor the account itself confirms it.
         if (!MayConfirm(row, c.Actor.Id)) return Outcome.Fail(403, "separation_of_duties");
         if (cmd.Action == "Refuse") return MoveAccountLink(c, row, "Cancelled", cmd.ReasonCode);
+        if (await ApprovalRefusal(c.Db, row, c.Actor.Id, c.Ct) is { } refusal) return Outcome.Fail(PersonAccounts.Status(refusal), refusal == PersonAccounts.SamePerson ? "separation_of_duties" : refusal);
         if (!HumanAccounts(c.Http, c.Actor.TenantId).Any(x => x.Id == row.AccountId)) return Outcome.Fail(409, "hr_account_unavailable");
         (row.ApprovedBy, row.ApprovedAt) = (c.ActorId, c.Now);
         return MoveAccountLink(c, row, "Active", null);
     }
-    private static HrPersonAccountDto AccountLinkDto(HttpContext h, TrustedActor a, HrPersonAccount x, HrAccountOptionDto[] accounts)
+    private static async Task<HrPersonAccountDto> AccountLinkDto(HttpContext h, PoseidonDbContext db, TrustedActor a, HrPersonAccount x, HrAccountOptionDto[] accounts, CancellationToken ct)
     {
         var (write, decides) = (Writes(a, "hr.person.account.write"), Decides(h, a, "hr.person.account.approve") && MayConfirm(x, a.Id));
+        var approves = decides && x.State == "Proposed" && await ApprovalRefusal(db, x, a.Id, ct) == null;
         return new(x.Id, x.EmploymentId, x.PersonId, x.AccountId, accounts.SingleOrDefault(o => o.Id == x.AccountId)?.Roles ?? [], x.State, x.CreatedAt, x.ApprovedAt, x.EndedAt, x.Revision, x.Version,
-            Actions((decides && x.State == "Proposed", "Approve"), (decides && x.State == "Proposed", "Refuse"), (write && x.State == "Proposed", "Cancel"), (write && x.State == "Active" && x.AccountId != a.Id, "End")));
+            Actions((approves, "Approve"), (decides && x.State == "Proposed", "Refuse"), (write && x.State == "Proposed", "Cancel"), (write && x.State == "Active" && x.AccountId != a.Id, "End")));
     }
     private static async Task<object?> AccountLinkRepresentation(Ctx c, Guid id) =>
-        await c.Db.HrPersonAccounts.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? AccountLinkDto(c.Http, c.Actor, row, HumanAccounts(c.Http, c.Actor.TenantId)) : null;
+        await c.Db.HrPersonAccounts.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? await AccountLinkDto(c.Http, c.Db, c.Actor, row, HumanAccounts(c.Http, c.Actor.TenantId), c.Ct) : null;
     private static async Task<IResult> ListPersonAccounts(HttpContext h)
     {
         var (actor, denied) = await Reader(h, "hr.employment.read"); if (denied != null) return denied;
@@ -400,6 +416,7 @@ public static partial class HrEndpoints
         var rows = await db.HrPersonAccounts.AsNoTracking().Where(x => x.PersonId == employment.PersonId).OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Take(50).ToArrayAsync(ct);
         var accounts = HumanAccounts(h, a.TenantId);
         var link = Writes(a, "hr.person.account.write") && employment.State == "Active" && !rows.Any(x => x.State is "Proposed" or "Active");
-        return await Found(h, new HrPersonAccountListDto(rows.Select(x => AccountLinkDto(h, a, x, accounts)).ToArray(), link ? accounts : [], link), employmentId);
+        var items = new List<HrPersonAccountDto>(); foreach (var x in rows) items.Add(await AccountLinkDto(h, db, a, x, accounts, ct));
+        return await Found(h, new HrPersonAccountListDto([.. items], link ? accounts : [], link), employmentId);
     }
 }

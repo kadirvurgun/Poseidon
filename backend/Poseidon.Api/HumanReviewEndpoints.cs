@@ -93,6 +93,13 @@ public static class HumanReviewEndpoints
             db.TugCapabilityBindings.Any(b => b.VesselId == vessel && b.Kind == edge.TargetKind && b.Id == edge.TargetId && b.Revision == edge.TargetRevision))) &&
         (r.FileId == null || db.StoredFiles.Any(f => f.Id == r.FileId && f.VesselId == vessel && f.Revision == r.FileRevision && f.Checksum == r.Checksum &&
             db.FileStages.Any(s => s.Id == f.Id && s.VesselId == vessel && s.PersonId == null && s.DocumentId == null && s.State == "CleanTransport"))));
+    // Every account that wrote the evidence up to this revision; null is an unattributed revision (it never counts as a known person).
+    internal static async Task<Guid?[]> EvidenceWriters(PoseidonDbContext db, Guid vessel, Guid evidence, long revision, CancellationToken ct)
+    {
+        var writers = await db.ControlEvidenceRevisions.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == "Evidence" && e.Id == evidence && e.Revision <= revision)
+            .Select(e => e.ActorId).Distinct().ToArrayAsync(ct);
+        return writers.Length == 0 ? [null] : writers;
+    }
     public static void MapHumanReviews(this IEndpointRouteBuilder app)
     {
         foreach (var (route, kind) in new[] { ("verifications", "Verification"), ("decisions", "Decision") }) {
@@ -462,6 +469,16 @@ public static class HumanReviewEndpoints
             // PLAN-1511-5402 dynamic SoD helper: unknown submitter/author fails closed, same record only.
             var independent = prior != null && SeparationOfDuties.Independent(a.Id, prior.SubmitterId, ev.ActorId, co.ActorId);
             if (cmd.State == "VERIFIED" && !independent) return await Fail(h, 409, "separation_of_duties");
+            // NP-01/02 safety QA6: a verification is what lets minimum manning, crew role, tow equipment and capability documents count for RELEASE and GO. It compares
+            // persons both ways (PersonAccounts.Distinct): the verifier with an active person link, the submitter and every writer of the evidence up to this revision resolved
+            // to persons, none of them the verifier; the author of the control is compared by person as well. The readers count only such a verification (PersonAccounts.Counted).
+            if (cmd.State == "VERIFIED" && kind == "Verification") {
+                var writers = await EvidenceWriters(db, vessel, ev.Id, ev.Revision, ct);
+                var distinct = await PersonAccounts.Distinct(db, a.Id, [prior!.SubmitterId, .. writers], ct);
+                if (distinct == null && await PersonAccounts.Same(db, a.Id, [co.ActorId], ct)) distinct = PersonAccounts.SamePerson;
+                if (distinct == null && writers.Contains(null)) distinct = PersonAccounts.WriterLinkRequired; // an unattributed revision is no known person
+                if (distinct != null) return await Fail(h, 409, distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
+            }
             if (cmd.State == "VERIFIED" && cmd.EvaluationId == null) return await Fail(h, 409, "authoritative_evaluation_unavailable");
             var qualified = await QualifiedControlContext.Resolve(db, vessel, requirementPins, "Evidence", content, ev.FileId != null, now, ct, h.RequestServices.GetRequiredService<FederationSettings>());
             var fresh = qualified.Blockers.Length == 0;

@@ -148,6 +148,9 @@ public static class SafetyInvestigationEndpoints
         if (!string.Equals(v.Hash, cmd.ContentHash, StringComparison.Ordinal)) return SafetyOutcome.Fail(409, "submitted_content_changed");
         if (SafetyEventPolicy.ReviewInvestigation(v.State, cmd.Decision, c.Actor.Id, SafetyEventCommands.Ids(v.AuthorsJson), v.SubmittedBy, reporter) is { Ok: false } d) return SafetyOutcome.From(d);
         if (await SafetyEventFileEndpoints.InvestigationUploader(c.Db, v.EventId, c.Actor.Id, c.Ct)) return SafetyOutcome.Fail(403, "separation_of_duties");
+        // NP-01 safety QA6: an approved investigation opens the way to closing a high event for RELEASE. The approval compares persons both ways (PersonAccounts.Distinct):
+        // the reviewer with an active person link, every author and the submitter resolved to persons, none of them the reviewer.
+        if (cmd.Decision == "APPROVE" && await Refusal(c.Db, c.Actor.Id, [.. SafetyEventCommands.Ids(v.AuthorsJson).Select(x => (Guid?)x), v.SubmittedBy], c.Ct) is { } refused) return refused;
         c.Db.SafetyInvestigationDecisions.Add(new() { TenantId = v.TenantId, VesselId = v.VesselId, Id = Guid.NewGuid(), EventId = v.EventId, Revision = v.Revision,
             Decision = cmd.Decision, ContentHash = v.Hash, Reason = cmd.Reason, ActorId = c.Actor.Id, DecidedAt = c.Now });
         v.Revision++; v.State = cmd.Decision switch { "APPROVE" => "APPROVED", "RETURN" => "RETURNED", _ => "REJECTED" };
@@ -201,6 +204,9 @@ public static class SafetyInvestigationEndpoints
         if (SafetyEventPolicy.Step(SafetyEventReader.View(a), cmd.Kind, cmd.Outcome, c.Actor.Id, c.Actor.Permissions.ToHashSet(StringComparer.Ordinal)) is { Ok: false } d)
             return SafetyOutcome.From(d);
         if (!await PreSurveyChecklistEndpoints.FilesVisible(c.Db, c.Actor, c.Vessel, cmd.Evidence ?? [], c.Ct)) return SafetyOutcome.Fail(422, "linked_resource_unavailable");
+        // NP-01 safety QA6: a verified and effective action is what a closure needs; both compare persons both ways with the owner, the completer (and the verifier).
+        if ((cmd.Kind == "VERIFY" && cmd.Outcome == "VERIFIED" || cmd.Kind == "EFFECTIVENESS" && cmd.Outcome == "EFFECTIVE") &&
+            await Refusal(c.Db, c.Actor.Id, cmd.Kind == "VERIFY" ? [a.OwnerId, a.CompletedBy] : [a.OwnerId, a.CompletedBy, a.VerifiedBy], c.Ct) is { } refused) return refused;
         a.Revision++;
         switch (cmd.Kind)
         {
@@ -218,6 +224,10 @@ public static class SafetyInvestigationEndpoints
         return SafetyOutcome.Ok(e.Id, e.Revision);
     }
 
+    // The person comparison of the steps above; the same person keeps this module's 403 separation_of_duties.
+    private static async Task<SafetyOutcome?> Refusal(PoseidonDbContext db, Guid actor, Guid?[] involved, CancellationToken ct) =>
+        await PersonAccounts.Distinct(db, actor, involved, ct) is { } distinct ? SafetyOutcome.Fail(PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct) : null;
+
     // Independent closure: the reviewer is neither the reporter nor an investigation author and cannot bypass a blocker.
     private static async Task<SafetyOutcome> Close(SafetyContext<SafetyEventReasonCommand> c)
     {
@@ -231,6 +241,10 @@ public static class SafetyInvestigationEndpoints
         var blockers = SafetyEventPolicy.ClosureBlockers(e.State, e.InvestigationRequired, v?.State, v?.State == "APPROVED" ? SafetyEventReader.Investigation(v.ContentJson) : null,
             actions.Select(SafetyEventReader.View).ToArray());
         if (blockers.Length > 0) return SafetyOutcome.Fail(422, "safety_event_closure_blocked", blockers);
+        // NP-01 safety QA6: a closure after an investigation compares persons both ways (PersonAccounts.Distinct) with every author and the submitter of the investigation
+        // and every account that completed an action; the closer needs an active person link.
+        if (e.State == SafetyEventPolicy.ActionTracking && await Refusal(c.Db, c.Actor.Id, [.. (v == null ? Array.Empty<Guid>() : SafetyEventCommands.Ids(v.AuthorsJson)).Select(x => (Guid?)x), v?.SubmittedBy,
+            .. actions.Where(x => x.CompletedBy != null).Select(x => x.CompletedBy)], c.Ct) is { } closeRefused) return closeRefused;
         // Who assessed the event and closes it without an investigation is the only person who judged it: it stays open for readiness until a second person confirms.
         // NP-01 QA5: compared both ways (PersonAccounts.Distinct): when the assessor or the closer is not linked to a person, it is not known that two persons judged it, so it waits as well.
         if (e.State == SafetyEventPolicy.Triaged && await PersonAccounts.Distinct(c.Db, c.Actor.Id, [await c.Db.SafetyEventTriages.AsNoTracking().Where(t => t.EventId == e.Id).OrderByDescending(t => t.Revision).Select(t => (Guid?)t.ActorId).FirstOrDefaultAsync(c.Ct)], c.Ct) != null)

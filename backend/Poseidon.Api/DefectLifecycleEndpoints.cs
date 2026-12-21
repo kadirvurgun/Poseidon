@@ -79,6 +79,10 @@ public static class DefectLifecycleEndpoints
         var evaluation = DefectLifecyclePolicy.Evaluate(records.Select(Entry).ToArray(), DeclaredCriticality(defect.FieldsJson), defect.Revision, c.Now);
         var decision = DefectLifecyclePolicy.Decide(kind, evaluation, head != null, c.Actor.Id, c.Actor.Permissions, cmd, c.SubId);
         if (decision.Status != 200) return TechnicalOutcome.Fail(decision.Status, decision.Code!, decision.Missing);
+        // NP-02 safety QA6: verification, effectiveness and closure are what make a defect count as closed for GO. They compare persons both ways (PersonAccounts.Distinct):
+        // the decider with an active person link, every account that recorded a corrective action resolved to a person, and none of them the decider (any account of it).
+        if (Positive(kind, cmd.Outcome) && await PersonAccounts.Distinct(db, c.Actor.Id, [.. evaluation.ActionOwners.Select(o => (Guid?)o)], c.Ct) is { } distinct)
+            return TechnicalOutcome.Fail(PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
         if (head == null)
         {
             head = new DefectLifecycle { TenantId = c.Actor.TenantId, VesselId = c.Vessel, DefectId = id, Revision = 1 };
@@ -100,6 +104,8 @@ public static class DefectLifecycleEndpoints
         return TechnicalOutcome.Ok(id, head.Revision);
     }
 
+    // The steps that let a defect count as closed; a negative outcome only asks for more and needs no second person.
+    private static bool Positive(string kind, string? outcome) => kind == "CLOSE" || kind == "VERIFY" && outcome == "VERIFIED" || kind == "EFFECTIVENESS" && outcome == "EFFECTIVE";
     private static Func<PoseidonDbContext, TrustedActor, Guid, Guid, DateTimeOffset, CancellationToken, Task<object?>> Fresh(HttpContext h) =>
         async (db, actor, vessel, id, now, ct) => await Describe(db, actor, vessel, id, now, CertificateRenewalEndpoints.Human(h, actor), ct);
 
@@ -112,7 +118,8 @@ public static class DefectLifecycleEndpoints
             .OrderBy(r => r.Sequence).ToArrayAsync(ct);
         var declared = DeclaredCriticality(defect.FieldsJson);
         var e = DefectLifecyclePolicy.Evaluate(records.Select(Entry).ToArray(), declared, defect.Revision, now);
-        bool May(string kind, Guid? measure = null) => CanRecord(actor, vessel, kind) && (human || !HumanOnly(kind)) && (kind == "START" ? head == null :
+        var distinct = head == null || e.Stage == DefectLifecyclePolicy.Closed ? null : await PersonAccounts.Distinct(db, actor.Id, [.. e.ActionOwners.Select(o => (Guid?)o)], ct);
+        bool May(string kind, Guid? measure = null) => CanRecord(actor, vessel, kind) && (human || !HumanOnly(kind)) && (!HumanOnly(kind) || distinct == null) && (kind == "START" ? head == null :
             head != null && DefectLifecyclePolicy.Decide(kind, e, true, actor.Id, actor.Permissions,
                 new(head.Revision, Outcome: kind == "VERIFY" ? "VERIFIED" : kind == "EFFECTIVENESS" ? "EFFECTIVE" : null), measure).Status == 200);
         var liftable = e.Measures.FirstOrDefault(m => m.State is "ACTIVE" or "EXPIRED")?.Id;
@@ -139,10 +146,25 @@ public static class DefectLifecycleEndpoints
 // was closed. A later declaration edit makes it open again for consumers.
 internal static class DefectLifecycleReader
 {
-    internal static async Task<Dictionary<Guid, long>> ClosedRevisions(PoseidonDbContext db, Guid vessel, IReadOnlyCollection<Guid> defects, CancellationToken ct) =>
-        defects.Count == 0 ? [] : (await db.DefectLifecycleRecords.AsNoTracking().Where(r => r.VesselId == vessel && defects.Contains(r.DefectId) && r.Kind == "CLOSE" &&
-            db.DefectLifecycles.Any(l => l.VesselId == vessel && l.DefectId == r.DefectId && l.Stage == DefectLifecyclePolicy.Closed))
-            .Select(r => new { r.DefectId, r.DefectRevision }).ToArrayAsync(ct)).ToDictionary(r => r.DefectId, r => r.DefectRevision);
+    // NP-02 safety QA6: a closure counts only when the closer and the accounts of the last positive verification and effectiveness review are resolved to persons and
+    // none of them is the person of an account that recorded a corrective action (PersonAccounts.Counter); otherwise the defect stays open for its readers.
+    internal static async Task<Dictionary<Guid, long>> ClosedRevisions(PoseidonDbContext db, Guid vessel, IReadOnlyCollection<Guid> defects, CancellationToken ct)
+    {
+        if (defects.Count == 0) return [];
+        var closed = await db.DefectLifecycleRecords.AsNoTracking().Where(r => r.VesselId == vessel && defects.Contains(r.DefectId) && r.Kind == "CLOSE" &&
+            db.DefectLifecycles.Any(l => l.VesselId == vessel && l.DefectId == r.DefectId && l.Stage == DefectLifecyclePolicy.Closed)).Select(r => new { r.DefectId, r.DefectRevision }).ToArrayAsync(ct);
+        var ids = closed.Select(r => r.DefectId).ToArray(); if (ids.Length == 0) return [];
+        var steps = (await db.DefectLifecycleRecords.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.DefectId) && (r.Kind == "ACTION" || r.Kind == "CLOSE" ||
+            r.Kind == "VERIFY" && r.Outcome == "VERIFIED" || r.Kind == "EFFECTIVENESS" && r.Outcome == "EFFECTIVE")).Select(r => new { r.DefectId, r.Sequence, r.Kind, r.ActorId }).ToArrayAsync(ct)).ToLookup(r => r.DefectId);
+        var counts = await PersonAccounts.Counter(db, steps.SelectMany(g => g.Select(r => (Guid?)r.ActorId)), ct);
+        bool Counts(Guid id)
+        {
+            var owners = steps[id].Where(r => r.Kind == "ACTION").Select(r => (Guid?)r.ActorId).Distinct().ToArray();
+            var deciders = new[] { "VERIFY", "EFFECTIVENESS", "CLOSE" }.Select(k => steps[id].Where(r => r.Kind == k).OrderBy(r => r.Sequence).LastOrDefault()).ToArray();
+            return deciders.All(d => d != null && counts(d.ActorId, owners));
+        }
+        return closed.Where(r => Counts(r.DefectId)).ToDictionary(r => r.DefectId, r => r.DefectRevision);
+    }
     // What the last assessment says, and whether the criticality was higher and was lowered without the assessment of another person: nobody may read the lower one as settled.
     internal static async Task<Dictionary<Guid, (bool Lowered, string? Assessed)>> Criticality(PoseidonDbContext db, Guid vessel, Guid[] ids, CancellationToken ct)
     {
