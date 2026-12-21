@@ -644,7 +644,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                     Field("Value", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld")));
         if (entry.Entity is ParameterDecision parameterDecision)
             return new(null, parameterDecision.RootId, "ParameterDecision", null, parameterDecision.Sequence,
-                Fields(Field("Decision", null, Closed(parameterDecision.Outcome, "APPROVED", "REJECTED")),
+                Fields(Field("Decision", null, Closed(parameterDecision.Outcome, "APPROVED", "REJECTED", Poseidon.Domain.ParameterGovernance.Withdrawn)),
                     Field("RevisionId", null, parameterDecision.RevisionId.ToString("D")), Field("Reason", null, null, "ValuesWithheld")));
         if (entry.Entity is ParameterCommandReceipt parameterReceipt)
             return new(null, parameterReceipt.RootId, "ParameterCommandReceipt", null, parameterReceipt.RootRevision,

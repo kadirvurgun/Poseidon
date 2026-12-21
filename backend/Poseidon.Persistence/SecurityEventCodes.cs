@@ -287,6 +287,8 @@ public static class SecurityEventCodes
         "status_unchanged",
         // UXF-04: a logo is set only on a saved tenant name and mark.
         "branding_not_configured",
+        // UXF-03: only the author replaces or withdraws an own open parameter proposal.
+        "not_author",
         // UXF-02: AI translation refusals (never the text).
         .. Poseidon.Domain.AiTranslationPolicy.Codes,
         // UXF-05 integration profile refusals and connection test results (closed codes, never a message of the other side).
