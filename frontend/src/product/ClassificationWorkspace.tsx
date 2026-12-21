@@ -6,6 +6,7 @@ import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
+import { BilingualTextField, bilingualInvalidText } from './BilingualTextField'
 import {
   classificationBody, classificationRow, deleteClassification, listClassification, saveClassification, setClassificationStatus,
   type ClassificationDraft, type ClassificationResource, type ClassificationRow,
@@ -125,7 +126,7 @@ function ClassificationForm({ resource, record, csrf, onDirty, onCancel, onSaved
   onDirty: (dirty: boolean) => void; onCancel: () => void; onSaved: (row: ClassificationRow) => void
 }) {
   const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
-  const [draft, setDraft] = useState<ClassificationDraft>({ code: record?.code ?? '', name: record?.name ?? '', description: record?.description ?? '', kind: record?.kind ?? '' })
+  const [draft, setDraft] = useState<ClassificationDraft>({ code: record?.code ?? '', name: record?.name ?? '', description: record?.description ?? '', kind: record?.kind ?? '', nameEn: record?.nameEn ?? '' })
   const [errors, setErrors] = useState<Partial<Record<keyof ClassificationDraft, string>>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -150,7 +151,7 @@ function ClassificationForm({ resource, record, csrf, onDirty, onCancel, onSaved
     } catch (error) {
       const apiError = error instanceof api.ApiError ? error : null
       const fieldErrors = apiError?.errors ?? {}
-      setErrors({ code: fieldErrors.code?.length ? c.invalidCode : undefined, name: fieldErrors.name?.length ? c.required : undefined })
+      setErrors({ code: fieldErrors.code?.length ? c.invalidCode : undefined, name: fieldErrors.name?.length ? c.required : undefined, nameEn: fieldErrors.nameEn?.length ? bilingualInvalidText(language) : undefined })
       setFailure(failureText(c, apiError))
     } finally { setBusy(false) }
   }
@@ -163,7 +164,9 @@ function ClassificationForm({ resource, record, csrf, onDirty, onCancel, onSaved
   <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); void submit() }}><RecordFormSection columns title={c.detailsTitle}>
     {field('code', c.colCode, <input id="cf-code" value={draft.code} maxLength={40} autoComplete="off" aria-invalid={!!errors.code || undefined}
       aria-describedby={described('code', true)} onChange={e => set('code', e.target.value)}/>, c.codeHint)}
-    {field('name', c.colName, <input id="cf-name" value={draft.name} maxLength={200} aria-invalid={!!errors.name || undefined} aria-describedby={described('name')} onChange={e => set('name', e.target.value)}/>)}
+    <BilingualTextField label={c.colName} csrf={csrf} language={language} disabled={busy}
+      tr={{ id: 'cf-name', value: draft.name, onChange: v => set('name', v), maxLength: 120, required: true, error: errors.name }}
+      en={{ id: 'cf-nameEn', value: draft.nameEn ?? '', onChange: v => set('nameEn', v), maxLength: 120, error: errors.nameEn }}/>
     {resource === 'fleet-groups' && field('description', c.colDescription, <textarea id="cf-description" value={draft.description} maxLength={500} onChange={e => set('description', e.target.value)}/>)}
     {resource === 'vessel-types' && (record
       ? <EnterpriseField htmlFor="cf-kind" label={c.colKind}><output id="cf-kind">{record.kind === 'Ship' ? c.kindShip : c.kindTug}</output><small>{c.kindFixed}</small></EnterpriseField>

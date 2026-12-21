@@ -6,6 +6,7 @@ import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
+import { BilingualTextField } from './BilingualTextField'
 import {
   deleteTrainingType, listTrainingTypes, saveTrainingType, setTrainingTypeStatus, trainingCategories, trainingTypeBody, trainingTypeRow,
   type TrainingCategory, type TrainingTypeDraft, type TrainingTypeRow,
@@ -124,7 +125,7 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
 }) {
   const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
   const [draft, setDraft] = useState<TrainingTypeDraft>({ code: record?.code ?? '', name: record?.name ?? '', category: record?.category ?? '',
-    validityMonths: record?.validityMonths === null || record?.validityMonths === undefined ? '' : String(record.validityMonths), notes: record?.notes ?? '' })
+    validityMonths: record?.validityMonths === null || record?.validityMonths === undefined ? '' : String(record.validityMonths), notes: record?.notes ?? '', nameEn: record?.nameEn ?? '' })
   const [errors, setErrors] = useState<Partial<Record<DraftKey, string>>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -169,7 +170,9 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
   return <form className="form-sheet form-sheet--card" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
     {failure && <p role="alert">{failure}</p>}
     <div className="form-grid">{field('code', c.colCode, input('code', 40, true), codeLocked ? c.codeInUse : c.codeHint)}
-    {field('name', c.colName, input('name', 200))}
+    <BilingualTextField label={c.colName} csrf={csrf} language={language} disabled={busy}
+      tr={{ id: 'tt-name', value: draft.name, onChange: v => set('name', v), maxLength: 200, error: errors.name }}
+      en={{ id: 'tt-nameEn', value: draft.nameEn ?? '', onChange: v => set('nameEn', v), maxLength: 200, error: errors.nameEn }}/>
     {field('category', c.colCategory, <select id="tt-category" value={draft.category} aria-invalid={!!errors.category || undefined}
       aria-describedby={described('category', true)} onChange={e => set('category', e.target.value)}>
       <option value="">{c.categoryChoose}</option>
