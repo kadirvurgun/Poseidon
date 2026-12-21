@@ -798,6 +798,7 @@
     "nothingToSave": "अभी तक कुछ नहीं बदला है",
     "saveDraftFirst": "पहले मसौदा सहेजें",
     "discardChangesFirst": "पहले स्थानीय परिवर्तन छोड़ें",
+    "discardChanges": "परिवर्तन छोड़ें",
     "minText": "कम से कम {{count}} अक्षर लिखें।",
     "unsaved": "बिना सहेजे परिवर्तन हैं",
     "notSaved": "अभी सहेजा नहीं गया",

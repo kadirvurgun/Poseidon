@@ -798,6 +798,7 @@
     "nothingToSave": "Nada foi alterado ainda",
     "saveDraftFirst": "Salve primeiro o rascunho",
     "discardChangesFirst": "Descarte primeiro as alterações locais",
+    "discardChanges": "Descartar alterações",
     "minText": "Escreva pelo menos {{count}} caracteres.",
     "unsaved": "Alterações não salvas",
     "notSaved": "Ainda não salvo",
