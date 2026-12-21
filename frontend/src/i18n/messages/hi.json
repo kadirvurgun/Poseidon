@@ -13292,6 +13292,33 @@
     },
     "CompaniesWorkspaceNew_copy": {
       "newTitle": "New company"
+    },
+    "UsersMfaGrid_copy": {
+      "title": "Users' sign-in security",
+      "intro": "Active users with their sign-in method and second factor (MFA). Open the user's record to reset a second factor or unlock the account.",
+      "person": "User",
+      "method": "Sign-in method",
+      "factor": "Second factor (MFA)",
+      "account": "Account state",
+      "lastSignIn": "Last sign-in",
+      "methodLocal": "POSEIDON password",
+      "methodExternal": "Company identity provider",
+      "factor_APP_AND_EMAIL": "App and e-mail code",
+      "factor_APP": "Authenticator app",
+      "factor_EMAIL": "E-mail code",
+      "factor_NONE": "Not set up",
+      "factor_EXTERNAL": "Managed by the provider",
+      "accountActive": "Active",
+      "accountDisabled": "Disabled",
+      "accountLocked": "Locked",
+      "unnamed": "User without a visible name",
+      "empty": "No active users.",
+      "openUser": "Open the user's record",
+      "denied": "You may not see the users' second-factor state. Ask an administrator with identity management rights.",
+      "loadError": "The users' sign-in security could not be read. Reload the page and try again.",
+      "noneHint": "This user has not set up a second factor yet. If the identity policy requires one, they are asked to set it up at the next sign-in.",
+      "localHint": "Open the user's record to reset the second factor or unlock the account.",
+      "externalHint": "This user signs in with the company identity provider. The second factor is managed there; POSEIDON does not see it."
     }
   },
   "pairs": {

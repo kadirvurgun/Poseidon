@@ -16,7 +16,7 @@ const definition = (patch: Record<string, unknown> = {}) => ({ id: def, kind: 'L
   canEdit: false, canPublish: false, canWithdraw: false, ...patch })
 const lists = (items: unknown[], patch: Record<string, unknown> = {}) => ({ kind: 'LOOKUP_LIST', items, systemLists: [{ code: 'SYS_MOC_TYPES', codes: ['EQUIPMENT', 'SOFTWARE'] }],
   recordTypes: ['MOC'], fieldTypes: ['TEXT', 'NUMBER', 'DATE', 'LOOKUP', 'BOOLEAN'], canDraft: true, canApprove: true, ...patch })
-const field = (key: string, active = true) => ({ key, label: 'FICTIONAL ' + key, type: 'TEXT', required: false, listCode: null, order: 1, active, help: null, visibleWhen: null, requiredWhen: null })
+const field = (key: string, active = true) => ({ key, label: 'FICTIONAL ' + key, type: 'TEXT' as const, required: false, listCode: null, order: 1, active, help: null, visibleWhen: null, requiredWhen: null })
 
 let replies: Record<string, (init?: RequestInit) => Response> = {}
 let sent: Record<string, unknown>[] = []

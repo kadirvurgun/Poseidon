@@ -13292,6 +13292,33 @@
     },
     "CompaniesWorkspaceNew_copy": {
       "newTitle": "Yeni şirket"
+    },
+    "UsersMfaGrid_copy": {
+      "title": "Kullanıcıların giriş güvenliği",
+      "intro": "Etkin kullanıcılar, giriş yöntemleri ve ikinci adım (MFA) durumları. İkinci adımı sıfırlamak veya kilidi açmak için kullanıcının kaydını açın.",
+      "person": "Kullanıcı",
+      "method": "Giriş yöntemi",
+      "factor": "İkinci adım (MFA)",
+      "account": "Hesap durumu",
+      "lastSignIn": "Son giriş",
+      "methodLocal": "POSEIDON parolası",
+      "methodExternal": "Şirket kimlik sağlayıcısı",
+      "factor_APP_AND_EMAIL": "Uygulama ve e-posta kodu",
+      "factor_APP": "Doğrulama uygulaması",
+      "factor_EMAIL": "E-posta kodu",
+      "factor_NONE": "Kurulmamış",
+      "factor_EXTERNAL": "Sağlayıcıda yönetilir",
+      "accountActive": "Etkin",
+      "accountDisabled": "Kapalı",
+      "accountLocked": "Kilitli",
+      "unnamed": "Adı görünmeyen kullanıcı",
+      "empty": "Etkin kullanıcı yok.",
+      "openUser": "Kullanıcı kaydını aç",
+      "denied": "Kullanıcıların ikinci adım durumunu görme yetkiniz yok. Kimlik yönetimi yetkisi olan bir yöneticiye başvurun.",
+      "loadError": "Kullanıcıların giriş güvenliği okunamadı. Sayfayı yenileyip tekrar deneyin.",
+      "noneHint": "Bu kullanıcı henüz ikinci adım kurmadı. Kimlik politikası ikinci adımı zorunlu kılıyorsa bir sonraki girişte kurması istenir.",
+      "localHint": "İkinci adımı sıfırlamak veya hesabın kilidini açmak için kullanıcı kaydını açın.",
+      "externalHint": "Bu kullanıcı şirketin kimlik sağlayıcısıyla giriş yapar. İkinci adım o sağlayıcıda yönetilir; POSEIDON bu durumu görmez."
     }
   },
   "pairs": {
