@@ -111,6 +111,26 @@ it('DESIGN-07: a new run with missing fields names them on the press, sends noth
   expect(JSON.parse(String(commands[0].init.body))).toMatchObject({ role: 'MASTER', environment: 'UAT', buildCommit: 'f1c2d51', participantPseudonym: 'P-MASTER-02' })
 })
 
+it('DESIGN-07: a finding names its own scenario, not the one chosen in the outcome form (QA PR #80 L1)', async () => {
+  const base = fetcher.getMockImplementation()!
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => !init?.method && url.includes(`uat/runs/${runId}`)
+    ? json({ ...detail(), run: run({ state: 'OPEN', submittedAt: null }), canRecord: true, canAttest: false }) : base(url, init))
+  history.replaceState(null, '', `/app/role-uat?scope=SHIP&run=${runId}`)
+  render(<UatWorkspace/>)
+  const form = await screen.findByRole('form', { name: 'Record finding' })
+  const outcome = screen.getAllByLabelText(/^Scenario/).find(x => !form.contains(x))!
+  await userEvent.selectOptions(outcome, 'S-UAT-01')
+  // The finding's own scenario starts empty: nothing is taken over from the outcome form.
+  expect(within(form).getByLabelText('Scenario (required)')).toHaveValue('')
+  await userEvent.selectOptions(within(form).getByLabelText('Scenario (required)'), 'S-UAT-04')
+  await userEvent.selectOptions(within(form).getByLabelText('Severity (required)'), 'BLOCKER')
+  await userEvent.type(within(form).getByLabelText('Finding summary (required)'), 'FICTIONAL finding summary')
+  await userEvent.click(within(form).getByRole('button', { name: 'Record' }))
+  await waitFor(() => expect(commands).toHaveLength(1))
+  expect(commands[0].url).toBe(`/api/v1/uat/runs/${runId}/findings`)
+  expect(JSON.parse(String(commands[0].init.body))).toMatchObject({ scenarioId: 'S-UAT-04', severity: 'BLOCKER', title: 'FICTIONAL finding summary' })
+})
+
 it('reports a separation-of-duties refusal and a forbidden summary', async () => {
   commandStatus = 403
   history.replaceState(null, '', `/app/role-uat?scope=SHIP&run=${runId}`)
