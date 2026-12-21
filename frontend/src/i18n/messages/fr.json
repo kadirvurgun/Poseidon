@@ -14197,7 +14197,9 @@
       "receiptFiles": "Justificatifs",
       "receipt": "Justificatif",
       "addReceipt": "Ajouter un justificatif",
-      "receiptNote": "PNG, JPEG ou PDF, 10 au plus. Les justificatifs sont stockés via le téléversement sécurisé du navire. Une demande est envoyée pour approbation avec au moins un justificatif.",
+      "receiptSaveFirst": "Enregistrez d'abord la demande comme brouillon, puis ajoutez ses justificatifs.",
+      "openReceipt": "Ouvrir le justificatif",
+      "receiptNote": "PNG, JPEG ou PDF, 10 au plus. Un justificatif est un fichier privé de cette demande : seul le service de paie peut l'ouvrir et son nom de fichier d'origine n'est pas conservé. Une demande est envoyée pour approbation avec au moins un justificatif.",
       "uploading": "Téléversement du justificatif…",
       "uploadFailed": "Le justificatif n'a pas pu être téléversé. Réessayez.",
       "settledWith": "Remboursé avec",
@@ -14227,6 +14229,7 @@
       "a_CONFIRM": "Confirmé",
       "a_DECLINE": "Refusé",
       "a_END": "Terminé",
+      "a_RELEASE": "Libéré",
       "a_SETTLE": "Remboursé",
       "al_REQUESTED": "Demandée",
       "al_ACTIVE": "Active",
@@ -14268,6 +14271,7 @@
       "u_no_days_on_board": "Aucun jour à bord n'est enregistré pour ce mois sur ce navire.",
       "u_rank_not_on_scale": "Un grade exercé à bord n'a pas de salaire de base au barème, ou le poste d'équipage n'a pas de grade.",
       "u_exchange_rate_missing": "Une ligne dans une autre devise n'a pas de taux de change enregistré.",
+      "u_period_not_ended": "Le mois n'est pas terminé alors que le marin est à bord : ses jours ne sont pas encore connus. Le décompte peut être envoyé une fois le mois ou la période de service terminé.",
       "u_period_not_started": "Le mois n'a pas encore commencé."
     }
   },

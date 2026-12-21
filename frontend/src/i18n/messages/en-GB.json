@@ -14197,7 +14197,9 @@
       "receiptFiles": "Receipts",
       "receipt": "Receipt",
       "addReceipt": "Add a receipt",
-      "receiptNote": "PNG, JPEG or PDF, at most 10. Receipts are stored through the secure file upload of the vessel. A claim is sent for approval with at least one receipt.",
+      "receiptSaveFirst": "Save the claim as a draft first, then add its receipts.",
+      "openReceipt": "Open receipt",
+      "receiptNote": "PNG, JPEG or PDF, at most 10. A receipt is a private file of this claim: only payroll staff can open it, and its original file name is not kept. A claim is sent for approval with at least one receipt.",
       "uploading": "Uploading the receipt…",
       "uploadFailed": "The receipt could not be uploaded. Try again.",
       "settledWith": "Paid back with",
@@ -14227,6 +14229,7 @@
       "a_CONFIRM": "Confirmed",
       "a_DECLINE": "Declined",
       "a_END": "Ended",
+      "a_RELEASE": "Released",
       "a_SETTLE": "Paid back",
       "al_REQUESTED": "Requested",
       "al_ACTIVE": "Active",
@@ -14268,6 +14271,7 @@
       "u_no_days_on_board": "No day on board is recorded for this month on this vessel.",
       "u_rank_not_on_scale": "A rank served on board has no basic wage on the scale, or the crew position has no rank.",
       "u_exchange_rate_missing": "A line in another currency has no recorded exchange rate.",
+      "u_period_not_ended": "The month has not ended while the seafarer is on board, so its days are not known yet. The account can be sent once the month or the service period has ended.",
       "u_period_not_started": "The month has not started yet."
     }
   },

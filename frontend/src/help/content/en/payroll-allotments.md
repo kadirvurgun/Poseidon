@@ -32,7 +32,8 @@ See the allotments seafarers asked for, the part of their wages paid to a person
 
 ## What you cannot do / caution
 - The seafarer decides the beneficiary and the amount; the office cannot change them, only confirm or decline.
-- Nobody confirms an allotment of his or her own pay.
+- Nobody confirms an allotment of his or her own pay. The decider is compared as a person: he or she needs an active approved HR account link, so an unlinked account (for example a second account of the seafarer) decides nothing.
+- An allotment is deducted once a month, even when the seafarer served on more than one vessel.
 - An allotment in another currency needs a recorded exchange rate, or the monthly account stays unknown.
 
 ## If something goes wrong

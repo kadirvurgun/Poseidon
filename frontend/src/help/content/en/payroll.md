@@ -38,6 +38,9 @@ Prepare the monthly account of one seafarer on one vessel, as MLC 2006 Standard 
 - POSEIDON calculates no tax and no social security contribution. Deductions are applied as entered. It is not a legal payroll ledger.
 - Nobody prepares or approves his or her own pay. The approver is compared as a person through HR account links: the approver needs an active approved link, every author an approved link, and no author may be the same person.
 - One open or approved account exists per seafarer, vessel and month.
+- The current month is not paid in advance: while the seafarer is on board, the days after today are unknown (**the month has not ended**) and the account is sent only after the month or the service period ended.
+- An allotment is deducted once a month, whatever number of vessels the seafarer served on: the first open or approved account of the month that carries it keeps it, the others leave it out. If that account is withdrawn or rejected, save the other account again to take the allotment over.
+- Withdrawing an approved account releases the expense claims it paid back, so that a later account pays them back.
 - An account with an unknown amount, a negative net amount or a changed basis cannot be sent or approved.
 
 ## If something goes wrong

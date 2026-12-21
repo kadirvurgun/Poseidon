@@ -14197,7 +14197,9 @@
       "receiptFiles": "收据",
       "receipt": "收据",
       "addReceipt": "添加收据",
-      "receiptNote": "PNG、JPEG 或 PDF，最多 10 个。收据通过本船的安全文件上传保存。申请至少附一张收据才能提交审批。",
+      "receiptSaveFirst": "请先将申请保存为草稿，然后添加收据。",
+      "openReceipt": "打开收据",
+      "receiptNote": "PNG、JPEG 或 PDF，最多 10 个。收据是此申请的私有文件：只有薪资人员可以打开，且不保留原始文件名。申请至少附一张收据才能提交审批。",
       "uploading": "正在上传收据…",
       "uploadFailed": "收据上传失败，请重试。",
       "settledWith": "报销所随工资单",
@@ -14227,6 +14229,7 @@
       "a_CONFIRM": "已确认",
       "a_DECLINE": "已拒绝",
       "a_END": "已终止",
+      "a_RELEASE": "已释放",
       "a_SETTLE": "已报销",
       "al_REQUESTED": "已申请",
       "al_ACTIVE": "生效中",
@@ -14268,6 +14271,7 @@
       "u_no_days_on_board": "本月在本船没有记录任何在船天数。",
       "u_rank_not_on_scale": "某个在船担任的职务在标准表中没有基本工资，或船员岗位没有职务。",
       "u_exchange_rate_missing": "某一其他币种的行没有已记录的汇率。",
+      "u_period_not_ended": "船员在船期间本月尚未结束，因此其天数尚不可知。月份或服务期结束后即可提交该账目。",
       "u_period_not_started": "该月尚未开始。"
     }
   },

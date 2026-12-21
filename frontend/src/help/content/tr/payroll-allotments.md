@@ -32,7 +32,8 @@ Gemicilerin istediği aile ödemelerini, yani ücretlerinin kendi seçtikleri ki
 
 ## Yapamazsınız / dikkat
 - Alıcıyı ve tutarı gemici belirler; birim bunları değiştiremez, yalnızca onaylar ya da reddeder.
-- Kimse kendi ücretinden yapılan aile ödemesini onaylayamaz.
+- Kimse kendi ücretinden yapılan aile ödemesini onaylayamaz. Karar veren kişi olarak karşılaştırılır: etkin onaylı İK hesap bağlantısı gerekir; bağlantısız bir hesap (örneğin gemicinin ikinci hesabı) karar veremez.
+- Gemici birden fazla gemide çalışmış olsa da aile ödemesi ayda bir kez kesilir.
 - Başka para birimindeki aile ödemesi için kayıtlı döviz kuru gerekir; yoksa aylık hesap bilinmiyor kalır.
 
 ## Sorun olursa

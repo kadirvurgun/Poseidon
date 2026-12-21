@@ -14197,7 +14197,9 @@
       "receiptFiles": "收據",
       "receipt": "收據",
       "addReceipt": "新增收據",
-      "receiptNote": "PNG、JPEG 或 PDF，最多 10 個。收據透過本船的安全檔案上傳保存。申請至少附一張收據才能送審。",
+      "receiptSaveFirst": "請先將申請儲存為草稿，然後新增收據。",
+      "openReceipt": "開啟收據",
+      "receiptNote": "PNG、JPEG 或 PDF，最多 10 個。收據是此申請的私有檔案：只有薪資人員可以開啟，且不保留原始檔名。申請至少附一張收據才能送審。",
       "uploading": "正在上傳收據…",
       "uploadFailed": "收據上傳失敗，請重試。",
       "settledWith": "報銷所隨薪資單",
@@ -14227,6 +14229,7 @@
       "a_CONFIRM": "已確認",
       "a_DECLINE": "已拒絕",
       "a_END": "已終止",
+      "a_RELEASE": "已釋放",
       "a_SETTLE": "已報銷",
       "al_REQUESTED": "已申請",
       "al_ACTIVE": "生效中",
@@ -14268,6 +14271,7 @@
       "u_no_days_on_board": "本月在本船沒有記錄任何在船天數。",
       "u_rank_not_on_scale": "某個在船擔任的職務在標準表中沒有基本薪資，或船員職位沒有職務。",
       "u_exchange_rate_missing": "某一其他幣別的行沒有已記錄的匯率。",
+      "u_period_not_ended": "船員在船期間本月尚未結束，因此其天數尚不可知。月份或服務期結束後即可提交該帳目。",
       "u_period_not_started": "該月尚未開始。"
     }
   },

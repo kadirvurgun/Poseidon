@@ -38,6 +38,9 @@ Bir gemicinin bir gemideki aylık hesabını MLC 2006 Standart A2.2'nin istediğ
 - POSEIDON vergi ya da sosyal güvenlik primi hesaplamaz. Kesintiler girildiği gibi uygulanır. Yasal bordro defteri değildir.
 - Kimse kendi ücretini hazırlayamaz ya da onaylayamaz. Onaylayan kişi İK hesap bağlantılarıyla kişi olarak karşılaştırılır: onaylayanın etkin onaylı bağlantısı, her yazarın onaylı bağlantısı olmalı ve hiçbir yazar aynı kişi olamaz.
 - Her gemici, gemi ve ay için tek bir açık ya da onaylı hesap olur.
+- İçinde bulunulan ay peşin ödenmez: gemici gemideyken bugünden sonraki günler bilinmez (**ay henüz bitmedi**); hesap ancak ay ya da hizmet dönemi bitince gönderilir.
+- Aile ödemesi, gemici kaç gemide çalışmış olursa olsun ayda bir kez kesilir: ayın onu taşıyan ilk açık ya da onaylı hesabı onu tutar, diğerleri almaz. O hesap geri çekilir ya da reddedilirse diğer hesabı yeniden kaydedin; aile ödemesini o devralır.
+- Onaylı hesabı geri çekmek, onunla geri ödenen masraf taleplerini serbest bırakır; böylece sonraki bir hesap onları geri öder.
 - Bilinmeyen tutarı, eksi net tutarı ya da değişmiş dayanağı olan hesap gönderilemez ve onaylanamaz.
 
 ## Sorun olursa

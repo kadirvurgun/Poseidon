@@ -20,7 +20,7 @@ Bir ekip üyesinin şirket için ödediği masrafı fişleriyle kaydeder, başka
 
 ## Adım adım
 1. **Yeni**yi, gemiyi, ekip üyesini, tarihi, kategoriyi, açıklamayı, tutarı ve para birimini seçin.
-2. Her fişi ekleyin. Fiş geminin güvenli dosya yüklemesiyle saklanır.
+2. Talebi taslak olarak kaydedin, sonra her fişi ekleyin. Fiş bu talebin özel dosyasıdır: yalnız bordro yetkisi olanlar açabilir (dosya yetkisi tek başına yetmez); özgün dosya adı saklanmaz.
 3. Kaydedin, sonra onaya gönderin.
 4. Onaydan sonra aynı ekip üyesi ve geminin aylık hesabında işaretleyin. O hesap onaylanınca talep geri ödendi olarak işaretlenir.
 
@@ -32,7 +32,7 @@ Bir ekip üyesinin şirket için ödediği masrafı fişleriyle kaydeder, başka
 - **Reddedildi, Geri çekildi:** kayıt için saklanır.
 
 ## Yapamazsınız / dikkat
-- Fişsiz talep gönderilemez; fiş aynı geminin tamamlanmış bir dosya yüklemesi olmalıdır.
+- Fişsiz talep gönderilemez; yalnız bu talep için yüklenmiş fiş eklenebilir, sıradan bir gemi dosyası ya da başka talebin fişi eklenemez.
 - Kimse kendi talebini onaylayamaz; talebi kaydeden de onaylayamaz. Kişiler İK hesap bağlantılarıyla karşılaştırılır.
 - Bir talep yalnızca bir kez geri ödenir.
 

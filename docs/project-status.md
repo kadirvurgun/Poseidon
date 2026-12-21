@@ -3,7 +3,7 @@
 
 
 ## NP-14 — Bordro ve ekip masrafları (MLC 2006 Std A2.2); yerel paket, push edilmedi, kabul edilmedi (21.12.2026)
-- Dal `feature/np-payroll-20261221`. Yerel: build 0/0, Domain 2986/2986, Persistence 385/385, API 853/853 (Integration dışı), tsc 0, ilgili vitest geçti. Vergi/SGK hesabı yok; yasal bordro defteri değildir. PostgreSQL testleri ve bağımsız QA DEFERRED. Ayrıntı: `docs/phases/NP-14.md`.
+- Dal `feature/np-payroll-20261221`. Yerel: build 0/0, Domain 2990/2990, Persistence 385/385, API 853/853 (Integration dışı), tsc 0, vitest 14 dosya 1203/1203. Bağımsız QA RED'in 8 bulgusu düzeltildi (30/360 gün kuralı, içinde bulunulan ay, iki gemide tek aile ödemesi, geri çekmede RELEASE, talebe özel fiş dosyası, aile ödemesi kişi kuralı, bilinmeyen gün null, parmak izi ScaleId); QA yeniden kontrolü bekliyor. Vergi/SGK hesabı yok; yasal bordro defteri değildir. PostgreSQL testleri ve bağımsız QA DEFERRED. Ayrıntı: `docs/phases/NP-14.md`.
 
 ## NP-13 — Bütçe, fatura, üçlü eşleştirme, ödeme kaydı, tedarikçi portalı; yerel paket, push edilmedi, kabul edilmedi (21.12.2026)
 - Dal `feature/np-finance-20261220`. Yerel: build 0/0, Domain 2922/2922, Persistence 373/373, API 850/850 (Integration dışı), tsc 0, ilgili vitest geçti. PostgreSQL testleri ve bağımsız QA DEFERRED. Yasal defter değildir. Ayrıntı: `docs/phases/NP-13.md`.

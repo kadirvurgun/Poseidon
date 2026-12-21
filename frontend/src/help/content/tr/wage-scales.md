@@ -20,7 +20,10 @@ Bir gemi ya da şirket için rütbe ve ücret kalemi başına aylık tutarları 
 
 ## Adım adım
 1. **Yeni**yi ve gemiyi seçin; kendi skalası olmayan tüm gemiler için şirketi seçin.
-2. Başlığı, para birimini ve eksik ay hesabını girin.
+2. Başlığı, para birimini ve eksik ay hesabını girin:
+   - **Takvim günü:** gemideki her gün kendi ayının bir günüdür (Ekim 1/31, Şubat 1/28).
+   - **Otuz gün (30/360):** her ay, uzunluğu ne olursa olsun 30 birimdir. 1-29. günler birer birim; 31 günlük ayda 30. gün bir birim, 31. gün hiç; daha kısa ayda son gün 30'a kalan birimleri alır (28 Şubat üç, artık yılda 29 Şubat iki). Gemide geçen tam ay, sözleşmeler ya da rütbeler arasında nasıl bölünürse bölünsün tam olarak aylık tutarı öder.
+   - Bölünmüş ayın her parçası, parçaların toplamı aylık tutara tam eşit olacak biçimde yuvarlanır.
 3. Her rütbe ve ücret kalemi için bir satır ekleyin. Her rütbenin temel ücreti olmalı.
 4. Kaydedin, sonra onaya gönderin. Başka bir kişi onaylar.
 5. Onaylı skalayı değiştirmek için **Yeni sürüm**ü seçin. Yeni sürüm onaylanınca eskisinin yerini alır; önceden hazırlanmış hesaplar kullandıkları sürümü korur.

@@ -4,7 +4,7 @@ import { Button } from '../components/ui/button'
 import { DateTimeText } from '../components/DateTimeText'
 import type { Session } from './api'
 import { EntityWorkspace } from './EntityWorkspace'
-import { stageFile, uploadFile } from './file-api'
+import { downloadFile, fileDetail, stageFile, uploadFile, type ExpenseReceiptOwner } from './file-api'
 import { sha256Hex } from './crew-self-service-api'
 import { PersonRef } from './person-directory'
 import { expenseCategories, manualKinds, payrollApi, type Allotment, type ExpenseClaim, type PayrollLineInput, type PayrollStatement, type PayrollStatements } from './payroll-api'
@@ -33,7 +33,7 @@ function StatementList({ go }: { go: Go }) {
   const columns = useMemo<GridColumn<PayrollStatement>[]>(() => [
     { key: 'period', header: c.period, value: r => `${r.year}-${String(r.month).padStart(2, '0')}`, sortable: true, cell: r => periodText(r.year, r.month, language) },
     { key: 'person', header: c.seafarer, value: r => personName(c, r.person) },
-    { key: 'days', header: c.daysOnBoard, value: r => r.daysOnBoard, align: 'end' },
+    { key: 'days', header: c.daysOnBoard, value: r => r.daysOnBoard ?? c.unknown, align: 'end', cell: r => r.daysOnBoard ?? <span data-state="UNKNOWN">{c.unknown}</span> },
     { key: 'net', header: c.net, value: r => r.net === null ? c.unknown : `${r.net} ${r.currency}`, align: 'end', cell: r => <PayAmount value={r.net} currency={r.currency} language={language} c={c}/> },
     { key: 'state', header: c.status, value: r => r.state, cell: r => <StateBadge c={c} code={r.state}/>, filter: { kind: 'select', options: statementStates.map(value => ({ value, label: word(c, value) })) } },
     { key: 'savedAt', header: c.date, value: r => r.savedAt, sortable: true, cell: r => <DateTimeText value={r.savedAt}/> }], [c, language])
@@ -146,12 +146,14 @@ function ExpenseForm({ currencies, row, vessel, session, go, reload, setDirty }:
   const [amount, setAmount] = useState(row?.amount ?? ''), [currency, setCurrency] = useState(row?.currency ?? ''), [receipts, setReceipts] = useState<string[]>(() => [...(row?.receiptFileIds ?? [])])
   const [uploading, setUploading] = useState(false), [uploadError, setUploadError] = useState(false), back = row ? `${expenseBase}/${row.id}` : expenseBase
   const change = (set: (v: string) => void) => (v: string) => { set(v); setDirty(true) }
+  // A receipt is a private file of this claim (QA NP-14): it is uploaded through the claim's own receipt route once the draft exists.
   const upload = async (file: File) => {
-    if (!session?.csrfToken) return
+    if (!session?.csrfToken || !row) return
     setUploading(true); setUploadError(false)
     try {
-      const signal = new AbortController().signal, staged = await stageFile(vessel, { key: crypto.randomUUID(), file, checksum: await sha256Hex(file) }, session.csrfToken, signal)
-      await uploadFile(vessel, staged.id, file, session.csrfToken, signal, () => undefined); setReceipts(all => [...all, staged.id]); setDirty(true)
+      const owner: ExpenseReceiptOwner = { type: 'ExpenseClaim', claim: row.id }, signal = new AbortController().signal
+      const staged = await stageFile(vessel, { key: crypto.randomUUID(), file, checksum: await sha256Hex(file) }, session.csrfToken, signal, owner)
+      await uploadFile(vessel, staged.id, file, session.csrfToken, signal, () => undefined, owner); setReceipts(all => [...all, staged.id]); setDirty(true)
     } catch { setUploadError(true) } finally { setUploading(false) }
   }
   return <><PageTop title={row ? row.description : c.t_expenses} back={back} c={c} go={go}/>
@@ -170,9 +172,25 @@ function ExpenseForm({ currencies, row, vessel, session, go, reload, setDirty }:
         <SelectField id="ec-currency" label={c.currency} value={currency} empty={c.choose} required options={currencyOptions(currencies, language)} onChange={change(setCurrency)}/></div>
       <fieldset><legend>{c.receiptFiles}</legend><p className="vessel-registry__hint">{c.receiptNote}</p>
         {receipts.length > 0 && <ul>{receipts.map((r, i) => <li key={r}>{c.receipt} {i + 1} <Button type="button" size="sm" variant="outline" aria-label={`${c.remove}: ${c.receipt} ${i + 1}`} onClick={() => { setReceipts(all => all.filter(x => x !== r)); setDirty(true) }}>{c.remove}</Button></li>)}</ul>}
-        <label className="purchasing-check">{c.addReceipt} <input type="file" accept="image/png,image/jpeg,application/pdf" disabled={uploading || receipts.length >= 10} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file) }}/></label>
+        {row ? <label className="purchasing-check">{c.addReceipt} <input type="file" accept="image/png,image/jpeg,application/pdf" disabled={uploading || receipts.length >= 10} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file) }}/></label>
+          : <p className="vessel-registry__hint" data-testid="receipt-save-first">{c.receiptSaveFirst}</p>}
         {uploading && <p role="status">{c.uploading}</p>}{uploadError && <p role="alert">{c.uploadFailed}</p>}</fieldset>
       <FormActions c={c} language={language} busy={command.busy || uploading} onCancel={() => { setDirty(false); go(back) }}/></form></>
+}
+// The receipts of a claim, each opened with a one-time capability by a reader of payroll data.
+function ReceiptLinks({ row, session }: { row: ExpenseClaim; session: Session | null }) {
+  const { c } = usePayrollLanguage(), [failed, setFailed] = useState(false), owner: ExpenseReceiptOwner = { type: 'ExpenseClaim', claim: row.id }
+  const open = async (id: string) => {
+    if (!session?.csrfToken) return
+    setFailed(false)
+    try {
+      const signal = new AbortController().signal, file = await fileDetail(row.vesselId, id, signal, owner), blob = await downloadFile(row.vesselId, file, session.csrfToken, signal, owner)
+      const url = URL.createObjectURL(blob); window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch { setFailed(true) }
+  }
+  if (row.receiptFileIds.length === 0) return <>0</>
+  return <span>{row.receiptFileIds.map((id, i) => <Button key={id} type="button" size="sm" variant="outline" onClick={() => void open(id)}>{`${c.openReceipt} ${i + 1}`}</Button>)}
+    {failed && <span role="alert"> {c.uploadFailed}</span>}</span>
 }
 function ExpenseRecord({ row, withdraw, session, go, reload }: { row: ExpenseClaim; withdraw: boolean; session: Session | null; go: Go; reload: () => void }) {
   const { language, c } = usePayrollLanguage(), command = useSupplyCommand(session)
@@ -180,7 +198,7 @@ function ExpenseRecord({ row, withdraw, session, go, reload }: { row: ExpenseCla
     actions={row.canEdit ? <Button variant="outline" onClick={() => go(`${expenseBase}/${row.id}/edit`)}>{editText(language)}</Button> : undefined}/>
     <CommandNote command={command} c={c} language={language}/>
     <Section id="ec-details" title={c.details}><Facts rows={[[c.seafarer, personName(c, row.person)], [c.category, word(c, row.category, 'c_')], [c.amount, <Amount key="a" value={row.amount} currency={row.currency} language={language}/>],
-      [c.receiptFiles, String(row.receiptFileIds.length)], [c.preparedBy, <PersonRef key="p" id={row.createdBy}/>], [c.APPROVED, row.approvedBy && <span key="a"><PersonRef id={row.approvedBy}/> · <DateTimeText value={row.approvedAt}/></span>],
+      [c.receiptFiles, <ReceiptLinks key="r" row={row} session={session}/>], [c.preparedBy, <PersonRef key="p" id={row.createdBy}/>], [c.APPROVED, row.approvedBy && <span key="a"><PersonRef id={row.approvedBy}/> · <DateTimeText value={row.approvedAt}/></span>],
       [c.settledWith, row.settledStatementId && <a key="s" href={`${statementBase}/${row.settledStatementId}`} onClick={e => { e.preventDefault(); go(`${statementBase}/${row.settledStatementId}`) }}>{c.t_statements}</a>]]}/></Section>
     <StepPanel c={c} language={language} steps={row.steps} busy={command.busy} focus={withdraw} onStep={(action, reason) => void command.send('POST', at(`payroll/expenses/${row.id}/steps`, row.vesselId), { expectedVersion: row.version, action, reason }, reload)}/>
     <HistoryPanel c={c} history={row.history}/></>

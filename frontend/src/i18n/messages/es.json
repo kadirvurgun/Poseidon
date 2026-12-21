@@ -14197,7 +14197,9 @@
       "receiptFiles": "Justificantes",
       "receipt": "Justificante",
       "addReceipt": "Añadir un justificante",
-      "receiptNote": "PNG, JPEG o PDF, como máximo 10. Los justificantes se guardan mediante la carga segura de archivos del buque. Una solicitud se envía a aprobación con al menos un justificante.",
+      "receiptSaveFirst": "Guarde primero la solicitud como borrador y después añada sus recibos.",
+      "openReceipt": "Abrir recibo",
+      "receiptNote": "PNG, JPEG o PDF, como máximo 10. Un recibo es un archivo privado de esta solicitud: solo el personal de nóminas puede abrirlo y no se conserva su nombre de archivo original. Una solicitud se envía para aprobación con al menos un recibo.",
       "uploading": "Subiendo el justificante…",
       "uploadFailed": "No se pudo subir el justificante. Inténtelo de nuevo.",
       "settledWith": "Reembolsado con",
@@ -14227,6 +14229,7 @@
       "a_CONFIRM": "Confirmado",
       "a_DECLINE": "Rechazado",
       "a_END": "Finalizado",
+      "a_RELEASE": "Liberado",
       "a_SETTLE": "Reembolsado",
       "al_REQUESTED": "Solicitada",
       "al_ACTIVE": "Activa",
@@ -14268,6 +14271,7 @@
       "u_no_days_on_board": "No hay ningún día a bordo registrado este mes en este buque.",
       "u_rank_not_on_scale": "Un rango desempeñado a bordo no tiene salario base en la escala, o el puesto de tripulación no tiene rango.",
       "u_exchange_rate_missing": "Una línea en otra moneda no tiene tipo de cambio registrado.",
+      "u_period_not_ended": "El mes no ha terminado mientras el marino está a bordo, por lo que sus días aún no se conocen. La liquidación puede enviarse cuando termine el mes o el periodo de servicio.",
       "u_period_not_started": "El mes aún no ha comenzado."
     }
   },

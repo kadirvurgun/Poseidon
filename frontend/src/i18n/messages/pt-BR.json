@@ -14197,7 +14197,9 @@
       "receiptFiles": "Comprovantes",
       "receipt": "Comprovante",
       "addReceipt": "Adicionar comprovante",
-      "receiptNote": "PNG, JPEG ou PDF, no máximo 10. Os comprovantes são guardados pelo envio seguro de arquivos do navio. Um pedido é enviado para aprovação com pelo menos um comprovante.",
+      "receiptSaveFirst": "Salve primeiro a solicitação como rascunho e depois adicione os recibos.",
+      "openReceipt": "Abrir recibo",
+      "receiptNote": "PNG, JPEG ou PDF, no máximo 10. Um recibo é um arquivo privado desta solicitação: somente a equipe de folha de pagamento pode abri-lo, e o nome original do arquivo não é guardado. Uma solicitação é enviada para aprovação com pelo menos um recibo.",
       "uploading": "Enviando o comprovante…",
       "uploadFailed": "Não foi possível enviar o comprovante. Tente de novo.",
       "settledWith": "Reembolsado com",
@@ -14227,6 +14229,7 @@
       "a_CONFIRM": "Confirmado",
       "a_DECLINE": "Recusado",
       "a_END": "Encerrado",
+      "a_RELEASE": "Liberado",
       "a_SETTLE": "Reembolsado",
       "al_REQUESTED": "Pedida",
       "al_ACTIVE": "Ativa",
@@ -14268,6 +14271,7 @@
       "u_no_days_on_board": "Nenhum dia a bordo registrado neste mês neste navio.",
       "u_rank_not_on_scale": "Um cargo exercido a bordo não tem salário-base na tabela, ou a posição de tripulação não tem cargo.",
       "u_exchange_rate_missing": "Uma linha em outra moeda não tem taxa de câmbio registrada.",
+      "u_period_not_ended": "O mês não terminou enquanto o marítimo está a bordo, então seus dias ainda não são conhecidos. O demonstrativo pode ser enviado quando o mês ou o período de serviço terminar.",
       "u_period_not_started": "O mês ainda não começou."
     }
   },

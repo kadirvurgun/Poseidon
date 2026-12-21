@@ -20,7 +20,7 @@ Record what a crew member paid for the company, with the receipts, have another 
 
 ## Step by step
 1. Choose **New**, the vessel, the crew member, the date, the category, the description, the amount and the currency.
-2. Add each receipt. It is stored through the secure file upload of the vessel.
+2. Save the claim as a draft, then add each receipt. A receipt is a private file of this claim: only people with payroll rights can open it (file rights alone are not enough), and its original file name is not kept.
 3. Save, then send it for approval.
 4. After approval, tick it in the monthly account of the same crew member and vessel. When that account is approved, the claim is marked paid back.
 
@@ -32,7 +32,7 @@ Record what a crew member paid for the company, with the receipts, have another 
 - **Rejected, Withdrawn:** kept for the record.
 
 ## What you cannot do / caution
-- A claim cannot be sent without a receipt, and a receipt must be a completed file upload of the same vessel.
+- A claim cannot be sent without a receipt, and only a receipt uploaded for this claim can be attached: an ordinary vessel file or another claim's receipt cannot.
 - Nobody approves his or her own claim, and the person who recorded it cannot approve it. Persons are compared through HR account links.
 - A claim is paid back only once.
 

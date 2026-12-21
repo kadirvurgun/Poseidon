@@ -20,7 +20,10 @@ Record the monthly amounts per rank and pay component for one vessel or for the 
 
 ## Step by step
 1. Choose **New** and the vessel, or the company for all vessels without their own scale.
-2. Enter the title, the currency and the part-month basis.
+2. Enter the title, the currency and the part-month basis:
+   - **Calendar days:** each day on board is one day of its month (October 1/31, February 1/28).
+   - **Thirty days (30/360):** every month counts 30 units whatever its length. Days 1 to 29 earn one unit each; in a 31-day month day 30 earns one unit and day 31 none; in a shorter month the last day earns the units left to 30 (28 February three, 29 February in a leap year two). A whole month on board pays exactly the monthly amount, however it is split between contracts or ranks.
+   - Each part of a split month is rounded so that the parts add up exactly to the monthly amount.
 3. Add a line per rank and pay component. Every rank needs a basic wage.
 4. Save, then send it for approval. Another person approves it.
 5. To change an approved scale choose **New version**. The old version is replaced when the new one is approved; accounts already made keep the version they used.

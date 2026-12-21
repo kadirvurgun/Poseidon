@@ -14197,7 +14197,9 @@
       "receiptFiles": "Fişler",
       "receipt": "Fiş",
       "addReceipt": "Fiş ekle",
-      "receiptNote": "PNG, JPEG ya da PDF, en çok 10 adet. Fişler geminin güvenli dosya yüklemesiyle saklanır. Talep en az bir fişle onaya gönderilir.",
+      "receiptSaveFirst": "Önce talebi taslak olarak kaydedin, sonra fişlerini ekleyin.",
+      "openReceipt": "Fişi aç",
+      "receiptNote": "PNG, JPEG ya da PDF, en çok 10 adet. Fiş bu talebin özel dosyasıdır: yalnız bordro yetkilileri açabilir, özgün dosya adı saklanmaz. Talep en az bir fişle onaya gönderilir.",
       "uploading": "Fiş yükleniyor…",
       "uploadFailed": "Fiş yüklenemedi. Yeniden deneyin.",
       "settledWith": "Geri ödendiği hesap",
@@ -14227,6 +14229,7 @@
       "a_CONFIRM": "Onaylandı",
       "a_DECLINE": "Reddedildi",
       "a_END": "Sonlandırıldı",
+      "a_RELEASE": "Serbest bırakıldı",
       "a_SETTLE": "Geri ödendi",
       "al_REQUESTED": "İstendi",
       "al_ACTIVE": "Etkin",
@@ -14268,6 +14271,7 @@
       "u_no_days_on_board": "Bu gemide bu ay için kayıtlı gemide geçen gün yok.",
       "u_rank_not_on_scale": "Gemide çalışılan bir rütbenin skalada temel ücreti yok ya da mürettebat pozisyonunun rütbesi yok.",
       "u_exchange_rate_missing": "Başka para birimindeki bir satır için kayıtlı döviz kuru yok.",
+      "u_period_not_ended": "Gemici gemideyken ay henüz bitmedi; günleri henüz bilinmiyor. Hesap, ay ya da hizmet dönemi bittiğinde gönderilebilir.",
       "u_period_not_started": "Ay henüz başlamadı."
     }
   },

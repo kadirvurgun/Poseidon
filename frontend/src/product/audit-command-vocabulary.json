@@ -716,7 +716,9 @@
     "ExpenseClaimStep": "HUMAN_REVIEW_WORKFLOW",
     "AllotmentDecide": "HUMAN_REVIEW_WORKFLOW",
     "AllotmentRequest": "PREPARATION_COMMAND",
-    "AllotmentEnd": "PREPARATION_COMMAND"
+    "AllotmentEnd": "PREPARATION_COMMAND",
+    "StageExpenseReceipt": "FILE_TRANSPORT",
+    "UploadExpenseReceipt": "FILE_TRANSPORT"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",

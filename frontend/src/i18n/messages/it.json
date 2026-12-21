@@ -14197,7 +14197,9 @@
       "receiptFiles": "Ricevute",
       "receipt": "Ricevuta",
       "addReceipt": "Aggiungi una ricevuta",
-      "receiptNote": "PNG, JPEG o PDF, al massimo 10. Le ricevute sono archiviate tramite il caricamento sicuro dei file della nave. Una richiesta si invia per approvazione con almeno una ricevuta.",
+      "receiptSaveFirst": "Salvare prima la richiesta come bozza, poi aggiungere le ricevute.",
+      "openReceipt": "Apri ricevuta",
+      "receiptNote": "PNG, JPEG o PDF, al massimo 10. Una ricevuta è un file privato di questa richiesta: solo l'ufficio paghe può aprirla e il nome originale del file non viene conservato. Una richiesta viene inviata per approvazione con almeno una ricevuta.",
       "uploading": "Caricamento della ricevuta…",
       "uploadFailed": "Impossibile caricare la ricevuta. Riprovate.",
       "settledWith": "Rimborsato con",
@@ -14227,6 +14229,7 @@
       "a_CONFIRM": "Confermato",
       "a_DECLINE": "Respinto",
       "a_END": "Terminato",
+      "a_RELEASE": "Rilasciato",
       "a_SETTLE": "Rimborsato",
       "al_REQUESTED": "Richiesta",
       "al_ACTIVE": "Attiva",
@@ -14268,6 +14271,7 @@
       "u_no_days_on_board": "Nessun giorno a bordo registrato per questo mese su questa nave.",
       "u_rank_not_on_scale": "Un grado svolto a bordo non ha paga base nella tabella, oppure la posizione di equipaggio non ha grado.",
       "u_exchange_rate_missing": "Una riga in un'altra valuta non ha un tasso di cambio registrato.",
+      "u_period_not_ended": "Il mese non è finito mentre il marittimo è a bordo, quindi i suoi giorni non sono ancora noti. Il conteggio può essere inviato quando il mese o il periodo di servizio è terminato.",
       "u_period_not_started": "Il mese non è ancora iniziato."
     }
   },

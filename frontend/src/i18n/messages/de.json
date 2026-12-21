@@ -14197,7 +14197,9 @@
       "receiptFiles": "Belege",
       "receipt": "Beleg",
       "addReceipt": "Beleg hinzufügen",
-      "receiptNote": "PNG, JPEG oder PDF, höchstens 10. Belege werden über den sicheren Datei-Upload des Schiffs gespeichert. Ein Antrag wird mit mindestens einem Beleg zur Freigabe gesendet.",
+      "receiptSaveFirst": "Speichern Sie den Antrag zuerst als Entwurf und fügen Sie dann die Belege hinzu.",
+      "openReceipt": "Beleg öffnen",
+      "receiptNote": "PNG, JPEG oder PDF, höchstens 10. Ein Beleg ist eine private Datei dieses Antrags: Nur die Lohnbuchhaltung kann ihn öffnen, der ursprüngliche Dateiname wird nicht gespeichert. Ein Antrag wird mit mindestens einem Beleg zur Freigabe gesendet.",
       "uploading": "Beleg wird hochgeladen…",
       "uploadFailed": "Der Beleg konnte nicht hochgeladen werden. Bitte erneut versuchen.",
       "settledWith": "Erstattet mit",
@@ -14227,6 +14229,7 @@
       "a_CONFIRM": "Bestätigt",
       "a_DECLINE": "Abgelehnt",
       "a_END": "Beendet",
+      "a_RELEASE": "Freigegeben",
       "a_SETTLE": "Erstattet",
       "al_REQUESTED": "Beantragt",
       "al_ACTIVE": "Aktiv",
@@ -14268,6 +14271,7 @@
       "u_no_days_on_board": "Für diesen Monat ist auf diesem Schiff kein Tag an Bord erfasst.",
       "u_rank_not_on_scale": "Ein an Bord ausgeübter Dienstgrad hat keine Grundheuer in der Tabelle, oder die Besatzungsposition hat keinen Dienstgrad.",
       "u_exchange_rate_missing": "Für eine Zeile in anderer Währung ist kein Wechselkurs erfasst.",
+      "u_period_not_ended": "Der Monat ist noch nicht zu Ende, während der Seemann an Bord ist; seine Tage sind noch nicht bekannt. Die Abrechnung kann gesendet werden, sobald der Monat oder die Dienstzeit beendet ist.",
       "u_period_not_started": "Der Monat hat noch nicht begonnen."
     }
   },

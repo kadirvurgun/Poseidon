@@ -32,7 +32,7 @@ export function AccountView({ row, c, language }: { row: PayrollStatement; c: Pa
   return <>
     <UnknownReasons reasons={row.unknown} c={c}/>
     <Section id="pay-totals" title={c.totals}><dl className="vessel-registry__facts">
-      {([[c.daysOnBoard, fill(c.ofDays, { days: row.daysOnBoard, total: row.daysInMonth })], [c.gross, money(row.gross)], [c.earnings, money(row.earnings)], [c.deductions, money(row.deductions)],
+      {([[c.daysOnBoard, row.daysOnBoard === null ? <span data-state="UNKNOWN">{c.unknown}</span> : fill(c.ofDays, { days: row.daysOnBoard, total: row.daysInMonth })], [c.gross, money(row.gross)], [c.earnings, money(row.earnings)], [c.deductions, money(row.deductions)],
         [c.reimbursed, money(row.reimbursed)], [c.net, money(row.net)]] as const).map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>
       <p className="vessel-registry__hint">{c.noTaxNote}</p></Section>
     <Section id="pay-lines" title={c.lines}><Table label={c.lines} head={[c.line, c.kindLabel, c.description, c.original, c.rateUsed, c.amount]}>{row.lines.map(l => <tr key={l.lineNo} data-kind={l.kind}>
