@@ -79,7 +79,7 @@ public sealed partial class DirectoryWorkspaceTests
         sent = (await c.GetFromJsonAsync<InvoiceDto>($"/api/v1/finance/invoices/{id}{AtVessel}", Ct))!; Assert.Equal(FinancePolicy.MatchUnknown, sent.Match.State); Assert.Null(sent.Match.PriceTolerancePercent);
         // Without purchase.price.read the ordered price is withheld, never zero.
         Assert.True(sent.Match.PricesHidden); Assert.Null(sent.Match.Lines[0].OrderedPrice);
-        await Accountant(services, c, approver, "finance.read", "finance.invoice.approve", "purchase.price.read");
+        await Accountant(services, c, approver, "finance.read", "finance.invoice.approve", "purchase.read", "purchase.price.read");
         sent = (await c.GetFromJsonAsync<InvoiceDto>($"/api/v1/finance/invoices/{id}{AtVessel}", Ct))!; Assert.False(sent.Match.PricesHidden); Assert.Equal("10", sent.Match.Lines[0].OrderedPrice);
         await AssertCode(await InvoiceStep(c, sent, "APPROVE"), HttpStatusCode.UnprocessableEntity, "match_tolerance_not_configured");
         // With an approved tolerance of 0.5 % the 1 % difference is a mismatch that needs a written reason.
@@ -132,7 +132,7 @@ public sealed partial class DirectoryWorkspaceTests
         var approved = await RiskOk<BudgetDto>(await Send(c, $"finance/budgets/{id}/steps{AtVessel}", new FinanceStepCommand(sent.Version, "APPROVE", null))); Assert.Equal(FinancePolicy.Approved, approved.State);
         // Committed spend comes from order prices: withheld (not zero) without purchase.price.read.
         Assert.True(approved.Use.CommittedHidden); Assert.Null(approved.Use.Committed); Assert.Null(approved.Use.Remaining); Assert.Equal("0", approved.Use.Actual);
-        await Accountant(services, c, approver, "finance.read", "finance.budget.approve", "purchase.price.read");
+        await Accountant(services, c, approver, "finance.read", "finance.budget.approve", "purchase.read", "purchase.price.read");
         var priced = (await c.GetFromJsonAsync<BudgetDto>($"/api/v1/finance/budgets/{id}{AtVessel}", Ct))!.Use; Assert.False(priced.CommittedHidden); Assert.Equal(("0", "0"), (priced.Committed, priced.Actual));
         // An approved USD invoice on the same cost centre without a recorded USD/EUR rate makes the actual spend unknown, never zero.
         var supplier = Guid.NewGuid(); await Buyer(services, c, Guid.NewGuid(), "supplier.write");
