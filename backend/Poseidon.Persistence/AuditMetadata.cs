@@ -67,6 +67,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // MD-03 tenant equipment type catalog and its receipts (a delete receipt outlives its row).
             EquipmentType => "Tenant",
             CommandReceipt r when EquipmentTypeReceiptActions.Contains(r.Action) => "Tenant",
+            // UXF-05 integration profiles, their deliveries and their receipts (a delete receipt outlives its row).
+            IntegrationProfile or IntegrationProfileDelivery => "Tenant",
+            CommandReceipt r when IntegrationProfileReceiptActions.Contains(r.Action) => "Tenant",
             // IDENTITY-LOCAL-01 WP-D: identity administration receipts (job titles, account profiles, user groups, identity policy, tenancy).
             CommandReceipt r when IdentityReceiptActions.Contains(r.Action) => "Tenant",
             CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
@@ -114,6 +117,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     internal static readonly string[] PartCatalogReceiptActions = ["PartCatalogCreate", "PartCatalogUpdate", "PartCatalogStatusChange", "PartCatalogDelete"];
 
     internal static readonly string[] TrainingTypeReceiptActions = ["TrainingTypeCreate", "TrainingTypeUpdate", "TrainingTypeStatusChange", "TrainingTypeDelete"];
+
+    internal static readonly string[] IntegrationProfileReceiptActions = ["IntegrationProfileCreate", "IntegrationProfileUpdate", "IntegrationProfileStatusChange", "IntegrationProfileDelete", "IntegrationProfileTest"];
 
     internal static readonly string[] EquipmentTypeReceiptActions = ["EquipmentTypeCreate", "EquipmentTypeUpdate", "EquipmentTypeStatusChange", "EquipmentTypeDelete"];
 
@@ -1563,6 +1568,17 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Trigger", null, Closed(x.Trigger, Poseidon.Domain.IntegrationRuntime.Triggers)), Field("TotalRows", null, Number(x.TotalRows)), Field("MappedRows", null, Number(x.MappedRows)), Field("Binding", null, null, "ValuesWithheld"))),
             IntegrationRunEvent x => new(null, x.RunId, "IntegrationRunEvent", null, x.Revision, Fields(
                 Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.IntegrationRuntime.RunStates)), Field("Reason", null, null, "ValuesWithheld"))),
+            // UXF-05: closed codes, revision and test outcome only; name, address, secret entry name, events and notes are never copied.
+            IntegrationProfile x => new(null, x.Id, "IntegrationProfile", Before("Revision"), entry.State == EntityState.Deleted ? null : x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, entry.State == EntityState.Deleted ? null : Number(x.Revision)),
+                Field("Status", BeforeState("Status", Poseidon.Domain.IntegrationProfilePolicy.Statuses), entry.State == EntityState.Deleted ? null : Closed(x.Status, Poseidon.Domain.IntegrationProfilePolicy.Statuses)),
+                Field("ConnectorType", null, Closed(x.ConnectorType, Poseidon.Domain.IntegrationProfilePolicy.ConnectorTypes)), Field("AuthType", null, Closed(x.AuthType, Poseidon.Domain.IntegrationProfilePolicy.AuthTypes)),
+                Field("LastTestOutcome", null, x.LastTestOutcome == null ? null : Closed(x.LastTestOutcome, Poseidon.Domain.IntegrationProfilePolicy.TestOk, Poseidon.Domain.IntegrationProfilePolicy.TestFailed)),
+                Field("Content", null, null, "ValuesWithheld"))),
+            IntegrationProfileDelivery x => new(null, x.ProfileId, "IntegrationProfileDelivery", null, null, Fields(
+                Field("State", BeforeState("State", Poseidon.Domain.IntegrationProfilePolicy.DeliveryStates), Closed(x.State, Poseidon.Domain.IntegrationProfilePolicy.DeliveryStates)),
+                Field("EventType", null, Closed(x.EventType, [.. Poseidon.Domain.IntegrationProfilePolicy.Events.Select(e => e.Code)])), Field("Attempts", null, Number(x.Attempts)),
+                Field("ErrorCode", null, x.ErrorCode == null ? null : Closed(x.ErrorCode, Poseidon.Domain.IntegrationProfilePolicy.ResultCodes)))),
             RiskCommandReceipt c => new(c.VesselId, c.ResourceId, "RiskCommandReceipt", null, c.Revision, Fields(
                 Field("Operation", null, Closed(c.Action, RiskOperations)), Field("Revision", null, Number(c.Revision)), Field("Binding", null, "CommittedResource"))),
             _ => null

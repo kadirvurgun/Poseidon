@@ -103,6 +103,8 @@ public static class SecurityEventCodes
         "AccountProfile", "UserGroupAdministration", "TenantAdministration",
         // IDENTITY-LOCAL-01 WP-C: the signed-in user links / unlinks an external identity.
         "ExternalLink",
+        // UXF-05 integration profiles (grid, form, connection test).
+        "IntegrationProfileRead", "IntegrationProfileCreate", "IntegrationProfileUpdate", "IntegrationProfileStatusChange", "IntegrationProfileDelete", "IntegrationProfileTest",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static IReadOnlySet<string> Results { get; } = ((string[])
     [
@@ -279,6 +281,8 @@ public static class SecurityEventCodes
         "decision_authority_not_groupable", "single_tenant_mode", "tenancy_multiple_tenants",
         // MD-01 vessel registry: retire/reactivate asked for the status the vessel already has.
         "status_unchanged",
+        // UXF-05 integration profile refusals and connection test results (closed codes, never a message of the other side).
+        .. Poseidon.Domain.IntegrationProfilePolicy.AuditCodes, .. Poseidon.Domain.IntegrationProfilePolicy.ResultCodes,
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }
