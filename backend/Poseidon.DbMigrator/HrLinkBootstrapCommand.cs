@@ -30,8 +30,9 @@ internal static class HrLinkBootstrapCommand
             var row = await db.HrPersonAccounts.SingleOrDefaultAsync(x => x.Id == link, ct);
             if (row == null) return IdentityCommand.Fail("Unknown proposed link in this tenant.");
             var employmentActive = await db.Employments.AnyAsync(e => e.Id == row.EmploymentId && e.PersonId == row.PersonId && e.State == "Active", ct);
+            var human = await HumanAccount(db, row.AccountId, ct);
             var approvals = (await db.HrPersonAccounts.AsNoTracking().Where(x => x.ApprovedBy != null).Select(x => new { x.State, x.ApprovedBy }).ToArrayAsync(ct)).Select(x => (x.State, x.ApprovedBy!)).ToArray();
-            if (HrLinkBootstrapPolicy.Refusal(name, reason, row.State, row.Authors, row.AccountId, employmentActive, approvals) is { } refusal) return IdentityCommand.Fail("Refused: " + refusal);
+            if (HrLinkBootstrapPolicy.Refusal(name, reason, row.State, row.Authors, row.AccountId, employmentActive, human, approvals) is { } refusal) return IdentityCommand.Fail("Refused: " + refusal);
             var now = db.Clock.GetUtcNow();
             db.HrStateChanges.Add(new() { TenantId = tenant.Id, Id = Guid.NewGuid(), LegalEntityId = row.LegalEntityId, SubjectKind = "AccountLink", SubjectId = row.Id, FromState = row.State, ToState = "Active",
                 Reason = ReasonPrefix + reason, ActorId = approver, RecordedAt = now });
@@ -47,4 +48,15 @@ internal static class HrLinkBootstrapCommand
         output.WriteLine($"Person-account link {link:D} approved by {approver}.");
         return 0;
     }
+
+    // NP-02 safety QA8, finding 4: the API approves a link only for a human account of the tenant (HrEndpoints HumanAccounts -> FederationSettings.People).
+    // The operator command has no operator configuration, so it accepts the database form of a person only (TenantPeopleSource): an administrator-provisioned
+    // account of type Human with a bound subject, whose single membership is active and came with an accepted invitation. An account that only the operator
+    // configuration lists is refused here; adopt it first (identity adopt-configured). Whether the identity holder is the employee stays the operator's check.
+    internal const string Provisioned = "AdminProvisioned";
+    internal static async Task<bool> HumanAccount(PoseidonDbContext db, Guid account, CancellationToken ct) =>
+        await db.UserAccounts.AsNoTracking().AnyAsync(u => u.Id == account && u.Source == Provisioned && u.AccountType == "Human" && u.Subject != null, ct) &&
+        await db.AccountMemberships.AsNoTracking().CountAsync(m => m.AccountId == account, ct) == 1 &&
+        await db.AccountMemberships.AsNoTracking().AnyAsync(m => m.AccountId == account && m.Source == Provisioned && m.Status == "Active" &&
+            db.MembershipInvitations.Any(i => i.MembershipId == m.Id && i.Status == "Accepted"), ct);
 }

@@ -459,7 +459,7 @@ public static class HumanReviewEndpoints
             if (eh.Version != cmd.EvidenceVersion || ch.Version != cmd.ControlVersion) return await Fail(h, 409, "input_version_conflict");
             if (eh.WithdrawnAt != null) return await Fail(h, 409, "evidence_withdrawn");
             // DEV-028: a retired control has no current implementation; it cannot be newly verified.
-            if (cmd.State == "VERIFIED" && ch.ControlState == "RETIRED") return await Fail(h, 409, "controlAuthorsretired");
+            if (cmd.State == "VERIFIED" && ch.ControlState == "RETIRED") return await Fail(h, 409, "control_retired");
             var content = JsonSerializer.Deserialize<ControlEvidenceContent>(ev.ContentJson, Json)!; var now = h.UtcNow();
             if (OperationEquipmentInputs.Present(content) && cmd.EvaluationId != null && await db.ApplicabilityEvaluations.AnyAsync(e => e.Id == cmd.EvaluationId && e.IncludesOwningInputs, ct)) return await Fail(h, 409, "owning_verification_requires_independent_evaluation");
             if (OperationEquipmentInputs.Present(content) && (!await OperationEquipmentCommands.Check(db, a, vessel, ev.Id, content, ct) ||

@@ -580,7 +580,7 @@ public static partial class CrewComplianceEndpoints
         return labels;
     }
     // Every account that saved a version of these records, from the command receipts.
-    private static async Task<HashSet<(Guid Record, Guid Actor)>> Recorders(PoseidonDbContext db, Guid[] records, CancellationToken ct) =>
+    internal static async Task<HashSet<(Guid Record, Guid Actor)>> Recorders(PoseidonDbContext db, Guid[] records, CancellationToken ct) =>
         [.. (await db.CommandReceipts.AsNoTracking().Where(r => r.Action == "CrewCompetenceRecordSave" && records.Contains(r.ResourceId)).Select(r => new { r.ResourceId, r.ActorId }).Distinct().ToArrayAsync(ct)).Select(r => (r.ResourceId, r.ActorId))];
     // Every approved link of the account counts, also an ended one: an account that once was this person stays this person for separation of duties.
     private static Task<bool> IsPerson(PoseidonDbContext db, Guid account, Guid person, CancellationToken ct) => db.HrPersonAccounts.AsNoTracking().AnyAsync(l => l.ApprovedBy != null && l.AccountId == account && l.PersonId == person, ct);

@@ -17,13 +17,16 @@ public static class HrLinkBootstrapPolicy
     public static bool ByOperator(string? approvedBy) => approvedBy?.StartsWith(ApproverPrefix, StringComparison.Ordinal) == true;
     public static bool ValidReason(string? reason) => reason?.Trim() is { Length: >= ReasonMinLength and <= HrSourcePolicy.ReasonMaxLength - 64 } r && !r.Any(char.IsControl);
 
-    // null: the operator may approve this link. linkApprovals: the approvedBy of every link of the tenant ever approved (Active or Ended).
-    public static string? Refusal(string? operatorName, string? reason, string state, IReadOnlyCollection<string> authors, Guid account, bool employmentActive, IReadOnlyCollection<(string State, string ApprovedBy)> linkApprovals)
+    // null: the operator may approve this link. humanAccount: the linked account is a human account of the tenant. linkApprovals: the approvedBy of every link of the tenant ever approved (Active or Ended).
+    public static string? Refusal(string? operatorName, string? reason, string state, IReadOnlyCollection<string> authors, Guid account, bool employmentActive, bool humanAccount, IReadOnlyCollection<(string State, string ApprovedBy)> linkApprovals)
     {
         if (!ValidOperator(operatorName)) return "invalid_operator";
         if (!ValidReason(reason)) return "identity_check_reason_required";
         if (state != "Proposed") return "invalid_transition";
         if (!employmentActive) return "hr_employment_not_active";
+        // NP-02 safety QA8, finding 4: the API links only a human account of the tenant (HumanAccounts); the operator path asks the same of the database
+        // (an administrator-provisioned account with an accepted invitation and one active membership).
+        if (!humanAccount) return "human_account_required";
         // A tenant HR account proposed the link through the API; the linked account never proposed its own link.
         if (authors.Count == 0 || authors.Any(a => !Guid.TryParse(a, out var id) || id == Guid.Empty || id == account)) return "proposer_required";
         // Once a link of the tenant was approved through the API (an active one, or one that HR has since ended), the tenant decides itself: ApprovalRefusal only.

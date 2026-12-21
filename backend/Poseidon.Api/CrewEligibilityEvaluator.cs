@@ -81,6 +81,16 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
         var recordIds = records.Select(r => r.Id).ToArray();
         var signOffs = (await db.CrewCompetenceSignOffs.AsNoTracking().Where(s => s.VesselId == vessel && recordIds.Contains(s.RecordId)).ToArrayAsync(ct))
             .GroupBy(s => s.RecordId).ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.Sequence).First());
+        // NP-02 safety QA8, finding 1: a credential verification or a competence sign-off counts only when the verifier and every declarer or recorder are distinct
+        // persons resolved by approved links (PersonAccounts.Counter, the reader form of the step), and the verifier is not the crew member it is about; an unattributed
+        // declaration or an unlinked account is UNKNOWN and never counts. A negative statement asks more of the reader and stays current as before.
+        var declarers = (await db.CredentialRevisions.AsNoTracking().Where(r => r.VesselId == vessel && credentialIds.Contains(r.CredentialId)).Select(r => new { r.CredentialId, r.ActorId }).Distinct().ToArrayAsync(ct))
+            .ToLookup(r => r.CredentialId, r => r.ActorId);
+        var recorders = (await CrewComplianceEndpoints.Recorders(db, recordIds, ct)).ToLookup(r => r.Record, r => (Guid?)r.Actor);
+        Guid[] deciders = [.. assertions.Values.Select(a => a.ActorId), .. signOffs.Values.Select(s => s.ActorId)];
+        var counts = await PersonAccounts.Counter(db, [.. deciders.Select(d => (Guid?)d), .. declarers.SelectMany(g => g), .. records.Select(r => (Guid?)r.ActorId), .. recorders.SelectMany(g => g)], ct);
+        var persons = await PersonAccounts.PersonsOf(db, deciders, ct);
+        bool Counts(Guid decider, Guid subject, IEnumerable<Guid?> involved) => counts(decider, involved) && !persons[decider].Contains(subject);
         var rest = await workRest.ReadAsync(vessel, assignment.Id, window, ct);
         var vesselType = await VesselTypes(vessel, ct);
         var inputs = new CrewEligibilityInputs(assignment.Id, assignment.PositionId, presence.State, window, assignment.From, assignment.To,
@@ -90,13 +100,15 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
             credentials.Take(100).Select(c => {
                 var a = assertions.GetValueOrDefault(c.Id);
                 var current = a != null && a.CredentialRevision == c.Revision &&
-                    CrewAuthorityResolver.StillValid(settings, c.TenantId, a.ActorId, a.AuthorityId, a.RoleId, CrewAuthorityResolver.CredentialVerification, vessel, now);
+                    CrewAuthorityResolver.StillValid(settings, c.TenantId, a.ActorId, a.AuthorityId, a.RoleId, CrewAuthorityResolver.CredentialVerification, vessel, now) &&
+                    (a.State != "Verified" || Counts(a.ActorId, c.PersonId, declarers[c.Id]));
                 return new CrewCredentialFact(c.Id, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, a?.State, current);
             }).ToArray(),
             records.Take(200).Select(r => {
                 var s = signOffs.GetValueOrDefault(r.Id);
                 var current = s != null && s.RecordRevision == r.Revision &&
-                    CrewAuthorityResolver.StillValid(settings, r.TenantId, s.ActorId, s.AuthorityId, s.RoleId, CrewAuthorityResolver.CompetenceAssessment, vessel, now);
+                    CrewAuthorityResolver.StillValid(settings, r.TenantId, s.ActorId, s.AuthorityId, s.RoleId, CrewAuthorityResolver.CompetenceAssessment, vessel, now) &&
+                    (s.Outcome != "CONFIRMED" || Counts(s.ActorId, r.PersonId, [r.ActorId, .. recorders[r.Id]]));
                 return new CrewCompetenceFact(r.Id, r.RequirementId, r.Kind, r.CompletedOn, r.ValidUntil, s?.Outcome, current);
             }).ToArray(), rest, VesselTypeContext: vesselType.Code, KnownVesselTypes: vesselType.Known, VesselTypeIdContext: vesselType.Id);
         var result = CrewEligibilityPolicy.Evaluate(inputs);

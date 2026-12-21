@@ -56,6 +56,7 @@ public sealed class ReadinessReaderGuardTests
         // ---- Evidence: can only fulfil a demand, and only verified by another person
         ["Credentials"] = (Evidence, "another person verified exactly this revision, compared by person; never the holder, with any account; an edit or a missing certificate is a gap"),
         ["CrewCredentialAssertions"] = (Evidence, "append-only; counts while the appointment of the verifier lasts"),
+        ["CredentialRevisions"] = (Evidence, "append-only declarers of a credential; QA8: a verification counts only when the verifier and every declarer are distinct resolved persons"),
         ["CrewCompetenceRecords"] = (Evidence, "another person signed exactly this revision off, compared by person; never the person it is about, ended links count"), ["CrewCompetenceSignOffs"] = (Evidence, "append-only; the latest counts"),
         ["CrewDutyLedgers"] = (Evidence, "hours count only verified by a person who wrote none of them, compared by person; a missing record is unknown"), ["CrewDutyLedgerRevisions"] = (Evidence, "append-only; the writers of the record"),
         ["SafetyRecords"] = (Evidence, "muster lists and drills count only approved or reviewed by another person; removed findings stay a question"), ["SafetyRecordRevisions"] = (Evidence, "append-only; earlier findings are compared"),

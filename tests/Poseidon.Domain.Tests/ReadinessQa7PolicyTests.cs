@@ -32,20 +32,22 @@ public sealed class ReadinessQa7PolicyTests
         Guid account = Guid.NewGuid(), proposer = Guid.NewGuid(); string[] authors = [proposer.ToString()];
         const string reason = "FICTIONAL identity checked against the employment record in person";
         var op = HrLinkBootstrapPolicy.Approver("ops.lead");
-        Assert.Null(HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, true, []));
-        Assert.Null(HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, true, [("Active", op)]));
-        Assert.Equal("bootstrap_cap_reached", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, true, [("Active", op), ("Ended", op)]));
-        Assert.Equal("bootstrap_closed", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, true, [("Active", proposer.ToString())]));
-        Assert.Equal("bootstrap_closed", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, true, [("Ended", "synthetic-approver")]));
-        Assert.Equal("identity_check_reason_required", HrLinkBootstrapPolicy.Refusal("ops.lead", "checked", "Proposed", authors, account, true, []));
-        Assert.Equal("identity_check_reason_required", HrLinkBootstrapPolicy.Refusal("ops.lead", null, "Proposed", authors, account, true, []));
-        Assert.Equal("invalid_operator", HrLinkBootstrapPolicy.Refusal(proposer.ToString(), reason, "Proposed", authors, account, true, []));
-        Assert.Equal("invalid_operator", HrLinkBootstrapPolicy.Refusal("Ops Lead", reason, "Proposed", authors, account, true, []));
-        Assert.Equal("invalid_transition", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Active", authors, account, true, []));
-        Assert.Equal("hr_employment_not_active", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, false, []));
-        Assert.Equal("proposer_required", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", [account.ToString()], account, true, []));
-        Assert.Equal("proposer_required", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", ["synthetic-test"], account, true, []));
-        Assert.Equal("proposer_required", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", [], account, true, []));
+        Assert.Null(HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, true, true, []));
+        Assert.Null(HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, true, true, [("Active", op)]));
+        Assert.Equal("bootstrap_cap_reached", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, true, true, [("Active", op), ("Ended", op)]));
+        Assert.Equal("bootstrap_closed", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, true, true, [("Active", proposer.ToString())]));
+        Assert.Equal("bootstrap_closed", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, true, true, [("Ended", "synthetic-approver")]));
+        Assert.Equal("identity_check_reason_required", HrLinkBootstrapPolicy.Refusal("ops.lead", "checked", "Proposed", authors, account, true, true, []));
+        Assert.Equal("identity_check_reason_required", HrLinkBootstrapPolicy.Refusal("ops.lead", null, "Proposed", authors, account, true, true, []));
+        Assert.Equal("invalid_operator", HrLinkBootstrapPolicy.Refusal(proposer.ToString(), reason, "Proposed", authors, account, true, true, []));
+        Assert.Equal("invalid_operator", HrLinkBootstrapPolicy.Refusal("Ops Lead", reason, "Proposed", authors, account, true, true, []));
+        Assert.Equal("invalid_transition", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Active", authors, account, true, true, []));
+        Assert.Equal("hr_employment_not_active", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, false, true, []));
+        // QA8 finding 4: the linked account must be a human account of the tenant, as the API asks (HumanAccounts).
+        Assert.Equal("human_account_required", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", authors, account, true, false, []));
+        Assert.Equal("proposer_required", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", [account.ToString()], account, true, true, []));
+        Assert.Equal("proposer_required", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", ["synthetic-test"], account, true, true, []));
+        Assert.Equal("proposer_required", HrLinkBootstrapPolicy.Refusal("ops.lead", reason, "Proposed", [], account, true, true, []));
         Assert.True(HrLinkBootstrapPolicy.ByOperator(op)); Assert.False(HrLinkBootstrapPolicy.ByOperator(proposer.ToString())); Assert.False(Guid.TryParse(op, out _));
     }
 }

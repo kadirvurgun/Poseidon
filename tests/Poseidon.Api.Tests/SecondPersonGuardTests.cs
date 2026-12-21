@@ -20,7 +20,9 @@ public sealed class SecondPersonGuardTests
     private static readonly Dictionary<string, (int Comparisons, int Helpers, int Direct, string Sites)> Sites = new(StringComparer.Ordinal)
     {
         ["ReadinessEasing.cs"] = (0, 1, 6, "the helper itself (PersonAccounts.Distinct/Resolved/Linked); readiness-change confirm and its Blocked flag (Involved)"),
-        ["CertificateAssertions.cs"] = (0, 1, 0, "certificate Verified (VerifierRefusal): verifier against every writer of the certificate"),
+        ["CertificateAssertions.cs"] = (0, 2, 0, "certificate Verified (VerifierRefusal): verifier against every writer of the certificate; QA8 reader: a recorded Verified is current only with distinct resolved persons (Decorate -> Counter)"),
+        ["CrewEligibilityEvaluator.cs"] = (1, 1, 0, "QA8 reader: credential verifications and competence sign-offs count only when verifier, declarers and recorders are distinct resolved persons (Counter); PersonsOf keeps out the crew member's own person"),
+        ["EmergencyReadinessReader.cs"] = (0, 1, 0, "QA8 reader: approved muster lists and reviewed drills count only with an approver or reviewer distinct from every author by person (Decided -> Counter)"),
         ["CrewComplianceEndpoints.cs"] = (1, 2, 2, "credential verification against every declarer (Declarer keeps unattributed revisions out); competence sign-off against every recorder; holder and subject checks query the links directly"),
         ["WorkOrderExecutionEndpoints.cs"] = (1, 1, 0, "work-order VERIFY against every executor, starter and submitter; Matcher feeds the policy comparison"),
         ["TugWeatherEndpoints.cs"] = (3, 3, 0, "weather VERIFY against every writer and withdrawal CONFIRM against the requester and every writer (local Distinct wrapper); Own feeds the policy, All marks own rows in the list"),
@@ -117,6 +119,12 @@ public sealed class SecondPersonGuardTests
         ("TugReadinessAssessor.cs", "Task<TowEquipmentAssessment> Equipment(", "PersonAccounts.Counter(", "tow equipment verification reader (finding 2)"),
         ("SafetyInvestigationEndpoints.cs", "Task<SafetyOutcome> Close(", "await Judged(", "closure compares reporters and investigation uploaders (finding 4)"),
         ("SafetyInvestigationEndpoints.cs", "Task<SafetyOutcome> Review(", "await Judged(", "investigation APPROVE compares reporters and uploaders (finding 4)"),
+        // NP-01/02 safety QA8, finding 1: the readers of certificate verifications, crew credential verifications / competence sign-offs and approved muster lists.
+        ("CertificateAssertions.cs", "Task<CertificateDto[]> Decorate(", "PersonAccounts.Counter(", "certificate Verified counts for RELEASE only with distinct resolved persons"),
+        ("DepartureReadinessEndpoints.cs", "Task<DepartureCheck[]> Statutory(", "CertificateAssertions.Decorate(", "departure reads certificate verifications only through Decorate"),
+        ("CrewEligibilityEvaluator.cs", "Task<CrewEligibilityResult> CoreAsync(", "PersonAccounts.Counter(", "credential verification and competence sign-off reader"),
+        ("EmergencyReadinessReader.cs", "Task<DepartureCheck[]> Read(", "await Decided(", "approved muster lists and reviewed drills"),
+        ("EmergencyReadinessReader.cs", "Task<HashSet<Guid>> Decided(", "PersonAccounts.Counter(", "the muster list / drill decision reader"),
     ];
     // Account-only separation helpers in the API: each stays only as a first check before the person comparison, or outside RELEASE and GO, with its reason.
     private static readonly Dictionary<string, (int Count, string Why)> AccountOnly = new(StringComparer.Ordinal)
@@ -171,7 +179,7 @@ public sealed class SecondPersonGuardTests
         ["QualifiedOwningDocumentReader.cs"] = (2, "settings memberships of the verifier and the qualifier (who holds the authority), not a separation of persons"),
         ["TugOwnedCapacity.cs"] = (4, "settings memberships of the qualifier and the verifier (who holds the authority), not a separation of persons"),
         ["RegulatoryQualificationEndpoints.cs"] = (6, Receipt + "; the policy's account-level first check (IN_FORCE then compares persons through Distinct); the owner membership"),
-        ["HrEndpoints.ShiftCase.cs"] = (10, "the link register itself (which account is linked to which person); approval compares persons through ApprovalRefusal -> Distinct"),
+        ["HrEndpoints.ShiftCase.cs"] = (11, "the link register itself (which account is linked to which person); approval compares persons through ApprovalRefusal -> Distinct; QA8: the operator membership lookup of a former human account (historical link)"),
         ["SafetyEventReader.cs"] = (2, "IsReporter: visibility of the own report; decisions compare reporters by person (Reporters -> Distinct)"),
         ["DepartureReadinessEndpoints.cs"] = (2, "appointee membership of the Master and the decision receipt, by the exact account"),
     };

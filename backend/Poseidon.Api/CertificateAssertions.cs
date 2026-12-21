@@ -62,10 +62,16 @@ public static class CertificateAssertions
         var assertions=await db.CertificateAssertionEvents.AsNoTracking().Where(e=>ids.Contains(e.CertificateId) && revisions.Contains(e.CertificateRevision)).GroupBy(e=>new{e.CertificateId,e.CertificateRevision})
             .Select(g=>g.OrderByDescending(e=>e.Revision).First()).ToArrayAsync(ct);
         var heads=await db.CertificateAssertionHeads.AsNoTracking().Where(e=>ids.Contains(e.CertificateId)).ToArrayAsync(ct);
+        // NP-01 safety QA8, finding 1: a recorded "Verified" counts for RELEASE only when the verifier and every writer of the certificate are distinct persons resolved
+        // by approved links (PersonAccounts.Counter, the reader form of VerifierRefusal); otherwise the assertion is not current and the certificate stays unverified.
+        // A negative statement (Not Verified, Suspicious, Suspended / Revoked) asks more of the reader and stays current as before.
+        var writers=(await db.VesselCertificateRevisions.AsNoTracking().Where(r=>ids.Contains(r.CertificateId)).Select(r=>new{r.CertificateId,r.ActorId}).Distinct().ToArrayAsync(ct))
+            .ToLookup(r=>r.CertificateId,r=>(Guid?)r.ActorId);
+        var counts=await PersonAccounts.Counter(db,[..assertions.Select(e=>(Guid?)e.ActorId),..writers.SelectMany(g=>g)],ct);
         return records.Select(row=> {
             var e=assertions.SingleOrDefault(e=>e.CertificateId==row.Id && e.CertificateRevision==row.Revision && e.CertificateVersion==row.Version);
             if(e==null || row.Scope!="Vessel" || row.Content.Document is not{} file || e.FileId!=file.Id || e.FileRevision!=file.Revision || e.Checksum!=file.Checksum)return row;
-            var dto=Dto(e,false);var current=row.CurrentRevision && heads.Any(head=>head.CertificateId==row.Id && head.Revision==e.Revision) && AssertionAuthorityCurrent(h,dto,row.VesselId);
+            var dto=Dto(e,false);var current=row.CurrentRevision && heads.Any(head=>head.CertificateId==row.Id && head.Revision==e.Revision) && AssertionAuthorityCurrent(h,dto,row.VesselId) && (e.State!="Verified" || counts(e.ActorId,writers[row.Id]));
             return row with{Verification=dto with{Current=current,Blockers=current?["LEGAL_TRANSITION_SOURCE_UNAVAILABLE"]:["RECORDED_ASSERTION_NOT_CURRENT","LEGAL_TRANSITION_SOURCE_UNAVAILABLE"]}};
         }).ToArray();
     }
