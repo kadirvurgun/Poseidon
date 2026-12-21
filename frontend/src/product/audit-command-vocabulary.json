@@ -463,6 +463,7 @@
     "ProposeParameterChange": "PREPARATION_COMMAND",
     "ApproveParameterChange": "HUMAN_REVIEW_WORKFLOW",
     "RejectParameterChange": "HUMAN_REVIEW_WORKFLOW",
+    "WithdrawParameterChange": "PREPARATION_COMMAND",
     "HrUpdateLegalEntity": "PREPARATION_COMMAND",
     "HrChangeLegalEntityStatus": "PREPARATION_COMMAND",
     "HrAddLegalEntityIdentifier": "PREPARATION_COMMAND",
