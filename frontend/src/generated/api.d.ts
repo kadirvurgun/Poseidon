@@ -1491,6 +1491,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/usage-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetUsageHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/crew/{assignment}/personal-files": {
         parameters: {
             query?: never;
@@ -12249,6 +12265,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/copilot/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CopilotChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/company-rules": {
         parameters: {
             query?: never;
@@ -12275,6 +12307,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["CompanyRuleDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/company-rules/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CompanyRuleDiscard"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12485,6 +12533,57 @@ export interface paths {
         get: operations["TenantBrandingRead"];
         put?: never;
         post: operations["TenantBrandingSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenant-branding/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TenantLogoRead"];
+        put?: never;
+        post: operations["TenantLogoSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The tenant switch ai.translation.enabled ("Yapay zekâ ile çeviri"): effective value, the stored company choice (null = product default: on while an AI service is configured) and whether the caller may change it or translate. */
+        get: operations["AiSettingsRead"];
+        /** @description config.approve with write attribution; antiforgery. expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict). */
+        put: operations["AiSettingsSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Translates one definition text (tr⇄en, at most 2000 characters) with the configured AI service. Write-class permission, antiforgery, rate limited. 422 translation_disabled while the tenant switch is off; 503 translation_unavailable without a service. Nothing is stored. */
+        post: operations["AiTranslate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18014,6 +18113,24 @@ export interface components {
             /** Format: date-time */
             lastSignInAt: null | string;
         };
+        AiSettingCommand: {
+            translationEnabled: boolean;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+        };
+        AiSettingsDto: {
+            key: string;
+            translationEnabled: boolean;
+            providerReady: boolean;
+            tenantChoice: null | boolean;
+            source: string;
+            canManage: boolean;
+            canTranslate: boolean;
+            /** Format: uint32 */
+            version: null | number;
+            /** Format: int32 */
+            maxText: number;
+        };
         ApplicabilityOverrideCommand: {
             /** Format: uuid */
             evaluationId: string;
@@ -19701,6 +19818,11 @@ export interface components {
             decision: string;
             reason: string;
         };
+        CompanyRuleDiscardCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+        };
         CompanyRuleDto: {
             /** Format: uuid */
             id: string;
@@ -20622,6 +20744,27 @@ export interface components {
             provider: null | string;
             models: string[];
             defaultModel: null | string;
+        };
+        CopilotChatCommand: {
+            turns: components["schemas"]["CopilotChatTurnDto"][];
+            /** Format: uuid */
+            vesselId: null | string;
+        };
+        CopilotChatReplyDto: {
+            status: string;
+            provider: string;
+            model: null | string;
+            text: string;
+            sources: components["schemas"]["CopilotSourceDto"][];
+            /** Format: int32 */
+            recordsUsed: number;
+            recordsLimited: boolean;
+            /** Format: date-time */
+            answeredAt: string;
+        };
+        CopilotChatTurnDto: {
+            role: string;
+            text: string;
         };
         CopilotClaimDto: {
             text: string;
@@ -24293,6 +24436,7 @@ export interface components {
             name: null | string;
             category: null | string;
             description: null | string;
+            nameEn?: null | string;
         };
         EquipmentTypeDeleteCommand: {
             /** Format: uint32 */
@@ -24315,6 +24459,7 @@ export interface components {
             version: number;
             canManage: boolean;
             canDelete: boolean;
+            nameEn: null | string;
         };
         EquipmentTypePageDto: {
             items: components["schemas"]["EquipmentTypeDto"][];
@@ -24337,6 +24482,7 @@ export interface components {
             description: null | string;
             /** Format: uint32 */
             expectedVersion: null | number;
+            nameEn?: null | string;
         };
         EvaluateCommand: {
             /** Format: uuid */
@@ -24573,6 +24719,7 @@ export interface components {
             code: null | string;
             name: null | string;
             description: null | string;
+            nameEn?: null | string;
         };
         FleetGroupDto: {
             /** Format: uuid */
@@ -24590,6 +24737,7 @@ export interface components {
             vesselCount: number;
             canManage: boolean;
             canDelete: boolean;
+            nameEn: null | string;
         };
         FleetGroupPageDto: {
             items: components["schemas"]["FleetGroupDto"][];
@@ -24606,6 +24754,7 @@ export interface components {
             description: null | string;
             /** Format: uint32 */
             expectedVersion: null | number;
+            nameEn?: null | string;
         };
         FleetSafetyView: {
             state: string;
@@ -36917,6 +37066,8 @@ export interface components {
             modes: string[];
             canEdit: boolean;
             logoState: string;
+            logo?: null | components["schemas"]["TenantLogoDto"];
+            logoLimits?: null | components["schemas"]["TenantLogoLimitsDto"];
         };
         TenantDefinitionCommand: {
             /** Format: uuid */
@@ -36983,6 +37134,38 @@ export interface components {
             };
             severities: string[];
             severityOutcomes: string[];
+        };
+        TenantLogoCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            data: null | string;
+        };
+        TenantLogoDto: {
+            url: string;
+            type: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            /** Format: int32 */
+            bytes: number;
+        };
+        TenantLogoLimitsDto: {
+            types: string[];
+            /** Format: int32 */
+            maxBytes: number;
+            /** Format: int32 */
+            minPixels: number;
+            /** Format: int32 */
+            maxWidth: number;
+            /** Format: int32 */
+            maxHeight: number;
+            /** Format: int32 */
+            wideWidth: number;
+            /** Format: int32 */
+            wideHeight: number;
+            /** Format: int32 */
+            square: number;
         };
         TenantRoleAssignCommand: {
             /** Format: uuid */
@@ -37822,6 +38005,7 @@ export interface components {
             /** Format: int32 */
             validityMonths: null | number;
             notes: null | string;
+            nameEn?: null | string;
         };
         TrainingTypeDeleteCommand: {
             /** Format: uint32 */
@@ -37846,6 +38030,7 @@ export interface components {
             version: number;
             canManage: boolean;
             canDelete: boolean;
+            nameEn: null | string;
         };
         TrainingTypePageDto: {
             items: components["schemas"]["TrainingTypeDto"][];
@@ -37878,10 +38063,22 @@ export interface components {
             notes: null | string;
             /** Format: uint32 */
             expectedVersion: null | number;
+            nameEn?: null | string;
         };
         TransitionEvidence: {
             sourceLocator: null | string;
             note: null | string;
+        };
+        TranslationCommand: {
+            text: string;
+            from: string;
+            to: string;
+        };
+        TranslationDto: {
+            text: string;
+            from: string;
+            to: string;
+            provider: string;
         };
         TugAssignmentDto: {
             /** Format: uuid */
@@ -39299,6 +39496,59 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
         };
+        UsageHealthDto: {
+            /** Format: date-time */
+            asOf: string;
+            /** Format: int32 */
+            accounts: number;
+            /** Format: int32 */
+            activeUsers7: number;
+            /** Format: int32 */
+            activeUsers30: number;
+            /** Format: int32 */
+            signIns7: number;
+            /** Format: int32 */
+            signIns30: number;
+            /** Format: int32 */
+            created30: number;
+            /** Format: int32 */
+            modulesUsed30: number;
+            /** Format: int32 */
+            modulesNeverUsed: number;
+            /** Format: int32 */
+            neverSignedIn: number;
+            hasData: boolean;
+            modules: components["schemas"]["UsageModuleDto"][];
+            users: components["schemas"]["UsageUserDto"][];
+        };
+        UsageModuleDto: {
+            module: string;
+            /** Format: int32 */
+            created30: number;
+            /** Format: int32 */
+            changes30: number;
+            /** Format: int32 */
+            activeUsers30: null | number;
+            /** Format: date-time */
+            lastActivityAt: null | string;
+            everUsed: boolean;
+            privateActors: boolean;
+        };
+        UsageUserDto: {
+            /** Format: uuid */
+            accountId: string;
+            login: null | string;
+            /** Format: date-time */
+            lastSignInAt: null | string;
+            /** Format: date-time */
+            lastSeenAt: null | string;
+            /** Format: int32 */
+            signIns30: number;
+            /** Format: int32 */
+            changes30: number;
+            modules30: string[];
+            status: string;
+        };
         UserGroupDetailDto: {
             group: components["schemas"]["UserGroupSummaryDto"];
             members: components["schemas"]["UserGroupMemberDto"][];
@@ -39638,6 +39888,7 @@ export interface components {
             code: null | string;
             name: null | string;
             kind: null | string;
+            nameEn?: null | string;
         };
         VesselTypeDto: {
             /** Format: uuid */
@@ -39655,6 +39906,7 @@ export interface components {
             vesselCount: number;
             canManage: boolean;
             canDelete: boolean;
+            nameEn: null | string;
         };
         VesselTypePageDto: {
             items: components["schemas"]["VesselTypeDto"][];
@@ -39670,6 +39922,7 @@ export interface components {
             name: null | string;
             /** Format: uint32 */
             expectedVersion: null | number;
+            nameEn?: null | string;
         };
         VesselUpdateCommand: {
             code: null | string;
@@ -40766,6 +41019,9 @@ export interface components {
             /** Format: date-time */
             at: null | string;
             href: string;
+            /** Format: uuid */
+            vesselId?: null | string;
+            vesselName?: null | string;
         };
         WorkflowWorkday: {
             /** Format: int32 */
@@ -46924,6 +47180,47 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["NoonSummaryPageDto"];
                 };
+            };
+        };
+    };
+    GetUsageHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageHealthDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -67966,6 +68263,30 @@ export interface operations {
             };
         };
     };
+    CopilotChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopilotChatCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopilotChatReplyDto"];
+                };
+            };
+        };
+    };
     CompanyRuleList: {
         parameters: {
             query?: never;
@@ -68041,6 +68362,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    CompanyRuleDiscard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyRuleDiscardCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyRuleDto"];
                 };
             };
         };
@@ -68460,6 +68807,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantBrandingDto"];
+                };
+            };
+        };
+    };
+    TenantLogoRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TenantLogoSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantLogoCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantBrandingDto"];
+                };
+            };
+        };
+    };
+    AiSettingsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+        };
+    };
+    AiSettingsSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSettingCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+        };
+    };
+    AiTranslate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationDto"];
                 };
             };
         };

@@ -6615,6 +6615,36 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/usage-health": {
+      "get": {
+        "tags": [
+          "UsageHealthEndpoints"
+        ],
+        "operationId": "GetUsageHealth",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageHealthDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/vessels/{vessel}/crew/{assignment}/personal-files": {
       "get": {
         "tags": [
@@ -36437,6 +36467,37 @@
         "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
       }
     },
+    "/api/v1/copilot/chat": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CopilotChat",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopilotChatCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopilotChatReplyDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
+      }
+    },
     "/api/v1/company-rules": {
       "get": {
         "tags": [
@@ -36531,6 +36592,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/company-rules/{id}/discard": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CompanyRuleDiscard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyRuleDiscardCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyRuleDto"
                 }
               }
             }
@@ -37105,6 +37208,133 @@
           }
         },
         "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/tenant-branding/logo": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TenantLogoSave",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantLogoCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantBrandingDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TenantLogoRead",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/ai-settings": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "The tenant switch ai.translation.enabled (\"Yapay zekâ ile çeviri\"): effective value, the stored company choice (null = product default: on while an AI service is configured) and whether the caller may change it or translate.",
+        "operationId": "AiSettingsRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "config.approve with write attribution; antiforgery. expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict).",
+        "operationId": "AiSettingsSave",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiSettingCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-STATE-COMMAND-1"
+      }
+    },
+    "/api/v1/translations": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Translates one definition text (tr⇄en, at most 2000 characters) with the configured AI service. Write-class permission, antiforgery, rate limited. 422 translation_disabled while the tenant switch is off; 503 translation_unavailable without a service. Nothing is stored.",
+        "operationId": "AiTranslate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
       }
     },
     "/api/v1/governance/reviews": {
@@ -60251,6 +60481,77 @@
           }
         }
       },
+      "AiSettingCommand": {
+        "required": [
+          "translationEnabled",
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "translationEnabled": {
+            "type": "boolean"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AiSettingsDto": {
+        "required": [
+          "key",
+          "translationEnabled",
+          "providerReady",
+          "tenantChoice",
+          "source",
+          "canManage",
+          "canTranslate",
+          "version",
+          "maxText"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "translationEnabled": {
+            "type": "boolean"
+          },
+          "providerReady": {
+            "type": "boolean"
+          },
+          "tenantChoice": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "canTranslate": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "maxText": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ApplicabilityOverrideCommand": {
         "required": [
           "evaluationId",
@@ -66833,6 +67134,23 @@
         },
         "additionalProperties": false
       },
+      "CompanyRuleDiscardCommand": {
+        "required": [
+          "expectedVersion",
+          "contentHash"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "contentHash": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "CompanyRuleDto": {
         "required": [
           "id",
@@ -70591,6 +70909,92 @@
             ]
           }
         }
+      },
+      "CopilotChatCommand": {
+        "required": [
+          "turns",
+          "vesselId"
+        ],
+        "type": "object",
+        "properties": {
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopilotChatTurnDto"
+            }
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CopilotChatReplyDto": {
+        "required": [
+          "status",
+          "provider",
+          "model",
+          "text",
+          "sources",
+          "recordsUsed",
+          "recordsLimited",
+          "answeredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopilotSourceDto"
+            }
+          },
+          "recordsUsed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recordsLimited": {
+            "type": "boolean"
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CopilotChatTurnDto": {
+        "required": [
+          "role",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "CopilotClaimDto": {
         "required": [
@@ -85105,6 +85509,12 @@
               "null",
               "string"
             ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -85138,7 +85548,8 @@
           "revision",
           "version",
           "canManage",
-          "canDelete"
+          "canDelete",
+          "nameEn"
         ],
         "type": "object",
         "properties": {
@@ -85193,6 +85604,12 @@
           },
           "canDelete": {
             "type": "boolean"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -85288,6 +85705,12 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -86177,6 +86600,12 @@
               "null",
               "string"
             ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -86193,7 +86622,8 @@
           "version",
           "vesselCount",
           "canManage",
-          "canDelete"
+          "canDelete",
+          "nameEn"
         ],
         "type": "object",
         "properties": {
@@ -86242,6 +86672,12 @@
           },
           "canDelete": {
             "type": "boolean"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -86307,6 +86743,12 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -135768,6 +136210,26 @@
           },
           "logoState": {
             "type": "string"
+          },
+          "logo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TenantLogoDto"
+              }
+            ]
+          },
+          "logoLimits": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TenantLogoLimitsDto"
+              }
+            ]
           }
         }
       },
@@ -136048,6 +136510,105 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "TenantLogoCommand": {
+        "required": [
+          "expectedVersion",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "TenantLogoDto": {
+        "required": [
+          "url",
+          "type",
+          "width",
+          "height",
+          "bytes"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TenantLogoLimitsDto": {
+        "required": [
+          "types",
+          "maxBytes",
+          "minPixels",
+          "maxWidth",
+          "maxHeight",
+          "wideWidth",
+          "wideHeight",
+          "square"
+        ],
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxBytes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minPixels": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxWidth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxHeight": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "wideWidth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "wideHeight": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "square": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -139383,6 +139944,12 @@
               "null",
               "string"
             ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -139417,7 +139984,8 @@
           "revision",
           "version",
           "canManage",
-          "canDelete"
+          "canDelete",
+          "nameEn"
         ],
         "type": "object",
         "properties": {
@@ -139476,6 +140044,12 @@
           },
           "canDelete": {
             "type": "boolean"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -139610,6 +140184,12 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -139635,6 +140215,49 @@
           }
         },
         "additionalProperties": false
+      },
+      "TranslationCommand": {
+        "required": [
+          "text",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TranslationDto": {
+        "required": [
+          "text",
+          "from",
+          "to",
+          "provider"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        }
       },
       "TugAssignmentDto": {
         "required": [
@@ -144990,6 +145613,182 @@
           }
         }
       },
+      "UsageHealthDto": {
+        "required": [
+          "asOf",
+          "accounts",
+          "activeUsers7",
+          "activeUsers30",
+          "signIns7",
+          "signIns30",
+          "created30",
+          "modulesUsed30",
+          "modulesNeverUsed",
+          "neverSignedIn",
+          "hasData",
+          "modules",
+          "users"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accounts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeUsers7": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeUsers30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "signIns7": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "signIns30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "created30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modulesUsed30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modulesNeverUsed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "neverSignedIn": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasData": {
+            "type": "boolean"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageModuleDto"
+            }
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageUserDto"
+            }
+          }
+        }
+      },
+      "UsageModuleDto": {
+        "required": [
+          "module",
+          "created30",
+          "changes30",
+          "activeUsers30",
+          "lastActivityAt",
+          "everUsed",
+          "privateActors"
+        ],
+        "type": "object",
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "created30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "changes30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeUsers30": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "lastActivityAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "everUsed": {
+            "type": "boolean"
+          },
+          "privateActors": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UsageUserDto": {
+        "required": [
+          "accountId",
+          "login",
+          "lastSignInAt",
+          "lastSeenAt",
+          "signIns30",
+          "changes30",
+          "modules30",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "login": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastSignInAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "signIns30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "changes30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modules30": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "UserGroupDetailDto": {
         "required": [
           "group",
@@ -146366,6 +147165,12 @@
               "null",
               "string"
             ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -146382,7 +147187,8 @@
           "version",
           "vesselCount",
           "canManage",
-          "canDelete"
+          "canDelete",
+          "nameEn"
         ],
         "type": "object",
         "properties": {
@@ -146428,6 +147234,12 @@
           },
           "canDelete": {
             "type": "boolean"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -146486,6 +147298,12 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -150896,6 +151714,19 @@
           },
           "href": {
             "type": "string"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "vesselName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -152823,6 +153654,9 @@
     },
     {
       "name": "DailyReferenceEndpoints"
+    },
+    {
+      "name": "UsageHealthEndpoints"
     },
     {
       "name": "CrewPositionPolicyEndpoints"
