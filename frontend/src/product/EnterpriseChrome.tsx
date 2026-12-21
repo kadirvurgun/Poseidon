@@ -406,7 +406,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const helpWasOpen = useRef(false);
     useEffect(() => { preloadHelp(language); }, [language]);
     // v6 system-branding: tenant name and text mark, read once per page by main.tsx (tenant-branding.ts).
-    const branding = useTenantBranding();
+    const branding = useTenantBranding(session?.authenticated === true);
     useEffect(() => {
         if (helpOpen) { helpWasOpen.current = true; return; }
         if (helpWasOpen.current) { helpWasOpen.current = false;
@@ -533,7 +533,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const openSearch = navigation.canSearch && session ? () => { setDrawer(false); setSearchOwner({ owner: session }); } : undefined;
     const v2 = v2Copy[language];
     const helpTrigger = <Button ref={helpButton} variant="ghost" size="icon-sm" className="help-trigger" aria-label={helpCopy[language].open} aria-keyshortcuts="Shift+?" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => setHelpOpen(true)}><CircleHelp aria-hidden="true"/></Button>;
-    const brand = <a className="enterprise-brand app-topbar__brand" href="/app" onClick={event => { event.preventDefault(); move(home ?? '/app'); }}><span className="enterprise-brand-mark"><PoseidonMark/></span><span className="app-topbar__brand-text">POSEIDON{' '}<small>{presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>}</a>;
+    const brand = <a className="enterprise-brand app-topbar__brand" href="/app" onClick={event => { event.preventDefault(); move(home ?? '/app'); }}><span className="enterprise-brand-mark"><PoseidonMark/></span><span className="app-topbar__brand-text">POSEIDON{' '}<small data-tenant-name={branding?.configured ? '' : undefined}>{branding?.configured && branding.displayName ? branding.displayName : presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && (branding.logo ? <img className="enterprise-tenant-logo" src={branding.logo.url} alt="" height={32} data-testid="tenant-logo"/> : <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>)}</a>;
     // DESIGN-02 (PO 14.12.2026): one 48 px top bar over the full width (brand · search · scope · notices · help · user menu),
     // the sidebar beneath it holds ALL navigation (pages and the views of the open page), and a single breadcrumb line opens
     // the content. There is no page-tab bar any more.

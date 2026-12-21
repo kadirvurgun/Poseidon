@@ -33,7 +33,8 @@ const center = (patch: Record<string, unknown> = {}) => ({ sources: [{ id: 'STD-
     sharedRoles: ['master'], mine: true, state: 'ACTIVE', revision: 1, version: 4, savedAt: at, sourceAvailable: true, schedule: null }],
   vessels: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }], roles: ['master', 'dpa-hseq'], canShare: false, canExport: true, dueRuns: 2, delivery: 'IN_APP_ONLY', ...patch })
 const branding = (patch: Record<string, unknown> = {}) => ({ configured: false, displayName: null, shortName: null, palette: 'harbor', mode: 'system', revision: 0, version: null, savedAt: null,
-  palettes: ['harbor', 'emerald', 'ocean', 'graphite'], modes: ['system', 'light', 'dark'], canEdit: true, logoState: 'NOT_SUPPORTED', ...patch })
+  palettes: ['harbor', 'emerald', 'ocean', 'graphite'], modes: ['system', 'light', 'dark'], canEdit: true, logoState: 'NONE', logo: null,
+  logoLimits: { types: ['image/png', 'image/jpeg'], maxBytes: 131072, minPixels: 16, maxWidth: 1024, maxHeight: 512, wideWidth: 240, wideHeight: 64, square: 64 }, ...patch })
 const catalog: Catalog = { bundles: [{ code: 'master', roleId: me, locator: 'x', permissions: ['directory.read', 'hse.moc.read', 'hse.moc.approve'], grantable: true },
   { code: 'read-only', roleId: tenant, locator: 'x', permissions: ['directory.read'], grantable: true }],
   permissions: [{ code: 'directory.read', module: 'directory', decisionAuthority: false, delegable: false, grantable: true },
@@ -65,6 +66,10 @@ describe('contract', () => {
     expect(() => decodeValues(values({ values: { other: 'x' } }))).toThrow()
     expect(() => decodeBranding(branding({ logoState: 'URL' }))).toThrow()
     expect(() => decodeBranding(branding({ configured: true }))).toThrow()
+    // UXF-04: a logo is only one served by the API, and only when the server says it is there.
+    expect(() => decodeBranding(branding({ logoState: 'NONE', logo: { url: '/api/v1/tenant-branding/logo?v=1', type: 'image/png', width: 240, height: 64, bytes: 10 } }))).toThrow()
+    expect(() => decodeBranding(branding({ logoState: 'PRESENT', logo: { url: 'https://evil.invalid/x.png', type: 'image/png', width: 240, height: 64, bytes: 10 } }))).toThrow()
+    expect(() => decodeBranding(branding({ logoState: 'PRESENT', logo: { url: '/api/v1/tenant-branding/logo?v=1', type: 'image/svg+xml', width: 240, height: 64, bytes: 10 } }))).toThrow()
   })
   it('keeps field errors and the missing list of a refusal', async () => {
     replies = { 'tenant-definitions': () => json({ code: 'validation_failed', errors: { 'items[0].code': ['invalid_code'] } }, 400),
@@ -521,13 +526,13 @@ describe('access views', () => {
 })
 
 describe('system-branding', () => {
-  it('offers only closed palettes and a text mark, with no logo upload', async () => {
+  it('offers only closed palettes and a text mark, and keeps the logo upload folded', async () => {
     history.replaceState(null, '', '/app/system-branding')
     replies = { 'tenant-branding': () => json(branding()) }
     render(<BrandingWorkspace/>)
-    expect(await screen.findByText('Logo upload is off')).toBeInTheDocument()
+    expect(await screen.findByText('Upload logo')).toBeInTheDocument()
     expect(screen.getAllByRole('radio', { name: /Harbor blue|Emerald|Ocean|Graphite/ })).toHaveLength(4)
-    expect(document.querySelector('input[type="file"]')).toBeNull()
+    expect(screen.getByTestId('logo-panel')).not.toHaveAttribute('open')
     expect(screen.getByRole('textbox', { name: 'Short mark' })).toHaveAttribute('maxlength', '4')
   })
 })

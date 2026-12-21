@@ -87,3 +87,11 @@
 .config-rows td > .config-check { margin: 0; }
 .detail-drawer .config-rows input[type="checkbox"] { inline-size: 22px; block-size: 22px; min-height: 0; }
 @media (max-width: 640px) { .config-legend { grid-auto-flow: row; gap: .5rem; } .config-legend > li { display: flex; align-items: baseline; gap: .5rem; } }
+/* UXF-04: the folded logo upload of "Marka ve görünüm" and the logo previews (drawn 32 px high as in the top bar). */
+.config-logo-panel { margin-block: 1rem; border: 1px solid var(--border); border-radius: var(--radius-tile); padding: .5rem .75rem; }
+.config-logo-panel > summary { cursor: pointer; font-weight: 600; padding-block: .25rem; }
+.config-logo-body { display: grid; gap: .5rem; padding-block-start: .5rem; }
+.config-logo-body h3 { margin: 0; font-size: .875rem; }
+.config-logo-body ul { margin: 0; padding-inline-start: 1.1rem; }
+.config-logo-current { display: flex; align-items: center; gap: .75rem; margin: 0; }
+.config-logo-preview, .config-logo-current img { display: block; height: 32px; width: auto; max-width: 120px; object-fit: contain; }

@@ -261,9 +261,9 @@ it('shows a closed page without permission', async () => {
 
 it('approves the company rule of another person with its exact version and content', async () => {
   rules = ruleList(companyRule()); open('/rules'); const user = userEvent.setup()
-  // UAT5: the company rules are a definition grid; the kind opens in the side panel.
-  await user.click(await screen.findByRole('button', { name: 'Rule for closing a voyage' }))
-  const card = within(await screen.findByRole('region', { name: 'Rule for closing a voyage' })); expect(card.getByText('No approved version')).toBeInTheDocument(); expect(card.getByText(/Fictional example for testing/)).toBeInTheDocument()
+  // UXF-04: the company rules are a grid of revisions; a row opens the page of that revision.
+  await user.dblClick((await screen.findByText('Synthetic closing rule')).closest('tr')!)
+  const card = within(await screen.findByTestId('company-rule-detail')); expect(card.getByText(/complete and awaits approval/)).toBeInTheDocument(); expect(card.getByText(/Fictional example for testing/)).toBeInTheDocument()
   const approve = card.getByRole('button', { name: 'Approve as company rule' }); expect(approve).toBeDisabled()
   await user.type(card.getByLabelText('Reason (at least 10 characters)'), 'Synthetic approval reason'); await user.click(approve)
   await waitFor(() => expect(posts).toHaveLength(1)); expect(posts[0].url).toMatch(new RegExp(`company-rules/${changeId}/decision$`))
@@ -272,12 +272,14 @@ it('approves the company rule of another person with its exact version and conte
 
 it('lets nobody approve the own version, names the open points and saves an unanswered field as open', async () => {
   rules = ruleList(companyRule({ canApprove: false, canWithdraw: false })); const first = open('/rules')
-  fireEvent.click(await screen.findByRole('button', { name: 'Rule for closing a voyage' }))
+  fireEvent.doubleClick((await screen.findByText('Synthetic closing rule')).closest('tr')!)
   expect(await screen.findByText(/You worked on this version/)).toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Approve as company rule' })).toBeNull(); first.unmount()
   rules = ruleList(companyRule({ canApprove: false, missing: ['items'], content: { ...content, items: [] } })); open('/rules'); const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: 'Rule for closing a voyage' }))
-  const card = within(await screen.findByRole('region', { name: 'Rule for closing a voyage' })); expect(card.getByText('No question is entered')).toBeInTheDocument()
-  await user.click(card.getByText('Edit draft')); await user.click(card.getByRole('button', { name: 'Add question' })); await user.type(card.getByLabelText('Question'), 'Synthetic new question'); await user.click(card.getByRole('button', { name: 'Save draft' }))
+  await user.dblClick((await screen.findByText('Synthetic closing rule')).closest('tr')!)
+  const detail = within(await screen.findByTestId('company-rule-detail')); expect(detail.getByText('No question is entered')).toBeInTheDocument(); expect(detail.getByText(/has missing fields/)).toBeInTheDocument()
+  await user.click(detail.getByRole('button', { name: 'Edit draft' }))
+  const card = within(await screen.findByTestId('company-rule-form'))
+  await user.click(card.getByRole('button', { name: 'Add question' })); await user.type(card.getByLabelText('Question'), 'Synthetic new question'); await user.click(card.getByRole('button', { name: 'Save draft' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   expect(JSON.parse(String(posts[0].init.body))).toMatchObject({ id: changeId, kind: 'VOYAGE_CLOSURE_RULE', expectedVersion: 5, content: { items: [{ key: 'Q-1', text: 'Synthetic new question', area: null, required: null, allowNotApplicable: null }] } })
 })
@@ -289,8 +291,9 @@ it('refuses a company rule that calls itself approved by its own author', async 
 
 it('asks a measuring method for its own fields only and sends the chosen period', async () => {
   rules = { items: [], people: [], roles: [], canDraft: true, canApprove: false, copilot: { provider: 'TEST_EXTRACT', models: [], defaultModel: null } }; open('/rules'); const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: 'Method for the safety culture measures' }))
-  const card = within(await screen.findByRole('region', { name: 'Method for the safety culture measures' })); await user.click(card.getByText('Enter a new version')); const form = card.getByRole('form')
+  // UXF-04: an undefined type opens the "new rule" page with that type chosen.
+  await user.dblClick(within(await screen.findByRole('table')).getByText('Method for the safety culture measures').closest('tr')!)
+  const card = within(await screen.findByTestId('company-rule-new')); const form = card.getByRole('form')
   expect(within(form).queryByLabelText(/Required/)).toBeNull(); expect(within(form).getByText(/At least 10/)).toBeInTheDocument(); expect(within(form).queryByLabelText('External')).toBeNull()
   await user.type(within(form).getByLabelText('Fewest different reporters for a result'), '9'); expect(within(form).getByRole('button', { name: /^Save/ })).toBeDisabled()
   await user.clear(within(form).getByLabelText('Fewest different reporters for a result')); await user.type(within(form).getByLabelText('Fewest different reporters for a result'), '12')
