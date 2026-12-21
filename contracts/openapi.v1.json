@@ -104749,6 +104749,10 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

@@ -29480,6 +29480,8 @@ export interface components {
             canEdit: boolean;
             /** Format: date-time */
             savedAt: string;
+            /** @default false */
+            waiting: boolean;
         };
         MaintenancePostponementDecisionCommand: {
             /** Format: uint32 */

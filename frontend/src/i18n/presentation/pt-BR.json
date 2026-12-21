@@ -302,7 +302,8 @@
       "sms_review_recommendation_decided": "Uma recomendação já decidida pelo escritório não pode ser alterada nem removida.",
       "certificate_writer_cannot_verify": "Quem redigiu este certificado não pode verificá-lo, nem com outra conta; outra pessoa o verifica.",
       "credential_holder_cannot_verify": "O titular de um certificado de competência não pode verificá-lo; outra pessoa o verifica.",
-      "person_link_required_to_decide": "Vincule primeiro esta conta a uma pessoa no RH; uma verificação por segunda pessoa precisa saber quem você é."
+      "person_link_required_to_decide": "Vincule primeiro esta conta a uma pessoa no RH; uma verificação por segunda pessoa precisa saber quem você é.",
+      "writer_person_link_required": "A conta que escreveu isto não está vinculada a uma pessoa; o RH a vincula primeiro."
     }
   },
   "code": {

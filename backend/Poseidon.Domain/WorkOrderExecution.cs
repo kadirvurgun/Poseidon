@@ -180,14 +180,20 @@ public static class WorkOrderExecutionPolicy
     }
 
     // NP-02 QA4: spares that a submitted execution used have left the store, and a return to the executor does not bring them back.
-    // lastSubmitted: the latest submitted revision when the current one was returned. Per spare the current quantity counts, otherwise the submitted one.
-    // Nothing counts before a first submission; a released work order cannot be cancelled, so only one cancelled before any use has none.
-    public static (Guid SpareId,string Quantity,DateTimeOffset SubmittedAt)[] SparesUsed(WorkOrderExecutionContent current,WorkOrderExecutionContent? lastSubmitted) {
-        var submission=current.Submission ?? (current.LastReturn!=null ? lastSubmitted?.Submission : null);if(submission==null)return [];
-        var used=new Dictionary<Guid,string>();
-        foreach(var s in current.Evidence.Spares.Where(s=>s.SpareId!=null))used[s.SpareId!.Value]=s.Quantity;
-        if(current.Submission==null)foreach(var s in lastSubmitted!.Evidence.Spares.Where(s=>s.SpareId!=null))used.TryAdd(s.SpareId!.Value,s.Quantity);
+    // NP-02 QA5: per spare the highest quantity ever submitted counts, also when the line is lowered after a return, online or by an offline evidence sync, or
+    // submitted again lower. Only the verification by another person (VERIFIED or CLOSED; WorkOrderExecutionPolicy.Apply refuses everyone who did the work)
+    // makes the verified quantity count. submitted: every earlier revision in EVIDENCE_SUBMITTED. Nothing counts before a first submission; a released work order
+    // cannot be cancelled, so only one cancelled before any use has none.
+    public static (Guid SpareId,string Quantity,DateTimeOffset SubmittedAt)[] SparesUsed(WorkOrderExecutionContent current,IReadOnlyCollection<WorkOrderExecutionContent> submitted) {
+        var submission=current.Submission ?? submitted.Select(s=>s.Submission).OfType<WorkOrderTransitionRecord>().MaxBy(s=>s.RecordedAt);if(submission==null)return [];
+        static Dictionary<Guid,string> Lines(WorkOrderExecutionContent c){var d=new Dictionary<Guid,string>();foreach(var s in c.Evidence.Spares.Where(s=>s.SpareId!=null))d[s.SpareId!.Value]=s.Quantity;return d;}
+        var used=Lines(current);
+        if(current.State is not ("VERIFIED" or "CLOSED"))
+            foreach(var (spare,quantity) in submitted.SelectMany(Lines))
+                if(!used.TryGetValue(spare,out var now) || Rank(quantity)>Rank(now))used[spare]=quantity;
         return [..used.Select(u=>(u.Key,u.Value,submission.RecordedAt))];
+        // A quantity that cannot be read is never taken for less.
+        static decimal Rank(string q)=>PositiveQuantity(q,out var v)?v:decimal.MaxValue;
     }
 
     public static bool ValidContent(WorkOrderExecutionContent? c)=>c!=null && States.Contains(c.State) && ValidRequired(c.RequiredEvidence) && ValidEvidence(c.Evidence) &&

@@ -14,7 +14,9 @@ public sealed record EquipmentFleetRow(Guid Id, Guid VesselId, string VesselCode
     bool Waiting = false);
 // Due: planned, not a safety result. Postponement: the effective state of an open or active postponement, null without one.
 public sealed record MaintenancePlanFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, uint Version, Guid AssetId, string? AssetCode, string? AssetName, string? JobCode, string? JobTitle,
-    string? PlanType, string? TriggerType, string DueState, string DueReason, string? NextDueDate, string? NextDueMeter, string? Postponement, string AssetCriticality, bool CanEdit, DateTimeOffset SavedAt);
+    string? PlanType, string? TriggerType, string DueState, string DueReason, string? NextDueDate, string? NextDueMeter, string? Postponement, string AssetCriticality, bool CanEdit, DateTimeOffset SavedAt,
+    // NP-01 QA5: like the equipment list, the due and criticality are the ones in force; Waiting: a less strict change one person made waits for a second person.
+    bool Waiting = false);
 public sealed record MeasurementPointFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, string? AssetCode, string? AssetName, string? ParentCode, MeasurementPointDto Point);
 // The four states tell which part of Entry may be read: AVAILABLE, UNKNOWN or ACCESS_REQUIRED, as on the page of the vessel.
 public sealed record AssetReliabilityFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, string MaintenanceState, string HistoryState, string DefectState, string ConditionState, AssetReliabilityEntry Entry);
@@ -86,7 +88,7 @@ public static class TechnicalFleetLists
             var jobs = await db.MaintenanceJobs.AsNoTracking().Where(j => j.VesselId == v.Id && jobIds.Contains(j.Id)).Select(j => new { j.Id, j.Code, j.Title }).ToDictionaryAsync(j => j.Id, ct);
             foreach (var p in plans) { var r = p.Row; var asset = assets.GetValueOrDefault(r.AssetId); var job = r.JobId is { } j ? jobs.GetValueOrDefault(j) : null;
                 items[r.Id] = new(r.Id, v.Id, v.Code, v.Name, r.Version, r.AssetId, asset?.Code, asset?.Name, job?.Code, job?.Title, r.Inputs.PlanType, r.Inputs.TriggerType, r.Due.State, r.Due.Reason,
-                    r.Due.NextDueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), r.Due.NextDueMeter, postponed.GetValueOrDefault(r.Id)?.EffectiveState, r.AssetCriticality, writes(v.Id), r.SavedAt); }
+                    r.Due.NextDueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), r.Due.NextDueMeter, postponed.GetValueOrDefault(r.Id)?.EffectiveState, r.AssetCriticality, writes(v.Id), r.SavedAt, r.Waiting is { Length: > 0 }); }
         }
         return await OperationFleet.Answer(h, db, action, g, ReadsPlans, [.. shown.Select(x => items[x.Plan.Row.Id])], limited || picked.Length > OperationFleet.Page, writes, limited ? [DueSelectionLimited] : []);
     }

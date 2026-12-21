@@ -137,6 +137,10 @@ public static class CrewWorkRestEndpoints
                 if (ledger.Version != command.ExpectedVersion) return new(await Fail(h, WriteAction, 409, "version_conflict"));
                 if (CrewWorkRestPolicy.Next(ledger.State, command.Action) is not { } next) return new(await Fail(h, WriteAction, 409, "invalid_transition"));
                 if (review && await Prepared(db, id, actor.Id, ct)) return new(await Fail(h, WriteAction, 403, "separation_of_duties"));
+                // NP-01 QA5: a verification compares persons both ways; the verifier and every author of the hours linked to persons (PersonAccounts.Distinct).
+                if (command.Action == "VERIFY" && await PersonAccounts.Distinct(db, actor.Id, (await db.CrewDutyLedgerRevisions.AsNoTracking().Where(r => r.LedgerId == id).Select(r => new { r.ActorId, r.Action }).Distinct().ToArrayAsync(ct))
+                        .Where(r => CrewWorkRestPolicy.Authored(r.Action)).Select(r => (Guid?)r.ActorId), ct) is { } distinct)
+                    return new(await Fail(h, WriteAction, PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct));
                 var current = await db.CrewDutyLedgerRevisions.AsNoTracking().SingleAsync(r => r.LedgerId == id && r.Revision == ledger.Revision, ct);
                 if (command.Action == "SUBMIT" && Segments(current.SegmentsJson).Length == 0) return new(await Fail(h, WriteAction, 400, "required_fields_missing"));
                 ledger.Revision = checked(ledger.Revision + 1); ledger.State = next;

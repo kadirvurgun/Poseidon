@@ -302,7 +302,8 @@
       "sms_review_recommendation_decided": "Doporučení, o kterém kancelář již rozhodla, nelze změnit ani odebrat.",
       "certificate_writer_cannot_verify": "Kdo tento certifikát napsal, nemůže jej ověřit, ani jiným účtem; ověří jej jiná osoba.",
       "credential_holder_cannot_verify": "Držitel osvědčení jej nemůže ověřit; ověří jej jiná osoba.",
-      "person_link_required_to_decide": "Nejprve tento účet propojte s osobou v personálním oddělení; kontrola druhou osobou musí vědět, kdo jste."
+      "person_link_required_to_decide": "Nejprve tento účet propojte s osobou v personálním oddělení; kontrola druhou osobou musí vědět, kdo jste.",
+      "writer_person_link_required": "Účet, který toto zapsal, není propojen s osobou; nejprve jej propojí personální oddělení."
     }
   },
   "code": {

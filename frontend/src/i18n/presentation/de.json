@@ -302,7 +302,8 @@
       "sms_review_recommendation_decided": "Eine Empfehlung, über die das Büro bereits entschieden hat, kann nicht geändert oder entfernt werden.",
       "certificate_writer_cannot_verify": "Wer dieses Zertifikat geschrieben hat, kann es nicht verifizieren, auch nicht mit einem anderen Konto; eine andere Person verifiziert es.",
       "credential_holder_cannot_verify": "Der Inhaber eines Befähigungsnachweises kann ihn nicht verifizieren; eine andere Person verifiziert ihn.",
-      "person_link_required_to_decide": "Verknüpfen Sie dieses Konto zuerst in der Personalabteilung mit einer Person; eine Zweitprüfung muss wissen, wer Sie sind."
+      "person_link_required_to_decide": "Verknüpfen Sie dieses Konto zuerst in der Personalabteilung mit einer Person; eine Zweitprüfung muss wissen, wer Sie sind.",
+      "writer_person_link_required": "Das Konto, das dies geschrieben hat, ist mit keiner Person verknüpft; zuerst verknüpft die Personalabteilung es."
     }
   },
   "code": {

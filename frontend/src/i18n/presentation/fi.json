@@ -302,7 +302,8 @@
       "sms_review_recommendation_decided": "Suositusta, josta toimisto on jo päättänyt, ei voi muuttaa eikä poistaa.",
       "certificate_writer_cannot_verify": "Tämän todistuksen kirjoittaja ei voi varmentaa sitä, ei myöskään toisella tilillä; toinen henkilö varmentaa sen.",
       "credential_holder_cannot_verify": "Pätevyyskirjan haltija ei voi varmentaa sitä; toinen henkilö varmentaa sen.",
-      "person_link_required_to_decide": "Liitä tämä tili ensin henkilöön HR:ssä; toisen henkilön tarkastuksen on tiedettävä, kuka olet."
+      "person_link_required_to_decide": "Liitä tämä tili ensin henkilöön HR:ssä; toisen henkilön tarkastuksen on tiedettävä, kuka olet.",
+      "writer_person_link_required": "Tämän kirjoittanutta tiliä ei ole liitetty henkilöön; henkilöstöhallinto liittää sen ensin."
     }
   },
   "code": {

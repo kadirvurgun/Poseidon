@@ -13587,6 +13587,8 @@
       "v_YES": "Igen",
       "v_NO": "Nem",
       "unlinked": "A fiókja nincs személyhez kapcsolva. A fiókokat a HR kapcsolja személyekhez; addig nem erősíthet meg.",
+      "writerUnlinked": "A bejegyzést író fiók nincs személyhez kapcsolva; előbb a HR kapcsolja össze.",
+      "openFact": "A második személyre váró igazolt adat megnyitása",
       "f_RULE": "Szabály",
       "f_ATTESTED_FIELDS": "Igazolt adatok"
     }

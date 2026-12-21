@@ -287,6 +287,8 @@ public static class SecurityEventCodes
         "approval_limits_not_configured", "approval_limit_not_granted", "approval_limit_exceeded", "approval_total_not_comparable", "approval_no_longer_valid", "received_before_issue", "quantity_below_received", "rate_replaced", "rate_pair_changed", "excess_to_take_over",
         // NP-01/02 safety QA4: the second person of a readiness decision is a person: no writer of the certificate, never the holder, and an account with an approved person link.
         "certificate_writer_cannot_verify", "credential_holder_cannot_verify", "person_link_required_to_decide",
+        // NP-01/02 safety QA5: every account involved in a second-person step is resolved to a person, the writer as well as the decider.
+        "writer_person_link_required",
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

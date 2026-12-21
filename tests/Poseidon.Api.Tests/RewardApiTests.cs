@@ -71,8 +71,11 @@ public sealed partial class DirectoryWorkspaceTests
         // NP-02 QA4: a new synthetic person each time. The seeded persons run out once every second person needs a link, and a seeded
         // person of the crew would become the holder of what is verified.
         var person = Guid.NewGuid(); db.Persons.Add(new() { TenantId = tenant, Id = person, Provenance = "SyntheticUnverified" });
-        foreach (var (account, index) in accounts.Select((a, i) => (a, i)))
+        // An account that already has an active link (PersonLinkFixture links deciders) keeps it; the link to this person is then an approved, ended one.
+        var active = (await db.HrPersonAccounts.AsNoTracking().Where(l => accounts.Contains(l.AccountId) && l.State == "Active").Select(l => l.AccountId).ToArrayAsync(Ct)).ToHashSet();
+        foreach (var (account, i) in accounts.Select((a, i) => (a, i)))
         {
+            var index = i == 0 && active.Contains(account) ? 1 : i;
             var employment = Guid.NewGuid();
             db.Employments.Add(new() { TenantId = tenant, Id = employment, PersonId = person, LegalEntityId = SeedVessel.CompanyId, EmployeeNo = "SYN-" + employment.ToString("N")[..8], EmploymentType = "Employee",
                 StartAt = now.AddDays(-30), CreatedBy = "synthetic-test", CreatedAt = now });

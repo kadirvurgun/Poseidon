@@ -177,7 +177,10 @@ public static class MaintenancePostponementEndpoints
         if (row.Version != cmd.ExpectedVersion) return PmsOutcome.Fail(409, "version_conflict");
         if (row.State != MaintenancePostponementPolicy.Requested) return PmsOutcome.Fail(409, "invalid_state");
         // Separation of duties applies to both outcomes: the requester never decides own request.
-        if (await PersonAccounts.Same(db, c.Actor.Id, [row.RequestedBy], c.Ct)) return PmsOutcome.Fail(403, "separation_of_duties");
+        // NP-01 QA5: compared both ways; an approval also needs the decider and the requester linked to persons (PersonAccounts.Distinct).
+        var distinct = await PersonAccounts.Distinct(db, c.Actor.Id, [row.RequestedBy], c.Ct);
+        if (distinct == PersonAccounts.SamePerson) return PmsOutcome.Fail(403, "separation_of_duties");
+        if (distinct != null && cmd.Decision == MaintenancePostponementPolicy.Approve) return PmsOutcome.Fail(409, distinct);
         var rule = c.Settings.Postponement(c.Actor.TenantId);
         if (cmd.Decision == MaintenancePostponementPolicy.Approve)
         {

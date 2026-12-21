@@ -20,7 +20,7 @@ public sealed partial class DirectoryWorkspaceTests
     private async Task LinkCurrent(HttpClient c)
     {
         var actor = (await c.GetFromJsonAsync<EffectiveAccessDto>("/api/v1/access/me", Ct))!.ActorId;
-        bool linked; await using (var db = Db()) linked = await db.HrPersonAccounts.AnyAsync(l => l.AccountId == actor && l.ApprovedBy != null, Ct);
+        bool linked; await using (var db = Db()) linked = await db.HrPersonAccounts.AnyAsync(l => l.AccountId == actor && l.State == "Active" && l.ApprovedBy != null, Ct);
         if (!linked) await SamePerson(actor);
     }
     private async Task<HttpResponseMessage> ConfirmChange(HttpClient c, string kind, Guid vessel, Guid id, string reason = FullReason, bool link = true)

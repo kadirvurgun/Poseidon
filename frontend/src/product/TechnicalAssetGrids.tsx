@@ -45,7 +45,7 @@ export const equipmentRow = (a: Asset, v: Scope, canEdit: boolean, waiting = fal
   criticality: criticality(a.criticality), maker: a.maker, model: a.model, serialNumber: a.serialNumber, status: a.status, canEdit, waiting })
 export const planRow = (p: Plan, v: Scope, assets: readonly Asset[], references: References | null, canEdit: boolean): PlanRow => { const asset = assets.find(a => a.id === p.assetId), job = references?.jobs.find(j => j.id === p.jobId)
   return { id: p.id, ...own(v), version: p.version, assetId: p.assetId, assetCode: asset?.code ?? null, assetName: asset?.name ?? null, jobCode: job?.code ?? null, jobTitle: job?.title ?? null, planType: p.inputs.planType ?? null, triggerType: p.inputs.triggerType ?? null,
-    dueState: p.due.state as PlanRow['dueState'], dueReason: p.due.reason, nextDueDate: p.due.nextDueDate, nextDueMeter: p.due.nextDueMeter, postponement: null, assetCriticality: criticality(asset?.criticality ?? null), canEdit, savedAt: p.savedAt } }
+    dueState: p.due.state as PlanRow['dueState'], dueReason: p.due.reason, nextDueDate: p.due.nextDueDate, nextDueMeter: p.due.nextDueMeter, postponement: null, assetCriticality: criticality(asset?.criticality ?? null), canEdit, savedAt: p.savedAt, waiting: (p.waiting?.length ?? 0) > 0 } }
 
 const levelName = (language: Locale) => (level: string) => localizedText(language, level === 'System' ? 'pairs.m_0e986037a7ebffd5' : level === 'Component' ? 'pairs.m_1015c6735bd0c910' : 'pairs.m_77e9d3d4c2e4b44f')
 export function equipmentColumns(x: Copy): Column<EquipmentRow>[] {
@@ -67,7 +67,7 @@ export function planColumns(x: Copy): Column<PlanRow>[] {
   return [[x.s.job, r => r.jobTitle === null && r.jobCode === null ? null : name(r.jobCode, presentTitle(r.jobTitle)), { keep: true, value: r => name(r.jobCode, r.jobTitle) }], [x.equipment, r => name(r.assetCode, r.assetName), { value: r => name(r.assetCode, r.assetName) }],
     [localizedLabel({ en: type[1], tr: type[2] }, en), r => r.planType, { value: r => r.planType }], [x.trigger, r => r.triggerType && triggerName(r.triggerType, x.language), { value: r => r.triggerType, options: codes(planTriggers, v => triggerName(v, x.language)) }],
     [x.p.criticality, r => word(x.p, 'crit_', r.assetCriticality), { value: r => r.assetCriticality, options: codes(['CRITICAL', 'IMPORTANT', 'STANDARD', 'UNKNOWN'], v => word(x.p, 'crit_', v)) }],
-    [x.status, r => <Badge tone={r.dueState === 'Due' ? 'danger' : r.dueState === 'NotDue' ? 'neutral' : 'warning'} data-state={r.dueState}>{dueState(r.dueState, en)}</Badge>, { keep: true, value: r => r.dueState, options: codes(dueStates, v => dueState(v, en)) }],
+    [x.status, r => <><Badge tone={r.dueState === 'Due' ? 'danger' : r.dueState === 'NotDue' ? 'neutral' : 'warning'} data-state={r.dueState}>{dueState(r.dueState, en)}</Badge>{r.waiting && <> <WaitingBadge language={x.language}/></>}</>, { keep: true, value: r => r.dueState, options: codes(dueStates, v => dueState(v, en)) }],
     [x.s.nextDue, r => <>{dueText(due(r), x) || x.t.notSet}</>, { value: r => r.nextDueDate ?? r.nextDueMeter }]]
 }
 export const planSteps = (open: (row: PlanRow, edit: boolean) => void): GridCommand<PlanRow>[] => [{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => open(r, true) }]

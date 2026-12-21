@@ -302,7 +302,8 @@
       "sms_review_recommendation_decided": "A recommendation the office has already decided on cannot be changed or removed.",
       "certificate_writer_cannot_verify": "Whoever wrote this certificate cannot verify it, also not with another account; another person verifies it.",
       "credential_holder_cannot_verify": "The holder of a credential cannot verify it; another person verifies it.",
-      "person_link_required_to_decide": "Link this account to a person in HR first; a second-person check needs to know who you are."
+      "person_link_required_to_decide": "Link this account to a person in HR first; a second-person check needs to know who you are.",
+      "writer_person_link_required": "The account that wrote this is not linked to a person; HR links it first."
     }
   },
   "code": {

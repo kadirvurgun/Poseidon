@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiError, request, session } from './api'
 import { ReadinessChangePanel } from './ReadinessChangePanel'
+import { AttestedFacts, attestedIds } from './AttestedFacts'
 import { decodeChanges } from './readiness-change-api'
 import { EquipmentHierarchyTree } from './EquipmentHierarchyTree'
 import { TechnicalPlanList } from './TechnicalReadViews'
@@ -24,6 +25,22 @@ it('says what waits and why the writer cannot confirm it', async () => {
   // NP-02 QA4: an account without a person link is told that HR links it, and gets no form.
   page = answer({ blocked: 'person_link_required_to_decide' }); render(<ReadinessChangePanel vessel={vessel} kind="EQUIPMENT" id={id} language="tr"/>)
   expect(await screen.findByText(/Hesapları kişilere İK bağlar/)).toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull()
+  cleanup()
+  // NP-01/02 QA5: a writer account without a person link: HR links it first, and there is no form until then.
+  page = answer({ blocked: 'writer_person_link_required' }); render(<ReadinessChangePanel vessel={vessel} kind="EQUIPMENT" id={id} language="en"/>)
+  expect(await screen.findByText('The account that wrote this is not linked to a person; HR links it first.')).toBeInTheDocument(); expect(screen.queryByRole('button')).toBeNull()
+})
+
+// NP-01 QA5 (dead end): the attested fact that waits is reachable where the evaluation says ATTESTATION_WAITS_FOR_SECOND_PERSON, and confirmed in its panel.
+it('places the confirmation of a waiting attested fact on the evaluation and links to it', async () => {
+  const fact = '55555555-5555-4555-8555-555555555555'
+  expect(attestedIds({ qualifications: [{ attestationId: fact }, { attestationId: null }, { attestationId: fact }, { attestationId: 'bad' }] })).toEqual([fact]); expect(attestedIds({})).toEqual([])
+  page = answer({ kind: 'REGULATORY_FACT', recordId: fact, canConfirm: true, blocked: null, changes: [{ sequence: 3, recordedAt: '2026-12-16T09:00:00Z', actorId: writer, facts: [{ code: 'RULE', before: null, now: fact }] }] })
+  const view = render(<AttestedFacts vessel={vessel} snapshot={{ qualifications: [{ attestationId: fact }] }} waiting language="en"/>)
+  const link = screen.getByRole('link', { name: 'Open the attested fact that waits for a second person' }); expect(link).toHaveAttribute('href', `#attested-facts-${vessel}`)
+  expect(view.container.querySelector(`#attested-facts-${vessel}`)).not.toBeNull(); expect(await screen.findByTestId('readiness-change')).toBeInTheDocument()
+  expect(mocked.mock.calls.some(call => String(call[0]).startsWith(`readiness-changes/${vessel}/REGULATORY_FACT/${fact}`))).toBe(true); cleanup()
+  render(<AttestedFacts vessel={vessel} snapshot={{ qualifications: [{ attestationId: fact }] }} waiting={false} language="en"/>); expect(screen.queryByRole('link')).toBeNull()
 })
 
 it('confirms with a reason and shows nothing that waits afterwards', async () => {

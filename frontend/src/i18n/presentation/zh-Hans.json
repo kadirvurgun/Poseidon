@@ -302,7 +302,8 @@
       "sms_review_recommendation_decided": "办公室已作出决定的建议不能更改或删除。",
       "certificate_writer_cannot_verify": "编写此证书的人不能核验它，即使使用其他账户也不行；由另一人核验。",
       "credential_holder_cannot_verify": "证书持有人不能核验自己的证书；由另一人核验。",
-      "person_link_required_to_decide": "请先在人力资源中将此账户关联到一个人；第二人核查需要知道您是谁。"
+      "person_link_required_to_decide": "请先在人力资源中将此账户关联到一个人；第二人核查需要知道您是谁。",
+      "writer_person_link_required": "写入此内容的账户未关联到人员；请先由人力资源部门关联。"
     }
   },
   "code": {

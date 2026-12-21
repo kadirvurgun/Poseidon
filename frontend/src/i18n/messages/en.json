@@ -13587,6 +13587,8 @@
       "v_YES": "Yes",
       "v_NO": "No",
       "unlinked": "Your account is not linked to a person. HR links accounts to persons; until then you cannot confirm.",
+      "writerUnlinked": "The account that wrote this is not linked to a person; HR links it first.",
+      "openFact": "Open the attested fact that waits for a second person",
       "f_RULE": "Rule",
       "f_ATTESTED_FIELDS": "Attested facts"
     }

@@ -39,9 +39,11 @@ const equipment = rec<EquipmentRow>({ ...named, version: int, code: nul(str), na
   status: text, canEdit: bool, waiting: bool })
 export const dueStates = ['Due', 'NotDue', 'ReviewRequired'] as const
 export type PlanRow = Named & { version: number; assetId: string; assetCode: string | null; assetName: string | null; jobCode: string | null; jobTitle: string | null; planType: string | null; triggerType: string | null; dueState: typeof dueStates[number]
-  dueReason: string; nextDueDate: string | null; nextDueMeter: string | null; postponement: typeof postponementStates[number] | null; assetCriticality: typeof criticalities[number]; canEdit: boolean; savedAt: string }
+  dueReason: string; nextDueDate: string | null; nextDueMeter: string | null; postponement: typeof postponementStates[number] | null; assetCriticality: typeof criticalities[number]; canEdit: boolean; savedAt: string
+  // NP-01 QA5: like the equipment list, waiting says that a less strict change one person made waits for a second person.
+  waiting: boolean }
 const plan = rec<PlanRow>({ ...named, version: int, assetId: guid, assetCode: nul(str), assetName: nul(str), jobCode: nul(str), jobTitle: nul(str), planType: nul(str), triggerType: nul(str), dueState: one(dueStates), dueReason: str, nextDueDate: nul(day),
-  nextDueMeter: nul(str), postponement: nul(one(postponementStates)), assetCriticality: one(criticalities), canEdit: bool, savedAt: time })
+  nextDueMeter: nul(str), postponement: nul(one(postponementStates)), assetCriticality: one(criticalities), canEdit: bool, savedAt: time, waiting: bool })
 export type PointRow = Named & { assetCode: string | null; assetName: string | null; parentCode: string | null; point: MeasurementPoint }
 const point = rec<PointRow>({ ...named, assetCode: nul(str), assetName: nul(str), parentCode: nul(str), point: validPoint })
 type Sources = Pick<AssetView, 'maintenanceState' | 'historyState' | 'defectState' | 'conditionState'>

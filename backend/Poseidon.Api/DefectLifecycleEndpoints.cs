@@ -151,7 +151,12 @@ internal static class DefectLifecycleReader
         var assessed = (await db.DefectLifecycleRecords.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.DefectId) && r.Kind == "ASSESS").Select(r => new { r.DefectId, r.Sequence, r.DefectRevision, r.ActorId, r.Criticality }).ToArrayAsync(ct)).ToLookup(r => r.DefectId);
         static string? Declared(string json) { try { return DefectPolicy.ReadFields(json).TryGetValue("criticality", out var c) && c.State == "Known" ? c.Value : null; } catch (InvalidDataException) { return null; } }
         var person = await PersonAccounts.Canonical(db, [.. revisions.SelectMany(g => g.Select(r => r.ActorId)), .. assessed.SelectMany(g => g.Select(r => r.ActorId))], ct);
+        // NP-01 QA5: compared both ways; an assessment settles a lowered criticality only when the assessor and every writer of the defect are resolved to persons (PersonAccounts.Resolved).
+        var known = await PersonAccounts.Resolved(db, [.. revisions.SelectMany(g => g.Select(r => r.ActorId)), .. assessed.SelectMany(g => g.Select(r => r.ActorId))], ct);
         return ids.ToDictionary(id => id, id => (DefectLifecyclePolicy.Lowered([.. revisions[id].Select(r => new DefectCriticalityStep(r.Revision, person(r.ActorId), Declared(r.FieldsJson)))],
-            [.. assessed[id].OrderBy(r => r.Sequence).Select(r => new DefectCriticalityStep(r.DefectRevision, person(r.ActorId), r.Criticality))]), assessed[id].OrderBy(r => r.Sequence).LastOrDefault()?.Criticality));
+            // An assessment that cannot be told apart is kept for its criticality but counted as the writer's own, so it never settles.
+            [.. assessed[id].OrderBy(r => r.Sequence).Select(r => new DefectCriticalityStep(r.DefectRevision, known.Contains(r.ActorId) && revisions[id].All(w => known.Contains(w.ActorId)) || !revisions[id].Any()
+                ? person(r.ActorId) : person(revisions[id].First().ActorId), r.Criticality))]),
+            assessed[id].OrderBy(r => r.Sequence).LastOrDefault()?.Criticality));
     }
 }

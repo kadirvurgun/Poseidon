@@ -102,12 +102,13 @@ public static class CriticalSpareEndpoints
         var rows=await WorkOrderExecutionEndpoints.Current(db,vessel).Where(r=>Submitted.Contains(r.State) ||
             r.State=="IN_PROGRESS" && db.WorkOrderExecutionRevisions.Any(x=>x.VesselId==vessel && x.WorkOrderId==r.WorkOrderId && x.State=="EVIDENCE_SUBMITTED")).Take(CriticalSparePolicy.MaxConsumption+1).ToArrayAsync(ct);
         if(rows.Length>CriticalSparePolicy.MaxConsumption)return null;
-        var returned=rows.Where(r=>r.State=="IN_PROGRESS").Select(r=>r.WorkOrderId).ToArray();
-        var submitted=returned.Length==0?[]:(await db.WorkOrderExecutionRevisions.AsNoTracking().Where(x=>x.VesselId==vessel && returned.Contains(x.WorkOrderId) && x.State=="EVIDENCE_SUBMITTED").ToArrayAsync(ct))
-            .GroupBy(x=>x.WorkOrderId).ToDictionary(g=>g.Key,g=>WorkOrderExecutionEndpoints.Content(g.MaxBy(x=>x.Revision)!));
+        // NP-02 QA5: until another person verified it, every submitted revision of the execution is read; the highest quantity counts.
+        var open=rows.Where(r=>r.State is not ("VERIFIED" or "CLOSED")).Select(r=>r.WorkOrderId).ToArray();
+        var submitted=open.Length==0?[]:(await db.WorkOrderExecutionRevisions.AsNoTracking().Where(x=>x.VesselId==vessel && open.Contains(x.WorkOrderId) && x.State=="EVIDENCE_SUBMITTED").ToArrayAsync(ct))
+            .GroupBy(x=>x.WorkOrderId).ToDictionary(g=>g.Key,g=>(IReadOnlyCollection<WorkOrderExecutionContent>)[..g.Select(WorkOrderExecutionEndpoints.Content)]);
         var result=new Dictionary<Guid,List<SpareConsumption>>();
         foreach(var row in rows) {
-            foreach(var (spare,quantity,at) in WorkOrderExecutionPolicy.SparesUsed(WorkOrderExecutionEndpoints.Content(row),submitted.GetValueOrDefault(row.WorkOrderId))) {
+            foreach(var (spare,quantity,at) in WorkOrderExecutionPolicy.SparesUsed(WorkOrderExecutionEndpoints.Content(row),submitted.GetValueOrDefault(row.WorkOrderId) ?? [])) {
                 if(!result.TryGetValue(spare,out var list))result[spare]=list=[];
                 list.Add(new(row.WorkOrderId,quantity,at));
             }

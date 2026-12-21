@@ -37,6 +37,9 @@ public sealed partial class DirectoryWorkspaceTests(OwnedPostgresFixture fixture
     }
     private readonly Guid actorId = Guid.NewGuid();
     private readonly CriticalWriteCoverageCapture criticalWriteCoverage = new();
+    private PersonLinkFixture? personLinkFixture;
+    // NP-01/02 QA5: the HR precondition of the second-person steps (see PersonLinkFixture).
+    private PersonLinkFixture PersonLinks => personLinkFixture ??= new(() => postgres.GetConnectionString());
     private SeedData seed = null!;
     private CancellationToken Ct => TestContext.Current.CancellationToken;
     public async ValueTask InitializeAsync()
@@ -133,6 +136,7 @@ public sealed partial class DirectoryWorkspaceTests(OwnedPostgresFixture fixture
             ["Authentication:Oidc:Memberships:0:VesselGrants:0:CanEdit"] = edit.ToString()
         }));
         b.ConfigureServices(s => s.AddSingleton(criticalWriteCoverage.StartupFilter()));
+        b.ConfigureServices(s => s.AddSingleton(PersonLinks.StartupFilter()));
         b.ConfigureServices(s => s.AddAuthentication(o =>
         {
             o.DefaultAuthenticateScheme = "DirectorySynthetic"; o.DefaultChallengeScheme = "DirectorySynthetic"; o.DefaultForbidScheme = "DirectorySynthetic";

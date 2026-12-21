@@ -123,7 +123,9 @@ internal static class MaintenanceCurrentReader
             where e.VesselId == vessel && (e.State == "VERIFIED" || e.State == "CLOSED") && ids.Contains(r.PlanId) select new { r.PlanId, r.Revision, r.AssetId, r.JobId, Execution = x }).ToArrayAsync(ct);
         var done = rows.Select(r => (r, c: WorkOrderExecutionEndpoints.Content(r.Execution))).Where(x => x.c.Verification != null).ToArray();
         var person = await PersonAccounts.Canonical(db, done.SelectMany(d => Doers(d.c).Append(d.c.Verification!.ActorId)), ct);
-        return done.Where(d => !Doers(d.c).Any(a => person(a) == person(d.c.Verification!.ActorId))).ToLookup(d => d.r.PlanId, d => new Work(d.r.Revision, d.r.AssetId, d.r.JobId, d.c.Verification!.RecordedAt));
+        // NP-02 QA5: compared both ways; verified work counts only when the verifier and everyone who did it are resolved to persons (PersonAccounts.Resolved).
+        var known = await PersonAccounts.Resolved(db, done.SelectMany(d => Doers(d.c).Append(d.c.Verification!.ActorId)), ct);
+        return done.Where(d => !Doers(d.c).Any(a => person(a) == person(d.c.Verification!.ActorId)) && Doers(d.c).Append(d.c.Verification!.ActorId).All(known.Contains)).ToLookup(d => d.r.PlanId, d => new Work(d.r.Revision, d.r.AssetId, d.r.JobId, d.c.Verification!.RecordedAt));
         static IEnumerable<Guid> Doers(WorkOrderExecutionContent c) => c.Executors.Concat(new[] { c.Start?.ActorId, c.Submission?.ActorId }.OfType<Guid>());
     }
 }

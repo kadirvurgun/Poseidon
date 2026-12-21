@@ -37,13 +37,17 @@ internal static class TugWeatherReader
         TugWeatherPolicy.Times(c.Items.Select(i => (i.Area, i.Text))) is { } times ? new(rule.Id, rule.Revision, age, times.Age, times.StartWithin, limits) : null;
 
     // Who asked for or confirmed that bad weather leaves this job does not decide about it. tug.guard_go_weather holds the same rule in the database.
-    internal static async Task<bool> TookAdverseAway(PoseidonDbContext db, TugAssignmentProposal p, Guid actor, CancellationToken ct)
+    // NP-02 QA5: compared both ways (PersonAccounts.Distinct): when bad weather was taken away, the GO waits until every account that took it away and the deciding one
+    // are linked to persons. null: no refusal; weather_removed_by_decider, person_link_required_to_decide or writer_person_link_required otherwise.
+    internal const string RemovedByDecider = "weather_removed_by_decider";
+    internal static async Task<string?> TookAdverseAway(PoseidonDbContext db, TugAssignmentProposal p, Guid actor, CancellationToken ct)
     {
-        var self = await PersonAccounts.All(db, actor, ct);
         var since = p.PlannedStart.AddDays(-1);
-        return await (from w in db.TugWeatherRecords.AsNoTracking() join r in db.TugWeatherRevisions.AsNoTracking() on w.Id equals r.RecordId
-            where (w.VesselId == p.VesselId || w.VesselId == p.TugId) && r.RemovesAdverse && self.Contains(r.ActorId) && (r.Action != TugWeatherPolicy.RequestWithdrawal || w.State == TugWeatherPolicy.Withdrawn) &&
-                (w.JobId == p.JobId || db.TugWeatherRevisions.Any(o => o.RecordId == w.Id && o.ValidFrom < p.PlannedEnd && o.ValidTo > since)) select r).AnyAsync(ct);
+        var removers = await (from w in db.TugWeatherRecords.AsNoTracking() join r in db.TugWeatherRevisions.AsNoTracking() on w.Id equals r.RecordId
+            where (w.VesselId == p.VesselId || w.VesselId == p.TugId) && r.RemovesAdverse && (r.Action != TugWeatherPolicy.RequestWithdrawal || w.State == TugWeatherPolicy.Withdrawn) &&
+                (w.JobId == p.JobId || db.TugWeatherRevisions.Any(o => o.RecordId == w.Id && o.ValidFrom < p.PlannedEnd && o.ValidTo > since)) select r.ActorId).Distinct().ToArrayAsync(ct);
+        if (removers.Length == 0) return null;
+        return await PersonAccounts.Distinct(db, actor, [.. removers.Select(r => (Guid?)r)], ct) is { } refusal ? (refusal == PersonAccounts.SamePerson ? RemovedByDecider : refusal) : null;
     }
 
     internal static async Task<TugReadinessCheck[]> Checks(HttpContext h, PoseidonDbContext db, TrustedActor a, TugJob job, Guid tug, DateTimeOffset from, DateTimeOffset to, DateTimeOffset now, CancellationToken ct)

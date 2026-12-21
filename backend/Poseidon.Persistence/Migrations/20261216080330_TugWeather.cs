@@ -90,15 +90,22 @@ namespace Poseidon.Persistence.Migrations
                 CREATE FUNCTION hr.same_person(tenant uuid, a uuid, b uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
                   SELECT a=b OR EXISTS (SELECT 1 FROM hr."PersonAccounts" x JOIN hr."PersonAccounts" y ON y."TenantId"=x."TenantId" AND y."PersonId"=x."PersonId"
                     WHERE x."TenantId"=tenant AND x."AccountId"=a AND y."AccountId"=b AND x."ApprovedBy" IS NOT NULL AND y."ApprovedBy" IS NOT NULL) $$;
+                -- NP-01/02 safety QA5: two accounts are two persons only when both are resolved to a person (an approved link, ended links count) and the persons differ.
+                CREATE FUNCTION hr.known_person(tenant uuid, a uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+                  SELECT EXISTS (SELECT 1 FROM hr."PersonAccounts" x WHERE x."TenantId"=tenant AND x."AccountId"=a AND x."ApprovedBy" IS NOT NULL) $$;
+                CREATE FUNCTION hr.distinct_persons(tenant uuid, a uuid, b uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+                  SELECT NOT hr.same_person(tenant,a,b) AND hr.known_person(tenant,a) AND hr.known_person(tenant,b) $$;
                 CREATE FUNCTION core.guard_readiness_confirmation() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN
                   IF EXISTS (SELECT 1 FROM core."ReadinessChanges" c WHERE c."TenantId"=NEW."TenantId" AND c."Kind"=NEW."Kind" AND c."RecordId"=NEW."RecordId" AND c."Sequence">NEW."Sequence")
                     THEN RAISE EXCEPTION 'Only the newest change of a record is confirmed' USING ERRCODE='23514'; END IF;
                   IF NOT EXISTS (SELECT 1 FROM core."ReadinessChanges" c WHERE c."TenantId"=NEW."TenantId" AND c."Kind"=NEW."Kind" AND c."RecordId"=NEW."RecordId" AND c."Sequence"=NEW."Sequence" AND c."VesselId"=NEW."VesselId")
                     THEN RAISE EXCEPTION 'The confirmed change belongs to another vessel' USING ERRCODE='23514'; END IF;
-                  IF EXISTS (SELECT 1 FROM core."ReadinessChanges" c WHERE c."TenantId"=NEW."TenantId" AND c."Kind"=NEW."Kind" AND c."RecordId"=NEW."RecordId" AND c."ActorId" IS NOT NULL AND hr.same_person(NEW."TenantId",c."ActorId",NEW."ActorId")
+                  IF EXISTS (SELECT 1 FROM core."ReadinessChanges" c WHERE c."TenantId"=NEW."TenantId" AND c."Kind"=NEW."Kind" AND c."RecordId"=NEW."RecordId" AND c."ActorId" IS NOT NULL AND NOT hr.distinct_persons(NEW."TenantId",c."ActorId",NEW."ActorId")
                     AND c."Sequence">COALESCE((SELECT max(x."Sequence") FROM core."ReadinessConfirmations" x WHERE x."TenantId"=NEW."TenantId" AND x."Kind"=NEW."Kind" AND x."RecordId"=NEW."RecordId"),0))
                     THEN RAISE EXCEPTION 'Who made a record less strict cannot confirm the change' USING ERRCODE='23514'; END IF;
+                  IF NOT hr.known_person(NEW."TenantId",NEW."ActorId")
+                    THEN RAISE EXCEPTION 'An account without a person link cannot confirm the change' USING ERRCODE='23514'; END IF;
                   RETURN NEW;
                 END $$;
                 CREATE TRIGGER "ReadinessConfirmations_Guard" BEFORE INSERT ON core."ReadinessConfirmations" FOR EACH ROW EXECUTE FUNCTION core.guard_readiness_confirmation();
@@ -265,11 +272,11 @@ namespace Poseidon.Persistence.Migrations
                   IF last."Action"='REQUEST_WITHDRAWAL' AND NEW."Action" NOT IN ('WITHDRAW','REFUSE_WITHDRAWAL') OR NEW."Action" IN ('WITHDRAW','REFUSE_WITHDRAWAL') AND last."Action" IS DISTINCT FROM 'REQUEST_WITHDRAWAL'
                      OR NEW."Action" IN ('REQUEST_WITHDRAWAL','REFUSE_WITHDRAWAL') AND NEW."State" IS DISTINCT FROM last."State"
                   THEN RAISE EXCEPTION 'A withdrawal of a weather record is asked for first and then decided' USING ERRCODE='55000'; END IF;
-                  IF NEW."Action"='WITHDRAW' AND (hr.same_person(NEW."TenantId",last."ActorId",NEW."ActorId") OR EXISTS (SELECT 1 FROM tug."WeatherRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."RecordId"
-                     AND r."Action" IN ('CREATE','CORRECT') AND hr.same_person(NEW."TenantId",r."ActorId",NEW."ActorId")))
+                  IF NEW."Action"='WITHDRAW' AND (NOT hr.distinct_persons(NEW."TenantId",last."ActorId",NEW."ActorId") OR EXISTS (SELECT 1 FROM tug."WeatherRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."RecordId"
+                     AND r."Action" IN ('CREATE','CORRECT') AND NOT hr.distinct_persons(NEW."TenantId",r."ActorId",NEW."ActorId")))
                   THEN RAISE EXCEPTION 'Who asked for the withdrawal of a weather record or wrote it cannot confirm it' USING ERRCODE='55000'; END IF;
                   IF NEW."Action" IN ('VERIFY','RETURN') AND EXISTS (SELECT 1 FROM tug."WeatherRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."RecordId"
-                     AND r."Action" IN ('CREATE','CORRECT') AND hr.same_person(NEW."TenantId",r."ActorId",NEW."ActorId"))
+                     AND r."Action" IN ('CREATE','CORRECT') AND CASE WHEN NEW."Action"='VERIFY' THEN NOT hr.distinct_persons(NEW."TenantId",r."ActorId",NEW."ActorId") ELSE hr.same_person(NEW."TenantId",r."ActorId",NEW."ActorId") END)
                   THEN RAISE EXCEPTION 'The author of a weather record cannot verify it' USING ERRCODE='55000'; END IF;
                   RETURN NEW;
                 END; $$;
@@ -290,7 +297,7 @@ namespace Poseidon.Persistence.Migrations
                 BEGIN
                   IF NEW."Decision"='GO' AND EXISTS (SELECT 1 FROM tug."AssignmentProposals" p JOIN tug."WeatherRecords" w ON w."TenantId"=p."TenantId" AND w."VesselId" IN (p."VesselId",p."TugId")
                      JOIN tug."WeatherRevisions" r ON r."TenantId"=w."TenantId" AND r."RecordId"=w."Id"
-                     WHERE p."TenantId"=NEW."TenantId" AND p."Id"=NEW."AssignmentId" AND r."RemovesAdverse" AND hr.same_person(NEW."TenantId",r."ActorId",NEW."ActorId") AND (r."Action"<>'REQUEST_WITHDRAWAL' OR w."State"='WITHDRAWN')
+                     WHERE p."TenantId"=NEW."TenantId" AND p."Id"=NEW."AssignmentId" AND r."RemovesAdverse" AND NOT hr.distinct_persons(NEW."TenantId",r."ActorId",NEW."ActorId") AND (r."Action"<>'REQUEST_WITHDRAWAL' OR w."State"='WITHDRAWN')
                      AND (w."JobId"=p."JobId" OR EXISTS (SELECT 1 FROM tug."WeatherRevisions" o WHERE o."TenantId"=w."TenantId" AND o."RecordId"=w."Id" AND o."ValidFrom"<p."PlannedEnd" AND o."ValidTo">p."PlannedStart"-interval '1 day')))
                   THEN RAISE EXCEPTION 'Who took adverse weather away cannot give the GO' USING ERRCODE='55000'; END IF;
                   RETURN NEW;
@@ -334,7 +341,7 @@ namespace Poseidon.Persistence.Migrations
 
             migrationBuilder.DropTable(name: "ReadinessConfirmations", schema: "core");
             migrationBuilder.DropTable(name: "ReadinessChanges", schema: "core");
-            migrationBuilder.Sql("DROP FUNCTION core.guard_readiness_confirmation(); DROP FUNCTION IF EXISTS hr.same_person(uuid,uuid,uuid);");
+            migrationBuilder.Sql("DROP FUNCTION core.guard_readiness_confirmation(); DROP FUNCTION IF EXISTS hr.distinct_persons(uuid,uuid,uuid); DROP FUNCTION IF EXISTS hr.known_person(uuid,uuid); DROP FUNCTION IF EXISTS hr.same_person(uuid,uuid,uuid);");
 
             migrationBuilder.DropTable(
                 name: "WeatherRevisions",

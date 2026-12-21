@@ -232,7 +232,8 @@ public static class SafetyInvestigationEndpoints
             actions.Select(SafetyEventReader.View).ToArray());
         if (blockers.Length > 0) return SafetyOutcome.Fail(422, "safety_event_closure_blocked", blockers);
         // Who assessed the event and closes it without an investigation is the only person who judged it: it stays open for readiness until a second person confirms.
-        if (e.State == SafetyEventPolicy.Triaged && await PersonAccounts.Same(c.Db, c.Actor.Id, [await c.Db.SafetyEventTriages.AsNoTracking().Where(t => t.EventId == e.Id).OrderByDescending(t => t.Revision).Select(t => (Guid?)t.ActorId).FirstOrDefaultAsync(c.Ct)], c.Ct))
+        // NP-01 QA5: compared both ways (PersonAccounts.Distinct): when the assessor or the closer is not linked to a person, it is not known that two persons judged it, so it waits as well.
+        if (e.State == SafetyEventPolicy.Triaged && await PersonAccounts.Distinct(c.Db, c.Actor.Id, [await c.Db.SafetyEventTriages.AsNoTracking().Where(t => t.EventId == e.Id).OrderByDescending(t => t.Revision).Select(t => (Guid?)t.ActorId).FirstOrDefaultAsync(c.Ct)], c.Ct) != null)
             await ReadinessEasing.Note(c.Db, ReadinessEasingPolicy.SafetyEvent, e.VesselId, e.Id, new SafetyEventBefore(e.Severity ?? "UNASSESSED"), c.Actor.Id, c.Now, c.Ct);
         e.ClosedBy = c.Actor.Id; e.ClosedAt = c.Now; e.ClosureReason = c.Command.Reason;
         await Advance(c.Db, e, SafetyEventPolicy.Closed, "CLOSE", c.Actor.Id, c.Now, c.Ct);

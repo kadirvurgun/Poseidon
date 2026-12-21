@@ -302,7 +302,8 @@
       "sms_review_recommendation_decided": "Odporúčanie, o ktorom kancelária už rozhodla, nemožno zmeniť ani odstrániť.",
       "certificate_writer_cannot_verify": "Kto tento certifikát napísal, nemôže ho overiť, ani iným účtom; overí ho iná osoba.",
       "credential_holder_cannot_verify": "Držiteľ osvedčenia ho nemôže overiť; overí ho iná osoba.",
-      "person_link_required_to_decide": "Najprv tento účet prepojte s osobou v personálnom oddelení; kontrola druhou osobou musí vedieť, kto ste."
+      "person_link_required_to_decide": "Najprv tento účet prepojte s osobou v personálnom oddelení; kontrola druhou osobou musí vedieť, kto ste.",
+      "writer_person_link_required": "Účet, ktorý toto zapísal, nie je prepojený s osobou; najprv ho prepojí personálne oddelenie."
     }
   },
   "code": {

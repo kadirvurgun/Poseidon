@@ -112,8 +112,9 @@ public static class CertificateAssertions
     internal const string WriterCannotVerify="certificate_writer_cannot_verify";
     internal static async Task<string?> VerifierRefusal(PoseidonDbContext db,Guid actor,Guid vessel,Guid certificate,CancellationToken ct) {
         var writers=await db.VesselCertificateRevisions.AsNoTracking().Where(r=>r.VesselId==vessel && r.CertificateId==certificate).Select(r=>r.ActorId).Distinct().ToArrayAsync(ct);
-        if(await PersonAccounts.Same(db,actor,writers.Select(w=>(Guid?)w),ct))return WriterCannotVerify;
-        return await PersonAccounts.Linked(db,actor,ct)?null:PersonAccounts.LinkRequired;
+        // NP-01 QA5: symmetric; a writer account without a person link is refused as well (writer_person_link_required) until HR links it.
+        var refusal=await PersonAccounts.Distinct(db,actor,writers.Select(w=>(Guid?)w),ct);
+        return refusal==PersonAccounts.SamePerson?WriterCannotVerify:refusal;
     }
     private static async Task<IResult> Save(Guid vessel,Guid id,HttpContext h,PoseidonDbContext db) {
         h.Response.Headers.CacheControl="no-store";var actor=CertificateEndpoints.Actor(h);

@@ -13587,6 +13587,8 @@
       "v_YES": "Evet",
       "v_NO": "Hayır",
       "unlinked": "Hesabınız bir kişiye bağlı değil. Hesapları kişilere İK bağlar; o zamana kadar onaylayamazsınız.",
+      "writerUnlinked": "Bunu yazan hesap bir kişiye bağlı değil; önce İK bağlar.",
+      "openFact": "İkinci kişiyi bekleyen beyan edilmiş bilgiyi aç",
       "f_RULE": "Kural",
       "f_ATTESTED_FIELDS": "Beyan edilen bilgiler"
     }

@@ -164,6 +164,10 @@ public static class SafetyRecordEndpoints
         var content = Content(row); var refusal = SafetyRecordPolicy.Take(step, cmd.Reason, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, (await Authors(c.Db, [row], c.Ct))[row.Id], c.Ct), await Reporter(c.Db, row.Id, c.Ct), row.AssigneeId);
         if (refusal == null && step.Right == SafetyRecordPolicy.Reviewer && await Leads(c.Db, row, content, c.Actor.Id, c.Ct)) refusal = "separation_of_duties";
         if (refusal != null) return RiskOutcome.Fail(refusal == "invalid_state" ? 409 : refusal == "invalid_reason" ? 400 : 403, refusal);
+        // NP-01 QA5: a muster list or drill that RELEASE reads counts only approved or reviewed by another person, compared both ways (PersonAccounts.Distinct).
+        if (row.Kind != SafetyRecordPolicy.Support && step.Right == SafetyRecordPolicy.Reviewer && cmd.Action is "APPROVE" or "ACCEPT" &&
+            await PersonAccounts.Distinct(c.Db, c.Actor.Id, [.. (await Authors(c.Db, [row], c.Ct))[row.Id].Select(x => (Guid?)x)], c.Ct) is { } distinct)
+            return RiskOutcome.Fail(PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
         if (row.Kind != SafetyRecordPolicy.Support && cmd.Action is "SUBMIT" or "APPROVE" or "EXECUTE" or "ACCEPT")
         {
             var missing = SafetyRecordPolicy.Missing(row.Kind, cmd.Action, content, c.Now).ToList();

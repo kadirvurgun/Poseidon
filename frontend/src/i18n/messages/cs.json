@@ -13587,6 +13587,8 @@
       "v_YES": "Ano",
       "v_NO": "Ne",
       "unlinked": "Váš účet není propojen s žádnou osobou. Personální oddělení propojuje účty s osobami; do té doby nemůžete potvrdit.",
+      "writerUnlinked": "Účet, který toto zapsal, není propojen s osobou; nejprve jej propojí personální oddělení.",
+      "openFact": "Otevřít potvrzený údaj, který čeká na druhou osobu",
       "f_RULE": "Pravidlo",
       "f_ATTESTED_FIELDS": "Potvrzené údaje"
     }

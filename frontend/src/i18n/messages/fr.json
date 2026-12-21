@@ -13587,6 +13587,8 @@
       "v_YES": "Oui",
       "v_NO": "Non",
       "unlinked": "Votre compte n'est relié à aucune personne. Les RH relient les comptes aux personnes ; d'ici là vous ne pouvez pas confirmer.",
+      "writerUnlinked": "Le compte qui a écrit ceci n'est lié à aucune personne ; les RH doivent d'abord le lier.",
+      "openFact": "Ouvrir le fait attesté qui attend une seconde personne",
       "f_RULE": "Règle",
       "f_ATTESTED_FIELDS": "Faits attestés"
     }

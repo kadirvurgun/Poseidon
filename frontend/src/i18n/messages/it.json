@@ -13587,6 +13587,8 @@
       "v_YES": "Sì",
       "v_NO": "No",
       "unlinked": "Il vostro account non è collegato a una persona. Le Risorse Umane collegano gli account alle persone; fino ad allora non potete confermare.",
+      "writerUnlinked": "L'account che ha scritto questo non è collegato a una persona; prima le risorse umane lo collegano.",
+      "openFact": "Apri il dato attestato che attende una seconda persona",
       "f_RULE": "Regola",
       "f_ATTESTED_FIELDS": "Dati attestati"
     }

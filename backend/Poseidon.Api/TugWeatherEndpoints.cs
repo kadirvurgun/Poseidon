@@ -104,12 +104,17 @@ public static class TugWeatherEndpoints
     // 60.02 paragraph 180: an independent person compares the record with the source it names. The reason says how it was checked, or what is wrong.
     private static async Task<RiskOutcome> Review(RiskContext<TugWeatherReviewCommand> c, HttpContext h) => !CertificateRenewalEndpoints.Human(h, c.Actor) ? RiskOutcome.Fail(403, "human_actor_required") :
         c.Command.Decision is not ("VERIFY" or "RETURN") ? RiskOutcome.Fail(400, "invalid_request") : await Change(c, c.Command.ExpectedVersion, c.Command.Reason, c.Command.Decision, async (r, history) =>
-            TugWeatherPolicy.Review(r.State, c.Command.Decision, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, Writers(history), c.Ct)));
+            TugWeatherPolicy.Review(r.State, c.Command.Decision, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, Writers(history), c.Ct)) ??
+            (c.Command.Decision == "VERIFY" ? await Distinct(c.Db, c.Actor.Id, Writers(history), c.Ct) : null));
     // One person only asks for it, also for a record that nobody verified: until another person has decided, everything counts as before.
     private static Task<RiskOutcome> Withdraw(RiskContext<TugWeatherWithdrawCommand> c) => Change(c, c.Command.ExpectedVersion, c.Command.Reason, TugWeatherPolicy.RequestWithdrawal);
     private static async Task<RiskOutcome> DecideWithdrawal(RiskContext<TugWeatherWithdrawDecisionCommand> c, HttpContext h) => !CertificateRenewalEndpoints.Human(h, c.Actor) ? RiskOutcome.Fail(403, "human_actor_required") :
         c.Command.Decision is not ("CONFIRM" or "REFUSE") ? RiskOutcome.Fail(400, "invalid_request") : await Change(c, c.Command.ExpectedVersion, c.Command.Reason, c.Command.Decision == "CONFIRM" ? "WITHDRAW" : TugWeatherPolicy.RefuseWithdrawal,
-            async (_, history) => TugWeatherPolicy.Withdrawal(history[^1].Action, history[^1].ActorId, c.Command.Decision, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, [history[^1].ActorId, .. Writers(history)], c.Ct)));
+            async (_, history) => TugWeatherPolicy.Withdrawal(history[^1].Action, history[^1].ActorId, c.Command.Decision, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, [history[^1].ActorId, .. Writers(history)], c.Ct)) ??
+                (c.Command.Decision == "CONFIRM" ? await Distinct(c.Db, c.Actor.Id, [history[^1].ActorId, .. Writers(history)], c.Ct) : null));
+    // NP-02 QA5: the verifier or confirmer and every writer and requester must be resolved to persons (PersonAccounts.Distinct); the database trigger says the same.
+    private static async Task<string?> Distinct(PoseidonDbContext db, Guid actor, Guid[] involved, CancellationToken ct) =>
+        await PersonAccounts.Distinct(db, actor, [.. involved.Select(i => (Guid?)i)], ct) is { } refusal ? (refusal == PersonAccounts.SamePerson ? "separation_of_duties" : refusal) : null;
     private static Guid[] Writers(TugWeatherRevision[] history) => [.. history.Where(r => TugWeatherPolicy.Authored(r.Action)).Select(r => r.ActorId).Distinct()];
     private static async Task<Dictionary<Guid, Guid[]>> Authors(PoseidonDbContext db, Guid[] ids, CancellationToken ct) => (await db.TugWeatherRevisions.AsNoTracking().Where(r => ids.Contains(r.RecordId) && (r.Action == "CREATE" || r.Action == "CORRECT"))
         .Select(r => new { r.RecordId, r.ActorId }).Distinct().ToArrayAsync(ct)).GroupBy(r => r.RecordId).ToDictionary(g => g.Key, g => g.Select(r => r.ActorId).ToArray());

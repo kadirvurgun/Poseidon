@@ -13587,6 +13587,8 @@
       "v_YES": "Kyllä",
       "v_NO": "Ei",
       "unlinked": "Tiliäsi ei ole liitetty henkilöön. HR liittää tilit henkilöihin; siihen asti et voi vahvistaa.",
+      "writerUnlinked": "Tämän kirjoittanutta tiliä ei ole liitetty henkilöön; henkilöstöhallinto liittää sen ensin.",
+      "openFact": "Avaa vahvistettu tieto, joka odottaa toista henkilöä",
       "f_RULE": "Sääntö",
       "f_ATTESTED_FIELDS": "Vahvistetut tiedot"
     }

@@ -13587,6 +13587,8 @@
       "v_YES": "Áno",
       "v_NO": "Nie",
       "unlinked": "Váš účet nie je prepojený so žiadnou osobou. Personálne oddelenie prepája účty s osobami; dovtedy nemôžete potvrdiť.",
+      "writerUnlinked": "Účet, ktorý toto zapísal, nie je prepojený s osobou; najprv ho prepojí personálne oddelenie.",
+      "openFact": "Otvoriť potvrdený údaj, ktorý čaká na druhú osobu",
       "f_RULE": "Pravidlo",
       "f_ATTESTED_FIELDS": "Potvrdené údaje"
     }

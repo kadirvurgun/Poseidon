@@ -302,7 +302,8 @@
       "sms_review_recommendation_decided": "Una raccomandazione già decisa dall’ufficio non può essere modificata né rimossa.",
       "certificate_writer_cannot_verify": "Chi ha redatto questo certificato non può verificarlo, nemmeno con un altro account; lo verifica un'altra persona.",
       "credential_holder_cannot_verify": "Il titolare di un titolo non può verificarlo; lo verifica un'altra persona.",
-      "person_link_required_to_decide": "Collegare prima questo account a una persona nelle Risorse Umane; un controllo da parte di una seconda persona deve sapere chi siete."
+      "person_link_required_to_decide": "Collegare prima questo account a una persona nelle Risorse Umane; un controllo da parte di una seconda persona deve sapere chi siete.",
+      "writer_person_link_required": "L'account che ha scritto questo non è collegato a una persona; prima le risorse umane lo collegano."
     }
   },
   "code": {

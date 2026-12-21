@@ -88,6 +88,9 @@ public static class CompanyRuleEndpoints
         // A second account of an author is no second person.
         if (CompanyRulePolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, authors, c.Ct), missing, self) is { } failure)
             return RiskOutcome.Fail(failure switch { "invalid_request" => 400, "separation_of_duties" => 403, "rule_incomplete" => 422, _ => 409 }, failure, failure == "rule_incomplete" ? missing : null);
+        // NP-01/02 QA5: a rule that RELEASE or GO reads (second person only) compares persons both ways: approver and every author linked to persons (PersonAccounts.Distinct).
+        if (cmd.Decision == "APPROVE" && CompanyRulePolicy.SecondPersonOnly(row.Kind) && await PersonAccounts.Distinct(c.Db, c.Actor.Id, [.. authors.Select(x => (Guid?)x)], c.Ct) is { } distinct)
+            return RiskOutcome.Fail(PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
         if (cmd.Decision == "WITHDRAW") End(row, CompanyRulePolicy.Withdrawn);
         else
         {

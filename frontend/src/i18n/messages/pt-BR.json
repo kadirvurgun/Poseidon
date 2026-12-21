@@ -13587,6 +13587,8 @@
       "v_YES": "Sim",
       "v_NO": "Não",
       "unlinked": "Sua conta não está vinculada a uma pessoa. O RH vincula contas a pessoas; até lá você não pode confirmar.",
+      "writerUnlinked": "A conta que escreveu isto não está vinculada a uma pessoa; o RH a vincula primeiro.",
+      "openFact": "Abrir o fato atestado que aguarda uma segunda pessoa",
       "f_RULE": "Regra",
       "f_ATTESTED_FIELDS": "Fatos atestados"
     }

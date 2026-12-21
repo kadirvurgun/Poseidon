@@ -302,7 +302,8 @@
       "sms_review_recommendation_decided": "Una recomendación sobre la que la oficina ya decidió no se puede cambiar ni quitar.",
       "certificate_writer_cannot_verify": "Quien redactó este certificado no puede verificarlo, tampoco con otra cuenta; lo verifica otra persona.",
       "credential_holder_cannot_verify": "El titular de un título no puede verificarlo; lo verifica otra persona.",
-      "person_link_required_to_decide": "Vincule primero esta cuenta a una persona en RR. HH.; una comprobación por segunda persona necesita saber quién es usted."
+      "person_link_required_to_decide": "Vincule primero esta cuenta a una persona en RR. HH.; una comprobación por segunda persona necesita saber quién es usted.",
+      "writer_person_link_required": "La cuenta que escribió esto no está vinculada a una persona; primero RR. HH. la vincula."
     }
   },
   "code": {

@@ -315,9 +315,10 @@ describe('all vessels (OP-02)', () => {
   })
   it('lists the plans of every vessel and keeps a plan without a full context under review', async () => {
     open('/app/maintenance-plan', { 'pms/maintenance-plans/fleet': many([{ id: plan, ...scope, version: 2, assetId: asset, assetCode: 'FICTIONAL-P1', assetName: 'Pump', jobCode: 'FICTIONAL-J1', jobTitle: 'Overhaul', planType: null, triggerType: 'Calendar', dueState: 'ReviewRequired', dueReason: 'IncompletePlanContext',
-      nextDueDate: null, nextDueMeter: null, postponement: null, assetCriticality: 'UNKNOWN', canEdit: true, savedAt: at }]) })
+      nextDueDate: null, nextDueMeter: null, postponement: null, assetCriticality: 'UNKNOWN', canEdit: true, savedAt: at, waiting: true }]) })
     expect(document.querySelector('[data-state="due-limited"]')).toBeNull()
-    const row = await gridRow('FICTIONAL-J1'); expect(row).toHaveTextContent(/review/i); expect(await rowActions(row)).toEqual(['View', 'Edit'])
+    // NP-01 QA5: a plan whose due waits for a second person shows the badge, like the equipment list.
+    const row = await gridRow('FICTIONAL-J1'); expect(row).toHaveTextContent(/review/i); expect(row).toHaveTextContent(/Waits for a second person/); expect(await rowActions(row)).toEqual(['View', 'Edit'])
     await rowAction(row, 'View'); await waitFor(() => expect(location.pathname + location.search).toBe(`/app/maintenance-plan/${techVessel}?id=${plan}&list=all`))
   })
   it('says plainly that due plans may be missing when not every plan could be calculated', async () => {

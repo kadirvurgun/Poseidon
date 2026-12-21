@@ -302,7 +302,8 @@
       "sms_review_recommendation_decided": "Ofisin karar verdiği bir öneri değiştirilemez veya kaldırılamaz.",
       "certificate_writer_cannot_verify": "Bu sertifikayı yazan kişi, başka bir hesapla da olsa, onu doğrulayamaz; başka bir kişi doğrular.",
       "credential_holder_cannot_verify": "Belgenin sahibi kendi belgesini doğrulayamaz; başka bir kişi doğrular.",
-      "person_link_required_to_decide": "Önce bu hesabı İK'da bir kişiye bağlayın; ikinci kişi kontrolü kim olduğunuzu bilmelidir."
+      "person_link_required_to_decide": "Önce bu hesabı İK'da bir kişiye bağlayın; ikinci kişi kontrolü kim olduğunuzu bilmelidir.",
+      "writer_person_link_required": "Bunu yazan hesap bir kişiye bağlı değil; önce İK bağlar."
     }
   },
   "code": {

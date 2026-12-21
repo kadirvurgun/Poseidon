@@ -333,7 +333,9 @@ public static partial class CrewComplianceEndpoints
                 if (await Declarer(db, c, actor.Id, ct)) return new(await Fail(h, "CredentialVerificationCommand", 403, "separation_of_duties"));
                 // NP-02 QA4: the holder never verifies the own credential, with any account (ended links count); an account without a person link cannot be told apart.
                 if (await IsPerson(db, actor.Id, c.PersonId, ct)) return new(await Fail(h, "CredentialVerificationCommand", 409, "credential_holder_cannot_verify"));
-                if (!await PersonAccounts.Linked(db, actor.Id, ct)) return new(await Fail(h, "CredentialVerificationCommand", 409, "person_link_required_to_decide"));
+                // NP-02 QA5: symmetric; every declarer account must be resolved to a person as well (PersonAccounts.Distinct).
+                if (await PersonAccounts.Distinct(db, actor.Id, await db.CredentialRevisions.AsNoTracking().Where(r => r.VesselId == vessel && r.CredentialId == id).Select(r => r.ActorId).Distinct().ToArrayAsync(ct), ct) is { } distinct)
+                    return new(await Fail(h, "CredentialVerificationCommand", PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct));
                 var sequence = await db.CrewCredentialAssertions.Where(a => a.VesselId == vessel && a.CredentialId == id).MaxAsync(a => (long?)a.Sequence, ct) ?? 0;
                 if (sequence != command.ExpectedSequence) return new(await Fail(h, "CredentialVerificationCommand", 409, "version_conflict"));
                 var row = new CrewCredentialAssertion { TenantId = actor.TenantId, Id = Guid.NewGuid(), VesselId = vessel, CredentialId = id, CredentialRevision = c.Revision,
@@ -504,8 +506,10 @@ public static partial class CrewComplianceEndpoints
                 if (grant == null) return new(await Fail(h, audit, 403, "human_authority_required"));
                 // Nobody who saved any version of this record signs it off, and nobody signs off a record about themselves.
                 if (!HumanMembership.Is(h, actor)) return new(await Fail(h, audit, 403, "permission_denied"));
-                if (await PersonAccounts.Same(db, actor.Id, [row.ActorId, .. (await Recorders(db, [record], ct)).Select(r => (Guid?)r.Actor)], ct) || await IsPerson(db, actor.Id, row.PersonId, ct)) return new(await Fail(h, audit, 403, "separation_of_duties"));
-                if (!await PersonAccounts.Linked(db, actor.Id, ct)) return new(await Fail(h, audit, 409, "person_link_required_to_decide"));
+                // NP-02 QA5: symmetric; every recorder account must be resolved to a person as well (PersonAccounts.Distinct).
+                var distinct = await PersonAccounts.Distinct(db, actor.Id, [row.ActorId, .. (await Recorders(db, [record], ct)).Select(r => (Guid?)r.Actor)], ct);
+                if (distinct == PersonAccounts.SamePerson || await IsPerson(db, actor.Id, row.PersonId, ct)) return new(await Fail(h, audit, 403, "separation_of_duties"));
+                if (distinct != null) return new(await Fail(h, audit, 409, distinct));
                 // The document that the record relies on must still be there for a confirmation; "not confirmed" always stays possible.
                 if (command.Outcome == "CONFIRMED" && row.EvidenceId is { } document && !await EvidenceUsable(db, vessel, new(row.EvidenceKind!, document, row.EvidenceRevision!.Value), ct))
                     return new(await Fail(h, audit, 422, "linked_resource_unavailable", "evidence"));
