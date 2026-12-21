@@ -24,6 +24,14 @@ public sealed partial class DirectoryWorkspaceTests
         await Token(c);
     }
     private async Task<SelfProfileDto> SelfProfile(HttpClient c) => (await c.GetFromJsonAsync<SelfProfileDto>("/api/v1/me/profile", Ct))!;
+    // Without an active link the answer holds no person: the explanation when the account is still a member, a JSON 403 when it is not.
+    private async Task SelfNothing(HttpClient c)
+    {
+        using var response = await c.GetAsync("/api/v1/me/profile", Ct);
+        if (response.StatusCode == HttpStatusCode.Forbidden) { Assert.Contains("permission_denied", await response.Content.ReadAsStringAsync(Ct)); return; }
+        var none = (await response.Content.ReadFromJsonAsync<SelfProfileDto>(Ct))!;
+        Assert.Equal((CrewSelfServicePolicy.NotLinked, (SelfPersonalDto?)null), (none.LinkState, none.Personal)); Assert.Empty(none.Credentials); Assert.Empty(none.Assignments);
+    }
     private Task<HttpResponseMessage> SelfDraft(HttpClient c, DateOnly? expires, string type = "FICTIONAL STCW II/1 certificate") =>
         Send(c, "me/credential-drafts", new CrewCredentialDraftCreateCommand(Guid.NewGuid(), type, "FIC-0001", "FICTIONAL administration", expires?.AddYears(-5), expires, "image/png", Png.Length,
             Convert.ToHexString(SHA256.HashData(Png))));
@@ -49,9 +57,8 @@ public sealed partial class DirectoryWorkspaceTests
         var (reviewerPin, _) = await RecordCrew(host.Services, c, today.AddDays(-30), today.AddDays(90)); await RecordLink(reviewerPin, reviewer);
         var person = await AppraisalPerson(holderPin);
 
-        // An account without a person link gets the explanation and nothing else; the menu stays closed.
-        await SelfActor(host.Services, c, full, stranger); var none = await SelfProfile(c);
-        Assert.Equal((CrewSelfServicePolicy.NotLinked, (SelfPersonalDto?)null), (none.LinkState, none.Personal)); Assert.Empty(none.Credentials); Assert.Empty(none.Assignments);
+        // An account without a person link and without any right is no member of the tenant (as for the workspace): a JSON 403 and nothing else.
+        await SelfActor(host.Services, c, full, stranger); await SelfNothing(c);
         Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/workspace", Ct)).StatusCode);
         await AssertCode(await SelfDraft(c, today.AddYears(2)), HttpStatusCode.Forbidden, "permission_denied");
         await AssertCode(await c.GetAsync("/api/v1/me/profile?personId=" + person, Ct), HttpStatusCode.BadRequest, "invalid_query");
@@ -122,7 +129,7 @@ public sealed partial class DirectoryWorkspaceTests
         // After the link ended the account sees the explanation only, and the ended link still makes it the holder.
         await SelfActor(host.Services, c, full, holder); var third = await RiskOk<SelfCredentialDraftDto>(await SelfDraft(c, today.AddYears(1), "FICTIONAL third certificate"));
         await RiskOk<SelfCredentialDraftDto>(await SelfBytes(c, third.Id)); await EndLink(holder);
-        Assert.Equal(CrewSelfServicePolicy.NotLinked, (await SelfProfile(c)).LinkState); await AssertCode(await SelfDraft(c, null), HttpStatusCode.Forbidden, "permission_denied");
+        await SelfNothing(c); await AssertCode(await SelfDraft(c, null), HttpStatusCode.Forbidden, "permission_denied");
         await SelfActor(host.Services, c, full, holder, SelfReviewer); await AssertCode(await SelfReview(c, Assert.Single((await SelfQueue(c)).Drafts, d => d.Id == third.Id)), HttpStatusCode.Forbidden, "separation_of_duties");
         Directory.Delete(root, true);
     }

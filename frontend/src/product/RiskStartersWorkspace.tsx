@@ -71,7 +71,7 @@ function Starter({ c, s, csrf, go, canCopy, copies, copied }: { c: Copy; s: Risk
     <h3>{c.sources}</h3>
     <ul>{s.sourceNotes.map(n => <li key={n}>{n}</li>)}</ul>
     {!canCopy && <p className="technical-note">{c.noCopyRight}</p>}
-    {open && <form className="record-form" aria-label={`${c.copy}: ${s.title}`} onSubmit={e => void submit(e)} noValidate>
+    {open && <form className="entry-form" aria-label={`${c.copy}: ${s.title}`} onSubmit={e => void submit(e)} noValidate>
       <EnterpriseField label={c.code} htmlFor={`code-${s.code}`}><input id={`code-${s.code}`} maxLength={50} value={code} onChange={e => setCode(e.target.value)} autoComplete="off"/></EnterpriseField>
       <p className="technical-note">{c.copyHint}</p>
       {error && <p role="alert">{error}</p>}

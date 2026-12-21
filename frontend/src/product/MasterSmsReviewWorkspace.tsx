@@ -160,12 +160,12 @@ function ReviewForm({ w, t, review, options, disabled, onSave }: { w: Words; t: 
     set({ sections: smsSections.flatMap(k => k === code ? [{ ...old, ...next }] : v.sections.filter(s => s.code === k)) }) }
   // Linked records that the writer may not open any more stay linked; they are offered as "not visible".
   const offered = [...(options?.evidence ?? []), ...(review?.evidence ?? []).filter(e => !options?.evidence.some(o => o.kind === e.kind && o.id === e.id))]
-  return <form className="record-form" aria-label={w('title')} onSubmit={e => { e.preventDefault(); onSave(v) }}>
-    <div className="record-form__columns"><DateInput label={w('periodFrom')} value={v.periodFrom} onChange={periodFrom => set({ periodFrom })} max={v.periodTo ?? undefined} disabled={disabled}/><DateInput label={w('periodTo')} value={v.periodTo} onChange={periodTo => set({ periodTo })} min={v.periodFrom ?? undefined} disabled={disabled}/></div>
+  return <form className="entry-form" aria-label={w('title')} onSubmit={e => { e.preventDefault(); onSave(v) }}>
+    <div className="entry-form__columns"><DateInput label={w('periodFrom')} value={v.periodFrom} onChange={periodFrom => set({ periodFrom })} max={v.periodTo ?? undefined} disabled={disabled}/><DateInput label={w('periodTo')} value={v.periodTo} onChange={periodTo => set({ periodTo })} min={v.periodFrom ?? undefined} disabled={disabled}/></div>
     {smsSections.map(code => {
       const s = v.sections.find(x => x.code === code), findings = v.findings.filter(f => f.section === code)
       return <fieldset key={code} data-section={code} disabled={disabled}><legend>{w('s_' + code)}</legend>
-        <div className="record-form__columns"><Choice label={w('result')} value={s?.result ?? null} onChange={result => answer(code, { result })} empty={w('notAnswered')} options={smsResults.map(r => [r, w('r_' + r)])}/>
+        <div className="entry-form__columns"><Choice label={w('result')} value={s?.result ?? null} onChange={result => answer(code, { result })} empty={w('notAnswered')} options={smsResults.map(r => [r, w('r_' + r)])}/>
           <TextInput label={w('companyReference')} value={s?.companyReference ?? null} onChange={companyReference => answer(code, { companyReference })} max={200}/></div>
         <TextInput label={w('remarks')} value={s?.remarks ?? null} onChange={remarks => answer(code, { remarks })} area/>
         {findings.map(f => <div key={f.id} data-finding={f.id}><TextInput label={w('finding')} value={f.text} onChange={text => set({ findings: v.findings.map(x => x.id === f.id ? { ...x, text } : x) })} area disabled={kept.has(f.id)} hint={kept.has(f.id) ? w('decidedHint') : undefined}/>
@@ -174,14 +174,14 @@ function ReviewForm({ w, t, review, options, disabled, onSave }: { w: Words; t: 
           const locked = decided.has(r.id), patch = (next: object) => set({ recommendations: v.recommendations.map(x => x.id === r.id ? { ...x, ...next } : x) })
           const documents = [...(options?.documents ?? []), ...(review?.documents ?? []).filter(d => d.id === r.documentId && !options?.documents.some(o => o.id === d.id))]
           return <div key={r.id} data-recommendation={r.id}><TextInput label={w('recommendation')} value={r.text} onChange={text => patch({ text })} area disabled={locked} hint={locked ? w('decidedHint') : undefined}/>
-            <div className="record-form__columns"><Choice label={w('linkedFinding')} value={r.findingId} onChange={findingId => patch({ findingId })} empty={t.none} disabled={locked} options={findings.map((f, i) => [f.id, `${i + 1}. ${(f.text ?? t.notRecorded).slice(0, 60)}`])}/>
+            <div className="entry-form__columns"><Choice label={w('linkedFinding')} value={r.findingId} onChange={findingId => patch({ findingId })} empty={t.none} disabled={locked} options={findings.map((f, i) => [f.id, `${i + 1}. ${(f.text ?? t.notRecorded).slice(0, 60)}`])}/>
               <Choice label={w('document')} value={r.documentId} onChange={documentId => patch({ documentId })} empty={t.none} disabled={locked} options={documents.map(d => [d.id, d.label ? [d.label, d.title].filter(Boolean).join(' · ') : w('es_UNAVAILABLE')])}/></div>
             <Button type="button" size="sm" variant="outline" disabled={locked} onClick={() => set({ recommendations: v.recommendations.filter(x => x.id !== r.id) })}>{w('remove')}</Button></div> })}
         <EnterpriseActions aria-label={w('s_' + code)}><Button type="button" size="sm" variant="outline" disabled={v.findings.length >= 100} onClick={() => set({ findings: [...v.findings, { id: crypto.randomUUID(), section: code, text: null }] })}>{w('addFinding')}</Button>
           <Button type="button" size="sm" variant="outline" disabled={v.recommendations.length >= 100} onClick={() => set({ recommendations: [...v.recommendations, { id: crypto.randomUUID(), section: code, text: null, findingId: null, documentId: null }] })}>{w('addRecommendation')}</Button></EnterpriseActions>
       </fieldset> })}
     <fieldset disabled={disabled} data-testid="sms-review-evidence"><legend>{w('evidence')}</legend><p>{w('evidenceHint')}</p>{options?.truncated && <p role="note" data-state="truncated">{t.truncated}</p>}{offered.length === 0 && <p>{w('evidenceEmpty')}</p>}
-      {offered.map(e => <label key={e.kind + e.id} className="record-form__check"><input type="checkbox" checked={v.evidence.some(x => x.kind === e.kind && x.id === e.id)}
+      {offered.map(e => <label key={e.kind + e.id} className="entry-form__check"><input type="checkbox" checked={v.evidence.some(x => x.kind === e.kind && x.id === e.id)}
         onChange={x => set({ evidence: x.target.checked ? [...v.evidence, { kind: e.kind, id: e.id, section: null, revision: null }] : v.evidence.filter(o => o.kind !== e.kind || o.id !== e.id) })}/><span>{w('ev_' + e.kind)}: {e.label ?? w('es_UNAVAILABLE')}</span></label>)}</fieldset>
     <TextInput label={w('conclusion')} value={v.conclusion} onChange={conclusion => set({ conclusion })} area disabled={disabled}/>
     <EnterpriseActions layout="form" aria-label={w('title')}><Button type="submit" disabled={disabled}>{t.saveDraft}</Button></EnterpriseActions>

@@ -141,7 +141,7 @@ function Drafts({ c, p, csrf, reload }: { c: SelfCopy; p: SelfProfile; csrf: str
         <td>{d.certificateType}{d.certificateNumber && <> · {d.certificateNumber}</>}</td><td><Value c={c} value={d.expiryDate}/></td>
         <td><Badge tone={draftTone[d.state]}>{say(c, 'draftState_' + d.state)}</Badge></td><td>{say(c, 'file_' + d.fileState)}</td><td>{d.reviewReason ?? ''}</td>
         <td><EnterpriseActions>
-          {d.canUpload && <label className="record-form__check">{c.sendFile}<input type="file" accept={p.allowedTypes.join(',')} onChange={e => setPending(e.target.files?.[0] ?? null)}/></label>}
+          {d.canUpload && <label className="entry-form__check">{c.sendFile}<input type="file" accept={p.allowedTypes.join(',')} onChange={e => setPending(e.target.files?.[0] ?? null)}/></label>}
           {d.canUpload && <Button size="sm" disabled={busy !== null || !pending} onClick={() => void resend(d, pending)}>{c.save}</Button>}
           {d.canWithdraw && <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void withdraw(d)}>{c.withdraw}</Button>}
         </EnterpriseActions></td>
@@ -170,7 +170,7 @@ function DraftForm({ c, p, csrf, onCancel, onSaved }: { c: SelfCopy; p: SelfProf
       onSaved()
     } catch (err) { setError(refusal(err, c.saveError)) } finally { setBusy(false) }
   }
-  return <form className="record-form" aria-label={c.newDraft} onSubmit={e => void submit(e)} noValidate>
+  return <form className="entry-form" aria-label={c.newDraft} onSubmit={e => void submit(e)} noValidate>
     <EnterpriseField label={c.certificateType} htmlFor="draft-type"><input id="draft-type" required maxLength={120} value={v.certificateType} onChange={set('certificateType')}/></EnterpriseField>
     <EnterpriseField label={c.certificateNumber} htmlFor="draft-number"><input id="draft-number" maxLength={64} value={v.certificateNumber} onChange={set('certificateNumber')}/></EnterpriseField>
     <EnterpriseField label={c.issuer} htmlFor="draft-issuer"><input id="draft-issuer" maxLength={200} value={v.issuer} onChange={set('issuer')}/></EnterpriseField>
@@ -199,7 +199,7 @@ function Corrections({ c, p, csrf, reload }: { c: SelfCopy; p: SelfProfile; csrf
   }
   return <section className="technical-panel" aria-labelledby="self-requests">
     <EnterpriseSectionHeader headingId="self-requests" title={c.requests} description={c.requestHint} actions={!open ? <Button variant="outline" onClick={() => setOpen(true)}>{c.newRequest}</Button> : undefined}/>
-    {open && <form className="record-form" aria-label={c.newRequest} onSubmit={e => void submit(e)} noValidate>
+    {open && <form className="entry-form" aria-label={c.newRequest} onSubmit={e => void submit(e)} noValidate>
       <EnterpriseField label={c.field} htmlFor="request-field"><select id="request-field" value={field} onChange={e => setField(e.target.value)}>
         {p.correctionFields.map(f => <option key={f} value={f}>{say(c, 'field_' + f)}</option>)}</select></EnterpriseField>
       <EnterpriseField label={c.requested} htmlFor="request-text"><textarea id="request-text" rows={3} maxLength={1000} value={text} onChange={e => setText(e.target.value)}/></EnterpriseField>
@@ -262,7 +262,7 @@ function DraftReview({ c, d, csrf, reload }: { c: SelfCopy; d: ReviewDraft; csrf
     <p><strong>{personName(c, d)}</strong> · {d.certificateType}{d.certificateNumber && <> · {d.certificateNumber}</>} · {c.expiryDate}: {d.expiryDate ?? c.notRecorded} · {say(c, 'file_' + d.fileState)}</p>
     <p><Badge tone={draftTone[d.state]}>{say(c, 'draftState_' + d.state)}</Badge> <DateTimeText value={d.createdAt}/></p>
     {d.canOpenFile && <Button size="sm" variant="outline" onClick={() => void open()}>{c.openFile}</Button>}
-    {d.canReview ? <div className="record-form">
+    {d.canReview ? <div className="entry-form">
       <EnterpriseField label={c.reason} htmlFor={`reason-${d.id}`}><textarea id={`reason-${d.id}`} rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></EnterpriseField>
       <EnterpriseActions><Button size="sm" disabled={busy} onClick={() => void decide('VERIFY')}>{c.verify}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => void decide('REJECT')}>{c.reject}</Button></EnterpriseActions>
     </div> : d.state === 'DRAFT' && <p className="technical-note">{c.notYours}</p>}
@@ -282,7 +282,7 @@ function RequestDecision({ c, r, csrf, reload }: { c: SelfCopy; r: ReviewRequest
   return <li data-request={r.id}>
     <p><strong>{personName(c, r)}</strong> · {say(c, 'field_' + r.field)}: {r.requested}</p>
     <p><Badge tone={r.state === 'OPEN' ? 'info' : 'neutral'}>{say(c, 'requestState_' + r.state)}</Badge> <DateTimeText value={r.createdAt}/></p>
-    {r.canDecide ? <div className="record-form">
+    {r.canDecide ? <div className="entry-form">
       <EnterpriseField label={c.note} htmlFor={`note-${r.id}`}><textarea id={`note-${r.id}`} rows={2} maxLength={1000} value={note} onChange={e => setNote(e.target.value)}/></EnterpriseField>
       <EnterpriseActions><Button size="sm" disabled={busy} onClick={() => void decide('DONE')}>{c.markDone}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => void decide('DECLINED')}>{c.decline}</Button></EnterpriseActions>
       <p className="technical-note">{c.doneHint}</p>

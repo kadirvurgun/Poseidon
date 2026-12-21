@@ -125,11 +125,11 @@ const Cell = ({ label, value, onChange, disabled }: { label: string; value: numb
 function SetForm({ w, kind, start, disabled, onCancel, onSave, save }: { w: Words; kind: string; start: FactorContent; disabled: boolean; onCancel: () => void; onSave: (c: FactorContent) => void; save: string }) {
   const [v, setV] = useState<FactorContent>(start), set = (next: Partial<FactorContent>) => setV(old => ({ ...old, ...next }))
   const patch = <K extends 'fuels' | 'bands' | 'years' | 'parameters'>(list: K, i: number, next: Partial<FactorContent[K][number]>) => set({ [list]: (v[list] as object[]).map((x, k) => k === i ? { ...x, ...next } : x) } as Partial<FactorContent>)
-  return <form className="record-form" aria-label={w('kind_' + kind)} onSubmit={e => { e.preventDefault(); onSave(v) }}>
+  return <form className="entry-form" aria-label={w('kind_' + kind)} onSubmit={e => { e.preventDefault(); onSave(v) }}>
     <p role="note">{w('formHint')}</p>
     <TextInput label={w('titleCol')} value={v.title} onChange={title => set({ title })} max={200} disabled={disabled}/>
     <TextInput label={w('note')} value={v.note} onChange={note => set({ note })} area disabled={disabled}/>
-    <fieldset disabled={disabled}><legend>{w('sources')}</legend>{v.sources.map((s, i) => <div key={i} className="record-form__columns" data-source={s.key}>
+    <fieldset disabled={disabled}><legend>{w('sources')}</legend>{v.sources.map((s, i) => <div key={i} className="entry-form__columns" data-source={s.key}>
       <TextInput label={w('c_key')} value={s.key} onChange={key => set({ sources: v.sources.map((x, k) => k === i ? { ...x, key: key ?? '' } : x) })} max={40}/>
       <TextInput label={w('c_document')} value={s.document} onChange={document => set({ sources: v.sources.map((x, k) => k === i ? { ...x, document } : x) })} max={300}/>
       <TextInput label={w('c_locator')} value={s.locator} onChange={locator => set({ sources: v.sources.map((x, k) => k === i ? { ...x, locator } : x) })} max={300}/>
@@ -140,8 +140,8 @@ function SetForm({ w, kind, start, disabled, onCancel, onSave, save }: { w: Word
         <td><input aria-label={`${w('fu_' + f.fuel)} ${w('c_source')}`} value={f.source ?? ''} maxLength={40} onChange={e => patch('fuels', i, { source: e.target.value || null })}/></td></tr>)}</tbody></table></div></fieldset>}
     {v.bands.length > 0 && <fieldset disabled={disabled}><legend>{w('bands')}</legend><div className="record-scroll" role="region" aria-label={w('bands')} tabIndex={0}><table className="ir-table"><thead><tr>{['shipType', 'metric', ...bandCols].map(h => <th key={h} scope="col">{w('c_' + h)}</th>)}</tr></thead>
       <tbody>{v.bands.map((b, i) => <tr key={i}><td>{w('ty_' + b.shipType)}</td><td>{b.metric}</td>{bandCols.map(k => <td key={k}><Cell label={`${w('ty_' + b.shipType)} ${w('c_' + k)}`} value={b[k]} disabled={disabled} onChange={n => patch('bands', i, { [k]: n })}/></td>)}</tr>)}</tbody></table></div></fieldset>}
-    {v.years.length > 0 && <fieldset disabled={disabled}><legend>{w('years')}</legend>{v.years.map((y, i) => <label key={y.year} className="record-form__check">{y.year} <Cell label={`${w('c_value')} ${y.year}`} value={y.value} disabled={disabled} onChange={n => patch('years', i, { value: n })}/></label>)}</fieldset>}
-    {v.parameters.length > 0 && <fieldset disabled={disabled}><legend>{w('parameters')}</legend>{v.parameters.map((p, i) => <label key={p.key} className="record-form__check">{w('p_' + p.key)} <Cell label={w('p_' + p.key)} value={p.value} disabled={disabled} onChange={n => patch('parameters', i, { value: n })}/></label>)}</fieldset>}
+    {v.years.length > 0 && <fieldset disabled={disabled}><legend>{w('years')}</legend>{v.years.map((y, i) => <label key={y.year} className="entry-form__check">{y.year} <Cell label={`${w('c_value')} ${y.year}`} value={y.value} disabled={disabled} onChange={n => patch('years', i, { value: n })}/></label>)}</fieldset>}
+    {v.parameters.length > 0 && <fieldset disabled={disabled}><legend>{w('parameters')}</legend>{v.parameters.map((p, i) => <label key={p.key} className="entry-form__check">{w('p_' + p.key)} <Cell label={w('p_' + p.key)} value={p.value} disabled={disabled} onChange={n => patch('parameters', i, { value: n })}/></label>)}</fieldset>}
     <EnterpriseActions layout="form" aria-label={w('kind_' + kind)}><Button type="button" variant="outline" onClick={onCancel}>{w('cancel')}</Button><Button type="submit" disabled={disabled}>{save}</Button></EnterpriseActions>
   </form>
 }

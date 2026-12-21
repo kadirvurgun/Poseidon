@@ -29,7 +29,8 @@ public static class VesselReferences
             typeof(MembershipCommandReceipt), typeof(NotificationReceipt), typeof(PmsCommandReceipt), typeof(RiskCommandReceipt), typeof(SafetyEventReceipt), typeof(TechnicalRecordReceipt), typeof(TechnicalSupplyReceipt),
             typeof(TowageReceipt), typeof(TugOperationOfflineOutcome), typeof(TugReadinessReceipt), typeof(VoiceEventDraftReceipt));
         Because(receipt, "RecordId", typeof(DepartureReceipt), typeof(PilotProgramReceipt), typeof(PilotReceipt), typeof(RegulatoryReviewReceipt), typeof(TugReadinessReceipt));
-        Because(other, "RecordId", typeof(CyberRevision), typeof(DailyOfflineEnrollment), typeof(DynamicFieldValueSet), typeof(InboxNotice), typeof(PilotChecklistLink), typeof(RecordCancellation), typeof(ShipOpsLifecycleEvent));
+        Because(other, "RecordId", typeof(CyberRevision), typeof(DailyOfflineEnrollment), typeof(DynamicFieldValueSet), typeof(InboxNotice), typeof(PilotChecklistLink), typeof(RecordCancellation), typeof(ShipOpsLifecycleEvent), typeof(DueNoticeEmission));
+        Because("Names the company risk method or template the starter was copied into.", "TargetId", typeof(RiskStarterCopy));
         Because(other, "SubjectId", typeof(HrChecklist), typeof(HrStateChange), typeof(RewardEvent), typeof(WorkflowInstance));
         Because("Names a regulatory source or a service report.", "SourceId", typeof(ApplicabilityOverride), typeof(RecommendationReview), typeof(RegulatoryReviewItem));
         Because("Names a source, requirement, control or evidence of the pack.", "ResourceId", typeof(AuditPackItem));

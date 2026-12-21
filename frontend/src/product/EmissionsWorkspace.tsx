@@ -96,7 +96,7 @@ function Figures({ language, w, vessel }: { language: Locale; w: Words; vessel: 
   const missingSets = s.sets.filter(x => x.id === null)
   const bars = s.totals.fuels.map(x => ({ id: x.fuel, label: w('fu_' + x.fuel), name: w('fu_' + x.fuel), value: x.mass.value, text: f(x.mass, 't', 3), state: x.mass.value !== null ? 'value' as const : 'unknown' as const }))
   return <section aria-label={w('v_figures')} data-testid="emission-figures">
-    <div className="record-form__columns"><Choice label={w('year')} value={String(year)} onChange={v => setYear(Number(v ?? now))} empty={String(now)} options={years.map(y => [y, y])}/></div>
+    <div className="entry-form__columns"><Choice label={w('year')} value={String(year)} onChange={v => setYear(Number(v ?? now))} empty={String(now)} options={years.map(y => [y, y])}/></div>
     <Facts items={[[w('vesselKind'), w('k_' + s.facts.kind)], [w('shipType'), s.facts.shipType ? w('ty_' + s.facts.shipType) : w('st_UNKNOWN')], [w('grossTonnage'), s.facts.grossTonnage === null ? w('st_UNKNOWN') : format(language, s.facts.grossTonnage, 0)],
       [w('coverage'), s.coverage.fullYear ? w('fullYear') : s.coverage.coveredUntil ? <span key="c">{w('coveredUntil')} <DateTimeText value={s.coverage.coveredUntil}/></span> : w('notCovered')], [w('reports'), `${s.coverage.reports} (${w('unverified')}: ${s.coverage.unverified})`]]}/>
     {missingSets.length > 0 && <p role="note" data-state="NO_APPROVED_SET">{w('noApprovedSet')}: {missingSets.map(x => w('kind_' + x.kind)).join(', ')}</p>}
@@ -133,7 +133,7 @@ function WasteView({ language, w, vessel }: { language: Locale; w: Words; vessel
   const q = (v: Quantity) => v.state === 'KNOWN' ? `${v.quantity} ${v.unit ?? ''}`.trim() : <span data-state={v.state} title={reasonsText(w, v.reasons)}>{w('st_' + v.state)}</span>
   const record = (id: string) => { const r = x?.records.find(l => l.id === id); return <li key={id}>{r?.kind ? w('book_' + r.kind) : w('unavailable')} {r?.occurredAt && <DateTimeText value={r.occurredAt}/>} {r && <Mark w={w} state={r.state} prefix="rs_"/>}</li> }
   return <section aria-label={w('v_waste')} data-testid="emission-waste">
-    <div className="record-form__columns"><DateInput label={w('from')} value={from} onChange={v => v && setFrom(v)} max={to}/><DateInput label={w('to')} value={to} onChange={v => v && setTo(v)} min={from}/></div>
+    <div className="entry-form__columns"><DateInput label={w('from')} value={from} onChange={v => v && setFrom(v)} max={to}/><DateInput label={w('to')} value={to} onChange={v => v && setTo(v)} min={from}/></div>
     {data.loading || data.error || !x ? <HrState t={t} loading={data.loading} error={data.error} retry={() => setReload(n => n + 1)}/> : <>
       {x.pending > 0 && <p role="note" data-state="PENDING">{w('pendingRecords')}: {x.pending}</p>}
       {x.soundingGaps.length > 0 && <section role="note" aria-label={w('soundingGaps')} data-testid="emission-sounding-gaps"><h3>{w('soundingGaps')}</h3>
@@ -191,7 +191,7 @@ function NumberInput({ label, value, onChange, disabled, unit }: { label: string
 /** A quantity that is known with its number, or unknown with the reason; an empty number is never sent as zero. */
 function Known({ w, label, unit, value, onChange, disabled }: { w: Words; label: string; unit: string; value: ReportContent['distance']; onChange: (v: ReportContent['distance']) => void; disabled: boolean }) {
   const state = value?.state ?? null
-  return <fieldset disabled={disabled}><legend>{label}</legend><div className="record-form__columns">
+  return <fieldset disabled={disabled}><legend>{label}</legend><div className="entry-form__columns">
     <Choice label={w('knowledge')} value={state} onChange={s => onChange(s === null ? null : { state: s as 'Known' | 'Unknown', value: s === 'Known' ? value?.value ?? null : null, reason: s === 'Unknown' ? value?.reason ?? null : null })} empty={w('notEntered')} options={[['Known', w('known')], ['Unknown', w('st_UNKNOWN')]]}/>
     {state === 'Known' && <NumberInput label={label} unit={unit} value={value?.value ?? null} onChange={v => onChange({ state: 'Known', value: v, reason: null })}/>}
     {state === 'Unknown' && <TextInput label={w('unknownReason')} value={value?.reason ?? null} onChange={r => onChange({ state: 'Unknown', value: null, reason: r })} max={1000}/>}</div></fieldset>
@@ -200,18 +200,18 @@ function Known({ w, label, unit, value, onChange, disabled }: { w: Words; label:
 function ReportForm({ w, t, report, disabled, onCancel, onSave }: { w: Words; t: HrCopy; report: Report | null; disabled: boolean; onCancel: () => void; onSave: (content: ReportContent) => void }) {
   const [v, setV] = useState<ReportContent>(report?.content ?? emptyReport), set = (next: Partial<ReportContent>) => setV(old => ({ ...old, ...next }))
   const fuel = (i: number, next: Partial<ReportContent['fuels'][number]>) => set({ fuels: v.fuels.map((f, k) => k === i ? { ...f, ...next } : f) })
-  return <form className="record-form" aria-label={w('report')} onSubmit={e => { e.preventDefault(); onSave(v) }}>
+  return <form className="entry-form" aria-label={w('report')} onSubmit={e => { e.preventDefault(); onSave(v) }}>
     <p role="note">{w('formHint')}</p>
-    <div className="record-form__columns">
+    <div className="entry-form__columns">
       <EnterpriseField label={`${w('startAt')} (UTC)`} htmlFor="emission-start"><input id="emission-start" type="datetime-local" value={utcInput(v.startAt)} disabled={disabled} onChange={e => set({ startAt: fromUtcInput(e.target.value) })}/></EnterpriseField>
       <EnterpriseField label={`${w('endAt')} (UTC)`} htmlFor="emission-end"><input id="emission-end" type="datetime-local" value={utcInput(v.endAt)} disabled={disabled} onChange={e => set({ endAt: fromUtcInput(e.target.value) })}/></EnterpriseField></div>
-    <div className="record-form__columns"><Choice label={w('scope')} value={v.scope} onChange={scope => set({ scope })} empty={w('notEntered')} disabled={disabled} options={scopes.map(s => [s, w('sc_' + s)])}/>
+    <div className="entry-form__columns"><Choice label={w('scope')} value={v.scope} onChange={scope => set({ scope })} empty={w('notEntered')} disabled={disabled} options={scopes.map(s => [s, w('sc_' + s)])}/>
       {v.scope === 'UNKNOWN' && <TextInput label={w('unknownReason')} value={v.scopeReason} onChange={scopeReason => set({ scopeReason })} max={1000} disabled={disabled}/>}</div>
-    <div className="record-form__columns"><TextInput label={w('fromPort')} value={v.fromPort} onChange={fromPort => set({ fromPort })} max={200} disabled={disabled}/><TextInput label={w('toPort')} value={v.toPort} onChange={toPort => set({ toPort })} max={200} disabled={disabled}/></div>
+    <div className="entry-form__columns"><TextInput label={w('fromPort')} value={v.fromPort} onChange={fromPort => set({ fromPort })} max={200} disabled={disabled}/><TextInput label={w('toPort')} value={v.toPort} onChange={toPort => set({ toPort })} max={200} disabled={disabled}/></div>
     <Known w={w} label={w('distance')} unit="nm" value={v.distance} onChange={distance => set({ distance })} disabled={disabled}/>
     <Known w={w} label={w('cargo')} unit="t" value={v.cargo} onChange={cargo => set({ cargo })} disabled={disabled}/>
     <fieldset disabled={disabled} data-testid="emission-fuels"><legend>{w('fuelUse')}</legend>
-      {v.fuels.map((f, i) => <div key={i} className="record-form__columns" data-fuel={f.fuel}>
+      {v.fuels.map((f, i) => <div key={i} className="entry-form__columns" data-fuel={f.fuel}>
         <Choice label={w('fuel')} value={f.fuel} onChange={x => x && fuel(i, { fuel: x })} empty={w('notEntered')} options={fuels.map(x => [x, w('fu_' + x)])}/>
         <Choice label={w('knowledge')} value={f.state} onChange={s => s && fuel(i, { state: s as 'Known' | 'Unknown', mass: s === 'Known' ? f.mass : null, reason: s === 'Unknown' ? f.reason : null })} empty={w('notEntered')} options={[['Known', w('known')], ['Unknown', w('st_UNKNOWN')]]}/>
         {f.state === 'Known' ? <NumberInput label={w('mass')} unit="t" value={f.mass} onChange={mass => fuel(i, { mass })}/> : <TextInput label={w('unknownReason')} value={f.reason} onChange={reason => fuel(i, { reason })} max={1000}/>}

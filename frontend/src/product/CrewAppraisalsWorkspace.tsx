@@ -90,11 +90,11 @@ function StartForm({ w, t, vessel, disabled, onSave }: { w: Words; t: HrCopy; ve
   if (!options) return <HrState t={t} loading={read.loading} error={read.error} retry={() => setReload(n => n + 1)}/>
   // A person who served more than once is offered once, with every period.
   const people = [...new Set(options.people.map(p => p.person.id))].map(id => options.people.filter(o => o.person.id === id))
-  return <form className="record-form" aria-label={w('title')} onSubmit={e => { e.preventDefault(); if (person && template && reason && from && to) onSave({ personId: person, templateId: template, reason, periodFrom: from, periodTo: to }) }}>
+  return <form className="entry-form" aria-label={w('title')} onSubmit={e => { e.preventDefault(); if (person && template && reason && from && to) onSave({ personId: person, templateId: template, reason, periodFrom: from, periodTo: to }) }}>
     {options.templates.length === 0 && <p role="note" data-state="NO_TEMPLATE">{w('noTemplate')}</p>}{people.length === 0 && <p role="note" data-state="NO_PEOPLE">{w('noPeople')}</p>}{options.truncated && <p role="note" data-state="truncated">{t.truncated}</p>}
     <Choice label={t.person} value={person} onChange={setPerson} required empty={t.choose} options={people.map(rows => [rows[0].person.id, [rows[0].person.displayName ?? rows[0].person.id.slice(0, 8), rows[0].rank, rows.map(r => `${r.from} – ${r.to ?? ''}`).join(', ')].filter(Boolean).join(' · ')])}/>
     <Choice label={w('template')} value={template} onChange={setTemplate} required empty={t.choose} options={options.templates.map(x => [x.id, `${x.title} · ${x.versionNo}${x.allRanks ? '' : ` (${x.ranks.join(', ')})`}`])}/>
-    <div className="record-form__columns"><Choice label={w('reason')} value={reason} onChange={setReason} required empty={t.choose} options={appraisalReasons.map(r => [r, w('re_' + r)])}/>
+    <div className="entry-form__columns"><Choice label={w('reason')} value={reason} onChange={setReason} required empty={t.choose} options={appraisalReasons.map(r => [r, w('re_' + r)])}/>
       <DateInput label={w('periodFrom')} value={from} onChange={setFrom} max={to ?? undefined} required/><DateInput label={w('periodTo')} value={to} onChange={setTo} min={from ?? undefined} required/></div>
     <EnterpriseActions layout="form" aria-label={w('title')}><Button type="submit" disabled={disabled || !person || !template || !reason || !from || !to}>{t.saveDraft}</Button></EnterpriseActions>
   </form>
@@ -106,17 +106,17 @@ function RatingForm({ w, t, item, content, disabled, onSave }: { w: Words; t: Hr
     const old = v.answers.find(a => a.question === question) ?? { question, rating: null, remark: null, notRatedReason: null }
     set({ answers: item.template.questions.flatMap(q => q.code === question ? [{ ...old, ...next }] : v.answers.filter(a => a.question === q.code)) })
   }
-  return <form className="record-form" aria-label={w('title')} onSubmit={e => { e.preventDefault(); onSave(v) }}>
+  return <form className="entry-form" aria-label={w('title')} onSubmit={e => { e.preventDefault(); onSave(v) }}>
     {item.template.sections.map(s => <fieldset key={s.code} data-section={s.code} disabled={disabled}><legend>{s.title}</legend>
       {item.template.questions.filter(q => q.section === s.code).map(q => {
         const a = v.answers.find(x => x.question === q.code), rating = a?.rating ?? null
-        return <div key={q.code} className="record-form" role="group" aria-label={q.text ?? q.code} data-question={q.code}><p className="record-text"><strong>{q.text}</strong> <small>{w(q.required ? 'required' : 'optional')}</small></p>
-          <div className="record-form__columns"><Choice label={w('rating')} value={rating === null ? null : String(rating)} empty={w('notRated')} options={item.template.scale.map(x => [String(x.value), `${x.value} · ${x.label}`])}
+        return <div key={q.code} className="entry-form" role="group" aria-label={q.text ?? q.code} data-question={q.code}><p className="record-text"><strong>{q.text}</strong> <small>{w(q.required ? 'required' : 'optional')}</small></p>
+          <div className="entry-form__columns"><Choice label={w('rating')} value={rating === null ? null : String(rating)} empty={w('notRated')} options={item.template.scale.map(x => [String(x.value), `${x.value} · ${x.label}`])}
             onChange={x => answer(q.code, x === null ? { rating: null } : { rating: Number(x), notRatedReason: null })}/>
             {rating === null && <TextInput label={w('notRatedReason')} value={a?.notRatedReason ?? null} onChange={notRatedReason => answer(q.code, { notRatedReason })} max={200}/>}</div>
           <TextInput label={w('remarks')} value={a?.remark ?? null} onChange={remark => answer(q.code, { remark })} area/></div> })}</fieldset>)}
     <fieldset disabled={disabled} data-testid="appraisal-needs"><legend>{w('trainingNeeds')}</legend>
-      {v.trainingNeeds.map(n => <div key={n.id} className="record-form__columns" data-need={n.id}><TextInput label={w('trainingNeed')} value={n.title} onChange={title => set({ trainingNeeds: v.trainingNeeds.map(x => x.id === n.id ? { ...x, title } : x) })} max={200} hint={planned.has(n.id) ? w('planned') : undefined}/>
+      {v.trainingNeeds.map(n => <div key={n.id} className="entry-form__columns" data-need={n.id}><TextInput label={w('trainingNeed')} value={n.title} onChange={title => set({ trainingNeeds: v.trainingNeeds.map(x => x.id === n.id ? { ...x, title } : x) })} max={200} hint={planned.has(n.id) ? w('planned') : undefined}/>
         <Button type="button" size="sm" variant="outline" disabled={planned.has(n.id)} onClick={() => set({ trainingNeeds: v.trainingNeeds.filter(x => x.id !== n.id) })}>{w('remove')}</Button></div>)}
       <EnterpriseActions aria-label={w('trainingNeeds')}><Button type="button" size="sm" variant="outline" disabled={v.trainingNeeds.length >= 20} onClick={() => set({ trainingNeeds: [...v.trainingNeeds, { id: crypto.randomUUID(), title: null }] })}>{w('add')}</Button></EnterpriseActions></fieldset>
     <TextInput label={w('summary')} value={v.summary} onChange={summary => set({ summary })} area hint={t.reasonHint} disabled={disabled}/>
@@ -154,7 +154,7 @@ function Written({ w, t, item, content, disabled, run }: Pick<ViewProps, 'w' | '
     <section aria-label={w('summary')}><h3>{w('summary')}</h3><p className="record-text">{content.summary ?? t.notRecorded}</p></section>
     <section aria-label={w('trainingNeeds')}><h3>{w('trainingNeeds')}</h3>{content.trainingNeeds.length === 0 ? <p>{t.none}</p> : <ul className="record-list">{content.trainingNeeds.map(n => <li key={n.id} data-need={n.id}><p className="record-text">{n.title ?? t.notRecorded}</p>
       {item.plans.some(p => p.needId === n.id) ? <Badge tone="info" data-status="PLANNED">{w('planned')}</Badge>
-        : item.canPlan && n.title && <EnterpriseActions className="record-form" aria-label={n.title}><Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => run(crewAppraisalApi.plan(item, n.id))}>{w('planTraining')}</Button></EnterpriseActions>}</li>)}</ul>}</section>
+        : item.canPlan && n.title && <EnterpriseActions className="entry-form" aria-label={n.title}><Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => run(crewAppraisalApi.plan(item, n.id))}>{w('planTraining')}</Button></EnterpriseActions>}</li>)}</ul>}</section>
   </>
 }
 

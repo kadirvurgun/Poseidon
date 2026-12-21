@@ -100,23 +100,23 @@ const scaleValues = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0]
 function TemplateForm({ w, t, code: given, content, disabled, onSave }: { w: Words; t: HrCopy; code: string | null; content: TemplateContent; disabled: boolean; onSave: (code: string, content: TemplateContent) => void }) {
   const [v, setV] = useState(content), [code, setCode] = useState(given), [ranks, setRanks] = useState<string | null>(content.ranks.join('\n') || null), set = (next: Partial<TemplateContent>) => setV(old => ({ ...old, ...next }))
   const save = () => { if (code) onSave(code, { ...v, ranks: v.allRanks ? [] : [...new Set((ranks ?? '').split('\n').map(r => r.trim()).filter(Boolean))] }) }
-  return <form className="record-form" aria-label={w('template')} onSubmit={e => { e.preventDefault(); save() }}>
+  return <form className="entry-form" aria-label={w('template')} onSubmit={e => { e.preventDefault(); save() }}>
     <fieldset disabled={disabled}><legend>{w('template')}</legend>
-      <div className="record-form__columns"><TextInput label={t.f_code} value={code} onChange={setCode} max={32} required disabled={given !== null} hint={t.codeHint}/><TextInput label={w('templateName')} value={v.title} onChange={title => set({ title })} max={200}/></div>
+      <div className="entry-form__columns"><TextInput label={t.f_code} value={code} onChange={setCode} max={32} required disabled={given !== null} hint={t.codeHint}/><TextInput label={w('templateName')} value={v.title} onChange={title => set({ title })} max={200}/></div>
       <TextInput label={w('basis')} value={v.basis} onChange={basis => set({ basis })} area/>
-      <label className="record-form__check"><input type="checkbox" checked={v.allRanks} onChange={e => set({ allRanks: e.target.checked })}/><span>{w('allRanks')}</span></label>{!v.allRanks && <TextInput label={w('ranks')} value={ranks} onChange={setRanks} area/>}
-      <label className="record-form__check"><input type="checkbox" checked={v.overall === 'AVERAGE'} onChange={e => set({ overall: e.target.checked ? 'AVERAGE' : 'NONE' })}/><span>{w('ov_AVERAGE')}</span></label></fieldset>
+      <label className="entry-form__check"><input type="checkbox" checked={v.allRanks} onChange={e => set({ allRanks: e.target.checked })}/><span>{w('allRanks')}</span></label>{!v.allRanks && <TextInput label={w('ranks')} value={ranks} onChange={setRanks} area/>}
+      <label className="entry-form__check"><input type="checkbox" checked={v.overall === 'AVERAGE'} onChange={e => set({ overall: e.target.checked ? 'AVERAGE' : 'NONE' })}/><span>{w('ov_AVERAGE')}</span></label></fieldset>
     <fieldset disabled={disabled} data-testid="template-scale"><legend>{w('scale')}</legend>
       {v.scale.map((s, i) => { const patch = (next: object) => set({ scale: v.scale.map((o, j) => j === i ? { ...o, ...next } : o) })
-        return <div key={i} className="record-form__columns"><Choice label={w('scaleValue')} value={String(s.value)} empty={t.choose} required options={[...new Set([...scaleValues, s.value])].filter(n => n === s.value || !v.scale.some(x => x.value === n)).sort((a, b) => a - b).map(n => [String(n), String(n)])}
+        return <div key={i} className="entry-form__columns"><Choice label={w('scaleValue')} value={String(s.value)} empty={t.choose} required options={[...new Set([...scaleValues, s.value])].filter(n => n === s.value || !v.scale.some(x => x.value === n)).sort((a, b) => a - b).map(n => [String(n), String(n)])}
           onChange={x => { if (x !== null) patch({ value: Number(x) }) }}/>
           <TextInput label={w('scaleLabel')} value={s.label} onChange={label => patch({ label })} max={200}/><Button type="button" size="sm" variant="outline" onClick={() => set({ scale: v.scale.filter((_, j) => j !== i) })}>{w('remove')}</Button></div> })}
       <EnterpriseActions aria-label={w('scale')}><Button type="button" size="sm" variant="outline" disabled={v.scale.length >= 10} onClick={() => set({ scale: [...v.scale, { value: scaleValues.find(n => !v.scale.some(s => s.value === n)) ?? 0, label: null }] })}>{w('add')}</Button></EnterpriseActions></fieldset>
     {v.sections.map(s => <fieldset key={s.code} disabled={disabled} data-section={s.code}><legend>{s.title ?? w('section')}</legend>
       <TextInput label={w('section')} value={s.title} onChange={title => set({ sections: v.sections.map(x => x.code === s.code ? { ...x, title } : x) })} max={200}/>
       {v.questions.filter(q => q.section === s.code).map(q => { const patch = (next: object) => set({ questions: v.questions.map(x => x.code === q.code ? { ...x, ...next } : x) })
-        return <div key={q.code} className="record-form" data-question={q.code}><TextInput label={w('question')} value={q.text} onChange={text => patch({ text })} area/>
-          <label className="record-form__check"><input type="checkbox" checked={q.required} onChange={e => patch({ required: e.target.checked })}/><span>{w('required')}</span></label>
+        return <div key={q.code} className="entry-form" data-question={q.code}><TextInput label={w('question')} value={q.text} onChange={text => patch({ text })} area/>
+          <label className="entry-form__check"><input type="checkbox" checked={q.required} onChange={e => patch({ required: e.target.checked })}/><span>{w('required')}</span></label>
           <EnterpriseActions aria-label={w('question')}><Button type="button" size="sm" variant="outline" onClick={() => set({ questions: v.questions.filter(x => x.code !== q.code) })}>{w('remove')}</Button></EnterpriseActions></div> })}
       <EnterpriseActions aria-label={s.title ?? w('section')}><Button type="button" size="sm" variant="outline" disabled={v.questions.length >= 100}
         onClick={() => set({ questions: [...v.questions, { code: nextKey('Q', v.questions.map(q => q.code)), section: s.code, text: null, required: true }] })}>{w('addQuestion')}</Button>
