@@ -1,0 +1,2126 @@
+{
+"hr.organization.max_depth": [
+"Organizasyon şemasının en fazla kademe sayısı",
+"Organizasyon şemasında birbirinin altına kaç seviye birim eklenebileceğini sınırlar. Değer düşürülürse daha derin yeni birimler eklenemez.",
+"Maximum organization chart depth",
+"Limits how many levels of units can be nested in the organization chart. Lowering it blocks adding deeper units."
+],
+"hr.change.max_operations": [
+"Tek toplu personel değişikliğindeki en fazla işlem",
+"Tek seferde yapılan toplu personel/organizasyon değişikliğinde izin verilen işlem sayısını sınırlar. Aşan değişiklikler parçalara bölünmelidir.",
+"Maximum operations per bulk HR change",
+"Limits how many operations a single bulk personnel or organization change may contain. Larger changes must be split."
+],
+"hr.team.cross_company.enabled": [
+"Şirketler arası ekip kurulabilir",
+"Farklı şirketlerin personelinden oluşan ekip kurulmasına izin verilip verilmediğini belirler. Kapalıyken ekipler tek şirketle sınırlı kalır.",
+"Cross-company teams allowed",
+"Controls whether teams may include personnel from different companies. When off, teams stay within one company."
+],
+"hr.assignment.future_days": [
+"İleri tarihli görevlendirme sınırı",
+"Personel görevlendirmesinin bugünden ne kadar ileriye planlanabileceğini belirler. Sınırın ötesindeki tarihler için görev atanamaz.",
+"Future assignment horizon",
+"Sets how far ahead personnel assignments can be planned. Assignments beyond the limit are rejected."
+],
+"hr.leave.balance_max_age_minutes": [
+"İzin bakiyesinin en fazla eskime süresi",
+"İzin bakiyesi bilgisinin kullanılabilmesi için ne kadar güncel olması gerektiğini belirler. Daha eski bakiye yeniden hesaplanır.",
+"Maximum age of leave balance data",
+"Defines how fresh leave balance data must be to be used. Older balances are recalculated."
+],
+"hr.leave.max_borrow_minutes": [
+"Önceden kullanılabilecek izin miktarı",
+"Çalışanın bakiyesi yetmediğinde gelecek dönemden ne kadar izin ödünç alabileceğini belirler. Sıfır, ödünç izne izin verilmediği anlamına gelir.",
+"Leave that may be borrowed in advance",
+"Sets how much leave an employee may borrow from a future period when the balance is insufficient. Zero means borrowing is not allowed."
+],
+"hr.person.duplicate_review": [
+"Mükerrer personel kayıtları incelenir",
+"Sabit bir ürün kuralıdır ve değiştirilemez; olası mükerrer personel kayıtlarının birleştirilmeden önce incelenmesi ile ilgilidir.",
+"Duplicate person records are reviewed",
+"A fixed product rule that cannot be changed; it concerns review of possible duplicate person records before any merge."
+],
+"hr.contract.notice_days": [
+"Sözleşme bitişi uyarı süresi",
+"Sözleşme bitiş tarihinden kaç gün önce uyarı verileceğini belirler. Değer artırılırsa uyarılar daha erken başlar.",
+"Contract expiry notice period",
+"Sets how many days before a contract ends a warning is raised. Increasing it starts warnings earlier."
+],
+"hr.assignment.confirmation_max_age_minutes": [
+"Görevlendirme onayının geçerlilik süresi",
+"Bekleyen bir görevlendirme onayının ne kadar süre geçerli kalacağını belirler. Süre dolarsa onayın yenilenmesi gerekir.",
+"Assignment confirmation validity",
+"Sets how long a pending assignment confirmation stays valid. After it expires, confirmation must be renewed."
+],
+"hr.import.max_rows": [
+"Personel aktarımında en fazla satır",
+"Tek bir personel içe aktarma dosyasında kabul edilen satır sayısını sınırlar. Daha büyük dosyalar parçalara bölünmelidir.",
+"Maximum rows per personnel import",
+"Limits the number of rows accepted in a single personnel import file. Larger files must be split."
+],
+"rpt.export.rows": [
+"Rapor dışa aktarımında en fazla satır",
+"Bir raporun dışa aktarılabileceği en yüksek satır sayısını belirler. Daha büyük sonuçlar daraltılarak alınmalıdır.",
+"Maximum rows per report export",
+"Sets the highest number of rows a report export may contain. Larger results must be narrowed down."
+],
+"retention.policy_ref": [
+"Kayıt saklama politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; kayıtların ne kadar saklanacağını belirler. Kayıt değişirse yeni sürüm geçerli olur.",
+"Record retention policy",
+"Points to an approved company policy/rule record that defines how long records are retained. A new revision applies when the record changes."
+],
+"learning.curriculum.revision": [
+"Eğitim müfredatı sürümü",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; hangi müfredat sürümünün geçerli olduğunu belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Training curriculum revision",
+"Points to an approved company policy/rule record that defines which curriculum revision applies. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.training.recurrency": [
+"Eğitim tekrar politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; eğitimlerin ne sıklıkla tekrarlanacağını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Training recurrence policy",
+"Points to an approved company policy/rule record that defines how often training must be repeated. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.training.completionPolicy": [
+"Eğitim tamamlama politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; bir eğitimin hangi koşulda tamamlanmış sayılacağını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Training completion policy",
+"Points to an approved company policy/rule record that defines when a training counts as completed. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.assessment.allowedMethods": [
+"İzin verilen değerlendirme yöntemleri",
+"Yetkinlik değerlendirmesinde kullanılabilecek yöntemleri (ör. yazılı, uygulamalı) belirler. Listede olmayan yöntemle değerlendirme kaydedilemez. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Allowed assessment methods",
+"Defines which methods (e.g. written, practical) may be used for competence assessment. Methods not listed cannot be recorded. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.assessment.passThreshold": [
+"Değerlendirme geçme notu",
+"Bu değer ilgili modülün kendi kaydında tutulur; geçme notunu gösterir. Buradan değil, o kayıttan düzenlenir.",
+"Assessment pass mark",
+"This value is kept on the related module's own record and covers the pass mark. It is edited there, not here."
+],
+"learning.assessor.authorityPolicy": [
+"Değerlendirici yetki politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; kimlerin değerlendirici olabileceğini belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Assessor authority policy",
+"Points to an approved company policy/rule record that defines who may act as an assessor. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.assessment.maxAttempts": [
+"Değerlendirme deneme hakkı",
+"Bu değer ilgili modülün kendi kaydında tutulur; izin verilen deneme sayısını gösterir. Buradan değil, o kayıttan düzenlenir.",
+"Assessment attempt limit",
+"This value is kept on the related module's own record and covers the number of attempts allowed. It is edited there, not here."
+],
+"learning.appeal.windowDays": [
+"İtiraz başvuru süresi",
+"Bir değerlendirme sonucuna itiraz için tanınan gün sayısını belirler. Süre dolduktan sonra itiraz alınmaz. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Appeal window",
+"Sets the number of days allowed to appeal an assessment result. Appeals are not accepted after it expires. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.familiarization.requiredItems": [
+"Zorunlu tanıtım (oryantasyon) maddeleri",
+"Bu değer ilgili modülün kendi kaydında tutulur; gemiye tanıtım için zorunlu maddeleri gösterir. Buradan değil, o kayıttan düzenlenir.",
+"Required familiarization items",
+"This value is kept on the related module's own record and covers the items required for onboard familiarization. It is edited there, not here."
+],
+"learning.seaService.countPolicy": [
+"Deniz hizmeti sayma politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; deniz hizmeti sürelerinin nasıl sayılacağını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Sea service counting policy",
+"Points to an approved company policy/rule record that defines how sea service time is counted. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.credential.requiredTypes": [
+"Zorunlu belge türleri politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; hangi belge türlerinin zorunlu olduğunu belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Required credential types policy",
+"Points to an approved company policy/rule record that defines which credential types are mandatory. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.credential.expiryPolicy": [
+"Belge geçerlilik politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; belgelerin süresi dolduğunda nasıl işlem yapılacağını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Credential expiry policy",
+"Points to an approved company policy/rule record that defines how expired credentials are handled. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.credential.renewalLeadDays": [
+"Belge yenileme için öne alma süresi",
+"Belge süresi dolmadan kaç gün önce yenileme sürecinin başlatılabileceğini belirler. Değişirse yenileme penceresi buna göre kayar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Credential renewal lead time",
+"Sets how many days before expiry the renewal process may begin. Changing it shifts the renewal window. The source gives no default value; your company's approved value must be entered before use."
+],
+"credential.notice_days": [
+"Belge bitişi uyarı günleri",
+"Belge süresi dolmadan kaç gün kala hatırlatma gönderileceğini listeler. Listeye gün eklenirse o günde de uyarı üretilir.",
+"Credential expiry notice days",
+"Lists how many days before expiry reminders are sent. Adding a day produces a reminder on that day too."
+],
+"learning.verification.maxAge": [
+"Doğrulama geçerlilik süresi politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; bir doğrulamanın ne kadar süre geçerli sayılacağını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Verification maximum age policy",
+"Points to an approved company policy/rule record that defines how long a verification stays valid. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.verification.acceptedMethods": [
+"Kabul edilen doğrulama yöntemleri",
+"Belge ve yetkinlik doğrulamasında hangi yöntemlerin geçerli sayılacağını belirler. Listede olmayan yöntemle doğrulama kabul edilmez. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Accepted verification methods",
+"Defines which verification methods count as valid for credentials and competence. Methods not listed are not accepted. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.recognition.requirement": [
+"Tanınma (denklik) gereksinimi",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; yabancı belge ve eğitimlerin hangi koşulda tanınacağını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Recognition requirement",
+"Points to an approved company policy/rule record that defines when foreign certificates and training are recognized. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.limitations.scopeRules": [
+"Yetki kısıtlama kapsam kuralları",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; belge kısıtlamalarının kapsamının nasıl uygulanacağını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Limitation scope rules",
+"Points to an approved company policy/rule record that defines how certificate limitations are scoped. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.evidence.acceptedTypes": [
+"Kabul edilen kanıt türleri",
+"Eğitim ve yetkinlik kayıtlarına eklenebilecek kanıt belgesi türlerini belirler. Listede olmayan türde kanıt yüklenemez. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Accepted evidence types",
+"Defines which types of evidence documents may be attached to training and competence records. Other types cannot be uploaded. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.drill.recurrency": [
+"Tatbikat tekrar politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; tatbikatların ne sıklıkla yapılacağını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Drill recurrence policy",
+"Points to an approved company policy/rule record that defines how often drills must be held. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.eligibility.openEndHorizonDays": [
+"Süresiz uygunluk için kontrol ufku",
+"Bitiş tarihi olmayan uygunlukların kaç gün ileriye kadar değerlendirileceğini belirler. Değişirse uygunluk kontrol aralığı kayar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Eligibility look-ahead for open-ended items",
+"Sets how many days ahead open-ended eligibility is evaluated. Changing it shifts the evaluation window. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.eligibility.reevaluationInterval": [
+"Uygunluğun yeniden değerlendirme aralığı",
+"Personel uygunluğunun ne sıklıkla yeniden hesaplanacağını belirler. Kısaltılırsa değişiklikler daha çabuk yansır.",
+"Eligibility re-evaluation interval",
+"Sets how often personnel eligibility is recalculated. Shortening it makes changes apply sooner."
+],
+"learning.override.allowedCategories": [
+"İstisna tanınabilecek kategoriler",
+"Hangi uygunluk kategorilerinde yetkili istisna (override) verilebileceğini belirler. Listede olmayan kategoride istisna yapılamaz.",
+"Categories where overrides are allowed",
+"Defines in which eligibility categories an authorized override may be granted. No override is possible for others."
+],
+"learning.offline.maxSnapshotAge": [
+"Çevrimdışı verinin en fazla eskime süresi",
+"Gemide çevrimdışı kullanılan eğitim verisinin ne kadar eski olabileceğini belirler. Daha eski veri kullanılamaz, yenilenmesi gerekir.",
+"Maximum age of offline snapshot",
+"Sets how old offline training data on board may be. Older data cannot be used and must be refreshed."
+],
+"learning.offline.allowedCommands": [
+"Çevrimdışı yapılabilen işlemler",
+"İnternet yokken gemide hangi eğitim işlemlerinin yapılabileceğini belirler. Listede olmayan işlem çevrimdışı çalışmaz.",
+"Actions allowed offline",
+"Defines which training actions can be performed on board without connectivity. Others do not work offline."
+],
+"learning.export.allowedFieldSet": [
+"Dışa aktarımda izin verilen alanlar",
+"Eğitim verisi dışa aktarılırken hangi alanların yer alabileceğini belirler. Listede olmayan alanlar dışarı verilmez.",
+"Fields allowed in exports",
+"Defines which fields may appear when training data is exported. Fields not listed are never exported."
+],
+"learning.verification.sodRequired": [
+"Doğrulamada görev ayrılığı",
+"Sabit bir ürün kuralıdır ve değiştirilemez; doğrulamayı yapan kişinin kaydı giren kişiden farklı olması gerektiği ile ilgilidir.",
+"Segregation of duties in verification",
+"A fixed product rule that cannot be changed; it concerns that the verifier must differ from the person who entered the record."
+],
+"learning.evidence.uploadPolicy": [
+"Kanıt yükleme politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; kanıt dosyalarının nasıl ve hangi koşullarda yükleneceğini belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Evidence upload policy",
+"Points to an approved company policy/rule record that defines how and under what conditions evidence files are uploaded. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"learning.ocimf.projectionPolicy": [
+"OCIMF raporlama politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; OCIMF raporları için verilerin nasıl hesaplanacağını belirler. Kayıt değişirse yeni sürüm geçerli olur.",
+"OCIMF projection policy",
+"Points to an approved company policy/rule record that defines how data is projected for OCIMF reports. A new revision applies when the record changes."
+],
+"rpt.preview.rows": [
+"Rapor önizlemesinde gösterilen satır",
+"Rapor önizlemesinde ekranda kaç satırın gösterileceğini belirler. Düşük değer önizlemeyi hızlandırır.",
+"Rows shown in report preview",
+"Sets how many rows are displayed in a report preview. A lower value makes previews faster."
+],
+"rpt.export.bytes": [
+"Rapor dışa aktarımı en büyük boyut",
+"Bir rapor dosyasının ulaşabileceği en büyük boyutu belirler. Aşan dışa aktarımlar durdurulur.",
+"Maximum report export size",
+"Sets the largest size a report file may reach. Exports exceeding it are stopped."
+],
+"rpt.query.interactive_sec": [
+"Etkileşimli rapor sorgusu zaman sınırı",
+"Ekranda açılan rapor sorgularının en fazla ne kadar çalışabileceğini belirler. Süre aşılırsa sorgu iptal edilir.",
+"Interactive report query timeout",
+"Sets how long a report query run on screen may take. It is cancelled when exceeded."
+],
+"rpt.query.batch_sec": [
+"Toplu rapor sorgusu zaman sınırı",
+"Arka planda çalışan toplu rapor sorgularının en fazla süresini belirler. Süre aşılırsa sorgu iptal edilir.",
+"Batch report query timeout",
+"Sets the maximum run time of background batch report queries. They are cancelled when exceeded."
+],
+"rpt.job.timeout_sec": [
+"Rapor işinin toplam zaman sınırı",
+"Bir rapor üretim işinin tamamı için tanınan en uzun süreyi belirler. Süre dolarsa iş başarısız sayılır.",
+"Report job timeout",
+"Sets the longest time a whole report generation job may run. It is marked failed when time runs out."
+],
+"rpt.jobs.user_max": [
+"Kullanıcı başına eşzamanlı rapor işi",
+"Bir kullanıcının aynı anda çalıştırabileceği rapor işi sayısını sınırlar. Fazlası sıraya alınır veya reddedilir.",
+"Concurrent report jobs per user",
+"Limits how many report jobs one user can run at once. Extra requests are queued or rejected."
+],
+"rpt.jobs.tenant_max": [
+"Şirket genelinde eşzamanlı rapor işi",
+"Şirketin tamamında aynı anda çalışabilecek rapor işi sayısını sınırlar. Sistemin aşırı yüklenmesini önler.",
+"Concurrent report jobs per company",
+"Limits how many report jobs can run at once across the whole company. Prevents system overload."
+],
+"rpt.schedule.user_max": [
+"Kullanıcı başına zamanlanmış rapor",
+"Bir kullanıcının tanımlayabileceği zamanlanmış rapor sayısını sınırlar. Sınıra ulaşınca yeni zamanlama eklenemez.",
+"Scheduled reports per user",
+"Limits how many scheduled reports a user can define. No new schedule can be added once reached."
+],
+"rpt.schedule.tenant_max": [
+"Şirket genelinde zamanlanmış rapor",
+"Şirketin tamamında tanımlanabilecek zamanlanmış rapor sayısını sınırlar. Sınıra ulaşınca yeni zamanlama eklenemez.",
+"Scheduled reports per company",
+"Limits how many scheduled reports can exist across the company. No new schedule can be added once reached."
+],
+"rpt.schedule.min_minutes": [
+"Zamanlanmış raporlar arası en kısa aralık",
+"Bir raporun otomatik çalışma sıklığının en kısa sınırını belirler. Daha sık zamanlama tanımlanamaz.",
+"Minimum schedule interval",
+"Sets the shortest allowed interval between automatic report runs. More frequent schedules are rejected."
+],
+"rpt.output.days": [
+"Rapor çıktısının saklama süresi",
+"Üretilen rapor dosyalarının kaç gün saklanacağını belirler. Süre dolunca dosyalar silinir.",
+"Report output retention",
+"Sets how many days generated report files are kept. Files are deleted after it expires."
+],
+"rpt.output.restricted_hours": [
+"Kısıtlı rapor çıktısının saklama süresi",
+"Hassas (kısıtlı) raporların çıktısının kaç saat saklanacağını belirler. Süre dolunca dosya silinir.",
+"Restricted report output retention",
+"Sets how many hours output of restricted (sensitive) reports is kept. The file is deleted afterwards."
+],
+"rpt.download.url_sec": [
+"İndirme bağlantısının geçerlilik süresi",
+"Rapor indirme bağlantısının kaç saniye çalışacağını belirler. Süre dolunca yeni bağlantı alınması gerekir.",
+"Download link validity",
+"Sets how many seconds a report download link works. A new link is needed after it expires."
+],
+"rpt.cache.max_sec": [
+"Rapor önbelleğinin en fazla ömrü",
+"Rapor sonuçlarının önbellekte ne kadar tutulabileceğini belirler. Düşük değer daha güncel ama daha yavaş sonuç verir.",
+"Maximum report cache age",
+"Sets how long report results may be cached. Lower values give fresher but slower results."
+],
+"rpt.dashboard.refresh_sec": [
+"Panoların yenilenme aralığı",
+"Gösterge panolarının kendiliğinden ne sıklıkla yenileneceğini belirler. Kısa aralık sistemi daha çok yükler.",
+"Dashboard refresh interval",
+"Sets how often dashboards refresh automatically. Shorter intervals load the system more."
+],
+"rpt.freshness.online_min": [
+"Çevrimiçi verinin güncellik sınırı",
+"Anlık raporlardaki verinin en fazla kaç dakika eski olabileceğini belirler. Aşılırsa veri bayat uyarısı gösterilir.",
+"Online data freshness limit",
+"Sets how many minutes old data in live reports may be. A stale-data warning shows when exceeded."
+],
+"rpt.freshness.daily_hours": [
+"Günlük verinin güncellik sınırı",
+"Günlük hazırlanan raporlardaki verinin en fazla kaç saat eski olabileceğini belirler. Aşılırsa veri bayat uyarısı gösterilir.",
+"Daily data freshness limit",
+"Sets how many hours old data in daily reports may be. A stale-data warning shows when exceeded."
+],
+"rpt.public_share": [
+"Raporlar herkese açık paylaşılamaz",
+"Sabit bir ürün kuralıdır ve değiştirilemez; raporların herkese açık bağlantıyla paylaşılmaması ile ilgilidir.",
+"Public report sharing disabled",
+"A fixed product rule that cannot be changed; it concerns that reports can never be shared through public links."
+],
+"rpt.delivery.email_attachment": [
+"Rapor e-posta eki olarak gönderilmez",
+"Sabit bir ürün kuralıdır ve değiştirilemez; raporların e-posta eki olarak gönderilmemesi ile ilgilidir.",
+"Reports not sent as email attachments",
+"A fixed product rule that cannot be changed; it concerns that reports are never delivered as email attachments."
+],
+"onboarding.upload.max_mib": [
+"Kurulumda tek dosya en büyük boyutu",
+"Kurulum sırasında yüklenen her dosyanın en büyük boyutunu belirler. Büyük dosyalar reddedilir.",
+"Maximum single file size in onboarding",
+"Sets the largest size of each file uploaded during onboarding. Larger files are rejected."
+],
+"onboarding.package.max_mib": [
+"Kurulum paketinin en büyük boyutu",
+"Kurulum veri paketinin toplam boyut sınırını belirler. Aşan paketler alınmaz.",
+"Maximum onboarding package size",
+"Sets the total size limit of the onboarding data package. Larger packages are not accepted."
+],
+"onboarding.rows.max_per_file": [
+"Kurulum dosyasında en fazla satır",
+"Kurulumda yüklenen tek bir dosyadaki satır sayısını sınırlar. Daha büyük dosyalar bölünmelidir.",
+"Maximum rows per onboarding file",
+"Limits the number of rows in a single file loaded during onboarding. Larger files must be split."
+],
+"onboarding.approval_hours": [
+"Kurulum onayı için tanınan süre",
+"Kurulum adımlarının onaylanması için verilen süreyi belirler. Süre dolarsa onay yeniden istenir.",
+"Onboarding approval time allowed",
+"Sets the time given to approve onboarding steps. Approval must be requested again after it expires."
+],
+"notification.retry.max_attempts": [
+"Bildirim gönderimi en fazla deneme",
+"Başarısız bir bildirimin kaç kez yeniden gönderilmeyi deneneceğini belirler. Sınıra ulaşınca bildirim başarısız sayılır.",
+"Maximum notification delivery attempts",
+"Sets how many times a failed notification is retried. It is marked failed once the limit is reached."
+],
+"notification.unknown.max_hours": [
+"Belirsiz bildirimin bekleme süresi",
+"Teslim durumu bilinmeyen bildirimin kaç saat beklenip sonuçlandırılacağını belirler. Süre dolunca başarısız kabul edilir.",
+"Wait time for unknown delivery status",
+"Sets how many hours a notification with unknown delivery status waits before being resolved as failed."
+],
+"notification.email.enabled": [
+"E-posta bildirimleri açık",
+"Sistem bildirimlerinin e-posta ile gönderilip gönderilmeyeceğini belirler. Kapalıyken bildirimler yalnızca uygulama içinde görünür.",
+"Email notifications enabled",
+"Controls whether system notifications are sent by email. When off, they appear only inside the app."
+],
+"notification.optional.max_age_hours": [
+"Zorunlu olmayan bildirimin geçerlilik süresi",
+"Zorunlu olmayan bildirimlerin ne kadar süre gönderilebilir kalacağını belirler. Süre geçince gönderilmeden iptal edilir.",
+"Optional notification maximum age",
+"Sets how long non-mandatory notifications remain sendable. They are dropped after that."
+],
+"archive.download_grant_minutes": [
+"Arşiv indirme izni süresi",
+"Arşivden indirme için verilen iznin kaç dakika geçerli olacağını belirler. Süre dolunca yeni izin gerekir.",
+"Archive download grant duration",
+"Sets how many minutes an archive download permission stays valid. A new grant is needed afterwards."
+],
+"notification.template.max_body": [
+"Bildirim şablonu en fazla uzunluk",
+"Bildirim şablonu metninin en çok kaç karakter olabileceğini belirler. Daha uzun şablonlar kaydedilemez.",
+"Maximum notification template length",
+"Sets the maximum number of characters in a notification template. Longer templates cannot be saved."
+],
+"training.reminder_days": [
+"Eğitim hatırlatma günleri",
+"Eğitim bitişinden kaç gün önce hatırlatma gönderileceğini listeler. Listeye eklenen her gün için ayrı hatırlatma üretilir.",
+"Training reminder days",
+"Lists how many days before training due dates reminders are sent. Each listed day produces a reminder."
+],
+"document.ack.required": [
+"Doküman okuma onayı zorunlu",
+"Kullanıcıların yayımlanan dokümanı okuduğunu onaylamasının zorunlu olup olmadığını belirler. Kapalıyken onay istenmez.",
+"Document acknowledgement required",
+"Controls whether users must confirm they have read a published document. When off, no acknowledgement is requested."
+],
+"document.ack.dueDays": [
+"Doküman okuma onayı süresi",
+"Doküman yayımlandıktan sonra okuma onayı için tanınan gün sayısını belirler. Süre dolunca onay gecikmiş sayılır.",
+"Document acknowledgement deadline",
+"Sets the days allowed to acknowledge a document after publication. It becomes overdue afterwards."
+],
+"document.review.maxAgeDays": [
+"Doküman gözden geçirme aralığı",
+"Bir dokümanın en geç kaç günde bir gözden geçirilmesi gerektiğini belirler. Süre dolunca gözden geçirme uyarısı çıkar.",
+"Document review interval",
+"Sets the longest time between reviews of a document. A review warning appears when it elapses."
+],
+"document.emergencyReviewHours": [
+"Acil doküman değişikliği gözden geçirme süresi",
+"Acil yapılan doküman değişikliklerinin kaç saat içinde gözden geçirilmesi gerektiğini belirler. Süre aşılırsa uyarı oluşur.",
+"Emergency document change review time",
+"Sets within how many hours emergency document changes must be reviewed. A warning is raised if exceeded."
+],
+"document.copy.enabled": [
+"Doküman kopyası alınabilir",
+"Kontrollü dokümanların kopyasının alınmasına izin verilip verilmediğini belirler. Kapalıyken kopya oluşturulamaz.",
+"Document copies allowed",
+"Controls whether controlled documents may be copied. When off, copies cannot be made."
+],
+"evidence.verification.policyRef": [
+"Kanıt doğrulama politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; kanıtların nasıl doğrulanacağını belirler. Kayıt değişirse yeni sürüm geçerli olur.",
+"Evidence verification policy",
+"Points to an approved company policy/rule record that defines how evidence is verified. A new revision applies when the record changes."
+],
+"record.purge.enabled": [
+"Kayıtlar kalıcı silinebilir",
+"Saklama süresi dolan kayıtların kalıcı olarak silinmesine izin verilip verilmediğini belirler. Kapalıyken kayıtlar silinmez.",
+"Permanent record deletion allowed",
+"Controls whether records past retention may be permanently deleted. When off, records are never purged."
+],
+"record.disposition.maxItems": [
+"Tek imha işleminde en fazla kayıt",
+"Tek bir imha/saklama kararı işleminde ele alınabilecek kayıt sayısını sınırlar. Fazlası ayrı işlemde yapılmalıdır.",
+"Maximum records per disposition run",
+"Limits how many records one disposition operation can handle. Extra records need a separate run."
+],
+"document.search.indexLagWarnSeconds": [
+"Arama dizini gecikme uyarı süresi",
+"Doküman arama dizininin güncel verinin ne kadar gerisinde kalınca uyarı verileceğini belirler. Düşük değer daha erken uyarır.",
+"Search index lag warning",
+"Sets how far behind the document search index may fall before a warning is shown. Lower values warn earlier."
+],
+"fitness.assessment.ttlSeconds": [
+"Uygunluk değerlendirmesi geçerlilik süresi",
+"Personel uygunluk değerlendirmesinin kaç saniye geçerli sayılacağını belirler. Süre dolunca yeniden hesaplanır.",
+"Fitness assessment validity",
+"Sets how many seconds a personnel fitness assessment is considered valid. It is recomputed afterwards."
+],
+"fitness.capture.maxPeriodDays": [
+"Dinlenme kaydı en fazla dönem",
+"Çalışma/dinlenme kaydının tek seferde kapsayabileceği gün sayısını sınırlar. Daha uzun dönemler bölünür.",
+"Maximum capture period",
+"Limits how many days a single work/rest record capture may span. Longer periods must be split."
+],
+"fitness.ledger.import.maxRows": [
+"Defter aktarımında en fazla satır",
+"Çalışma/dinlenme defteri içe aktarımında tek dosyadaki satır sayısını sınırlar. Büyük dosyalar bölünmelidir.",
+"Maximum rows per ledger import",
+"Limits rows in one work/rest ledger import file. Larger files must be split."
+],
+"fitness.review.slaHours": [
+"Uygunluk incelemesi hedef süresi",
+"Uygunluk sapmalarının kaç saat içinde incelenmesi gerektiğini belirler. Süre aşılırsa gecikme olarak işaretlenir.",
+"Fitness review target time",
+"Sets within how many hours fitness deviations must be reviewed. Exceeding it is flagged as overdue."
+],
+"fitness.forecast.enabled": [
+"Uygunluk tahmini açık",
+"Gelecekteki dinlenme/uygunluk ihlallerinin önceden tahmin edilip edilmeyeceğini belirler. Kapalıyken tahmin gösterilmez.",
+"Fitness forecast enabled",
+"Controls whether future rest/fitness violations are forecast in advance. When off, no forecast is shown."
+],
+"fitness.offline.capture.enabled": [
+"Çevrimdışı kayıt alınabilir",
+"Gemide internet yokken çalışma/dinlenme kaydı girilmesine izin verilip verilmediğini belirler. Kapalıyken kayıt için bağlantı gerekir.",
+"Offline capture allowed",
+"Controls whether work/rest entries may be recorded on board without connectivity. When off, a connection is required."
+],
+"fitness.alert.beforeExpiryHours": [
+"Uygunluk bitişinden önce uyarı süresi",
+"Uygunluğun bitmesinden kaç saat önce uyarı verileceğini belirler. Değer artarsa uyarı daha erken gelir.",
+"Alert lead time before fitness expiry",
+"Sets how many hours before fitness expires an alert is raised. Larger values alert earlier."
+],
+"fitness.rulePack.ref": [
+"Uygunluk kural paketi",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; uygunluk hesabında kullanılan kural paketini belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Fitness rule pack",
+"Points to an approved company policy/rule record that defines the rule pack used for fitness calculations. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"fitness.attestation.policy.ref": [
+"Uygunluk beyan politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; personel uygunluk beyanlarının nasıl alınacağını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Fitness attestation policy",
+"Points to an approved company policy/rule record that defines how personnel fitness attestations are collected. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"common.list.default_limit": [
+"Listelerde varsayılan satır sayısı",
+"Sabit bir ürün kuralıdır ve değiştirilemez; listelerde ilk açılışta gösterilen satır sayısı ile ilgilidir.",
+"Default list page size",
+"A fixed product rule that cannot be changed; it concerns the default number of rows shown in lists."
+],
+"common.idempotency.response_ttl": [
+"Tekrar eden istek yanıtı saklama süresi",
+"Sabit bir ürün kuralıdır ve değiştirilemez; tekrarlanan isteklere aynı yanıtın verildiği süre ile ilgilidir.",
+"Idempotent response retention",
+"A fixed product rule that cannot be changed; it concerns the period during which repeated requests receive the same response."
+],
+"fleet.preview.ttl_seconds": [
+"Filo değişikliği önizleme süresi",
+"Filo değişikliği önizlemesinin kaç saniye geçerli kalacağını belirler. Süre dolarsa önizleme yenilenmelidir.",
+"Fleet change preview validity",
+"Sets how many seconds a fleet change preview remains valid. It must be regenerated after expiry."
+],
+"fleet.change_set.max_operations": [
+"Filo değişiklik paketinde en fazla işlem",
+"Tek bir filo değişiklik paketindeki işlem sayısını sınırlar. Daha büyük değişiklikler bölünmelidir.",
+"Maximum operations per fleet change set",
+"Limits operations in one fleet change set. Larger changes must be split."
+],
+"fleet.dependency.max_items": [
+"Bağımlılık kontrolünde en fazla kayıt",
+"Filo değişikliğinde bağımlılık analizi için ele alınan en yüksek kayıt sayısını belirler. Aşılırsa analiz daraltılmalıdır.",
+"Maximum dependency items checked",
+"Sets the highest number of records considered in a fleet change dependency analysis. Narrow the scope if exceeded."
+],
+"fleet.ownership.max_parties": [
+"Bir gemideki en fazla sahip/taraf sayısı",
+"Bir geminin sahiplik kaydında yer alabilecek taraf sayısını sınırlar. Sınıra ulaşınca yeni taraf eklenemez.",
+"Maximum ownership parties",
+"Limits how many parties can appear in a vessel's ownership record. No more can be added at the limit."
+],
+"fleet.group.approval_required": [
+"Filo grubu değişikliği onay gerektirir",
+"Filo gruplarındaki değişikliklerin onaydan geçmesinin zorunlu olup olmadığını belirler. Kapalıyken değişiklikler doğrudan uygulanır.",
+"Fleet group changes need approval",
+"Controls whether fleet group changes must be approved. When off, they apply directly."
+],
+"fleet.identifier.policy_ref": [
+"Gemi tanımlayıcı politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; gemi kimlik numaralarının (IMO vb.) nasıl yönetileceğini belirler. Kayıt değişirse yeni sürüm geçerli olur.",
+"Vessel identifier policy",
+"Points to an approved company policy/rule record that defines how vessel identifiers (e.g. IMO) are managed. A new revision applies when the record changes."
+],
+"fleet.verification.policy_ref": [
+"Filo verisi doğrulama politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; filo verilerinin nasıl doğrulanacağını belirler. Kayıt değişirse yeni sürüm geçerli olur.",
+"Fleet data verification policy",
+"Points to an approved company policy/rule record that defines how fleet data is verified. A new revision applies when the record changes."
+],
+"fleet.reference.catalog_ref": [
+"Filo referans kataloğu",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; filo kayıtlarında kullanılan referans listesini belirler. Kayıt değişirse yeni sürüm geçerli olur.",
+"Fleet reference catalogue",
+"Points to an approved company policy/rule record that defines the reference list used in fleet records. A new revision applies when the record changes."
+],
+"fleet.approval.route_registry_ref": [
+"Filo onay yolu kaydı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; filo değişikliklerinin hangi onay yolundan geçeceğini belirler. Kayıt değişirse yeni sürüm geçerli olur.",
+"Fleet approval route registry",
+"Points to an approved company policy/rule record that defines which approval route fleet changes follow. A new revision applies when the record changes."
+],
+"fleet.approval.schedule_policy_ref": [
+"Filo onay zamanlama politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; onayların hangi zaman kurallarına bağlı olduğunu belirler. Kayıt değişirse yeni sürüm geçerli olur.",
+"Fleet approval schedule policy",
+"Points to an approved company policy/rule record that defines which timing rules apply to approvals. A new revision applies when the record changes."
+],
+"safety.classification.policy_ref": [
+"Emniyet olay sınıflandırma politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; emniyet olaylarının nasıl sınıflandırılacağını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Safety event classification policy",
+"Points to an approved company policy/rule record that defines how safety events are classified. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"safety.deadlines.matrix_ref": [
+"Emniyet süre matrisi",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; emniyet aksiyonları için süre sınırlarını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Safety deadline matrix",
+"Points to an approved company policy/rule record that defines the deadlines for safety actions. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"safety.deferral.max_count": [
+"Emniyet aksiyonu erteleme hakkı",
+"Bu değer ilgili modülün kendi kaydında tutulur; bir aksiyonun en fazla kaç kez ertelenebileceğini gösterir. Buradan değil, o kayıttan düzenlenir.",
+"Safety action deferral count",
+"This value is kept on the related module's own record and covers how many times an action may be deferred. It is edited there, not here."
+],
+"safety.deferral.max_days": [
+"Emniyet aksiyonu en uzun erteleme",
+"Bu değer ilgili modülün kendi kaydında tutulur; bir aksiyonun en fazla kaç gün ertelenebileceğini gösterir. Buradan değil, o kayıttan düzenlenir.",
+"Safety action deferral duration",
+"This value is kept on the related module's own record and covers how many days an action may be deferred. It is edited there, not here."
+],
+"safety.effectiveness.policy_ref": [
+"Aksiyon etkinlik doğrulama politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; aksiyonların etkili olup olmadığının nasıl doğrulanacağını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Action effectiveness policy",
+"Points to an approved company policy/rule record that defines how the effectiveness of actions is verified. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"safety.escalation.roster_ref": [
+"Emniyet yükseltme listesi",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; uyarıların kimlere yükseltileceğini belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Safety escalation roster",
+"Points to an approved company policy/rule record that defines who alerts are escalated to. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"safety.source.registry_ref": [
+"Emniyet bildirim kaynakları kaydı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; emniyet bildirimlerinin hangi kaynaklardan kabul edileceğini belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Safety source registry",
+"Points to an approved company policy/rule record that defines which sources safety reports are accepted from. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"safety.retention.policy_ref": [
+"Emniyet kaydı saklama politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; emniyet kayıtlarının ne kadar saklanacağını belirler. Kayıt değişirse yeni sürüm geçerli olur.",
+"Safety record retention policy",
+"Points to an approved company policy/rule record that defines how long safety records are retained. A new revision applies when the record changes."
+],
+"safety.scheduler.scan_seconds": [
+"Emniyet zamanlayıcı tarama aralığı",
+"Sabit bir ürün kuralıdır ve değiştirilemez; emniyet süre kontrollerinin ne sıklıkla taranacağı ile ilgilidir.",
+"Safety scheduler scan interval",
+"A fixed product rule that cannot be changed; it concerns how often safety deadlines are scanned."
+],
+"safety.preview.ttl_seconds": [
+"Emniyet önizleme geçerlilik süresi",
+"Sabit bir ürün kuralıdır ve değiştirilemez; emniyet işlemi önizlemesinin geçerli kaldığı süre ile ilgilidir.",
+"Safety preview validity",
+"A fixed product rule that cannot be changed; it concerns how long a safety preview remains valid."
+],
+"safety.offline.capture_enabled": [
+"Emniyet kaydı çevrimdışı alınabilir",
+"Gemide bağlantı yokken emniyet kaydı girilmesine izin verilip verilmediğini belirler. Kapalıyken kayıt için bağlantı gerekir.",
+"Offline safety capture allowed",
+"Controls whether safety records may be entered on board without connectivity. When off, a connection is required."
+],
+"mlc.policy.ref": [
+"MLC politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; denizci refahı (MLC) kurallarını belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"MLC policy",
+"Points to an approved company policy/rule record that defines the seafarer welfare (MLC) rules. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"complaint.procedure.ref": [
+"Şikayet prosedürü",
+"Şirketinizin onaylı politika/kural kaydına işaret eder; şikayetlerin nasıl işleneceğini belirler. Kayıt değişirse yeni sürüm geçerli olur. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Complaint procedure",
+"Points to an approved company policy/rule record that defines how complaints are handled. A new revision applies when the record changes. The source gives no default value; your company's approved value must be entered before use."
+],
+"mlc.assessment.ttlSeconds": [
+"MLC değerlendirmesi geçerlilik süresi",
+"MLC (denizci refahı) değerlendirmesinin kaç saniye geçerli sayılacağını belirler. Süre dolunca yeniden hesaplanır.",
+"MLC assessment validity",
+"Sets how many seconds an MLC (seafarer welfare) assessment is valid. It is recomputed afterwards."
+],
+"mlc.check.capture.enabled": [
+"MLC kontrol kaydı alınabilir",
+"MLC kontrol listesi sonuçlarının sistemde kaydedilip kaydedilmeyeceğini belirler. Kapalıyken kontrol kaydı girilemez.",
+"MLC check capture enabled",
+"Controls whether MLC checklist results can be recorded. When off, checks cannot be entered."
+],
+"mlc.complaint.pseudonymous.enabled": [
+"Takma adlı şikayete izin ver",
+"Şikayetçinin kimliği gizli (takma adla) şikayet göndermesine izin verilip verilmediğini belirler. Kapalıyken kimlik gerekir.",
+"Pseudonymous complaints allowed",
+"Controls whether complainants may submit complaints under a pseudonym. When off, identity is required."
+],
+"mlc.complaint.aggregate.enabled": [
+"Toplu şikayet raporlaması açık",
+"Şikayetlerin kişi belirtmeden toplu özet olarak raporlanıp raporlanmayacağını belirler. Kapalıyken toplu özet üretilmez.",
+"Aggregate complaint reporting enabled",
+"Controls whether complaints are reported as anonymous aggregate summaries. When off, no summary is produced."
+],
+"mlc.review.slaHours": [
+"Refah şikayeti inceleme süresi",
+"Bir MLC refah şikayetinin incelenmesi için tanınan azami süreyi belirler. Süre dolduğunda şikayet gecikmiş sayılır.",
+"Welfare complaint review deadline",
+"Sets the maximum time allowed to review an MLC welfare complaint. When it elapses, the complaint is treated as overdue."
+],
+"pms.reading.future_skew_minutes": [
+"Ölçümde izin verilen ileri saat farkı",
+"Ekipman ölçüm okumasının zaman damgası şimdiki zamandan ileride olabilecek en fazla farkı belirler. Daha ilerisi geçersiz sayılır.",
+"Allowed future clock skew for readings",
+"Sets how far into the future an equipment reading timestamp may be. Readings beyond this are rejected as invalid."
+],
+"pms.measurement.freshness_minutes": [
+"Ölçümün güncel sayılma süresi",
+"Bir ekipman ölçümünün kararlarda güncel kabul edileceği süreyi belirler. Bu süreyi aşan ölçümler eski sayılır.",
+"Measurement freshness window",
+"Sets how long an equipment measurement counts as current for decisions. Older measurements are treated as stale."
+],
+"pms.plan.warning_lead_days": [
+"Bakım uyarısı kaç gün önce verilsin",
+"Planlı bakım vadesinden kaç gün önce uyarı üretileceğini belirler. Artırırsanız uyarılar daha erken görünür.",
+"Maintenance warning lead time",
+"Sets how many days before a planned maintenance due date a warning is raised. Increasing it shows warnings earlier."
+],
+"pms.deferral.policy_ref": [
+"Bakım erteleme politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; bakımın hangi koşullarda ve kim onayıyla ertelenebileceğini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Maintenance deferral policy",
+"This setting points to an approved company policy record; defines when and with whose approval maintenance may be deferred. The source has no default value; your company's approved value must be entered before use."
+],
+"pms.repeat_defect.window_days": [
+"Tekrarlayan arıza gözlem süresi",
+"Aynı arızanın tekrarı sayılması için bakılan geçmiş süreyi belirler. Bu süre içindeki aynı arızalar tekrar olarak işaretlenir.",
+"Repeat defect look-back period",
+"Sets the look-back period used to flag the same defect as recurring. Matching defects within it are marked as repeats."
+],
+"pms.readiness.max_age_seconds": [
+"Hazırlık bilgisinin azami yaşı",
+"Ekipman hazırlık durumu bilgisinin en fazla ne kadar eski olabileceğini belirler. Daha eski bilgi güvenilir sayılmaz.",
+"Maximum age of readiness data",
+"Sets how old equipment readiness information may be. Older data is not trusted."
+],
+"pms.retention.policy_ref": [
+"Bakım kayıtları saklama politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; bakım ve ekipman kayıtlarının ne kadar süre saklanacağını belirler.",
+"Maintenance records retention policy",
+"This setting points to an approved company policy record; determines how long maintenance and equipment records are kept."
+],
+"ops.reservation.hold_ttl_seconds": [
+"Kaynak rezervasyonu tutma süresi",
+"Bir kaynak rezervasyonunun onaylanmadan tutulacağı süreyi belirler. Süre dolunca rezervasyon serbest kalır.",
+"Reservation hold time",
+"Sets how long a resource reservation is held before confirmation. When it expires the reservation is released."
+],
+"ops.reservation.max_resources": [
+"Rezervasyondaki en fazla kaynak sayısı",
+"Tek bir rezervasyonda tutulabilecek kaynak sayısının üst sınırını belirler. Üstü kabul edilmez.",
+"Maximum resources per reservation",
+"Sets the upper limit of resources in one reservation. Requests above it are rejected."
+],
+"ops.current_gate.ttl_seconds": [
+"Güncel durum kontrolünün geçerlilik süresi",
+"Operasyon başlamadan önce yapılan güncel durum kontrolünün ne kadar süre geçerli kalacağını belirler. Süre dolunca kontrol yenilenir.",
+"Current-status check validity",
+"Sets how long a pre-operation status check stays valid. After that the check must be repeated."
+],
+"ops.profile.policy_ref": [
+"Operasyon profili politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; operasyon türlerine göre uygulanacak kural profilini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Operation profile policy",
+"This setting points to an approved company policy record; defines the rule profile applied per operation type. The source has no default value; your company's approved value must be entered before use."
+],
+"ops.source.freshness_policy_ref": [
+"Operasyon veri güncellik politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; operasyon kararlarında kullanılan kaynak verilerin ne kadar güncel olması gerektiğini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Operations data freshness policy",
+"This setting points to an approved company policy record; defines how fresh source data must be for operational decisions. The source has no default value; your company's approved value must be entered before use."
+],
+"ops.simultaneous_operation.policy_ref": [
+"Eşzamanlı operasyon politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; aynı anda yürütülebilecek operasyonların kurallarını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Simultaneous operations policy",
+"This setting points to an approved company policy record; defines the rules for operations carried out at the same time. The source has no default value; your company's approved value must be entered before use."
+],
+"ops.reservation.buffer_policy_ref": [
+"Rezervasyon tampon süresi politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; rezervasyonlar arasında bırakılacak tampon payını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Reservation buffer policy",
+"This setting points to an approved company policy record; defines the buffer margin left between reservations. The source has no default value; your company's approved value must be entered before use."
+],
+"ops.voyage.closure_policy_ref": [
+"Sefer kapanış politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; bir seferin hangi koşullarda kapatılabileceğini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Voyage closure policy",
+"This setting points to an approved company policy record; defines the conditions under which a voyage may be closed. The source has no default value; your company's approved value must be entered before use."
+],
+"ops.clock.policy_ref": [
+"Saat ve zaman politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; operasyon kayıtlarında kullanılan saat kaynağı ve sapma kurallarını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Clock and time policy",
+"This setting points to an approved company policy record; defines the clock source and drift rules used in operational records. The source has no default value; your company's approved value must be entered before use."
+],
+"ops.measurement.policy_ref": [
+"Ölçüm politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; operasyonlarda alınan ölçümlerin geçerlilik kurallarını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Measurement policy",
+"This setting points to an approved company policy record; defines validity rules for measurements taken during operations. The source has no default value; your company's approved value must be entered before use."
+],
+"ops.query.max_days": [
+"Operasyon sorgusunda en fazla gün aralığı",
+"Operasyon listelerinde tek seferde sorgulanabilecek tarih aralığını sınırlar. Daha geniş aralık istenirse reddedilir.",
+"Maximum operations query range",
+"Limits the date range that can be queried at once in operation lists. Wider ranges are rejected."
+],
+"ops.assessment.max_items": [
+"Değerlendirmedeki en fazla kalem sayısı",
+"Tek bir operasyon değerlendirmesinde ele alınabilecek kalem sayısını sınırlar.",
+"Maximum items per assessment",
+"Limits how many items a single operation assessment can include."
+],
+"ops.record.text_max": [
+"Operasyon kayıt metin sınırları",
+"Operasyon kayıtlarındaki kısa metin, not ve gerekçe alanlarının uzunluk sınırlarıdır. Bu, değiştirilemeyen sabit bir ürün kuralıdır.",
+"Operation record text limits",
+"Length limits for short text, note and reason fields in operation records. This is a fixed product rule that cannot be changed."
+],
+"rpt.export": [
+"Rapor dışa aktarma ayarları",
+"Bu değer başka bir ayardan okunur; raporların dışa aktarımına ait ayar ailesine bağlıdır.",
+"Report export settings",
+"This value is read from another setting; it refers to the report export settings family."
+],
+"tug.source_policy_ref": [
+"Römorkör veri kaynağı politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; römorkör operasyonlarında hangi veri kaynaklarının kabul edileceğini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Tug data source policy",
+"This setting points to an approved company policy record; defines which data sources are accepted in tug operations. The source has no default value; your company's approved value must be entered before use."
+],
+"tug.release.max_age_seconds": [
+"Römorkör serbest bırakma bilgisi azami yaşı",
+"Römorkörün serbest bırakılmasına dair bilginin en fazla ne kadar eski olabileceğini belirler. Daha eski bilgi yeniden doğrulanmalıdır.",
+"Tug release data maximum age",
+"Sets how old tug release information may be. Older data must be re-confirmed."
+],
+"tug.offline.capture_enabled": [
+"Römorkörde çevrimdışı veri girişi",
+"Römorkör kayıtlarının çevrimdışı alınması şu an kapalıdır ve kayıtlı değildir. Bu, değiştirilemeyen sabit bir ürün kuralıdır.",
+"Offline capture on tugs",
+"Offline capture of tug records is currently disabled and not registered. This is a fixed product rule that cannot be changed."
+],
+"tug.plan.required_window": [
+"Römorkör planında zaman penceresi zorunlu",
+"Römorkör planının bir zaman penceresi içermesi zorunludur. Bu, değiştirilemeyen sabit bir ürün kuralıdır.",
+"Time window required in tug plan",
+"A tug plan must always contain a time window. This is a fixed product rule that cannot be changed."
+],
+"tug.reservation.buffer_policy_ref": [
+"Römorkör rezervasyon tampon politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; römorkör rezervasyonları arasındaki tampon payını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Tug reservation buffer policy",
+"This setting points to an approved company policy record; defines the buffer margin between tug reservations. The source has no default value; your company's approved value must be entered before use."
+],
+"tug.history.export.max_rows": [
+"Römorkör geçmişi dışa aktarma satır sınırı",
+"Bu değer başka bir ayardan okunur; römorkör geçmişi dışa aktarımında en fazla kaç satır alınacağını belirler.",
+"Tug history export row limit",
+"This value is read from another setting; it caps how many rows a tug history export may contain."
+],
+"tug.retention.policy_ref": [
+"Römorkör kayıtları saklama politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; römorkör kayıtlarının ne kadar süre saklanacağını belirler.",
+"Tug records retention policy",
+"This setting points to an approved company policy record; determines how long tug records are kept."
+],
+"regulatory.cache.max_age_seconds": [
+"Mevzuat önbelleği azami yaşı",
+"Mevzuat verisinin önbellekte en fazla ne kadar tutulacağını belirler. Süre dolunca veri yeniden alınır.",
+"Regulation cache maximum age",
+"Sets how long regulatory data may stay cached. After that it is fetched again."
+],
+"regulatory.impact.batch_size": [
+"Mevzuat etki analizi paket boyutu",
+"Mevzuat değişikliğinin etki analizinde bir seferde işlenecek kayıt sayısını belirler. Performansı etkiler, sonucu değiştirmez.",
+"Regulatory impact batch size",
+"Sets how many records are processed per batch during regulatory impact analysis. It affects performance, not results."
+],
+"regulatory.review.reminder_hours": [
+"Mevzuat incelemesi hatırlatma aralığı",
+"Bekleyen mevzuat incelemeleri için hatırlatmanın kaç saatte bir gönderileceğini belirler.",
+"Regulatory review reminder interval",
+"Sets how often reminders are sent for pending regulatory reviews."
+],
+"regulatory.source.freshness_policy_ref": [
+"Mevzuat kaynağı güncellik politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; mevzuat kaynaklarının ne kadar güncel olması gerektiğini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Regulatory source freshness policy",
+"This setting points to an approved company policy record; defines how current regulatory sources must be. The source has no default value; your company's approved value must be entered before use."
+],
+"regulatory.override.authority_policy_ref": [
+"Mevzuat istisna yetki politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; mevzuat kuralından sapma kararını kimlerin verebileceğini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Regulatory override authority policy",
+"This setting points to an approved company policy record; defines who may approve an exception to a regulatory rule. The source has no default value; your company's approved value must be entered before use."
+],
+"regulatory.engine.schema_version": [
+"Mevzuat motoru şema sürümü",
+"Değer, mevzuat modülünün kendi kaydında tutulur. Buradan değiştirilmez.",
+"Regulatory engine schema version",
+"The value is kept on the regulatory module's own record and is not changed here."
+],
+"regulatory.retention.policy_ref": [
+"Mevzuat kayıtları saklama politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; mevzuat kayıtlarının ne kadar süre saklanacağını belirler.",
+"Regulatory records retention policy",
+"This setting points to an approved company policy record; determines how long regulatory records are kept."
+],
+"cert.authority.trust_profile_ref": [
+"Belge otoritesi güven profili",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; sertifika veren kurumların hangi güven düzeyiyle kabul edileceğini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Certificate authority trust profile",
+"This setting points to an approved company policy record; defines the trust level applied to certificate issuing authorities. The source has no default value; your company's approved value must be entered before use."
+],
+"cert.calendar.policy_ref": [
+"Sertifika takvimi politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; sertifika ve sörvey tarihlerinin hesaplanma kurallarını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Certificate calendar policy",
+"This setting points to an approved company policy record; defines how certificate and survey dates are calculated. The source has no default value; your company's approved value must be entered before use."
+],
+"cert.survey.satisfaction_rule_ref": [
+"Sörvey yeterlilik kuralı",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; bir sörveyin ne zaman yeterli sayılacağını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Survey satisfaction rule",
+"This setting points to an approved company policy record; defines when a survey is considered satisfied. The source has no default value; your company's approved value must be entered before use."
+],
+"cert.renewal.lead_days": [
+"Sertifika yenileme uyarı süresi",
+"Sertifika bitiminden kaç gün önce yenileme sürecinin başlatılacağını belirler. Artırırsanız yenileme uyarıları erken başlar.",
+"Certificate renewal lead time",
+"Sets how many days before expiry the renewal process starts. Increasing it starts renewal alerts earlier."
+],
+"cert.alert.buckets": [
+"Sertifika uyarı aralıkları",
+"Sertifika bitiş uyarılarının gruplandığı gün aralıklarıdır. Bu, değiştirilemeyen sabit bir ürün kuralıdır.",
+"Certificate alert bands",
+"The day bands into which certificate expiry alerts are grouped. This is a fixed product rule that cannot be changed."
+],
+"cert.assessment.max_age_seconds": [
+"Sertifika değerlendirmesi azami yaşı",
+"Sertifika uygunluk değerlendirmesinin en fazla ne kadar eski olabileceğini belirler. Daha eskisi yeniden yapılır.",
+"Certificate assessment maximum age",
+"Sets how old a certificate compliance assessment may be. Older ones must be redone."
+],
+"cert.availability.policy_ref": [
+"Sertifika bulunabilirlik politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; gemide hangi sertifikaların hazır bulunması gerektiğini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Certificate availability policy",
+"This setting points to an approved company policy record; defines which certificates must be available on board. The source has no default value; your company's approved value must be entered before use."
+],
+"cert.source.max_age_policy_ref": [
+"Sertifika kaynağı azami yaş politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; sertifika verisi kaynaklarının en fazla ne kadar eski olabileceğini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Certificate source maximum age policy",
+"This setting points to an approved company policy record; defines how old certificate data sources may be. The source has no default value; your company's approved value must be entered before use."
+],
+"cert.retention.policy_ref": [
+"Sertifika kayıtları saklama politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; sertifika kayıtlarının ne kadar süre saklanacağını belirler.",
+"Certificate records retention policy",
+"This setting points to an approved company policy record; determines how long certificate records are kept."
+],
+"cert.owner.routing_registry": [
+"Sertifika sorumlusu yönlendirme kaydı",
+"Değer, sertifika modülünün kendi kaydında tutulur; sertifika uyarılarının kime yönlendirileceğini gösterir.",
+"Certificate owner routing registry",
+"The value is kept on the certificate module's own record; it shows who certificate alerts are routed to."
+],
+"cert.scope.alert_recipients_ref": [
+"Sertifika uyarı alıcıları kuralı",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; sertifika uyarılarını kimlerin alacağını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Certificate alert recipients rule",
+"This setting points to an approved company policy record; defines who receives certificate alerts. The source has no default value; your company's approved value must be entered before use."
+],
+"incident.policy_revision_ref": [
+"Olay yönetimi politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; olay ve ramak kala bildirimlerinin işleyiş kurallarını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Incident management policy",
+"This setting points to an approved company policy record; defines the handling rules for incident and near-miss reports. The source has no default value; your company's approved value must be entered before use."
+],
+"incident.protected_procedure_ref": [
+"Gizli bildirim prosedürü",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; kimliği korunan bildirimlerin nasıl ele alınacağını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Confidential reporting procedure",
+"This setting points to an approved company policy record; defines how identity-protected reports are handled. The source has no default value; your company's approved value must be entered before use."
+],
+"incident.max_report_chars": [
+"Olay raporu en fazla karakter sayısı",
+"Bir olay raporunun metin uzunluğunu sınırlar. Daha uzun raporlar kabul edilmez.",
+"Maximum incident report length",
+"Limits the text length of an incident report. Longer reports are rejected."
+],
+"incident.offline.max_facts": [
+"Çevrimdışı olay bilgisi en fazla kalem",
+"Çevrimdışı alınan bir olay kaydında tutulabilecek olgu sayısını sınırlar.",
+"Maximum offline incident facts",
+"Limits how many facts an incident record captured offline may hold."
+],
+"incident.anonymous_session_hours": [
+"Anonim bildirim oturum süresi",
+"Anonim olay bildirimi oturumunun açık kalacağı süreyi belirler. Süre dolunca oturum kapanır.",
+"Anonymous report session duration",
+"Sets how long an anonymous incident report session stays open. It closes when the time runs out."
+],
+"incident.protected_aggregate_min": [
+"Gizli bildirimlerde asgari toplulaştırma sayısı",
+"Korunan bildirimlerin raporda gösterilebilmesi için gereken asgari kayıt sayısıdır. Altında kalan sonuçlar kimliği ele vermemek için gizlenir.",
+"Minimum aggregation for protected reports",
+"Minimum number of records needed before protected reports are shown in aggregates. Smaller groups are hidden to avoid revealing identities."
+],
+"incident.source_receipt_ttl": [
+"Olay kaynağı alındı bilgisi süresi",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; olay kaynak bilgisinin alındı kaydının ne kadar süre geçerli sayılacağını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Incident source receipt validity",
+"This setting points to an approved company policy record; defines how long a receipt for incident source data stays valid. The source has no default value; your company's approved value must be entered before use."
+],
+"incident.ai_adapter_enabled": [
+"Olaylarda yapay zekâ desteği",
+"Olay kayıtlarında yapay zekâ destekli yardımcının kullanılıp kullanılmayacağını belirler. Kapalıyken olaylar yapay zekâya gönderilmez.",
+"AI assistance for incidents",
+"Controls whether the AI assistant can be used on incident records. When off, incidents are not sent to AI."
+],
+"emergency.drill.cycleBinding": [
+"Tatbikat döngüsü bağlama kuralı",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; tatbikatların hangi periyoda sayılacağını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Drill cycle binding rule",
+"This setting points to an approved company policy record; defines which period a drill counts toward. The source has no default value; your company's approved value must be entered before use."
+],
+"emergency.drill.qualifyingRule": [
+"Geçerli tatbikat kuralı",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; bir tatbikatın zorunlu tatbikat olarak sayılma koşullarını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Qualifying drill rule",
+"This setting points to an approved company policy record; defines when a drill counts as a required drill. The source has no default value; your company's approved value must be entered before use."
+],
+"emergency.readiness.requiredChecks": [
+"Acil durum hazırlık kontrolleri",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; acil durum hazırlığı için tamamlanması gereken kontrolleri tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Emergency readiness required checks",
+"This setting points to an approved company policy record; defines the checks that must be completed for emergency readiness. The source has no default value; your company's approved value must be entered before use."
+],
+"emergency.sources.maxAgeSeconds": [
+"Acil durum kaynaklarının azami yaşı",
+"Acil durum kararlarında kullanılan her veri kaynağı için kabul edilen en eski veri yaşını belirler. Daha eski veri geçersiz sayılır. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Emergency data source maximum ages",
+"Sets the oldest acceptable data age for each source used in emergency decisions. Older data is not accepted. The source has no default value; your company's approved value must be entered before use."
+],
+"emergency.offline.leaseSeconds": [
+"Çevrimdışı acil durum kullanım süresi",
+"Çevrimdışı çalışırken acil durum bilgisinin ne kadar süre kullanılabileceğini belirler. Süre dolunca yeniden bağlanılmalıdır.",
+"Offline emergency lease duration",
+"Sets how long emergency data may be used while offline. After it expires, a reconnect is required."
+],
+"emergency.clock.futureToleranceSeconds": [
+"Acil durumda izin verilen ileri saat farkı",
+"Acil durum kayıtlarında zaman damgasının şimdiden ileride olabileceği payı belirler. Fazlası geçersiz sayılır.",
+"Emergency clock future tolerance",
+"Sets how far ahead of now an emergency record timestamp may be. Beyond it the record is invalid."
+],
+"emergency.plan.reviewDueRule": [
+"Acil durum planı gözden geçirme kuralı",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; acil durum planlarının ne zaman yeniden gözden geçirileceğini tanımlar.",
+"Emergency plan review due rule",
+"This setting points to an approved company policy record; defines when emergency plans must be reviewed again."
+],
+"emergency.role.combinationPolicy": [
+"Acil durum görev birleştirme politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; bir kişinin aynı anda hangi acil durum görevlerini üstlenebileceğini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Emergency role combination policy",
+"This setting points to an approved company policy record; defines which emergency roles one person may hold at the same time. The source has no default value; your company's approved value must be entered before use."
+],
+"emergency.drill.closurePolicy": [
+"Tatbikat kapanış politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; bir tatbikatın hangi koşullarla kapatılacağını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Drill closure policy",
+"This setting points to an approved company policy record; defines the conditions for closing a drill. The source has no default value; your company's approved value must be entered before use."
+],
+"emergency.incident.notificationPolicy": [
+"Acil durum bildirim politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; acil durumlarda kimlerin ne zaman bilgilendirileceğini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Emergency notification policy",
+"This setting points to an approved company policy record; defines who is notified, and when, during emergencies. The source has no default value; your company's approved value must be entered before use."
+],
+"emergency.ai.narrativeAssistEnabled": [
+"Acil durum anlatımında yapay zekâ desteği",
+"Acil durum anlatım metinlerinin yazımında yapay zekâ yardımının kullanılıp kullanılmayacağını belirler. Kapalıyken yardım sunulmaz.",
+"AI narrative assist for emergencies",
+"Controls whether AI help is offered when writing emergency narratives. When off, no assistance is provided."
+],
+"command.page.default": [
+"Komuta ekranı varsayılan sayfa boyutu",
+"Komuta çalışma alanı listelerinde bir sayfada kaç kayıt gösterileceğini belirler.",
+"Command workspace default page size",
+"Sets how many records are shown per page in command workspace lists."
+],
+"command.cursor.ttl_seconds": [
+"Liste imleci geçerlilik süresi",
+"Komuta listelerinde sayfalar arası gezinmeyi sağlayan imlecin ne kadar geçerli kalacağını belirler. Süre dolunca liste yeniden yüklenir.",
+"List cursor validity",
+"Sets how long the paging cursor in command lists stays valid. After it expires the list reloads."
+],
+"command.link.ttl_seconds": [
+"Bağlantı geçerlilik süresi",
+"Komuta ekranından üretilen bağlantıların ne kadar süre geçerli kalacağını belirler.",
+"Link validity duration",
+"Sets how long links generated from the command screen remain valid."
+],
+"command.refresh.seconds": [
+"Komuta ekranı yenileme aralığı",
+"Komuta ekranlarının kaç saniyede bir kendiliğinden yenileneceğini belirler. Düşürürseniz veri daha sık çekilir.",
+"Command screen refresh interval",
+"Sets how often command screens refresh automatically. Lowering it fetches data more often."
+],
+"command.queue.max_age_seconds": [
+"Sıra verisi azami yaşı",
+"Komuta ekranındaki iş sırası bilgisinin en fazla ne kadar eski olabileceğini belirler. Aşılırsa bilgi eski uyarısı verir.",
+"Queue data maximum age",
+"Sets how old work-queue data on the command screen may be. If exceeded, it is flagged as stale."
+],
+"command.critical.max_age_seconds": [
+"Kritik kayıtlar veri azami yaşı",
+"Kritik öncelikli kayıtların bilgisinin en fazla ne kadar eski olabileceğini belirler. Normalden daha sıkı tutulur.",
+"Critical records data maximum age",
+"Sets how old data for critical-priority records may be. It is usually kept stricter than normal."
+],
+"command.normal.max_age_seconds": [
+"Normal kayıtlar veri azami yaşı",
+"Normal öncelikli kayıtların bilgisinin en fazla ne kadar eski olabileceğini belirler.",
+"Normal records data maximum age",
+"Sets how old data for normal-priority records may be."
+],
+"command.search.max_lag_seconds": [
+"Arama dizini azami gecikmesi",
+"Komuta ekranı aramasında dizinin gerçek verinin en fazla ne kadar gerisinde kalabileceğini belirler. Aşılırsa arama gecikmiş uyarısı verir.",
+"Search index maximum lag",
+"Sets how far the search index may lag behind live data. If exceeded, search shows a lag warning."
+],
+"command.search.rate": [
+"Arama istek sınırları",
+"Komuta aramasının ve öneri aramasının izin verilen istek sıklığıdır. Bu, değiştirilemeyen sabit bir ürün kuralıdır.",
+"Search request rate limits",
+"The allowed request rates for command search and suggestions. This is a fixed product rule that cannot be changed."
+],
+"command.search.max_results": [
+"Aramada en fazla sonuç sayısı",
+"Komuta aramasının döndürebileceği sonuç sayısının üst sınırıdır. Bu, değiştirilemeyen sabit bir ürün kuralıdır.",
+"Maximum search results",
+"The upper limit of results command search can return. This is a fixed product rule that cannot be changed."
+],
+"command.query.timeout_ms": [
+"Sorgu zaman aşımı",
+"Komuta ekranı sorgusunun en fazla ne kadar bekleyeceğini belirler. Süre aşılırsa sorgu kesilir ve hata gösterilir.",
+"Query timeout",
+"Sets how long a command screen query may run. If exceeded, it is cut off and an error is shown."
+],
+"command.priority.due_soon_hours": [
+"Yaklaşan vade eşiği",
+"Bir kaydın vadesi bu süreden az kaldığında \"yaklaşan\" olarak öne çıkarılır.",
+"Due-soon threshold",
+"Records whose due time is closer than this are highlighted as due soon."
+],
+"command.scope.max_vessels": [
+"Komuta kapsamında en fazla gemi sayısı",
+"Bir komuta çalışma alanında aynı anda izlenebilecek gemi sayısını sınırlar.",
+"Maximum vessels in command scope",
+"Limits how many vessels one command workspace can monitor at once."
+],
+"command.report.binding": [
+"Komuta raporu bağlantısı",
+"Değer, ilgili rapor modülünün kendi kaydında tutulur; komuta ekranının hangi rapora bağlanacağını gösterir.",
+"Command report binding",
+"The value is kept on the related report module's own record; it shows which report the command screen links to."
+],
+"command.source.adapter_binding": [
+"Komuta veri kaynağı bağlantısı",
+"Değer, ilgili entegrasyon kaydında tutulur; komuta ekranının hangi veri kaynağından beslendiğini gösterir.",
+"Command data source binding",
+"The value is kept on the related integration record; it shows which data source feeds the command screen."
+],
+"command.cyber.assessment_binding": [
+"Komuta siber değerlendirme bağlantısı",
+"Değer, ilgili siber güvenlik modülünün kendi kaydında tutulur; hangi değerlendirmeye bağlanıldığını gösterir.",
+"Command cyber assessment binding",
+"The value is kept on the related cybersecurity module's own record; it shows which assessment is linked."
+],
+"reward.appeal_days": [
+"Ödül itirazı süresi",
+"Değer, ödül modülünün kendi kaydında tutulur; bir ödül kararına kaç gün içinde itiraz edilebileceğini gösterir.",
+"Reward appeal period",
+"The value is kept on the reward module's own record; it shows how many days are allowed to appeal a reward decision."
+],
+"reward.review_due_days": [
+"Ödül inceleme süresi",
+"Değer, ödül modülünün kendi kaydında tutulur; bir ödül önerisinin kaç gün içinde incelenmesi gerektiğini gösterir.",
+"Reward review deadline",
+"The value is kept on the reward module's own record; it shows within how many days a nomination must be reviewed."
+],
+"reward.nomination_window_days": [
+"Ödül aday gösterme süresi",
+"Değer, ödül modülünün kendi kaydında tutulur; aday gösterme döneminin kaç gün açık kalacağını gösterir.",
+"Reward nomination window",
+"The value is kept on the reward module's own record; it shows how many days the nomination period stays open."
+],
+"reward.max_points_per_decision": [
+"Karar başına en fazla ödül puanı",
+"Değer, ödül modülünün kendi kaydında tutulur; tek bir ödül kararında verilebilecek en yüksek puanı gösterir. Puanlar parasal değildir.",
+"Maximum reward points per decision",
+"The value is kept on the reward module's own record; it shows the highest points a single decision can award. Points are non-monetary."
+],
+"reward.team_allocation": [
+"Ekip ödülü dağıtım yöntemi",
+"Değer, ödül modülünün kendi kaydında tutulur; ekibe verilen ödülün üyeler arasında nasıl paylaştırılacağını gösterir.",
+"Team reward allocation method",
+"The value is kept on the reward module's own record; it shows how a team reward is split among members."
+],
+"reward.privacy_mode": [
+"Ödül gizlilik modu",
+"Değer, ödül modülünün kendi kaydında tutulur; ödüllerin kimlere ne kadar görünür olacağını gösterir.",
+"Reward privacy mode",
+"The value is kept on the reward module's own record; it shows how visible rewards are to others."
+],
+"reward.duplicate_policy": [
+"Mükerrer ödül önerisi kuralı",
+"Aynı gerekçeyle tekrar yapılan ödül önerileri incelemeye alınır. Bu, değiştirilemeyen sabit bir ürün kuralıdır.",
+"Duplicate reward nomination rule",
+"Nominations repeated for the same reason are sent for review. This is a fixed product rule that cannot be changed."
+],
+"reward.reservation_hours": [
+"Ödül rezervasyon süresi",
+"Değer, ödül modülünün kendi kaydında tutulur; bir ödül bütçesinin kaç saat ayrılı tutulacağını gösterir.",
+"Reward reservation duration",
+"The value is kept on the reward module's own record; it shows how many hours a reward allocation stays reserved."
+],
+"reward.ai_assistance": [
+"Ödüllerde yapay zekâ desteği",
+"Değer, ödül modülünün kendi kaydında tutulur; ödül süreçlerinde yapay zekâ yardımının açık olup olmadığını gösterir.",
+"AI assistance for rewards",
+"The value is kept on the reward module's own record; it shows whether AI help is enabled in reward processes."
+],
+"reward.allow_zero_incident_metric": [
+"Olaysızlık ölçütüyle ödül verilmesi",
+"Olay sayısının sıfır olması tek başına ödül gerekçesi olarak kullanılamaz. Bu, değiştirilemeyen sabit bir ürün kuralıdır.",
+"Rewards for zero-incident metric",
+"A zero incident count cannot be used alone as a reward basis. This is a fixed product rule that cannot be changed."
+],
+"ai.request.max_sources": [
+"Yapay zekâ isteğinde en fazla kaynak sayısı",
+"Bir yapay zekâ isteğine eklenebilecek kaynak belge sayısını sınırlar.",
+"Maximum sources per AI request",
+"Limits how many source documents can be attached to one AI request."
+],
+"ai.request.max_text_chars": [
+"Yapay zekâ isteği en fazla karakter",
+"Bir yapay zekâ isteğine gönderilebilecek metin uzunluğunu sınırlar. Daha uzun metin kabul edilmez.",
+"Maximum AI request text length",
+"Limits the text length sent in one AI request. Longer text is rejected."
+],
+"ai.request.timeout_seconds": [
+"Yapay zekâ yanıt bekleme süresi",
+"Yapay zekâ yanıtı için en fazla ne kadar beklenileceğini belirler. Süre aşılırsa istek hata ile sonlanır.",
+"AI response timeout",
+"Sets how long to wait for an AI response. If exceeded, the request ends with an error."
+],
+"ai.tool.max_calls": [
+"Yapay zekânın en fazla araç çağrısı",
+"Yapay zekânın tek bir istekte kullanabileceği araç çağrısı sayısını sınırlar.",
+"Maximum AI tool calls",
+"Limits how many tool calls the AI may make in a single request."
+],
+"ai.output.current_cache_seconds": [
+"Yapay zekâ çıktısı önbellek süresi",
+"Yapay zekâ çıktısının güncel sayılarak yeniden kullanılacağı süreyi belirler. Süre dolunca yeniden üretilir.",
+"AI output cache duration",
+"Sets how long an AI output is reused as current. After that it is regenerated."
+],
+"ai.transfer.preview_seconds": [
+"Yapay zekâ aktarım önizleme süresi",
+"Yapay zekâya gönderilecek verinin önizlemesinin ne kadar süre geçerli kalacağını belirler. Süre dolunca önizleme yenilenir.",
+"AI transfer preview duration",
+"Sets how long the preview of data to be sent to AI stays valid. After that it must be refreshed."
+],
+"ai.provider_policy_ref": [
+"Yapay zekâ sağlayıcı politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; hangi yapay zekâ sağlayıcılarının kullanılabileceğini tanımlar.",
+"AI provider policy",
+"This setting points to an approved company policy record; defines which AI providers may be used."
+],
+"ai.privacy_policy_ref": [
+"Yapay zekâ gizlilik politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; yapay zekâya hangi verilerin gönderilebileceğini tanımlar.",
+"AI privacy policy",
+"This setting points to an approved company policy record; defines what data may be sent to AI."
+],
+"ai.retention_policy_ref": [
+"Yapay zekâ kayıtları saklama politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; yapay zekâ girdi ve çıktılarının ne kadar süre saklanacağını belirler.",
+"AI records retention policy",
+"This setting points to an approved company policy record; determines how long AI inputs and outputs are kept."
+],
+"ai.training_enabled": [
+"Verilerle yapay zekâ eğitimi",
+"Şirket verilerinin yapay zekâ modellerini eğitmek için kullanılması kapalıdır. Bu, değiştirilemeyen sabit bir ürün kuralıdır.",
+"AI training on your data",
+"Using company data to train AI models is off. This is a fixed product rule that cannot be changed."
+],
+"ai.use_case.enabled": [
+"Yapay zekâ kullanım senaryosu açık",
+"Bu yapay zekâ kullanım senaryosunun şirketinizde açık olup olmadığını belirler. Kapalıyken ilgili yapay zekâ özelliği kullanılamaz.",
+"AI use case enabled",
+"Controls whether this AI use case is turned on for your company. When off, the related AI feature is unavailable."
+],
+"eligibility.rule_version": [
+"Uygunluk kuralı sürümü",
+"Bu değer başka bir ayardan okunur; uygunluk kurallarının hangi sürümünün kullanılacağını belirten ayar ailesine bağlıdır.",
+"Eligibility rule version",
+"This value is read from another setting; it refers to the settings family that selects which eligibility rule version is used."
+],
+"assignment.overlap_policy": [
+"Çakışan görevlendirme kuralı",
+"Aynı kişiye çakışan zamanlı görev verilmesi engellenir. Bu, değiştirilemeyen sabit bir ürün kuralıdır.",
+"Overlapping assignment rule",
+"Giving one person overlapping assignments is blocked. This is a fixed product rule that cannot be changed."
+],
+"workflow.reminder_hours": [
+"İş akışı hatırlatma süresi",
+"Bekleyen bir iş akışı adımı için hatırlatmanın kaç saat sonra gönderileceğini belirler.",
+"Workflow reminder time",
+"Sets after how many hours a reminder is sent for a pending workflow step."
+],
+"workflow.escalation_hours": [
+"İş akışı yükseltme süresi",
+"Yanıtsız kalan bir iş akışı adımının kaç saat sonra bir üst yetkiliye iletileceğini belirler.",
+"Workflow escalation time",
+"Sets after how many hours an unanswered workflow step is escalated to a higher authority."
+],
+"delegation.max_days": [
+"Yetki devrinin en fazla süresi",
+"Bir yetki devrinin en çok kaç gün sürebileceğini belirler. Daha uzun devir tanımlanamaz.",
+"Maximum delegation duration",
+"Sets the longest a delegation of authority can last. Longer delegations cannot be created."
+],
+"account.invite_hours": [
+"Kullanıcı davet bağlantısı süresi",
+"Yeni kullanıcıya gönderilen davet bağlantısının geçerli kalacağı süreyi belirler. Süre dolunca davet yenilenmelidir.",
+"User invitation link validity",
+"Sets how long an invitation link sent to a new user stays valid. After that the invitation must be resent."
+],
+"report.timezone": [
+"Rapor saat dilimi",
+"Raporlardaki tarih ve saatlerin hangi saat dilimine göre gösterileceğini belirler. Değiştirirseniz rapor saatleri kayar.",
+"Report time zone",
+"Sets the time zone used for dates and times in reports. Changing it shifts report times."
+],
+"custom_field.max_active": [
+"En fazla etkin özel alan sayısı",
+"Şirketin aynı anda etkin tutabileceği özel alan sayısını sınırlar. Sınıra ulaşınca yeni alan açılamaz.",
+"Maximum active custom fields",
+"Limits how many custom fields the company can keep active at once. At the limit, no new field can be activated."
+],
+"cert.subject.type_profile_ref": [
+"Sertifika konusu tür profili",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; sertifikanın gemi, personel gibi hangi konu türüne bağlanacağını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Certificate subject type profile",
+"This setting points to an approved company policy record; defines which subject type, such as vessel or person, a certificate attaches to. The source has no default value; your company's approved value must be entered before use."
+],
+"cert.company.doc_coverage_policy_ref": [
+"Şirket belge kapsama politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; şirket düzeyinde hangi belgelerin bulunması gerektiğini tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Company document coverage policy",
+"This setting points to an approved company policy record; defines which documents must exist at company level. The source has no default value; your company's approved value must be entered before use."
+],
+"cert.subject.read_profile": [
+"Sertifika konusu okuma profili",
+"Sertifika konusu bilgilerinin hangi sürüm profiliyle okunacağını belirler. Değişirse bilgiler farklı biçimde sunulabilir.",
+"Certificate subject read profile",
+"Selects the version profile used to read certificate subject data. Changing it may present the data differently."
+],
+"audit.source.max_age_seconds": [
+"Denetim kaynağı azami yaşı",
+"Denetimde kullanılan kaynak verinin en fazla ne kadar eski olabileceğini belirler. Daha eski veri kabul edilmez. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Audit source maximum age",
+"Sets how old source data used in audits may be. Older data is not accepted. The source has no default value; your company's approved value must be entered before use."
+],
+"audit.program.policy_ref": [
+"Denetim programı politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; denetim programının kapsamını ve sıklığını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Audit programme policy",
+"This setting points to an approved company policy record; defines the scope and frequency of the audit programme. The source has no default value; your company's approved value must be entered before use."
+],
+"audit.sampling.policy_ref": [
+"Denetim örnekleme politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; denetimlerde hangi kayıtların örnek alınacağını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Audit sampling policy",
+"This setting points to an approved company policy record; defines which records are sampled during audits. The source has no default value; your company's approved value must be entered before use."
+],
+"audit.classification.policy_ref": [
+"Denetim bulgusu sınıflandırma politikası",
+"Bu ayar, şirketinizin onaylı politika kaydını gösterir; denetim bulgularının nasıl sınıflandırılacağını tanımlar. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Audit finding classification policy",
+"This setting points to an approved company policy record; defines how audit findings are classified. The source has no default value; your company's approved value must be entered before use."
+],
+"audit.independence.policy_ref": [
+"Denetçi bağımsızlık politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve denetçilerin denetlenen alandan bağımsız olma kurallarını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Auditor independence policy",
+"Points to an approved company policy/rule record and defines the rules for auditor independence from the audited area. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"audit.external_closure.policy_ref": [
+"Dış denetim kapatma politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve dış denetim bulgularının nasıl kapatılacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"External audit closure policy",
+"Points to an approved company policy/rule record and defines how external audit findings are closed. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"audit.readiness.max_age_seconds": [
+"Denetim hazırlık verisi geçerlilik süresi",
+"Denetim hazırlık bilgisinin ne kadar süre güncel sayılacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Audit readiness data validity",
+"Sets how long audit readiness information is considered current. Changing it makes the related checks use the new value."
+],
+"audit.offline.lease_seconds": [
+"Denetim çevrimdışı çalışma süresi",
+"Denetimin bağlantısız çalışabileceği süreyi belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Audit offline working period",
+"Sets how long an audit may run without a connection. Changing it makes the related checks use the new value."
+],
+"audit.impact.policy_ref": [
+"Denetim etki değerlendirme politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve bir denetim bulgusunun etkisinin nasıl değerlendirileceğini belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Audit impact assessment policy",
+"Points to an approved company policy/rule record and defines how the impact of an audit finding is assessed. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"audit.capa.adapter_ref": [
+"Denetim düzeltici faaliyet bağlantısı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve denetim bulgularının düzeltici/önleyici faaliyet modülüne nasıl aktarılacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Audit corrective action link",
+"Points to an approved company policy/rule record and defines how audit findings are passed to the corrective/preventive action module. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"audit.management_review.adapter_ref": [
+"Denetim yönetim gözden geçirme bağlantısı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve denetim sonuçlarının yönetim gözden geçirmesine nasıl aktarılacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Audit management review link",
+"Points to an approved company policy/rule record and defines how audit results are passed to the management review. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"audit.industry.definition_ref": [
+"Denetim sektör tanımı",
+"Denetimlerde kullanılacak sektör ve standart tanımını belirler. Değiştirildiğinde ilgili modül yeni tanıma göre çalışır. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Audit industry definition",
+"Defines the industry and standard definition used in audits. Changing it makes the related module use the new definition. The source has no default value; your company's approved value must be entered before use."
+],
+"audit.share.policy_ref": [
+"Denetim paylaşım politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve denetim kayıtlarının üçüncü taraflarla nasıl paylaşılacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Audit sharing policy",
+"Points to an approved company policy/rule record and defines how audit records are shared with third parties. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"audit.ai.narrative_enabled": [
+"Denetim özetinde yapay zeka kullanılsın",
+"Denetim raporu anlatımı için yapay zeka taslağı üretilip üretilmeyeceğini belirler. Açıldığında özellik kullanılır, kapatıldığında kullanılmaz.",
+"Use AI for audit narratives",
+"Controls whether AI drafts are produced for audit report narratives. When on the feature is used; when off it is not."
+],
+"governance.source.max_age_seconds": [
+"Yönetim verisi geçerlilik süresi",
+"Yönetim gözden geçirmesinde kullanılan kaynak verinin ne kadar süre güncel sayılacağını belirler. Değiştirildiğinde ilgili modül yeni tanıma göre çalışır.",
+"Governance source data validity",
+"Defines how long source data used in management review counts as current. Changing it makes the related module use the new definition."
+],
+"governance.review.policy_ref": [
+"Yönetim gözden geçirme politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve yönetim gözden geçirmelerinin yapılma kurallarını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Management review policy",
+"Points to an approved company policy/rule record and defines the rules for conducting management reviews. Selecting a different approved revision changes the behaviour."
+],
+"governance.mandate.policy_ref": [
+"Yetki ve görev politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve karar alma yetkilerinin kimde olduğunu belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Mandate policy",
+"Points to an approved company policy/rule record and defines who holds decision-making authority. Selecting a different approved revision changes the behaviour."
+],
+"governance.independence.policy_ref": [
+"Yönetim bağımsızlık politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve gözden geçirmede bağımsızlık kurallarını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Governance independence policy",
+"Points to an approved company policy/rule record and defines independence rules during reviews. Selecting a different approved revision changes the behaviour."
+],
+"governance.metric.comparison_ref": [
+"Gösterge karşılaştırma kuralı",
+"Göstergelerin hedef ve geçmişle nasıl karşılaştırılacağını belirler. Değiştirildiğinde ilgili modül yeni tanıma göre çalışır.",
+"Metric comparison rule",
+"Defines how metrics are compared to targets and history. Changing it makes the related module use the new definition."
+],
+"governance.commitment.classification_ref": [
+"Taahhüt sınıflandırma kuralı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve yönetim taahhütlerinin nasıl sınıflandırılacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Commitment classification rule",
+"Points to an approved company policy/rule record and defines how management commitments are classified. Selecting a different approved revision changes the behaviour."
+],
+"governance.effectiveness.policy_ref": [
+"Etkinlik değerlendirme politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve alınan aksiyonların etkinliğinin nasıl ölçüleceğini belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Effectiveness review policy",
+"Points to an approved company policy/rule record and defines how the effectiveness of actions is measured. Selecting a different approved revision changes the behaviour."
+],
+"governance.capa.adapter_ref": [
+"Yönetim düzeltici faaliyet bağlantısı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve kararların düzeltici faaliyet modülüne nasıl aktarılacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Governance corrective action link",
+"Points to an approved company policy/rule record and defines how decisions are passed to the corrective action module. Selecting a different approved revision changes the behaviour."
+],
+"governance.workflow.adapter_ref": [
+"Yönetim iş akışı bağlantısı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve kararların iş akışı modülüne nasıl aktarılacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Governance workflow link",
+"Points to an approved company policy/rule record and defines how decisions are passed to the workflow module. Selecting a different approved revision changes the behaviour."
+],
+"governance.readiness.max_age_seconds": [
+"Yönetim hazırlık verisi geçerlilik süresi",
+"Hazırlık bilgisinin ne kadar süre güncel sayılacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Governance readiness data validity",
+"Sets how long readiness information counts as current. Changing it makes the related checks use the new value."
+],
+"governance.offline.lease_seconds": [
+"Yönetim çevrimdışı çalışma süresi",
+"Bağlantısız çalışmaya izin verilen süreyi belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Governance offline working period",
+"Sets the period during which offline work is allowed. Changing it makes the related checks use the new value."
+],
+"governance.custody.policy_ref": [
+"Yönetim kayıt saklama politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve kayıtların saklanması ve devri kurallarını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Governance custody policy",
+"Points to an approved company policy/rule record and defines the rules for keeping and handing over records. Selecting a different approved revision changes the behaviour."
+],
+"governance.share.policy_ref": [
+"Yönetim paylaşım politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve kayıtların üçüncü taraflarla paylaşım kurallarını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Governance sharing policy",
+"Points to an approved company policy/rule record and defines the rules for sharing records with third parties. Selecting a different approved revision changes the behaviour."
+],
+"governance.ai.narrative_enabled": [
+"Yönetim özetinde yapay zeka kullanılsın",
+"Yönetim gözden geçirme anlatımı için yapay zeka taslağı üretilip üretilmeyeceğini belirler. Açıldığında özellik kullanılır, kapatıldığında kullanılmaz.",
+"Use AI for governance narratives",
+"Controls whether AI drafts are produced for management review narratives. When on the feature is used; when off it is not."
+],
+"control.source.maxAgeSeconds": [
+"Kontrol verisi geçerlilik süresi",
+"Kontrol kararlarında kullanılan kaynak verinin ne kadar süre güncel sayılacağını belirler. Değiştirildiğinde ilgili modül yeni tanıma göre çalışır. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Control source data validity",
+"Defines how long source data used in control decisions counts as current. Changing it makes the related module use the new definition. The source has no default value; your company's approved value must be entered before use."
+],
+"control.review.policyRef": [
+"Kontrol gözden geçirme politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve kontrollerin ne zaman ve nasıl gözden geçirileceğini belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Control review policy",
+"Points to an approved company policy/rule record and defines when and how controls are reviewed. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"control.cycle.policyRef": [
+"Kontrol döngü politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve kontrol faaliyetlerinin tekrar döngüsünü belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Control cycle policy",
+"Points to an approved company policy/rule record and defines the recurrence cycle of control activities. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"control.effectiveness.policyRef": [
+"Kontrol etkinlik politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve kontrollerin etkinliğinin nasıl değerlendirileceğini belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Control effectiveness policy",
+"Points to an approved company policy/rule record and defines how control effectiveness is assessed. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"control.impact.policyRef": [
+"Kontrol etki politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve bir kontrol sonucunun etkisinin nasıl değerlendirileceğini belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Control impact policy",
+"Points to an approved company policy/rule record and defines how the impact of a control result is assessed. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"control.offline.leaseSeconds": [
+"Kontrol çevrimdışı çalışma süresi",
+"Bağlantısız çalışmaya izin verilen süreyi belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Control offline working period",
+"Sets the period during which offline work is allowed. Changing it makes the related checks use the new value."
+],
+"control.assurance.maxAgeSeconds": [
+"Güvence verisi geçerlilik süresi",
+"Güvence kanıtının ne kadar süre güncel sayılacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Assurance data validity",
+"Sets how long assurance evidence counts as current. Changing it makes the related checks use the new value."
+],
+"control.loadline.comparisonRef": [
+"Yükleme çizgisi karşılaştırma kuralı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve yükleme çizgisi verilerinin nasıl karşılaştırılacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Load line comparison rule",
+"Points to an approved company policy/rule record and defines how load line data is compared. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"control.security.purposePolicyRef": [
+"Güvenlik amaç politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve verilerin hangi amaçlarla kullanılabileceğini belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Security purpose policy",
+"Points to an approved company policy/rule record and defines for which purposes data may be used. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"control.bwm.adapterRef": [
+"Balast suyu yönetimi bağlantısı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve balast suyu yönetimi verilerinin nasıl alınacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Ballast water management link",
+"Points to an approved company policy/rule record and defines how ballast water management data is obtained. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"control.ai.narrativeEnabled": [
+"Kontrol özetinde yapay zeka kullanılsın",
+"Kontrol anlatımı için yapay zeka taslağı üretilip üretilmeyeceğini belirler. Açıldığında özellik kullanılır, kapatıldığında kullanılmaz.",
+"Use AI for control narratives",
+"Controls whether AI drafts are produced for control narratives. When on the feature is used; when off it is not."
+],
+"control.legal.gateBindingRef": [
+"Yasal kontrol noktası bağlantısı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve yasal gereklilik kontrol noktalarının hangi kurala bağlanacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Legal gate binding",
+"Points to an approved company policy/rule record and defines which rule legal requirement gates are bound to. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"si.query.page_limit": [
+"Sorgu sayfa başına kayıt sayısı",
+"Emniyet zekası sorgularında bir sayfada kaç kayıt gösterileceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Query page size",
+"Sets how many records are shown per page in safety intelligence queries. Changing it makes the related checks use the new value."
+],
+"si.query.scan_limit": [
+"Sorgu tarama üst sınırı",
+"Bir sorguda en fazla kaç kaydın taranacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Query scan limit",
+"Sets the maximum number of records scanned in one query. Changing it makes the related checks use the new value."
+],
+"si.cursor.ttl_seconds": [
+"Sayfa imleci geçerlilik süresi",
+"Sayfalama imlecinin ne kadar süre geçerli kalacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Page cursor validity",
+"Sets how long a paging cursor stays valid. Changing it makes the related checks use the new value."
+],
+"si.insight.direct_source_limit": [
+"Doğrudan kaynak sayısı sınırı",
+"Bir içgörünün en fazla kaç doğrudan kaynağa dayanabileceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Direct source limit",
+"Sets how many direct sources one insight may rely on. Changing it makes the related checks use the new value."
+],
+"si.lineage.page_size": [
+"Kaynak izi sayfa boyutu",
+"Kaynak izi listesinde bir sayfada kaç satır gösterileceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Lineage page size",
+"Sets how many rows are shown per page in the lineage list. Changing it makes the related checks use the new value."
+],
+"si.privacy.policy_ref": [
+"Gizlilik politikası",
+"Bu değer ilgili modülün kendi kaydında tutulur; kullanılacak gizlilik politikası kaydını belirler. Buradan değil, o kayıttan yönetilir.",
+"Privacy policy",
+"This value is kept on the related module's own record; it defines the privacy policy record in use. It is managed there, not here."
+],
+"si.quality.policy_ref": [
+"Veri kalitesi politikası",
+"Bu değer ilgili modülün kendi kaydında tutulur; kullanılacak veri kalitesi politikası kaydını belirler. Buradan değil, o kayıttan yönetilir.",
+"Data quality policy",
+"This value is kept on the related module's own record; it defines the data quality policy record in use. It is managed there, not here."
+],
+"si.privacy.profile": [
+"Gizlilik profili",
+"Verilerin hangi gizlilik düzeyinde gösterileceğini belirler. Değiştirildiğinde ilgili modül yeni tanıma göre çalışır. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Privacy profile",
+"Defines at which privacy level data is displayed. Changing it makes the related module use the new definition. The source has no default value; your company's approved value must be entered before use."
+],
+"si.quality.profile": [
+"Veri kalitesi profili",
+"Verilerin hangi kalite eşiklerine göre değerlendirileceğini belirler. Değiştirildiğinde ilgili modül yeni tanıma göre çalışır. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Data quality profile",
+"Defines which quality thresholds data is evaluated against. Changing it makes the related module use the new definition. The source has no default value; your company's approved value must be entered before use."
+],
+"si.population.profile_ref": [
+"Popülasyon profili",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve karşılaştırmalarda kullanılacak filo/popülasyon tanımını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Population profile",
+"Points to an approved company policy/rule record and defines the fleet/population definition used in comparisons. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"si.metric.adapter_binding": [
+"Gösterge veri kaynağı bağlantısı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve göstergelerin hangi veri kaynağından besleneceğini belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Metric data source binding",
+"Points to an approved company policy/rule record and defines which data source feeds the metrics. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"si.source.adapter_registry": [
+"Veri kaynağı bağlantı kaydı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve kullanılabilir veri kaynağı bağlantılarının kaydını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Data source adapter registry",
+"Points to an approved company policy/rule record and defines the registry of available data source adapters. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"si.retention.policy_ref": [
+"Saklama süresi politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve verilerin ne kadar süre saklanacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Retention policy",
+"Points to an approved company policy/rule record and defines how long data is retained. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"si.offline.enabled": [
+"Çevrimdışı kullanım",
+"Bu, ürünün sabit bir kuralıdır ve değiştirilemez; emniyet zekasının bağlantısız kullanılıp kullanılamayacağını belirler.",
+"Offline use",
+"This is a fixed product rule and cannot be changed; it determines whether safety intelligence can be used offline."
+],
+"technical_supply.source.max_age_seconds": [
+"Teknik tedarik verisi geçerlilik süresi",
+"Kaynak verinin ne kadar süre güncel sayılacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Technical supply data validity",
+"Sets how long source data counts as current. Changing it makes the related checks use the new value."
+],
+"technical_supply.approval.max_age_seconds": [
+"Tedarik onayı geçerlilik süresi",
+"Bir onayın ne kadar süre geçerli kalacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Supply approval validity",
+"Sets how long an approval remains valid. Changing it makes the related checks use the new value."
+],
+"technical_supply.expiry.boundary_policy_ref": [
+"Son kullanma sınırı politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve son kullanma tarihine yakın kalemlerin nasıl ele alınacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Expiry boundary policy",
+"Points to an approved company policy/rule record and defines how items near their expiry date are treated. Selecting a different approved revision changes the behaviour."
+],
+"technical_supply.critical_requirement.policy_ref": [
+"Kritik ihtiyaç politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve hangi ihtiyaçların kritik sayılacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Critical requirement policy",
+"Points to an approved company policy/rule record and defines which requirements are treated as critical. Selecting a different approved revision changes the behaviour."
+],
+"technical_supply.hazmat.handling_policy_ref": [
+"Tehlikeli madde elleçleme politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve tehlikeli maddelerin elleçleme kurallarını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Hazardous material handling policy",
+"Points to an approved company policy/rule record and defines the handling rules for hazardous materials. Selecting a different approved revision changes the behaviour."
+],
+"technical_supply.disposal.authority_policy_ref": [
+"Bertaraf yetki politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve malzeme bertarafı için kimin yetkili olduğunu belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Disposal authority policy",
+"Points to an approved company policy/rule record and defines who is authorised to approve material disposal. Selecting a different approved revision changes the behaviour."
+],
+"technical_supply.count.warning_threshold": [
+"Sayım uyarı eşiği",
+"Stok sayım farkında hangi değerde uyarı verileceğini belirler. Değiştirildiğinde ilgili modül yeni tanıma göre çalışır.",
+"Stock count warning threshold",
+"Defines at what stock count difference a warning is raised. Changing it makes the related module use the new definition."
+],
+"technical_supply.quantity.conversion_revision_ref": [
+"Birim dönüşüm tablosu",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve miktar birimleri arası dönüşümde kullanılan onaylı tabloyu belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Unit conversion table",
+"Points to an approved company policy/rule record and defines the approved table used for converting quantity units. Selecting a different approved revision changes the behaviour."
+],
+"technical_supply.erp.authority_binding_ref": [
+"ERP yetki bağlantısı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve hangi verinin kaynağının ERP sistemi olduğunu belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"ERP authority binding",
+"Points to an approved company policy/rule record and defines which data is owned by the ERP system. Selecting a different approved revision changes the behaviour."
+],
+"technical_supply.fact.future_tolerance_seconds": [
+"Gelecek tarihli kayıt toleransı",
+"Saat farkından dolayı ileri tarihli görünen kayıtlara ne kadar tolerans tanınacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Future-dated record tolerance",
+"Sets how much tolerance is allowed for records dated slightly in the future due to clock differences. Changing it makes the related checks use the new value."
+],
+"technical_supply.requisition.overdue_policy_ref": [
+"Geciken talep politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve geciken satın alma taleplerinin nasıl ele alınacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Overdue requisition policy",
+"Points to an approved company policy/rule record and defines how overdue requisitions are handled. Selecting a different approved revision changes the behaviour."
+],
+"technical_supply.payload.max_bytes": [
+"En büyük veri boyutu",
+"Tek bir istekte gönderilebilecek en büyük veri boyutunu belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Maximum payload size",
+"Sets the largest data size allowed in a single request. Changing it makes the related checks use the new value."
+],
+"technical_supply.query.max_page_size": [
+"Sorgu sayfa boyutu üst sınırı",
+"Listelerde bir sayfada en fazla kaç satır istenebileceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Query page size limit",
+"Sets the maximum rows that can be requested per page in lists. Changing it makes the related checks use the new value."
+],
+"technical_supply.lines.max_count": [
+"Belge başına en fazla satır",
+"Bir talep veya belgede en fazla kaç satır olabileceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Maximum lines per document",
+"Sets how many lines a request or document may have. Changing it makes the related checks use the new value."
+],
+"technical_supply.snapshot.max_rows": [
+"Anlık görüntü satır üst sınırı",
+"Bir anlık stok görüntüsünde en fazla kaç satır tutulacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Snapshot row limit",
+"Sets the maximum rows kept in a snapshot. Changing it makes the related checks use the new value."
+],
+"release.gate_policy_ref": [
+"Sürüm kapı politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve bir sürümün yayına çıkması için geçmesi gereken kontrolleri belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Release gate policy",
+"Points to an approved company policy/rule record and defines the checks a release must pass before going live. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"release.pilot_protocol_ref": [
+"Pilot uygulama protokolü",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve pilot kullanım sürecinin nasıl yürütüleceğini belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Pilot rollout protocol",
+"Points to an approved company policy/rule record and defines how the pilot rollout is conducted. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"release.source_adapter_refs": [
+"Sürüm kanıt kaynakları",
+"Sürüm kararında kullanılacak kanıt kaynaklarını belirler. Değiştirildiğinde ilgili modül yeni tanıma göre çalışır. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Release evidence sources",
+"Defines the evidence sources used in release decisions. Changing it makes the related module use the new definition. The source has no default value; your company's approved value must be entered before use."
+],
+"release.mandate_policy_ref": [
+"Sürüm yetki politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve sürümü onaylamaya kimin yetkili olduğunu belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Release mandate policy",
+"Points to an approved company policy/rule record and defines who is authorised to approve a release. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"release.defect_classification_ref": [
+"Hata sınıflandırma kuralı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve hataların önem derecesine göre nasıl sınıflandırılacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Defect classification rule",
+"Points to an approved company policy/rule record and defines how defects are classified by severity. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"release.condition_policy_ref": [
+"Şartlı sürüm politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve şartlı onaylı sürümlerin koşullarını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Conditional release policy",
+"Points to an approved company policy/rule record and defines the conditions for conditionally approved releases. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"release.proof_ttl_seconds": [
+"Sürüm kanıtı geçerlilik süresi",
+"Sürüm kanıtının ne kadar süre geçerli sayılacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Release proof validity",
+"Sets how long release proof counts as valid. Changing it makes the related checks use the new value."
+],
+"release.owner_receipt_adapter_ref": [
+"Sahip alındı bağlantısı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve sorumlunun teslim aldığı bilgisinin nasıl alınacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Owner receipt link",
+"Points to an approved company policy/rule record and defines how the owner acknowledgement of receipt is obtained. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"release.metric_purpose_binding_ref": [
+"Gösterge amaç bağlantısı",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve göstergelerin hangi amaçla kullanılacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Metric purpose binding",
+"Points to an approved company policy/rule record and defines for which purpose metrics are used. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"release.offline_lease_seconds": [
+"Sürüm çevrimdışı çalışma süresi",
+"Bağlantısız çalışmaya izin verilen süreyi belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Release offline working period",
+"Sets the period during which offline work is allowed. Changing it makes the related checks use the new value."
+],
+"release.custody_policy_ref": [
+"Sürüm kayıt saklama politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve sürüm kayıtlarının saklanma kurallarını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Release custody policy",
+"Points to an approved company policy/rule record and defines the rules for keeping release records. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"release.share_policy_ref": [
+"Sürüm paylaşım politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve sürüm kayıtlarının paylaşım kurallarını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir. Kaynakta varsayılan değer yok; kullanılmadan önce şirketinizin onaylı değeri girilmelidir.",
+"Release sharing policy",
+"Points to an approved company policy/rule record and defines the rules for sharing release records. Selecting a different approved revision changes the behaviour. The source has no default value; your company's approved value must be entered before use."
+],
+"release.ai_narrative_enabled": [
+"Sürüm özetinde yapay zeka kullanılsın",
+"Sürüm anlatımı için yapay zeka taslağı üretilip üretilmeyeceğini belirler. Açıldığında özellik kullanılır, kapatıldığında kullanılmaz.",
+"Use AI for release narratives",
+"Controls whether AI drafts are produced for release narratives. When on the feature is used; when off it is not."
+],
+"ops.proof_ttl_seconds": [
+"İşletim kanıtı geçerlilik süresi",
+"Işletim kanıtının ne kadar süre geçerli sayılacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Operations proof validity",
+"Sets how long operations proof counts as valid. Changing it makes the related checks use the new value."
+],
+"ops.health_freshness_seconds": [
+"Sistem sağlığı güncellik süresi",
+"Sağlık bilgisinin ne kadar süre güncel sayılacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"System health freshness",
+"Sets how long health information counts as fresh. Changing it makes the related checks use the new value."
+],
+"ops.diagnostic_window_seconds": [
+"Tanılama penceresi",
+"Tanılama verisinin ne kadar geriye dönük toplanacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Diagnostics window",
+"Sets how far back diagnostic data is collected. Changing it makes the related checks use the new value."
+],
+"ops.support_access_max_seconds": [
+"Destek erişimi en uzun süre",
+"Destek ekibine verilen erişimin en fazla ne kadar sürebileceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Maximum support access time",
+"Sets the longest support team access may last. Changing it makes the related checks use the new value."
+],
+"ops.executor_poll_seconds": [
+"Görev yürütücü kontrol aralığı",
+"Görev yürütücünün yeni işleri ne sıklıkla kontrol edeceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Executor poll interval",
+"Sets how often the task executor checks for new jobs. Changing it makes the related checks use the new value."
+],
+"ops.diagnostic_ticket_seconds": [
+"Tanılama bileti geçerlilik süresi",
+"Tanılama erişim biletinin ne kadar süre geçerli kalacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Diagnostic ticket validity",
+"Sets how long a diagnostic access ticket remains valid. Changing it makes the related checks use the new value."
+],
+"ops.environment_profile_ref": [
+"Ortam profili",
+"Bu değer ilgili modülün kendi kaydında tutulur; ortamın (test/canlı vb.) profil bilgisini belirler. Buradan değil, o kayıttan yönetilir.",
+"Environment profile",
+"This value is kept on the related module's own record; it defines the environment (test/live etc.) profile. It is managed there, not here."
+],
+"ops.executor_registration_ref": [
+"Görev yürütücü kaydı",
+"Bu değer ilgili modülün kendi kaydında tutulur; görev yürütücü kaydını belirler. Buradan değil, o kayıttan yönetilir.",
+"Executor registration",
+"This value is kept on the related module's own record; it defines the task executor registration. It is managed there, not here."
+],
+"ops.recovery_participant_contracts": [
+"Kurtarma katılımcı sözleşmeleri",
+"Bu değer ilgili modülün kendi kaydında tutulur; kurtarma sürecine katılan bileşenlerin sözleşmelerini belirler. Buradan değil, o kayıttan yönetilir.",
+"Recovery participant contracts",
+"This value is kept on the related module's own record; it defines the contracts of components taking part in recovery. It is managed there, not here."
+],
+"cyber.readiness.max_age_seconds": [
+"Siber hazırlık verisi geçerlilik süresi",
+"Siber hazırlık bilgisinin ne kadar süre güncel sayılacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Cyber readiness data validity",
+"Sets how long cyber readiness information counts as current. Changing it makes the related checks use the new value."
+],
+"cyber.source_fence.max_age_seconds": [
+"Siber kaynak doğrulama süresi",
+"Kaynak doğrulamasının ne kadar süre geçerli sayılacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Cyber source check validity",
+"Sets how long a source check counts as valid. Changing it makes the related checks use the new value."
+],
+"cyber.containment.authorization_ttl_seconds": [
+"Siber izolasyon yetkisi süresi",
+"Izolasyon yetkisinin ne kadar süre geçerli kalacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Cyber containment authorisation time",
+"Sets how long a containment authorisation stays valid. Changing it makes the related checks use the new value."
+],
+"privacy.disclosure.authorization_ttl_seconds": [
+"Veri ifşa yetkisi süresi",
+"Veri paylaşım yetkisinin ne kadar süre geçerli kalacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Data disclosure authorisation time",
+"Sets how long a data disclosure authorisation stays valid. Changing it makes the related checks use the new value."
+],
+"privacy.internal_reminder_seconds": [
+"Gizlilik iç hatırlatma aralığı",
+"Gizlilik olaylarında iç hatırlatmanın ne zaman gönderileceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Privacy internal reminder interval",
+"Sets when internal reminders are sent for privacy incidents. Changing it makes the related checks use the new value."
+],
+"cyber.receipt.reconcile_interval_seconds": [
+"Alındı mutabakat aralığı",
+"Alındı bildirimlerinin ne sıklıkla eşleştirileceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Receipt reconciliation interval",
+"Sets how often receipts are reconciled. Changing it makes the related checks use the new value."
+],
+"cyber.offline.intake.enabled": [
+"Çevrimdışı olay bildirimi açık",
+"Bağlantısızken siber olay bildirimi alınıp alınmayacağını belirler. Açıldığında özellik kullanılır, kapatıldığında kullanılmaz.",
+"Offline incident intake enabled",
+"Controls whether cyber incident reports can be taken offline. When on the feature is used; when off it is not."
+],
+"cyber.ai.draft_assistance.enabled": [
+"Taslakta yapay zeka yardımı",
+"Siber olay taslaklarında yapay zeka yardımı sunulup sunulmayacağını belirler. Açıldığında özellik kullanılır, kapatıldığında kullanılmaz.",
+"AI draft assistance",
+"Controls whether AI assistance is offered for cyber incident drafts. When on the feature is used; when off it is not."
+],
+"integration.source.max_age_seconds": [
+"Entegrasyon verisi geçerlilik süresi",
+"Kaynak verinin ne kadar süre güncel sayılacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Integration source data validity",
+"Sets how long source data counts as current. Changing it makes the related checks use the new value."
+],
+"integration.source_fence.max_age_seconds": [
+"Entegrasyon kaynak doğrulama süresi",
+"Kaynak doğrulamasının ne kadar süre geçerli sayılacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Integration source check validity",
+"Sets how long a source check counts as valid. Changing it makes the related checks use the new value."
+],
+"integration.preview.max_age_seconds": [
+"Önizleme geçerlilik süresi",
+"Aktarım önizlemesinin ne kadar süre geçerli kalacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Preview validity",
+"Sets how long a transfer preview remains valid. Changing it makes the related checks use the new value."
+],
+"integration.plan.approval_max_age_seconds": [
+"Aktarım planı onay süresi",
+"Plan onayının ne kadar süre geçerli kalacağını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Transfer plan approval validity",
+"Sets how long a plan approval remains valid. Changing it makes the related checks use the new value."
+],
+"integration.retry.max_attempts": [
+"En fazla yeniden deneme sayısı",
+"Başarısız aktarımın en fazla kaç kez yeniden deneneceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Maximum retry attempts",
+"Sets how many times a failed transfer is retried. Changing it makes the related checks use the new value."
+],
+"integration.retry.base_delay_seconds": [
+"İlk yeniden deneme bekleme süresi",
+"Ilk yeniden denemeden önce ne kadar bekleneceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Initial retry delay",
+"Sets how long to wait before the first retry. Changing it makes the related checks use the new value."
+],
+"integration.retry.max_delay_seconds": [
+"En uzun yeniden deneme bekleme süresi",
+"Yeniden denemeler arasındaki bekleme süresinin üst sınırını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Maximum retry delay",
+"Sets the upper limit of waiting between retries. Changing it makes the related checks use the new value."
+],
+"integration.worker.lease_seconds": [
+"Entegrasyon işçisi kilit süresi",
+"Bir işin bir işçi tarafından ne kadar süre sahiplenileceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Integration worker lease",
+"Sets how long a job is held by one worker. Changing it makes the related checks use the new value."
+],
+"integration.event.gap_alert_seconds": [
+"Olay boşluğu uyarı süresi",
+"Olay akışında ne kadar boşlukta uyarı verileceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Event gap alert time",
+"Sets how long a gap in the event stream triggers an alert. Changing it makes the related checks use the new value."
+],
+"integration.webhook.clock_skew_seconds": [
+"Webhook saat farkı toleransı",
+"Gönderen ile sistem saati arasında kabul edilen farkı belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Webhook clock skew tolerance",
+"Sets the clock difference accepted between sender and system. Changing it makes the related checks use the new value."
+],
+"integration.query.max_event_range_days": [
+"Olay sorgusu en geniş gün aralığı",
+"Olay sorgusunda en fazla kaç günlük aralık seçilebileceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Maximum event query range",
+"Sets how many days an event query may span. Changing it makes the related checks use the new value."
+],
+"integration.external_dispatch.enabled": [
+"Dış sistemlere gönderim açık",
+"Verilerin dış sistemlere gönderilip gönderilmeyeceğini belirler. Açıldığında özellik kullanılır, kapatıldığında kullanılmaz.",
+"External dispatch enabled",
+"Controls whether data is sent to external systems. When on the feature is used; when off it is not."
+],
+"integration.credential_import.enabled": [
+"Kimlik bilgisi içe aktarma açık",
+"Entegrasyon kimlik bilgilerinin içe aktarılmasına izin verilip verilmeyeceğini belirler. Açıldığında özellik kullanılır, kapatıldığında kullanılmaz.",
+"Credential import enabled",
+"Controls whether importing integration credentials is allowed. When on the feature is used; when off it is not."
+],
+"integration.regulatory_source_import.enabled": [
+"Mevzuat kaynağı içe aktarma açık",
+"Mevzuat kaynaklarının içe aktarılmasına izin verilip verilmeyeceğini belirler. Açıldığında özellik kullanılır, kapatıldığında kullanılmaz.",
+"Regulatory source import enabled",
+"Controls whether importing regulatory sources is allowed. When on the feature is used; when off it is not."
+],
+"integration.retention_policy_revision_ref": [
+"Entegrasyon saklama politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve entegrasyon kayıtlarının ne kadar saklanacağını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Integration retention policy",
+"Points to an approved company policy/rule record and defines how long integration records are kept. Selecting a different approved revision changes the behaviour."
+],
+"integration.data_transfer_policy_revision_ref": [
+"Veri aktarım politikası",
+"Şirketinizin onaylı politika/kural kaydına işaret eder ve verilerin yurt içi/dışı aktarım kurallarını belirler. Farklı bir onaylı sürüm seçmek davranışı değiştirir.",
+"Data transfer policy",
+"Points to an approved company policy/rule record and defines the rules for domestic and cross-border data transfer. Selecting a different approved revision changes the behaviour."
+],
+"mobile.offline.enabled": [
+"Mobil çevrimdışı kullanım açık",
+"Mobil uygulamanın bağlantısız çalışıp çalışamayacağını belirler. Açıldığında özellik kullanılır, kapatıldığında kullanılmaz.",
+"Mobile offline use enabled",
+"Controls whether the mobile app can work offline. When on the feature is used; when off it is not."
+],
+"mobile.offline.cacheLeaseSeconds": [
+"Çevrimdışı önbellek süresi",
+"Çevrimdışı verinin cihazda ne kadar süre kullanılabileceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Offline cache period",
+"Sets how long offline data can be used on the device. Changing it makes the related checks use the new value."
+],
+"mobile.offline.capturePermitSeconds": [
+"Çevrimdışı kayıt izin süresi",
+"Bağlantısızken kayıt almaya verilen iznin süresini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Offline capture permit period",
+"Sets the duration of the permit to capture records offline. Changing it makes the related checks use the new value."
+],
+"mobile.offline.idleLockSeconds": [
+"Hareketsizlikte kilitleme süresi",
+"Mobil uygulamanın hareketsiz kalınca ne zaman kilitleneceğini belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Idle lock time",
+"Sets when the mobile app locks after inactivity. Changing it makes the related checks use the new value."
+],
+"mobile.offline.maxQueueItems": [
+"Çevrimdışı kuyruk üst sınırı",
+"Bağlantısızken biriktirilebilecek en fazla kayıt sayısını belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Offline queue limit",
+"Sets the most records that can be queued offline. Changing it makes the related checks use the new value."
+],
+"mobile.offline.maxCacheBytes": [
+"Çevrimdışı önbellek boyutu",
+"Cihazda tutulabilecek en büyük önbellek boyutunu belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Offline cache size",
+"Sets the largest cache size kept on the device. Changing it makes the related checks use the new value."
+],
+"mobile.offline.maxEvidenceBytes": [
+"Çevrimdışı kanıt boyutu üst sınırı",
+"Bağlantısızken saklanabilecek en büyük kanıt (fotoğraf, dosya) boyutunu belirler. Değer değiştirildiğinde ilgili kontroller yeni değere göre çalışır.",
+"Offline evidence size limit",
+"Sets the largest evidence (photo, file) size stored offline. Changing it makes the related checks use the new value."
+]
+}
