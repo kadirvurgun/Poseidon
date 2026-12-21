@@ -49,10 +49,13 @@ function gridRows(list: CompanyRules, c: RuleCopy, who: (id: string) => string):
 const statusText = (c: RuleCopy, s: RuleStatus) => ruleWord(c, 'ux_st' + s)
 
 export function CompanyRulesPanel({ language, user, offline }: { language: Locale; user: Session | null; offline: boolean }) {
-  const c = ruleCopyOf(language), [reload, setReload] = useState(0), refresh = useCallback(() => setReload(n => n + 1), []), data = useHrData('rules:' + reload, companyRuleApi.list)
-  const [mode, setMode] = useState<Mode>({ page: 'list' }), modeRef = useRef(mode); modeRef.current = mode
+  const c = ruleCopyOf(language)
+  const [reload, setReload] = useState(0)
+  const refresh = useCallback(() => setReload(n => n + 1), [])
+  const data = useHrData('rules:' + reload, companyRuleApi.list)
+  const [mode, setMode] = useState<Mode>({ page: 'list' })
   // A saved draft opens on its own page; a decision or a discard keeps the page and reads the list again.
-  const cmd = useHrCommand(user, offline, id => { refresh(); const m = modeRef.current; if (m.page === 'edit' || m.page === 'new') setMode({ page: 'view', id }) })
+  const cmd = useHrCommand(user, offline, id => { refresh(); setMode(m => m.page === 'edit' || m.page === 'new' ? { page: 'view', id } : m) })
   const t = { ...c.p, code_rule_incomplete: c.p.code_required_fields_missing, code_person_unavailable: c.m.personUnavailable, code_invalid_state: c.p.code_invalid_transition }
   const [showHistory, setShowHistory] = useState(false), [query, setQuery] = useGridQueryState({ url: false, initial: { pageSize: 50 } })
   const list = data.data, x = reviewCopyOf(language)

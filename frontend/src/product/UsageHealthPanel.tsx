@@ -18,10 +18,9 @@ export function UsageHealthPanel({ language, offline = false }: { language: Loca
   const t = copy[language]
   const [data, setData] = useState<UsageHealth | null>(null), [failure, setFailure] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
   const [view, setView] = useState<'modules' | 'users'>('modules')
-  const retry = useCallback(() => setAttempt(n => n + 1), [])
+  const retry = useCallback(() => { setFailure(null); setAttempt(n => n + 1) }, [])
   useEffect(() => {
     const controller = new AbortController()
-    setFailure(null)
     usageHealthApi.read(controller.signal).then(value => { if (!controller.signal.aborted) setData(value) })
       .catch(error => { if (!controller.signal.aborted) setFailure(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
