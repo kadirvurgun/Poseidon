@@ -22300,6 +22300,19 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
+                    b.Property<byte[]>("Logo")
+                        .HasColumnType("bytea");
+
+                    b.Property<int?>("LogoHeight")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LogoType")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int?>("LogoWidth")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Mode")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -22334,6 +22347,8 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("TenantBrandings", "config", t =>
                         {
+                            t.HasCheckConstraint("CK_TenantBranding_Logo", "(\"Logo\" IS NULL)=(\"LogoType\" IS NULL) AND (\"Logo\" IS NULL)=(\"LogoWidth\" IS NULL) AND (\"Logo\" IS NULL)=(\"LogoHeight\" IS NULL) AND (\"Logo\" IS NULL OR octet_length(\"Logo\") BETWEEN 1 AND 131072 AND \"LogoType\" IN ('image/png','image/jpeg') AND \"LogoWidth\" BETWEEN 16 AND 1024 AND \"LogoHeight\" BETWEEN 16 AND 512)");
+
                             t.HasCheckConstraint("CK_TenantBranding_Values", "\"Revision\">0 AND \"Palette\" IN ('harbor','emerald','ocean','graphite') AND \"Mode\" IN ('system','light','dark') AND char_length(\"ShortName\") BETWEEN 1 AND 4 AND char_length(\"DisplayName\") BETWEEN 1 AND 80");
                         });
                 });

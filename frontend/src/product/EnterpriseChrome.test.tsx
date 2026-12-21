@@ -37,7 +37,8 @@ it('translates the brand caption without replacing the tenant, navigation grant 
   expect(within(trigger).getByText('Utente connesso')).toBeVisible()
   expect(document.querySelector('.user-menu__tenant')!.textContent).toBe('FICTIONAL workspace')
   // One menu read; the UAT4 badge counts (workspace/badges) and the notice bell (/me/notices) are separate reads.
-  expect((fetcher.mock.calls as unknown[][]).filter(([url]) => !String(url).endsWith('workspace/badges') && !String(url).includes('/me/notices'))).toHaveLength(1)
+  // UXF-04: the tenant branding is its own read once a person is signed in.
+  expect((fetcher.mock.calls as unknown[][]).filter(([url]) => !String(url).endsWith('workspace/badges') && !String(url).includes('/me/notices') && !String(url).includes('tenant-branding'))).toHaveLength(1)
   expect(props.onNavigate).not.toHaveBeenCalled()
   await userEvent.click(brand)
   expect(props.onNavigate).toHaveBeenCalledWith('/app', expect.any(Function))
@@ -203,4 +204,19 @@ it('gives the focus of a closed drawer to the menu button of the page it opened,
   await user.click(await screen.findByRole('button', { name: 'Today' }))
   second.unmount(); render(view())
   expect(screen.getByRole('button', { name: 'Menu' })).not.toHaveFocus()
+})
+
+// UXF-04 (PO 21.12.2026): the saved company name stands in the top bar instead of the product subtitle, and an uploaded logo replaces the short mark.
+it('shows the saved company name and logo of the tenant in the top bar after sign-in', async () => {
+  const { resetTenantBranding } = await import('./tenant-branding'); resetTenantBranding()
+  const branding = { configured: true, displayName: 'FICTIONAL Liman A.Ş.', shortName: 'FL', palette: 'ocean', mode: 'system', revision: 3, version: 9, savedAt: '2026-12-05T08:00:00Z',
+    palettes: ['harbor', 'emerald', 'ocean', 'graphite'], modes: ['system', 'light', 'dark'], canEdit: false, logoState: 'PRESENT',
+    logo: { url: '/api/v1/tenant-branding/logo?v=3', type: 'image/png', width: 240, height: 64, bytes: 2048 },
+    logoLimits: { types: ['image/png', 'image/jpeg'], maxBytes: 131072, minPixels: 16, maxWidth: 1024, maxHeight: 512, wideWidth: 240, wideHeight: 64, square: 64 } }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => response(String(url).includes('tenant-branding') ? branding : menu)))
+  render(view())
+  const brand = await screen.findByRole('link', { name: /^POSEIDON\b/ })
+  await waitFor(() => expect(within(brand).getByText('FICTIONAL Liman A.Ş.')).toBeInTheDocument())
+  expect(within(brand).getByTestId('tenant-logo')).toHaveAttribute('src', '/api/v1/tenant-branding/logo?v=3')
+  resetTenantBranding()
 })

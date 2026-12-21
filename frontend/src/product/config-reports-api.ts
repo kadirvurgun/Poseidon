@@ -49,7 +49,10 @@ export type ReportRun = { id: string; definitionId: string; definitionName: stri
   state: 'READY' | 'REFUSED'; failureCode: string | null; rowCount: number }
 export type ReportInbox = { items: ReportRun[]; dueRuns: number; delivery: 'IN_APP_ONLY' }
 export type Branding = { configured: boolean; displayName: string | null; shortName: string | null; palette: typeof palettes[number]; mode: typeof modes[number]; revision: number
-  version: number | null; savedAt: string | null; palettes: string[]; modes: string[]; canEdit: boolean; logoState: 'NOT_SUPPORTED' }
+  version: number | null; savedAt: string | null; palettes: string[]; modes: string[]; canEdit: boolean; logoState: 'NONE' | 'PRESENT'; logo: TenantLogo | null; logoLimits: LogoLimits }
+// UXF-04: the tenant logo (served by the API, typed by its own bytes) and the limits the server checks.
+export type TenantLogo = { url: string; type: string; width: number; height: number; bytes: number }
+export type LogoLimits = { types: string[]; maxBytes: number; minPixels: number; maxWidth: number; maxHeight: number; wideWidth: number; wideHeight: number; square: number }
 
 function fail(): never { throw new ApiError(502, 'invalid_config_contract') }
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -182,8 +185,19 @@ export function decodeRunDetail(v: unknown): { run: ReportRun; result: ReportRes
 export function decodeBranding(v: unknown): Branding {
   if (!has(v, ['configured', 'displayName', 'shortName', 'palette', 'mode', 'revision', 'version', 'savedAt', 'palettes', 'modes', 'canEdit', 'logoState']) || !bool(v.configured) ||
     !nstr(v.displayName, 80) || !nstr(v.shortName, 4) || !oneOf(v.palette, palettes) || !oneOf(v.mode, modes) || !int(v.revision) || !(v.version === null || int(v.version)) ||
-    !ntime(v.savedAt) || !bool(v.canEdit) || v.logoState !== 'NOT_SUPPORTED' || v.configured !== (v.displayName !== null)) fail()
-  return { ...(v as unknown as Branding), palettes: strings(v.palettes, 10), modes: strings(v.modes, 10) }
+    !ntime(v.savedAt) || !bool(v.canEdit) || !oneOf(v.logoState, ['NONE', 'PRESENT'] as const) || v.configured !== (v.displayName !== null)) fail()
+  return { ...(v as unknown as Branding), palettes: strings(v.palettes, 10), modes: strings(v.modes, 10), logo: logoOf(v.logo, v.logoState === 'PRESENT'), logoLimits: limitsOf(v.logoLimits) }
+}
+function logoOf(v: unknown, present: boolean): TenantLogo | null {
+  if (!present) { if (v !== null && v !== undefined) fail(); return null }
+  if (!has(v, ['url', 'type', 'width', 'height', 'bytes']) || !str(v.url, 200) || !v.url.startsWith('/api/v1/tenant-branding/logo') || !oneOf(v.type, ['image/png', 'image/jpeg'] as const) ||
+    !int(v.width, 1) || !int(v.height, 1) || !int(v.bytes, 1)) fail()
+  return { url: v.url, type: v.type, width: v.width, height: v.height, bytes: v.bytes }
+}
+function limitsOf(v: unknown): LogoLimits {
+  const keys = ['maxBytes', 'minPixels', 'maxWidth', 'maxHeight', 'wideWidth', 'wideHeight', 'square'] as const
+  if (!has(v, ['types', ...keys]) || keys.some(k => !int(v[k], 1))) fail()
+  return { ...(v as unknown as LogoLimits), types: strings(v.types, 10) }
 }
 
 /** A refusal keeps its field errors (validation_failed) and the missing list of a 422 as `errors[path]`. */
@@ -230,6 +244,8 @@ export const configApi = {
   branding: async (signal: AbortSignal) => decodeBranding(await request<unknown>('tenant-branding', signal)),
   saveBranding: (body: { expectedVersion: number | null; displayName: string; shortName: string; palette: string; mode: string }, csrf: string, key: string) =>
     command('tenant-branding', 'POST', body, csrf, key, decodeBranding),
+  // UXF-04: data is the base64 image, or null to remove the logo.
+  saveLogo: (body: { expectedVersion: number; data: string | null }, csrf: string, key: string) => command('tenant-branding/logo', 'POST', body, csrf, key, decodeBranding),
 }
 
 /** `<input type="time">` value of a minute of the UTC day, and back. */
