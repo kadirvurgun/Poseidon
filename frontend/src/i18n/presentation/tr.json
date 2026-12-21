@@ -798,6 +798,7 @@
     "nothingToSave": "Henüz bir değişiklik yok",
     "saveDraftFirst": "Önce taslağı kaydedin",
     "discardChangesFirst": "Önce yerel değişiklikleri atın",
+    "discardChanges": "Değişiklikleri at",
     "minText": "En az {{count}} karakter yazın.",
     "unsaved": "Kaydedilmemiş değişiklik var",
     "notSaved": "Henüz kaydedilmedi",

@@ -798,6 +798,7 @@
     "nothingToSave": "尚无更改",
     "saveDraftFirst": "请先保存草稿",
     "discardChangesFirst": "请先放弃本地更改",
+    "discardChanges": "放弃更改",
     "minText": "请至少输入 {{count}} 个字符。",
     "unsaved": "有未保存的更改",
     "notSaved": "尚未保存",
