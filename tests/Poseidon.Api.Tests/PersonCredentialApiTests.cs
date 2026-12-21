@@ -100,6 +100,17 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("Verified", row.GetProperty("state").GetString());
         Assert.Equal("credential_renewal_open", await HrRefused(author, $"person-credentials/{id}/renew", new { expectedVersion = row.GetProperty("version").GetUInt32(), reason = (string?)null },
             HttpStatusCode.Conflict));
+        // An unneeded renewal draft is withdrawn with a reason; the verified record stays and can be renewed again.
+        var renewalId = renewal.GetProperty("id").GetGuid();
+        Assert.Equal("validation_failed", await HrRefused(author, $"person-credentials/{renewalId}/cancel",
+            new { expectedVersion = renewal.GetProperty("version").GetUInt32(), reason = (string?)null }, HttpStatusCode.BadRequest));
+        var cancelled = await HrJson(await HrSend(author, $"hr/person-credentials/{renewalId}/cancel",
+            new { expectedVersion = renewal.GetProperty("version").GetUInt32(), reason = "Renewal opened by mistake" }));
+        Assert.Equal("Cancelled", cancelled.GetProperty("state").GetString());
+        Assert.Equal("invalid_transition", await HrRefused(author, $"person-credentials/{id}/cancel",
+            new { expectedVersion = row.GetProperty("version").GetUInt32(), reason = "Not a draft" }, HttpStatusCode.Conflict));
+        Assert.Equal("Draft", (await HrJson(await HrSend(author, $"hr/person-credentials/{id}/renew",
+            new { expectedVersion = row.GetProperty("version").GetUInt32(), reason = (string?)null }))).GetProperty("state").GetString());
 
         await using var db = Db();
         Assert.Equal(1, await db.PersonCredentialVerifications.CountAsync(v => v.CredentialId == id, Ct));

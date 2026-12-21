@@ -105,12 +105,14 @@ public sealed class FoundationModelParityTests
 
     // pg_get_expr deparses varchar comparisons with implicit casts and grouping parentheses:
     // "PublicationState" = 'EFFECTIVE' -> (("PublicationState")::text = 'EFFECTIVE'::text).
-    // An IN list comes back as = ANY ((ARRAY['a'::character varying, 'b'::character varying])::text[]).
+    // An IN list comes back as = ANY ((ARRAY['a'::character varying, 'b'::character varying])::text[]),
+    // a NOT IN list as <> ALL ((ARRAY[...])::text[]).
     // Only those deparse artifacts are removed; identifiers, operators and literals must still match.
     internal static string Predicate(string sql)
     {
         sql = Regex.Replace(sql, @"::(text|character varying)(\[\])?(?!\w)", "");
         sql = Regex.Replace(sql, @"=\s*ANY\s*\(+\s*ARRAY\[([^\]]*)\]\s*\)+", "IN ($1)");
+        sql = Regex.Replace(sql, @"<>\s*ALL\s*\(+\s*ARRAY\[([^\]]*)\]\s*\)+", "NOT IN ($1)");
         // pg_get_expr always spaces a comparison operator; a model filter may be written without ("State"<>'WITHDRAWN').
         sql = Regex.Replace(sql, @"\s*(<>|<=|>=|!=|=|<|>)\s*", " $1 ");
         return Regex.Replace(Regex.Replace(sql, @"\s*,\s*", ","), @"[()\s]+", " ").Trim();
@@ -125,6 +127,7 @@ public sealed class IndexPredicateTests
     [InlineData("\"PreviousId\" IS NOT NULL AND \"State\" <> 'Cancelled'", "((\"PreviousId\" IS NOT NULL) AND ((\"State\")::text <> 'Cancelled'::text))")]
     [InlineData("\"EntryType\"='CREDIT'", "((\"EntryType\")::text = 'CREDIT'::text)")]
     [InlineData("\"State\"<>'WITHDRAWN'", "((\"State\")::text <> 'WITHDRAWN'::text)")]
+    [InlineData("\"SupersedesCredentialId\" IS NOT NULL AND \"State\" NOT IN ('Cancelled','Rejected')", "((\"SupersedesCredentialId\" IS NOT NULL) AND ((\"State\")::text <> ALL ((ARRAY['Cancelled'::character varying, 'Rejected'::character varying])::text[])))")]
     public void The_text_postgres_returns_equals_the_model_filter(string model, string database) =>
         Assert.Equal(FoundationModelParityTests.Predicate(model), FoundationModelParityTests.Predicate(database));
 

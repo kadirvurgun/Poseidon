@@ -86,7 +86,8 @@ public static class CredentialEndpoints
             row.Capture(command.Metadata); row.Provenance = imported ? "ImportedDeclaredUnverified" : "UserDeclaredUnverified";
             db.CredentialRevisions.Add(new() { TenantId = a.TenantId, CredentialId = row.Id, VesselId = vessel,
                 Revision = row.Revision, SavedAt = h.UtcNow(), Provenance = row.Provenance, ActorId = a.Id });
-            await db.SaveChangesAsync(ct);
+            // STCW-01: the person record and its link are written in the same audited save as the card, so the card's audit row
+            // carries its revision and values; a separate link-only update would audit a change with no business field.
             if (row.PersonCredentialId == null) row.PersonCredentialId = PersonCredentialLegacyBackfill.NewRecord(db, row, a.Id.ToString(), h.UtcNow()).Id;
             else await PersonCredentialLegacyBackfill.SyncAsync(db, row, a.Id.ToString(), h.UtcNow(), ct);
             await db.SaveChangesAsync(ct);
