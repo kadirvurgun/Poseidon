@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
 import { CopilotChatDrawer, CopilotChatPage, CopilotChatToggle } from './CopilotChat'
-import { copilotChat, setActiveChatOwner } from './copilot-chat-store'
+import { copilotChat, forgetCopilotChats, setActiveChatOwner } from './copilot-chat-store'
+import { submitSignOut } from './sign-out'
 import { recentTurns } from './copilot-chat-api'
 
 // UXF-01 Copilot conversation. Synthetic values only; no real service is called.
@@ -97,4 +98,29 @@ it('keeps only the recent turns that fit the server limits and starts with a que
   const turns = recentTurns(many); expect(turns.length).toBeLessThanOrEqual(20); expect(turns[0].role).toBe('user'); expect(turns.at(-1)).toEqual({ role: 'assistant', text: 't29' })
   expect(recentTurns([{ role: 'user', text: 'failed' }, { role: 'user', text: 'again' }])).toEqual([{ role: 'user', text: 'again' }])
   expect(recentTurns([{ role: 'user', text: 'x'.repeat(5000) }])[0].text).toHaveLength(2000)
+})
+
+// QA PR #82: a conversation can quote company records; it does not outlive the session in this tab.
+it('forgets every conversation of the tab, in memory and in sessionStorage, when the person signs out', async () => {
+  render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={() => {}} onClose={() => {}}/>)
+  ask('Sertifikalar ne zaman bitiyor?')
+  expect(await screen.findByText(/FICTIONAL reply line one/)).toBeTruthy()
+  window.sessionStorage.setItem('poseidon.copilot.chat.v1:other-owner', JSON.stringify({ open: true, messages: [{ id: 'x', role: 'user', text: 'FICTIONAL earlier' }] }))
+  window.sessionStorage.setItem('poseidon.unrelated', 'kept')
+  setActiveChatOwner(owner)
+  const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {})
+  act(() => { expect(submitSignOut('synthetic-only')).toBe(true) })
+  expect(submit).toHaveBeenCalledOnce()
+  expect(Object.keys({ ...window.sessionStorage }).filter(k => k.startsWith('poseidon.copilot.chat.v1:'))).toEqual([])
+  expect(window.sessionStorage.getItem('poseidon.unrelated')).toBe('kept')
+  await waitFor(() => expect(screen.queryByText(/FICTIONAL reply line one/)).toBeNull())
+  document.querySelectorAll('form[action="/api/v1/auth/logout"]').forEach(f => f.remove())
+})
+
+it('keeps only the conversation of the person now signed in on the tab', () => {
+  window.sessionStorage.setItem('poseidon.copilot.chat.v1:previous-person', JSON.stringify({ open: false, messages: [{ id: 'a', role: 'user', text: 'FICTIONAL old' }] }))
+  window.sessionStorage.setItem(`poseidon.copilot.chat.v1:${owner}`, JSON.stringify({ open: false, messages: [{ id: 'b', role: 'user', text: 'FICTIONAL mine' }] }))
+  forgetCopilotChats(owner)
+  expect(window.sessionStorage.getItem('poseidon.copilot.chat.v1:previous-person')).toBeNull()
+  expect(window.sessionStorage.getItem(`poseidon.copilot.chat.v1:${owner}`)).toContain('FICTIONAL mine')
 })

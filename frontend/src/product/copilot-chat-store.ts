@@ -71,7 +71,26 @@ export const copilotChat = {
   },
   clear(owner: string) { const s = store(owner); s.running?.abort(); s.running = null; set(owner, state => ({ ...state, messages: [], pending: false })) },
   // Tests and sign-out: forget the conversation of this tab.
-  reset() { stores.forEach(s => s.running?.abort()); stores.clear(); active = null },
+  reset() { forgetCopilotChats() },
+}
+
+// QA PR #82: a conversation can quote company records, so it never outlives the session. Sign-out (sign-out.ts) and a signed-out session forget every
+// conversation of this tab, in memory and in sessionStorage; another person signed in on the same tab keeps only their own (keep = their owner key).
+const storagePrefix = 'poseidon.copilot.chat.v1:'
+export function forgetCopilotChats(keep: string | null = null) {
+  // Storage first: a page that reads the conversation again after the notice below finds it empty.
+  try {
+    const keys: string[] = []
+    for (let i = 0; i < window.sessionStorage.length; i++) { const key = window.sessionStorage.key(i); if (key?.startsWith(storagePrefix) && (keep === null || key !== storageKey(keep))) keys.push(key) }
+    keys.forEach(key => window.sessionStorage.removeItem(key))
+  } catch { /* Storage blocked: nothing was kept there. */ }
+  const notify: (() => void)[] = []
+  stores.forEach((s, owner) => {
+    if (owner === keep) return
+    s.running?.abort(); s.running = null; notify.push(...s.listeners); stores.delete(owner)
+  })
+  notify.forEach(listener => listener())
+  if (active !== null && active !== keep) setActiveChatOwner(null)
 }
 
 // The signed-in person whose conversation the pages show: set by the shell, read by the full-page view of /app/poseidon-copilot.

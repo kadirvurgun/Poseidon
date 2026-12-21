@@ -31,7 +31,7 @@ import '../identity/identity.css';
 import './sign-in.css';
 import { HelpPanel } from '../help/HelpPanel';
 import { CopilotChatDrawer, CopilotChatToggle } from './CopilotChat';
-import { copilotChat, setActiveChatOwner, useCopilotChat } from './copilot-chat-store';
+import { copilotChat, forgetCopilotChats, setActiveChatOwner, useCopilotChat } from './copilot-chat-store';
 import { preloadHelp } from '../help/help-content';
 import { localizedCopy } from '../i18n/messages';
 import './enterprise.css';
@@ -536,6 +536,9 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const chat = useCopilotChat(chatOwner);
     const onCopilotPage = currentKey === 'poseidon-copilot';
     useEffect(() => { setActiveChatOwner(chatOwner); }, [chatOwner]);
+    // QA PR #82: a signed-out session (expired, ended in another tab) leaves no conversation behind; another person in this tab sees only their own.
+    const signedOut = session?.authenticated === false;
+    useEffect(() => { if (signedOut) forgetCopilotChats(); else if (owner) forgetCopilotChats(owner); }, [signedOut, owner]);
     const allowAll = navigation.destinations.some(item => allMenuKeys.includes(item.key));
     const openSearch = navigation.canSearch && session ? () => { setDrawer(false); setSearchOwner({ owner: session }); } : undefined;
     const v2 = v2Copy[language];
