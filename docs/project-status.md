@@ -2,7 +2,7 @@
 
 
 
-## PRODUCT-UX-DESIGN-07 — Karar formları ortak düzende, "önce taslağı kaydedin" kalan ekranlarda; PR #80 birleştirildi `4d09e3d8`, QA ACCEPT WITH NOTES, UAT `uat-20261216-cf0458f` (21.12.2026)
+## PRODUCT-UX-DESIGN-07 — Karar formları ortak düzende, "önce taslağı kaydedin" kalan ekranlarda; PR #80 birleştirildi `4d09e3d8`, QA ACCEPT WITH NOTES, kapanış PR #81 birleştirildi `c6fb4d1a`, UAT `uat-20261216-db89165` (21.12.2026)
 - Pilot, UAT, İK, parametre ve mürettebat uyum karar formları ortak düzende; MOC, SOF, içe aktarma ve kontrol kanıtında kaydedilmiş sürüm adımları kaydedilmemiş değişiklikte bekler; DESIGN-06 QA notları L1–L3 kapandı. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-07.md`. Açık sorun (önceden var): `VoyageRecordsPanel.test.tsx:209` geri dönüş yarışı.
 
 ## PRODUCT-UX-DESIGN-06 — Ortak form düzeni; birleşti, UAT'ta (21.12.2026)

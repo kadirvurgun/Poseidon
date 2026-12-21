@@ -33,3 +33,4 @@ Bu belge kanonik sprint veya sürüm kapısı kabulü değildir.
 - QA L1: UAT bulgusu kendi senaryosunu gönderir, sonuç formundaki seçimi devralmaz (test). QA L2: emekliye ayırma testi, aynı anda yayımlamanın beklediğini de doğrular.
 - Yerel: `tsc -b` ve değişen dosyalarda `eslint` temiz; ConfigReports dynamic-fields 6/6, UatWorkspace 8/8, ControlLifecycle 13/13, i18n + MOC 102/102.
 - Açık kalan: kaydetmeden sonra ayrılma sorusunun kalktığını sınayan test (DEFERRED); `VoyageRecordsPanel.test.tsx:209` geri dönüş yarışı (önceden var, kök neden bulunamadı).
+- PR #81: CI push ve pull_request koşuları `db89165e` için yeşil, bağımsız QA ACCEPT WITH NOTES (152/152); `c6fb4d1a` olarak birleştirildi. UAT `uat-20261216-db89165` 21.12.2026 21:59 UTC deploy ok, /app 200.

@@ -19035,7 +19035,10 @@
   },
   "product_ux_design_07": {
     "state": "MERGED_UAT_DEPLOYED_QA_ACCEPTED_WITH_NOTES",
-    "uat_tag": "uat-20261216-cf0458f",
+    "closing_pr": 81,
+    "closing_merge_commit": "c6fb4d1aefe618f4f6c715e795eb5ccadc7ad3f9",
+    "closing_required_ci": "PASS_DB89165E_PUSH_AND_PR",
+    "uat_tag": "uat-20261216-db89165",
     "date": "2026-12-21",
     "report": "docs/phases/PRODUCT-UX-DESIGN-07.md",
     "pr": 80,
