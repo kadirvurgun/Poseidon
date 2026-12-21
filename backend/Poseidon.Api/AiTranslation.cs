@@ -17,11 +17,12 @@ public sealed record TranslationCommand([property: JsonRequired] string Text, [p
 { public override string ToString() => nameof(TranslationCommand); }
 public sealed record TranslationDto(string Text, string From, string To, string Provider);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record AiSettingCommand([property: JsonRequired] bool TranslationEnabled, uint? ExpectedVersion)
+// ChatEnabled: null leaves the assistant switch as it is (QA PR #82).
+public sealed record AiSettingCommand([property: JsonRequired] bool TranslationEnabled, uint? ExpectedVersion, bool? ChatEnabled = null)
 { public override string ToString() => nameof(AiSettingCommand); }
 // TenantChoice: the stored choice of the company, null while the product default applies. ProviderReady: an AI service is configured on the server.
 public sealed record AiSettingsDto(string Key, bool TranslationEnabled, bool ProviderReady, bool? TenantChoice, string Source, bool CanManage, bool CanTranslate,
-    uint? Version, int MaxText);
+    uint? Version, int MaxText, bool ChatEnabled, bool? ChatChoice, string ChatSource);
 
 // The message is one of AiTranslationPolicy.Codes; never text of the request or the answer.
 public sealed class TranslationUnavailableException(string code = AiTranslationPolicy.Unavailable) : Exception(code);
@@ -89,6 +90,14 @@ public sealed class TranslationRateLimiter(SharedRateLimiter limiter)
         var own = await limiter.AcquireAsync(person, [tenant.ToString("D"), actor.ToString("D")], ct);
         return own.Allowed ? await limiter.AcquireAsync(company, [tenant.ToString("D")], ct) : own;
     }
+    // QA PR #82: null while as many translations of this company as allowed are running (AiTranslationPolicy.ConcurrentPerTenant).
+    private readonly Dictionary<Guid, int> running = [];
+    internal IDisposable? Enter(Guid tenant)
+    {
+        lock (running) { var now = running.GetValueOrDefault(tenant); if (now >= AiTranslationPolicy.ConcurrentPerTenant) return null; running[tenant] = now + 1; }
+        return new Place(() => { lock (running) { if (--running[tenant] == 0) running.Remove(tenant); } });
+    }
+    private sealed class Place(Action leave) : IDisposable { private Action? leave = leave; public void Dispose() => Interlocked.Exchange(ref leave, null)?.Invoke(); }
 }
 
 public static class AiTranslationEndpoints
@@ -105,9 +114,9 @@ public static class AiTranslationEndpoints
     {
         var g = app.MapGroup("/api/v1").RequireAuthorization("DirectoryRead");
         g.MapGet("/ai-settings", (HttpContext h, PoseidonDbContext db) => Get(h, db)).WithName("AiSettingsRead").Produces<AiSettingsDto>()
-            .WithDescription("The tenant switch ai.translation.enabled (\"Yapay zekâ ile çeviri\"): effective value, the stored company choice (null = product default: on while an AI service is configured) and whether the caller may change it or translate.");
+            .WithDescription("The tenant switches ai.translation.enabled (\"Yapay zekâ ile çeviri\") and ai.chat.enabled (\"Yapay zekâ asistanı (sohbet)\"): effective value, the stored company choice (null = product default: on while an AI service is configured) and whether the caller may change it or translate.");
         g.MapPut("/ai-settings", (HttpContext h, PoseidonDbContext db) => Save(h, db)).WithName("AiSettingsSave").Accepts<AiSettingCommand>("application/json").Produces<AiSettingsDto>()
-            .WithDescription("config.approve with write attribution; antiforgery. expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict).");
+            .WithDescription("config.approve with write attribution; antiforgery. chatEnabled (optional, null = unchanged) is the switch ai.chat.enabled of the Copilot conversation. expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict).");
         g.MapPost("/translations", (HttpContext h, PoseidonDbContext db) => Post(h, db)).WithName("AiTranslate").Accepts<TranslationCommand>("application/json").Produces<TranslationDto>()
             .WithDescription("Translates one definition text (tr⇄en, at most 2000 characters) with the configured AI service. Write-class permission, antiforgery, rate limited. 422 translation_disabled while the tenant switch is off; 503 translation_unavailable without a service. Nothing is stored.");
     }
@@ -122,7 +131,8 @@ public static class AiTranslationEndpoints
         var row = await db.TenantAiSettings.AsNoTracking().SingleOrDefaultAsync(ct);
         var ready = ProviderReady(h.RequestServices.GetRequiredService<CopilotSettings>());
         return new(AiTranslationPolicy.ParameterKey, AiTranslationPolicy.Enabled(row?.TranslationEnabled, ready), ready, row?.TranslationEnabled,
-            row == null ? AiTranslationPolicy.SourceDefault : AiTranslationPolicy.SourceTenant, MayManage(a), MayTranslate(a), row?.Version, AiTranslationPolicy.MaxText);
+            row == null ? AiTranslationPolicy.SourceDefault : AiTranslationPolicy.SourceTenant, MayManage(a), MayTranslate(a), row?.Version, AiTranslationPolicy.MaxText,
+            AiTranslationPolicy.Enabled(row?.ChatEnabled, ready), row?.ChatEnabled, row?.ChatEnabled == null ? AiTranslationPolicy.SourceDefault : AiTranslationPolicy.SourceTenant);
     }
 
     private static async Task<IResult> Get(HttpContext h, PoseidonDbContext db)
@@ -150,7 +160,7 @@ public static class AiTranslationEndpoints
             if (row == null && x.ExpectedVersion != null || row != null && row.Version != x.ExpectedVersion) return await RiskCommands.Fail(h, Command, 409, "version_conflict", a.TenantId);
             if (row == null) db.TenantAiSettings.Add(row = new TenantAiSetting { TenantId = a.TenantId });
             else db.Entry(row).Property(r => r.Version).OriginalValue = x.ExpectedVersion!.Value;
-            row.TranslationEnabled = x.TranslationEnabled; row.UpdatedBy = a.Id; row.UpdatedAt = RiskCommands.Now(h);
+            row.TranslationEnabled = x.TranslationEnabled; if (x.ChatEnabled is { } chat) row.ChatEnabled = chat; row.UpdatedBy = a.Id; row.UpdatedAt = RiskCommands.Now(h);
             await db.SaveChangesAsync(ct);
         }
         catch (DbUpdateConcurrencyException) { return await RiskCommands.Fail(h, Command, 409, "version_conflict", a.TenantId); }
@@ -176,7 +186,9 @@ public static class AiTranslationEndpoints
         if (!AiTranslationPolicy.Enabled(choice, ready)) return ready
             ? await RiskCommands.Fail(h, Translate, 422, AiTranslationPolicy.Disabled)
             : await RiskCommands.Fail(h, Translate, 503, AiTranslationPolicy.Unavailable);
-        var decision = await h.RequestServices.GetRequiredService<TranslationRateLimiter>().AcquireAsync(a.TenantId, a.Id, ct);
+        var limiter = h.RequestServices.GetRequiredService<TranslationRateLimiter>(); using var place = limiter.Enter(a.TenantId);
+        if (place == null) { h.Response.Headers.RetryAfter = "5"; return await RiskCommands.Fail(h, Translate, 429, AiTranslationPolicy.Busy); }
+        var decision = await limiter.AcquireAsync(a.TenantId, a.Id, ct);
         if (!decision.Allowed) { RateLimitingRuntime.RetryAfter(h, decision); return await RiskCommands.Fail(h, Translate, 429, "request_limit"); }
         // Written before the text leaves the server; the text itself is never written anywhere.
         await RiskCommands.Audit(h, Translate, "Attempted");

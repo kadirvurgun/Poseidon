@@ -124,3 +124,9 @@ it('keeps only the conversation of the person now signed in on the tab', () => {
   expect(window.sessionStorage.getItem('poseidon.copilot.chat.v1:previous-person')).toBeNull()
   expect(window.sessionStorage.getItem(`poseidon.copilot.chat.v1:${owner}`)).toContain('FICTIONAL mine')
 })
+it('says in Turkish that the company switched the assistant off', async () => {
+  answer = async () => json({ code: 'copilot_disabled' }, 422)
+  render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={() => {}} onClose={() => {}}/>)
+  ask('Sertifikalar ne zaman bitiyor?')
+  expect((await screen.findByRole('alert')).textContent).toContain('Yapay zekâ asistanı şirketiniz için kapalı')
+})

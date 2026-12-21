@@ -8,6 +8,8 @@ public sealed class TenantAiSetting : ITenantEntity
 {
     public Guid TenantId { get; set; }
     public bool TranslationEnabled { get; set; }
+    // QA PR #82: "Yapay zekâ asistanı (sohbet)" (ai.chat.enabled). Null = the product default (on while an AI service is configured).
+    public bool? ChatEnabled { get; set; }
     public Guid UpdatedBy { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public uint Version { get; set; }

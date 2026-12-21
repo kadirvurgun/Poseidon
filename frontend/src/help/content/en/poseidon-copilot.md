@@ -18,6 +18,7 @@ The assistant opens on every page: press the **sparkle icon** in the top bar and
 ## Before you start
 - You need the permission to use the assistant, and the permission to read the records you ask about.
 - The AI service must be set up on the server. If it is not, the panel says so; tell your system administrator.
+- The company switch **Settings › AI assistant (chat)** must be on (default: on while an AI service is set up). To answer, the assistant sends short texts of records you may read to the AI service configured on the server; when a person with the approval right of the company settings switches it off, the panel is hidden and the chat cannot be used.
 - A company rule is optional. An approved **Copilot use rule** decides which record groups are used, which model answers and which AI service is allowed; without one the standard record groups are used, which hold no health, crew or safety report data.
 
 ## Step by step

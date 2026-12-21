@@ -15,7 +15,12 @@ public static class AiTranslationPolicy
     public const string SourceDefault = "DEFAULT", SourceTenant = "TENANT";
     // Closed refusal codes of the translation endpoint (SecurityEventCodes lists them; the text is never logged).
     public const string Disabled = "translation_disabled", Unavailable = "translation_unavailable", Refused = "translation_refused", Busy = "translation_busy";
-    public static readonly string[] Codes = [Disabled, Unavailable, Refused, Busy];
+    // QA PR #82: the Copilot conversation sends short texts of company records to the configured AI service. The company's consent switch
+    // "Yapay zekâ asistanı (sohbet)" (ai.chat.enabled) follows the same default rule as translation: on while an AI service is configured.
+    public const string ChatParameterKey = "ai.chat.enabled", ChatDisabled = "copilot_disabled";
+    public static readonly string[] Codes = [Disabled, Unavailable, Refused, Busy, ChatDisabled];
+    // Translations running at once per tenant (as CopilotRateLimiter.Enter): one more is answered 429 translation_busy instead of piling up on the service.
+    public const int ConcurrentPerTenant = 4;
 
     // Null when the request may be translated; otherwise the closed field error.
     public static string? Validate(string? text, string? from, string? to)

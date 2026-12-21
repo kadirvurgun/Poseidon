@@ -18,6 +18,7 @@ Asistan her sayfada açılabilir: üst çubuktaki **parıltı simgesine** basın
 ## Başlamadan önce
 - Asistanı kullanma yetkiniz ve sorduğunuz kayıtları okuma yetkiniz olmalıdır.
 - Yapay zekâ hizmeti sunucuda kurulmuş olmalıdır. Kurulmamışsa panel bunu Türkçe olarak söyler; sistem yöneticinize iletin.
+- Şirketin **Ayarlar › Yapay zekâ asistanı (sohbet)** anahtarı açık olmalıdır (varsayılan: yapay zekâ hizmeti kuruluysa açık). Asistan, soruyu yanıtlamak için okuyabildiğiniz kayıtların kısa metinlerini sunucuda tanımlı yapay zekâ hizmetine gönderir; şirket ayarlarını onaylama yetkisi olan kişi bu anahtarı kapatırsa panel gizlenir ve sohbet kullanılamaz.
 - Şirket kuralı zorunlu değildir. Onaylı bir **Copilot kullanım kuralı** varsa hangi kayıt gruplarının kullanılacağını, hangi modelin yanıt vereceğini ve hangi yapay zekâ hizmetine izin verildiğini o belirler; yoksa sağlık, mürettebat ve emniyet bildirimi içermeyen standart kayıt grupları kullanılır.
 
 ## Adım adım

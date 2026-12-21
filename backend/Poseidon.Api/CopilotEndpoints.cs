@@ -57,6 +57,8 @@ public static class CopilotEndpoints
     // UXF-01: plain conversation needs no company rule; the default groups apply. An approved rule still narrows the groups, chooses the model and allows the service.
     internal static string? ChatBlocker(CompanyRule? rule, CopilotSettings s, string? missing) => missing != null ? "copilot_not_configured" :
         rule == null || CompanyRuleEndpoints.Content(rule).RequiredInputs.Contains(s.Provider) ? null : "provider_not_allowed";
+    // Reached only with a configured service (ChatBlocker), so the default of the switch is on.
+    internal static bool ChatAllowed(bool? tenantChoice) => AiTranslationPolicy.Enabled(tenantChoice, true);
 
     private static async Task<IResult> Chat(HttpContext h, PoseidonDbContext db)
     {
@@ -69,6 +71,9 @@ public static class CopilotEndpoints
             CopilotChat.Normalize([.. x.Turns.Select(t => t == null ? null : new CopilotChat.Turn(t.Role, t.Text))]) is not { } turns) return await RiskCommands.Fail(h, Answer, 400, "invalid_request");
         var s = h.RequestServices.GetRequiredService<CopilotSettings>(); var rule = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Copilot, ct);
         if (ChatBlocker(rule, s, s.Missing(Environment.GetEnvironmentVariable)) is { } blocker) return await RiskCommands.Fail(h, Answer, blocker == "copilot_not_configured" ? 503 : 422, blocker, rule?.Id);
+        // QA PR #82: the company's consent switch ai.chat.enabled (Ayarlar › Yapay zekâ asistanı). The hidden toggle is a convenience, this is the gate.
+        if (!ChatAllowed(await db.TenantAiSettings.AsNoTracking().Select(r => r.ChatEnabled).SingleOrDefaultAsync(ct)))
+            return await RiskCommands.Fail(h, Answer, 422, AiTranslationPolicy.ChatDisabled, rule?.Id);
         var content = rule == null ? null : CompanyRuleEndpoints.Content(rule); var groups = content?.AcceptableAreas ?? CopilotChat.DefaultGroups;
 
         var vesselId = x.VesselId; var scope = await Vessels(db, a, vesselId, ct); if (vesselId != null && scope.Length == 0) return await RiskCommands.Fail(h, Answer, 404, "resource_not_found");

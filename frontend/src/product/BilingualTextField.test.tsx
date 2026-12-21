@@ -8,7 +8,7 @@ import { decodeAiSettings, resetAiSettingsCache, type AiSettings } from './ai-tr
 
 // UXF-02 "AI ile çevir": mocked API only; synthetic texts, no credential exists.
 const settings = (patch: Partial<AiSettings> = {}): AiSettings => ({ key: 'ai.translation.enabled', translationEnabled: true, providerReady: true, tenantChoice: null,
-  source: 'DEFAULT', canManage: true, canTranslate: true, version: null, maxText: 2000, ...patch })
+  source: 'DEFAULT', canManage: true, canTranslate: true, version: null, maxText: 2000, chatEnabled: true, chatChoice: null, chatSource: 'DEFAULT', ...patch })
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const fetcher = vi.fn()
 let calls: { url: string; method: string; body: unknown; headers: Record<string, string> }[] = []
@@ -124,10 +124,10 @@ describe('ai settings contract and switch', () => {
     const user = userEvent.setup()
     render(<AiTranslationSettingCard language="tr" csrf="synthetic-only" initial={settings({ version: null })}/>)
     expect(screen.getByText('Yapay zekâ ile çeviri')).toBeInTheDocument()
-    expect(screen.getByText(/Varsayılan değer/)).toBeInTheDocument()
-    const toggle = screen.getByRole('switch'); expect(toggle).toBeChecked()
+    expect(screen.getAllByText(/Varsayılan değer/)).toHaveLength(2)
+    const toggle = screen.getByRole('switch', { name: 'Yapay zekâ ile çeviri' }); expect(toggle).toBeChecked()
     await user.click(toggle)
-    await waitFor(() => expect(screen.getByRole('switch')).not.toBeChecked())
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Yapay zekâ ile çeviri' })).not.toBeChecked())
     expect(calls[0]).toMatchObject({ url: '/api/v1/ai-settings', method: 'PUT', body: { translationEnabled: false, expectedVersion: null } })
     expect(screen.getByText(/Şirketin seçimi/)).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Ayar kaydedildi.')
@@ -135,9 +135,24 @@ describe('ai settings contract and switch', () => {
 
   it('stays locked without an AI service or without the approval right', () => {
     const { unmount } = render(<AiTranslationSettingCard language="tr" csrf="synthetic-only" initial={settings({ providerReady: false, translationEnabled: false })}/>)
-    expect(screen.getByRole('switch')).toBeDisabled(); expect(screen.getByRole('note')).toHaveTextContent('yapay zekâ hizmeti tanımlı değil')
+    expect(screen.getByRole('switch', { name: 'Yapay zekâ ile çeviri' })).toBeDisabled(); expect(screen.getByRole('note')).toHaveTextContent('yapay zekâ hizmeti tanımlı değil')
     unmount()
     render(<AiTranslationSettingCard language="tr" csrf="synthetic-only" initial={settings({ canManage: false })}/>)
-    expect(screen.getByRole('switch')).toBeDisabled(); expect(screen.getByRole('note')).toHaveTextContent('onaylama yetkisi')
+    expect(screen.getByRole('switch', { name: 'Yapay zekâ ile çeviri' })).toBeDisabled(); expect(screen.getByRole('note')).toHaveTextContent('onaylama yetkisi')
+    expect(screen.getByRole('switch', { name: 'Yapay zekâ asistanı (sohbet)' })).toBeDisabled()
+  })
+
+  // QA PR #82: the company's consent to send record texts to the AI service in the assistant conversation.
+  it('lets a manager turn the assistant chat off without touching the translation switch', async () => {
+    record(200, settings({ chatEnabled: false, chatChoice: false, chatSource: 'TENANT', version: 8 }))
+    const user = userEvent.setup()
+    render(<AiTranslationSettingCard language="tr" csrf="synthetic-only" initial={settings({ version: 7 })}/>)
+    expect(screen.getByText(/yapay zekâ hizmetine gönderir/)).toBeInTheDocument()
+    const chat = screen.getByRole('switch', { name: 'Yapay zekâ asistanı (sohbet)' }); expect(chat).toBeChecked()
+    await user.click(chat)
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Yapay zekâ asistanı (sohbet)' })).not.toBeChecked())
+    expect(calls[0]).toMatchObject({ method: 'PUT', body: { translationEnabled: true, expectedVersion: 7, chatEnabled: false } })
+    expect(screen.getByRole('switch', { name: 'Yapay zekâ ile çeviri' })).toBeChecked()
+    expect(() => decodeAiSettings({ ...settings(), chatEnabled: 'yes' })).toThrow()
   })
 })

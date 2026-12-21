@@ -8043,7 +8043,8 @@
       "modelInEffect": "Model in use",
       "ms_RULE": "chosen by the company rule",
       "ms_SERVER_DEFAULT": "server default: the company rule chooses no model",
-      "ms_RULE_MODEL_UNAVAILABLE": "server default: the server no longer offers the model {{model}} of the company rule"
+      "ms_RULE_MODEL_UNAVAILABLE": "server default: the server no longer offers the model {{model}} of the company rule",
+      "code_copilot_disabled": "The AI assistant is switched off for your company (Settings › AI assistant)."
     },
     "RecordReferences_tsx_copy": {
       "search": "Поиск: {{field}}",
@@ -13121,7 +13122,8 @@
       "err_offline": "There is no internet connection. Try again when you are back online.",
       "err_permission_denied": "You may not use the assistant, or your session changed. Reload the page.",
       "err_invalid_request": "The message could not be sent. Shorten it or start a new chat.",
-      "err_failed": "The message could not be sent. Try again."
+      "err_failed": "The message could not be sent. Try again.",
+      "err_copilot_disabled": "The AI assistant is switched off for your company. A person with the approval right of the company settings can switch it on in Settings › AI assistant (chat)."
     },
     "IntegrationProfileWorkspace_tsx_copy": {
       "eyebrow": "Settings › Integrations",

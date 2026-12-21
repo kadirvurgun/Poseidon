@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import type { Session } from './directory-contract'
 import { changeAppLanguage } from '../i18n'
+import { resetAiSettingsCache } from './ai-translation-api'
 
 vi.mock('./WorkspaceContextBar', () => ({ WorkspaceContextBar: () => <div>Scoped context</div> }))
 vi.mock('./WorkspaceRoleNavigation', () => ({ WorkspaceRoleNavigation: () => <div>Scoped work view<button>Hidden work-view action</button></div> }))
@@ -219,4 +220,15 @@ it('shows the saved company name and logo of the tenant in the top bar after sig
   await waitFor(() => expect(within(brand).getByText('FICTIONAL Liman A.Ş.')).toBeInTheDocument())
   expect(within(brand).getByTestId('tenant-logo')).toHaveAttribute('src', '/api/v1/tenant-branding/logo?v=3')
   resetTenantBranding()
+})
+// QA PR #82: the company switch ai.chat.enabled hides the assistant control and panel (the server refuses the chat as well).
+it('hides the assistant control while the company switched the AI assistant off', async () => {
+  history.replaceState(null, '', '/app/fleet'); resetAiSettingsCache()
+  const ai = { key: 'ai.translation.enabled', translationEnabled: true, providerReady: true, tenantChoice: null, source: 'DEFAULT', canManage: false, canTranslate: false, version: 3, maxText: 2000,
+    chatEnabled: false, chatChoice: false, chatSource: 'TENANT' }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => response(String(url).endsWith('/ai-settings') ? ai : { ...menu, destinations: [...menu.destinations, { key: 'poseidon-copilot', href: '/app/poseidon-copilot' }] })))
+  render(view())
+  await screen.findByRole('button', { name: 'Fleet area' })
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Open assistant' })).not.toBeInTheDocument())
+  resetAiSettingsCache()
 })

@@ -139,6 +139,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     private static string? TrainingTypeRef(object? value) => value is Guid id ? id.ToString("D") : null;
     private static string? EquipmentTypeRef(object? value) => value is Guid id ? id.ToString("D") : null;
     private static string Number(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private static string? Switch(bool? value) => value switch { true => "true", false => "false", null => null };
 
     // IDENTITY-LOCAL-01: identity rows expose closed states, counts and owner ids only. Password hashes, TOTP secrets, token and
     // recovery hashes, login names, e-mail addresses, provider secrets/endpoints, avatars and mail payloads are always withheld.
@@ -1332,7 +1333,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // UXF-02: the closed switch value only.
             TenantAiSetting s => new(null, s.TenantId, "TenantAiSetting", null, null, Fields(
                 Field("TranslationEnabled", entry.State == EntityState.Added ? null : (bool)entry.Property(nameof(TenantAiSetting.TranslationEnabled)).OriginalValue! ? "true" : "false",
-                    s.TranslationEnabled ? "true" : "false"))),
+                    s.TranslationEnabled ? "true" : "false"),
+                // QA PR #82: the assistant consent switch (null = product default).
+                Field("ChatEnabled", entry.State == EntityState.Added ? null : Switch((bool?)entry.Property(nameof(TenantAiSetting.ChatEnabled)).OriginalValue), Switch(s.ChatEnabled)))),
             TenantDefinition d => new(null, d.Id, "TenantDefinition", entry.State == EntityState.Added ? null : d.Revision, d.Revision, Fields(
                 Field("Kind", null, Closed(d.Kind, Poseidon.Domain.TenantDefinitionPolicy.Kinds)), Field("Revision", null, Number(d.Revision)),
                 Field("State", BeforeState(Poseidon.Domain.TenantDefinitionPolicy.States), Closed(d.State, Poseidon.Domain.TenantDefinitionPolicy.States)), Field("ContentJson", null, null, "RevisionReference"),

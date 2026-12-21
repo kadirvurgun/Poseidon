@@ -92,4 +92,34 @@ public sealed class AiTranslationProviderTests
         Assert.True(AiTranslationEndpoints.MayTranslate(Actor(["directory.read", "directory.write"])));
         Assert.False(AiTranslationEndpoints.MayTranslate(Actor(["directory.read"])));
     }
+
+    // QA PR #82 (finding 7): at most AiTranslationPolicy.ConcurrentPerTenant translations of one company run at once; the next one is answered
+    // translation_busy, a place is free again when a translation ends, and another company is not affected.
+    [Fact]
+    public void Translations_of_one_company_run_side_by_side_only_up_to_the_limit()
+    {
+        var limiter = new TranslationRateLimiter(null!); Guid company = Guid.NewGuid(), other = Guid.NewGuid();
+        var places = Enumerable.Range(0, AiTranslationPolicy.ConcurrentPerTenant).Select(_ => limiter.Enter(company)).ToArray();
+        Assert.All(places, Assert.NotNull);
+        Assert.Null(limiter.Enter(company));
+        using (var elsewhere = limiter.Enter(other)) Assert.NotNull(elsewhere);
+        places[0]!.Dispose(); places[0]!.Dispose();
+        using var again = limiter.Enter(company); Assert.NotNull(again);
+        Assert.Null(limiter.Enter(company));
+        Assert.Contains(AiTranslationPolicy.Busy, AiTranslationPolicy.Codes);
+    }
+
+    // QA PR #82 (finding 5): the company's consent switch of the assistant conversation; on by default once a service is configured.
+    [Fact]
+    public void The_assistant_chat_follows_the_company_switch_and_is_on_by_default()
+    {
+        Assert.True(CopilotEndpoints.ChatAllowed(null));
+        Assert.True(CopilotEndpoints.ChatAllowed(true));
+        Assert.False(CopilotEndpoints.ChatAllowed(false));
+        Assert.Contains(AiTranslationPolicy.ChatDisabled, AiTranslationPolicy.Codes);
+        Assert.Equal("copilot_disabled", AiTranslationPolicy.ChatDisabled);
+        // The switch is part of the settings answer and of the save command (null = unchanged).
+        Assert.Contains("ChatEnabled", typeof(AiSettingsDto).GetProperties().Select(p => p.Name));
+        Assert.Null(new AiSettingCommand(true, 1).ChatEnabled);
+    }
 }

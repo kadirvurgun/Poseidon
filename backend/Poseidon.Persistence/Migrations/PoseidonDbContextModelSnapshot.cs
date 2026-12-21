@@ -22496,6 +22496,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool?>("ChatEnabled")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("TranslationEnabled")
                         .HasColumnType("boolean");
 
