@@ -236,7 +236,12 @@
       "assessment_state_locked": "Оценка на сервере больше не черновик (отправлена, проверена или утверждена), поэтому офлайн-изменение не применено.",
       "offline_replay_refused": "Сервер отказался применить эту офлайн-запись, так как она изменила бы статус или утверждение оценки. Ничего не изменено.",
       "offline_effectiveness_online": "Указание, что мера контроля эффективна, требует связи и человека; офлайн-запись не применена.",
-      "offline_policy_setting_unreadable": "Сохранённую редакцию офлайн-политики невозможно прочитать, и по ней нельзя принять решение; предложите новую редакцию."
+      "offline_policy_setting_unreadable": "Сохранённую редакцию офлайн-политики невозможно прочитать, и по ней нельзя принять решение; предложите новую редакцию.",
+      "credential_not_editable": "Only a draft document can be edited; renew a submitted or verified document instead.",
+      "credential_renewal_open": "A renewal of this document is already open.",
+      "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
+      "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
     }
   },
   "code": {

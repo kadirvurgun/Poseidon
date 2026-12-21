@@ -236,7 +236,12 @@
       "assessment_state_locked": "該評估在伺服器上已不再是草稿（已提交、審查或核准），因此未套用離線變更。",
       "offline_replay_refused": "伺服器拒絕套用此離線記錄，因為它會改變評估的狀態或核准。沒有任何變更。",
       "offline_effectiveness_online": "聲明控制措施有效需要網路連線與人員操作；離線記錄未被套用。",
-      "offline_policy_setting_unreadable": "無法讀取已儲存的離線政策修訂，也無法對其作出決定；請提出新的修訂。"
+      "offline_policy_setting_unreadable": "無法讀取已儲存的離線政策修訂，也無法對其作出決定；請提出新的修訂。",
+      "credential_not_editable": "Only a draft document can be edited; renew a submitted or verified document instead.",
+      "credential_renewal_open": "A renewal of this document is already open.",
+      "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
+      "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
     }
   },
   "code": {

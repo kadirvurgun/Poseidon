@@ -140,7 +140,9 @@ internal static class PersonCredentialStorage
         model.Entity<PersonCredential>(b => {
             b.ToTable("PersonCredentials", "crew", t => t.HasCheckConstraint("CK_PersonCredential_Values",
                 In("State", PersonCredentialStates.All) + " AND (\"ExpiryKind\" IS NULL OR " + In("ExpiryKind", PersonCredentialExpiryKinds.All) + ")" +
-                " AND \"Revision\">0 AND (\"IssueDate\" IS NULL OR \"ExpiryDate\" IS NULL OR \"ExpiryDate\">=\"IssueDate\")" +
+                " AND \"Revision\">0" +
+                // POL-DEFAULT-01: a draft keeps inconsistent dates as entered (e.g. an imported expiry before issue); submission refuses them.
+                " AND (\"State\" IN ('Draft','Rejected','Cancelled') OR \"IssueDate\" IS NULL OR \"ExpiryDate\" IS NULL OR \"ExpiryDate\">=\"IssueDate\")" +
                 // A submitted, verified or superseded record has passed the submission rules.
                 " AND (\"State\" IN ('Draft','Rejected','Cancelled') OR \"TypeCode\" IS NOT NULL AND \"Issuer\" IS NOT NULL AND \"IssueDate\" IS NOT NULL AND \"ExpiryKind\" IN ('Dated','NoStatedExpiry')" +
                 " AND (\"ExpiryKind\"<>'Dated' OR \"ExpiryDate\" IS NOT NULL) AND (\"Number\" IS NOT NULL OR \"NumberAbsentReason\" IS NOT NULL))" +

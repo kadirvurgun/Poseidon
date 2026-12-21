@@ -236,7 +236,12 @@
       "assessment_state_locked": "Hodnocení již na serveru není konceptem (bylo odesláno, zkontrolováno nebo schváleno), proto offline změna nebyla použita.",
       "offline_replay_refused": "Server odmítl použít tento offline záznam, protože by změnil stav nebo schválení hodnocení. Nic nebylo změněno.",
       "offline_effectiveness_online": "Uvedení, že kontrolní opatření je účinné, vyžaduje připojení a osobu; offline záznam nebyl použit.",
-      "offline_policy_setting_unreadable": "Uloženou revizi offline politiky nelze přečíst ani o ní rozhodnout; navrhněte novou revizi."
+      "offline_policy_setting_unreadable": "Uloženou revizi offline politiky nelze přečíst ani o ní rozhodnout; navrhněte novou revizi.",
+      "credential_not_editable": "Only a draft document can be edited; renew a submitted or verified document instead.",
+      "credential_renewal_open": "A renewal of this document is already open.",
+      "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
+      "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
     }
   },
   "code": {

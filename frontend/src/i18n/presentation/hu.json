@@ -236,7 +236,12 @@
       "assessment_state_locked": "Az értékelés a szerveren már nem piszkozat (beküldték, felülvizsgálták vagy jóváhagyták), ezért az offline módosítás nem lett alkalmazva.",
       "offline_replay_refused": "A szerver megtagadta ennek az offline rekordnak az alkalmazását, mert megváltoztatta volna az értékelés állapotát vagy jóváhagyását. Semmi sem változott.",
       "offline_effectiveness_online": "Egy kontrollintézkedés hatásosnak nyilvánítása kapcsolatot és egy személyt igényel; az offline rekord nem lett alkalmazva.",
-      "offline_policy_setting_unreadable": "A tárolt offline szabályzatváltozat nem olvasható és nem lehet dönteni róla; javasoljon új változatot."
+      "offline_policy_setting_unreadable": "A tárolt offline szabályzatváltozat nem olvasható és nem lehet dönteni róla; javasoljon új változatot.",
+      "credential_not_editable": "Only a draft document can be edited; renew a submitted or verified document instead.",
+      "credential_renewal_open": "A renewal of this document is already open.",
+      "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
+      "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
     }
   },
   "code": {

@@ -236,7 +236,12 @@
       "assessment_state_locked": "मूल्यांकन अब सर्वर पर ड्राफ़्ट नहीं है (जमा, समीक्षित या अनुमोदित), इसलिए ऑफ़लाइन बदलाव लागू नहीं हुआ।",
       "offline_replay_refused": "सर्वर ने यह ऑफ़लाइन रिकॉर्ड लागू करने से मना किया क्योंकि इससे मूल्यांकन की स्थिति या अनुमोदन बदल जाता। कुछ नहीं बदला।",
       "offline_effectiveness_online": "किसी नियंत्रण उपाय को प्रभावी बताने के लिए कनेक्शन और एक व्यक्ति चाहिए; ऑफ़लाइन रिकॉर्ड लागू नहीं हुआ।",
-      "offline_policy_setting_unreadable": "संग्रहीत ऑफ़लाइन नीति संशोधन पढ़ा नहीं जा सकता और उस पर निर्णय नहीं लिया जा सकता; नया संशोधन प्रस्तावित करें।"
+      "offline_policy_setting_unreadable": "संग्रहीत ऑफ़लाइन नीति संशोधन पढ़ा नहीं जा सकता और उस पर निर्णय नहीं लिया जा सकता; नया संशोधन प्रस्तावित करें।",
+      "credential_not_editable": "Only a draft document can be edited; renew a submitted or verified document instead.",
+      "credential_renewal_open": "A renewal of this document is already open.",
+      "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
+      "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
     }
   },
   "code": {

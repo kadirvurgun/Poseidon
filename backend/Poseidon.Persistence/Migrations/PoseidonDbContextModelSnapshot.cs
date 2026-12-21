@@ -15741,7 +15741,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("PersonCredentials", "crew", t =>
                         {
-                            t.HasCheckConstraint("CK_PersonCredential_Values", "\"State\" IN ('Draft','Submitted','Verified','Rejected','Superseded','Cancelled') AND (\"ExpiryKind\" IS NULL OR \"ExpiryKind\" IN ('Dated','NoStatedExpiry','Unknown')) AND \"Revision\">0 AND (\"IssueDate\" IS NULL OR \"ExpiryDate\" IS NULL OR \"ExpiryDate\">=\"IssueDate\") AND (\"State\" IN ('Draft','Rejected','Cancelled') OR \"TypeCode\" IS NOT NULL AND \"Issuer\" IS NOT NULL AND \"IssueDate\" IS NOT NULL AND \"ExpiryKind\" IN ('Dated','NoStatedExpiry') AND (\"ExpiryKind\"<>'Dated' OR \"ExpiryDate\" IS NOT NULL) AND (\"Number\" IS NOT NULL OR \"NumberAbsentReason\" IS NOT NULL)) AND (\"SupersedesCredentialId\" IS NULL OR \"SupersedesCredentialId\"<>\"Id\")");
+                            t.HasCheckConstraint("CK_PersonCredential_Values", "\"State\" IN ('Draft','Submitted','Verified','Rejected','Superseded','Cancelled') AND (\"ExpiryKind\" IS NULL OR \"ExpiryKind\" IN ('Dated','NoStatedExpiry','Unknown')) AND \"Revision\">0 AND (\"State\" IN ('Draft','Rejected','Cancelled') OR \"IssueDate\" IS NULL OR \"ExpiryDate\" IS NULL OR \"ExpiryDate\">=\"IssueDate\") AND (\"State\" IN ('Draft','Rejected','Cancelled') OR \"TypeCode\" IS NOT NULL AND \"Issuer\" IS NOT NULL AND \"IssueDate\" IS NOT NULL AND \"ExpiryKind\" IN ('Dated','NoStatedExpiry') AND (\"ExpiryKind\"<>'Dated' OR \"ExpiryDate\" IS NOT NULL) AND (\"Number\" IS NOT NULL OR \"NumberAbsentReason\" IS NOT NULL)) AND (\"SupersedesCredentialId\" IS NULL OR \"SupersedesCredentialId\"<>\"Id\")");
                         });
                 });
 

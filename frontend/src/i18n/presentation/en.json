@@ -236,7 +236,12 @@
       "assessment_state_locked": "The assessment is no longer a draft on the server (it was submitted, reviewed or approved), so the offline change was not applied.",
       "offline_replay_refused": "The server refused to apply this offline record because it would have changed the assessment's status or approval. Nothing was changed.",
       "offline_effectiveness_online": "Stating a control measure as effective needs a connection and a person; the offline record was not applied.",
-      "offline_policy_setting_unreadable": "The stored offline policy revision cannot be read and cannot be decided; propose a new revision."
+      "offline_policy_setting_unreadable": "The stored offline policy revision cannot be read and cannot be decided; propose a new revision.",
+      "credential_not_editable": "Only a draft document can be edited; renew a submitted or verified document instead.",
+      "credential_renewal_open": "A renewal of this document is already open.",
+      "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
+      "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
     }
   },
   "code": {
