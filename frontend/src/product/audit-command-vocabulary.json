@@ -684,7 +684,13 @@
     "SmsReviewCreate": "PREPARATION_COMMAND",
     "SmsReviewSave": "PREPARATION_COMMAND",
     "SmsReviewStep": "HUMAN_REVIEW_WORKFLOW",
-    "SmsReviewRecommendationStep": "HUMAN_REVIEW_WORKFLOW"
+    "SmsReviewRecommendationStep": "HUMAN_REVIEW_WORKFLOW",
+    "EmissionFactorSetCreate": "PREPARATION_COMMAND",
+    "EmissionFactorSetSave": "PREPARATION_COMMAND",
+    "EmissionFactorSetStep": "HUMAN_REVIEW_WORKFLOW",
+    "EmissionReportCreate": "PREPARATION_COMMAND",
+    "EmissionReportSave": "PREPARATION_COMMAND",
+    "EmissionReportStep": "HUMAN_REVIEW_WORKFLOW"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",

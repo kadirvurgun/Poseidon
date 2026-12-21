@@ -297,7 +297,13 @@
       "rule_identity_immutable": "規則鍵和來源不能更改，請改為新建規則。",
       "sms_review_not_acknowledged": "辦公室尚未確認收到此評審，因此暫不能答覆其建議。",
       "sms_review_period_exists": "此船舶和期間的評審已發送。",
-      "sms_review_recommendation_decided": "辦公室已作出決定的建議不能更改或刪除。"
+      "sms_review_recommendation_decided": "辦公室已作出決定的建議不能更改或刪除。",
+      "emission_factor_incomplete": "因子集尚未完成，因此目前無法核准。請填入每個缺漏數值及其來源，再請第二人核准。",
+      "emission_factor_draft_exists": "此類已有一份開啟中的因子集草稿。請先完成或撤回該草稿，再建立新的草稿。",
+      "emission_report_incomplete": "燃料報告尚未完成。請輸入每個缺漏部分，或標示為未知並說明原因，然後重新送出。",
+      "emission_report_overlap": "該船舶另一份已送出的燃料報告已涵蓋此期間的一部分。請變更期間，或請退回並更正該報告。",
+      "person_link_required_to_decide": "請先在人力資源中將此帳戶關聯到一個人；第二人核查需要知道您是誰。",
+      "writer_person_link_required": "編寫或提交此項的某人的帳戶尚未在人力資源中連結到人員。請先讓人力資源連結該帳戶；第二人審核必須知道是誰編寫的。"
     }
   },
   "code": {

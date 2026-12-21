@@ -10865,6 +10865,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/emissions/factor-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionFactorSetList"];
+        put?: never;
+        post: operations["EmissionFactorSetCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/factor-sets/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionFactorProposalList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/factor-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionFactorSetRead"];
+        put: operations["EmissionFactorSetSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/factor-sets/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmissionFactorSetStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionReportList"];
+        put?: never;
+        post: operations["EmissionReportCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionReportRead"];
+        put: operations["EmissionReportSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/reports/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmissionReportStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/vessels/{vesselId}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionSummaryRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/vessels/{vesselId}/waste-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WasteBalanceRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/appraisal-templates": {
         parameters: {
             query?: never;
@@ -20536,6 +20680,20 @@ export interface components {
             /** @default RECORDED_UNASSESSED */
             qualification: string;
         };
+        CiiResult: {
+            applicability: string;
+            applicabilityReasons: string[];
+            attained: components["schemas"]["EmissionFigure"];
+            reference: components["schemas"]["EmissionFigure"];
+            reductionFactor: components["schemas"]["EmissionFigure"];
+            required: components["schemas"]["EmissionFigure"];
+            rating: null | string;
+            boundaries: null | number[];
+            /** Format: double */
+            capacity: null | number;
+            metric: null | string;
+            reasons: string[];
+        };
         ClassificationDeleteCommand: {
             /** Format: uint32 */
             expectedVersion: null | number;
@@ -25458,11 +25616,143 @@ export interface components {
             canWrite: boolean;
             qualifications: string[];
         };
+        EmissionCiiBand: {
+            shipType: string;
+            metric: null | string;
+            /** Format: double */
+            from: null | number;
+            /** Format: double */
+            to: null | number;
+            /** Format: double */
+            floor: null | number;
+            /** Format: double */
+            cap: null | number;
+            /** Format: double */
+            a: null | number;
+            /** Format: double */
+            c: null | number;
+            /** Format: double */
+            d1: null | number;
+            /** Format: double */
+            d2: null | number;
+            /** Format: double */
+            d3: null | number;
+            /** Format: double */
+            d4: null | number;
+            source: null | string;
+        };
+        EmissionCoverageDto: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            coveredUntil: null | string;
+            fullYear: boolean;
+            gaps: components["schemas"]["EmissionGapDto"][];
+            /** Format: int32 */
+            reports: number;
+            /** Format: int32 */
+            unverified: number;
+            /** Format: int32 */
+            open: number;
+            finished: boolean;
+            tail: null | components["schemas"]["EmissionGapDto"];
+        };
         EmissionCriterion: {
             field: string;
             operator: string;
             value: null | components["schemas"]["JsonElement"];
             verification: string;
+        };
+        EmissionFactorContent: {
+            title: null | string;
+            note: null | string;
+            sources: components["schemas"]["EmissionSource"][];
+            fuels: components["schemas"]["EmissionFuelFactor"][];
+            bands: components["schemas"]["EmissionCiiBand"][];
+            years: components["schemas"]["EmissionYearValue"][];
+            parameters: components["schemas"]["EmissionParameter"][];
+        };
+        EmissionFactorProposalDto: {
+            kind: string;
+            content: components["schemas"]["EmissionFactorContent"];
+        };
+        EmissionFactorSetCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            content: components["schemas"]["EmissionFactorContent"];
+        };
+        EmissionFactorSetDto: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: int32 */
+            number: number;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int64 */
+            revision: number;
+            content: components["schemas"]["EmissionFactorContent"];
+            invalid: string[];
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            history: components["schemas"]["EmissionHistoryDto"][];
+        };
+        EmissionFactorSetRow: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: int32 */
+            number: number;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            title: null | string;
+            /** Format: int32 */
+            missingCount: number;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+        };
+        EmissionFactorSetSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["EmissionFactorContent"];
+        };
+        EmissionFactorSetsDto: {
+            items: components["schemas"]["EmissionFactorSetRow"][];
+            canDraft: boolean;
+            canApprove: boolean;
+        };
+        EmissionFactsDto: {
+            kind: string;
+            shipType: null | string;
+            shipTypeKnowledge: string;
+            /** Format: double */
+            grossTonnage: null | number;
+            grossTonnageKnowledge: string;
+            /** Format: double */
+            deadweight: null | number;
+        };
+        EmissionFigure: {
+            state: string;
+            /** Format: double */
+            value: null | number;
+            reasons: string[];
         };
         EmissionFleetDto: {
             /** Format: date-time */
@@ -25478,11 +25768,70 @@ export interface components {
             /** @default false */
             computed: boolean;
         };
+        EmissionFuelFactor: {
+            fuel: string;
+            /** Format: double */
+            cfCo2: null | number;
+            /** Format: double */
+            cfCh4: null | number;
+            /** Format: double */
+            cfN2o: null | number;
+            /** Format: double */
+            lcv: null | number;
+            /** Format: double */
+            wtt: null | number;
+            /** Format: double */
+            slip: null | number;
+            source: null | string;
+        };
+        EmissionFuelTotal: {
+            fuel: string;
+            mass: components["schemas"]["EmissionFigure"];
+        };
+        EmissionFuelUse: {
+            fuel: string;
+            state: string;
+            /** Format: double */
+            mass: null | number;
+            reason: null | string;
+        };
+        EmissionGapDto: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+        };
+        EmissionHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
         EmissionInputDto: {
             field: string;
             knowledge: string;
             value: components["schemas"]["JsonElement"];
             provenance: string;
+        };
+        EmissionParameter: {
+            key: string;
+            /** Format: double */
+            value: null | number;
+            source: null | string;
+        };
+        EmissionRecordLinkDto: {
+            /** Format: uuid */
+            id: string;
+            kind: null | string;
+            category: null | string;
+            state: string;
+            /** Format: date-time */
+            occurredAt: null | string;
         };
         EmissionRegimeDto: {
             code: string;
@@ -25520,6 +25869,83 @@ export interface components {
             sourceVerificationStatus: string;
             exampleOnly: boolean;
         };
+        EmissionReportContent: {
+            /** Format: date-time */
+            startAt: null | string;
+            /** Format: date-time */
+            endAt: null | string;
+            scope: null | string;
+            scopeReason: null | string;
+            fromPort: null | string;
+            toPort: null | string;
+            distance: null | components["schemas"]["EmissionValue"];
+            cargo: null | components["schemas"]["EmissionValue"];
+            fuels: components["schemas"]["EmissionFuelUse"][];
+            records: string[];
+            note: null | string;
+        };
+        EmissionReportCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            content: components["schemas"]["EmissionReportContent"];
+        };
+        EmissionReportDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int64 */
+            revision: number;
+            content: components["schemas"]["EmissionReportContent"];
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uuid */
+            verifiedBy: null | string;
+            /** Format: date-time */
+            verifiedAt: null | string;
+            records: components["schemas"]["EmissionRecordLinkDto"][];
+            history: components["schemas"]["EmissionHistoryDto"][];
+        };
+        EmissionReportRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: date-time */
+            startAt: null | string;
+            /** Format: date-time */
+            endAt: null | string;
+            scope: null | string;
+            fromPort: null | string;
+            toPort: null | string;
+            /** Format: int32 */
+            missingCount: number;
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        EmissionReportSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["EmissionReportContent"];
+        };
         EmissionRowDto: {
             /** Format: uuid */
             vesselId: string;
@@ -25535,6 +25961,62 @@ export interface components {
             unknownInputs: string[];
             unverifiedInputs: string[];
             blockers: string[];
+        };
+        EmissionSetRefDto: {
+            kind: string;
+            /** Format: uuid */
+            id: null | string;
+            /** Format: int32 */
+            number: null | number;
+            /** Format: date-time */
+            approvedAt: null | string;
+        };
+        EmissionSource: {
+            key: string;
+            document: null | string;
+            locator: null | string;
+            url: null | string;
+            /** Format: date */
+            retrievedOn: null | string;
+        };
+        EmissionStepCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
+        };
+        EmissionSummaryDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: int32 */
+            year: number;
+            /** Format: date-time */
+            asOf: string;
+            facts: components["schemas"]["EmissionFactsDto"];
+            coverage: components["schemas"]["EmissionCoverageDto"];
+            sets: components["schemas"]["EmissionSetRefDto"][];
+            totals: components["schemas"]["EmissionTotals"];
+            cii: components["schemas"]["CiiResult"];
+            eeoi: components["schemas"]["EmissionFigure"];
+            ets: components["schemas"]["EtsResult"];
+            fuelEu: components["schemas"]["FuelEuResult"];
+            limits: string[];
+            finality: string;
+            finalityReasons: string[];
+        };
+        EmissionTotals: {
+            fuels: components["schemas"]["EmissionFuelTotal"][];
+            co2: components["schemas"]["EmissionFigure"];
+            distance: components["schemas"]["EmissionFigure"];
+            transportWork: components["schemas"]["EmissionFigure"];
+        };
+        EmissionValue: {
+            state: string;
+            /** Format: double */
+            value: null | number;
+            reason: null | string;
         };
         EmissionVesselDetailDto: {
             /** Format: date-time */
@@ -25555,6 +26037,13 @@ export interface components {
             name: string;
             kind: string;
             status: string;
+        };
+        EmissionYearValue: {
+            /** Format: int32 */
+            year: number;
+            /** Format: double */
+            value: null | number;
+            source: null | string;
         };
         EndpointOptionDto: {
             /** Format: uuid */
@@ -25678,6 +26167,14 @@ export interface components {
             description: null | string;
             /** Format: uint32 */
             expectedVersion: null | number;
+        };
+        EtsResult: {
+            applicability: string;
+            applicabilityReasons: string[];
+            emissions: components["schemas"]["EmissionFigure"];
+            surrenderShare: components["schemas"]["EmissionFigure"];
+            surrender: components["schemas"]["EmissionFigure"];
+            nonCo2Included: boolean;
         };
         EvaluateCommand: {
             /** Format: uuid */
@@ -26028,6 +26525,15 @@ export interface components {
             unknown: number;
             /** Format: int32 */
             unavailable: number;
+        };
+        FuelEuResult: {
+            applicability: string;
+            applicabilityReasons: string[];
+            energy: components["schemas"]["EmissionFigure"];
+            intensity: components["schemas"]["EmissionFigure"];
+            target: components["schemas"]["EmissionFigure"];
+            balance: components["schemas"]["EmissionFigure"];
+            penalty: components["schemas"]["EmissionFigure"];
         };
         FuelLedgerAssessment: {
             /** Format: uuid */
@@ -31194,6 +31700,13 @@ export interface components {
         };
         OperationFleetPageOfDrydockFleetRow: {
             items: components["schemas"]["DrydockFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfEmissionReportRow: {
+            items: components["schemas"]["EmissionReportRow"][];
             truncated: boolean;
             canWrite: boolean;
             fleet: components["schemas"]["OperationVesselDto"][];
@@ -42622,6 +43135,54 @@ export interface components {
             canClose: boolean;
             portCalls: components["schemas"]["VoyagePortCallDto"][];
             portList: null | components["schemas"]["CompanyRuleRefDto"];
+        };
+        WasteBalanceDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            tanks: components["schemas"]["WasteTankDto"][];
+            epi: components["schemas"]["WasteEpiRow"][];
+            records: components["schemas"]["EmissionRecordLinkDto"][];
+            /** Format: int32 */
+            pending: number;
+            soundingGaps: components["schemas"]["WasteSoundingGapDto"][];
+        };
+        WasteEpiRow: {
+            stream: string;
+            measure: string;
+            quantity: components["schemas"]["WasteQuantity"];
+            verified: boolean;
+            records: string[];
+        };
+        WasteQuantity: {
+            state: string;
+            quantity: null | string;
+            unit: null | string;
+            reasons: string[];
+        };
+        WasteSoundingGapDto: {
+            tankId: string;
+            label: string;
+            missing: string[];
+        };
+        WasteTankDto: {
+            tankId: string;
+            label: string;
+            opening: components["schemas"]["WasteQuantity"];
+            closing: components["schemas"]["WasteQuantity"];
+            landed: components["schemas"]["WasteQuantity"];
+            incinerated: components["schemas"]["WasteQuantity"];
+            transferred: components["schemas"]["WasteQuantity"];
+            discharged: components["schemas"]["WasteQuantity"];
+            other: components["schemas"]["WasteQuantity"];
+            generated: components["schemas"]["WasteQuantity"];
+            verified: boolean;
+            records: string[];
         };
         WatchHandoverCommand: {
             /** Format: uuid */
@@ -67686,6 +68247,360 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionFactorSetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFactorSetsDto"];
+                };
+            };
+        };
+    };
+    EmissionFactorSetCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmissionFactorSetCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFactorSetDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionFactorProposalList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFactorProposalDto"][];
+                };
+            };
+        };
+    };
+    EmissionFactorSetRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFactorSetDto"];
+                };
+            };
+        };
+    };
+    EmissionFactorSetSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmissionFactorSetSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFactorSetDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionFactorSetStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmissionStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFactorSetDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionReportList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfEmissionReportRow"];
+                };
+            };
+        };
+    };
+    EmissionReportCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmissionReportCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionReportDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionReportRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionReportDto"];
+                };
+            };
+        };
+    };
+    EmissionReportSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmissionReportSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionReportDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionReportStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmissionStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionReportDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionSummaryRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vesselId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionSummaryDto"];
+                };
+            };
+        };
+    };
+    WasteBalanceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vesselId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WasteBalanceDto"];
                 };
             };
         };

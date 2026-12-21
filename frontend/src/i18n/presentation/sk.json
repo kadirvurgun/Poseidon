@@ -297,7 +297,13 @@
       "rule_identity_immutable": "Kľúč a zdroj pravidla nemožno zmeniť; vytvorte radšej nové pravidlo.",
       "sms_review_not_acknowledged": "Kancelária ešte nepotvrdila prijatie preskúmania, preto na jeho odporúčania zatiaľ nemožno odpovedať.",
       "sms_review_period_exists": "Preskúmanie pre toto plavidlo a obdobie už bolo odoslané.",
-      "sms_review_recommendation_decided": "Odporúčanie, o ktorom kancelária už rozhodla, nemožno zmeniť ani odstrániť."
+      "sms_review_recommendation_decided": "Odporúčanie, o ktorom kancelária už rozhodla, nemožno zmeniť ani odstrániť.",
+      "emission_factor_incomplete": "Súbor faktorov nie je úplný, preto ho zatiaľ nemožno schváliť. Doplňte každú chýbajúcu hodnotu so zdrojom a potom požiadajte druhú osobu o schválenie.",
+      "emission_factor_draft_exists": "Koncept súboru faktorov tohto druhu je už otvorený. Skôr než začnete ďalší, dokončite alebo stiahnite tento koncept.",
+      "emission_report_incomplete": "Palivová správa nie je úplná. Zadajte každú chýbajúcu časť alebo ju označte ako neznámu s uvedením dôvodu a potom ju odošlite znova.",
+      "emission_report_overlap": "Časť tohto obdobia už pokrýva iná odoslaná palivová správa tohto plavidla. Zmeňte obdobie alebo nechajte tú správu vrátiť a opraviť.",
+      "person_link_required_to_decide": "Najprv tento účet prepojte s osobou v personálnom oddelení; kontrola druhou osobou musí vedieť, kto ste.",
+      "writer_person_link_required": "Osoba, ktorá toto napísala alebo odoslala, zatiaľ nemá účet prepojený s osobou v personálnom oddelení. Dajte najprv ten účet prepojiť; kontrola druhou osobou musí vedieť, kto to napísal."
     }
   },
   "code": {

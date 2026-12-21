@@ -32788,6 +32788,482 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/emissions/factor-sets": {
+      "get": {
+        "tags": [
+          "EmissionEndpoints"
+        ],
+        "operationId": "EmissionFactorSetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionFactorSetsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "EmissionFactorSetCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmissionFactorSetCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionFactorSetDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/emissions/factor-sets/proposals": {
+      "get": {
+        "tags": [
+          "EmissionEndpoints"
+        ],
+        "operationId": "EmissionFactorProposalList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EmissionFactorProposalDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/emissions/factor-sets/{id}": {
+      "get": {
+        "tags": [
+          "EmissionEndpoints"
+        ],
+        "operationId": "EmissionFactorSetRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionFactorSetDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "EmissionFactorSetSave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmissionFactorSetSaveCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionFactorSetDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/emissions/factor-sets/{id}/steps": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "EmissionFactorSetStep",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmissionStepCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionFactorSetDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/emissions/reports": {
+      "get": {
+        "tags": [
+          "EmissionEndpoints"
+        ],
+        "operationId": "EmissionReportList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfEmissionReportRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "EmissionReportCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmissionReportCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionReportDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/emissions/reports/{id}": {
+      "get": {
+        "tags": [
+          "EmissionEndpoints"
+        ],
+        "operationId": "EmissionReportRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionReportDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "EmissionReportSave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmissionReportSaveCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionReportDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/emissions/reports/{id}/steps": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "EmissionReportStep",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmissionStepCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionReportDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/emissions/vessels/{vesselId}/summary": {
+      "get": {
+        "tags": [
+          "EmissionEndpoints"
+        ],
+        "operationId": "EmissionSummaryRead",
+        "parameters": [
+          {
+            "name": "vesselId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionSummaryDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/emissions/vessels/{vesselId}/waste-balance": {
+      "get": {
+        "tags": [
+          "EmissionEndpoints"
+        ],
+        "operationId": "WasteBalanceRead",
+        "parameters": [
+          {
+            "name": "vesselId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WasteBalanceDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/appraisal-templates": {
       "get": {
         "tags": [
@@ -68714,6 +69190,80 @@
           }
         }
       },
+      "CiiResult": {
+        "required": [
+          "applicability",
+          "applicabilityReasons",
+          "attained",
+          "reference",
+          "reductionFactor",
+          "required",
+          "rating",
+          "boundaries",
+          "capacity",
+          "metric",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "applicability": {
+            "type": "string"
+          },
+          "applicabilityReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "attained": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "reductionFactor": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "required": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "rating": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "boundaries": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "capacity": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "metric": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ClassificationDeleteCommand": {
         "required": [
           "expectedVersion"
@@ -88277,6 +88827,173 @@
           }
         }
       },
+      "EmissionCiiBand": {
+        "required": [
+          "shipType",
+          "metric",
+          "from",
+          "to",
+          "floor",
+          "cap",
+          "a",
+          "c",
+          "d1",
+          "d2",
+          "d3",
+          "d4",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "shipType": {
+            "type": "string"
+          },
+          "metric": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "from": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "to": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "floor": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "cap": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "a": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "c": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "d1": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "d2": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "d3": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "d4": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmissionCoverageDto": {
+        "required": [
+          "from",
+          "coveredUntil",
+          "fullYear",
+          "gaps",
+          "reports",
+          "unverified",
+          "open",
+          "finished",
+          "tail"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "coveredUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "fullYear": {
+            "type": "boolean"
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionGapDto"
+            }
+          },
+          "reports": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unverified": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "open": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "tail": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EmissionGapDto"
+              }
+            ]
+          }
+        }
+      },
       "EmissionCriterion": {
         "required": [
           "field",
@@ -88304,6 +89021,367 @@
           },
           "verification": {
             "type": "string"
+          }
+        }
+      },
+      "EmissionFactorContent": {
+        "required": [
+          "title",
+          "note",
+          "sources",
+          "fuels",
+          "bands",
+          "years",
+          "parameters"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionSource"
+            }
+          },
+          "fuels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionFuelFactor"
+            }
+          },
+          "bands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionCiiBand"
+            }
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionYearValue"
+            }
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionParameter"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmissionFactorProposalDto": {
+        "required": [
+          "kind",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/EmissionFactorContent"
+          }
+        }
+      },
+      "EmissionFactorSetCreateCommand": {
+        "required": [
+          "id",
+          "kind",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/EmissionFactorContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmissionFactorSetDto": {
+        "required": [
+          "id",
+          "kind",
+          "number",
+          "state",
+          "version",
+          "revision",
+          "content",
+          "invalid",
+          "missing",
+          "steps",
+          "canSave",
+          "createdBy",
+          "createdAt",
+          "savedAt",
+          "approvedBy",
+          "approvedAt",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "content": {
+            "$ref": "#/components/schemas/EmissionFactorContent"
+          },
+          "invalid": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canSave": {
+            "type": "boolean"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "approvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionHistoryDto"
+            }
+          }
+        }
+      },
+      "EmissionFactorSetRow": {
+        "required": [
+          "id",
+          "kind",
+          "number",
+          "state",
+          "version",
+          "title",
+          "missingCount",
+          "approvedAt",
+          "savedAt",
+          "canEdit"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "missingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "approvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canEdit": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmissionFactorSetSaveCommand": {
+        "required": [
+          "expectedVersion",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/EmissionFactorContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmissionFactorSetsDto": {
+        "required": [
+          "items",
+          "canDraft",
+          "canApprove"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionFactorSetRow"
+            }
+          },
+          "canDraft": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmissionFactsDto": {
+        "required": [
+          "kind",
+          "shipType",
+          "shipTypeKnowledge",
+          "grossTonnage",
+          "grossTonnageKnowledge",
+          "deadweight"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "shipType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "shipTypeKnowledge": {
+            "type": "string"
+          },
+          "grossTonnage": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "grossTonnageKnowledge": {
+            "type": "string"
+          },
+          "deadweight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "EmissionFigure": {
+        "required": [
+          "state",
+          "value",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -88358,6 +89436,173 @@
           }
         }
       },
+      "EmissionFuelFactor": {
+        "required": [
+          "fuel",
+          "cfCo2",
+          "cfCh4",
+          "cfN2o",
+          "lcv",
+          "wtt",
+          "slip",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "fuel": {
+            "type": "string"
+          },
+          "cfCo2": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "cfCh4": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "cfN2o": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "lcv": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "wtt": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "slip": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmissionFuelTotal": {
+        "required": [
+          "fuel",
+          "mass"
+        ],
+        "type": "object",
+        "properties": {
+          "fuel": {
+            "type": "string"
+          },
+          "mass": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          }
+        }
+      },
+      "EmissionFuelUse": {
+        "required": [
+          "fuel",
+          "state",
+          "mass",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "fuel": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "mass": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmissionGapDto": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EmissionHistoryDto": {
+        "required": [
+          "revision",
+          "action",
+          "state",
+          "actorId",
+          "reason",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "EmissionInputDto": {
         "required": [
           "field",
@@ -88378,6 +89623,71 @@
           },
           "provenance": {
             "type": "string"
+          }
+        }
+      },
+      "EmissionParameter": {
+        "required": [
+          "key",
+          "value",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmissionRecordLinkDto": {
+        "required": [
+          "id",
+          "kind",
+          "category",
+          "state",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -88535,6 +89845,327 @@
           }
         }
       },
+      "EmissionReportContent": {
+        "required": [
+          "startAt",
+          "endAt",
+          "scope",
+          "scopeReason",
+          "fromPort",
+          "toPort",
+          "distance",
+          "cargo",
+          "fuels",
+          "records",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "startAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "scope": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scopeReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fromPort": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toPort": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "distance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EmissionValue"
+              }
+            ]
+          },
+          "cargo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EmissionValue"
+              }
+            ]
+          },
+          "fuels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionFuelUse"
+            }
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmissionReportCreateCommand": {
+        "required": [
+          "id",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "content": {
+            "$ref": "#/components/schemas/EmissionReportContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmissionReportDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "state",
+          "version",
+          "revision",
+          "content",
+          "missing",
+          "steps",
+          "canSave",
+          "createdBy",
+          "createdAt",
+          "savedAt",
+          "verifiedBy",
+          "verifiedAt",
+          "records",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "content": {
+            "$ref": "#/components/schemas/EmissionReportContent"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canSave": {
+            "type": "boolean"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verifiedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "verifiedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionRecordLinkDto"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionHistoryDto"
+            }
+          }
+        }
+      },
+      "EmissionReportRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "state",
+          "version",
+          "startAt",
+          "endAt",
+          "scope",
+          "fromPort",
+          "toPort",
+          "missingCount",
+          "canEdit",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "startAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "scope": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fromPort": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toPort": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "missingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EmissionReportSaveCommand": {
+        "required": [
+          "expectedVersion",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/EmissionReportContent"
+          }
+        },
+        "additionalProperties": false
+      },
       "EmissionRowDto": {
         "required": [
           "vesselId",
@@ -88603,6 +90234,242 @@
             }
           }
         }
+      },
+      "EmissionSetRefDto": {
+        "required": [
+          "kind",
+          "id",
+          "number",
+          "approvedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "number": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "approvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "EmissionSource": {
+        "required": [
+          "key",
+          "document",
+          "locator",
+          "url",
+          "retrievedOn"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "document": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "locator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "retrievedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmissionStepCommand": {
+        "required": [
+          "action",
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmissionSummaryDto": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "year",
+          "asOf",
+          "facts",
+          "coverage",
+          "sets",
+          "totals",
+          "cii",
+          "eeoi",
+          "ets",
+          "fuelEu",
+          "limits",
+          "finality",
+          "finalityReasons"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/EmissionFactsDto"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/EmissionCoverageDto"
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionSetRefDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/EmissionTotals"
+          },
+          "cii": {
+            "$ref": "#/components/schemas/CiiResult"
+          },
+          "eeoi": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "ets": {
+            "$ref": "#/components/schemas/EtsResult"
+          },
+          "fuelEu": {
+            "$ref": "#/components/schemas/FuelEuResult"
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "finality": {
+            "type": "string"
+          },
+          "finalityReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "EmissionTotals": {
+        "required": [
+          "fuels",
+          "co2",
+          "distance",
+          "transportWork"
+        ],
+        "type": "object",
+        "properties": {
+          "fuels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionFuelTotal"
+            }
+          },
+          "co2": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "distance": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "transportWork": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          }
+        }
+      },
+      "EmissionValue": {
+        "required": [
+          "state",
+          "value",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "EmissionVesselDetailDto": {
         "required": [
@@ -88680,6 +90547,34 @@
             "type": "string"
           }
         }
+      },
+      "EmissionYearValue": {
+        "required": [
+          "year",
+          "value",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "EndpointOptionDto": {
         "required": [
@@ -89236,6 +91131,40 @@
           }
         },
         "additionalProperties": false
+      },
+      "EtsResult": {
+        "required": [
+          "applicability",
+          "applicabilityReasons",
+          "emissions",
+          "surrenderShare",
+          "surrender",
+          "nonCo2Included"
+        ],
+        "type": "object",
+        "properties": {
+          "applicability": {
+            "type": "string"
+          },
+          "applicabilityReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "emissions": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "surrenderShare": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "surrender": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "nonCo2Included": {
+            "type": "boolean"
+          }
+        }
       },
       "EvaluateCommand": {
         "required": [
@@ -90547,6 +92476,44 @@
           "unavailable": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "FuelEuResult": {
+        "required": [
+          "applicability",
+          "applicabilityReasons",
+          "energy",
+          "intensity",
+          "target",
+          "balance",
+          "penalty"
+        ],
+        "type": "object",
+        "properties": {
+          "applicability": {
+            "type": "string"
+          },
+          "applicabilityReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "energy": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "intensity": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "target": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "balance": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "penalty": {
+            "$ref": "#/components/schemas/EmissionFigure"
           }
         }
       },
@@ -111670,6 +113637,42 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DrydockFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfEmissionReportRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionReportRow"
             }
           },
           "truncated": {
@@ -156809,6 +158812,213 @@
           }
         }
       },
+      "WasteBalanceDto": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "from",
+          "to",
+          "tanks",
+          "epi",
+          "records",
+          "pending",
+          "soundingGaps"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tanks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WasteTankDto"
+            }
+          },
+          "epi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WasteEpiRow"
+            }
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionRecordLinkDto"
+            }
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "soundingGaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WasteSoundingGapDto"
+            }
+          }
+        }
+      },
+      "WasteEpiRow": {
+        "required": [
+          "stream",
+          "measure",
+          "quantity",
+          "verified",
+          "records"
+        ],
+        "type": "object",
+        "properties": {
+          "stream": {
+            "type": "string"
+          },
+          "measure": {
+            "type": "string"
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/WasteQuantity"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "WasteQuantity": {
+        "required": [
+          "state",
+          "quantity",
+          "unit",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "WasteSoundingGapDto": {
+        "required": [
+          "tankId",
+          "label",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "tankId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "WasteTankDto": {
+        "required": [
+          "tankId",
+          "label",
+          "opening",
+          "closing",
+          "landed",
+          "incinerated",
+          "transferred",
+          "discharged",
+          "other",
+          "generated",
+          "verified",
+          "records"
+        ],
+        "type": "object",
+        "properties": {
+          "tankId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "opening": {
+            "$ref": "#/components/schemas/WasteQuantity"
+          },
+          "closing": {
+            "$ref": "#/components/schemas/WasteQuantity"
+          },
+          "landed": {
+            "$ref": "#/components/schemas/WasteQuantity"
+          },
+          "incinerated": {
+            "$ref": "#/components/schemas/WasteQuantity"
+          },
+          "transferred": {
+            "$ref": "#/components/schemas/WasteQuantity"
+          },
+          "discharged": {
+            "$ref": "#/components/schemas/WasteQuantity"
+          },
+          "other": {
+            "$ref": "#/components/schemas/WasteQuantity"
+          },
+          "generated": {
+            "$ref": "#/components/schemas/WasteQuantity"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "WatchHandoverCommand": {
         "required": [
           "id",
@@ -161677,6 +163887,9 @@
     },
     {
       "name": "SafetyEventFileEndpoints"
+    },
+    {
+      "name": "EmissionEndpoints"
     },
     {
       "name": "SafetyEventOfflineEndpoints"

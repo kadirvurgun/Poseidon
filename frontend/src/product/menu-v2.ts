@@ -70,6 +70,8 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['noon', 'operations', 'records', 'pairs.m_a2e0002000000009', 'ship', 'everyone'], // Öğle raporu
   ['fuel-rob', 'operations', 'records', 'pairs.m_a2e000200000000a', 'ship', 'everyone'], // Yakıt ve ROB
   ['environment-downtime', 'operations', 'records', 'pairs.m_a2e000200000000b', 'ship', 'everyone'], // Çevre ve duruşlar
+  // NP-05: a tug opens it too, to see why it is not rated.
+  ['energy-emissions', 'operations', 'records', 'pairs.m_e505000000000001', null, 'everyone'], // Enerji ve emisyon
   ['tug-center', 'tug', null, 'pairs.m_a2e000200000000d', 'tug', 'everyone'], // Römorkör merkezi
   ['tug-jobs', 'tug', null, 'pairs.m_a2e000200000000e', 'tug', 'everyone'], // İşler
   ['tug-prep', 'tug', null, 'pairs.m_a2e000200000000f', 'tug', 'everyone'], // Hazırlık
@@ -127,6 +129,7 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['suppliers-page', 'settings', 'definitions', 'pairs.m_d3f1000000000007', null, 'admin'], // Tedarikçiler
   // NP-12: master data of purchasing and stock.
   ['stock-locations-page', 'settings', 'definitions', 'pairs.m_a120000000000003', null, 'technical-office'], // Stok yerleri
+  ['emission-factors-page', 'settings', 'definitions', 'pairs.m_e505000000000002', null, 'compliance'], // Emisyon faktörleri
   ['purchase-approval-limits-page', 'settings', 'definitions', 'pairs.m_a120000000000007', null, 'technical-office'], // Sipariş onay limitleri
   // NP-11: the company's appraisal templates.
   ['appraisal-templates-page', 'settings', 'definitions', 'pairs.m_11b0000000000002', null, 'people-office'], // Değerlendirme şablonları
@@ -379,6 +382,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['cyber-resilience', 'cyber', 'tab'],
   // RAD-012: emission regulation applicability.
   ['emission-applicability', 'applicability-page', 'tab'],
+  // NP-05: energy and emissions with the waste balance; the factor sets among the definitions.
+  ['emissions', 'energy-emissions', 'page'], ['emission-factors', 'emission-factors-page', 'page'],
   ['ports', 'ports-page', 'page'], ['suppliers', 'suppliers-page', 'page'], ['ptw-work-types', 'ptw-work-types-page', 'page'], ['required-certificates', 'required-certificates-page', 'page'],
   ['identity-admin', 'companies-users', 'tab'], ['platform-admin', 'companies-users', 'tab'], ['account', 'companies-users', 'tab'],
 ]
@@ -386,7 +391,7 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
 // PO 16.12.2026: a view that carries the name of its page IS the page. It is what the page row opens (whenever the caller may open it) and is
 // not listed a second time under that row.
 export const pageNamedViews: ReadonlySet<string> = new Set(['fleet-dashboard', 'voyage-live', 'tug-command', 'ptw-center', 'risk-assessment', 'emergency-readiness', 'crew',
-  'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration', 'suppliers'])
+  'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration', 'suppliers', 'emissions', 'emission-factors'])
 
 const placementOrder: Record<MenuPlacement, number> = { page: 0, tab: 1, filter: 2, role: 3, action: 4, topbar: 5, mobile: 6 }
 /** Every view, sheet rows first, then the extra destinations. */

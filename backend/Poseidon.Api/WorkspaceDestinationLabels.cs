@@ -121,6 +121,8 @@ internal static class WorkspaceDestinationLabels
         ["crew-appraisals"] = ["Personel değerlendirmeleri", "Crew appraisals"],
         ["appraisal-templates"] = ["Değerlendirme şablonları", "Appraisal templates"],
         ["master-sms-review"] = ["Kaptanın SMS gözden geçirmesi", "Master's SMS review"],
+        ["emissions"] = ["Enerji ve emisyon", "Energy and emissions"],
+        ["emission-factors"] = ["Emisyon faktörleri", "Emission factors"],
         ["management-review"] = ["Yönetim gözden geçirmesi", "Management review"],
         ["management-governance"] = ["Yönetim kararları ve takip", "Management decisions and follow-up"],
         ["connector-catalog"] = ["Bağlantı tanımları", "Connector definitions"],

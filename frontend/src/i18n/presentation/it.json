@@ -297,7 +297,13 @@
       "rule_identity_immutable": "Chiave e origine della regola non possono essere modificate; crea invece una nuova regola.",
       "sms_review_not_acknowledged": "L’ufficio non ha ancora preso atto del riesame; alle sue raccomandazioni non si può ancora rispondere.",
       "sms_review_period_exists": "Un riesame per questa nave e questo periodo è già stato inviato.",
-      "sms_review_recommendation_decided": "Una raccomandazione già decisa dall’ufficio non può essere modificata né rimossa."
+      "sms_review_recommendation_decided": "Una raccomandazione già decisa dall’ufficio non può essere modificata né rimossa.",
+      "emission_factor_incomplete": "La serie di fattori non è completa, quindi non può ancora essere approvata. Inserire ogni valore mancante con la sua fonte, poi chiedere a una seconda persona di approvarla.",
+      "emission_factor_draft_exists": "Una bozza di serie di fattori di questo tipo è già aperta. Completare o ritirare quella bozza prima di avviarne un'altra.",
+      "emission_report_incomplete": "Il rapporto carburante non è completo. Inserire ogni parte mancante, o contrassegnarla come sconosciuta con il motivo, poi inviarlo di nuovo.",
+      "emission_report_overlap": "Un altro rapporto carburante inviato di questa nave copre già parte di questo periodo. Modificare il periodo, oppure far restituire e correggere quel rapporto.",
+      "person_link_required_to_decide": "Collegare prima questo account a una persona nelle Risorse Umane; un controllo da parte di una seconda persona deve sapere chi siete.",
+      "writer_person_link_required": "Una persona che ha scritto o inviato questo non ha ancora un account collegato a una persona nelle Risorse umane. Fate prima collegare quell'account; il controllo di una seconda persona deve sapere chi l'ha scritto."
     }
   },
   "code": {

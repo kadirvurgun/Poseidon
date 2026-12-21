@@ -79,6 +79,8 @@ const screens: Record<string, RouteEntry> = {
   'cyber-resilience': none,
   // RAD-012: the emission applicability page owns its address (grid query, /<vessel>).
   'emission-applicability': none,
+  // NP-05: the fuel report page owns ?vessel=&record=&mode=; the factor sets own ?set=&new=&mode=.
+  'emissions': none, 'emission-factors': none,
   // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
   'appraisal-templates': none,
   // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).

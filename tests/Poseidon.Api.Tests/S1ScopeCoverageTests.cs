@@ -132,11 +132,12 @@ public sealed partial class DirectoryWorkspaceTests
         // NP-03 adds 3: due notice rule save and decision (maker-checker) and the own notice channel preference.
         // NP-12 adds purchasing and stock.
         // NP-11 adds the Master's SMS review and crew appraisal.
+        // NP-05 adds emission factor sets and fuel reports.
         // UX-OPS-REMOVE adds the reasoned cancellation of an operational record.
-        // NP-06 adds 7 (crew self-service drafts, upload, withdrawal, correction requests, review, decision; the file access is an observation) and NP-09 adds 1 (starter copy).
-        Assert.Equal(694, observed.Count);
-        Assert.Equal(656, observed.Count(x => x.IsCritical));
-        Assert.Equal(691, S1SecurityContract.CriticalOperationIds.Count);
+        // NP-06 adds 7 (crew self-service drafts, upload, withdrawal, correction requests, review, decision; the file access is an observation) and NP-09 adds 1 (starter copy). NP-05 adds 6 (emission factor sets and fuel reports).
+        Assert.Equal(700, observed.Count);
+        Assert.Equal(662, observed.Count(x => x.IsCritical));
+        Assert.Equal(697, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(38, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

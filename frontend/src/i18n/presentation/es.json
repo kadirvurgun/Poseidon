@@ -297,7 +297,13 @@
       "rule_identity_immutable": "La clave y el origen de la regla no se pueden cambiar; cree una regla nueva.",
       "sms_review_not_acknowledged": "La oficina aún no ha acusado recibo de la revisión; todavía no se pueden responder sus recomendaciones.",
       "sms_review_period_exists": "Ya se envió una revisión para este buque y periodo.",
-      "sms_review_recommendation_decided": "Una recomendación sobre la que la oficina ya decidió no se puede cambiar ni quitar."
+      "sms_review_recommendation_decided": "Una recomendación sobre la que la oficina ya decidió no se puede cambiar ni quitar.",
+      "emission_factor_incomplete": "El conjunto de factores no está completo, por lo que aún no puede aprobarse. Complete cada valor que falta con su fuente y luego pida a una segunda persona que lo apruebe.",
+      "emission_factor_draft_exists": "Ya hay abierto un borrador de conjunto de factores de este tipo. Complete o retire ese borrador antes de empezar otro.",
+      "emission_report_incomplete": "El informe de combustible no está completo. Introduzca cada parte que falta, o márquela como desconocida con su motivo, y vuelva a enviarlo.",
+      "emission_report_overlap": "Otro informe de combustible enviado de este buque ya cubre parte de este periodo. Cambie el periodo, o haga que ese informe se devuelva y se corrija.",
+      "person_link_required_to_decide": "Vincule primero esta cuenta a una persona en RR. HH.; una comprobación por segunda persona necesita saber quién es usted.",
+      "writer_person_link_required": "Una persona que redactó o envió esto aún no tiene una cuenta vinculada a una persona en RR. HH. Pida primero que se vincule esa cuenta; el control de una segunda persona debe saber quién lo redactó."
     }
   },
   "code": {

@@ -297,7 +297,13 @@
       "rule_identity_immutable": "Säännön avainta ja lähdettä ei voi muuttaa; luo sen sijaan uusi sääntö.",
       "sms_review_not_acknowledged": "Toimisto ei ole vielä kuitannut katselmusta, joten sen suosituksiin ei voi vielä vastata.",
       "sms_review_period_exists": "Tämän aluksen ja jakson katselmus on jo lähetetty.",
-      "sms_review_recommendation_decided": "Suositusta, josta toimisto on jo päättänyt, ei voi muuttaa eikä poistaa."
+      "sms_review_recommendation_decided": "Suositusta, josta toimisto on jo päättänyt, ei voi muuttaa eikä poistaa.",
+      "emission_factor_incomplete": "Kerroinsarja ei ole valmis, joten sitä ei voi vielä hyväksyä. Täytä jokainen puuttuva arvo lähteineen ja pyydä sitten toista henkilöä hyväksymään se.",
+      "emission_factor_draft_exists": "Tämän lajin kerroinsarjan luonnos on jo avoinna. Viimeistele tai peru kyseinen luonnos ennen uuden aloittamista.",
+      "emission_report_incomplete": "Polttoaineraportti ei ole valmis. Syötä jokainen puuttuva osa tai merkitse se tuntemattomaksi syineen ja lähetä se sitten uudelleen.",
+      "emission_report_overlap": "Toinen aluksen lähetetty polttoaineraportti kattaa jo osan tästä ajasta. Muuta ajanjaksoa tai pyydä kyseisen raportin palauttamista ja korjaamista.",
+      "person_link_required_to_decide": "Liitä tämä tili ensin henkilöön HR:ssä; toisen henkilön tarkastuksen on tiedettävä, kuka olet.",
+      "writer_person_link_required": "Henkilöllä, joka kirjoitti tai lähetti tämän, ei vielä ole henkilöstöhallinnossa henkilöön linkitettyä tiliä. Pyydä ensin linkittämään se tili; toisen henkilön tarkastuksen on tiedettävä, kuka sen kirjoitti."
     }
   },
   "code": {

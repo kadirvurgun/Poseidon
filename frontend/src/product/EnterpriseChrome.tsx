@@ -96,6 +96,9 @@ const labels: Record<string, {
     'applicability': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3008"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3008"), icon: ShieldCheck, group: 'assurance' },
     // RAD-012: emission regulation applicability (candidate regimes on the shared engine).
     'emission-applicability': { tr: sourceText("tr", "pairs.m_e1a5000000000001"), en: sourceText("en", "pairs.m_e1a5000000000001"), icon: ShieldCheck, group: 'assurance' },
+    // NP-05: energy and emissions, and the factor sets of the company.
+    'emissions': { tr: sourceText("tr", "pairs.m_e505000000000001"), en: sourceText("en", "pairs.m_e505000000000001"), icon: Gauge, group: 'operations' },
+    'emission-factors': { tr: sourceText("tr", "pairs.m_e505000000000002"), en: sourceText("en", "pairs.m_e505000000000002"), icon: ClipboardList, group: 'workspace' },
     'master-sms-review': { tr: sourceText("tr", "pairs.m_11a0000000000001"), en: sourceText("en", "pairs.m_11a0000000000001"), icon: ShieldCheck, group: 'assurance' },
     'crew-appraisals': { tr: sourceText("tr", "pairs.m_11b0000000000001"), en: sourceText("en", "pairs.m_11b0000000000001"), icon: Users, group: 'operations' },
     // NP-06 / NP-09.
