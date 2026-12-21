@@ -263,6 +263,7 @@ const labels: Record<string, {
     'part-catalog': { tr: sourceText("tr", "pairs.m_d3f100000000000a"), en: sourceText("en", "pairs.m_d3f100000000000a"), icon: ClipboardList, group: 'workspace' },
     'training-types': { tr: sourceText("tr", "pairs.m_d3f100000000000c"), en: sourceText("en", "pairs.m_d3f100000000000c"), icon: ClipboardList, group: 'workspace' },
     'due-notices': { tr: sourceText("tr", "pairs.m_d3f10000000000f3"), en: sourceText("en", "pairs.m_d3f10000000000f3"), icon: Bell, group: 'workspace' },
+    'approval-inbox': { tr: sourceText("tr", "pairs.m_07a0000000000001"), en: sourceText("en", "pairs.m_07a0000000000001"), icon: Bell, group: 'workspace' },
     'equipment-types': { tr: sourceText("tr", "pairs.m_d3f10000000000e7"), en: sourceText("en", "pairs.m_d3f10000000000e7"), icon: ClipboardList, group: 'workspace' },
     'setup-checklist': { tr: sourceText("tr", "pairs.m_d3f100000000000b"), en: sourceText("en", "pairs.m_d3f100000000000b"), icon: ClipboardList, group: 'workspace' },
     // NP-12: suppliers, stock and purchasing.

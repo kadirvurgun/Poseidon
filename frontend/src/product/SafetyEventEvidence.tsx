@@ -9,6 +9,7 @@ import type { SafetyEvent } from './safety-events-api'
 import { RecordFormActions } from '../components/patterns'
 import { roleNames } from './technical-details'
 import { formatInstant } from '../lib/datetime'
+import { CameraCapture } from './CameraCapture'
 
 export const fieldsCopy = localizedCopy('SafetyFields_tsx_copy')
 const fileCopy = localizedCopy('HrContract_tsx_copy'), eventCopy = localizedCopy('SafetyEvents_tsx_copy')
@@ -24,7 +25,7 @@ export function personText(id: string | null, people: readonly SafetyPerson[] | 
 // FIELDS-SAFETY: the evidence of one event, seen by the same people as the event. The server keeps no file name and, for a report, no uploader.
 export function SafetyEventEvidence({ vessel, event, people, disabled }: { vessel: string; event: SafetyEvent; people: readonly SafetyPerson[] | null; disabled: boolean }) {
   const [language] = useAppLanguage(), t = fieldsCopy[language], f = fileCopy[language], c = eventCopy[language]
-  const [busy, setBusy] = useState(false), [notice, setNotice] = useState(''), [target, setTarget] = useState(''), [caption, setCaption] = useState(''), [reload, setReload] = useState(0), input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false), [notice, setNotice] = useState(''), [target, setTarget] = useState(''), [caption, setCaption] = useState(''), [reload, setReload] = useState(0), input = useRef<HTMLInputElement>(null), [photo, setPhoto] = useState<File | null>(null), [cameraKey, setCameraKey] = useState(0)
   const { data, error, loading } = useHrData(`safety-files:${event.id}:${event.version}:${reload}`, signal => evidenceApi.list(vessel, event.id, signal))
   const work = async (job: (csrf: string, signal: AbortSignal) => Promise<string>) => {
     if (busy || disabled) return
@@ -43,10 +44,11 @@ export function SafetyEventEvidence({ vessel, event, people, disabled }: { vesse
     ...data.uploadActions.map(id => ({ key: id, purpose: 'ACTION' as EvidencePurpose, actionId: id as string | null }))] : []
   const chosen = targets.find(x => x.key === target) ?? targets[0]
   const upload = () => {
-    const file = input.current?.files?.[0]
+    // NP-07: a camera photo (its hidden details already removed unless kept) goes the same way as a chosen file.
+    const file = photo ?? input.current?.files?.[0]
     if (!file || !data || !chosen) return
     if (!data.allowedTypes.some(x => x === file.type) || file.size === 0 || file.size > data.maxBytes) { setNotice(f.documentWrong); return }
-    void work(async (csrf, signal) => { await evidenceApi.send(vessel, event.id, chosen.purpose, chosen.actionId, caption.trim() || null, file, csrf, signal); setCaption(''); if (input.current) input.current.value = ''; setReload(n => n + 1); return f.documentDone })
+    void work(async (csrf, signal) => { await evidenceApi.send(vessel, event.id, chosen.purpose, chosen.actionId, caption.trim() || null, file, csrf, signal); setCaption(''); setPhoto(null); setCameraKey(n => n + 1); if (input.current) input.current.value = ''; setReload(n => n + 1); return f.documentDone })
   }
   const open = (row: EvidenceFile) => void work(async (csrf, signal) => {
     const url = URL.createObjectURL(await evidenceApi.open(vessel, row, csrf, signal)), link = document.createElement('a')
@@ -63,7 +65,8 @@ export function SafetyEventEvidence({ vessel, event, people, disabled }: { vesse
       {targets.length > 0 && <form className="form-sheet" aria-label={f.documentUpload} onSubmit={e => { e.preventDefault(); upload() }}><fieldset className="form-grid" disabled={disabled || busy}>
         <div className="tug-pair"><label htmlFor="se-file-for">{t.fileFor}</label><select id="se-file-for" value={chosen?.key ?? ''} onChange={e => setTarget(e.target.value)}>{targets.map(x => <option key={x.key} value={x.key}>{purposeText(x.purpose, x.actionId)}</option>)}</select></div>
         <div className="tug-pair"><label htmlFor="se-file-caption">{t.fileCaption}</label><input id="se-file-caption" value={caption} maxLength={200} onChange={e => setCaption(e.target.value)}/></div>
-        <div className="tug-pair"><label htmlFor="se-file">{f.documentChoose}</label><input ref={input} id="se-file" type="file" accept={data.allowedTypes.join(',')}/><small>{t.fileSize.replace('{size}', String(megabytes(data.maxBytes)))}</small></div></fieldset>
+        <div className="tug-pair"><label htmlFor="se-file">{f.documentChoose}</label><input ref={input} id="se-file" type="file" accept={data.allowedTypes.join(',')}/><small>{t.fileSize.replace('{size}', String(megabytes(data.maxBytes)))}</small></div>
+        <CameraCapture key={cameraKey} language={language} allowedTypes={data.allowedTypes} maxBytes={data.maxBytes} disabled={disabled || busy} onPhoto={setPhoto}/></fieldset>
         <RecordFormActions submit={<Button type="submit" disabled={disabled || busy}>{f.documentUpload}</Button>}/></form>}</>}
     <p role="status">{notice}</p></section>
 }

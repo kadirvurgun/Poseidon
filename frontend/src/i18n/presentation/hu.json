@@ -321,7 +321,9 @@
       "order_not_invoiceable": "Ez a rendelés jelenlegi állapotában nem számlázható.",
       "rfq_closed": "Ez az ajánlatkérés már nem fogad ajánlatot.",
       "budget_synthetic": "Ez a mintaköltségvetés. Benyújtás vagy jóváhagyás előtt módosítsa és mentse.",
-      "amount_precision_exceeds_currency": "Egy összeg több tizedesjegyet tartalmaz, mint amennyit a pénzneme megenged. Adja meg a pénznem legkisebb egységében (például 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Egy összeg több tizedesjegyet tartalmaz, mint amennyit a pénzneme megenged. Adja meg a pénznem legkisebb egységében (például 0,01 EUR, 1 JPY).",
+      "push_not_configured": "A push-értesítések nincsenek beállítva ezen a szerveren, ezért az eszköz nem lett regisztrálva. Az emlékeztetők az alkalmazásban és e-mailben maradnak.",
+      "push_endpoint_refused": "A böngésző értesítési címe nem engedélyezett push-szolgáltatáshoz tartozik, ezért nem lett regisztrálva. Próbáljon másik böngészőt, vagy kérdezze a rendszergazdát."
     }
   },
   "code": {

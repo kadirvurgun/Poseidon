@@ -16,8 +16,8 @@ const REFRESH_MS = 60_000
 type Load = { owner: string; page?: InboxNoticePage; failed?: boolean }
 
 // NP-03: the reminder words come with the reminder pages; everything else is the bell's own.
-const topicName = (language: Locale, topic: string) => copy[language].topics[topic as keyof typeof copy['tr']['topics']] ?? word(dueNoticeCopy(language), 'topic_' + topic)
-const kindName = (language: Locale, kind: string) => copy[language].kinds[kind as keyof typeof copy['tr']['kinds']] ?? word(dueNoticeCopy(language), 'src_' + kind)
+export const topicName = (language: Locale, topic: string) => copy[language].topics[topic as keyof typeof copy['tr']['topics']] ?? word(dueNoticeCopy(language), 'topic_' + topic)
+export const kindName = (language: Locale, kind: string) => copy[language].kinds[kind as keyof typeof copy['tr']['kinds']] ?? word(dueNoticeCopy(language), 'src_' + kind)
 
 export function NoticeBell({ session, language, onNavigate }: { session: Session | null; language: Locale; onNavigate: (href: string) => void }) {
   const t = copy[language]

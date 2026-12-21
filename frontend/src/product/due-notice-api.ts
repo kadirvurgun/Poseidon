@@ -7,7 +7,7 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check }
 // decoding: an unknown source, step or delivery state is a contract failure and is never shown as "sent" or "fine".
 type S = components['schemas']
 export const dueSources = ['VESSEL_CERTIFICATE', 'CREW_CERTIFICATE', 'DRILL', 'TRAINING_PLAN_ITEM', 'TEMPORARY_MOC'] as const
-export const noticeChannels = ['IN_APP', 'EMAIL'] as const
+export const noticeChannels = ['IN_APP', 'EMAIL', 'PUSH'] as const
 export const anyReader = 'PERMISSION_HOLDER'
 export const ruleStates = ['DRAFT', 'APPROVED', 'SUPERSEDED', 'WITHDRAWN'] as const
 export const deliveryStates = ['QUEUED', 'SENT', 'FAILED', 'NOT_CONFIGURED', 'CANCELLED'] as const
@@ -31,7 +31,7 @@ export type DueRules = { items: DueRule[]; sources: string[]; roles: string[]; c
 const emailState = one(['CONFIGURED', 'NOT_CONFIGURED'])
 const reason: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 4000
 const content = rec<DueRuleContent>({ name: nul(text), source: nul(one(dueSources)), thresholdDays: arr(int, 12), notifyOverdue: nul(bool), recipientRole: nul(text), escalationRole: nul(text),
-  escalateAfterDays: nul(int), channels: arr(one(noticeChannels), 2), mandatory: nul(bool), active: nul(bool) })
+  escalateAfterDays: nul(int), channels: arr(one(noticeChannels), 3), mandatory: nul(bool), active: nul(bool) })
 const rule0 = rec<DueRule>({ id: guid, ruleKey: guid, revision: int, version: int, state: one(ruleStates), content, hash: text, missing: arr(one(missingParts), 20), actorId: nul(guid), savedAt: time, provenance: text,
   approvedBy: nul(guid), approvedAt: nul(time), approvalReason: nul(reason), endedAt: nul(time), endReason: nul(reason), canEdit: bool, canApprove: bool, canWithdraw: bool, unreadable: bool })
 const rule: Check<DueRule> = (v): v is DueRule => rule0(v) && (v.state !== 'APPROVED' || v.approvedAt !== null && v.approvedBy !== null) && (v.state !== 'DRAFT' || v.approvedAt === null) &&
@@ -66,8 +66,13 @@ export function remindersPath(query: GridQuery) {
   return `due-notices/deliveries?${params}`
 }
 
-export type NoticePreference = { version: number | null; mutedInApp: DueSource[]; mutedEmail: DueSource[]; sources: DueSource[]; mandatorySources: DueSource[]; emailState: 'CONFIGURED' | 'NOT_CONFIGURED'; emailAddressConfirmed: boolean }
-const preference = rec<NoticePreference>({ version: nul(int), mutedInApp: arr(one(dueSources)), mutedEmail: arr(one(dueSources)), sources: arr(one(dueSources)), mandatorySources: arr(one(dueSources)), emailState, emailAddressConfirmed: bool })
+// NP-07: mutedPush also knows INBOX (tasks, returned and decided records); pushDevice says whether the person has a registered device at all.
+export const pushMutes = [...dueSources, 'INBOX'] as const
+export type PushMute = typeof pushMutes[number]
+export type NoticePreference = { version: number | null; mutedInApp: DueSource[]; mutedEmail: DueSource[]; sources: DueSource[]; mandatorySources: DueSource[]; emailState: 'CONFIGURED' | 'NOT_CONFIGURED'; emailAddressConfirmed: boolean
+  mutedPush: PushMute[]; pushState: 'CONFIGURED' | 'NOT_CONFIGURED'; pushDevice: boolean }
+const preference = rec<NoticePreference>({ version: nul(int), mutedInApp: arr(one(dueSources)), mutedEmail: arr(one(dueSources)), sources: arr(one(dueSources)), mandatorySources: arr(one(dueSources)), emailState, emailAddressConfirmed: bool,
+  mutedPush: arr(one(pushMutes)), pushState: emailState, pushDevice: bool })
 export const decodePreference = (v: unknown) => decodeHr(preference, v)
 
 const post = async (path: string, body: object, csrf: string, key: string, signal: AbortSignal) =>

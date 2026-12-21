@@ -321,7 +321,9 @@
       "order_not_invoiceable": "Cette commande ne peut pas être facturée dans son état actuel.",
       "rfq_closed": "Cette demande d'offre n'accepte plus d'offres.",
       "budget_synthetic": "Ceci est le budget d'exemple. Modifiez-le et enregistrez-le avant de pouvoir le soumettre ou l'approuver.",
-      "amount_precision_exceeds_currency": "Un montant a plus de décimales que sa devise ne le permet. Saisissez-le dans la plus petite unité de la devise (par exemple 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Un montant a plus de décimales que sa devise ne le permet. Saisissez-le dans la plus petite unité de la devise (par exemple 0,01 EUR, 1 JPY).",
+      "push_not_configured": "Les notifications push ne sont pas configurées sur ce serveur ; l'appareil n'a donc pas été enregistré. Les rappels restent dans l'application et par e-mail.",
+      "push_endpoint_refused": "L'adresse de notification de ce navigateur n'appartient pas à un service push autorisé ; elle n'a donc pas été enregistrée. Essayez un autre navigateur ou contactez votre administrateur."
     }
   },
   "code": {

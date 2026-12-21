@@ -321,7 +321,9 @@
       "order_not_invoiceable": "此訂單在目前狀態下無法開票。",
       "rfq_closed": "此詢價單已不再接受報價。",
       "budget_synthetic": "這是範例預算。請先修改並儲存，才能提交或核准。",
-      "amount_precision_exceeds_currency": "某金額的小數位數超過其幣別允許的位數。請以該幣別的最小單位輸入（例如 0.01 EUR、1 JPY）。"
+      "amount_precision_exceeds_currency": "某金額的小數位數超過其幣別允許的位數。請以該幣別的最小單位輸入（例如 0.01 EUR、1 JPY）。",
+      "push_not_configured": "此伺服器未設定推播通知，因此裝置未註冊。提醒仍在應用程式與電子郵件中。",
+      "push_endpoint_refused": "此瀏覽器的通知位址不屬於允許的推播服務，因此未註冊。請嘗試其他瀏覽器或聯絡管理員。"
     }
   },
   "code": {

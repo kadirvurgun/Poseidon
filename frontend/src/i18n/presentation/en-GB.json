@@ -321,7 +321,9 @@
       "order_not_invoiceable": "This order cannot be invoiced in its current state.",
       "rfq_closed": "This request for quotation no longer accepts quotations.",
       "budget_synthetic": "This is the example budget. Change and save it before it can be submitted or approved.",
-      "amount_precision_exceeds_currency": "An amount has more decimal places than its currency allows. Enter it in the currency's smallest unit (for example 0.01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "An amount has more decimal places than its currency allows. Enter it in the currency's smallest unit (for example 0.01 EUR, 1 JPY).",
+      "push_not_configured": "Push notifications are not set up on this server, so the device was not registered. Reminders stay in the app and e-mail.",
+      "push_endpoint_refused": "This browser's notification address does not belong to an allowed push service, so it was not registered. Try another browser or ask your administrator."
     }
   },
   "code": {

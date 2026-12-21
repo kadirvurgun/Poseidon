@@ -321,7 +321,9 @@
       "order_not_invoiceable": "Este pedido não pode ser faturado no estado atual.",
       "rfq_closed": "Esta solicitação de cotação não aceita mais cotações.",
       "budget_synthetic": "Este é o orçamento de exemplo. Altere e salve-o antes de poder enviá-lo ou aprová-lo.",
-      "amount_precision_exceeds_currency": "Um valor tem mais casas decimais do que sua moeda permite. Informe-o na menor unidade da moeda (por exemplo 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Um valor tem mais casas decimais do que sua moeda permite. Informe-o na menor unidade da moeda (por exemplo 0,01 EUR, 1 JPY).",
+      "push_not_configured": "As notificações push não estão configuradas neste servidor, então o dispositivo não foi registrado. Os lembretes ficam no aplicativo e no e-mail.",
+      "push_endpoint_refused": "O endereço de notificação deste navegador não pertence a um serviço push permitido, então não foi registrado. Tente outro navegador ou fale com o administrador."
     }
   },
   "code": {

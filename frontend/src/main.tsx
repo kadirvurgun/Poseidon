@@ -12,8 +12,11 @@ import './components/data-table.css'
 import { initializeAppLanguage } from './i18n'
 import { initializeAppearance } from './theme/appearance-store'
 import { loadTenantBranding } from './product/tenant-branding'
+import { captureInstallPrompt } from './product/pwa'
 
 const disposeAppearance = initializeAppearance()
+// NP-07: the browser's install banner is held back; My account > Devices offers installing when the person looks for it.
+captureInstallPrompt()
 // U-03: keep the server session alive during active work and handle a 401 once for the whole application.
 const disposeSessionKeeper = installSessionKeeper()
 if (import.meta.hot) import.meta.hot.dispose(disposeSessionKeeper)

@@ -321,7 +321,9 @@
       "order_not_invoiceable": "Tuto objednávku nelze v jejím současném stavu fakturovat.",
       "rfq_closed": "Tato poptávka už nepřijímá nabídky.",
       "budget_synthetic": "Toto je ukázkový rozpočet. Před odesláním nebo schválením jej změňte a uložte.",
-      "amount_precision_exceeds_currency": "Částka má více desetinných míst, než měna dovoluje. Zadejte ji v nejmenší jednotce měny (například 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Částka má více desetinných míst, než měna dovoluje. Zadejte ji v nejmenší jednotce měny (například 0,01 EUR, 1 JPY).",
+      "push_not_configured": "Push oznámení nejsou na tomto serveru nastavena, zařízení proto nebylo zaregistrováno. Připomínky zůstávají v aplikaci a e-mailu.",
+      "push_endpoint_refused": "Adresa oznámení tohoto prohlížeče nepatří povolené push službě, proto nebyla zaregistrována. Zkuste jiný prohlížeč nebo se obraťte na správce."
     }
   },
   "code": {

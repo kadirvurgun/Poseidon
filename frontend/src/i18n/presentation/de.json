@@ -321,7 +321,9 @@
       "order_not_invoiceable": "Diese Bestellung kann in ihrem jetzigen Zustand nicht berechnet werden.",
       "rfq_closed": "Diese Angebotsanfrage nimmt keine Angebote mehr an.",
       "budget_synthetic": "Dies ist das Beispielbudget. Ändern und speichern Sie es, bevor es eingereicht oder genehmigt werden kann.",
-      "amount_precision_exceeds_currency": "Ein Betrag hat mehr Nachkommastellen, als seine Währung erlaubt. Geben Sie ihn in der kleinsten Einheit der Währung ein (z. B. 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Ein Betrag hat mehr Nachkommastellen, als seine Währung erlaubt. Geben Sie ihn in der kleinsten Einheit der Währung ein (z. B. 0,01 EUR, 1 JPY).",
+      "push_not_configured": "Push-Benachrichtigungen sind auf diesem Server nicht eingerichtet, daher wurde das Gerät nicht registriert. Erinnerungen bleiben in App und E-Mail.",
+      "push_endpoint_refused": "Die Benachrichtigungsadresse dieses Browsers gehört zu keinem zugelassenen Push-Dienst und wurde daher nicht registriert. Versuchen Sie einen anderen Browser oder fragen Sie Ihre Administration."
     }
   },
   "code": {

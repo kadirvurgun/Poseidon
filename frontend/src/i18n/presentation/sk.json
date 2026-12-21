@@ -321,7 +321,9 @@
       "order_not_invoiceable": "Túto objednávku nemožno v jej súčasnom stave fakturovať.",
       "rfq_closed": "Tento dopyt už neprijíma ponuky.",
       "budget_synthetic": "Toto je ukážkový rozpočet. Pred odoslaním alebo schválením ho zmeňte a uložte.",
-      "amount_precision_exceeds_currency": "Suma má viac desatinných miest, než mena dovoľuje. Zadajte ju v najmenšej jednotke meny (napríklad 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Suma má viac desatinných miest, než mena dovoľuje. Zadajte ju v najmenšej jednotke meny (napríklad 0,01 EUR, 1 JPY).",
+      "push_not_configured": "Push oznámenia nie sú na tomto serveri nastavené, zariadenie preto nebolo zaregistrované. Pripomienky zostávajú v aplikácii a e-maile.",
+      "push_endpoint_refused": "Adresa oznámení tohto prehliadača nepatrí povolenej push službe, preto nebola zaregistrovaná. Skúste iný prehliadač alebo sa obráťte na správcu."
     }
   },
   "code": {

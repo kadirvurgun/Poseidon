@@ -321,7 +321,9 @@
       "order_not_invoiceable": "Bu sipariş mevcut durumunda faturalanamaz.",
       "rfq_closed": "Bu teklif isteği artık teklif kabul etmiyor.",
       "budget_synthetic": "Bu örnek bütçedir. Gönderilmeden veya onaylanmadan önce değiştirip kaydedin.",
-      "amount_precision_exceeds_currency": "Bir tutarda para biriminin izin verdiğinden fazla ondalık basamak var. Tutarı para biriminin en küçük biriminde girin (örneğin 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Bir tutarda para biriminin izin verdiğinden fazla ondalık basamak var. Tutarı para biriminin en küçük biriminde girin (örneğin 0,01 EUR, 1 JPY).",
+      "push_not_configured": "Bu sunucuda anlık bildirim kurulmamış; cihaz kaydedilmedi. Hatırlatmalar uygulamada ve e-postada kalır.",
+      "push_endpoint_refused": "Bu tarayıcının bildirim adresi izin verilen bir bildirim hizmetine ait değil, bu yüzden kaydedilmedi. Başka bir tarayıcı deneyin veya yöneticinize başvurun."
     }
   },
   "code": {
