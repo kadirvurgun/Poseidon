@@ -35,7 +35,8 @@ def browser(args, env):
                                stdout=sys.stdout, stderr=sys.stderr,
                                creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
     try:
-        return process.wait(timeout=600)
+        # Hang guard, not a speed budget: 386 one-worker specs passed 10 min on a slower runner (21.12.2026).
+        return process.wait(timeout=1200)
     except subprocess.TimeoutExpired:
         if process.poll() is None:
             if os.name == 'nt':
