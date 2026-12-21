@@ -43,7 +43,7 @@ public sealed record CrewCompetenceRequirementCommand([property: JsonRequired] G
 public sealed record CrewCompetenceRequirementDto(Guid Id, Guid PositionId, string? PositionCode, string RequirementType, string Reference, bool Mandatory,
     int? ValidityMonths, string? VesselTypeScope, string? CargoScope, Guid? CompetenceLinkId, Guid? FamiliarizationLinkId, string Status,
     string Provenance, long Revision, uint Version, DateTimeOffset SavedAt, string? RequiredLevel, string? RenewalRule, string? RegulatoryReference, string? CompanyStandardReference, string? Owner,
-    DateOnly? EffectiveFrom, DateOnly? EffectiveTo, string? Notes, TrainingTypeRefDto? TrainingType, string TrainingTypeState);
+    DateOnly? EffectiveFrom, DateOnly? EffectiveTo, string? Notes, TrainingTypeRefDto? TrainingType, string TrainingTypeState, bool Waiting = false);
 public sealed record CrewCompetenceMatrix(Guid VesselId, CrewCompetenceRequirementDto[] Items, bool CanWrite, string[] RequirementTypes, string[] Qualifications);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -132,7 +132,7 @@ public static partial class CrewComplianceEndpoints
     private static bool CompetenceAssess(TrustedActor? a) => CompetenceRead(a) && a!.HasWriteAttribution && a.Permissions.Contains("crew.competence.assess");
     internal static bool ManningRead(TrustedActor? a) => CrewRead(a) && a!.Permissions.Contains("crew.safe_manning.read");
     private static bool ManningDecide(TrustedActor? a) => ManningRead(a) && a!.HasWriteAttribution && a.Permissions.Contains("crew.safe_manning.decide");
-    private static bool CredentialVerify(TrustedActor? a, Guid vessel) => a != null && CredentialEndpoints.Permitted(a, vessel, false) && a.HasWriteAttribution && a.Permissions.Contains("crew.credential.verify");
+    internal static bool CredentialVerify(TrustedActor? a, Guid vessel) => a != null && CredentialEndpoints.Permitted(a, vessel, false) && a.HasWriteAttribution && a.Permissions.Contains("crew.credential.verify");
     internal static Task<bool> InScope(PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct) => a.Scope(db.Vessels.AsNoTracking()).AnyAsync(v => v.Id == vessel, ct);
 
     internal static async Task<IResult> Fail(HttpContext h, string action, int status, string code)
@@ -248,7 +248,7 @@ public static partial class CrewComplianceEndpoints
     private static CrewCredentialAssertionDto AssertionDto(CrewCredentialAssertion a, bool current) =>
         new(a.Id, a.CredentialId, a.CredentialRevision, a.Sequence, a.State, a.ActorId, a.RoleId, a.Duty, a.SavedAt, current);
     private static async Task<bool> Declarer(PoseidonDbContext db, Credential c, Guid actor, CancellationToken ct) =>
-        await db.CredentialRevisions.AsNoTracking().AnyAsync(r => r.VesselId == c.VesselId && r.CredentialId == c.Id && (r.ActorId == null || r.ActorId == actor), ct);
+        await PersonAccounts.All(db, actor, ct) is var self && await db.CredentialRevisions.AsNoTracking().AnyAsync(r => r.VesselId == c.VesselId && r.CredentialId == c.Id && (r.ActorId == null || self.Contains(r.ActorId.Value)), ct);
 
     private static async Task<IResult> Register(Guid vessel, HttpContext h, PoseidonDbContext db)
     {
@@ -331,6 +331,11 @@ public static partial class CrewComplianceEndpoints
                 if (grant == null) return new(await Fail(h, "CredentialVerificationCommand", 403, "human_authority_required"));
                 // SoD: whoever declared any revision (or an unattributed historical revision) never verifies it.
                 if (await Declarer(db, c, actor.Id, ct)) return new(await Fail(h, "CredentialVerificationCommand", 403, "separation_of_duties"));
+                // NP-02 QA4: the holder never verifies the own credential, with any account (ended links count); an account without a person link cannot be told apart.
+                if (await IsPerson(db, actor.Id, c.PersonId, ct)) return new(await Fail(h, "CredentialVerificationCommand", 409, "credential_holder_cannot_verify"));
+                // NP-02 QA5: symmetric; every declarer account must be resolved to a person as well (PersonAccounts.Distinct).
+                if (await PersonAccounts.Distinct(db, actor.Id, await db.CredentialRevisions.AsNoTracking().Where(r => r.VesselId == vessel && r.CredentialId == id).Select(r => r.ActorId).Distinct().ToArrayAsync(ct), ct) is { } distinct)
+                    return new(await Fail(h, "CredentialVerificationCommand", PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct));
                 var sequence = await db.CrewCredentialAssertions.Where(a => a.VesselId == vessel && a.CredentialId == id).MaxAsync(a => (long?)a.Sequence, ct) ?? 0;
                 if (sequence != command.ExpectedSequence) return new(await Fail(h, "CredentialVerificationCommand", 409, "version_conflict"));
                 var row = new CrewCredentialAssertion { TenantId = actor.TenantId, Id = Guid.NewGuid(), VesselId = vessel, CredentialId = id, CredentialRevision = c.Revision,
@@ -358,8 +363,9 @@ public static partial class CrewComplianceEndpoints
             .OrderBy(r => r.PositionId).ThenBy(r => r.RequirementType).ThenBy(r => r.Reference).Take(500).ToArrayAsync(ct);
         var codes = await db.CrewPositions.AsNoTracking().Where(p => p.VesselId == vessel).ToDictionaryAsync(p => p.Id, p => p.Code, ct);
         var types = await TrainingTypeEndpoints.Refs(db, rows.Select(r => r.TrainingTypeId), ct);
+        var waiting = (await ReadinessEasing.Requirements(db, vessel, ct)).Select(r => r.Id).ToHashSet();
         await Audit(h, "CrewCompetenceRead", "Success", vessel);
-        return Results.Ok(new CrewCompetenceMatrix(vessel, rows.Select(r => RequirementDto(r, codes.GetValueOrDefault(r.PositionId), types)).ToArray(),
+        return Results.Ok(new CrewCompetenceMatrix(vessel, rows.Select(r => RequirementDto(r, codes.GetValueOrDefault(r.PositionId), types) with { Waiting = waiting.Contains(r.Id) }).ToArray(),
             CompetenceWrite(actor, vessel), CrewRequirementTypes.All, ["OPERATOR_DECLARED_MATRIX_NOT_APPROVED_CATALOG", "TRAINING_COMPLETION_IS_NOT_COMPETENCE"]));
     }
 
@@ -403,12 +409,15 @@ public static partial class CrewComplianceEndpoints
                     row = new() { TenantId = actor.TenantId, Id = command.Id, VesselId = vessel, PositionId = command.PositionId, RequirementType = command.RequirementType };
                     db.CrewCompetenceRequirements.Add(row);
                 } else row.Revision = checked(row.Revision + 1);
+                var before = row.Revision > 1 ? ReadinessEasing.Requirement(row) : null;
                 row.Reference = reference; row.TrainingTypeId = typeId; row.Mandatory = command.Mandatory; row.ValidityMonths = command.ValidityMonths;
                 row.VesselTypeScope = command.VesselTypeScope; row.CargoScope = command.CargoScope; row.CompetenceLinkId = command.CompetenceLinkId;
                 row.FamiliarizationLinkId = command.FamiliarizationLinkId; row.RequiredLevel = command.RequiredLevel; row.RenewalRule = command.RenewalRule;
                 row.RegulatoryReference = command.RegulatoryReference; row.CompanyStandardReference = command.CompanyStandardReference; row.Owner = command.Owner;
                 row.EffectiveFrom = command.EffectiveFrom; row.EffectiveTo = command.EffectiveTo; row.Notes = command.Notes; row.Status = command.Status; row.Provenance = "UserDeclaredUnverified";
                 row.ActorId = actor.Id; row.SavedAt = Now(h);
+                // Retired, weakened or narrowed by one person: the earlier requirement counts until a second person confirms.
+                if (before != null && ReadinessEasingPolicy.RequirementEases(before, ReadinessEasing.Requirement(row))) await ReadinessEasing.Note(db, ReadinessEasingPolicy.Requirement, vessel, row.Id, before, actor.Id, row.SavedAt, ct);
                 await db.SaveChangesAsync(ct);
                 return new(null, row.Id, row.Revision, row.Version);
             });
@@ -497,7 +506,10 @@ public static partial class CrewComplianceEndpoints
                 if (grant == null) return new(await Fail(h, audit, 403, "human_authority_required"));
                 // Nobody who saved any version of this record signs it off, and nobody signs off a record about themselves.
                 if (!HumanMembership.Is(h, actor)) return new(await Fail(h, audit, 403, "permission_denied"));
-                if (row.ActorId == actor.Id || (await Recorders(db, [record], ct)).Contains((record, actor.Id)) || await IsPerson(db, actor.Id, row.PersonId, ct)) return new(await Fail(h, audit, 403, "separation_of_duties"));
+                // NP-02 QA5: symmetric; every recorder account must be resolved to a person as well (PersonAccounts.Distinct).
+                var distinct = await PersonAccounts.Distinct(db, actor.Id, [row.ActorId, .. (await Recorders(db, [record], ct)).Select(r => (Guid?)r.Actor)], ct);
+                if (distinct == PersonAccounts.SamePerson || await IsPerson(db, actor.Id, row.PersonId, ct)) return new(await Fail(h, audit, 403, "separation_of_duties"));
+                if (distinct != null) return new(await Fail(h, audit, 409, distinct));
                 // The document that the record relies on must still be there for a confirmation; "not confirmed" always stays possible.
                 if (command.Outcome == "CONFIRMED" && row.EvidenceId is { } document && !await EvidenceUsable(db, vessel, new(row.EvidenceKind!, document, row.EvidenceRevision!.Value), ct))
                     return new(await Fail(h, audit, 422, "linked_resource_unavailable", "evidence"));
@@ -524,7 +536,7 @@ public static partial class CrewComplianceEndpoints
         var options = new List<ManningEvidenceOption>();
         if (ControlEvidenceEndpoints.Read(actor))
             options.AddRange((await OperationEquipmentCommands.Visible(db, actor, db.ControlEvidenceRevisions.AsNoTracking()).Where(r => r.VesselId == vessel && r.Kind == "Evidence" &&
-                    db.ControlEvidenceHeads.Any(x => x.VesselId == r.VesselId && x.Kind == r.Kind && x.Id == r.Id && x.Revision == r.Revision))
+                    db.ControlEvidenceHeads.Any(x => x.VesselId == r.VesselId && x.Kind == r.Kind && x.Id == r.Id && x.Revision == r.Revision && x.WithdrawnAt == null))
                 .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Take(50).Select(r => new { r.Id, r.Revision, r.Lifecycle, r.ContentJson }).ToArrayAsync(ct))
                 .Select(r => new ManningEvidenceOption("EVIDENCE", r.Id, r.Revision, EvidenceText(r.ContentJson, r.Lifecycle, r.Revision))));
         var isps = ControlledDocumentEndpoints.Isps(actor); // DEV-114: ISPS-sensitive documents stay hidden without document.isps.read.
@@ -539,16 +551,17 @@ public static partial class CrewComplianceEndpoints
     private static string DocumentText(string code, string title, long revision) => ReferenceText.Join(code, ReferenceText.Short(title), "r" + revision);
     // The pinned dispensation document must exist at the exact revision and be readable now.
     private static async Task<bool> EvidenceReadable(PoseidonDbContext db, TrustedActor actor, Guid vessel, CompetenceEvidenceLink d, CancellationToken ct) => d.Kind switch {
-        "EVIDENCE" => ControlEvidenceEndpoints.Read(actor) && await OperationEquipmentCommands.Visible(db, actor, db.ControlEvidenceRevisions.AsNoTracking())
+        "EVIDENCE" => ControlEvidenceEndpoints.Read(actor) && await NotWithdrawn(db, vessel, d.Id, ct) && await OperationEquipmentCommands.Visible(db, actor, db.ControlEvidenceRevisions.AsNoTracking())
             .AnyAsync(r => r.VesselId == vessel && r.Kind == "Evidence" && r.Id == d.Id && r.Revision == d.Revision, ct),
         "CONTROLLED_DOCUMENT" => ControlledDocumentEndpoints.CanReadDocuments(actor) &&
             await db.ControlledDocuments.AsNoTracking().AnyAsync(x => x.VesselId == vessel && x.Id == d.Id && x.DisposalState == "NONE" && (!x.IspsRestricted || ControlledDocumentEndpoints.Isps(actor)), ct) &&
             await db.ControlledDocumentRevisions.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.DocumentId == d.Id && r.Revision == d.Revision, ct),
         _ => false
     };
+    private static Task<bool> NotWithdrawn(PoseidonDbContext db, Guid vessel, Guid id, CancellationToken ct) => db.ControlEvidenceHeads.AsNoTracking().AnyAsync(x => x.VesselId == vessel && x.Kind == "Evidence" && x.Id == id && x.WithdrawnAt == null, ct);
     // The same link at the final step: it needs the record, not the reading right of the person who decides. A newer revision is accepted.
     private static async Task<bool> EvidenceUsable(PoseidonDbContext db, Guid vessel, CompetenceEvidenceLink d, CancellationToken ct) => d.Kind == "EVIDENCE"
-        ? await db.ControlEvidenceRevisions.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.Kind == "Evidence" && r.Id == d.Id && r.Revision == d.Revision, ct)
+        ? await NotWithdrawn(db, vessel, d.Id, ct) && await db.ControlEvidenceRevisions.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.Kind == "Evidence" && r.Id == d.Id && r.Revision == d.Revision, ct)
         : await db.ControlledDocuments.AsNoTracking().AnyAsync(x => x.VesselId == vessel && x.Id == d.Id && x.DisposalState == "NONE" && x.CurrentRevision != null, ct) &&
             await db.ControlledDocumentRevisions.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.DocumentId == d.Id && r.Revision == d.Revision, ct);
     // Names of linked documents only for readers of the owning module; everyone else sees that a link exists.
@@ -567,9 +580,10 @@ public static partial class CrewComplianceEndpoints
         return labels;
     }
     // Every account that saved a version of these records, from the command receipts.
-    private static async Task<HashSet<(Guid Record, Guid Actor)>> Recorders(PoseidonDbContext db, Guid[] records, CancellationToken ct) =>
+    internal static async Task<HashSet<(Guid Record, Guid Actor)>> Recorders(PoseidonDbContext db, Guid[] records, CancellationToken ct) =>
         [.. (await db.CommandReceipts.AsNoTracking().Where(r => r.Action == "CrewCompetenceRecordSave" && records.Contains(r.ResourceId)).Select(r => new { r.ResourceId, r.ActorId }).Distinct().ToArrayAsync(ct)).Select(r => (r.ResourceId, r.ActorId))];
-    private static Task<bool> IsPerson(PoseidonDbContext db, Guid account, Guid person, CancellationToken ct) => db.HrPersonAccounts.AsNoTracking().AnyAsync(l => l.State == "Active" && l.AccountId == account && l.PersonId == person, ct);
+    // Every approved link of the account counts, also an ended one: an account that once was this person stays this person for separation of duties.
+    private static Task<bool> IsPerson(PoseidonDbContext db, Guid account, Guid person, CancellationToken ct) => db.HrPersonAccounts.AsNoTracking().AnyAsync(l => l.ApprovedBy != null && l.AccountId == account && l.PersonId == person, ct);
     // Which person an account belongs to is personnel data, and the name of that person follows the crew identity policy.
     internal static async Task<Dictionary<Guid, string>> AccountNames(HttpContext h, PoseidonDbContext db, TrustedActor actor, IEnumerable<Guid> accounts, CancellationToken ct)
     {

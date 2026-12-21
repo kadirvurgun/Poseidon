@@ -992,7 +992,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             var added = entry.State == EntityState.Added;
             return new(towItem.VesselId, towItem.Id, "TowEquipment", added ? null : (long?)entry.Property(nameof(TowEquipmentItem.Revision)).OriginalValue, towItem.Revision, Fields(
                 Field("Revision", added ? null : Number((long)entry.Property(nameof(TowEquipmentItem.Revision)).OriginalValue!), Number(towItem.Revision)),
-                Field("Kind", null, Closed(towItem.Kind, TowEquipmentPolicy.Kinds)),
+                Field("Kind", null, Closed(towItem.Kind, TowEquipmentPolicy.Recordable)),
                 Field("Condition", added ? null : Closed((string)entry.Property(nameof(TowEquipmentItem.Condition)).OriginalValue!, TowEquipmentPolicy.Conditions), Closed(towItem.Condition, TowEquipmentPolicy.Conditions)),
                 Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference")));
         }
@@ -1260,6 +1260,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             if (cs.SupersedesRevision is { } superseded) lifecycleFields.Add(Field("SupersedesRevision", null, Number(superseded)));
             return new(cs.VesselId, cs.ControlId, "ControlState", null, cs.Revision, Fields([.. lifecycleFields]));
         }
+        if (entry.Entity is ControlEvidenceHead { Kind: "Evidence" } taken && entry.State == EntityState.Modified && entry.Property(nameof(ControlEvidenceHead.WithdrawnAt)).IsModified)
+            return new(taken.VesselId, taken.Id, "Evidence", taken.Revision, taken.Revision, Fields(Field("State", "Draft", "Withdrawn"), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference")));
         if (entry.Entity is ControlEvidenceHead stateHead && entry.State == EntityState.Modified && entry.Property(nameof(ControlEvidenceHead.ControlState)).IsModified) {
             // A stored NULL is the derived DRAFT of a control that has no lifecycle event yet.
             static string LifecycleState(object? value) => value is null ? "DRAFT" : value is "DRAFT" or "IN_REVIEW" or "APPROVED" or "PUBLISHED" or "RETIRED" ? (string)value : throw new InvalidOperationException("Invalid control lifecycle metadata.");
@@ -1656,6 +1658,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             MeasurementReading m => new(m.VesselId, m.PointId, "MeasurementReading", null, null, Fields(
                 Field("SourceType", null, Closed(m.SourceType, Poseidon.Domain.PmsMeasurementPolicy.ReadingSources)), Field("Value", null, null, "ValuesWithheld"),
                 Field("Evidence", null, m.EvidenceFileId == null ? "None" : "Referenced"), Field("Binding", null, "OwnerReference"))),
+            ReadinessChange x => new(x.VesselId, x.RecordId, "ReadinessChange", null, x.Sequence, Fields(
+                Field("Kind", null, Closed(x.Kind, Poseidon.Domain.ReadinessEasingPolicy.Kinds)), Field("Sequence", null, Number(x.Sequence)), Field("BeforeJson", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            ReadinessConfirmation x => new(x.VesselId, x.RecordId, "ReadinessConfirmation", null, x.Sequence, Fields(
+                Field("Kind", null, Closed(x.Kind, Poseidon.Domain.ReadinessEasingPolicy.Kinds)), Field("Sequence", null, Number(x.Sequence)), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             MaintenancePostponement x => new(x.VesselId, x.PlanId, "MaintenancePostponement", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(x.Revision)),
                 Field("State", BeforeState("State", states), Closed(x.State, states)),
@@ -1859,6 +1865,13 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("State", BeforeState("State", Poseidon.Domain.CrewSelfServicePolicy.RequestStates), Closed(q.State, Poseidon.Domain.CrewSelfServicePolicy.RequestStates)), Field("Personal", null, null, "ValuesWithheld"))),
             RiskStarterCopy c => new(null, c.TargetId, "RiskStarterCopy", null, null, Fields(
                 Field("Starter", null, Closed(c.StarterCode, [.. Poseidon.Domain.RiskStarterCatalog.All.Select(x => x.Code)])), Field("TargetKind", null, Closed(c.TargetKind, Poseidon.Domain.RiskStarterCatalog.Method, Poseidon.Domain.RiskStarterCatalog.Template)))),
+            // NP-02 weather records: closed kinds, states, actions and revisions; source, place, values, notes and reasons stay in the record.
+            TugWeatherRecord r => new(r.VesselId, r.Id, "TugWeatherRecord", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, r.Revision, Fields(
+                Field("Kind", null, Closed(r.Kind, Poseidon.Domain.TugWeatherPolicy.Kinds)), Field("Revision", null, Number(r.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.TugWeatherPolicy.States), Closed(r.State, Poseidon.Domain.TugWeatherPolicy.States)), Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            TugWeatherRevision r => new(r.VesselId, r.RecordId, "TugWeatherRevision", null, r.Revision, Fields(
+                Field("Action", null, Closed(r.Action, Poseidon.Domain.TugWeatherPolicy.Actions)), Field("RemovesAdverse", null, r.RemovesAdverse ? "true" : "false"), Field("Revision", null, Number(r.Revision)), Field("State", null, Closed(r.State, Poseidon.Domain.TugWeatherPolicy.States)),
+                Field("Reason", null, null, "ValuesWithheld"), Field("Content", null, null, "ValuesWithheld"))),
             // NP-11 B: closed states and revisions only. A rating, a remark, a comment, a reason and the appraised person are never an audit value.
             AppraisalTemplate t => new(null, t.Id, "AppraisalTemplate", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, t.Revision, Fields(
                 Field("Revision", null, Number(t.Revision)), Field("VersionNo", null, Number(t.VersionNo)), Field("State", BeforeState("State", Poseidon.Domain.CrewAppraisalPolicy.TemplateStates), Closed(t.State, Poseidon.Domain.CrewAppraisalPolicy.TemplateStates)), Field("ContentJson", null, null, "RevisionReference"))),
@@ -2134,7 +2147,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         "PurchaseQuotationRecord", "PurchaseAwardRecord", "ExchangeRateRecord", "PurchaseOrderSave", "PurchaseOrderStep", "PurchaseOrderReceive", "PurchaseOrderTakeOver", "PurchaseLimitSave", "PurchaseLimitDecide",
         "WorkflowDefinitionCreate", "WorkflowDefinitionDraftSave", "WorkflowDefinitionSubmit", "WorkflowDefinitionDecide", "WorkflowDefinitionRevise", "WorkflowDefinitionRetire",
         "WorkflowDefinitionPublish", "WorkflowDefinitionUnpublish", "WorkflowSettingCreate", "WorkflowSettingDraftSave", "WorkflowSettingSubmit", "WorkflowSettingDecide", "WorkflowSettingRevise", "WorkflowSettingRetire",
-        "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign", "AppraisalTemplateCreate", "AppraisalTemplateSave", "AppraisalTemplateStep", "CrewAppraisalCreate", "CrewAppraisalSave", "CrewAppraisalStep", "CrewAppraisalTrainingPlan", "SmsReviewCreate", "SmsReviewSave", "SmsReviewStep", "EmissionFactorSetCreate", "EmissionFactorSetSave", "EmissionFactorSetStep", "EmissionReportCreate", "EmissionReportSave", "EmissionReportStep", "SmsReviewRecommendationStep", "SafetyRecordCreate", "SafetyRecordSave", "SafetyRecordStep"];
+        "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign", "AppraisalTemplateCreate", "AppraisalTemplateSave", "AppraisalTemplateStep", "CrewAppraisalCreate", "CrewAppraisalSave", "CrewAppraisalStep", "CrewAppraisalTrainingPlan", "SmsReviewCreate", "SmsReviewSave", "SmsReviewStep", "EmissionFactorSetCreate", "EmissionFactorSetSave", "EmissionFactorSetStep", "EmissionReportCreate", "EmissionReportSave", "EmissionReportStep", "SmsReviewRecommendationStep", "SafetyRecordCreate", "SafetyRecordSave", "SafetyRecordStep", "TugWeatherCreate", "TugWeatherCorrect", "TugWeatherReview", "TugWeatherWithdraw", "TugWeatherWithdrawDecide"];
 
     // PLAN-1511-5201: closed HR audit summaries. Names, legal names, registration values, employee numbers,
     // source references and reasons are never copied into audit summaries.

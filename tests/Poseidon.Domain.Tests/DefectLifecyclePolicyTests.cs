@@ -180,6 +180,25 @@ public sealed class DefectLifecyclePolicyTests
             { Outcome = kind == "VERIFY" ? "MAYBE" : null }, Now, out _));
     }
 
+    // Second safety QA, B1: one person does not make a critical defect harmless.
+    [Fact]
+    public void A_lower_criticality_counts_only_after_an_independent_assessment()
+    {
+        var writer = Guid.NewGuid(); var other = Guid.NewGuid(); static DefectCriticalityStep S(long revision, Guid by, string? criticality) => new(revision, by, criticality);
+        DefectCriticalityStep[] lowered = [S(1, writer, "Critical"), S(2, writer, "Low")];
+        Assert.False(DefectLifecyclePolicy.Lowered([], [])); Assert.False(DefectLifecyclePolicy.Lowered([S(1, writer, "Critical")], [])); Assert.False(DefectLifecyclePolicy.Lowered([S(1, writer, "Low"), S(2, writer, "Critical")], []));
+        Assert.False(DefectLifecyclePolicy.Lowered([S(1, writer, null), S(2, writer, "Low")], [])); Assert.True(DefectLifecyclePolicy.Lowered([S(1, writer, "Critical"), S(2, writer, null)], []));
+        Assert.True(DefectLifecyclePolicy.Lowered(lowered, [])); Assert.True(DefectLifecyclePolicy.Lowered(lowered, [S(2, writer, "Low")]));
+        // Somebody else looked at the declaration before it was lowered: not at this one.
+        Assert.True(DefectLifecyclePolicy.Lowered(lowered, [S(1, other, "High")])); Assert.False(DefectLifecyclePolicy.Lowered(lowered, [S(2, other, "Low")]));
+        // It goes down again afterwards, and nobody lowers the own assessment.
+        Assert.True(DefectLifecyclePolicy.Lowered([S(1, writer, "Low"), S(2, writer, "Critical"), S(3, writer, "Low")], [S(1, other, "Low")]));
+        // The assessment still says Medium, and the worse of the two counts: the new declaration takes nothing away.
+        Assert.False(DefectLifecyclePolicy.Lowered([S(1, writer, "Critical"), S(2, writer, "Medium"), S(3, writer, "Low")], [S(2, other, "Medium")]));
+        Assert.True(DefectLifecyclePolicy.Lowered([S(1, writer, "Low")], [S(1, other, "Critical"), S(1, other, "Low")])); Assert.False(DefectLifecyclePolicy.Lowered([S(1, writer, "Low")], [S(1, other, "Critical"), S(1, Guid.NewGuid(), "Low")]));
+        Assert.Equal(["Critical", "Critical", "Low", null], new[] { DefectLifecyclePolicy.Worse("Critical", "Low"), DefectLifecyclePolicy.Worse("Low", "Critical"), DefectLifecyclePolicy.Worse("Low", null), DefectLifecyclePolicy.Worse(null, null) });
+    }
+
     [Fact]
     public void Unknown_criticality_is_not_silently_healthy()
     {

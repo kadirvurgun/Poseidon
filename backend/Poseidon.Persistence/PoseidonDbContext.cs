@@ -340,6 +340,8 @@ public sealed class PoseidonDbContext(
     public DbSet<MeasurementPoint> MeasurementPoints => Set<MeasurementPoint>();
     public DbSet<MeasurementPointRevision> MeasurementPointRevisions => Set<MeasurementPointRevision>();
     public DbSet<MeasurementReading> MeasurementReadings => Set<MeasurementReading>();
+    public DbSet<ReadinessChange> ReadinessChanges => Set<ReadinessChange>();
+    public DbSet<ReadinessConfirmation> ReadinessConfirmations => Set<ReadinessConfirmation>();
     public DbSet<MaintenancePostponement> MaintenancePostponements => Set<MaintenancePostponement>();
     public DbSet<PmsCommandReceipt> PmsCommandReceipts => Set<PmsCommandReceipt>();
     public DbSet<CrewPosition> CrewPositions => Set<CrewPosition>();
@@ -387,6 +389,8 @@ public sealed class PoseidonDbContext(
     public DbSet<SafetyEventFile> SafetyEventFiles => Set<SafetyEventFile>();
     public DbSet<SafetyRecord> SafetyRecords => Set<SafetyRecord>();
     public DbSet<SafetyRecordRevision> SafetyRecordRevisions => Set<SafetyRecordRevision>();
+    public DbSet<TugWeatherRecord> TugWeatherRecords => Set<TugWeatherRecord>();
+    public DbSet<TugWeatherRevision> TugWeatherRevisions => Set<TugWeatherRevision>();
     public DbSet<SmsReview> SmsReviews => Set<SmsReview>();
     public DbSet<EmissionFactorSet> EmissionFactorSets => Set<EmissionFactorSet>();
     public DbSet<EmissionFactorSetRevision> EmissionFactorSetRevisions => Set<EmissionFactorSetRevision>();
@@ -830,6 +834,9 @@ public sealed class PoseidonDbContext(
         model.Entity<SafetyEventFile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyRecord>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyRecordRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        TugWeatherStorage.Configure(model);
+        model.Entity<TugWeatherRecord>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<TugWeatherRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyEvent>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyEventRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyEventIdentity>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -931,9 +938,12 @@ public sealed class PoseidonDbContext(
         model.Entity<MaintenanceObservationRevocation>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         TechnicalStorage.Configure(model);
         PmsStorage.Configure(model);
+        ReadinessChangeStorage.Configure(model);
         model.Entity<MeasurementPoint>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MeasurementPointRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MeasurementReading>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ReadinessChange>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ReadinessConfirmation>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenancePostponement>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PmsCommandReceipt>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         DefectStorage.Configure(model);
@@ -1606,6 +1616,7 @@ public sealed class PoseidonDbContext(
         WorkflowRunStorage.Guard(changes);
         IntegrationRunStorage.Guard(changes);
         PmsStorage.Guard(changes);
+        ReadinessChangeStorage.Guard(changes);
         WorkOrderExecutionStorage.Guard(changes);
         TechnicalRecordStorage.Guard(changes);
         ControlledDocumentSecurityStorage.Guard(changes);
@@ -1615,6 +1626,7 @@ public sealed class PoseidonDbContext(
         SafetyEventStorage.Guard(changes);
         SafetyEventFileStorage.Guard(changes);
         SafetyRecordStorage.Guard(changes);
+        TugWeatherStorage.Guard(changes);
         SmsReviewStorage.Guard(changes);
         EmissionStorage.Guard(changes);
         CrewAppraisalStorage.Guard(changes);
@@ -1689,8 +1701,12 @@ public sealed class PoseidonDbContext(
         if (changes.Any(e => e.Entity is ControlEvidenceRevision or ControlEvidenceRequirement or ControlEvidenceEdge or ControlEvidenceReceipt or ControlStateEvent or TugCapabilityBinding or OperationEquipmentBinding or EvaluationOwningReference or EvaluationUpstreamReference or MsmdRoleBinding && e.State != EntityState.Added))
             throw new InvalidOperationException("Control/evidence lineage is immutable.");
         if (changes.Any(e => e.Entity is ControlEvidenceHead head && (e.State == EntityState.Deleted || e.State == EntityState.Modified && e.Properties.Any(p => p.IsModified &&
-            !(p.Metadata.Name == "Revision" || p.Metadata.Name is "ControlState" or "PublishedRevision" && head.Kind == "Control")))))
+            !(p.Metadata.Name == "Revision" || p.Metadata.Name is "ControlState" or "PublishedRevision" && head.Kind == "Control" || p.Metadata.Name is "WithdrawnAt" or "WithdrawnBy" or "WithdrawalReason" && head.Kind == "Evidence" && p.OriginalValue == null)))))
             throw new InvalidOperationException("Control/evidence ownership is immutable.");
+        // A withdrawal closes the record: it changes nothing else, and no revision follows it.
+        if (changes.Any(e => e.Entity is ControlEvidenceHead { WithdrawnAt: not null } head && (e.State == EntityState.Added || e.State == EntityState.Modified && (e.Property(nameof(ControlEvidenceHead.WithdrawnAt)).OriginalValue != null || head.WithdrawnBy == null || head.WithdrawalReason == null ||
+            changes.Any(x => x.State == EntityState.Added && x.Entity is ControlEvidenceRevision r && r.TenantId == head.TenantId && r.VesselId == head.VesselId && r.Kind == head.Kind && r.Id == head.Id)))))
+            throw new InvalidOperationException("A withdrawn evidence record is closed.");
         // DEV-040: override events and compliance receipts are append-only; the override head only
         // changes state/approver/grant/sequence, never its pinned evaluation, scope, reason or validity,
         // and each state change carries its exact next event.

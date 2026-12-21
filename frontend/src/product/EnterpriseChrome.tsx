@@ -243,6 +243,7 @@ const labels: Record<string, {
     'tug-readiness': { tr: sourceText("tr", "pairs.m_ea1a685b360fc1b6"), en: sourceText("en", "pairs.m_ea1a685b360fc1b6"), icon: ShieldCheck, group: 'operations' },
     'tug-equipment-readiness': { tr: sourceText("tr", "pairs.m_5151864934be8fa1"), en: sourceText("en", "pairs.m_5151864934be8fa1"), icon: Wrench, group: 'operations' },
     'tug-crew-readiness': { tr: sourceText("tr", "pairs.m_13bb4091a158976a"), en: sourceText("en", "pairs.m_13bb4091a158976a"), icon: Users, group: 'operations' },
+    'tug-weather': { tr: sourceText("tr", "pairs.m_a7e2000000000001"), en: sourceText("en", "pairs.m_a7e2000000000001"), icon: Waves, group: 'operations' },
     'towage-plan': { tr: sourceText("tr", "pairs.m_378130a9c426194c"), en: sourceText("en", "pairs.m_378130a9c426194c"), icon: ClipboardList, group: 'operations' },
     'towage-execution': { tr: sourceText("tr", "pairs.m_a7ff6a594ad31c81"), en: sourceText("en", "pairs.m_a7ff6a594ad31c81"), icon: Anchor, group: 'operations' },
     'tug-daily-log': { tr: sourceText("tr", "pairs.m_073dee70df0d133e"), en: sourceText("en", "pairs.m_073dee70df0d133e"), icon: ClipboardList, group: 'operations' },

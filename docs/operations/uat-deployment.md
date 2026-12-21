@@ -105,6 +105,18 @@ Her komut **bir kez** geçici parola yazar; ilk girişte değiştirilmesi zorunl
 | Ekranda ad | Kişi kaydına bağlı olmayan hesap, kimlik bilgilerini okuma yetkisi (`identity.account.read`) olan yöneticiye giriş e-postasıyla gösterilir ("Kişi kaydı bağlı değil" yerine). Operatör komutunun yazdığı yetki sürümünde "Veren: Operatör komutu (yapılandırmadan devralındı)" yazar. |
 | Menü | Veritabanı üyeliğinin rol bağlamı rol paketidir; `render` her rol paketi için "… (UAT tüm menüler)" menü merceğini de yazar (`UAT-NAVIGATION-v3`). |
 
+### 1.6c İlk hesap-kişi bağları: operatör önyüklemesi (NP-02 emniyet QA7, 21.12.2026)
+
+İkinci kişi gereken her adım (RELEASE ve GO'yu besleyenler) hesabın onaylı bir kişi bağı olmasını ister; bağı API'de yalnız kendisi etkin bağlı, önerenden farklı bir kişi onaylar. Hiç bağı olmayan bir kiracı bu yüzden kendi başına başlayamaz. İlk bağlar migrator'ın operatör komutuyla onaylanır:
+
+| Adım | Ne olur |
+|---|---|
+| 1. Öneri (kiracı) | İK hesabı A, B hesabının bağını; İK hesabı B, A hesabının bağını ekrandan / `POST /api/v1/hr/person-accounts` ile önerir (her zamanki yol; istihdam etkin olmalı). Hesap kendi bağını öneremez. |
+| 2. Kimlik kontrolü (operatör) | Adı belli bir platform operatörü (kiracı hesabı değil) kişinin kimliğini istihdam kaydıyla yüz yüze / güvenli kanaldan doğrular. Gerekçeye belge numarası veya kişisel veri **yazılmaz** (ör. "Kimlik istihdam kaydıyla yüz yüze karşılaştırıldı"). |
+| 3. Onay (sunucuda) | `POSEIDON_BOOTSTRAP_REASON="<en az 20 karakter gerekçe>" dotnet Poseidon.DbMigrator.dll hr-link-bootstrap <kiracı-kodu> <önerilen-bağ-id> <operatör-adı>` (gerekçe ortam değişkeninden veya standart girdiden; süreç argümanı değil). Operatör adı 3-64 karakter `a-z 0-9 . - _`, harfle başlar, GUID olamaz. Bağ `ApprovedBy = platform-operator:<ad>` ile etkin olur; İK durum değişikliği gerekçeyi `OPERATOR_BOOTSTRAP_IDENTITY_CHECK:` önekiyle saklar; denetim kaydı `platform-operator:<ad>` adına yazılır. SERIALIZABLE tek işlem; çakışmada hiçbir şey yazılmaz, yeniden çalıştırılır. |
+| Sınırlar | Kiracıda API ile onaylanmış (etkin veya bitmiş) tek bir bağ varsa komut reddeder (`bootstrap_closed`). Operatör en çok **2** bağ onaylar (`bootstrap_cap_reached`). Bundan sonra her bağ API'deki onaydan (`ApprovalRefusal`) geçer: A'nın önerdiğini B onaylar. |
+| İnsan hesap (QA8) | Bağlanan hesap, API'deki gibi bir insan hesabı olmalı: yönetici tarafından açılmış, `Human` türünde, daveti kabul edilmiş ve tek etkin üyeliği olan veritabanı hesabı. Yalnız operatör yapılandırmasında duran hesap reddedilir (`human_account_required`); önce `identity adopt-configured` ile benimsenir. Hesabın sahibinin o çalışan olduğu yazılımla kanıtlanmaz: bu, operatörün 2. adımdaki kimlik kontrolüne güvenilen artık risktir. |
+
 ### 1.7 Geri bildirim reposu
 ```powershell
 gh repo create kadirvurgun/Poseidon-UAT --private --description "POSEIDON UAT geri bildirim"

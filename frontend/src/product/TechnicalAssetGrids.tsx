@@ -10,6 +10,7 @@ import { EquipmentStateBadge, equipmentStateLabel } from './EquipmentLifecyclePa
 import { dueState } from './maintenance-copy'
 import { RecordGrid } from './OperationRecordGrids'
 import { PmsBadge } from './PmsPanels'
+import { WaitingBadge } from './ReadinessChangePanel'
 import type { Asset, OwnerRole, Plan, References } from './technical-api'
 import { equipmentState, equipmentStates } from './technical-api'
 import { assetDetailRows } from './TechnicalDetailFields'
@@ -40,18 +41,18 @@ type Scope = { id: string; code: string; name: string }
 const own = (v: Scope) => ({ vesselId: v.id, vesselCode: v.code, vesselName: v.name })
 const criticality = (code: string | null): EquipmentRow['criticality'] => code === 'CRITICAL' || code === 'IMPORTANT' || code === 'STANDARD' ? code : 'UNKNOWN'
 /** The rows of a page that already holds the records of one vessel. */
-export const equipmentRow = (a: Asset, v: Scope, canEdit: boolean): EquipmentRow => ({ id: a.id, ...own(v), version: a.version, code: a.code, name: a.name, level: a.level as EquipmentRow['level'], systemFamily: a.systemFamily, equipmentType: a.equipmentType,
-  criticality: criticality(a.criticality), maker: a.maker, model: a.model, serialNumber: a.serialNumber, status: a.status, canEdit })
+export const equipmentRow = (a: Asset, v: Scope, canEdit: boolean, waiting = false): EquipmentRow => ({ id: a.id, ...own(v), version: a.version, code: a.code, name: a.name, level: a.level as EquipmentRow['level'], systemFamily: a.systemFamily, equipmentType: a.equipmentType,
+  criticality: criticality(a.criticality), maker: a.maker, model: a.model, serialNumber: a.serialNumber, status: a.status, canEdit, waiting })
 export const planRow = (p: Plan, v: Scope, assets: readonly Asset[], references: References | null, canEdit: boolean): PlanRow => { const asset = assets.find(a => a.id === p.assetId), job = references?.jobs.find(j => j.id === p.jobId)
   return { id: p.id, ...own(v), version: p.version, assetId: p.assetId, assetCode: asset?.code ?? null, assetName: asset?.name ?? null, jobCode: job?.code ?? null, jobTitle: job?.title ?? null, planType: p.inputs.planType ?? null, triggerType: p.inputs.triggerType ?? null,
-    dueState: p.due.state as PlanRow['dueState'], dueReason: p.due.reason, nextDueDate: p.due.nextDueDate, nextDueMeter: p.due.nextDueMeter, postponement: null, assetCriticality: criticality(asset?.criticality ?? null), canEdit, savedAt: p.savedAt } }
+    dueState: p.due.state as PlanRow['dueState'], dueReason: p.due.reason, nextDueDate: p.due.nextDueDate, nextDueMeter: p.due.nextDueMeter, postponement: null, assetCriticality: criticality(asset?.criticality ?? null), canEdit, savedAt: p.savedAt, waiting: (p.waiting?.length ?? 0) > 0 } }
 
 const levelName = (language: Locale) => (level: string) => localizedText(language, level === 'System' ? 'pairs.m_0e986037a7ebffd5' : level === 'Component' ? 'pairs.m_1015c6735bd0c910' : 'pairs.m_77e9d3d4c2e4b44f')
 export function equipmentColumns(x: Copy): Column<EquipmentRow>[] {
   const c = lifecycle[x.language], level = levelName(x.language)
   return [[x.p.code, r => r.code, { keep: true, value: r => r.code }], [x.equipment, r => r.name, { keep: true, value: r => r.name }],
     [localizedText(x.language, 'pairs.m_496c84d8d0354fa1'), r => level(r.level), { value: r => r.level, options: codes(equipmentLevels, level) }], [x.system, r => r.systemFamily, { value: r => r.systemFamily }],
-    [x.p.criticality, r => word(x.p, 'crit_', r.criticality), { value: r => r.criticality, options: codes(['CRITICAL', 'IMPORTANT', 'STANDARD', 'UNKNOWN'], v => word(x.p, 'crit_', v)) }],
+    [x.p.criticality, r => <>{word(x.p, 'crit_', r.criticality)}{r.waiting && <> <WaitingBadge language={x.language}/></>}</>, { value: r => r.criticality, options: codes(['CRITICAL', 'IMPORTANT', 'STANDARD', 'UNKNOWN'], v => word(x.p, 'crit_', v)) }],
     [x.maker, r => name(r.maker, r.model), { value: r => name(r.maker, r.model) }], [x.serial, r => r.serialNumber, { value: r => r.serialNumber }],
     [x.status, r => <EquipmentStateBadge status={r.status} language={x.language}/>, { keep: true, value: r => r.status, options: codes(equipmentStates, v => equipmentStateLabel(c, v)) }]]
 }
@@ -66,7 +67,7 @@ export function planColumns(x: Copy): Column<PlanRow>[] {
   return [[x.s.job, r => r.jobTitle === null && r.jobCode === null ? null : name(r.jobCode, presentTitle(r.jobTitle)), { keep: true, value: r => name(r.jobCode, r.jobTitle) }], [x.equipment, r => name(r.assetCode, r.assetName), { value: r => name(r.assetCode, r.assetName) }],
     [localizedLabel({ en: type[1], tr: type[2] }, en), r => r.planType, { value: r => r.planType }], [x.trigger, r => r.triggerType && triggerName(r.triggerType, x.language), { value: r => r.triggerType, options: codes(planTriggers, v => triggerName(v, x.language)) }],
     [x.p.criticality, r => word(x.p, 'crit_', r.assetCriticality), { value: r => r.assetCriticality, options: codes(['CRITICAL', 'IMPORTANT', 'STANDARD', 'UNKNOWN'], v => word(x.p, 'crit_', v)) }],
-    [x.status, r => <Badge tone={r.dueState === 'Due' ? 'danger' : r.dueState === 'NotDue' ? 'neutral' : 'warning'} data-state={r.dueState}>{dueState(r.dueState, en)}</Badge>, { keep: true, value: r => r.dueState, options: codes(dueStates, v => dueState(v, en)) }],
+    [x.status, r => <><Badge tone={r.dueState === 'Due' ? 'danger' : r.dueState === 'NotDue' ? 'neutral' : 'warning'} data-state={r.dueState}>{dueState(r.dueState, en)}</Badge>{r.waiting && <> <WaitingBadge language={x.language}/></>}</>, { keep: true, value: r => r.dueState, options: codes(dueStates, v => dueState(v, en)) }],
     [x.s.nextDue, r => <>{dueText(due(r), x) || x.t.notSet}</>, { value: r => r.nextDueDate ?? r.nextDueMeter }]]
 }
 export const planSteps = (open: (row: PlanRow, edit: boolean) => void): GridCommand<PlanRow>[] => [{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => open(r, true) }]
@@ -77,7 +78,7 @@ export function pointColumns(x: Copy, counters: boolean, go: Go): Column<PointRo
     [x.equipment, r => <EquipmentLink vessel={r.vesselId} asset={r.point.assetId} text={name(r.assetCode, r.assetName)} go={go} x={x}/>, { keep: true, value: r => name(r.assetCode, r.assetName) }], [x.p.kind, r => word(x.p, 'k_', r.point.kind)],
     [x.p.latest, r => latest(r) && <>{latest(r)!.value} {latest(r)!.unit}<br/><time dateTime={latest(r)!.measuredAt}>{formatInstant(latest(r)!.measuredAt, { locale: x.language })}</time></>, { keep: true, value: r => latest(r) ? `${latest(r)!.value} ${latest(r)!.unit}` : null }],
     ...(counters ? [[x.p.parent, r => r.parentCode ?? x.p.none], [x.s.delta, r => latest(r)?.delta]] as Column<PointRow>[] :
-      [[x.p.band, r => <PmsBadge state={r.point.band} text={word(x.p, 'b_', r.point.band)} tone={bandTone(r.point.band)}/>, { keep: true, value: r => r.point.band, options: codes(['NORMAL', 'CAUTION', 'WARNING', 'ALARM', 'UNKNOWN', 'UNCONFIGURED'], v => word(x.p, 'b_', v)) }],
+      [[x.p.band, r => <><PmsBadge state={r.point.band} text={word(x.p, 'b_', r.point.band)} tone={bandTone(r.point.band)}/>{r.point.waiting && <> <WaitingBadge language={x.language}/></>}</>, { keep: true, value: r => r.point.band, options: codes(['NORMAL', 'CAUTION', 'WARNING', 'ALARM', 'UNKNOWN', 'UNCONFIGURED'], v => word(x.p, 'b_', v)) }],
         [x.p.policy, r => name(word(x.p, 'pol_', r.point.policyState), r.point.policyVersion)], [x.s.trend, () => x.s.trendInsufficient]] as Column<PointRow>[]),
     [x.p.freshness, r => word(x.p, 'fresh_', r.point.freshness), { keep: true, value: r => r.point.freshness, options: codes(['CURRENT', 'STALE', 'UNKNOWN', 'UNCONFIGURED'], v => word(x.p, 'fresh_', v)) }]]
 }
@@ -89,7 +90,7 @@ export function reliabilityColumns(x: Copy, go: Go, roles?: OwnerRole[], linked 
   const when = (value: string) => <time dateTime={value}>{formatInstant(value, { locale: x.language })}</time>, evidence = (a: AssetEntry) => assetDetailRows(a.details, x.language).slice(-2)
   return [
     [x.equipment, r => <EquipmentLink vessel={r.vesselId} asset={r.id} text={name(r.entry.code, r.entry.name)} go={go} x={x}/>, { keep: true, value: r => name(r.entry.code, r.entry.name) }], [x.system, r => r.entry.systemFamily, { value: r => r.entry.systemFamily }],
-    [x.p.criticality, r => word(x.p, 'crit_', r.entry.criticality), { keep: true, value: r => r.entry.criticality, options: codes(['CRITICAL', 'IMPORTANT', 'STANDARD', 'UNKNOWN'], v => word(x.p, 'crit_', v)) }],
+    [x.p.criticality, r => <>{word(x.p, 'crit_', r.entry.criticality)}{r.entry.waiting && <> <WaitingBadge language={x.language}/></>}</>, { keep: true, value: r => r.entry.criticality, options: codes(['CRITICAL', 'IMPORTANT', 'STANDARD', 'UNKNOWN'], v => word(x.p, 'crit_', v)) }],
     [x.maker, r => name(r.entry.maker, r.entry.model), { value: r => name(r.entry.maker, r.entry.model) }], [x.serial, r => r.entry.serialNumber, { value: r => r.entry.serialNumber }],
     [x.s.lastMaintenance, gated('historyState', a => a.lastMaintenance), { value: r => r.entry.lastMaintenance }],
     [x.s.nextDue, gated('maintenanceState', a => <DueMark due={a.nextDue} x={x}/>), { value: r => r.maintenanceState !== 'AVAILABLE' ? r.maintenanceState : r.entry.nextDue?.state ?? 'NONE', options: [...codes(dueStates, v => word(x.s, 'due_', v)), { value: 'NONE', label: x.s.noPlan },

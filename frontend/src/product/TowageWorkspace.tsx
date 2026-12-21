@@ -11,7 +11,7 @@ import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import { tugApi } from './tug-api';
 import { send, tugReadinessApi, type Command } from './tug-readiness-api';
-import { emptyBriefing, emptyPlan, lineSources, limitParameters, methods, participantRoles, positions, scenarios, towageApi,
+import { emptyBriefing, emptyPlan, gearKinds, lineSources, limitParameters, methods, participantRoles, positions, scenarios, towageApi,
   type Authority, type BriefingContent, type BriefingView, type Item, type PlanContent, type PlanView } from './towage-api';
 import { RefusedFields, TugChoicePicker, TugNamesProvider, TugPersonSelect, tugRecordCopy, useTugNames } from './tug-names';
 import { useHrData } from './hr-shared';
@@ -26,7 +26,7 @@ import { listStateNow, pathRecordKey, readPathRecord, vesselListHref, withRecord
 import { TugJobGrid } from './TugFleet';
 
 const base = localizedCopy('Towage_tsx_copy'), ops = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), voyage = localizedCopy('VoyageRecords_tsx_copy'), hr = localizedCopy('Hr_tsx_copy'), details = localizedCopy('TechnicalDetails_tsx_copy');
-const copyOf = (l: AppLocale) => { const o = ops[l], r = readiness[l]; return { ...base[l], ...tugRecordCopy(l), towlineItem: r.kind_Towline, releaseItem: r.kind_EmergencyRelease, actor: hr[l].person, seaState: o.seaState, traffic: voyage[l].f_traffic, communicationCheck: o.kind_COMMS_CHECK,
+const copyOf = (l: AppLocale) => { const o = ops[l], r = readiness[l]; return { ...base[l], ...tugRecordCopy(l), kind_Winch: r.kind_Winch, kind_TowHook: r.kind_TowHook, kind_Towline: r.kind_Towline, kind_EmergencyRelease: r.kind_EmergencyRelease, kind_FiFi: r.kind_FiFi, towlineItem: r.kind_Towline, releaseItem: r.kind_EmergencyRelease, actor: hr[l].person, seaState: o.seaState, traffic: voyage[l].f_traffic, communicationCheck: o.kind_COMMS_CHECK,
   notes: r.notes, job: o.job, assistedVessel: o.assistedVessel, jobType: details[l].jobType, bpRequired: r.bpRequired, bpAvailable: r.bpAvailable }; };
 type Copy = ReturnType<typeof copyOf>;
 export const towageScreens = ['towage-plan', 'towage-risk-briefing'] as const;
@@ -215,6 +215,10 @@ function PlanPanel({ data: read, vessel, t, disabled, run, language, nav, editin
             <Field id={`tow-cp-${i}`} text={t.connectionPoint} value={x.connectionPoint} disabled={edit} onChange={v => up({ connectionPoint: v })}/>
             <TugChoicePicker id={`tow-towline-${i}`} label={t.towlineItem} field="TOWLINE" vessel={x.tugId} disabled={edit} value={x.towlineItemId} onChange={v => up({ towlineItemId: v })}/>
             <TugChoicePicker id={`tow-release-${i}`} label={t.releaseItem} field="EMERGENCY_RELEASE" vessel={x.tugId} disabled={edit} value={x.emergencyReleaseItemId} onChange={v => up({ emergencyReleaseItemId: v })}/>
+            <label htmlFor={`tow-need-${i}`}>{t.requiredEquipment}</label><select id={`tow-need-${i}`} disabled={edit} value={x.requiredEquipment ? 'stated' : ''} aria-describedby={`tow-need-hint-${i}`} onChange={e => up({ requiredEquipment: e.target.value ? [] : undefined })}>
+              <option value="">{t.unknownOption}</option><option value="stated">{t.requiredStated}</option></select><p id={`tow-need-hint-${i}`}>{t.requiredHint}</p>
+            {x.requiredEquipment && <fieldset><legend>{t.requiredEquipment}</legend>{gearKinds.map(k => <label key={k}><input type="checkbox" disabled={edit} checked={x.requiredEquipment!.includes(k)}
+              onChange={e => up({ requiredEquipment: e.target.checked ? [...x.requiredEquipment!, k] : x.requiredEquipment!.filter(y => y !== k) })}/>{label(t, 'kind_' + k)}</label>)}</fieldset>}
             <Button type="button" variant="outline" disabled={edit} onClick={() => set({ tugs: form.tugs.filter((_, j) => j !== i) })}>{t.remove}</Button></div>; })}
         <Button type="button" variant="outline" disabled={edit || form.tugs.length >= 12} onClick={() => set({ tugs: [...form.tugs, { tugId: data.assignedTugs[0] ?? '', position: null, method: null,
           coordinating: form.tugs.length === 0, lineSource: null, connectionPoint: null, towlineItemId: null, emergencyReleaseItemId: null }] })}>{t.add}</Button>

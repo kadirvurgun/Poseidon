@@ -52,7 +52,8 @@ public static class TowagePlanPolicy
         if (c.Tugs.Length > MaxTugs || c.Limits.Length > MaxLimits || c.Contingencies.Length > MaxContingencies || c.SnapBack.Controls.Length > MaxControls) return false;
         if (!OptLong(c.InformationExchange)) return false;
         if (c.Tugs.Any(t => t == null || t.TugId == Guid.Empty || t.Position != null && !Positions.Contains(t.Position) || t.Method != null && !Methods.Contains(t.Method) ||
-            t.LineSource != null && !LineSources.Contains(t.LineSource) || !OptShort(t.ConnectionPoint) || t.TowlineItemId == Guid.Empty || t.EmergencyReleaseItemId == Guid.Empty)) return false;
+            t.LineSource != null && !LineSources.Contains(t.LineSource) || !OptShort(t.ConnectionPoint) || t.TowlineItemId == Guid.Empty || t.EmergencyReleaseItemId == Guid.Empty ||
+            t.RequiredEquipment is { } r && (r.Distinct(StringComparer.Ordinal).Count() != r.Length || r.Any(k => !TowEquipmentPolicy.Kinds.Contains(k, StringComparer.Ordinal))))) return false;
         if (c.Tugs.Select(t => t.TugId).Distinct().Count() != c.Tugs.Length) return false;
         if (c.Limits.Any(l => l == null || !LimitParameters.Contains(l.Parameter) || l.Value != null && !TryValue(l.Value, out _) || !OptShort(l.SourceRef))) return false;
         if (c.Limits.Select(l => l.Parameter).Distinct(StringComparer.Ordinal).Count() != c.Limits.Length) return false;
@@ -121,6 +122,15 @@ public static class TowagePlanPolicy
         return new("communication", TugReadinessEngine.Pass, "ApprovedTowagePlanCommunication", true, plan.Id, plan.Revision);
     }
 
+    // The equipment roles the approved plan needs from this tug. Null: no current approved plan for this request says it. A method on a line always needs the emergency release,
+    // and the towline when the line is the tug's. When such a plan names neither winch nor hook, it does not say how the line is held, so nothing can be called not required.
+    public static string[]? RequiredEquipment(TowagePlanFacts? plan, Guid tug, long jobRevision) {
+        if (Communication(plan, tug, jobRevision).Result != TugReadinessEngine.Pass || plan!.Content.Tugs.Single(t => t.TugId == tug) is not { RequiredEquipment: { } named } role) return null;
+        if (!NeedsLine(role.Method)) return named;
+        if (!named.Contains(TowEquipmentPolicy.Winch) && !named.Contains(TowEquipmentPolicy.TowHook)) return null;
+        return [.. named.Append(TowEquipmentPolicy.EmergencyRelease).Concat(role.LineSource == "SHIP_LINE" ? [] : new[] { TowEquipmentPolicy.Towline }).Distinct(StringComparer.Ordinal)];
+    }
+
     public static string Hash(string kind, Guid vessel, Guid id, long revision, string state, long jobRevision, string contentJson) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', "poseidon." + kind + ".v1", vessel.ToString("D"), id.ToString("D"),
             revision.ToString(CultureInfo.InvariantCulture), state, jobRevision.ToString(CultureInfo.InvariantCulture), contentJson))));
@@ -131,7 +141,10 @@ public sealed record TowagePlanFacts(Guid Id, long Revision, string State, long?
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TowageTugRole([property: JsonRequired] Guid TugId, string? Position, string? Method, [property: JsonRequired] bool Coordinating,
     string? LineSource, string? ConnectionPoint, Guid? TowlineItemId, Guid? EmergencyReleaseItemId)
-{ public override string ToString() => nameof(TowageTugRole); }
+{
+    // 60.02 paragraph 196: the equipment roles this plan needs from the tug. Null: the plan does not say it. Left out when null, so the hash of an older plan stays the same.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string[]? RequiredEquipment { get; init; }
+    public override string ToString() => nameof(TowageTugRole); }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TowageLimit([property: JsonRequired] string Parameter, string? Value, string? SourceRef)
 { public override string ToString() => nameof(TowageLimit); }

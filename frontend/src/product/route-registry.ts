@@ -32,7 +32,7 @@ const screens: Record<string, RouteEntry> = {
   help: none, 'accept-invitation': none, 'ship-demo': p, 'data-reconciliation': req,
   // Tug and towage: vessel in the query; tug-job-detail carries the job in its path and the tug in its query.
   'tug-command': q(), 'tug-job-board': q(), 'tug-job-intake': q(), 'tug-job-detail': none, 'tug-assignment': q(), 'tug-readiness': q(),
-  'tug-equipment-readiness': q(), 'tug-crew-readiness': q(), 'towage-plan': q(), 'towage-risk-briefing': q(), 'towage-execution': q(),
+  'tug-equipment-readiness': q(), 'tug-crew-readiness': q(), 'tug-weather': none, 'towage-plan': q(), 'towage-risk-briefing': q(), 'towage-execution': q(),
   'tug-daily-log': q(), 'tug-operation-history': q(), 'tug-operations-offline': q(), 'tug-demo-journey': q(), 'drydock-planning': q(),
   'system-health': q(), 'notification-escalation': q(), 'offline-conflict-center': q(), 'offline-policy-settings': none,
   'safety-events': q(), 'confidential-reporting': q(), 'data-trust-center': q(), 'industry-assurance': q(), 'executive-dashboard': q(),

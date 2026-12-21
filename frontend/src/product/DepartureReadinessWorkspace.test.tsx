@@ -20,7 +20,8 @@ const readiness = (patch: Record<string, unknown> = {}) => ({ vesselId: vessel, 
     { category: 'statutory', result: 'UNKNOWN', reasons: ['CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED'] }, { category: 'emergency', result: 'UNKNOWN', reasons: ['EMERGENCY_SOURCE_UNAVAILABLE'] }, { category: 'safety', result: 'PASS', reasons: ['NO_OPEN_HIGH_SEVERITY_EVENT'] }],
   criticalBlockers: [], reviewReasons: ['emergency:EMERGENCY_SOURCE_UNAVAILABLE', 'statutory:CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED'], conditions: [],
   why: [{ category: 'statutory', result: 'UNKNOWN', reason: 'CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED', sourceKind: null, sourceId: null, sourceRevision: null },
-    { category: 'emergency', result: 'UNKNOWN', reason: 'EMERGENCY_SOURCE_UNAVAILABLE', sourceKind: null, sourceId: null, sourceRevision: null }],
+    { category: 'emergency', result: 'UNKNOWN', reason: 'MUSTER_LIST_NOT_APPROVED:FIRE', sourceKind: 'MusterList', sourceId: null, sourceRevision: null },
+    { category: 'crew', result: 'UNKNOWN', reason: 'FICTIONAL_UNLISTED_REASON', sourceKind: null, sourceId: null, sourceRevision: null }],
   assessmentHash: H, assessedAt: '2026-11-21T08:00:00Z', validUntil: future, decisions: [decision()], sequence: 1, authorities: [{ id: grant, duty: 'Master' }], canDecide: true,
   allowedDecisions: ['HOLD', 'DENY'], decisionAuthority: 'MasterHumanDecisionRequired;EngineNeverReleases;NotADepartureClearance', sourceLocator: 'synthetic', ...patch })
 const fetcher = vi.fn()
@@ -83,11 +84,15 @@ it('shows categories and the Why list, never a ready tone, disables RELEASE and 
   expect(await screen.findAllByText('Review required')).not.toHaveLength(0)
   const badge = document.querySelector('[data-readiness]')!
   expect(badge.getAttribute('data-tone')).toBe('warning')
-  expect(screen.getByText('EMERGENCY_SOURCE_UNAVAILABLE')).toBeInTheDocument()
+  // NP-01: a reason reads as a sentence; the exact code stays in the element for support.
+  expect(screen.getByText('There is no approved muster list')).toBeInTheDocument()
+  expect(document.querySelector('[data-reason="MUSTER_LIST_NOT_APPROVED:FIRE"]')?.textContent).toBe('There is no approved muster list: Fire')
+  expect(screen.getByRole('link', { name: /^Open the source/ })).toHaveAttribute('href', `/app/emergency-readiness/${vessel}`)
   // N6 mobile: long reason codes wrap (enterprise.css) and keep the full closed code in the title.
-  const code = screen.getByText('CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED', { selector: 'code' })
+  expect(document.querySelector('[data-reason="CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED"]')).toHaveClass('departure-reason-code')
+  const code = screen.getByText('FICTIONAL_UNLISTED_REASON', { selector: 'code' })
   expect(code).toHaveClass('departure-reason-code')
-  expect(code).toHaveAttribute('title', 'CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED')
+  expect(code).toHaveAttribute('title', 'FICTIONAL_UNLISTED_REASON')
   expect(document.querySelector('[data-category="emergency"] [data-result="UNKNOWN"]')).not.toBeNull()
   expect(document.querySelector('[data-validity="STALE"]')).not.toBeNull()
   expect(screen.getByRole('radio', { name: 'Release' })).toBeDisabled()
@@ -140,7 +145,8 @@ it('explains why Release is unavailable: open categories, the emergency and cert
   expect(section.querySelector('[data-category="emergency"] [data-result="UNKNOWN"]')).not.toBeNull()
   expect(section.querySelector('[data-category="statutory"] [data-result="UNKNOWN"]')).not.toBeNull()
   expect(section.querySelector('[data-category="crew"]')).toBeNull()
-  expect(section.querySelector('[data-gap="EMERGENCY_SOURCE_UNAVAILABLE"]')?.textContent).toMatch(/muster and drill records \(SOLAS III\/19\)/)
+  // The emergency category has a source now (NP-01): its open reasons are in the Why list with a link, no longer a structural gap.
+  expect(section.querySelector('[data-gap^="EMERGENCY"]')).toBeNull()
   expect(section.querySelector('[data-gap="CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED"]')?.textContent).toMatch(/required-certificate baseline/)
   expect(section.textContent).toContain('Hold and Deny can always be recorded with a reason.')
   expect(screen.getByRole('radio', { name: 'Release' })).toBeDisabled()

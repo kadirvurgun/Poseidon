@@ -205,11 +205,11 @@ internal static class RiskLinkReader
         }
         return refused.Count > 0 ? (null, [.. refused]) : ([.. pins], null);
     }
-    // A link whose record is gone or was cancelled. A newer revision of the record is no reason to refuse.
+    // A link whose record is gone, was cancelled or was withdrawn by its author. A newer revision of the record is no reason to refuse.
     private static async Task<bool> Broken(PoseidonDbContext db, Guid vessel, RiskLinkPin pin, CancellationToken ct) => await Head(db, pin.Kind, vessel, pin.Id, ct) is not { } head || head < pin.Revision ||
         pin.Kind == "TugJob" && await db.TugJobs.AsNoTracking().AnyAsync(j => j.VesselId == vessel && j.Id == pin.Id && j.Status == TugJobLifecycle.Cancelled, ct) ||
         // A cancelled work order, defect or downtime has no head here (Kept). A finished or closed one is still the record the assessment was made for.
-        pin.Kind == "Evidence" && await db.ControlEvidenceHeads.AsNoTracking().AnyAsync(j => j.VesselId == vessel && j.Kind == "Evidence" && j.Id == pin.Id && j.ControlState == "RETIRED", ct);
+        pin.Kind == "Evidence" && await db.ControlEvidenceHeads.AsNoTracking().AnyAsync(j => j.VesselId == vessel && j.Kind == "Evidence" && j.Id == pin.Id && (j.ControlState == "RETIRED" || j.WithdrawnAt != null), ct);
     // The refused links by field. A reader learns this only about the modules that person may read; the final steps check every link.
     internal static async Task<string[]> Blockers(PoseidonDbContext db, TrustedActor? reader, Guid vessel, RiskLinkPin[] pins, CancellationToken ct)
     {

@@ -5753,6 +5753,47 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/evidence/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceWithdrawCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceWithdrawOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/vessel-compliance-passport": {
       "get": {
         "tags": [
@@ -32625,6 +32666,394 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/tug-weather": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugWeatherList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugWeatherPageDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugWeatherCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TugWeatherCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugWeatherDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/tug-weather/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugWeatherDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugWeatherDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/tug-weather/{id}/corrections": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugWeatherCorrect",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TugWeatherCorrectCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugWeatherDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/tug-weather/{id}/review": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugWeatherReview",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TugWeatherReviewCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugWeatherDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/tug-weather/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugWeatherWithdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TugWeatherWithdrawCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugWeatherDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/tug-weather/{id}/withdraw/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugWeatherWithdrawDecide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TugWeatherWithdrawDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugWeatherDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/readiness-changes/{vessel}/{kind}/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ReadinessChangeRead",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessChangesDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/readiness-changes/{vessel}/{kind}/{id}/confirm": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ReadinessChangeConfirm",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadinessConfirmCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessChangesDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
                 }
               }
             }
@@ -65273,6 +65702,10 @@
                 "$ref": "#/components/schemas/AssetReturnToService"
               }
             ]
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -77179,6 +77612,10 @@
           },
           "trainingTypeState": {
             "type": "string"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -79406,6 +79843,21 @@
           }
         }
       },
+      "CrewWorkRestFact": {
+        "required": [
+          "state",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "CriticalSpareCount": {
         "required": [
           "quantity",
@@ -79654,6 +80106,10 @@
           },
           "vesselName": {
             "type": "string"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -92007,6 +92463,10 @@
           },
           "canEdit": {
             "type": "boolean"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -92062,6 +92522,16 @@
             ],
             "items": {
               "$ref": "#/components/schemas/OwnerRoleName"
+            }
+          },
+          "waiting": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         }
@@ -92568,6 +93038,64 @@
           }
         },
         "additionalProperties": false
+      },
+      "EvidenceWithdrawCommand": {
+        "required": [
+          "expectedVersion",
+          "revision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EvidenceWithdrawOutcome": {
+        "required": [
+          "id",
+          "vesselId",
+          "revision",
+          "version",
+          "withdrawnAt",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "withdrawnAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
       },
       "ExchangeRateCommand": {
         "required": [
@@ -108874,6 +109402,10 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -109345,6 +109877,15 @@
           "assetCriticality": {
             "type": "string",
             "default": "UNKNOWN"
+          },
+          "waiting": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ReadinessWaitingRef"
+            }
           }
         }
       },
@@ -110879,6 +111420,10 @@
           },
           "freshness": {
             "type": "string"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -126380,6 +126925,144 @@
           }
         }
       },
+      "ReadinessChangeDto": {
+        "required": [
+          "sequence",
+          "recordedAt",
+          "actorId",
+          "facts"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadinessFactDto"
+            }
+          }
+        }
+      },
+      "ReadinessChangesDto": {
+        "required": [
+          "vesselId",
+          "kind",
+          "recordId",
+          "sequence",
+          "waiting",
+          "canConfirm",
+          "blocked",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "waiting": {
+            "type": "boolean"
+          },
+          "canConfirm": {
+            "type": "boolean"
+          },
+          "blocked": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadinessChangeDto"
+            }
+          }
+        }
+      },
+      "ReadinessConfirmCommand": {
+        "required": [
+          "expectedSequence",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedSequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReadinessFactDto": {
+        "required": [
+          "code",
+          "before",
+          "now"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "before": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ReadinessWaitingRef": {
+        "required": [
+          "kind",
+          "recordId"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "ReceiptCommand": {
         "required": [
           "expectedVersion",
@@ -139603,6 +140286,10 @@
           },
           "blocking": {
             "type": "boolean"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -140437,6 +141124,10 @@
           },
           "canWithdraw": {
             "type": "boolean"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -152779,6 +153470,15 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "requiredEquipment": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false
@@ -158024,6 +158724,562 @@
           }
         }
       },
+      "TugWeatherAssessmentDto": {
+        "required": [
+          "assignmentId",
+          "tugId",
+          "from",
+          "to",
+          "result",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tugId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "result": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TugWeatherCorrectCommand": {
+        "required": [
+          "expectedVersion",
+          "inputs",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/TugWeatherInputs"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TugWeatherCreateCommand": {
+        "required": [
+          "id",
+          "jobId",
+          "inputs"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/TugWeatherInputs"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TugWeatherDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselName",
+          "jobId",
+          "jobType",
+          "operationArea",
+          "state",
+          "revision",
+          "version",
+          "inputs",
+          "createdBy",
+          "createdAt",
+          "savedAt",
+          "fresh",
+          "canWrite",
+          "canReview",
+          "boundArea",
+          "currentRequest",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "operationArea": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/TugWeatherInputs"
+          },
+          "createdBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fresh": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "canReview": {
+            "type": "boolean"
+          },
+          "boundArea": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currentRequest": {
+            "type": "boolean"
+          },
+          "history": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TugWeatherHistoryDto"
+            }
+          },
+          "withdrawal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TugWeatherWithdrawalDto"
+              }
+            ]
+          }
+        }
+      },
+      "TugWeatherHistoryDto": {
+        "required": [
+          "revision",
+          "action",
+          "state",
+          "actorId",
+          "reason",
+          "savedAt",
+          "inputs"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/TugWeatherInputs"
+          }
+        }
+      },
+      "TugWeatherInputs": {
+        "required": [
+          "kind",
+          "source",
+          "issuedAt",
+          "validFrom",
+          "validTo",
+          "location",
+          "windKnots",
+          "gustKnots",
+          "waveMetres",
+          "visibilityMiles",
+          "currentKnots",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "type": "string"
+          },
+          "windKnots": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "gustKnots": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "waveMetres": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "visibilityMiles": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "currentKnots": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "TugWeatherJobDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselName",
+          "jobType",
+          "operationArea",
+          "requestedStart",
+          "requestedEnd",
+          "canWrite"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "jobType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "operationArea": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requestedStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "requestedEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "canWrite": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TugWeatherPageDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total",
+          "jobs",
+          "jobsTruncated",
+          "limitRule",
+          "maximumAgeMinutes",
+          "observationAgeMinutes",
+          "startWithinMinutes",
+          "assessments",
+          "asOf"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugWeatherDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugWeatherJobDto"
+            }
+          },
+          "jobsTruncated": {
+            "type": "boolean"
+          },
+          "limitRule": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "maximumAgeMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "observationAgeMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startWithinMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "assessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugWeatherAssessmentDto"
+            }
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TugWeatherReviewCommand": {
+        "required": [
+          "expectedVersion",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TugWeatherWithdrawalDto": {
+        "required": [
+          "actorId",
+          "reason",
+          "requestedAt",
+          "canConfirm",
+          "canRefuse"
+        ],
+        "type": "object",
+        "properties": {
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canConfirm": {
+            "type": "boolean"
+          },
+          "canRefuse": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TugWeatherWithdrawCommand": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TugWeatherWithdrawDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "UatCatalogView": {
         "required": [
           "version",
@@ -160136,6 +161392,10 @@
           },
           "registryParticulars": {
             "$ref": "#/components/schemas/VesselRegistryParticularsDto"
+          },
+          "typeWaiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -166428,7 +167688,8 @@
         "required": [
           "member",
           "result",
-          "coverage"
+          "coverage",
+          "verdict"
         ],
         "type": "object",
         "properties": {
@@ -166440,6 +167701,16 @@
           },
           "coverage": {
             "type": "string"
+          },
+          "verdict": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CrewWorkRestFact"
+              }
+            ]
           }
         }
       },

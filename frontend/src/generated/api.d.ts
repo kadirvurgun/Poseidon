@@ -1066,6 +1066,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evidence/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EvidenceWithdrawCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EvidenceWithdrawOutcome"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessel-compliance-passport": {
         parameters: {
             query?: never;
@@ -10833,6 +10874,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tug-weather": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TugWeatherList"];
+        put?: never;
+        post: operations["TugWeatherCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TugWeatherDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugWeatherCorrect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugWeatherReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugWeatherWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}/withdraw/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugWeatherWithdrawDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/readiness-changes/{vessel}/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReadinessChangeRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/readiness-changes/{vessel}/{kind}/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReadinessChangeConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sms-reviews": {
         parameters: {
             query?: never;
@@ -19737,6 +19906,8 @@ export interface components {
             condition: null | string;
             verifiedBy: null | string[];
             returnToService: null | components["schemas"]["AssetReturnToService"];
+            /** @default false */
+            waiting: boolean;
         };
         AssetReliabilityFleetRow: {
             /** Format: uuid */
@@ -22730,6 +22901,8 @@ export interface components {
             notes: null | string;
             trainingType: null | components["schemas"]["TrainingTypeRefDto"];
             trainingTypeState: string;
+            /** @default false */
+            waiting: boolean;
         };
         CrewCompetenceSignOffCommand: {
             /** Format: int64 */
@@ -23304,6 +23477,10 @@ export interface components {
             recordId: null | string;
             recordKind: null | string;
         };
+        CrewWorkRestFact: {
+            state: string;
+            reason: string;
+        };
         CriticalSpareCount: {
             quantity: string;
             /** Format: date-time */
@@ -23363,6 +23540,8 @@ export interface components {
             canEdit: boolean;
             vesselCode: string;
             vesselName: string;
+            /** @default false */
+            waiting: boolean;
         };
         CriticalSparePageDto: {
             items: components["schemas"]["CriticalSpareDto"][];
@@ -26493,6 +26672,8 @@ export interface components {
             serialNumber: null | string;
             status: string;
             canEdit: boolean;
+            /** @default false */
+            waiting: boolean;
         };
         EquipmentHistoryRow: {
             /** Format: int64 */
@@ -26507,6 +26688,7 @@ export interface components {
             canWrite: boolean;
             canReadHistory: boolean;
             roles?: null | components["schemas"]["OwnerRoleName"][];
+            waiting?: null | string[];
         };
         EquipmentStatusCommand: {
             targetStatus: null | string;
@@ -26635,6 +26817,26 @@ export interface components {
             /** Format: int64 */
             revision: number;
             checksum: string;
+        };
+        EvidenceWithdrawCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: int64 */
+            revision: number;
+            reason: string;
+        };
+        EvidenceWithdrawOutcome: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: date-time */
+            withdrawnAt: string;
+            reason: string;
         };
         ExchangeRateCommand: {
             /** Format: uuid */
@@ -30620,6 +30822,8 @@ export interface components {
             canEdit: boolean;
             /** Format: date-time */
             savedAt: string;
+            /** @default false */
+            waiting: boolean;
         };
         MaintenancePostponementDecisionCommand: {
             /** Format: uint32 */
@@ -30750,6 +30954,7 @@ export interface components {
             postponement?: null | components["schemas"]["MaintenancePostponementSummary"];
             /** @default UNKNOWN */
             assetCriticality: string;
+            waiting?: null | components["schemas"]["ReadinessWaitingRef"][];
         };
         ManagementReviewCreateCommand: {
             /** Format: uuid */
@@ -31127,6 +31332,8 @@ export interface components {
             /** Format: int32 */
             freshnessMinutes: null | number;
             freshness: string;
+            /** @default false */
+            waiting: boolean;
         };
         MeasurementPointFleetRow: {
             /** Format: uuid */
@@ -34983,6 +35190,43 @@ export interface components {
             total: null | number;
             samples: null | number[];
         };
+        ReadinessChangeDto: {
+            /** Format: int64 */
+            sequence: number;
+            /** Format: date-time */
+            recordedAt: string;
+            /** Format: uuid */
+            actorId: null | string;
+            facts: components["schemas"]["ReadinessFactDto"][];
+        };
+        ReadinessChangesDto: {
+            /** Format: uuid */
+            vesselId: string;
+            kind: string;
+            /** Format: uuid */
+            recordId: string;
+            /** Format: int64 */
+            sequence: number;
+            waiting: boolean;
+            canConfirm: boolean;
+            blocked: null | string;
+            changes: components["schemas"]["ReadinessChangeDto"][];
+        };
+        ReadinessConfirmCommand: {
+            /** Format: int64 */
+            expectedSequence: number;
+            reason: string;
+        };
+        ReadinessFactDto: {
+            code: string;
+            before: null | string;
+            now: null | string;
+        };
+        ReadinessWaitingRef: {
+            kind: string;
+            /** Format: uuid */
+            recordId: string;
+        };
         ReceiptCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -38307,6 +38551,8 @@ export interface components {
             state: string;
             reason: string;
             blocking: boolean;
+            /** @default false */
+            waiting: boolean;
         };
         SafetyEventBlockerSnapshot: {
             /** Format: uuid */
@@ -38511,6 +38757,8 @@ export interface components {
             vesselName: string;
             canEdit: boolean;
             canWithdraw: boolean;
+            /** @default false */
+            waiting: boolean;
         };
         SafetyEventMessageCommand: {
             /** Format: uuid */
@@ -41640,6 +41888,7 @@ export interface components {
             towlineItemId: null | string;
             /** Format: uuid */
             emergencyReleaseItemId: null | string;
+            requiredEquipment?: null | string[];
         };
         TowageWeather: {
             windSpeedKn: null | string;
@@ -43011,6 +43260,157 @@ export interface components {
             /** Format: date-time */
             requestedEnd: null | string;
         };
+        TugWeatherAssessmentDto: {
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: uuid */
+            tugId: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            result: string;
+            reasons: string[];
+        };
+        TugWeatherCorrectCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            inputs: components["schemas"]["TugWeatherInputs"];
+            reason: string;
+        };
+        TugWeatherCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            jobId: string;
+            inputs: components["schemas"]["TugWeatherInputs"];
+        };
+        TugWeatherDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            /** Format: uuid */
+            jobId: string;
+            jobType: null | string;
+            operationArea: null | string;
+            state: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            inputs: components["schemas"]["TugWeatherInputs"];
+            /** Format: uuid */
+            createdBy: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            fresh: null | boolean;
+            canWrite: boolean;
+            canReview: boolean;
+            boundArea: null | string;
+            currentRequest: boolean;
+            history: null | components["schemas"]["TugWeatherHistoryDto"][];
+            withdrawal?: null | components["schemas"]["TugWeatherWithdrawalDto"];
+        };
+        TugWeatherHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: null | string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            inputs: components["schemas"]["TugWeatherInputs"];
+        };
+        TugWeatherInputs: {
+            kind: string;
+            source: string;
+            /** Format: date-time */
+            issuedAt: string;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: string;
+            location: string;
+            /** Format: double */
+            windKnots: null | number;
+            /** Format: double */
+            gustKnots: null | number;
+            /** Format: double */
+            waveMetres: null | number;
+            /** Format: double */
+            visibilityMiles: null | number;
+            /** Format: double */
+            currentKnots: null | number;
+            notes: null | string;
+        };
+        TugWeatherJobDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            jobType: null | string;
+            operationArea: null | string;
+            /** Format: date-time */
+            requestedStart: null | string;
+            /** Format: date-time */
+            requestedEnd: null | string;
+            canWrite: boolean;
+        };
+        TugWeatherPageDto: {
+            items: components["schemas"]["TugWeatherDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+            jobs: components["schemas"]["TugWeatherJobDto"][];
+            jobsTruncated: boolean;
+            /** Format: int64 */
+            limitRule: null | number;
+            /** Format: int32 */
+            maximumAgeMinutes: null | number;
+            /** Format: int32 */
+            observationAgeMinutes: null | number;
+            /** Format: int32 */
+            startWithinMinutes: null | number;
+            assessments: components["schemas"]["TugWeatherAssessmentDto"][];
+            /** Format: date-time */
+            asOf: string;
+        };
+        TugWeatherReviewCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+        };
+        TugWeatherWithdrawalDto: {
+            /** Format: uuid */
+            actorId: string;
+            reason: string;
+            /** Format: date-time */
+            requestedAt: string;
+            canConfirm: boolean;
+            canRefuse: boolean;
+        };
+        TugWeatherWithdrawCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        TugWeatherWithdrawDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+        };
         UatCatalogView: {
             version: string;
             scenarios: components["schemas"]["UatScenario"][];
@@ -43555,6 +43955,8 @@ export interface components {
             fleetGroup: null | components["schemas"]["FleetClassificationRefDto"];
             vesselType: null | components["schemas"]["FleetClassificationRefDto"];
             registryParticulars: components["schemas"]["VesselRegistryParticularsDto"];
+            /** @default false */
+            typeWaiting: boolean;
         };
         VesselStatusCommand: {
             status: null | string;
@@ -45146,6 +45548,7 @@ export interface components {
             member: components["schemas"]["CrewMemberLabel"];
             result: components["schemas"]["WorkRestResult"];
             coverage: string;
+            verdict: null | components["schemas"]["CrewWorkRestFact"];
         };
         WorkRestView: {
             /** Format: uuid */
@@ -69040,6 +69443,255 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    TugWeatherList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherPageDto"];
+                };
+            };
+        };
+    };
+    TugWeatherCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    TugWeatherDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+        };
+    };
+    TugWeatherCorrect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherCorrectCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    TugWeatherReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+        };
+    };
+    TugWeatherWithdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherWithdrawCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+        };
+    };
+    TugWeatherWithdrawDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherWithdrawDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+        };
+    };
+    ReadinessChangeRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                kind: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessChangesDto"];
+                };
+            };
+        };
+    };
+    ReadinessChangeConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                kind: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadinessConfirmCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessChangesDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
                 };
             };
         };

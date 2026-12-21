@@ -565,6 +565,13 @@ credential is only ever set by a person (invitation acceptance, a reset link) or
 password from stdin. Deterministic ids (SHA-256 of tenant + code); add-missing only, operator edits are kept. Real-PostgreSQL execution of the
 fixture is DEFERRED to the bundle gate (CI).
 
+## NP-02 — towage weather example (`tug.WeatherRecords`, `tug.WeatherRevisions`), opt-in
+
+`TugWeatherFixtures` is loaded only with `--demo-fixtures`. For the synthetic towage job of each seeded tug it adds one FICTIONAL forecast whose
+window lies in the past and whose visibility and current are empty, so it can never make a weather check pass; it is a DRAFT that nobody verified. `CompanyRuleFixtures` adds one
+FICTIONAL **draft** each of `TUG_WEATHER_LIMITS` and `CREW_REST_RULE` (the latter with a counting method, a shortest rest period of 1 hour and a FICTIONAL reference); nothing is approved. No GO, no verified evidence. Deterministic id; add-missing only, a corrected or
+withdrawn record is kept. Real-PostgreSQL execution: `DemoFixtureCommandPostgresTests`.
+
 ## NP-03 — due date reminder rules (`engagement.DueNoticeRules`), opt-in
 
 `DueNoticeFixtures` is loaded only with `--demo-fixtures`. Per seeded tenant it adds five clearly FICTIONAL rules, one for each source (vessel

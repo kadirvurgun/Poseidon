@@ -272,7 +272,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(HttpStatusCode.OK, (await Send(client, CrewBase + "/competence-matrix", requirement)).StatusCode);
         var record = new CrewCompetenceRecordCommand(Guid.NewGuid(), null, requirement.Id, CrewCompetenceKinds.Familiarization, new(2026, 1, 1), null, null);
         Assert.Equal(HttpStatusCode.OK, (await Send(client, $"{CrewBase}/{SeedVessel.Id}/competence", record)).StatusCode);
-        var assessor = Guid.NewGuid(); CrewComplianceActor(host.Services, assessor, grant); await Token(client);
+        var assessor = Guid.NewGuid(); CrewComplianceActor(host.Services, assessor, grant); await SamePerson(assessor); await Token(client);
         var path = $"{CrewBase}/{SeedVessel.Id}/competence/{record.Id}/sign-off";
         var signOff = new CrewCompetenceSignOffCommand(1, 0, grant.Id, "CONFIRMED", "FICTIONAL assessor rationale");
         using var signed = await Send(client, path, signOff); Assert.Equal(HttpStatusCode.OK, signed.StatusCode);
@@ -306,7 +306,7 @@ public sealed partial class DirectoryWorkspaceTests
         // Document and appointment present: the declarer is still refused.
         using var own = await Send(client, path, command); Assert.Equal(HttpStatusCode.Forbidden, own.StatusCode);
         Assert.Contains("separation_of_duties", await own.Content.ReadAsStringAsync(Ct));
-        var verifier = Guid.NewGuid(); CrewComplianceActor(host.Services, verifier, grant); await Token(client);
+        var verifier = Guid.NewGuid(); CrewComplianceActor(host.Services, verifier, grant); await SamePerson(verifier); await Token(client);
         var before = (await client.GetFromJsonAsync<CrewCredentialVerificationView>("/api/v1/" + path, Ct))!;
         Assert.True(before.CanRecord); Assert.False(before.ActorIsDeclarer); Assert.True(before.DocumentAvailable); Assert.Empty(before.Blockers);
         using var recorded = await Send(client, path, command); Assert.Equal(HttpStatusCode.OK, recorded.StatusCode);

@@ -19,7 +19,7 @@ internal static class TugCapabilityCommands
         }
         if (statement.ConditionEvidenceId != null) {
             if (statement.ConditionEvidenceId == id) return false;
-            var head = await db.ControlEvidenceHeads.SingleOrDefaultAsync(e => e.VesselId == vessel && e.Kind == "Evidence" && e.Id == statement.ConditionEvidenceId &&
+            var head = await db.ControlEvidenceHeads.SingleOrDefaultAsync(e => e.VesselId == vessel && e.Kind == "Evidence" && e.Id == statement.ConditionEvidenceId && e.WithdrawnAt == null &&
                 e.Revision == statement.ConditionEvidenceRevision && e.Version == statement.ConditionEvidenceVersion, ct);
             if (head == null) return false;
             var condition = await db.ControlEvidenceRevisions.AsNoTracking().SingleAsync(e => e.VesselId == vessel && e.Kind == "Evidence" && e.Id == head.Id && e.Revision == head.Revision, ct);

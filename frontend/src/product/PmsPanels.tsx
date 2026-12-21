@@ -1,8 +1,7 @@
 import { DateTimeText } from '../components/DateTimeText'
 import { localizedCopy } from '../i18n/messages'
 import type { Locale } from '../i18n'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ApiError, session } from './api'
+import { useCallback, useState, type ReactNode } from 'react'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { isGuid } from './identifiers'
@@ -11,15 +10,16 @@ import './pms-panels.css'
 import { formatInstant } from '../lib/datetime'
 import { SystemValue } from '../components/CodeLabel'
 import { hasPresentationText } from '../i18n/presentation'
-import { businessProblemMessage, isVersionConflict } from './request-problem'
+import { businessProblemMessage } from './request-problem'
 import { PersonRef } from './person-directory'
+import { useAttempt, useLoad, type Issue } from './pms-hooks'
+import { ReadinessChangePanel, WaitingBadge } from './ReadinessChangePanel'
 
 // DEV-108 measurement points and DEV-109 postponement panels for the technical workspace.
 // Every unknown/unconfigured/unvalidated state uses the neutral or open tone; nothing here is
 // ever rendered as an approved or "ready" green state.
 export const pmsCopy = localizedCopy('PmsWorkspace_tsx_copy')
 type Copy = (typeof pmsCopy)[Locale]
-type Issue = 'offline' | 'forbidden' | 'error' | 'conflict' | 'unknown' | null
 const label = (t: Copy, prefix: string, value: string | null | undefined) => {
   const key = (prefix + (value ?? 'UNKNOWN')) as keyof Copy
   return typeof t[key] === 'string' ? t[key] as string : value ?? '—'
@@ -42,57 +42,6 @@ function Banner({ issue, t, code, onReload }: { issue: Issue; t: Copy; code?: st
 }
 function Field({ name, children }: { name: string; children: ReactNode }) {
   return <label className="pms-field"><span>{name}</span>{children}</label>
-}
-
-// Shared single-attempt command runner: the key and body of an unknown outcome are retained
-// and resent unchanged on retry; a known refusal clears them.
-function useAttempt(onDone: () => void) {
-  const attempt = useRef<pms.PmsAttempt | null>(null)
-  const [busy, setBusy] = useState(false), [issue, setIssue] = useState<Issue>(null), [code, setCode] = useState<string | undefined>()
-  const [notice, setNotice] = useState<string | null>(null)
-  const run = async <T,>(next: pms.PmsAttempt | null, onOk?: (value: T) => void) => {
-    const command = attempt.current ?? next
-    if (!command || busy) return
-    if (!navigator.onLine) { setIssue('offline'); return }
-    attempt.current = command; setBusy(true); setIssue(null); setCode(undefined); setNotice(null)
-    const c = new AbortController(), timer = setTimeout(() => c.abort(), 15000)
-    let sent = false
-    try {
-      const user = await session(c.signal)
-      sent = true
-      const value = await pms.sendPms<T>(command, user.csrfToken, c.signal)
-      attempt.current = null; onOk?.(value); setNotice('saved'); onDone()
-    } catch (problem) {
-      const status = problem instanceof ApiError ? problem.status : 0
-      if (sent && (status === 0 || status >= 500)) { setIssue('unknown'); return }
-      attempt.current = null
-      setCode(problem instanceof ApiError ? problem.code : undefined)
-      const refusedCode = problem instanceof ApiError ? problem.code : undefined
-      setIssue(status === 409 && isVersionConflict(status, refusedCode) ? 'conflict' : status === 401 || status === 403 && refusedCode !== 'separation_of_duties' ? 'forbidden' : 'error')
-    } finally { clearTimeout(timer); setBusy(false) }
-  }
-  return { run, busy, issue, code, notice, pending: () => attempt.current != null, clear: () => { attempt.current = null; setIssue(null); setCode(undefined) } }
-}
-
-function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key: string) {
-  const [state, setState] = useState<{ scope: string; value: T | null; issue: Issue }>({ scope: '', value: null, issue: null })
-  const [tick, setTick] = useState(0)
-  const scope = `${key}#${tick}`
-  useEffect(() => {
-    if (!navigator.onLine) return
-    const c = new AbortController(); let active = true
-    load(c.signal).then(v => { if (active) setState({ scope, value: v, issue: null }) }).catch(problem => {
-      if (!active) return
-      const status = problem instanceof ApiError ? problem.status : 0
-      setState({ scope, value: null, issue: [401, 403, 404].includes(status) ? 'forbidden' : 'error' })
-    })
-    return () => { active = false; c.abort() }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scope])
-  // A reload of the same resource keeps the previous projection visible; another resource never does.
-  const sameResource = state.scope.startsWith(key + '#')
-  const issue: Issue = !navigator.onLine ? 'offline' : state.scope === scope ? state.issue : null
-  return { value: sameResource ? state.value : null, issue, reload: () => setTick(n => n + 1) }
 }
 
 export function MeasurementPointsPanel({ vessel, asset, language }: { vessel: string; asset: string; language: Locale }) {
@@ -133,9 +82,10 @@ export function MeasurementPointsPanel({ vessel, asset, language }: { vessel: st
       <tbody>{items.map(p => <tr key={p.id}><td><SystemValue value={p.code}/>{p.parentPointId && <small> ↳ {page.items.find(x => x.id === p.parentPointId)?.code ?? '—'}</small>}</td>
         <td>{label(t, 'k_', p.kind)} · {p.unit}</td>
         <td>{p.latest ? <>{p.latest.value} {p.unit} · {formatInstant(p.latest.measuredAt, { locale: language })} · {label(t, 'src_', p.latest.sourceType)}</> : t.none}</td>
-        <td><PmsBadge state={p.band} text={label(t, 'b_', p.band)} tone={bandTone(p.band)}/></td>
+        <td><PmsBadge state={p.band} text={label(t, 'b_', p.band)} tone={bandTone(p.band)}/>{p.waiting && <> <WaitingBadge language={language}/></>}</td>
         <td>{label(t, 'pol_', p.policyState)}{p.policyVersion && <small> · {p.policyVersion}</small>}</td>
         <td>{label(t, 'fresh_', p.freshness)}</td></tr>)}</tbody></table>}
+    {items.filter(p => p.waiting).map(p => <ReadinessChangePanel key={p.id} vessel={vessel} kind="MEASUREMENT_POINT" id={p.id} version={p.version} name={p.code} language={language} onChanged={loader.reload}/>)}
     {page.canWrite && <form className="pms-form" onSubmit={e => { e.preventDefault(); savePoint() }}><fieldset disabled={disabled}><legend>{t.definePoint}</legend>
       <Field name={t.code}><input required maxLength={64} pattern="[A-Za-z0-9._\-]+" value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value })}/></Field>
       <Field name={t.kind}><select value={draft.kind} onChange={e => setDraft({ ...draft, kind: e.target.value, unit: page.units[e.target.value]?.[0] ?? '', parent: '' })}>

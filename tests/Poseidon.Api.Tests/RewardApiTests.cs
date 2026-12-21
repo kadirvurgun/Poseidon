@@ -72,6 +72,8 @@ public sealed partial class DirectoryWorkspaceTests
         // linked by another test meanwhile (unique Active link per person).
         var person = Guid.NewGuid();
         db.Persons.Add(new() { TenantId = tenant, Id = person, Provenance = "SyntheticUnverified" });
+        // An active link that PersonLinkFixture gave a decider gives way to this one.
+        await PersonLinkFixture.Yield(db, accounts, Ct);
         foreach (var (account, index) in accounts.Select((a, i) => (a, i)))
         {
             var employment = Guid.NewGuid();

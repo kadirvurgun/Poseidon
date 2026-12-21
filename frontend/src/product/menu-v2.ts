@@ -355,6 +355,7 @@ const sheetRows: [key: string, page: string, placement: MenuPlacement, formerNam
 // Destinations that are not in the PO's 199-row export: each joins the page that delivers the same work.
 const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['action-plan', 'safety-reports', 'tab'],
+  ['tug-weather', 'tug-prep', 'tab'],
   // UAT5 design 004 "Emniyet kayıtları": the cross-type list is a view of Emniyet genel bakış ("kayıtlı emniyet durumu").
   ['safety-register', 'safety-overview', 'tab'],
   ['risk-register', 'risk', 'tab'], ['risk-periodic-review', 'risk', 'tab'], ['risk-control-matrix', 'risk', 'tab'],

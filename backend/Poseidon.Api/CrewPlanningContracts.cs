@@ -36,7 +36,8 @@ public sealed record CompetenceStandardDto(Guid Id, string? Statement, string? K
 public sealed record CompetenceManagementView(Guid VesselId, CrewEligibilityWindow Window, CrewMemberLabel[] Members, CompetenceStandingRow[] Rows, CompetenceStandardDto[] Standards, bool Truncated, string[] Qualifications);
 
 public sealed record DutyLedgerDto(Guid Id, Guid AssignmentId, DateTimeOffset CoverageStart, DateTimeOffset CoverageEnd, string State, long Revision, uint Version);
-public sealed record WorkRestRow(CrewMemberLabel Member, WorkRestResult Result, string Coverage);
+// Verdict: the answer of the approved company rest rule for the period; null while no rule is approved.
+public sealed record WorkRestRow(CrewMemberLabel Member, WorkRestResult Result, string Coverage, CrewWorkRestFact? Verdict);
 public sealed record WorkRestView(Guid VesselId, DateTimeOffset PeriodStart, DateTimeOffset PeriodEnd, DateTimeOffset AssessedAt, WorkRestRow[] Rows, DutyLedgerDto[] Ledgers,
     bool Truncated, RestRule[] StatedMinimums, string RuleState, string[] WorkCategories, bool CanWrite, bool CanVerify, string[] Qualifications);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

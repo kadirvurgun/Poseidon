@@ -108,6 +108,7 @@ import { FinanceSettingsWorkspace } from './product/FinanceSettingsWorkspace';
 import { SupplierPortalLinksWorkspace } from './product/SupplierPortalLinksWorkspace';
 import { SupplierPortalPage } from './product/SupplierPortalPage';
 import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
+import { TugWeatherWorkspace } from './product/TugWeatherWorkspace';
 import { DueNoticeWorkspace } from './product/DueNoticeWorkspace';
 import { DueNoticeDeliveries } from './product/DueNoticeDeliveries';
 import { EquipmentTypeWorkspace } from './product/EquipmentTypeWorkspace';
@@ -254,6 +255,7 @@ const appRoutes: readonly AppRouteRule[] = [
     // NP-13: the public supplier portal (no sign-in; the link secret is in the address fragment).
     ['SupplierPortalPage', path => /^\/app\/supplier-portal\/?$/.test(path), () => <SupplierPortalPage />],
     // MD-03: the tenant training type catalog (Tanımlamalar).
+    ['TugWeatherWorkspace', path => /^\/app\/tug-weather(?:\/|$)/.test(path), () => <TugWeatherWorkspace />],
     ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
     // NP-03: due date reminder rules and what became of every reminder.
     ['DueNoticeDeliveries', path => /^\/app\/due-notices\/deliveries\/?$/.test(path), () => <DueNoticeDeliveries />],

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { SystemValue } from '../components/CodeLabel'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
@@ -14,7 +15,7 @@ export function RestBadge({ t, state }: { t: PlanCopy; state: string }) {
 function RuleNote({ t, data, language }: { t: PlanCopy; data: WorkRest; language: string }) {
   return <section aria-label={t.ruleTitle}><h2>{t.ruleTitle}</h2>
     <ul className="hr-list">{data.statedMinimums.map(r => <li key={r.code}>{say(t, 'rule_' + r.code)}: {t.minimum} {hours(r.minimumRestSeconds, t)} · {t.f_sourceReference}: <bdi dir="ltr">{r.source}</bdi></li>)}</ul>
-    <p data-state="rule-review">{t.ruleReview}</p>
+    <p data-state={data.ruleState === 'APPROVED' ? 'rule-approved' : 'rule-review'}>{data.ruleState === 'APPROVED' ? t.ruleApproved : t.ruleReview}</p>
     <p>{t.dates}: {showInstant(language, data.periodStart, t)} – {showInstant(language, data.periodEnd, t)} · {t.assessedAt}: {showInstant(language, data.assessedAt, t)}</p></section>
 }
 function Measurements({ t, row, language }: { t: PlanCopy; row: RestRow; language: string }) {
@@ -34,6 +35,7 @@ export function Watchkeeping({ ctx }: { ctx: Ctx }) {
       {data.rows.length === 0 ? <p data-state="empty">{t.noMembers}</p> : <ul className="hr-list">{data.rows.map(r => <li key={r.member.assignmentId} data-assignment={r.member.assignmentId}>
         <MemberHead t={t} m={r.member}><RestBadge t={t} state={r.result.state}/></MemberHead>
         <Facts items={[[t.k_WORK, hours(r.result.workSeconds, t)], [t.k_REST, hours(r.result.restSeconds, t)], [t.notRecordedTime, hours(r.result.unknownSeconds, t)]]}/>
+        {r.verdict && <p data-verdict={r.verdict.state}><Badge tone={r.verdict.state === 'NON_COMPLIANT' ? 'danger' : r.verdict.state === 'COMPLIANT' ? 'neutral' : 'warning'}><SystemValue value={r.verdict.reason}/></Badge></p>}
         <Measurements t={t} row={r} language={language}/></li>)}</ul>}
     </section>
     <section aria-label={t.ledgers}><h2>{t.ledgers}</h2><p>{t.attestation}</p>

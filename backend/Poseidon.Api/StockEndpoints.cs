@@ -242,12 +242,17 @@ public static class StockEndpoints
         var posting = StockPolicy.Post(cmd.Kind, cmd.Quantity, held.Balance, cmd.Reason);
         if (posting.Refusal is { } code) return RiskOutcome.Invalid(new() { [code is "reason_required" or "invalid_reason" ? "reason" : "quantity"] = [code] }, SupplyAccess.Status(code), code);
         var row = Entry(c.Actor, from, item, cmd.Id, cmd.Kind == StockPolicy.Transfer ? StockPolicy.TransferOut : cmd.Kind, posting.Delta, held, cmd.OccurredAt, c.Now); (row.Reason, row.WorkOrderId) = (cmd.Reason, cmd.WorkOrderId);
-        c.Db.StockMovements.Add(row);
+        c.Db.StockMovements.Add(row); var added = new Dictionary<Guid, decimal>();
+        if (posting.Delta > 0 && from.VesselId is { } here) added[here] = posting.Delta;
         if (to != null)
         {
             var into = Entry(c.Actor, to, item, Guid.NewGuid(), StockPolicy.TransferIn, -posting.Delta, await Held(c.Db, to.Id, item.Id, c.Ct), cmd.OccurredAt, c.Now);
             (into.Reason, into.GroupId) = (cmd.Reason, row.Id); c.Db.StockMovements.Add(into);
+            if (to.VesselId is { } there && there != from.VesselId) added[there] = into.Quantity;
         }
+        // More stock of a linked critical spare that no receipt of an order shows waits for a second person.
+        foreach (var (vessel, quantity) in added) foreach (var spare in await c.Db.CriticalSpareStockLinks.AsNoTracking().Where(l => l.VesselId == vessel && l.ItemId == item.Id).Select(l => l.SpareId).ToArrayAsync(c.Ct))
+            await ReadinessEasing.Note(c.Db, ReadinessEasingPolicy.Spare, vessel, spare, new SpareBefore(null, quantity, false), c.Actor.Id, c.Now, c.Ct);
         await c.Db.SaveChangesAsync(c.Ct); return RiskOutcome.Ok(row.Id, row.Sequence);
     }
 
@@ -284,6 +289,8 @@ public static class StockEndpoints
         if (item == null) return RiskOutcome.Invalid(new() { ["itemId"] = ["linked_resource_unavailable"] }, 422, "linked_resource_unavailable");
         if (!string.Equals(item.Unit, CriticalSpareEndpoints.Content(spare).Definition.Unit, StringComparison.OrdinalIgnoreCase)) return RiskOutcome.Invalid(new() { ["itemId"] = ["unit_mismatch"] }, 422, "unit_mismatch");
         c.Db.CriticalSpareStockLinks.Add(new() { TenantId = c.Actor.TenantId, VesselId = vessel, SpareId = spare.SpareId, ItemId = item.Id, LinkedBy = c.Actor.Id, LinkedAt = c.Now });
+        // From now on the ledger says the stock: the declared count still counts where it is lower, until a second person confirms.
+        await ReadinessEasing.Note(c.Db, ReadinessEasingPolicy.Spare, vessel, spare.SpareId, new SpareBefore(CriticalSpareEndpoints.Content(spare), null, true), c.Actor.Id, c.Now, c.Ct);
         await c.Db.SaveChangesAsync(c.Ct); return RiskOutcome.Ok(spare.SpareId, 1);
     }
 }

@@ -50,6 +50,7 @@ public sealed partial class DirectoryWorkspaceTests
     {
         Assert.True(DailyReferencePin.TryParse(pin, out var p)); await using var db = Db(); var a = await db.CrewAssignments.AsNoTracking().SingleAsync(x => x.Id == p.Id, Ct);
         var company = await db.Vessels.AsNoTracking().Where(v => v.Id == a.VesselId).Select(v => v.CompanyId).SingleAsync(Ct); var employment = Guid.NewGuid(); var now = DateTimeOffset.UtcNow;
+        await PersonLinkFixture.Yield(db, [account], Ct);
         db.Employments.Add(new() { TenantId = a.TenantId, Id = employment, PersonId = a.PersonId, LegalEntityId = company, EmployeeNo = "SYN-" + employment.ToString("N")[..8], EmploymentType = "Employee", StartAt = now.AddDays(-30), CreatedBy = "synthetic-test", CreatedAt = now });
         db.HrPersonAccounts.Add(new() { TenantId = a.TenantId, Id = Guid.NewGuid(), EmploymentId = employment, PersonId = a.PersonId, LegalEntityId = company, AccountId = account, State = "Active", Authors = ["synthetic-test"],
             CreatedBy = "synthetic-test", CreatedAt = now, ApprovedBy = "synthetic-approver", ApprovedAt = now });

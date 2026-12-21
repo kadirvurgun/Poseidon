@@ -120,9 +120,11 @@ public static class WorkOrderExecutionPolicy
     }
 
     public static (WorkOrderExecutionContent? Content,WorkOrderExecutionError? Error) Apply(WorkOrderExecutionContent c,string action,Guid actor,DateTimeOffset now,
-        string[]? required=null,string? expectedEvidenceHash=null,string? reason=null) {
+        string[]? required=null,string? expectedEvidenceHash=null,string? reason=null,Func<Guid,Guid>? person=null) {
         var hash=EvidenceHash(c.Evidence);var gate=Gate(c);
-        bool Executor()=>c.Executors.Contains(actor) || c.Start?.ActorId==actor || c.Submission?.ActorId==actor;
+        // person: the account -> person map (two accounts of one human are one person, ended links count). Without it accounts are compared.
+        var who=person ?? (id=>id);var me=who(actor);
+        bool Executor()=>c.Executors.Any(x=>who(x)==me) || c.Start is{} start && who(start.ActorId)==me || c.Submission is{} submission && who(submission.ActorId)==me;
         switch(action) {
         case "REQUIREMENTS":
             if(!ValidRequired(required) || required==null || reason!=null || expectedEvidenceHash!=null)return (null,E(400,"validation_failed"));
@@ -175,6 +177,23 @@ public static class WorkOrderExecutionPolicy
         // Outside this aggregate: permit/risk authorization and return-to-service remain separate decisions.
         b.Add("PERMIT_AND_RISK_NOT_AUTHORIZED");b.Add("RETURN_TO_SERVICE_NOT_RECORDED");
         return b.ToArray();
+    }
+
+    // NP-02 QA4: spares that a submitted execution used have left the store, and a return to the executor does not bring them back.
+    // NP-02 QA5: per spare the highest quantity ever submitted counts, also when the line is lowered after a return, online or by an offline evidence sync, or
+    // submitted again lower. Only the verification by another person (VERIFIED or CLOSED; WorkOrderExecutionPolicy.Apply refuses everyone who did the work)
+    // makes the verified quantity count. submitted: every earlier revision in EVIDENCE_SUBMITTED. Nothing counts before a first submission; a released work order
+    // cannot be cancelled, so only one cancelled before any use has none.
+    public static (Guid SpareId,string Quantity,DateTimeOffset SubmittedAt)[] SparesUsed(WorkOrderExecutionContent current,IReadOnlyCollection<WorkOrderExecutionContent> submitted) {
+        var submission=current.Submission ?? submitted.Select(s=>s.Submission).OfType<WorkOrderTransitionRecord>().MaxBy(s=>s.RecordedAt);if(submission==null)return [];
+        static Dictionary<Guid,string> Lines(WorkOrderExecutionContent c){var d=new Dictionary<Guid,string>();foreach(var s in c.Evidence.Spares.Where(s=>s.SpareId!=null))d[s.SpareId!.Value]=s.Quantity;return d;}
+        var used=Lines(current);
+        if(current.State is not ("VERIFIED" or "CLOSED"))
+            foreach(var (spare,quantity) in submitted.SelectMany(Lines))
+                if(!used.TryGetValue(spare,out var now) || Rank(quantity)>Rank(now))used[spare]=quantity;
+        return [..used.Select(u=>(u.Key,u.Value,submission.RecordedAt))];
+        // A quantity that cannot be read is never taken for less.
+        static decimal Rank(string q)=>PositiveQuantity(q,out var v)?v:decimal.MaxValue;
     }
 
     public static bool ValidContent(WorkOrderExecutionContent? c)=>c!=null && States.Contains(c.State) && ValidRequired(c.RequiredEvidence) && ValidEvidence(c.Evidence) &&
@@ -286,6 +305,13 @@ public static class CriticalSparePolicy
     // What the stock should have been at the moment of this count: the previous count less the consumption between the two.
     // The same count time is the same count, also when its quantity is corrected: the expectation stays. Nothing is expected for a first count, for a
     // count before the previous one, or when the consumption is not known: no variance is shown then.
+    // Could the new content ask for less or report more than before? A count at or below what was expected does not.
+    public static bool MayEase(CriticalSpareContent before,CriticalSpareContent next,IReadOnlyCollection<SpareConsumption>? consumption) {
+        var (b,n)=(before.Definition,next.Definition);
+        if(b.MinQuantity!=null && (n.MinQuantity==null || Dec(n.MinQuantity)<Dec(b.MinQuantity)) || ReadinessEasingPolicy.SpareCriticalityRank(n.Criticality)<ReadinessEasingPolicy.SpareCriticalityRank(b.Criticality) || b.Unit!=n.Unit)return true;
+        if(next.Count is not {} count || before.Count is {} last && last.Quantity==count.Quantity && last.CountedAt==count.CountedAt)return false;
+        return Project(before,consumption).Projected is not {} projected || Project(next,consumption).Projected is not {} counted || Dec(counted)>Dec(projected);
+    }
     public static CriticalSpareCount? Counted(CriticalSpareCount? next,CriticalSpareContent? before,IReadOnlyCollection<SpareConsumption>? consumption)=>next==null?null:
         next with{Expected=before?.Count is not {} last || next.CountedAt<last.CountedAt ? null : next.CountedAt==last.CountedAt ? last.Expected :
             consumption==null ? null : Str(Dec(last.Quantity)-consumption.Where(x=>x.SubmittedAt>last.CountedAt && x.SubmittedAt<=next.CountedAt).Sum(x=>Dec(x.Quantity)))};

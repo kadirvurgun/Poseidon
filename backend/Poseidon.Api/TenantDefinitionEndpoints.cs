@@ -196,9 +196,12 @@ public static class TenantDefinitionEndpoints
         var from = cmd.EffectiveFrom?.ToUniversalTime() ?? c.Now;
         // SYSADMIN-02: the tenant may let its system administrator publish its own definition (SystemAdministratorSelfApproval).
         var authors = RiskCommands.AuthorIds(row.AuthorsJson);
-        var self = cmd.Decision == "PUBLISH" && authors.Contains(c.Actor.Id) && await SystemAdministration.SelfApprovalAsync(h, c.Db, c.Actor, c.Ct);
-        if (TenantDefinitionPolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, authors, missing, cmd.EffectiveFrom, c.Now, self) is { } failure)
+        var self = cmd.Decision == "PUBLISH" && !TenantDefinitionPolicy.SecondPersonOnly(row.Kind) && authors.Contains(c.Actor.Id) && await SystemAdministration.SelfApprovalAsync(h, c.Db, c.Actor, c.Ct);
+        if (TenantDefinitionPolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, authors, c.Ct), missing, cmd.EffectiveFrom, c.Now, self) is { } failure)
             return RiskOutcome.Fail(failure switch { "invalid_request" => 400, "separation_of_duties" => 403, "definition_incomplete" => 422, _ => 409 }, failure, failure == "definition_incomplete" ? missing : null);
+        // NP-01 QA5: the severity policy that RELEASE reads compares persons both ways: publisher and every author linked to persons (PersonAccounts.Distinct).
+        if (cmd.Decision == "PUBLISH" && TenantDefinitionPolicy.SecondPersonOnly(row.Kind) && await PersonAccounts.Distinct(c.Db, c.Actor.Id, [.. authors.Select(x => (Guid?)x)], c.Ct) is { } distinct)
+            return RiskOutcome.Fail(PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
         if (cmd.Decision == "WITHDRAW") { row.State = TenantDefinitionPolicy.Withdrawn; row.EndedBy = c.Actor.Id; row.EndedAt = c.Now; row.EndReason = cmd.Reason; }
         else
         {
@@ -228,7 +231,7 @@ public static class TenantDefinitionEndpoints
         return new(r.Id, r.Kind, r.Code, r.Revision, r.Version, r.State, content, r.Hash, r.State == TenantDefinitionPolicy.Draft ? missing : [], r.SavedAt, r.Provenance, r.ApprovedAt,
             r.EffectiveFrom, r.EffectiveTo, TenantDefinitionPolicy.InForce(r.State, r.EffectiveFrom, r.EffectiveTo, now), used,
             r.State == TenantDefinitionPolicy.Draft && CanDraft(h, a),
-            approve && TenantDefinitionPolicy.Decide(r.State, "PUBLISH", reason, a.Id, authors, missing, null, now, self) == null,
+            approve && TenantDefinitionPolicy.Decide(r.State, "PUBLISH", reason, a.Id, authors, missing, null, now, self && !TenantDefinitionPolicy.SecondPersonOnly(r.Kind)) == null,
             approve && TenantDefinitionPolicy.Decide(r.State, "WITHDRAW", reason, a.Id, authors, missing, null, now) == null);
     }
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, a, _, id, ct) =>

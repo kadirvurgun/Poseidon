@@ -55,4 +55,9 @@ public sealed class SystemAdministratorSelfApprovalTests
         Assert.Equal("definition_incomplete", TenantDefinitionPolicy.Decide(TenantDefinitionPolicy.Draft, "PUBLISH", Reason, Admin, [Admin], ["code"], null, now, true));
         Assert.Equal("invalid_state", TenantDefinitionPolicy.Decide(TenantDefinitionPolicy.Published, "PUBLISH", Reason, Admin, [Admin], [], null, now, true));
     }
+
+    // The limits that stop a departure or a towage are never one person's word, whatever the company allows its administrator elsewhere.
+    [Fact]
+    public void Safety_limits_always_need_a_second_person() =>
+        Assert.Equal(new[] { CompanyRulePolicy.TugWeather, CompanyRulePolicy.CrewRest, CompanyRulePolicy.Drills, CompanyRulePolicy.Certificates }.Order(), CompanyRulePolicy.Kinds.Where(CompanyRulePolicy.SecondPersonOnly).Order());
 }

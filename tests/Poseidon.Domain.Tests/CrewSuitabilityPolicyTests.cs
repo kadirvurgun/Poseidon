@@ -20,6 +20,7 @@ public sealed class CrewSuitabilityPolicyTests
     private static readonly DateTimeOffset At = new(2026, 12, 1, 8, 0, 0, TimeSpan.Zero);
     private static readonly CrewWorkRestFact Compliant = new(CrewWorkRestStates.Compliant, "FICTIONAL_SOURCE");
     private const string TugType = "FICTIONAL-TUG";
+    private static readonly Guid TugTypeId = Guid.Parse("70000000-0000-0000-0000-000000000001"), BulkTypeId = Guid.Parse("70000000-0000-0000-0000-000000000002");
     private static readonly Dictionary<Guid, string?> Scopes = new() { [CocReq] = TugType, [MedReq] = null, [TrainReq] = null, [CompReq] = null };
 
     private static CrewRequirementFact[] Requirements() => [
@@ -36,7 +37,7 @@ public sealed class CrewSuitabilityPolicyTests
         CrewEligibilityPolicy.Evaluate(new(Assignment, noPosition ? null : position ?? Position, presence, Window, new(2026, 11, 1), null, Requirements(),
             credentials ?? [Credential(Coc, "FICTIONAL-COC"), Credential(Med, "FICTIONAL-MEDICAL")],
             records ?? [Record(TrainReq, CrewCompetenceKinds.TrainingCompletion), Record(CompReq, CrewCompetenceKinds.CompetenceAssessment)],
-            rest ?? Compliant, vesselType, KnownVesselTypes: [TugType, "FICTIONAL-BULK"]));
+            rest ?? Compliant, vesselType, KnownVesselTypes: [TugTypeId, BulkTypeId]));
 
     private static CrewSuitabilityOutcome Evaluate(CrewEligibilityResult result, string? vesselType = TugType) =>
         CrewSuitabilityPolicy.Evaluate(result, Scopes, vesselType, At);
@@ -93,11 +94,11 @@ public sealed class CrewSuitabilityPolicyTests
         var noType = Evaluate(Result(vesselType: null), vesselType: null);
         Assert.Equal(CrewSuitabilityStates.Unknown, Factor(noType, CrewSuitabilityFactors.VesselType));
         Assert.Equal(CrewEligibilityStates.ReviewRequired, noType.Result);
-        // A type-scoped requirement for another type is not applicable here: no vessel-type requirement is configured.
+        // A requirement scoped by free text to another type is not resolved: it is never silently out of scope (NP-02 QA4).
         var other = CrewSuitabilityPolicy.Evaluate(Result(vesselType: "FICTIONAL-BULK"), Scopes, "FICTIONAL-BULK", At);
         var factor = other.Factors.Single(f => f.Code == CrewSuitabilityFactors.VesselType);
         Assert.Equal(CrewSuitabilityStates.Unknown, factor.State);
-        Assert.Equal([CrewSuitabilityPolicy.VesselTypeRequirementNotConfigured], factor.Reasons);
+        Assert.Equal([CrewEligibilityPolicy.VesselTypeScopeUnresolved], factor.Reasons);
         Assert.Equal(CrewEligibilityStates.ReviewRequired, other.Result);
     }
 
@@ -141,7 +142,7 @@ public sealed class CrewSuitabilityPolicyTests
         var result = CrewEligibilityPolicy.Evaluate(new(Assignment, Position, "PlannedDeclaration", Window, new(2026, 11, 1), null, requirements,
             [Credential(Coc, "FICTIONAL-COC"), Credential(Med, "FICTIONAL-MEDICAL")],
             [Record(TrainReq, CrewCompetenceKinds.TrainingCompletion), Record(CompReq, CrewCompetenceKinds.CompetenceAssessment)], Compliant, TugType,
-            KnownVesselTypes: [TugType, "FICTIONAL-BULK"]));
+            KnownVesselTypes: [TugTypeId, BulkTypeId]));
         var outcome = CrewSuitabilityPolicy.Evaluate(result, scopes, TugType, At);
         var factor = outcome.Factors.Single(f => f.Code == CrewSuitabilityFactors.VesselType);
         Assert.Equal(CrewSuitabilityStates.Unknown, factor.State);

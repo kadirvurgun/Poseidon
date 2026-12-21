@@ -41,6 +41,7 @@ public static class CompanyRuleEndpoints
 
     internal static CompanyRuleContent Content(CompanyRule r) => JsonSerializer.Deserialize<CompanyRuleContent>(r.ContentJson, RiskCommands.Json) ?? throw new InvalidDataException("company_rule_unavailable");
     internal static Task<CompanyRule?> Current(PoseidonDbContext db, string kind, CancellationToken ct) =>
+        CompanyRulePolicy.SecondPersonOnly(kind) ? db.CompanyRules.AsNoTracking().SingleOrDefaultAsync(r => r.Kind == kind && r.State == CompanyRulePolicy.Approved && !r.SelfApproved, ct) :
         db.CompanyRules.AsNoTracking().SingleOrDefaultAsync(r => r.Kind == kind && r.State == CompanyRulePolicy.Approved, ct);
     internal static Task<CompanyRule?> Pinned(PoseidonDbContext db, Guid? id, CancellationToken ct) => id == null ? Task.FromResult<CompanyRule?>(null) : db.CompanyRules.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct);
     // Only a revision that was approved once reaches an operational record.
@@ -83,9 +84,13 @@ public static class CompanyRuleEndpoints
         var missing = CompanyRulePolicy.Missing(row.Kind, Content(row));
         // SYSADMIN-02: the tenant may let its system administrator approve its own rule (SystemAdministratorSelfApproval).
         var authors = RiskCommands.AuthorIds(row.AuthorsJson);
-        var self = cmd.Decision == "APPROVE" && authors.Contains(c.Actor.Id) && await SystemAdministration.SelfApprovalAsync(h, c.Db, c.Actor, c.Ct);
-        if (CompanyRulePolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, authors, missing, self) is { } failure)
+        var self = cmd.Decision == "APPROVE" && !CompanyRulePolicy.SecondPersonOnly(row.Kind) && authors.Contains(c.Actor.Id) && await SystemAdministration.SelfApprovalAsync(h, c.Db, c.Actor, c.Ct);
+        // A second account of an author is no second person.
+        if (CompanyRulePolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, authors, c.Ct), missing, self) is { } failure)
             return RiskOutcome.Fail(failure switch { "invalid_request" => 400, "separation_of_duties" => 403, "rule_incomplete" => 422, _ => 409 }, failure, failure == "rule_incomplete" ? missing : null);
+        // NP-01/02 QA5: a rule that RELEASE or GO reads (second person only) compares persons both ways: approver and every author linked to persons (PersonAccounts.Distinct).
+        if (cmd.Decision == "APPROVE" && CompanyRulePolicy.SecondPersonOnly(row.Kind) && await PersonAccounts.Distinct(c.Db, c.Actor.Id, [.. authors.Select(x => (Guid?)x)], c.Ct) is { } distinct)
+            return RiskOutcome.Fail(PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
         if (cmd.Decision == "WITHDRAW") End(row, CompanyRulePolicy.Withdrawn);
         else
         {
@@ -112,7 +117,7 @@ public static class CompanyRuleEndpoints
         var c = Content(r); var missing = r.State == CompanyRulePolicy.Draft ? CompanyRulePolicy.Missing(r.Kind, c) : []; var reason = new string('x', 10); var approve = CanApprove(h, a); var authors = RiskCommands.AuthorIds(r.AuthorsJson);
         // U-19: a FICTIONAL example written by the synthetic fixture has no writer; it is sent as null, never as the empty GUID.
         return new(r.Id, r.Kind, r.Revision, r.Version, r.State, c, r.Hash, missing, r.ActorId == Guid.Empty ? null : r.ActorId, r.SavedAt, r.Provenance, r.ApprovedBy, r.ApprovedAt, r.ApprovalReason, r.EndedAt, r.EndReason,
-            r.State == CompanyRulePolicy.Draft && CanDraft(h, a), approve && CompanyRulePolicy.Decide(r.State, "APPROVE", reason, a.Id, authors, missing, self) == null,
+            r.State == CompanyRulePolicy.Draft && CanDraft(h, a), approve && CompanyRulePolicy.Decide(r.State, "APPROVE", reason, a.Id, authors, missing, self && !CompanyRulePolicy.SecondPersonOnly(r.Kind)) == null,
             approve && CompanyRulePolicy.Decide(r.State, "WITHDRAW", reason, a.Id, authors, missing) == null);
     }
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, a, _, id, ct) =>

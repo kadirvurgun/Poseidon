@@ -31,6 +31,7 @@ This page shows the selected tug's **tow equipment declarations** (towing winch,
 - **Ready / Conditional / Not ready / Review required:** the advisory assessment. Ready is not a GO decision.
 - **Pass / Fail / Unknown:** the check result for one item.
 - **Serviceable / Degraded / Failed / Unknown:** the declared condition. If no condition is chosen it stays "Unknown"; it is not counted as serviceable.
+- **Not fitted:** the tug does not have this equipment. It passes only when the Chief Engineer verified it and the approved towage plan says that the work does not need it. If the plan needs it, the check fails.
 - **Not assessed:** criticality has not been assessed. This does not mean "No".
 - **Verified / Not verified:** the Chief Engineer's human record.
 - **superseded by a later revision:** the verification belonged to an older revision of the declaration; the current revision needs a new verification.

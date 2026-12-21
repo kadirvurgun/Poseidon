@@ -19,6 +19,9 @@ import { DateTimeText } from '../components/DateTimeText'
 import { problemText, businessProblemMessage, isVersionConflict } from './request-problem'
 import { DecisionGate, GateList, HumanDecisionNote, KpiStrip, insightsCopy, type GateKind, type KpiItem } from '../components/insights'
 import { navigateTo } from './app-navigation';
+import { CodeLabel, SystemValue } from '../components/CodeLabel';
+import { codeText } from '../lib/code-label';
+import { rulesHref } from './CompanyRuleParts';
 import { operationCopy } from './OperationGrid'
 
 // S9 WP-A DEV-058 departure readiness (crew/technical/statutory/emergency/safety + "Why" list) and DEV-059 Master sign-off.
@@ -166,7 +169,7 @@ function WindowForm({ from, to, t, disabled, onSubmit }: { from: string; to: str
 // unavailable and, for structural source gaps that no record in the product can close yet, what record would satisfy them.
 // The gate itself is server-owned and never lowered here; this only explains the server's categories.
 // DEPARTURE-SEVERITY-UNKNOWN-20261123: an unconfigured safety event severity policy keeps the safety category Unknown.
-const sourceGaps = ['EMERGENCY_SOURCE_UNAVAILABLE', 'CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED', 'SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED'] as const
+const sourceGaps = ['CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED', 'SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED'] as const
 export function ReleaseExplanation({ data, t }: { data: DepartureReadiness; t: Copy }) {
   if (data.mode === 'CURRENT' && data.state === 'READY') return null
   const open = data.categories.filter(c => c.result !== 'PASS')
@@ -183,6 +186,20 @@ export function ReleaseExplanation({ data, t }: { data: DepartureReadiness; t: C
 
 // DESIGN-D5-20261206 (KararKapisi.dc.html): check items on the left, the Master's decision panel on the right. The server's
 // reading is advice: UNKNOWN / REVIEW_REQUIRED items count as "review", never as passed, and nothing is green.
+// NP-01: every open reason leads to the record, or to the company setting, that resolves it. Only kinds with their own page get a link.
+export function sourceHref(vessel: string, kind: string | null, id: string | null): string | null {
+  if (kind === 'MusterList' || kind === 'Drill') return `/app/emergency-readiness/${vessel}`
+  if (kind === 'DrillIntervalRule' || kind === 'RequiredCertificateList') return rulesHref
+  if (kind === 'VesselCertificate') return `/app/certificate-command-center/${vessel}${id ? `?id=${id}` : ''}`
+  if (kind === 'CrewAssignment') return `/app/crew-roster/${vessel}`
+  return null
+}
+// "DRILL_OVERDUE:FIRE": the reason in words and what it is about. The part after the colon may be a code of the company's own list, shown as it is.
+function Reason({ value }: { value: string }) {
+  const [lang] = useAppLanguage(), at = value.indexOf(':'), head = at < 0 ? value : value.slice(0, at), tail = at < 0 ? '' : value.slice(at + 1)
+  if (!codeText(head, lang).known) return <code className="departure-reason-code" title={value}>{value}</code>
+  return <span className="departure-reason-code" data-reason={value}><CodeLabel code={head}/>{tail && <>: {codeText(tail, lang).known ? <CodeLabel code={tail}/> : <bdi>{tail}</bdi>}</>}</span>
+}
 function ReadinessPanel({ data, vessel, t, stale, disabled, run }: { data: DepartureReadiness; vessel: string; t: Copy; stale: boolean; disabled: boolean; run: (c: Command) => Promise<void> }) {
   const [lang] = useAppLanguage(), k = insightsCopy[lang]
   const [decision, setDecision] = useState<DepartureDecisionCode | ''>(''), [reason, setReason] = useState('')
@@ -208,8 +225,9 @@ function ReadinessPanel({ data, vessel, t, stale, disabled, run }: { data: Depar
     <h2>{t.why}</h2>
     {data.why.length === 0 ? <p>{t.whyEmpty}</p> :
       <ol className="departure-why" aria-label={t.why}>{data.why.map((w, i) => <li key={`${w.category}-${w.reason}-${w.sourceId ?? ''}-${i}`} data-result={w.result}>
-        <ResultBadge result={w.result} t={t}/> {word(t, 'cat_' + w.category)} · <code className="departure-reason-code" title={w.reason}>{w.reason}</code>
-        {w.sourceKind && <> · <span>{w.sourceKind}{w.sourceRevision !== null ? ` r${w.sourceRevision}` : ''}</span></>}</li>)}</ol>}
+        <ResultBadge result={w.result} t={t}/> {word(t, 'cat_' + w.category)} · <Reason value={w.reason}/>
+        {w.sourceKind && <> · <span><SystemValue value={w.sourceKind}/>{w.sourceRevision !== null ? ` r${w.sourceRevision}` : ''}</span></>}
+        {sourceHref(vessel, w.sourceKind, w.sourceId) && <> · <a href={sourceHref(vessel, w.sourceKind, w.sourceId)!}>{t.openRecord}<span className="sr-only">: {i + 1}</span></a></>}</li>)}</ol>}
     <ReleaseExplanation data={data} t={t}/>
     <h2>{t.decisions}</h2>
     {data.decisions.length === 0 ? <p data-state="empty">{t.noDecisions}</p> :

@@ -64,9 +64,9 @@ internal static class DepartureReadinessAssessor
         var checks = new List<DepartureCheck>();
         checks.AddRange(await Crew(h, db, a, vessel, from, to, ct));
         checks.AddRange(await Technical(h, db, a, vessel, now, ct));
-        checks.AddRange(await Statutory(h, db, a, vessel, to, ct));
-        // No emergency preparedness / drill source module exists yet: always UNKNOWN, never assumed ready.
-        checks.Add(new("emergency", U, "EMERGENCY_SOURCE_UNAVAILABLE"));
+        checks.AddRange(await Statutory(h, db, a, vessel, to, ct, companyList: true));
+        // NP-01: muster lists, drill intervals, drills and open critical findings, through the gate of the emergency module.
+        checks.AddRange(await EmergencyReadinessReader.Read(db, a, vessel, from, to, now, ct));
         checks.AddRange(await Safety(h, db, a, vessel, now, ct));
         checks.AddRange(await DataTrust(h, db, a, vessel, now, ct));
         var mode = DepartureReadinessEngine.Mode(from, to, DateOnly.FromDateTime(now.UtcDateTime));
@@ -123,6 +123,8 @@ internal static class DepartureReadinessAssessor
             if (Map(r.Severity) is { } mapped) result.Add(new("crew", mapped, "SAFE_MANNING:" + Code(r.Code), "SafeManningReason", r.SourceId));
         foreach (var m in e.Members.Where(m => m.State != CrewEligibilityStates.Eligible).Take(256))
             if (Map(m.State) is { } mapped) result.Add(new("crew", mapped, "CREW_MEMBER_" + Code(m.State), "CrewAssignment", m.AssignmentId));
+        // As for the GO of a tug: the engine does not name this, so an accepted manning decision did not accept it either and does not make it a condition.
+        foreach (var m in CrewEligibilityPolicy.WithoutMedical(e.Members).Take(256)) result.Add(new("crew", U, "MEDICAL_REQUIREMENT_NOT_CONFIGURED", "CrewAssignment", m.AssignmentId));
         return result.ToArray();
     }
 
@@ -154,17 +156,30 @@ internal static class DepartureReadinessAssessor
     }
 
     // Statutory: the vessel certificate register (DEV-042..044) assessed through the voyage end date; validity counts
-    // only with a current human verification assertion. The required-certificate inventory is not established by
-    // any source, so completeness stays UNKNOWN (expert/applicability gate), never assumed.
-    internal static async Task<DepartureCheck[]> Statutory(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, DateOnly to, CancellationToken ct) {
+    // only with a current human verification assertion. Which certificates a ship needs is only known from the company's own list
+    // (REQUIRED_CERTIFICATES, approved by a second person); companyList reads it. Without it completeness stays UNKNOWN, never assumed.
+    internal static async Task<DepartureCheck[]> Statutory(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, DateOnly to, CancellationToken ct, bool companyList = false) {
         if (!CertificateReader.Read(a)) return [new("statutory", U, "CERTIFICATE_ACCESS_REQUIRED")];
-        var result = new List<DepartureCheck> { new("statutory", U, "CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED") };
+        var result = new List<DepartureCheck>();
+        if (!companyList) result.Add(new("statutory", U, CertificateInventoryPolicy.Unestablished));
         var rows = await CertificateReader.Visible(db, a, vessel).OrderBy(r => r.CertificateId).Take(CertificateLimit + 1).ToArrayAsync(ct);
         if (rows.Length > CertificateLimit) { result.Add(new("statutory", U, "CERTIFICATE_PROJECTION_LIMIT_EXCEEDED")); return result.ToArray(); }
         CertificateDto[] records;
         try { records = await CertificateReader.Superseded(db, vessel, await CertificateAssertions.Decorate(h, db, a, rows.Select(r => CertificateReader.Dto(r, a, to)).ToArray(), ct), ct); }
         catch (Exception x) when (x is InvalidDataException or JsonException) { result.Add(new("statutory", U, "CERTIFICATE_CONTENT_UNAVAILABLE")); return result.ToArray(); }
         var current = records.Where(r => r.State != "SUPERSEDED").ToArray();
+        if (companyList) {
+            var rule = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Certificates, ct);
+            // A certificate the reader may not open is withheld, never called missing.
+            var hidden = await db.VesselCertificates.AsNoTracking().CountAsync(c => c.VesselId == vessel, ct) > rows.Length;
+            // It may be expired or revoked, also when the company list does not ask for it.
+            if (hidden) result.Add(new("statutory", U, "CERTIFICATE_WITHHELD_FROM_READER", CertificateInventoryPolicy.CertificateKind));
+            result.AddRange(CertificateInventoryPolicy.Checks(rule?.Id, rule?.Revision, rule == null ? null : [.. CompanyRuleEndpoints.Content(rule).Items.Where(i => RequirementCoverage.Applies(i.Area, false)).Select(i => {
+                var own = current.Where(r => new[] { r.Content?.Metadata.Declaration.CertificateTypeReference, r.Content?.DocumentName }.Any(n => RequirementCoverage.Same(n, i.Key) || RequirementCoverage.Same(n, i.Text))).ToArray();
+                var state = RequirementCoverage.State(own.Select(r => RequirementCoverage.Certificate(r.Calendar, r.Content?.Availability, StandardReportEndpoints.Verification(r.Verification))), hidden);
+                return new RequiredCertificateFact(i.Key, state, own.FirstOrDefault()?.Id, own.FirstOrDefault()?.Revision);
+            })]));
+        }
         if (current.Length == 0) result.Add(new("statutory", U, "NO_VESSEL_CERTIFICATES_RECORDED"));
         foreach (var r in current) {
             var check = r.Calendar.State switch {

@@ -32,7 +32,13 @@ Records the work and rest periods of the crew as they happened and has another p
 - **No verified record:** there is nothing to calculate.
 - **Record incomplete:** part of the period is not recorded; that time is not counted as rest.
 - **Below the stated minimum:** in a completely recorded period the rest is below the limit shown.
-- **Stated minimum met, rules not approved:** the total is above the limit, but the rule set is not approved, so no compliance result is given.
+- **Stated minimum met, rules not approved:** the total is above the limit, but the company has no approved rest rule, so no compliance result is given.
+- **The rest hours meet the approved company rule:** a complete verified record of the last 7 days keeps every limit of the rule that a second person approved (**Hours of rest** on the company rules page).
+- **How the 24 hours are counted:** the approved rest rule must name one of two methods and the flag guidance it follows. With both, the total rest is checked in every 24 hours and every 7 days. The method only decides which 24 hours are used to judge that the rest has at most two parts and one of them is long enough. The system does not know which method your flag accepts.
+- **From the start or the end of work:** 24 hours forward from each start of work and 24 hours back from each end of work.
+- **Ending at any moment:** every possible 24 hours. When only the edge of the 24 hours cuts a rest into a third part, the result is **A person must check how the rest is divided** and stays unknown.
+- **Shortest period that counts as rest:** the approved rest rule must also name it, from 1 to 6 hours. MLC 2006 Standard A2.3 says that short breaks are not rest but gives no length: the number is your company's choice, not a quoted legal value. A shorter period that is recorded as rest counts as work in every check. Without it the result is **The approved rest rule does not say which shortest period counts as rest** and stays unknown.
+- **The approved rest rule does not say how the 24 hours are counted:** an older rule has no method. The result is unknown until a new version with a method is approved by a second person.
 
 ## What you cannot do / caution
 - Never fill missing time with rest; write only what happened.

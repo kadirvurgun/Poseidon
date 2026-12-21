@@ -135,6 +135,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddScoped<ICrewAssignmentSuitability, CrewAssignmentSuitabilityReader>();
         // S7 integration: WP-B tug crew readiness (DEV-086) reads the WP-A engine; advisory only, UNKNOWN never PASS.
         services.AddScoped<ITugCrewCompetenceSource, CrewEligibilityTugCompetenceSource>();
+        services.AddScoped<ITugWeatherSource, RecordedTugWeatherSource>();
         services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, DirectoryAuthorizationResultHandler>();
         services.AddHttpContextAccessor();
         services.AddScoped(sp =>
@@ -373,6 +374,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapSafetyInvestigations();
             endpoints.MapSafetyEventFiles();
             endpoints.MapSafetyRecords();
+            endpoints.MapTugWeather();
+            ReadinessEasing.Map(endpoints);
             endpoints.MapSmsReviews();
             endpoints.MapEmissions();
             endpoints.MapCrewAppraisals();

@@ -28,6 +28,7 @@ import { FleetOrders, FleetSpares } from './TechnicalFleetScreens'
 import { operationCopy } from './OperationGrid'
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { ReadinessChangePanel, WaitingBadge } from './ReadinessChangePanel'
 
 // DEV-110 / T-SUP2-001 critical-spares + technical-requisition screens. The server projects stock,
 // decides low stock and computes the proposal; approval is a different human and only creates an
@@ -169,7 +170,7 @@ export function SparesView({ vessel, online, t, at, go }: { vessel: string; onli
   if (!page.data) return <div role="alert"><p>{page.error === 403 ? t.denied : page.error === 404 ? t.notFound : t.loadError}</p><Button variant="outline" disabled={!online} onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>
   const data = page.data, selected = id ? data.items.find(s => s.id === id) : undefined, proposes = (s: CriticalSpare) => data.canPropose === true && s.stock.state === 'LOW_STOCK' && s.definition.status !== 'RETIRED' && !s.openRequisitionId
   const propose = (s: CriticalSpare) => void command.run(() => freezeProposal(vessel, s)), refused = command.message && <p role="alert">{command.message}{command.failure?.code && command.failure.status !== 409 ? <> <SystemValue value={command.failure.code}/></> : null}</p>
-  const stock = (s: CriticalSpare) => <Badge tone={stockTone(s.stock.state)} data-state={s.stock.state}>{t[`stock${s.stock.state}`]}</Badge>
+  const stock = (s: CriticalSpare) => <><Badge tone={stockTone(s.stock.state)} data-state={s.stock.state}>{t[`stock${s.stock.state}`]}</Badge>{s.waiting && <WaitingBadge language={language}/>}</>
   const columns: Column<CriticalSpare>[] = [[t.part, s => `${s.definition.partNumber} · ${s.definition.name}`, { keep: true, value: s => `${s.definition.partNumber} · ${s.definition.name}` }],
     [x.equipment, s => equipmentName(sources, s.definition.assetId, language), { value: s => equipmentName(sources, s.definition.assetId, language) }],
     [t.criticality, s => t[`crit${s.definition.criticality}`], { keep: true, value: s => s.definition.criticality, options: criticalities.map(value => ({ value, label: t[`crit${value}`] })) }],
@@ -194,6 +195,7 @@ export function SparesView({ vessel, online, t, at, go }: { vessel: string; onli
         {here.mode === 'remove' && s.canEdit && !retired && <div className="technical-banner"><p>{deactivateLabel(language)}: {f.partNumber} · {f.name}</p><EnterpriseActions align="start" aria-label={deactivateLabel(language)}>
           <Button type="button" disabled={!online || command.busy} onClick={() => void command.run(() => freezeSpare(vessel, s, { ...f, status: 'RETIRED' }, s.count))}>{command.pending ? t.retrySame : deactivateLabel(language)}</Button>
           <Button type="button" variant="outline" disabled={command.busy} onClick={() => { command.clear(); show(s.id) }}>{t.cancel}</Button></EnterpriseActions></div>}
+        <ReadinessChangePanel vessel={s.vesselId} kind="CRITICAL_SPARE" id={s.id} version={s.version} language={language} onChanged={() => setReload(n => n + 1)}/>
         <p className="work-order-hint">{t.qualification}</p>
         <ReferenceNames vessel={vessel} kind="Spare" records={linkFacts([['preferred_supplier', f.preferredSupplier]])}><Panel title={t.part}><Facts x={x} rows={[[t.partNumber, <SystemValue key="n" value={f.partNumber}/>], [t.name, f.name], ...columns.slice(1, 11).map(([heading, cell]) => [heading, cell(s)] as const),
           [x.s.counted, s.count && <>{s.count.quantity} {f.unit} · <DateTimeText value={s.count.countedAt}/></>], [d.batchNo, s.count?.batchNo], [d.expiresOn, s.count?.expiresOn], [x.s.f_REORDER, f.reorderPoint ?? t.unconfigured], [d.partCode, f.partCode], [x.s.f_MANUFACTURER, f.manufacturer], [x.location, f.location],

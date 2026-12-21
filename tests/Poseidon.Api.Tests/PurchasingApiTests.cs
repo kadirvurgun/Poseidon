@@ -157,7 +157,11 @@ public sealed partial class DirectoryWorkspaceTests
         await Buyer(services, c, buyer, "purchase.read", "purchase.price.read", "purchase.buy"); order = await RiskOk<OrderDto>(await Send(c, orderPath + "/steps" + AtVessel, new PurchaseStepCommand(order.Version, "ISSUE", null)));
 
         // Goods come in two parts, one of them broken; only accepted catalog goods enter the stock.
-        await Buyer(services, c, keeper, "purchase.read", "stock.read", "stock.write"); ReceiptCommand Receipt(Guid? at, params ReceiptLineInput[] lines) => new(order.Version, at, "FICT-DN", DateTimeOffset.UtcNow, lines);
+        // NP-01: a critical spare linked to this part. Goods received against the approved order raise its stock at once; nothing waits for a second person.
+        await Buyer(services, c, keeper, "purchase.read", "stock.read", "stock.write", "spare.read", "spare.write"); var linked = await SpareCreate(c, "2", "6", "5");
+        await RiskOk<SpareStockLinkDto>(await Send(c, $"stock/spare-links/{linked.Id}{AtVessel}", new SpareStockLinkCommand(part)));
+        async Task<int> Easings() { await using var db = Db(); return await db.ReadinessChanges.CountAsync(x => x.RecordId == linked.Id, Ct); } var easings = await Easings();
+        ReceiptCommand Receipt(Guid? at, params ReceiptLineInput[] lines) => new(order.Version, at, "FICT-DN", DateTimeOffset.UtcNow, lines);
         Assert.Contains("discrepancy_reason_required", await Refused(await Send(c, orderPath + "/receipts" + AtVessel, Receipt(store, new ReceiptLineInput(1, "6", "1", null, null))))); Assert.Contains("location_required", await Refused(await Send(c, orderPath + "/receipts" + AtVessel, Receipt(null, new ReceiptLineInput(1, "10", null, null, null)))));
         order = await RiskOk<OrderDto>(await Send(c, orderPath + "/receipts" + AtVessel, Receipt(store, new ReceiptLineInput(1, "6", "1", "DAMAGED_IN_TRANSIT", null), new ReceiptLineInput(2, "2", null, null, null))));
         Assert.Equal(("PARTIALLY_RECEIVED", "5", "1", "5"), (order.State, order.Lines[0].Accepted, order.Lines[0].Damaged, order.Lines[0].Outstanding)); Assert.Equal([true, false], order.Receipts[0].Lines.Select(l => l.Stocked));
@@ -166,6 +170,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.True(order.PricesWithheld); Assert.Null(order.Total); Assert.Null(order.Lines[0].UnitPrice); Assert.Null(order.Lines[0].AcceptedValue); Assert.Null(order.Lines[0].QuotationReference);
         await AssertCode(await Send(c, orderPath + "/receipts" + AtVessel, Receipt(store, new ReceiptLineInput(1, "1", null, "OVER_DELIVERY", null))), HttpStatusCode.Conflict, "order_not_issued");
         var balance = (await c.GetFromJsonAsync<StockBalancesDto>("/api/v1/stock/balances" + AtVessel, Ct))!.Items.Single(i => i.ItemId == part); Assert.Equal(("10", 2L), (balance.Balance, balance.Sequence));
+        Assert.Equal(easings, await Easings());
         var ledger = (await c.GetFromJsonAsync<StockMovementsDto>($"/api/v1/stock/movements{AtVessel}&itemId={part}", Ct))!.Items; Assert.All(ledger, m => { Assert.Equal("RECEIPT", m.Kind); Assert.NotNull(m.ReceiptId); });
         Assert.Equal(["RECEIVE", "RECEIVE", "ISSUE", "APPROVE", "SUBMIT", "REVISE", "APPROVE", "SUBMIT", "CREATE"], order.History.Select(e => e.Action));
         // Lists answer without a vessel, and another tenant sees nothing of it.

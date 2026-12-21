@@ -27,7 +27,9 @@ export type StockProjection = { state: StockState; counted: string | null; count
   proposedQuantity: string | null; reasons: string[]; qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY'
   shortage: string | null; variance: string | null }
 export type CriticalSpare = { id: string; vesselId: string; vesselCode: string; vesselName: string; revision: number; version: number; definition: SpareDefinition; count: SpareCount | null; stock: StockProjection; equipmentCriticality: string
-  openWorkOrderDemand: number; openRequisitionId: string | null; transition: 'CREATE' | 'UPDATE'; sourceVersion: string; hash: string; savedAt: string; provenance: string; currentRevision: boolean; canEdit: boolean }
+  openWorkOrderDemand: number; openRequisitionId: string | null; transition: 'CREATE' | 'UPDATE'; sourceVersion: string; hash: string; savedAt: string; provenance: string; currentRevision: boolean; canEdit: boolean
+  // A change waits for a second person: the readiness checks still count the stricter earlier state.
+  waiting: boolean }
 // canPropose/canApprove are null on the all-vessel list (they are per vessel); the vessel list keeps them boolean.
 export type CriticalSparePage = { items: CriticalSpare[]; offset: number; limit: 25; hasMore: boolean; lowStock: number; reviewRequired: number; canWrite: boolean; canPropose: boolean; canApprove: boolean
   criticalities: Criticality[]; rejectReasons: RejectReason[]; qualification: string; erpBoundary: typeof erpBoundary; sourceVersion: string
@@ -78,7 +80,7 @@ function decodeStock(v: unknown): StockProjection {
 // vessel null: the all-vessel list (OP-02); every row still names one vessel.
 export function decodeSpare(v: unknown, vessel: string | null): CriticalSpare {
   if (!exact(v, ['id', 'vesselId', 'revision', 'version', 'definition', 'count', 'stock', 'equipmentCriticality', 'openWorkOrderDemand', 'openRequisitionId', 'transition', 'sourceVersion', 'hash',
-    'savedAt', 'provenance', 'currentRevision', 'canEdit', 'vesselCode', 'vesselName']) || !isGuid(v.id) || !isGuid(v.vesselId) || vessel !== null && v.vesselId !== vessel || !str(v.vesselCode, 64) || !str(v.vesselName, 200) || !int(v.revision) || !int(v.version, 1, 4294967295) || !validDefinition(v.definition) ||
+    'savedAt', 'provenance', 'currentRevision', 'canEdit', 'vesselCode', 'vesselName', 'waiting']) || typeof v.waiting !== 'boolean' || !isGuid(v.id) || !isGuid(v.vesselId) || vessel !== null && v.vesselId !== vessel || !str(v.vesselCode, 64) || !str(v.vesselName, 200) || !int(v.revision) || !int(v.version, 1, 4294967295) || !validDefinition(v.definition) ||
     !(v.count === null || validCount(v.count)) || !str(v.equipmentCriticality, 64) ||
     !int(v.openWorkOrderDemand, 0, 100000) || !(v.openRequisitionId === null || isGuid(v.openRequisitionId)) || !one(v.transition, ['CREATE', 'UPDATE'] as const) || typeof v.sourceVersion !== 'string' ||
     !hash(v.hash) || !timestamp(v.savedAt) || typeof v.provenance !== 'string' || typeof v.currentRevision !== 'boolean' || typeof v.canEdit !== 'boolean' || v.canEdit && !v.currentRevision) fail()

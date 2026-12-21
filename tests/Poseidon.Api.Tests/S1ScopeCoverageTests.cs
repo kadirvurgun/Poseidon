@@ -137,9 +137,10 @@ public sealed partial class DirectoryWorkspaceTests
         // NP-13 adds 10 finance writes (settings save/decision, budget save/step, invoice save/step, payment, portal link issue/revoke, portal
         // submission decision) and 3 anonymous supplier portal observations (view, quotation, invoice draft) that change no business record.
         // NP-06 adds 7 (crew self-service drafts, upload, withdrawal, correction requests, review, decision; the file access is an observation) and NP-09 adds 1 (starter copy). NP-05 adds 6 (emission factor sets and fuel reports).
-        Assert.Equal(713, observed.Count);
-        Assert.Equal(672, observed.Count(x => x.IsCritical));
-        Assert.Equal(707, S1SecurityContract.CriticalOperationIds.Count);
+        // NP-02 adds 7 (towage weather record create/correct/review/withdraw and the readiness change steps).
+        Assert.Equal(720, observed.Count);
+        Assert.Equal(679, observed.Count(x => x.IsCritical));
+        Assert.Equal(714, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(41, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).
@@ -213,6 +214,7 @@ public sealed partial class DirectoryWorkspaceTests
     [Fact]
     public async Task Every_current_critical_write_requires_a_real_server_role_even_when_read_scope_is_valid()
     {
+        PersonLinks.Off(); // denied probes must persist nothing; the HR link precondition belongs to decisions, which these probes never reach
         await using var host = Host();
         host.Services.GetRequiredService<FederationSettings>().Memberships[0].RoleReferences = [];
         using var client = Client(host); await Token(client);

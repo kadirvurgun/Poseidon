@@ -18,7 +18,9 @@ export type AssetEntry = { assetId: string; code: string | null; name: string | 
   criticality: 'CRITICAL' | 'IMPORTANT' | 'STANDARD' | 'UNKNOWN'; status: string; responsibleRoleId: string | null; lastMaintenance: string | null; nextDue: NextDue | null
   openDefects: { defectId: string; defectNo: string | null; failureConsequence: string | null }[] | null
   revision: number; savedAt: string | null; details: AssetDetails | null; notes: string | null; requirements: string[]; condition: string | null; verifiedBy: string[] | null
-  returnToService: { defectId: string; recordedAt: string; decidedBy: string[] } | null }
+  returnToService: { defectId: string; recordedAt: string; decidedBy: string[] } | null
+  /** A lower criticality or a better reading that one person wrote waits for a second person; criticality and condition are the stricter earlier ones. */
+  waiting: boolean }
 export type AssetView = View<AssetEntry> & { maintenanceState: SourceState; historyState: SourceState; defectState: SourceState; conditionState: SourceState }
 export type Metric = { state: 'KNOWN' | 'UNKNOWN' | 'NOT_ESTIMABLE'; value: string | null }
 export type ReliabilityRow = { assetId: string; state: 'PARTIAL' | 'UNKNOWN'; failureCount: number | null; restoredFailureCount: number | null; openFailureCount: number | null; unconfirmedFailures: number
@@ -65,7 +67,7 @@ export const decodeHistory = (value: unknown, vessel: string | null) => vesselsN
 
 export const validAssetEntry = (a: unknown): a is AssetEntry =>
     exact(a, ['assetId', 'code', 'name', 'systemFamily', 'maker', 'model', 'serialNumber', 'criticality', 'status', 'responsibleRoleId', 'lastMaintenance', 'nextDue', 'openDefects',
-      'revision', 'savedAt', 'details', 'notes', 'requirements', 'condition', 'verifiedBy', 'returnToService']) && count(a.revision) && instant(a.savedAt) && validAssetDetails(a.details) && text(a.notes) && Array.isArray(a.requirements) &&
+      'revision', 'savedAt', 'details', 'notes', 'requirements', 'condition', 'verifiedBy', 'returnToService', 'waiting']) && typeof a.waiting === 'boolean' && count(a.revision) && instant(a.savedAt) && validAssetDetails(a.details) && text(a.notes) && Array.isArray(a.requirements) &&
     a.requirements.every(r => typeof r === 'string') && (a.condition === null || one(a.condition, ['NORMAL', 'CAUTION', 'WARNING', 'ALARM', 'UNKNOWN'])) && roles(a.verifiedBy) &&
     (a.returnToService === null || exact(a.returnToService, ['defectId', 'recordedAt', 'decidedBy']) && isGuid(a.returnToService.defectId) && timestamp(a.returnToService.recordedAt) && Array.isArray(a.returnToService.decidedBy) && roles(a.returnToService.decidedBy)) && isGuid(a.assetId) &&
     [a.code, a.name, a.systemFamily, a.maker, a.model, a.serialNumber].every(text) && one(a.criticality, ['CRITICAL', 'IMPORTANT', 'STANDARD', 'UNKNOWN']) && typeof a.status === 'string' &&

@@ -16,7 +16,9 @@ export type Row = { id: string; vesselId: string; kind: Kind; revision: number; 
 // DEV-028 control head list: each listed control's 62.01 lifecycle state and effective published revision
 // (null when none is effective, e.g. never published or RETIRED). Null for evidence and version history pages.
 export type ListLifecycle = { id: string; state: ControlState; publishedRevision: number | null; successorPending: boolean }
-export type Page = { items: Row[]; offset: number; hasMore: boolean; canWrite: boolean; lifecycle?: ListLifecycle[] | null }
+export type Page = { items: Row[]; offset: number; hasMore: boolean; canWrite: boolean; lifecycle?: ListLifecycle[] | null; withdrawals?: Withdrawal[] | null }
+// One entry per listed evidence record: a withdrawn draft takes no revision and counts nowhere. The reason is null for a reader who may not write evidence.
+export type Withdrawal = { id: string; withdrawnAt: string | null; reason: string | null; canWithdraw: boolean }
 type Obj = Record<string, unknown>
 const exact = (v: unknown, keys: string[]): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k))
 const positive = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0
@@ -60,9 +62,16 @@ export async function page(vessel: string, kind: Kind, offset: number, signal: A
   const v = await request<unknown>(`${route(kind)}${id ? `/${id}/versions` : ''}?vesselId=${vessel}&offset=${offset}${asOf ? `&asOf=${encodeURIComponent(asOf)}` : ''}`, signal)
   // Like the extended orphan report, the lifecycle list view is optional; when present it is fully checked.
   const listed = kind === 'Control' && !id && !!v && typeof v === 'object' && Object.hasOwn(v, 'lifecycle')
-  if (!exact(v, listed ? ['items', 'offset', 'hasMore', 'canWrite', 'lifecycle'] : ['items', 'offset', 'hasMore', 'canWrite']) || v.offset !== offset || typeof v.hasMore !== 'boolean' || typeof v.canWrite !== 'boolean' || !Array.isArray(v.items) || v.items.length > 25 || v.hasMore && v.items.length !== 25) return invalid()
+  const taken = kind === 'Evidence' && !id && !!v && typeof v === 'object' && Object.hasOwn(v, 'withdrawals')
+  if (!exact(v, listed ? ['items', 'offset', 'hasMore', 'canWrite', 'lifecycle'] : taken ? ['items', 'offset', 'hasMore', 'canWrite', 'withdrawals'] : ['items', 'offset', 'hasMore', 'canWrite']) || v.offset !== offset || typeof v.hasMore !== 'boolean' || typeof v.canWrite !== 'boolean' || !Array.isArray(v.items) || v.items.length > 25 || v.hasMore && v.items.length !== 25) return invalid()
   const items = v.items.map(x => decodeRow(x, vessel, kind))
   if (id && items.some(row => row.id !== id)) return invalid()
+  if (taken) {
+    const rows = v.withdrawals
+    if (!Array.isArray(rows) || rows.length !== items.length || !rows.every((x, i) => exact(x, ['id', 'withdrawnAt', 'reason', 'canWithdraw']) && x.id === items[i].id && typeof x.canWithdraw === 'boolean' &&
+      (x.withdrawnAt === null ? x.reason === null : timestamp(x.withdrawnAt) && !x.canWithdraw && (x.reason === null || typeof x.reason === 'string')))) return invalid()
+    return { items, offset, hasMore: v.hasMore, canWrite: v.canWrite, lifecycle: null, withdrawals: rows as Withdrawal[] }
+  }
   if (!listed) return { items, offset, hasMore: v.hasMore, canWrite: v.canWrite, lifecycle: null }
   // One entry per listed control, in order; the pointer must agree with the state of the listed revision.
   const lifecycle = v.lifecycle
@@ -125,6 +134,11 @@ export async function save(vessel: string, kind: Kind, id: string | null, frozen
   const sent = JSON.parse(frozen.body) as Command
   if (!receiptMatches(value, sent, frozen.action, frozen.expectedRevision ?? (id === null ? 1 : undefined))) return invalid()
   return value
+}
+export async function withdraw(vessel: string, id: string, frozen: { body: string; key: string }, csrf: string, signal: AbortSignal): Promise<void> {
+  const v = await request<unknown>(`evidence/${id}/withdraw?vesselId=${vessel}`, signal, { method: 'POST', body: frozen.body, headers: { 'Content-Type': 'application/json', 'Idempotency-Key': frozen.key, 'X-CSRF-TOKEN': csrf } })
+  const sent = JSON.parse(frozen.body) as { revision: number; reason: string }
+  if (!exact(v, ['id', 'vesselId', 'revision', 'version', 'withdrawnAt', 'reason']) || v.id !== id || v.vesselId !== vessel || v.revision !== sent.revision || !version(v.version) || !timestamp(v.withdrawnAt) || v.reason !== sent.reason) return invalid()
 }
 export async function owners(vessel: string, signal: AbortSignal): Promise<{ actorId: string; roleId: string }[]> {
   const v = await request<unknown>(`controls/owners?vesselId=${vessel}`, signal)

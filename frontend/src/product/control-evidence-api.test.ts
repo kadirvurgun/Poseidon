@@ -46,6 +46,14 @@ describe('CE strict consumer authored / NOT RUN', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => listed([entry()]) })))
     await expect(page(vessel, 'Control', 0, new AbortController().signal, row.id)).rejects.toThrow()
   })
+  it('decodes one withdrawal entry per evidence record and rejects a withdrawn one that claims it can be withdrawn', async () => {
+    const row = { ...graphRow(), kind: 'Evidence' }, at = '2026-12-15T10:00:00Z'
+    const entry = (patch: Record<string, unknown> = {}) => ({ id: row.id, withdrawnAt: null, reason: null, canWithdraw: true, ...patch })
+    const answer = (withdrawals: unknown) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ items: [row], offset: 0, hasMore: false, canWrite: true, withdrawals }) })))
+    for (const good of [entry(), entry({ withdrawnAt: at, reason: 'entered twice', canWithdraw: false }), entry({ withdrawnAt: at, canWithdraw: false })]) { answer([good]); expect((await page(vessel, 'Evidence', 0, new AbortController().signal)).withdrawals).toEqual([good]) }
+    for (const bad of [[], [entry({ id: vessel })], [entry({ withdrawnAt: at })], [entry({ reason: 'without a date' })], [{ ...entry(), actorId: vessel }], null]) { answer(bad); await expect(page(vessel, 'Evidence', 0, new AbortController().signal)).rejects.toThrow() }
+    answer([entry()]); await expect(page(vessel, 'Evidence', 0, new AbortController().signal, row.id)).rejects.toThrow()
+  })
   it('binds command outcome to resource, vessel and kind', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => graphRow() })))
     await expect(save(vessel, 'Control', vessel, { body: '{}', key: 'synthetic-key-0001' }, 'synthetic-csrf', new AbortController().signal)).rejects.toThrow()

@@ -34,6 +34,25 @@ internal static class CurrentRegulatoryContext
             grant.ValidFrom <= now && now < grant.ValidUntil &&
             RegisterStorage.Hash(JsonSerializer.Serialize(new { g = grant, Id = e.ActorId, TenantId = e.TenantId }, RegulatoryQualificationEndpoints.Json)) == e.AuthorityHash;
     }
+    internal const string AttestationWaits = "ATTESTATION_WAITS_FOR_SECOND_PERSON";
+    // Whether the stored evaluation said NOT_APPLICABLE for this rule. Anything unreadable is not treated as a loosening here; it is stale elsewhere.
+    internal static bool NotApplicable(string resultJson, Guid rule)
+    {
+        try {
+            using var result = JsonDocument.Parse(resultJson);
+            if (!result.RootElement.TryGetProperty("results", out var rows) || rows.ValueKind != JsonValueKind.Array) return false;
+            return rows.EnumerateArray().Any(r => r.TryGetProperty("ruleId", out var id) && id.ValueKind == JsonValueKind.String && id.GetGuid() == rule &&
+                r.TryGetProperty("prediction", out var p) && p.TryGetProperty("result", out var v) && v.ValueKind == JsonValueKind.String && v.GetString() == "NOT_APPLICABLE");
+        } catch (JsonException) { return false; }
+    }
+    // Every evaluation that pins this attestation and in which its rule does not apply: the attestation then waits.
+    internal static async Task<bool> AttestationLoosens(PoseidonDbContext db, Guid vessel, Guid attestation, CancellationToken ct)
+    {
+        var pins = await db.EvaluationQualifications.AsNoTracking().Where(q => q.AttestationId == attestation).Select(q => new { q.EvaluationId, q.RuleId }).Take(200).ToArrayAsync(ct);
+        var ids = pins.Select(p => p.EvaluationId).Distinct().ToArray();
+        var results = await db.ApplicabilityEvaluations.AsNoTracking().Where(e => e.VesselId == vessel && ids.Contains(e.Id)).Select(e => new { e.Id, e.ResultJson }).ToArrayAsync(ct);
+        return pins.Any(p => results.Any(r => r.Id == p.EvaluationId && NotApplicable(r.ResultJson, p.RuleId)));
+    }
     internal static string VesselHash(Vessel v) => RegisterStorage.Hash(JsonSerializer.Serialize(new { v.Id, v.Kind }));
     internal static async Task<RegulatoryQualificationEvent?> Qualification(PoseidonDbContext db, RuleRevision rule, CancellationToken ct)
     {
@@ -120,6 +139,8 @@ internal static class CurrentRegulatoryContext
             if (pin.AttestationId != null) {
                 var attestation = await db.RegulatoryFactAttestations.AsNoTracking().SingleAsync(x => x.Id == pin.AttestationId, ct);
                 if (!AttestationCurrent(settings, attestation, now)) causes.Add("ATTESTATION_AUTHORITY_CHANGED");
+                // NP-01 QA4: a fact that one person attested and that made this rule not apply counts only after a second person confirmed it.
+                if (NotApplicable(evaluation.ResultJson, pin.RuleId) && (await ReadinessEasing.Pending(db, vessel, ReadinessEasingPolicy.RegulatoryFact, ct)).Contains(attestation.Id)) causes.Add(AttestationWaits);
             }
         }
         if (snapshot.RootElement.TryGetProperty("qualifications", out var qualifications))

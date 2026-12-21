@@ -160,6 +160,7 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "PLAN-1511-5803")]
     public async Task Registered_command_and_read_profiles_are_enforced_by_the_actual_host()
     {
+        PersonLinks.Off(); // denied probes must persist nothing; the HR link precondition belongs to decisions, which these probes never reach
         await using var baseline = Host(search: true, regulatoryRead: true, regulatoryWrite: true, auditRead: true, crewRead: true,
             crewWrite: true, crewIdentity: true, technicalRead: true, technicalWrite: true, tugRead: true, tugWrite: true,
             tugOwner: true, tugMode: true, importRead: true, importWrite: true, certificateRead: true, certificateWrite: true,

@@ -36,6 +36,7 @@ Arıza ve geçici tedbirler sayfası, seçili geminin **kayıtlı arızalarını
 - **Kritik kuralı uygulanır:** kritik arıza önlem olmadan kapanamaz.
 - **Etkin / Süresi doldu — engelleyici / Kaldırıldı / Kapanışta sona erdi:** önlem veya kısıtlamanın durumu. Süresi dolan geçici önlem yenilenmeli veya kaldırılmalıdır.
 - **Etkin önlemi olmayan kritik arıza / Kritiklik bilinmiyor ve önlem yok:** uyarılar. Bu arızalar [PMS komuta merkezi](/app/pms-command-center) sayfasında **Durum uyarıları** altında da görünür.
+- **Bir arızanın kritikliği düşürüldü ve başka bir kişi değerlendirmedi:** yüksek kritikliği yazan veya değerlendiren kişi onu tek başına düşüremez. Beyan yazmamış bir kişi arızayı bugünkü haliyle değerlendirene kadar kalkış ve römorkör hazırlığı bilinmiyor kalır.
 - **Bilinmiyor:** kritiklik değerlendirilmedi. Bilinmiyor; "Düşük" ya da "Kritik değil" anlamına gelmez.
 
 ## Yapamazsınız / dikkat

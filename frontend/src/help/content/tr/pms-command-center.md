@@ -29,6 +29,12 @@ PMS komuta merkezi, seçili geminin bakım tarafındaki **istisnalarını** tek 
 
 ## Durumlar ne anlama gelir
 - **Engellendi / İnceleme gerekli / Dikkat:** istisna özetinin durumu. Ayrıntı bölümlerdeki kalemlerdedir.
+- **Bir değişiklik ikinci bir kişiyi bekliyor:** bir kişi hazırlık kontrollerinin aradığını azalttı. Başka bir kişi onaylayana kadar önceki durum sayılır.
+- **Neler bekler:** ertelenen bakım planı, daha az kritik ekipman, düşürülen asgari stok, yukarı yapılan sayım veya stok düzeltmesi, alarmdan sonraki normal okuma, kaldırılan veya hafifletilen personel gereği, düşürülen olay şiddeti, değişen gemi tipi.
+- **Neler beklemez:** daha sıkı yapılan her şey, onaylı siparişin teslimatı, başka bir kişinin doğruladığı iş.
+- **Nasıl onaylanır:** kaydı açın, nedenini yazın ve **Kaydet** düğmesine basın.
+- **Kim onaylar:** değişikliği yazmamış ve o kayıt için yetkisi olan herkes. Aynı kişinin ikinci hesabı sayılmaz. Bakım, ekipman ve ölçüm için erteleme kararı yetkisi; yedek parça için talep onayı yetkisi; personel gereği için belge doğrulama yetkisi; olay için değerlendirme yetkisi; gemi tipi için gemi yönetimi yetkisi gerekir.
+- **Az kişili mürettebat:** onaylayan kişinin gemide olması gerekmez. Karadaki teknik, personel veya emniyet sorumlusu aynı ekrandan onaylar. Kaydı kimin yazdığı bilinmiyorsa yetkisi olan herkes onaylayabilir.
 - **Açık istisna yok (tavsiye):** okunan kaynaklarda açık istisna bulunmadı. Bu bir hazırlık veya uygunluk sonucu değildir.
 - **Kritik / Dikkat / İnceleme gerekli:** kalemin önem derecesi.
 - **Kaynak kullanılamıyor: sıfır değil, bilinmiyor:** bölümün kaynağı okunamadı. Bilinmiyor; "sıfır", "sorun yok" ya da "Hazır" anlamına gelmez.

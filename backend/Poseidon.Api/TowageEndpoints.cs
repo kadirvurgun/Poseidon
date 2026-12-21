@@ -193,8 +193,12 @@ public static class TowageEndpoints
         if (p.Version != cmd.ExpectedVersion || p.Hash != cmd.ContentHash) return TowageOutcome.Fail(409, "version_conflict");
         var job = await Job(db, c.Vessel, p.JobId, c.Ct);
         if (job == null || job.Revision != p.JobRevision) return TowageOutcome.Fail(409, "version_conflict");
-        var transition = TowagePlanPolicy.Review(p.State, cmd.Decision, c.Actor.Id, await Authors(db, p, c.Ct), p.SubmittedBy, cmd.Reason);
+        Guid[] involved = [.. await Authors(db, p, c.Ct), .. p.SubmittedBy is { } submitter ? new[] { submitter } : []];
+        var transition = TowagePlanPolicy.Review(p.State, cmd.Decision, c.Actor.Id, await PersonAccounts.Own(db, c.Actor.Id, involved, c.Ct), p.SubmittedBy, cmd.Reason);
         if (transition.Failure != null) return TowageOutcome.Fail(transition.Failure switch { "invalid_state" => 409, "separation_of_duties" => 403, _ => 400 }, transition.Failure);
+        // NP-02 QA5: an approval compares persons both ways; the approver and every author and the submitter must be linked to persons (PersonAccounts.Distinct).
+        if (cmd.Decision == "APPROVE" && await PersonAccounts.Distinct(db, c.Actor.Id, [.. involved.Select(x => (Guid?)x)], c.Ct) is { } distinct)
+            return TowageOutcome.Fail(PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
         var reviewed = p.Revision; var reviewedHash = p.Hash;
         p.Revision = checked(p.Revision + 1); p.State = transition.ToState!;
         p.ApprovedRevision = p.State == TowagePlanPolicy.Approved ? p.Revision : null;
