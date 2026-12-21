@@ -49,7 +49,8 @@ public sealed partial class DirectoryWorkspaceTests
 
     private static string? ProblemCode(string body)
     {
-        try { return System.Text.Json.JsonDocument.Parse(body).RootElement.TryGetProperty("code", out var code) ? code.GetString() : null; }
+        // A success body may be an array (the sign-in security list): only an object carries a problem code.
+        try { var root = System.Text.Json.JsonDocument.Parse(body).RootElement; return root.ValueKind == System.Text.Json.JsonValueKind.Object && root.TryGetProperty("code", out var code) ? code.GetString() : null; }
         catch (System.Text.Json.JsonException) { return null; }
     }
 

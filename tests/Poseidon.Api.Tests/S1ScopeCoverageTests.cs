@@ -130,10 +130,12 @@ public sealed partial class DirectoryWorkspaceTests
         // key enroll, renew, revoke, key lost, cleanup, replay). OFF-09 adds 2: offline policy setting propose and decision (maker-checker).
         // DEF-GRID-20261215 adds 4: delete of an unused vessel, job title, user group and identity provider.
         // UX-OPS-REMOVE adds 1: cancellation of a draft or open operational record (nine record families, one command).
+        // UXF-20261221 adds 11: 8 critical (parameter change withdrawal, integration profile create/update/status/delete, AI settings save,
+        // company rule draft discard, tenant logo save) and 3 observations (integration profile connection test, Copilot chat, AI translation).
         Assert.Equal(662, observed.Count);
         Assert.Equal(622, observed.Count(x => x.IsCritical));
         Assert.Equal(657, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(37, observed.Count(x => !x.IsCritical));
+        Assert.Equal(40, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).
         var anonymous = S1AnonymousIdentityOperations(host.Services);
