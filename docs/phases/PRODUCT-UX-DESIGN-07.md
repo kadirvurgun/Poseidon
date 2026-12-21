@@ -27,3 +27,9 @@ Bu belge kanonik sprint veya sürüm kapısı kabulü değildir.
 - AÇIK SORUN (DESIGN-07 dışı, önceden var): sefer kaydında iptal sonrası "Back to list" tıklaması nadiren uygulama içi gezinme yerine tam sayfa gezinmesine düşüyor (test yarışı ya da ürün yarışı; kök neden bulunamadı). Sonraki pakette ele alınacak.
 - Kalan düşük notlar: UAT bulgu senaryosu testi, kaydetme sonrası ayrılma uyarısının kalktığını sınayan test, ControlLifecycle emekliye ayırma testi, MOC eklenen alanlar için "değişiklikleri at", Safe Manning kaydet+yeniden yükleme regresyon testi.
 - UAT: `uat-20261216-cf0458f` dağıtıldı (21.12.2026 14:51 UTC, deploy ok, `/app` 200).
+
+## Kapanış paketi (21.12.2026, PR #80 sonrası)
+- QA L5: değişiklik yönetiminde eklenen alanlar için "Değişiklikleri at" düğmesi (`DynamicFieldsSection.tsx`, ortak `pattern.discardChanges`, 17 katalog); test düzeltme geri alınınca kırmızı.
+- QA L1: UAT bulgusu kendi senaryosunu gönderir, sonuç formundaki seçimi devralmaz (test). QA L2: emekliye ayırma testi, aynı anda yayımlamanın beklediğini de doğrular.
+- Yerel: `tsc -b` ve değişen dosyalarda `eslint` temiz; ConfigReports dynamic-fields 6/6, UatWorkspace 8/8, ControlLifecycle 13/13, i18n + MOC 102/102.
+- Açık kalan: kaydetmeden sonra ayrılma sorusunun kalktığını sınayan test (DEFERRED); `VoyageRecordsPanel.test.tsx:209` geri dönüş yarışı (önceden var, kök neden bulunamadı).
