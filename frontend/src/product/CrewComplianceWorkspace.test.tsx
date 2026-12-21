@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CrewCompetencePanel, CrewComplianceWorkspace } from './CrewComplianceWorkspace'
 import { credentialTone, decodeEligibility, decodeRegister, decodeSafeManning, eligibilityTone } from './crew-compliance-api'
@@ -112,6 +112,18 @@ describe('safe manning decision form', () => {
     expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false)
     await userEvent.selectOptions(select, 'MANNING_HOLD')
     expect(screen.queryByRole('group', { name: 'Per-reason acknowledgement' })).not.toBeInTheDocument()
+  })
+  it('keeps typed decision entries unsaved across Evaluate, so leaving the page still asks (QA PR #80 L4)', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(response(String(url).includes('auth/session') ? session
+      : decide({ reviewReasonCodes: [], dispensationMembers: [], evidenceOptions: [] })))))
+    render(<CrewComplianceWorkspace view="safe-manning" vessel={vessel}/>)
+    await userEvent.selectOptions(await screen.findByLabelText('Record Safe Manning decision (required)'), 'MANNING_HOLD')
+    const before = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(before); expect(before.defaultPrevented).toBe(true)
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2099-01-31' } }); await userEvent.click(screen.getByRole('button', { name: 'Evaluate' }))
+    // A new window: the evaluation reloads and the form remounts with the same entries; they are still unsaved.
+    await waitFor(() => expect(screen.getByLabelText('Record Safe Manning decision (required)')).toHaveValue('MANNING_HOLD'))
+    const after = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(after); expect(after.defaultPrevented).toBe(true)
+    expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false)
   })
   it('asks for an Administration dispensation per not-eligible member and states the force-majeure rule', async () => {
     const notEligible = { ...manning().evaluation, state: 'NOT_ELIGIBLE', reasons: [], members: [{ ...member('NOT_ELIGIBLE', [{ code: 'CREDENTIAL_EXPIRED', dimension: 'CREDENTIAL', severity: 'NOT_ELIGIBLE', requirementId: null, sourceId: null }]) }] }

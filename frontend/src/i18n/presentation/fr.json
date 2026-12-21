@@ -797,6 +797,7 @@
     "savedAt": "Enregistré",
     "nothingToSave": "Rien n’a encore changé",
     "saveDraftFirst": "Enregistrez d’abord le brouillon",
+    "discardChangesFirst": "Abandonnez d'abord les modifications locales",
     "minText": "Saisissez au moins {{count}} caractères.",
     "unsaved": "Modifications non enregistrées",
     "notSaved": "Pas encore enregistré",

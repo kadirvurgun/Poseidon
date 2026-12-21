@@ -247,7 +247,7 @@ type SafeManningSetters = { setAuthority: (v: string) => void; setDecision: (v: 
 type SafeManningView = Awaited<ReturnType<typeof api.evaluate>>;
 // DESIGN-07: the human Safe Manning decision on the shared form layout. No decision is preselected; accepting a review-required or not-eligible
 // evaluation needs one acknowledgement per reason and one Administration dispensation per member (the server re-checks all of it).
-function SafeManningDecisionForm({ t, v, applied, busy, who, post, values, set, onSubmit }: { t: Copy; v: SafeManningView; applied: { from: string; to: string }; busy: boolean
+function SafeManningDecisionForm({ t, v, applied, busy, who, post, values, set, onSubmit, baseline }: { baseline: { value: string | null; set: (value: string) => void }; t: Copy; v: SafeManningView; applied: { from: string; to: string }; busy: boolean
     who: (id: string) => string; post: (id: string | null | undefined) => string; values: SafeManningValues; set: SafeManningSetters; onSubmit: () => Promise<boolean> }) {
     const { authority, decision, rationale, acks, dispensations } = values, { setAuthority, setDecision, setRationale, setAcks, setDispensations } = set;
     const accepting = decision === 'MANNING_ACCEPTED' && v.evaluation.state !== 'ELIGIBLE' && v.evaluation.state !== 'ATTENTION';
@@ -257,7 +257,7 @@ function SafeManningDecisionForm({ t, v, applied, busy, who, post, values, set, 
         ...reasons.map(code => !(acks[code] ?? '').trim() && openField(`sm-ack-${code}`, `${t.acknowledgeTitle}: ${code}`)),
         ...members.flatMap(m => { const d = draftOf(m.assignmentId), at = `sm-disp-${m.assignmentId}`, name = who(m.assignmentId);
             return [!d.evidence && openField(at + '-evidence', `${t.dispensationEvidence} · ${name}`), !d.post && openField(at + '-post', `${t.post} · ${name}`),
-                !d.validFrom && openField(at + '-from', `${t.from} · ${name}`), !d.validTo && openField(at + '-to', `${t.to} · ${name}`)]; })]);
+                !d.validFrom && openField(at + '-from', `${t.from} · ${name}`), !d.validTo && openField(at + '-to', `${t.to} · ${name}`)]; })], baseline);
     return <DecisionForm label={t.decision} title={t.decision} form={form} onSubmit={() => { if (!busy) void onSubmit().then(ok => { if (ok) form.settle(); }); }}
         intro={<ul className="crew-compliance-rules" aria-label={t.rulesTitle}><li>{t.ruleMsmd}</li><li>{t.ruleDispensation}</li><li>{t.ruleCommand}</li></ul>}
         submit={<Button type="submit" disabled={busy}>{t.decision}</Button>}>
@@ -287,6 +287,8 @@ function SafeManning({ t, vessel }: { t: Copy; vessel: string }) {
     // SOLAS V/14, A.1047(27), STCW Art. VIII: per-reason acknowledgements and Administration dispensations.
     const [acks, setAcks] = useState<Record<string, string>>({});
     const [dispensations, setDispensations] = useState<Record<string, DispensationDraft>>({});
+    // The decision form remounts on Evaluate and reloads; the unsaved baseline lives here so leaving still asks (QA PR #80 L4).
+    const [baselineValue, setBaseline] = useState<string | null>(null), baseline = { value: baselineValue, set: setBaseline };
     return <>
         <form className="crew-compliance-window" onSubmit={e => { e.preventDefault(); setApplied({ from, to }); }}>
             <label>{t.from}<input type="date" required value={from} onChange={e => setFrom(e.target.value)}/></label>
@@ -307,7 +309,7 @@ function SafeManning({ t, vessel }: { t: Copy; vessel: string }) {
                 <tbody>{v.evaluation.members.map(m => <tr key={m.assignmentId}><td><a href={`/app/crew-roster/${vessel}/crew-profile/${m.assignmentId}`}><bdi>{who(m.assignmentId)}</bdi></a></td><td>{post(m.positionId)}</td>
                     <td><Badge tone={eligibilityTone(m.state)}>{label(t, 'state_', m.state)}</Badge></td><td><ul>{m.reasons.map((r, i) => <li key={i}>{label(t, 'dim_', r.dimension)}: <ReasonText t={t} code={r.code}/></li>)}</ul></td></tr>)}</tbody></table></div>}
             {v.latestDecision && <p role="status">{t.latestDecision}: {label(t, 'dec_', v.latestDecision.decision)} · {v.latestDecision.duty} · {v.latestDecision.savedAt.slice(0, 10)} · {label(t, 'state_', v.latestDecision.evaluationState)}</p>}
-            {v.canDecide ? <SafeManningDecisionForm t={t} v={v} applied={applied} busy={command.busy} who={who} post={post} values={{ authority, decision, rationale, acks, dispensations }}
+            {v.canDecide ? <SafeManningDecisionForm t={t} v={v} applied={applied} busy={command.busy} who={who} post={post} values={{ authority, decision, rationale, acks, dispensations }} baseline={baseline}
                 set={{ setAuthority, setDecision, setRationale, setAcks, setDispensations }} onSubmit={() => { const accepting = decision === 'MANNING_ACCEPTED' && v.evaluation.state !== 'ELIGIBLE' && v.evaluation.state !== 'ATTENTION';
                 return command.run({ from: applied.from, to: applied.to, evaluationHash: v.evaluation.hash, expectedSequence: v.sequence, authorityId: authority, decision, rationale,
                     acknowledgements: accepting ? (v.reviewReasonCodes ?? []).map(code => ({ reasonCode: code, statement: acks[code] ?? '' })) : null,

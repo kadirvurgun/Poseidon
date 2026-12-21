@@ -797,6 +797,7 @@
     "savedAt": "Mentve",
     "nothingToSave": "Még semmi sem változott",
     "saveDraftFirst": "Előbb mentse a piszkozatot",
+    "discardChangesFirst": "Előbb vesse el a helyi módosításokat",
     "minText": "Írjon legalább {{count}} karaktert.",
     "unsaved": "Nem mentett változások",
     "notSaved": "Még nincs mentve",

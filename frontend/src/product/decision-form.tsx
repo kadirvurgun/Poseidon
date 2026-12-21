@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { FormErrorItem } from '../components/a11y/FormErrorSummary'
 import { FieldError, RecordForm, RecordFormActions, RecordFormSection, useFormAttempt, usePatternText } from '../components/patterns'
 import { useLeaveGuard } from './use-leave-guard'
@@ -8,8 +8,12 @@ import { useLeaveGuard } from './use-leave-guard'
  * first ones for the leave guard); `problems` are the rules a press must meet, in the order of the form. Pressing the action with open
  * problems sends nothing and names them; an untouched form warns about nothing. Nothing here chooses or defaults a decision.
  */
-export function useDecisionForm(values: unknown, problems: readonly (FormErrorItem | false | null | undefined | '' | 0)[]) {
-  const snapshot = JSON.stringify(values), [first, setFirst] = useState(snapshot), dirty = snapshot !== first
+/** `baseline`: owned by a parent that keeps the values while the form itself remounts (a reload), so the entries stay unsaved across it. */
+export function useDecisionForm(values: unknown, problems: readonly (FormErrorItem | false | null | undefined | '' | 0)[], baseline?: { value: string | null; set: (value: string) => void }) {
+  const snapshot = JSON.stringify(values), [first, setFirstState] = useState(() => baseline?.value ?? snapshot), dirty = snapshot !== first
+  const keep = baseline?.value === null ? baseline.set : null
+  useEffect(() => { keep?.(first) }, [keep, first])
+  const setFirst = (value: string) => { baseline?.set(value); setFirstState(value) }
   const check = useFormAttempt(problems.filter((x): x is FormErrorItem => !!x)), guard = useLeaveGuard(dirty)
   return { ...check, dirty, guard,
     /** The entries were recorded: they are no longer unsaved (the form stays as it is). */

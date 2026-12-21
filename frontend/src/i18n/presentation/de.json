@@ -797,6 +797,7 @@
     "savedAt": "Gespeichert",
     "nothingToSave": "Es wurde noch nichts geändert",
     "saveDraftFirst": "Zuerst den Entwurf speichern",
+    "discardChangesFirst": "Zuerst lokale Änderungen verwerfen",
     "minText": "Schreiben Sie mindestens {{count}} Zeichen.",
     "unsaved": "Ungespeicherte Änderungen",
     "notSaved": "Noch nicht gespeichert",

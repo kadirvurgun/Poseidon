@@ -1,3 +1,4 @@
+import { patternText } from '../components/patterns';
 import { localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { Button } from '../components/ui/button';
@@ -219,7 +220,8 @@ function Editor({ vessel, kind, language, csrf, offline, onDirty, onSaving, isTu
     }, [sourceId, sourceOffset, offline, rows, read]);
     const locked = recovery.locked || uploadBusy || reviewDirty || reviewBusy;
     // DESIGN-07: recording completion acts on the saved submitted revision; with unsaved edits it waits and says so.
-    const saved = useSavedSteps(dirty, undefined, language);
+    // Completion is recorded against the saved SUBMITTED revision; saving local edits would reopen it as a draft, so they are discarded first (QA PR #80 L3).
+    const saved = useSavedSteps(dirty && selected?.lifecycle === 'SUBMITTED', patternText('discardChangesFirst', undefined, language), language);
     const mutate = (key: keyof service.Content, value: string | boolean | null) => { if (!recovery.edit()) return; setContent(c => ({ ...c, [key]: value })); setDirty(true); };
     function choose(row: service.Row | null) {
         if (!recovery.canShow || dirty || recovery.dirty || frozen || recovery.confirmed || uploadDirty || busy || uploadBusy || reviewDirty || reviewBusy)

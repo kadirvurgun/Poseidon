@@ -797,6 +797,7 @@
     "savedAt": "Salvato",
     "nothingToSave": "Non è ancora cambiato nulla",
     "saveDraftFirst": "Salva prima la bozza",
+    "discardChangesFirst": "Scarta prima le modifiche locali",
     "minText": "Scrivi almeno {{count}} caratteri.",
     "unsaved": "Modifiche non salvate",
     "notSaved": "Non ancora salvato",

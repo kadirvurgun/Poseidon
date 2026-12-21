@@ -166,7 +166,7 @@ describe('record completion with unsaved edits (DESIGN-07)', () => {
   it('holds completion with the visible reason while edits are unsaved and sends nothing', async () => {
     const writes = submittedTransport(), user = await openSubmitted()
     const complete = screen.getByRole('button', { name: 'Record completion' })
-    expect(complete).toHaveAttribute('aria-disabled', 'true'); expect(complete).toHaveAccessibleDescription('Save the draft first')
+    expect(complete).toHaveAttribute('aria-disabled', 'true'); expect(complete).toHaveAccessibleDescription('Discard the local changes first')
     await user.click(complete); expect(writes).toHaveLength(0)
   })
   it('discards the unsaved edits without waiting, then records completion of the saved submitted revision', async () => {
@@ -175,7 +175,7 @@ describe('record completion with unsaved edits (DESIGN-07)', () => {
     expect(discard).toBeEnabled(); expect(discard).not.toHaveAttribute('aria-disabled')
     await user.click(discard); await screen.findByRole('dialog'); await user.click(screen.getByRole('button', { name: 'Discard draft' }))
     await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('')); expect(writes).toHaveLength(0)
-    expect(screen.queryByText('Save the draft first')).toBeNull()
+    expect(screen.queryByText('Discard the local changes first')).toBeNull()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Record completion' })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: 'Record completion' }))
     await waitFor(() => expect(writes).toHaveLength(1)); expect(writes[0]).toMatchObject({ reasonCode: 'COMPLETE' }); expect(writes[0].url).toContain('/complete')
@@ -184,6 +184,6 @@ describe('record completion with unsaved edits (DESIGN-07)', () => {
     const writes = submittedTransport(), user = await openSubmitted()
     await user.click(screen.getByRole('button', { name: 'Save incomplete draft' }))
     await waitFor(() => expect(writes).toHaveLength(1)); expect(writes[0]).toMatchObject({ reasonCode: 'AUTHORING_CORRECTION', content: { title: 'FICTIONAL edited control' } })
-    await waitFor(() => expect(screen.queryByText('Save the draft first')).toBeNull())
+    await waitFor(() => expect(screen.queryByText('Save the draft first')).toBeNull()); expect(screen.queryByText('Discard the local changes first')).toBeNull()
   })
 })
