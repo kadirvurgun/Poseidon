@@ -10,7 +10,8 @@ import { useLeaveGuard } from './use-leave-guard'
  */
 /** `baseline`: owned by a parent that keeps the values while the form itself remounts (a reload), so the entries stay unsaved across it. */
 export function useDecisionForm(values: unknown, problems: readonly (FormErrorItem | false | null | undefined | '' | 0)[], baseline?: { value: string | null; set: (value: string) => void }) {
-  const snapshot = JSON.stringify(values), [first, setFirstState] = useState(() => baseline?.value ?? snapshot), dirty = snapshot !== first
+  // With a baseline the parent value is compared on every render, so a remount before settle() cannot keep a saved form dirty (QA PR #80 note 1).
+  const snapshot = JSON.stringify(values), [first, setFirstState] = useState(() => baseline?.value ?? snapshot), dirty = snapshot !== (baseline?.value ?? first)
   const keep = baseline?.value === null ? baseline.set : null
   useEffect(() => { keep?.(first) }, [keep, first])
   const setFirst = (value: string) => { baseline?.set(value); setFirstState(value) }
