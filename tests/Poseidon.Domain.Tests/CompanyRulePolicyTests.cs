@@ -272,4 +272,16 @@ public sealed class CompanyRulePolicyTests
         var refused = b.Try(Guid.NewGuid(), "PLAN", "SUBMIT"); Assert.Equal("management_review_incomplete", refused.Failure); Assert.Equal([ManagementReviewPolicy.PolicyMissing], refused.Missing);
         b.Rules = new(Review, Mandate, Independence); Assert.Contains("required_agenda", b.Try(Guid.NewGuid(), "PLAN", "SUBMIT").Missing);
     }
+
+    // QA PR #82 (finding 9): a draft is discarded by the person who saved it or by a holder of the approval right; any other writer is refused.
+    [Fact]
+    public void Only_the_draft_author_or_an_approver_discards_a_draft()
+    {
+        Guid author = Guid.NewGuid(), other = Guid.NewGuid();
+        Assert.Null(CompanyRulePolicy.Discard(CompanyRulePolicy.Draft, author, author, false));
+        Assert.Null(CompanyRulePolicy.Discard(CompanyRulePolicy.Draft, other, author, true));
+        Assert.Equal("permission_denied", CompanyRulePolicy.Discard(CompanyRulePolicy.Draft, other, author, false));
+        Assert.Equal("invalid_state", CompanyRulePolicy.Discard(CompanyRulePolicy.Approved, author, author, false));
+        Assert.Equal("separation_of_duties", CompanyRulePolicy.Discard(CompanyRulePolicy.Draft, Guid.Empty, author, true));
+    }
 }

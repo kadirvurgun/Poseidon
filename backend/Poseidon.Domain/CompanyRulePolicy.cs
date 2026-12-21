@@ -189,7 +189,9 @@ public static class CompanyRulePolicy
     // UXF-04: a draft that nobody wants is discarded by a person who may enter rules. It is never erased (the guard keeps every revision and its
     // writers for separation of duties): it ends as WITHDRAWN with this reason code. An approved or ended revision is never discarded.
     public const string DiscardedReason = "DRAFT_DISCARDED";
-    public static string? Discard(string state, Guid actor) => actor == Guid.Empty ? "separation_of_duties" : state == Draft ? null : "invalid_state";
+    // QA PR #82: only the person who saved the draft last, or a holder of the approval right (config.approve), discards it; anyone else is refused.
+    public static string? Discard(string state, Guid actor, Guid draftAuthor, bool approver) => actor == Guid.Empty ? "separation_of_duties" : state != Draft ? "invalid_state" :
+        actor == draftAuthor || approver ? null : "permission_denied";
 
     // Exactly one answer for every item. A "no", an effect and "not applicable" are explained; "not applicable" only where the rule allows it.
     public static bool ValidAnswers(RuleItem[] items, RuleAnswer[]? answers, string[] allowed) => answers != null && answers.Length == items.Length && answers.All(a => a != null && allowed.Contains(a.Answer) &&

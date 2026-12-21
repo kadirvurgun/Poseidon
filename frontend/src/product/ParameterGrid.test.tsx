@@ -117,6 +117,25 @@ it('shows the grid in Turkish with a group combobox, defaults, current values an
   expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
 })
 
+// QA PR #82 (finding 8): a safety row with a default says "not set" only when it is unset; an ambiguous, blocked or unknown value keeps its own state (UNKNOWN is never shown as a plain gap).
+it('shows the real state of a safety row whose value is ambiguous, blocked or unknown', async () => {
+  const state = (status: string) => ({ ...unconfigured, status, reasonCodes: ['SYNTHETIC_REASON'] })
+  fetcher.mockImplementation(async (url: string) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (url.endsWith('parameter-inventory')) return json(inventory([row({ effective: state('AMBIGUOUS') }), row({ ordinal: 149, key: rows, effective: state('BLOCKED') }), row({ ordinal: 150, key: cross, effective: state('UNKNOWN') })]))
+    if (url.endsWith('parameter-definitions')) return json(definitions)
+    return json(page([]))
+  })
+  open()
+  const table = await screen.findByRole('table')
+  for (const status of ['AMBIGUOUS', 'BLOCKED', 'UNKNOWN']) {
+    const cell = table.querySelector(`[data-effective="${status}"]`)!
+    expect(cell, status).not.toBeNull()
+    expect(cell.textContent, status).not.toContain('Şirketin onaylı değeri gerekli')
+    expect(cell.textContent, status).toContain('Önerilen: 60 saniye')
+  }
+})
 it('opens the audited proposal for Edit, and Reset fills the default with a reason', async () => {
   const user = userEvent.setup()
   open()

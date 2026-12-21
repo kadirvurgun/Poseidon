@@ -41,15 +41,15 @@ public static class CompanyRuleEndpoints
         g.MapPost("/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CompanyRuleDecisionCommand>(h, db, "CompanyRuleDecide", Command, false, id, null, (a, _) => CanApprove(h, a), _ => id, c => Decide(c, h), Fresh(h)))
             .WithName("CompanyRuleDecide").Accepts<CompanyRuleDecisionCommand>("application/json").Produces<CompanyRuleDto>().Produces<RiskFailure>(422);
         // UXF-04: "Sil" of a draft in the rules grid. The draft ends as WITHDRAWN (DRAFT_DISCARDED); the row and its writers stay.
-        g.MapPost("/{id:guid}/discard", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CompanyRuleDiscardCommand>(h, db, "CompanyRuleDiscard", Command, false, id, null, (a, _) => CanDraft(h, a), _ => id, Discard, Fresh(h)))
+        g.MapPost("/{id:guid}/discard", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CompanyRuleDiscardCommand>(h, db, "CompanyRuleDiscard", Command, false, id, null, (a, _) => CanDraft(h, a), _ => id, c => Discard(c, h), Fresh(h)))
             .WithName("CompanyRuleDiscard").Accepts<CompanyRuleDiscardCommand>("application/json").Produces<CompanyRuleDto>();
     }
 
-    internal static async Task<RiskOutcome> Discard(RiskContext<CompanyRuleDiscardCommand> c)
+    internal static async Task<RiskOutcome> Discard(RiskContext<CompanyRuleDiscardCommand> c, HttpContext h)
     {
         var cmd = c.Command; var row = await c.Db.CompanyRules.SingleOrDefaultAsync(r => r.Id == c.RouteId, c.Ct); if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (row.Version != cmd.ExpectedVersion || row.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
-        if (CompanyRulePolicy.Discard(row.State, c.Actor.Id) is { } failure) return RiskOutcome.Fail(failure == "separation_of_duties" ? 403 : 409, failure);
+        if (CompanyRulePolicy.Discard(row.State, c.Actor.Id, row.ActorId, CanApprove(h, c.Actor)) is { } failure) return RiskOutcome.Fail(failure == "invalid_state" ? 409 : 403, failure);
         row.State = CompanyRulePolicy.Withdrawn; row.EndedBy = c.Actor.Id; row.EndedAt = c.Now; row.EndReason = CompanyRulePolicy.DiscardedReason;
         await c.Db.SaveChangesAsync(c.Ct);
         return RiskOutcome.Ok(row.Id, row.Revision);

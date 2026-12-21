@@ -52,7 +52,8 @@ export function CurrentValue({ item, u, t, lang, move }: { item: InventoryItem; 
   const pending = item.pendingChangeId && <> <Badge tone="warning" data-pending="true">{u.pendingBadge}</Badge></>
   if (e?.status === 'RESOLVED') return <span data-effective="RESOLVED"><bdi data-value={JSON.stringify(e.value)}>{formatValue(e.value, unit, lang, words(u))}</bdi>{' '}
     <Badge tone={e.fallbackUsed ? 'neutral' : 'info'} data-source={e.fallbackUsed ? 'default' : 'company'}>{e.fallbackUsed ? u.usesDefault : u.companyValue}</Badge>{pending}</span>
-  if (e) return <span data-effective={e.status}>{item.risk === 'SAFETY' && item.sourceDefault !== null ? u.safetyNotSet : e.status === 'UNCONFIGURED' ? u.notSet : word(t, 'effective_' + e.status)}
+  // QA PR #82: only an unset value is "not set"; AMBIGUOUS, BLOCKED and UNKNOWN keep their own words, also for a safety row with a default.
+  if (e) return <span data-effective={e.status}>{e.status !== 'UNCONFIGURED' ? word(t, 'effective_' + e.status) : item.risk === 'SAFETY' && item.sourceDefault !== null ? u.safetyNotSet : u.notSet}
     {item.sourceDefault !== null && <><br/><small>{u.suggested}: {def}</small></>}{pending}</span>
   if (item.status === 'OWNER_SCREEN') return item.managedAt
     ? <Button type="button" variant="link" onClick={() => move(item.managedAt!)}>{u.managedElsewhere}</Button> : <span>{u.managedElsewhere}</span>

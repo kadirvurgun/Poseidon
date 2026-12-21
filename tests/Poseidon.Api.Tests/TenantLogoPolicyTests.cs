@@ -73,10 +73,10 @@ public sealed class TenantLogoPolicyTests
     public void Only_a_draft_is_discarded_and_only_by_a_person()
     {
         var person = Guid.NewGuid();
-        Assert.Null(CompanyRulePolicy.Discard(CompanyRulePolicy.Draft, person));
-        Assert.Equal("invalid_state", CompanyRulePolicy.Discard(CompanyRulePolicy.Approved, person));
-        Assert.Equal("invalid_state", CompanyRulePolicy.Discard(CompanyRulePolicy.Superseded, person));
-        Assert.Equal("invalid_state", CompanyRulePolicy.Discard(CompanyRulePolicy.Withdrawn, person));
-        Assert.Equal("separation_of_duties", CompanyRulePolicy.Discard(CompanyRulePolicy.Draft, Guid.Empty));
+        Assert.Null(CompanyRulePolicy.Discard(CompanyRulePolicy.Draft, person, person, false));
+        Assert.Equal("invalid_state", CompanyRulePolicy.Discard(CompanyRulePolicy.Approved, person, person, true));
+        Assert.Equal("invalid_state", CompanyRulePolicy.Discard(CompanyRulePolicy.Superseded, person, person, true));
+        Assert.Equal("invalid_state", CompanyRulePolicy.Discard(CompanyRulePolicy.Withdrawn, person, person, true));
+        Assert.Equal("separation_of_duties", CompanyRulePolicy.Discard(CompanyRulePolicy.Draft, Guid.Empty, Guid.Empty, true));
     }
 }
