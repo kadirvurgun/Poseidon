@@ -18,6 +18,14 @@ Status: AUTHORED_UNVERIFIED until CI and independent QA pass. This is not a cano
 - 409 sentences for `duplicate_name`, `profile_enabled`, `test_not_supported`, `branding_not_configured`, `profile_incomplete`, `profile_test_required` in 17 locales.
 - OpenAPI and `api.d.ts` regenerated after all merges; workflow help updated; integration branch (PR #81) merged in.
 
+## Independent QA findings of PR #82 (fixed 22.12.2026)
+- HIGH 1: integration profiles call only an operator allow-list address (`Integration:EndpointPolicies`) of their company: a signed-in connection test and switching an HTTP profile on are refused with 422 `endpoint_not_allowed`; every delivery gets `ENDPOINT_NOT_ALLOWED` and the secret is never read for an unlisted address. A test without sign-in may still reach a public https address (SSRF guard unchanged). Form hint and detail state in Turkish.
+- 2/3: `branding_not_configured` and `TenantLogoRead` registered (no more 503 instead of 409/403/404).
+- 4: profile list/get/create/update/status/delete/test/deliveries/options follow the active company.
+- 5: consent switch `ai.chat.enabled` ("Yapay zekâ asistanı (sohbet)", nullable `core.TenantAiSettings.ChatEnabled`, migration `20261222000100_TenantAiChatSwitch`); default on while an AI service is configured; chat refused with 422 `copilot_disabled`; panel hidden; help pages updated.
+- 6: the Copilot conversation is forgotten on sign-out and on a signed-out session (memory and sessionStorage).
+- 7: at most 4 translations of a company at once (429 `translation_busy`). 8: safety rows show AMBIGUOUS/BLOCKED/UNKNOWN instead of "not set". 9: only the draft's author or a `config.approve` holder discards a company rule draft.
+
 ## Verification (local, 22.12.2026)
 - Backend Release build of Api, Api.Tests, Domain.Tests: 0 errors.
 - Backend unit classes (Copilot, AI translation, usage health, logo, integration transport/policy, endpoint registry, migration ordering, audit literals): 88/88 and 44/44.
@@ -28,3 +36,5 @@ Status: AUTHORED_UNVERIFIED until CI and independent QA pass. This is not a cano
 ## Open
 - Custom role retire and notification escalation rules (need new model); EN for HR positions, competence catalogue, report/risk templates.
 - Confirm with the PO: non-safety source defaults treated as accepted.
+- QA note 10 (privacy): the usage health screen counts sign-ins and audited changes per person; before a customer enables it, confirm the purpose and retention with their data protection officer (per-person usage profiling).
+- QA note 11 (multi-instance): `IntegrationProfileDeliveryWorker` has no cross-instance lease; with more than one API instance the same pending delivery can be sent twice in one round. Receivers must deduplicate by the envelope `id` (stable on every attempt) until a lease/`FOR UPDATE SKIP LOCKED` claim is added.

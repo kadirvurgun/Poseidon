@@ -872,6 +872,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/identity/accounts/sign-in-security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sign-in security of every local credential of the tenant (status, lockout, authenticator app, e-mail code, last sign-in); at most 2000 rows, no e-mail or secret. Accounts without a row sign in through an external provider. Requires identity.account.read or identity.account.manage with tenant-wide scope. */
+        get: operations["ListIdentityAccountSignInSecurity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/identity/impersonation": {
         parameters: {
             query?: never;
@@ -2004,7 +2021,7 @@ export interface paths {
         put?: never;
         /**
          * ChangeIntegrationProfileStatus
-         * @description ENABLED needs a complete profile (409 profile_incomplete, errors.missing) and a successful connection test of the current revision (409 profile_test_required); DISABLED switches it off. Integration administrator (connector write right, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Secret values are never accepted: only the name of an operator secret store entry.
+         * @description ENABLED needs a complete profile (409 profile_incomplete, errors.missing) and a successful connection test of the current revision (409 profile_test_required); an HTTP profile's address must be an operator allow-list entry of its company (422 endpoint_not_allowed); DISABLED switches it off. Integration administrator (connector write right, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Secret values are never accepted: only the name of an operator secret store entry.
          */
         post: operations["ChangeIntegrationProfileStatus"];
         delete?: never;
@@ -2024,7 +2041,7 @@ export interface paths {
         put?: never;
         /**
          * TestIntegrationProfile
-         * @description Real outbound connection test from the server: HTTPS GET (REST API, ERP) or a signed PROFILE_TEST webhook POST (Webhook). SSRF guarded (public addresses only unless the operator allowed a company network; no redirect; 10 s). The result (status code, duration, closed error code) is recorded on the profile and audited. At most one test per profile every 5 s ⇒ 429 test_too_frequent. File and e-mail profiles ⇒ 409 test_not_supported.
+         * @description Real outbound connection test from the server: HTTPS GET (REST API, ERP) or a signed PROFILE_TEST webhook POST (Webhook). SSRF guarded (public addresses only unless the operator allowed a company network; no redirect; 10 s). A profile that signs in (auth other than NONE) is tested only when its address is an operator allow-list entry of its company (Integration:EndpointPolicies) ⇒ otherwise 422 endpoint_not_allowed, nothing is called. The result (status code, duration, closed error code) is recorded on the profile and audited. At most one test per profile every 5 s ⇒ 429 test_too_frequent. File and e-mail profiles ⇒ 409 test_not_supported.
          */
         post: operations["TestIntegrationProfile"];
         delete?: never;
@@ -12562,9 +12579,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The tenant switch ai.translation.enabled ("Yapay zekâ ile çeviri"): effective value, the stored company choice (null = product default: on while an AI service is configured) and whether the caller may change it or translate. */
+        /** @description The tenant switches ai.translation.enabled ("Yapay zekâ ile çeviri") and ai.chat.enabled ("Yapay zekâ asistanı (sohbet)"): effective value, the stored company choice (null = product default: on while an AI service is configured) and whether the caller may change it or translate. */
         get: operations["AiSettingsRead"];
-        /** @description config.approve with write attribution; antiforgery. expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict). */
+        /** @description config.approve with write attribution; antiforgery. chatEnabled (optional, null = unchanged) is the switch ai.chat.enabled of the Copilot conversation. expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict). */
         put: operations["AiSettingsSave"];
         post?: never;
         delete?: never;
@@ -18107,6 +18124,16 @@ export interface components {
             mustChangePassword: boolean;
             policy: components["schemas"]["PasswordPolicySummaryDto"];
         };
+        AccountSignInSecurityDto: {
+            /** Format: uuid */
+            accountId: string;
+            status: string;
+            locked: boolean;
+            totpEnabled: boolean;
+            emailOtpEnabled: boolean;
+            /** Format: date-time */
+            lastSignInAt: null | string;
+        };
         AdminCredentialDto: {
             /** Format: uuid */
             accountId: string;
@@ -18134,6 +18161,7 @@ export interface components {
             translationEnabled: boolean;
             /** Format: uint32 */
             expectedVersion: null | number;
+            chatEnabled?: null | boolean;
         };
         AiSettingsDto: {
             key: string;
@@ -18147,6 +18175,9 @@ export interface components {
             version: null | number;
             /** Format: int32 */
             maxText: number;
+            chatEnabled: boolean;
+            chatChoice: null | boolean;
+            chatSource: string;
         };
         ApplicabilityOverrideCommand: {
             /** Format: uuid */
@@ -27847,6 +27878,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            endpointListed: boolean;
         };
         IntegrationProfileEventDto: {
             code: string;
@@ -45715,6 +45747,49 @@ export interface operations {
             };
         };
     };
+    ListIdentityAccountSignInSecurity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountSignInSecurityDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     StartImpersonation: {
         parameters: {
             query?: never;
@@ -48284,6 +48359,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Service Unavailable */
             503: {
                 headers: {
@@ -48406,6 +48490,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Service Unavailable */
             503: {
                 headers: {
@@ -48476,6 +48569,15 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -48562,6 +48664,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Service Unavailable */
             503: {
                 headers: {
@@ -48629,6 +48740,15 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

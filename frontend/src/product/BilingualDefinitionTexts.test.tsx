@@ -18,7 +18,7 @@ import { HrForm, hrCopy, type Field } from './hr-shared'
 // UXF-08: the English wording of definition texts (names, descriptions, notes, list entries, code list values, added fields).
 // Mocked API only; synthetic texts, no credential exists.
 const settings = (patch: Partial<AiSettings> = {}): AiSettings => ({ key: 'ai.translation.enabled', translationEnabled: true, providerReady: true, tenantChoice: null,
-  source: 'DEFAULT', canManage: true, canTranslate: true, version: null, maxText: 2000, ...patch })
+  source: 'DEFAULT', canManage: true, canTranslate: true, version: null, maxText: 2000, chatEnabled: true, chatChoice: null, chatSource: 'DEFAULT', ...patch })
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const fetcher = vi.fn()
 beforeEach(() => { fetcher.mockReset(); resetAiSettingsCache(); vi.stubGlobal('fetch', fetcher) })
