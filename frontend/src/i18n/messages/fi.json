@@ -13275,6 +13275,23 @@
       "delivery_PENDING": "Pending",
       "delivery_DELIVERED": "Delivered",
       "delivery_FAILED": "Failed"
+    },
+    "TenantDefinitionsGrid_copy": {
+      "statePassive": "Inactive",
+      "newField": "New field",
+      "chooseForm": "Form to add the field to",
+      "retireListConfirm": "Make the list {{name}} inactive? Every value becomes inactive: records keep the values they hold and nothing new can be chosen. The change is saved as a draft and takes effect when another authorised person publishes it.",
+      "activateListConfirm": "Activate the list {{name}} again? Every value becomes active; use Edit to turn single values off. The change takes effect when another authorised person publishes it.",
+      "retireFormConfirm": "Make every added field of the {{name}} form inactive? Values already recorded are kept; the fields are no longer shown on the form. The change takes effect when another authorised person publishes it.",
+      "activateFormConfirm": "Activate every added field of the {{name}} form again? The change takes effect when another authorised person publishes it.",
+      "retireSaved": "The draft that makes it inactive is saved. It takes effect when another authorised person publishes it.",
+      "activateSaved": "The draft that activates it is saved. It takes effect when another authorised person publishes it.",
+      "draftOpen": "A draft is open. Have it published or withdraw it first.",
+      "notPublished": "Not published yet; withdraw the draft instead of making it inactive.",
+      "missingField": "The field \"{{field}}\" of the {{form}} form uses this list. Make that field inactive first."
+    },
+    "CompaniesWorkspaceNew_copy": {
+      "newTitle": "New company"
     }
   },
   "pairs": {

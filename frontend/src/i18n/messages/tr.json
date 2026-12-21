@@ -13275,6 +13275,23 @@
       "delivery_PENDING": "Bekliyor",
       "delivery_DELIVERED": "Teslim edildi",
       "delivery_FAILED": "Başarısız"
+    },
+    "TenantDefinitionsGrid_copy": {
+      "statePassive": "Pasif",
+      "newField": "Yeni alan",
+      "chooseForm": "Alanın ekleneceği form",
+      "retireListConfirm": "{{name}} listesi pasife alınsın mı? Tüm değerler pasif olur: kayıtlar mevcut değerlerini korur, yeni seçim yapılamaz. Değişiklik taslak olarak kaydedilir ve başka bir yetkili yayımlayınca geçerli olur.",
+      "activateListConfirm": "{{name}} listesi yeniden etkinleştirilsin mi? Tüm değerler etkin olur; tek tek kapatmak için Düzenle'yi kullanın. Değişiklik başka bir yetkili yayımlayınca geçerli olur.",
+      "retireFormConfirm": "{{name}} formundaki tüm ek alanlar pasife alınsın mı? Kayıtlardaki değerler korunur, alanlar formda artık gösterilmez. Değişiklik başka bir yetkili yayımlayınca geçerli olur.",
+      "activateFormConfirm": "{{name}} formundaki tüm ek alanlar yeniden etkinleştirilsin mi? Değişiklik başka bir yetkili yayımlayınca geçerli olur.",
+      "retireSaved": "Pasife alma taslağı kaydedildi. Başka bir yetkili yayımlayınca geçerli olur.",
+      "activateSaved": "Etkinleştirme taslağı kaydedildi. Başka bir yetkili yayımlayınca geçerli olur.",
+      "draftOpen": "Açık bir taslak var. Önce taslağı yayımlatın veya geri çekin.",
+      "notPublished": "Henüz yayımlanmadı; pasife almak yerine taslağı geri çekebilirsiniz.",
+      "missingField": "{{form}} formundaki \"{{field}}\" alanı bu listeyi kullanıyor. Önce o alanı pasife alın."
+    },
+    "CompaniesWorkspaceNew_copy": {
+      "newTitle": "Yeni şirket"
     }
   },
   "pairs": {
