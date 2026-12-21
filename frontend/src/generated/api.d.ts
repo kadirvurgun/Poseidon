@@ -5976,6 +5976,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PushStatusRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PushSubscriptionSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push/subscriptions/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PushSubscriptionRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/due-notices/rules": {
         parameters: {
             query?: never;
@@ -31809,6 +31857,7 @@ export interface components {
             expectedVersion: null | number;
             mutedInApp: string[];
             mutedEmail: string[];
+            mutedPush?: null | string[];
         };
         NoticePreferenceDto: {
             /** Format: uint32 */
@@ -31819,6 +31868,9 @@ export interface components {
             mandatorySources: string[];
             emailState: string;
             emailAddressConfirmed: boolean;
+            mutedPush: string[];
+            pushState: string;
+            pushDevice: boolean;
         };
         NotificationAckCommand: {
             /** Format: uint32 */
@@ -34832,6 +34884,41 @@ export interface components {
             expectedVersion: number;
             action: string;
             reason: null | string;
+        };
+        PushDeviceDto: {
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            state: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastSentAt: null | string;
+            /** Format: date-time */
+            revokedAt: null | string;
+            revokeReason: null | string;
+            /** Format: uint32 */
+            version: number;
+        };
+        PushStatusDto: {
+            state: string;
+            publicKey: null | string;
+            devices: components["schemas"]["PushDeviceDto"][];
+            /** Format: int32 */
+            maxDevices: number;
+            muteCodes: string[];
+        };
+        PushSubscriptionCommand: {
+            /** Format: uuid */
+            id: string;
+            endpoint: string;
+            p256dh: string;
+            auth: string;
+            label: null | string;
+        };
+        PushSubscriptionRevokeCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
         };
         QualificationCommand: {
             /** Format: uint32 */
@@ -59829,6 +59916,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxNoticeDto"];
+                };
+            };
+        };
+    };
+    PushStatusRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushStatusDto"];
+                };
+            };
+        };
+    };
+    PushSubscriptionSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushStatusDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PushSubscriptionRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRevokeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushStatusDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
                 };
             };
         };

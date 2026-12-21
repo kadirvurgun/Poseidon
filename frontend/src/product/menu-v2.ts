@@ -372,7 +372,7 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['offline-policy-settings', 'system-definitions', 'tab'],
   // NP-03: due-date reminder rules sit beside the workflow and its notifications.
   ['due-notices', 'workflow-notifications', 'tab'],
-  // NP-07: the mobile approval inbox is the first view of the own inbox.
+  // NP-07: the mobile approval inbox, a view of the own inbox.
   ['approval-inbox', 'inbox', 'tab'],
   // NP-11: the Master's review beside the management review; appraisals beside the training plan.
   ['master-sms-review', 'management-review-page', 'tab'], ['crew-appraisals', 'competence', 'tab'], ['appraisal-templates', 'appraisal-templates-page', 'page'],
@@ -429,7 +429,7 @@ export type MenuViewGroupKind = 'tabs' | 'chips' | 'local'
 export type MenuViewGroup = Readonly<{ page: string; kind: MenuViewGroupKind; keys: readonly string[] }>
 const viewGroupRows: [page: string, kind: MenuViewGroupKind, keys: string[]][] = [
   ['today', 'tabs', menuViews.filter(view => view.page === 'today' && ['page', 'tab', 'role'].includes(view.placement)).map(view => view.key)],
-  ['inbox', 'chips', ['approval-inbox', 'mobile-task-center', 'safety-inbox', 'my-safety-impact', 'recommendation-inbox']],
+  ['inbox', 'chips', ['mobile-task-center', 'approval-inbox', 'safety-inbox', 'my-safety-impact', 'recommendation-inbox']],
   ['vessel-workspace', 'chips', ['vessel-type-hub', 'tanker-workspace', 'oil-tanker-workspace', 'chemical-tanker-workspace', 'gas-tanker-workspace', 'bulk-workspace', 'container-workspace', 'special-ship-profile']],
   // Two views of one page: the page row and one lone row under it said the same thing twice, so both stand in the page.
   ['voyage-center', 'chips', ['voyage-live', 'operations-workspace']],

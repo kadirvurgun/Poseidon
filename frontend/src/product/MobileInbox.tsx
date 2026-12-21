@@ -112,7 +112,7 @@ function TaskCard({ task, language, c, csrf, go, onDone }: { task: MyTask; langu
           {voteError && <p id={`${id}-vote-error`} role="alert">{voteError}</p>}
         </fieldset>
         <FormField id={`${id}-reason`} label={c.reason} required error={reasonError} language={language}>
-          <textarea id={`${id}-reason`} rows={3} maxLength={4000} value={reason} onChange={e => setReason(e.target.value)} {...fieldProps(`${id}-reason`, reasonError)}/>
+          <textarea rows={3} maxLength={4000} value={reason} onChange={e => setReason(e.target.value)} {...fieldProps(`${id}-reason`, reasonError)}/>
         </FormField>
         <RecordFormActions language={language} start={<Button type="button" variant="outline" className="mobile-inbox__action" onClick={() => { setOpen(false); setTried(false) }}>{c.cancel}</Button>}
           submit={<Button type="submit" className="mobile-inbox__action" disabled={busy}>{c.save}</Button>}/>

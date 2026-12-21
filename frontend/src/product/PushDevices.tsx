@@ -81,7 +81,7 @@ export function PushDevices({ language }: { language: Locale }) {
       : !pushSupported() ? <p data-state="push-unsupported">{c.pushUnsupported}</p>
       : <form noValidate onSubmit={e => { e.preventDefault(); void enable() }}>
         <FormField id="push-device-label" label={c.deviceLabel} hint={c.deviceLabelHint} error={labelError} language={language}>
-          <input id="push-device-label" value={label} maxLength={80} onChange={e => setLabel(e.target.value)} {...fieldProps('push-device-label', labelError, true)}/>
+          <input value={label} maxLength={80} onChange={e => setLabel(e.target.value)} {...fieldProps('push-device-label', labelError, true)}/>
         </FormField>
         <RecordFormActions language={language} submit={<Button type="submit" className="mobile-inbox__action" disabled={busy}>{c.pushEnable}</Button>}/>
       </form>}
