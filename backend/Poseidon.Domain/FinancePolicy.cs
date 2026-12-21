@@ -90,20 +90,26 @@ public static class FinancePolicy
             if (c.Lines[i] is not { } l) { errors[$"lines[{i}]"] = ["invalid"]; continue; }
             if (l.Period is < 1 or > 12) errors[$"lines[{i}].period"] = ["out_of_range"];
             if (!Code(l.Category)) errors[$"lines[{i}].category"] = ["required"];
-            if (!Amount(l.Amount, out _)) errors[$"lines[{i}].amount"] = ["invalid_amount"];
+            if (!Amount(l.Amount, out var planned)) errors[$"lines[{i}].amount"] = ["invalid_amount"];
+            else if (IsoCurrency.IsCode(c.Currency) && !FitsCurrency(planned, c.Currency)) errors[$"lines[{i}].amount"] = [PrecisionCode];
         }
         if (errors.Count == 0 && c.Lines.Select(l => (l.Period, l.Category)).Distinct().Count() != c.Lines.Length) errors["lines"] = ["duplicate"];
         return errors;
     }
     // A planned or paid amount: at most fifteen whole digits and the minor unit of the currency at most four places, never negative.
     public static bool Amount(string? text, out decimal value) { if (SupplyAmounts.Limit(text, out value)) return true; value = 0; return text != null && System.Text.RegularExpressions.Regex.IsMatch(text, @"^0(\.0{1,4})?\z"); }
+    // QA NP-13: a money amount carries at most the minor unit of its currency (ISO 4217 exponent): 0.001 EUR is refused, never rounded away.
+    public const string PrecisionCode = "amount_precision_exceeds_currency";
+    public static bool FitsCurrency(decimal value, string currency) => IsoCurrency.IsCode(currency) && decimal.Round(value, IsoCurrency.MinorUnits(currency)) == value;
+    public static bool HasPrecisionError(Dictionary<string, string[]> errors) => errors.Values.Any(v => v.Contains(PrecisionCode));
     public sealed record Step(string? To, string? Refusal) { public static Step No(string code) => new(null, code); }
-    public static Step Budget(string state, string action, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, bool hasLines) =>
+    // personRefusal: the second-person check of FinanceSecondPerson for APPROVE (null: passed). synthetic: the FICTIONAL demo budget is never submitted or approved unchanged.
+    public static Step Budget(string state, string action, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, bool hasLines, string? personRefusal = null, bool synthetic = false) =>
         !BudgetActions.Contains(action) ? Step.No("invalid_request") : reason != null && !RiskPolicy.Reason(reason) ? Step.No("invalid_reason") : action switch
         {
-            "SUBMIT" => state != Draft ? Step.No("invalid_state") : !hasLines ? Step.No("required_fields_missing") : new(Submitted, null),
+            "SUBMIT" => state != Draft ? Step.No("invalid_state") : synthetic ? Step.No("budget_synthetic") : !hasLines ? Step.No("required_fields_missing") : new(Submitted, null),
             "RETURN" => state != Submitted ? Step.No("invalid_state") : reason == null ? Step.No("reason_required") : new(Draft, null),
-            "APPROVE" => state != Submitted ? Step.No("invalid_state") : actor == Guid.Empty || authors.Contains(actor) ? Step.No("separation_of_duties") : new(Approved, null),
+            "APPROVE" => state != Submitted ? Step.No("invalid_state") : actor == Guid.Empty || authors.Contains(actor) ? Step.No("separation_of_duties") : synthetic ? Step.No("budget_synthetic") : personRefusal != null ? Step.No(personRefusal) : new(Approved, null),
             "REJECT" => state != Submitted ? Step.No("invalid_state") : reason == null ? Step.No("reason_required") : new(Rejected, null),
             _ => state is not (Draft or Submitted or Approved) ? Step.No("invalid_state") : reason == null ? Step.No("reason_required") : new(Withdrawn, null)
         };
@@ -155,6 +161,7 @@ public static class FinancePolicy
             if (!SupplyAmounts.Positive(l.Quantity, out var q)) errors[$"lines[{i}].quantity"] = ["invalid_quantity"];
             if (!SupplyAmounts.Price(l.UnitPrice, out var p)) errors[$"lines[{i}].unitPrice"] = ["invalid_amount"];
             decimal tax = 0; if (l.TaxAmount != null && !SupplyAmounts.Price(l.TaxAmount, out tax)) errors[$"lines[{i}].taxAmount"] = ["invalid_amount"];
+            else if (l.TaxAmount != null && IsoCurrency.IsCode(c.Currency) && !FitsCurrency(tax, c.Currency)) errors[$"lines[{i}].taxAmount"] = [PrecisionCode];
             if (l.OrderLineNo != null && c.OrderId == null) errors[$"lines[{i}].orderLineNo"] = ["invalid"];
             if (IsoCurrency.IsCode(c.Currency)) priced.Add(new(q, p, new Money(tax, c.Currency).Rounded().Amount, new Money(q * p, c.Currency).Rounded().Amount));
         }
@@ -175,12 +182,12 @@ public static class FinancePolicy
         return [.. missing];
     }
     // match: the three-way match at the moment of the decision; overrideReason is asked for when it found a difference.
-    public static Step Invoice(string state, string action, string? reason, Guid actor, IReadOnlyCollection<Guid> recorders, bool sharesPerson, string[] missing, string match, bool paid) =>
+    public static Step Invoice(string state, string action, string? reason, Guid actor, IReadOnlyCollection<Guid> recorders, string? personRefusal, string[] missing, string match, bool paid) =>
         !InvoiceActions.Contains(action) ? Step.No("invalid_request") : reason != null && !RiskPolicy.Reason(reason) ? Step.No("invalid_reason") : action switch
         {
             "SUBMIT" => state != Draft ? Step.No("invalid_state") : missing.Length > 0 ? Step.No("required_fields_missing") : new(Submitted, null),
             "RETURN" => state != Submitted ? Step.No("invalid_state") : reason == null ? Step.No("reason_required") : new(Draft, null),
-            "APPROVE" => state != Submitted ? Step.No("invalid_state") : actor == Guid.Empty || recorders.Contains(actor) || sharesPerson ? Step.No("separation_of_duties") :
+            "APPROVE" => state != Submitted ? Step.No("invalid_state") : actor == Guid.Empty || recorders.Contains(actor) ? Step.No("separation_of_duties") : personRefusal != null ? Step.No(personRefusal) :
                 match == MatchUnknown ? Step.No("match_tolerance_not_configured") : match == Mismatch && reason == null ? Step.No("match_override_reason_required") : new(Approved, null),
             "REJECT" => state != Submitted ? Step.No("invalid_state") : reason == null ? Step.No("reason_required") : new(Rejected, null),
             _ => state is not (Draft or Submitted or Approved) ? Step.No("invalid_state") : reason == null ? Step.No("reason_required") : paid ? Step.No("invoice_has_payments") : new(Cancelled, null)
@@ -228,7 +235,7 @@ public static class FinancePolicy
     public static string PaymentState(decimal total, decimal paid) => paid <= 0 ? Unpaid : paid >= total ? Paid : PartlyPaid;
     public static string? PaymentRefusal(string invoiceState, string invoiceCurrency, decimal outstanding, string currency, decimal amount, DateOnly paidOn, DateOnly today, string method, string? reference) =>
         invoiceState != Approved ? "invoice_not_approved" : !PaymentMethods.Contains(method) || reference is { Length: > 100 } || reference != null && !RiskPolicy.TextShort(reference) ? "invalid_request" :
-        currency != invoiceCurrency ? "currency_mismatch" : amount <= 0 ? "invalid_amount" : paidOn > today ? "payment_date_in_future" : amount > outstanding ? "payment_exceeds_outstanding" : null;
+        currency != invoiceCurrency ? "currency_mismatch" : amount <= 0 ? "invalid_amount" : !FitsCurrency(amount, currency) ? PrecisionCode : paidOn > today ? "payment_date_in_future" : amount > outstanding ? "payment_exceeds_outstanding" : null;
 
     // ---- Supplier portal ----------------------------------------------------------------------------------------
     // "psp.<tenant>.<secret>": the tenant only points to the one tenant whose links are searched; it grants nothing. Only the hash of the secret is kept.
@@ -255,4 +262,20 @@ public static class FinancePolicy
     public static bool Usable(DateTimeOffset expiresAt, DateTimeOffset? revokedAt, DateTimeOffset now) => revokedAt == null && now < expiresAt;
     public static string? DecisionRefusal(string state, string decision, string? reason) =>
         decision is not ("ACCEPT" or "DECLINE") || reason != null && !RiskPolicy.Reason(reason) ? "invalid_request" : state != Received ? "invalid_state" : decision == "DECLINE" && reason == null ? "reason_required" : null;
+}
+
+// QA NP-13: the second person is a PERSON, not an account (same rule as the readiness and emissions packages). Two accounts of one human are told
+// apart only through approved account-person links (hr."PersonAccounts"; ended links count for writers). The decider needs an active approved link;
+// every writer, recorder or submitter needs an approved link; nobody decides about work that any account of the same person wrote.
+public static class FinanceSecondPerson
+{
+    public const string DeciderUnlinked = "person_link_required_to_decide", WriterUnlinked = "writer_person_link_required", Same = "separation_of_duties";
+    /// <param name="writers">Every writer account with the persons of its approved links (empty: no link).</param>
+    public static string? Check(Guid decider, bool deciderLinked, IReadOnlyCollection<Guid> deciderPersons, IReadOnlyDictionary<Guid, Guid[]> writers)
+    {
+        if (writers.ContainsKey(decider)) return Same;
+        if (!deciderLinked || deciderPersons.Count == 0) return DeciderUnlinked;
+        if (writers.Values.Any(p => p.Length == 0)) return WriterUnlinked;
+        return writers.Values.Any(p => p.Intersect(deciderPersons).Any()) ? Same : null;
+    }
 }

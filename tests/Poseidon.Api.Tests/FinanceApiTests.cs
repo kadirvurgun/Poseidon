@@ -28,13 +28,30 @@ public sealed partial class DirectoryWorkspaceTests
         Send(c, $"finance/invoices/{id}{AtVessel}", new InvoiceSaveCommand(version, kind, content), update: true);
     private Task<HttpResponseMessage> InvoiceStep(HttpClient c, InvoiceDto i, string action, string? reason = null) =>
         Send(c, $"finance/invoices/{i.Id}/steps{AtVessel}", new FinanceStepCommand(i.Version, action, reason));
-    // Finance settings written by one person and approved by another.
+    // QA NP-13: accounts linked to one fresh person through approved HR links, as the HR screens make them (first Active, further ones Ended).
+    private async Task OnePerson(params Guid[] accounts)
+    {
+        await using var db = Db(); var tenant = SeedVessel.TenantId; var now = DateTimeOffset.UtcNow; var person = Guid.NewGuid();
+        db.Persons.Add(new() { TenantId = tenant, Id = person });
+        foreach (var (account, index) in accounts.Select((a, i) => (a, i)))
+        {
+            var employment = Guid.NewGuid();
+            db.Employments.Add(new() { TenantId = tenant, Id = employment, PersonId = person, LegalEntityId = SeedVessel.CompanyId, EmployeeNo = "SYN-" + employment.ToString("N")[..8], EmploymentType = "Employee",
+                StartAt = now.AddDays(-30), CreatedBy = "synthetic-test", CreatedAt = now });
+            db.HrPersonAccounts.Add(new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment, PersonId = person, LegalEntityId = SeedVessel.CompanyId, AccountId = account, State = index == 0 ? "Active" : "Ended",
+                Authors = ["synthetic-test"], CreatedBy = "synthetic-test", CreatedAt = now, ApprovedBy = "synthetic-approver", ApprovedAt = now,
+                EndedBy = index == 0 ? null : "synthetic-approver", EndedAt = index == 0 ? null : now });
+        }
+        await db.SaveChangesAsync(Ct);
+    }
+    // Finance settings written by one person and approved by another (both linked to their own person).
     private async Task FinanceSettings(IServiceProvider services, HttpClient c, string? price, string? quantity, int? days, string? baseCurrency = null)
     {
-        var id = Guid.NewGuid(); await Accountant(services, c, Guid.NewGuid(), RulePermissions);
+        Guid author = Guid.NewGuid(), decider = Guid.NewGuid(); await OnePerson(author); await OnePerson(decider);
+        var id = Guid.NewGuid(); await Accountant(services, c, author, RulePermissions);
         var set = await RiskOk<FinanceSettingSetDto>(await Send(c, $"finance/settings/{id}", new FinanceSettingSaveCommand(0, new("FICTIONAL finance settings", BuyWhy, baseCurrency, price, quantity, days)), update: true));
         await AssertCode(await Send(c, $"finance/settings/{id}/decision", new FinanceSettingDecisionCommand(set.Version, "APPROVE", BuyWhy)), HttpStatusCode.Forbidden, "separation_of_duties");
-        await Accountant(services, c, Guid.NewGuid(), RulePermissions);
+        await Accountant(services, c, decider, RulePermissions);
         Assert.Equal(CompanyRulePolicy.Approved, (await RiskOk<FinanceSettingSetDto>(await Send(c, $"finance/settings/{id}/decision", new FinanceSettingDecisionCommand(set.Version, "APPROVE", BuyWhy)))).State);
     }
     // An order of five pieces at ten EUR, issued and fully received.
@@ -50,7 +67,7 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task An_invoice_is_matched_to_order_and_receipt_and_its_recorder_never_approves_it_for_payment()
     {
         await using var host = Host(); using var c = Client(host); var services = host.Services; var (d, order) = await Received(services, c);
-        Guid recorder = Guid.NewGuid(), approver = Guid.NewGuid(), cashier = Guid.NewGuid();
+        Guid recorder = Guid.NewGuid(), approver = Guid.NewGuid(), cashier = Guid.NewGuid(), recordersOther = Guid.NewGuid(); await OnePerson(recorder, recordersOther); await OnePerson(approver);
         await Accountant(services, c, recorder, "finance.read", "finance.invoice.write", "finance.invoice.approve");
         // An incomplete draft is kept; it is not recorded until complete.
         var id = Guid.NewGuid(); var draft = await RiskOk<InvoiceDto>(await SaveInvoice(c, id, 0, Bill(d.Supplier, order.Id, "FICT-INV-1", "10.10") with { DueOn = null }));
@@ -62,9 +79,20 @@ public sealed partial class DirectoryWorkspaceTests
         // The recorder holds the approve right and still is refused.
         Assert.Equal("separation_of_duties", sent.Steps.Single(s => s.Action == "APPROVE").Refusal);
         await AssertCode(await InvoiceStep(c, sent, "APPROVE"), HttpStatusCode.Forbidden, "separation_of_duties");
+        // The second person is a person: another account of the recorder is refused, and an approver without an approved HR link is refused.
+        await Accountant(services, c, recordersOther, "finance.read", "finance.invoice.approve");
+        Assert.Equal("separation_of_duties", (await c.GetFromJsonAsync<InvoiceDto>($"/api/v1/finance/invoices/{id}{AtVessel}", Ct))!.Steps.Single(s => s.Action == "APPROVE").Refusal);
+        await AssertCode(await InvoiceStep(c, sent, "APPROVE", BuyWhy), HttpStatusCode.Forbidden, "separation_of_duties");
+        await Accountant(services, c, Guid.NewGuid(), "finance.read", "finance.invoice.approve");
+        Assert.Equal("person_link_required_to_decide", (await c.GetFromJsonAsync<InvoiceDto>($"/api/v1/finance/invoices/{id}{AtVessel}", Ct))!.Steps.Single(s => s.Action == "APPROVE").Refusal);
+        await AssertCode(await InvoiceStep(c, sent, "APPROVE", BuyWhy), HttpStatusCode.Conflict, "person_link_required_to_decide");
         // No approved tolerance: the price difference is UNKNOWN, never OK, and nobody approves it for payment.
         await Accountant(services, c, approver, "finance.read", "finance.invoice.approve");
         sent = (await c.GetFromJsonAsync<InvoiceDto>($"/api/v1/finance/invoices/{id}{AtVessel}", Ct))!; Assert.Equal(FinancePolicy.MatchUnknown, sent.Match.State); Assert.Null(sent.Match.PriceTolerancePercent);
+        // Without purchase.price.read the ordered price is withheld, never zero.
+        Assert.True(sent.Match.PricesHidden); Assert.Null(sent.Match.Lines[0].OrderedPrice);
+        await Accountant(services, c, approver, "finance.read", "finance.invoice.approve", "purchase.price.read");
+        sent = (await c.GetFromJsonAsync<InvoiceDto>($"/api/v1/finance/invoices/{id}{AtVessel}", Ct))!; Assert.False(sent.Match.PricesHidden); Assert.Equal("10", sent.Match.Lines[0].OrderedPrice);
         await AssertCode(await InvoiceStep(c, sent, "APPROVE"), HttpStatusCode.UnprocessableEntity, "match_tolerance_not_configured");
         // With an approved tolerance of 0.5 % the 1 % difference is a mismatch that needs a written reason.
         await FinanceSettings(services, c, "0.5", "0", null); await Accountant(services, c, approver, "finance.read", "finance.invoice.approve");
@@ -79,10 +107,16 @@ public sealed partial class DirectoryWorkspaceTests
         await AssertCode(await Pay(approved, "10"), HttpStatusCode.Forbidden, "permission_denied");
         await Accountant(services, c, cashier, "finance.read", "finance.payment.write");
         await AssertCode(await Pay(approved, "50.51"), HttpStatusCode.UnprocessableEntity, "payment_exceeds_outstanding");
+        await AssertCode(await Pay(approved, "0.001"), HttpStatusCode.UnprocessableEntity, FinancePolicy.PrecisionCode);
         await AssertCode(await Pay(approved, "10", "USD"), HttpStatusCode.UnprocessableEntity, "currency_mismatch");
         var partly = await RiskOk<InvoiceDto>(await Pay(approved, "20.50")); Assert.Equal((FinancePolicy.PartlyPaid, "30.00"), (partly.PaymentState, partly.Outstanding));
         var reversed = await RiskOk<InvoiceDto>(await Pay(partly, "-20.50", reverses: partly.Payments[0].Id, reason: BuyWhy)); Assert.Equal(FinancePolicy.Unpaid, reversed.PaymentState); Assert.Equal(2, reversed.Payments.Length);
         await AssertCode(await Pay(reversed, "-20.50", reverses: partly.Payments[0].Id, reason: BuyWhy), HttpStatusCode.Conflict, "payment_already_reversed");
+        // A reversed payment is still a payment row: the screen says what the server says, cancel is refused.
+        await Accountant(services, c, approver, "finance.read", "finance.invoice.approve");
+        var hint = (await c.GetFromJsonAsync<InvoiceDto>($"/api/v1/finance/invoices/{id}{AtVessel}", Ct))!; Assert.Equal("invoice_has_payments", hint.Steps.Single(s => s.Action == "CANCEL").Refusal);
+        await AssertCode(await InvoiceStep(c, hint, "CANCEL", BuyWhy), HttpStatusCode.Conflict, "invoice_has_payments");
+        await Accountant(services, c, cashier, "finance.read", "finance.payment.write"); reversed = (await c.GetFromJsonAsync<InvoiceDto>($"/api/v1/finance/invoices/{id}{AtVessel}", Ct))!;
         var paid = await RiskOk<InvoiceDto>(await Pay(reversed, "50.50")); Assert.Equal(FinancePolicy.Paid, paid.PaymentState);
         // A paid invoice is not cancelled; payments cannot be rewritten, neither through the product nor in the database.
         await Accountant(services, c, approver, "finance.read", "finance.invoice.approve"); await AssertCode(await InvoiceStep(c, paid, "CANCEL", BuyWhy), HttpStatusCode.Conflict, "invoice_has_payments");
@@ -95,29 +129,49 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "NP-13")]
     public async Task A_budget_is_approved_by_another_person_and_shows_unknown_rather_than_zero_for_foreign_spend()
     {
-        await using var host = Host(); using var c = Client(host); var services = host.Services; Guid author = Guid.NewGuid(), approver = Guid.NewGuid();
+        await using var host = Host(); using var c = Client(host); var services = host.Services; Guid author = Guid.NewGuid(), approver = Guid.NewGuid(); await OnePerson(author); await OnePerson(approver);
         await Accountant(services, c, author, "finance.read", "finance.budget.write", "finance.budget.approve"); var id = Guid.NewGuid(); var year = UtcToday.Year;
         var content = new BudgetContent("FICTIONAL engine budget", year, "FICT-CC-" + id.ToString("N")[..6].ToUpperInvariant(), "EUR", null, [new(1, "FICT-SPARES", "1000"), new(2, "FICT-SERVICE", "500")]);
         var draft = await RiskOk<BudgetDto>(await Send(c, $"finance/budgets/{id}{AtVessel}", new BudgetSaveCommand(0, content), update: true)); Assert.Equal("1500.00", draft.Total);
         Assert.Contains("lines[0].amount", await Refused(await Send(c, $"finance/budgets/{id}{AtVessel}", new BudgetSaveCommand(draft.Version, content with { Lines = [new(1, "FICT", "-1")] }), update: true)));
+        // An amount finer than the minor unit of the currency is refused before it reaches the database.
+        await AssertCode(await Send(c, $"finance/budgets/{id}{AtVessel}", new BudgetSaveCommand(draft.Version, content with { Lines = [new(1, "FICT", "0.001")] }), update: true), HttpStatusCode.UnprocessableEntity, FinancePolicy.PrecisionCode);
         // A second open version of the same year, cost centre and vessel is refused.
         await AssertCode(await Send(c, $"finance/budgets/{Guid.NewGuid()}{AtVessel}", new BudgetSaveCommand(0, content), update: true), HttpStatusCode.Conflict, "budget_version_open");
         var sent = await RiskOk<BudgetDto>(await Send(c, $"finance/budgets/{id}/steps{AtVessel}", new FinanceStepCommand(draft.Version, "SUBMIT", null)));
         await AssertCode(await Send(c, $"finance/budgets/{id}/steps{AtVessel}", new FinanceStepCommand(sent.Version, "APPROVE", null)), HttpStatusCode.Forbidden, "separation_of_duties");
         await Accountant(services, c, approver, "finance.read", "finance.budget.approve");
         var approved = await RiskOk<BudgetDto>(await Send(c, $"finance/budgets/{id}/steps{AtVessel}", new FinanceStepCommand(sent.Version, "APPROVE", null))); Assert.Equal(FinancePolicy.Approved, approved.State);
-        Assert.Equal(("0", "0"), (approved.Use.Committed, approved.Use.Actual));
+        // Committed spend comes from order prices: withheld (not zero) without purchase.price.read.
+        Assert.True(approved.Use.CommittedHidden); Assert.Null(approved.Use.Committed); Assert.Null(approved.Use.Remaining); Assert.Equal("0", approved.Use.Actual);
+        await Accountant(services, c, approver, "finance.read", "finance.budget.approve", "purchase.price.read");
+        var priced = (await c.GetFromJsonAsync<BudgetDto>($"/api/v1/finance/budgets/{id}{AtVessel}", Ct))!.Use; Assert.False(priced.CommittedHidden); Assert.Equal(("0", "0"), (priced.Committed, priced.Actual));
         // An approved USD invoice on the same cost centre without a recorded USD/EUR rate makes the actual spend unknown, never zero.
         var supplier = Guid.NewGuid(); await Buyer(services, c, Guid.NewGuid(), "supplier.write");
         await RiskOk<SupplierDto>(await Send(c, $"purchasing/suppliers/{supplier}", new SupplierSaveCommand(0, new("FICT-" + supplier.ToString("N")[..8].ToUpperInvariant(), "FICTIONAL supplier", null, [], [], null)), update: true));
-        await Accountant(services, c, Guid.NewGuid(), "finance.read", "finance.invoice.write"); var invoice = Guid.NewGuid();
+        Guid clerk = Guid.NewGuid(), payer = Guid.NewGuid(); await Accountant(services, c, clerk, "finance.read", "finance.invoice.write"); var invoice = Guid.NewGuid();
         var bill = await RiskOk<InvoiceDto>(await SaveInvoice(c, invoice, 0, Bill(supplier, null, "FICT-USD-1", "10", "1", "USD") with { CostCentre = content.CostCentre }));
         bill = await RiskOk<InvoiceDto>(await InvoiceStep(c, bill, "SUBMIT"));
-        await Accountant(services, c, Guid.NewGuid(), "finance.read", "finance.invoice.approve"); Assert.Equal(FinancePolicy.NotApplicable, (await RiskOk<InvoiceDto>(await InvoiceStep(c, bill, "APPROVE"))).ApprovedMatch);
+        // The recorder has no approved HR link yet: nobody can tell who wrote it, so it is not approved. Linked different persons may.
+        await OnePerson(payer); await Accountant(services, c, payer, "finance.read", "finance.invoice.approve");
+        await AssertCode(await InvoiceStep(c, bill, "APPROVE"), HttpStatusCode.Conflict, "writer_person_link_required");
+        await OnePerson(clerk); Assert.Equal(FinancePolicy.NotApplicable, (await RiskOk<InvoiceDto>(await InvoiceStep(c, bill, "APPROVE"))).ApprovedMatch);
         await Accountant(services, c, approver, "finance.read", "finance.budget.approve");
         var use = (await c.GetFromJsonAsync<BudgetDto>($"/api/v1/finance/budgets/{id}{AtVessel}", Ct))!.Use; Assert.Null(use.Actual); Assert.Null(use.Remaining); Assert.Equal(1, use.Unconverted);
         // Finance data stays behind finance rights.
         await Accountant(services, c, Guid.NewGuid(), "purchase.read"); Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/finance/budgets" + AtVessel, Ct)).StatusCode);
+    }
+
+    // A request for quotation sent to the supplier of the deal and still open.
+    private async Task<Guid> SentRfq(IServiceProvider services, HttpClient c, Deal d)
+    {
+        var requisition = Guid.NewGuid(); var path = $"purchasing/requisitions/{requisition}"; await Buyer(services, c, Guid.NewGuid(), "purchase.read", "purchase.request");
+        var asked = await RiskOk<RequisitionDto>(await Send(c, path + AtVessel, new RequisitionSaveCommand(0, new("FICTIONAL stores", null, [new(d.Part, null, "2", null, UtcToday, "ROUTINE", null, null)]), null), update: true));
+        asked = await RiskOk<RequisitionDto>(await Send(c, path + "/steps" + AtVessel, new PurchaseStepCommand(asked.Version, "SUBMIT", null)));
+        await Buyer(services, c, Guid.NewGuid(), "purchase.read", "purchase.request.approve"); await RiskOk<RequisitionDto>(await Send(c, path + "/steps" + AtVessel, new PurchaseStepCommand(asked.Version, "APPROVE", null)));
+        var id = Guid.NewGuid(); await AsBuyer(services, c, Guid.NewGuid());
+        var rfq = await RiskOk<RfqDto>(await Send(c, $"purchasing/rfqs/{id}{AtVessel}", new RfqSaveCommand(0, requisition, [1], [d.Supplier], null, null, null), update: true));
+        await RiskOk<RfqDto>(await Send(c, $"purchasing/rfqs/{id}/steps{AtVessel}", new PurchaseStepCommand(rfq.Version, "SEND", null))); return id;
     }
 
     private async Task<HttpResponseMessage> Portal(WebApplicationFactory<Program> host, string path, object body, bool csrf = true)
@@ -162,6 +216,18 @@ public sealed partial class DirectoryWorkspaceTests
         // Another supplier's order is not reachable through this link.
         var other = await Awarded(services, c, "1", "1"); await Limits(services, c, "200"); await AsBuyer(services, c, other.Buyer); var foreign = await Issued(services, c, other, await Submitted(c, other, "1"));
         await AssertCode(await Portal(host, "invoices", new PortalInvoiceCommand(link.Token!, Guid.NewGuid(), content with { OrderId = foreign.Id })), HttpStatusCode.Conflict, FinancePolicy.PortalUnavailable);
+        // Amounts finer than the currency allows are refused with their own code.
+        await AssertCode(await Portal(host, "invoices", new PortalInvoiceCommand(link.Token!, Guid.NewGuid(), content with { Lines = [new("FICTIONAL filter", "5", "10", "0.001", 1)] })), HttpStatusCode.UnprocessableEntity, FinancePolicy.PrecisionCode);
+        // A quotation for an open request of this supplier: its prices are purchase prices and stay withheld from readers without purchase.price.read.
+        var rfq = await SentRfq(services, c, d); var quote = Guid.NewGuid();
+        Assert.Contains(rfq, (await (await Portal(host, "view", new PortalViewCommand(link.Token!))).Content.ReadFromJsonAsync<PortalViewDto>(Ct))!.Rfqs.Select(r => r.Id));
+        Assert.Equal(HttpStatusCode.OK, (await Portal(host, "quotes", new PortalQuoteCommand(link.Token!, quote, new PortalQuoteContent(rfq, "FICT-PQ-1", "EUR", UtcToday.AddDays(10), null, [new(1, "9.5", null, null)])))).StatusCode);
+        await Accountant(services, c, manager, "supplier.portal.manage", "purchase.read", "supplier.write");
+        var hidden = (await c.GetFromJsonAsync<PortalSubmissionsDto>("/api/v1/finance/portal-submissions" + AtVessel, Ct))!.Items.Single(x => x.Id == quote);
+        Assert.True(hidden.PricesHidden); Assert.False(hidden.Content.GetProperty("lines")[0].TryGetProperty("unitPrice", out _));
+        await Accountant(services, c, manager, "supplier.portal.manage", "purchase.read", "supplier.write", "purchase.price.read");
+        var shown = (await c.GetFromJsonAsync<PortalSubmissionsDto>("/api/v1/finance/portal-submissions" + AtVessel, Ct))!.Items.Single(x => x.Id == quote);
+        Assert.False(shown.PricesHidden); Assert.Equal("9.5", shown.Content.GetProperty("lines")[0].GetProperty("unitPrice").GetString());
 
         // Accepting needs the invoice right; the accepted draft is the company's own record, written by the person who accepted it.
         await Accountant(services, c, manager, "supplier.portal.manage", "purchase.read", "supplier.write");
@@ -183,6 +249,17 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("REVOKED", (await RiskOk<PortalLinkDto>(await Send(c, $"finance/portal-links/{link.Id}/revoke", new PortalLinkRevokeCommand(current.Version, BuyWhy)))).State);
         await AssertCode(await Portal(host, "view", new PortalViewCommand(link.Token!)), HttpStatusCode.Conflict, FinancePolicy.PortalUnavailable);
         var events = await SecurityEventsOf("SupplierPortal"); Assert.Contains(events, e => e == FinancePolicy.PortalUnavailable); Assert.Contains(events, e => e == "Success");
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-13")]
+    public async Task Repeated_rate_limited_portal_requests_leave_one_audit_row_per_window()
+    {
+        await using var host = Host(); var bogus = new PortalViewCommand("psp." + Guid.NewGuid().ToString("N") + "." + new string('B', 43));
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < SupplierPortalLimiter.NetworkAttemptsPerWindow + 5; i++) statuses.Add((await Portal(host, "view", bogus)).StatusCode);
+        Assert.Equal(5, statuses.Count(s => s == HttpStatusCode.TooManyRequests));
+        Assert.Single(await SecurityEventsOf("SupplierPortal"), r => r == "request_limit");
     }
 
     private async Task<string[]> SecurityEventsOf(string action)

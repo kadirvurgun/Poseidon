@@ -310,7 +310,11 @@
       "portal_lifetime_not_configured": "財務設定中未核准供應商入口網站連結的有效期，因此無法核發連結。",
       "portal_link_unavailable": "此連結無效或已過期。",
       "order_not_invoiceable": "此訂單在目前狀態下無法開票。",
-      "rfq_closed": "此詢價單已不再接受報價。"
+      "rfq_closed": "此詢價單已不再接受報價。",
+      "person_link_required_to_decide": "請先在人力資源中將此帳戶關聯到一個人；第二人核查需要知道您是誰。",
+      "writer_person_link_required": "編寫或提交此項的某人的帳戶尚未在人力資源中連結到人員。請先讓人力資源連結該帳戶；第二人審核必須知道是誰編寫的。",
+      "budget_synthetic": "這是範例預算。請先修改並儲存，才能提交或核准。",
+      "amount_precision_exceeds_currency": "某金額的小數位數超過其幣別允許的位數。請以該幣別的最小單位輸入（例如 0.01 EUR、1 JPY）。"
     }
   },
   "code": {

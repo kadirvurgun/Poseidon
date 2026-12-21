@@ -310,7 +310,11 @@
       "portal_lifetime_not_configured": "Toimittajaportaalin linkkien voimassaoloa ei ole hyväksytty talousasetuksissa, joten linkkiä ei voi luoda.",
       "portal_link_unavailable": "Tämä linkki ei ole kelvollinen tai se on vanhentunut.",
       "order_not_invoiceable": "Tätä tilausta ei voi laskuttaa sen nykyisessä tilassa.",
-      "rfq_closed": "Tämä tarjouspyyntö ei enää ota vastaan tarjouksia."
+      "rfq_closed": "Tämä tarjouspyyntö ei enää ota vastaan tarjouksia.",
+      "person_link_required_to_decide": "Liitä tämä tili ensin henkilöön HR:ssä; toisen henkilön tarkastuksen on tiedettävä, kuka olet.",
+      "writer_person_link_required": "Henkilöllä, joka kirjoitti tai lähetti tämän, ei vielä ole henkilöstöhallinnossa henkilöön linkitettyä tiliä. Pyydä ensin linkittämään se tili; toisen henkilön tarkastuksen on tiedettävä, kuka sen kirjoitti.",
+      "budget_synthetic": "Tämä on esimerkkibudjetti. Muuta ja tallenna se ennen kuin sen voi lähettää tai hyväksyä.",
+      "amount_precision_exceeds_currency": "Summassa on enemmän desimaaleja kuin sen valuutta sallii. Anna se valuutan pienimmässä yksikössä (esimerkiksi 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

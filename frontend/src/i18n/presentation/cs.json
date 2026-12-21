@@ -310,7 +310,11 @@
       "portal_lifetime_not_configured": "Platnost odkazů dodavatelského portálu není ve finančním nastavení schválena, proto nelze vystavit žádný odkaz.",
       "portal_link_unavailable": "Tento odkaz není platný nebo vypršel.",
       "order_not_invoiceable": "Tuto objednávku nelze v jejím současném stavu fakturovat.",
-      "rfq_closed": "Tato poptávka už nepřijímá nabídky."
+      "rfq_closed": "Tato poptávka už nepřijímá nabídky.",
+      "person_link_required_to_decide": "Nejprve tento účet propojte s osobou v personálním oddělení; kontrola druhou osobou musí vědět, kdo jste.",
+      "writer_person_link_required": "Osoba, která toto napsala nebo odeslala, zatím nemá účet propojený s osobou v personálním oddělení. Nechte nejprve ten účet propojit; kontrola druhou osobou musí vědět, kdo to napsal.",
+      "budget_synthetic": "Toto je ukázkový rozpočet. Před odesláním nebo schválením jej změňte a uložte.",
+      "amount_precision_exceeds_currency": "Částka má více desetinných míst, než měna dovoluje. Zadejte ji v nejmenší jednotce měny (například 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

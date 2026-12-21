@@ -30,7 +30,7 @@ public static class FinanceFixtures
             var id = Id("budget", vessel.Id); if (await db.Budgets.AnyAsync(b => b.TenantId == vessel.TenantId && b.Id == id, ct)) continue;
             const int year = 2027; const string centre = "KURGUSAL-ENGINE";
             if (await db.Budgets.AnyAsync(b => b.TenantId == vessel.TenantId && b.VesselId == vessel.Id && b.Year == year && b.CostCentre == centre, ct)) continue;
-            db.Budgets.Add(new() { TenantId = vessel.TenantId, Id = id, SeriesId = id, VesselId = vessel.Id, Year = year, CostCentre = centre, Currency = "USD", Title = "FICTIONAL engine budget - draft", Total = 1500, SavedAt = now,
+            db.Budgets.Add(new() { TenantId = vessel.TenantId, Id = id, SeriesId = id, VesselId = vessel.Id, Year = year, CostCentre = centre, Currency = "USD", Title = "FICTIONAL engine budget - draft", Total = 1500, SavedAt = now, Provenance = "SyntheticUnverified",
                 Notes = "FICTIONAL demo figures; not a company budget." });
             db.BudgetLines.Add(new() { TenantId = vessel.TenantId, BudgetId = id, LineNo = 1, Period = 1, Category = "KURGUSAL-SPARES", Amount = 1000 });
             db.BudgetLines.Add(new() { TenantId = vessel.TenantId, BudgetId = id, LineNo = 2, Period = 2, Category = "KURGUSAL-SERVICE", Amount = 500 });

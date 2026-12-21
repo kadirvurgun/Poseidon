@@ -43,7 +43,7 @@ public sealed class FinancePolicyTests
     [Fact]
     public void The_recorder_or_the_same_person_under_another_account_never_approves_for_payment()
     {
-        FinancePolicy.Step Approve(Guid actor, bool shares, string match, string? reason = null) => FinancePolicy.Invoice(FinancePolicy.Submitted, "APPROVE", reason, actor, [Recorder], shares, [], match, false);
+        FinancePolicy.Step Approve(Guid actor, bool shares, string match, string? reason = null) => FinancePolicy.Invoice(FinancePolicy.Submitted, "APPROVE", reason, actor, [Recorder], shares ? FinanceSecondPerson.Same : null, [], match, false);
         Assert.Equal("separation_of_duties", Approve(Recorder, false, FinancePolicy.Matched).Refusal);
         Assert.Equal("separation_of_duties", Approve(Approver, true, FinancePolicy.Matched).Refusal);
         Assert.Equal("match_tolerance_not_configured", Approve(Approver, false, FinancePolicy.MatchUnknown).Refusal);
@@ -52,7 +52,7 @@ public sealed class FinancePolicyTests
         Assert.Equal(FinancePolicy.Approved, Approve(Approver, false, FinancePolicy.NotApplicable).To);
     }
 
-    private static FinancePolicy.Step Step(string state, string action, string? reason, string[] missing, bool paid) => FinancePolicy.Invoice(state, action, reason, Approver, [Recorder], false, missing, FinancePolicy.Matched, paid);
+    private static FinancePolicy.Step Step(string state, string action, string? reason, string[] missing, bool paid) => FinancePolicy.Invoice(state, action, reason, Approver, [Recorder], null, missing, FinancePolicy.Matched, paid);
 
     [Fact]
     public void A_draft_may_be_incomplete_but_is_not_submitted_and_a_paid_invoice_is_not_cancelled()
@@ -137,5 +137,45 @@ public sealed class FinancePolicyTests
         Assert.Equal("reason_required", FinancePolicy.DecisionRefusal(FinancePolicy.Received, "DECLINE", null));
         Assert.Equal("invalid_state", FinancePolicy.DecisionRefusal(FinancePolicy.Accepted, "DECLINE", Why));
         Assert.Equal("invalid_request", FinancePolicy.DecisionRefusal(FinancePolicy.Received, "MAYBE", null));
+    }
+
+    [Fact]
+    public void The_second_person_is_a_person_and_unlinked_accounts_fail_closed()
+    {
+        Guid personA = Guid.NewGuid(), personB = Guid.NewGuid();
+        // Two accounts of one person.
+        Assert.Equal(FinanceSecondPerson.Same, FinanceSecondPerson.Check(Approver, true, [personA], new Dictionary<Guid, Guid[]> { [Recorder] = [personA] }));
+        // The decider writes too.
+        Assert.Equal(FinanceSecondPerson.Same, FinanceSecondPerson.Check(Recorder, true, [personA], new Dictionary<Guid, Guid[]> { [Recorder] = [personA] }));
+        // Unlinked decider, unlinked writer.
+        Assert.Equal(FinanceSecondPerson.DeciderUnlinked, FinanceSecondPerson.Check(Approver, false, [], new Dictionary<Guid, Guid[]> { [Recorder] = [personA] }));
+        Assert.Equal(FinanceSecondPerson.DeciderUnlinked, FinanceSecondPerson.Check(Approver, false, [personB], new Dictionary<Guid, Guid[]> { [Recorder] = [personA] }));
+        Assert.Equal(FinanceSecondPerson.WriterUnlinked, FinanceSecondPerson.Check(Approver, true, [personB], new Dictionary<Guid, Guid[]> { [Recorder] = [] }));
+        // Different linked persons.
+        Assert.Null(FinanceSecondPerson.Check(Approver, true, [personB], new Dictionary<Guid, Guid[]> { [Recorder] = [personA] }));
+        // The person refusal reaches the approval of invoices and budgets.
+        Assert.Equal(FinanceSecondPerson.WriterUnlinked, FinancePolicy.Invoice(FinancePolicy.Submitted, "APPROVE", null, Approver, [Recorder], FinanceSecondPerson.WriterUnlinked, [], FinancePolicy.Matched, false).Refusal);
+        Assert.Equal(FinanceSecondPerson.DeciderUnlinked, FinancePolicy.Budget(FinancePolicy.Submitted, "APPROVE", null, Approver, [Recorder], true, FinanceSecondPerson.DeciderUnlinked).Refusal);
+    }
+
+    [Fact]
+    public void The_fictional_demo_budget_is_never_submitted_or_approved_unchanged()
+    {
+        Assert.Equal("budget_synthetic", FinancePolicy.Budget(FinancePolicy.Draft, "SUBMIT", null, Recorder, [], true, null, synthetic: true).Refusal);
+        Assert.Equal("budget_synthetic", FinancePolicy.Budget(FinancePolicy.Submitted, "APPROVE", null, Approver, [Recorder], true, null, synthetic: true).Refusal);
+    }
+
+    [Theory]
+    [InlineData("10.00", "EUR", true)] [InlineData("0.001", "EUR", false)] [InlineData("1.5", "JPY", false)] [InlineData("1", "JPY", true)] [InlineData("1.001", "KWD", true)] [InlineData("1.0001", "KWD", false)] [InlineData("1", "XXQ", false)]
+    public void An_amount_carries_at_most_the_minor_unit_of_its_currency(string amount, string currency, bool fits) =>
+        Assert.Equal(fits, FinancePolicy.FitsCurrency(decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), currency));
+
+    [Fact]
+    public void Too_precise_amounts_are_refused_with_their_own_code()
+    {
+        Assert.Equal(FinancePolicy.PrecisionCode, FinancePolicy.PaymentRefusal(FinancePolicy.Approved, "EUR", 100, "EUR", 0.001m, Today, Today, "CASH", null));
+        Assert.True(FinancePolicy.HasPrecisionError(FinancePolicy.Validate(new BudgetContent("FICTIONAL", 2027, "CC", "EUR", null, [new(1, "FICT", "0.001")]))));
+        var invoice = new InvoiceContent(null, null, null, null, null, null, "EUR", null, null, null, [new("FICTIONAL", "1", "1", "0.001", null)]);
+        Assert.True(FinancePolicy.HasPrecisionError(FinancePolicy.Validate(FinancePolicy.Purchase, invoice, out _)));
     }
 }

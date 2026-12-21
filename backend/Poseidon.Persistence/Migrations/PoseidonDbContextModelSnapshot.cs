@@ -1565,6 +1565,11 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<long>("Revision")
                         .HasColumnType("bigint");
 
@@ -1626,7 +1631,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("Budgets", "finance", t =>
                         {
-                            t.HasCheckConstraint("CK_Budget_State", "\"Revision\">0 AND \"VersionNo\">0 AND \"Year\" BETWEEN 2000 AND 2100 AND \"Total\">=0 AND \"State\" IN ('DRAFT','SUBMITTED','APPROVED','REJECTED','SUPERSEDED','WITHDRAWN') AND \"Currency\" ~ '^[A-Z]{3}$' AND length(btrim(\"CostCentre\"))>0 AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
+                            t.HasCheckConstraint("CK_Budget_State", "\"Revision\">0 AND \"VersionNo\">0 AND \"Year\" BETWEEN 2000 AND 2100 AND \"Total\">=0 AND \"State\" IN ('DRAFT','SUBMITTED','APPROVED','REJECTED','SUPERSEDED','WITHDRAWN') AND \"Currency\" ~ '^[A-Z]{3}$' AND length(btrim(\"CostCentre\"))>0 AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"Provenance\"='UserDeclaredUnverified' OR \"Provenance\"='SyntheticUnverified' AND \"State\"='DRAFT') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
                         });
                 });
 

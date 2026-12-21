@@ -28,6 +28,8 @@ public sealed class Budget : IFinanceHead
     public string? Notes { get; set; }
     public decimal Total { get; set; }
     public string State { get; set; } = FinancePolicy.Draft;
+    // SyntheticUnverified: the FICTIONAL demo draft; it is never submitted or approved until a person saves it (which makes it UserDeclaredUnverified).
+    public string Provenance { get; set; } = "UserDeclaredUnverified";
     public string AuthorsJson { get; set; } = "[]";
     public Guid CreatedBy { get; set; }
     public Guid? ApprovedBy { get; set; }
@@ -204,7 +206,7 @@ public static class FinanceStorage
         model.Entity<Budget>(b =>
         {
             b.ToTable("Budgets", Schema, t => t.HasCheckConstraint("CK_Budget_State", "\"Revision\">0 AND \"VersionNo\">0 AND \"Year\" BETWEEN 2000 AND 2100 AND \"Total\">=0 AND \"State\" IN (" + In(FinancePolicy.BudgetStates) + ") AND " + SupplyStorage.Currency("Currency") +
-                " AND length(btrim(\"CostCentre\"))>0 AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND " + NotAuthor));
+                " AND length(btrim(\"CostCentre\"))>0 AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"Provenance\"='UserDeclaredUnverified' OR \"Provenance\"='SyntheticUnverified' AND \"State\"='DRAFT') AND " + NotAuthor));
             b.HasKey(x => new { x.TenantId, x.Id }); b.Property(x => x.Version).IsRowVersion();
             b.HasIndex(x => new { x.TenantId, x.SeriesId, x.VersionNo }).IsUnique();
             // One approved version and one open version of a plan.
@@ -212,7 +214,7 @@ public static class FinanceStorage
             b.HasIndex(x => new { x.TenantId, x.CostCentre, x.Year, x.VesselId }).HasDatabaseName("UX_Budget_Open").IsUnique().AreNullsDistinct(false).HasFilter("\"State\" IN ('DRAFT','SUBMITTED')");
             SupplyStorage.OfVessel(b, x => new { x.TenantId, x.VesselId }, "FK_Budget_Vessel");
             b.Property(x => x.CostCentre).HasMaxLength(60); b.Property(x => x.Currency).HasMaxLength(3); b.Property(x => x.Title).HasMaxLength(200); b.Property(x => x.Notes).HasMaxLength(2000);
-            b.Property(x => x.Total).HasPrecision(Money, SupplyAmounts.PriceScale); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.AuthorsJson).HasColumnType("text");
+            b.Property(x => x.Total).HasPrecision(Money, SupplyAmounts.PriceScale); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Provenance).HasMaxLength(32); b.Property(x => x.AuthorsJson).HasColumnType("text");
         });
         model.Entity<BudgetLine>(b =>
         {

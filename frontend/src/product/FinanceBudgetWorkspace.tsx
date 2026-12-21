@@ -91,13 +91,15 @@ function BudgetForm({ data, row, from, vessel, session, go, reload, setDirty }: 
 }
 function BudgetRecord({ row, withdraw, session, go, reload }: { row: Budget; withdraw: boolean; session: Session | null; go: Go; reload: () => void }) {
   const { language, c } = useFinanceLanguage(), command = useSupplyCommand(session), u = row.use, money = (value: string | null) => <MaybeAmount value={value} currency={row.currency} language={language} c={c} unconverted={u.unconverted}/>
+  const withheld = <span data-state="WITHHELD">{c.withheld}</span>
   return <><PageTop title={`${row.year} · ${row.costCentre} · ${row.title}`} badge={<StateBadge c={c} code={row.state}/>} intro={place(c, row)} back={base} c={c} go={go} actions={<>
     {row.canEdit && <Button variant="outline" onClick={() => go(`${base}/${row.id}/edit`)}>{editText(language)}</Button>}{row.canRevise && <Button variant="outline" onClick={() => go(`${base}/new?revises=${row.id}`)}>{c.newVersion}</Button>}</>}/>
     <CommandNote command={command} c={c} language={language}/>
     <Section id="fb-details" title={c.details}><Facts rows={[[c.versionNo, String(row.versionNo)], [c.currency, row.currency], [c.APPROVED, row.approvedBy && <span key="a"><PersonRef id={row.approvedBy}/> · <DateTimeText value={row.approvedAt}/></span>], [c.notes, row.notes]]}/></Section>
+    {/* QA NP-13: committed spend comes from order prices; without purchase.price.read it is withheld, never zero. */}
     <Section id="fb-use" title={c.use}>{u.unconverted > 0 && <p role="note" data-state="UNKNOWN">{c.unconvertedNote.replace('{{count}}', String(u.unconverted))}</p>}
-      <Facts rows={[[c.planned, <Amount key="p" value={u.planned} currency={row.currency} language={language}/>], [c.committed, money(u.committed)], [c.actual, money(u.actual)], [c.remaining, money(u.remaining)],
-        [c.percentUsed, u.percent === null ? <span key="u" data-state="UNKNOWN">{c.unknown}</span> : `${decimalText(u.percent, language)} %`]]}/>
+      <Facts rows={[[c.planned, <Amount key="p" value={u.planned} currency={row.currency} language={language}/>], [c.committed, u.committedHidden ? withheld : money(u.committed)], [c.actual, money(u.actual)], [c.remaining, u.committedHidden ? withheld : money(u.remaining)],
+        [c.percentUsed, u.committedHidden ? withheld : u.percent === null ? <span key="u" data-state="UNKNOWN">{c.unknown}</span> : `${decimalText(u.percent, language)} %`]]}/>
       <p className="vessel-registry__hint">{c.useNote}</p></Section>
     <Section id="fb-periods" title={c.periods}><Table label={c.periods} head={[c.month, c.planned, c.actual]}>{row.periods.map(p => <tr key={p.period}><td>{monthName(p.period, language)}</td><td><Amount value={p.planned} currency={row.currency} language={language}/></td>
       <td><MaybeAmount value={p.actual} currency={row.currency} language={language} c={c}/></td></tr>)}</Table></Section>

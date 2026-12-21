@@ -310,7 +310,11 @@
       "portal_lifetime_not_configured": "Tedarikçi portalı bağlantılarının süresi finans ayarlarında onaylı değil; bu yüzden bağlantı oluşturulamaz.",
       "portal_link_unavailable": "Bu bağlantı geçersiz veya süresi dolmuş.",
       "order_not_invoiceable": "Bu sipariş mevcut durumunda faturalanamaz.",
-      "rfq_closed": "Bu teklif isteği artık teklif kabul etmiyor."
+      "rfq_closed": "Bu teklif isteği artık teklif kabul etmiyor.",
+      "person_link_required_to_decide": "Önce bu hesabı İK'da bir kişiye bağlayın; ikinci kişi kontrolü kim olduğunuzu bilmelidir.",
+      "writer_person_link_required": "Bunu yazan veya gönderen bir kişinin hesabı İK'da henüz bir kişiye bağlı değil. Önce İK o hesabı bağlasın; ikinci kişi kontrolü kimin yazdığını bilmelidir.",
+      "budget_synthetic": "Bu örnek bütçedir. Gönderilmeden veya onaylanmadan önce değiştirip kaydedin.",
+      "amount_precision_exceeds_currency": "Bir tutarda para biriminin izin verdiğinden fazla ondalık basamak var. Tutarı para biriminin en küçük biriminde girin (örneğin 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

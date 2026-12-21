@@ -310,7 +310,11 @@
       "portal_lifetime_not_configured": "La vigencia de los enlaces del portal de proveedores no está aprobada en los ajustes financieros, así que no se puede crear ningún enlace.",
       "portal_link_unavailable": "Este enlace no es válido o ha caducado.",
       "order_not_invoiceable": "Este pedido no puede facturarse en su estado actual.",
-      "rfq_closed": "Esta solicitud de oferta ya no acepta ofertas."
+      "rfq_closed": "Esta solicitud de oferta ya no acepta ofertas.",
+      "person_link_required_to_decide": "Vincule primero esta cuenta a una persona en RR. HH.; una comprobación por segunda persona necesita saber quién es usted.",
+      "writer_person_link_required": "Una persona que redactó o envió esto aún no tiene una cuenta vinculada a una persona en RR. HH. Pida primero que se vincule esa cuenta; el control de una segunda persona debe saber quién lo redactó.",
+      "budget_synthetic": "Este es el presupuesto de ejemplo. Cámbielo y guárdelo antes de poder enviarlo o aprobarlo.",
+      "amount_precision_exceeds_currency": "Un importe tiene más decimales de los que permite su moneda. Introdúzcalo en la unidad más pequeña de la moneda (por ejemplo 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

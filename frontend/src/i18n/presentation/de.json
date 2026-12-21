@@ -310,7 +310,11 @@
       "portal_lifetime_not_configured": "Die Gültigkeit der Lieferantenportal-Links ist in den Finanzeinstellungen nicht freigegeben, daher kann kein Link ausgestellt werden.",
       "portal_link_unavailable": "Dieser Link ist ungültig oder abgelaufen.",
       "order_not_invoiceable": "Diese Bestellung kann in ihrem jetzigen Zustand nicht berechnet werden.",
-      "rfq_closed": "Diese Angebotsanfrage nimmt keine Angebote mehr an."
+      "rfq_closed": "Diese Angebotsanfrage nimmt keine Angebote mehr an.",
+      "person_link_required_to_decide": "Verknüpfen Sie dieses Konto zuerst in der Personalabteilung mit einer Person; eine Zweitprüfung muss wissen, wer Sie sind.",
+      "writer_person_link_required": "Eine Person, die dies geschrieben oder eingereicht hat, hat noch kein Konto, das in der Personalabteilung mit einer Person verknüpft ist. Lassen Sie dieses Konto zuerst verknüpfen; die Zweitprüfung muss wissen, wer es geschrieben hat.",
+      "budget_synthetic": "Dies ist das Beispielbudget. Ändern und speichern Sie es, bevor es eingereicht oder genehmigt werden kann.",
+      "amount_precision_exceeds_currency": "Ein Betrag hat mehr Nachkommastellen, als seine Währung erlaubt. Geben Sie ihn in der kleinsten Einheit der Währung ein (z. B. 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

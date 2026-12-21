@@ -28,7 +28,8 @@ public sealed record FinanceEventDto(long Revision, string Action, string State,
 public sealed record BudgetLineDto(int LineNo, int Period, string Category, string Amount);
 // Actual is null when an invoice of the month could not be converted with a recorded rate.
 public sealed record BudgetPeriodDto(int Period, string Planned, string? Actual);
-public sealed record BudgetUseDto(string Planned, string? Committed, string? Actual, string? Remaining, string? Percent, int Unconverted);
+// CommittedHidden: the committed part comes from order prices, which this reader may not see (purchase.price.read); Committed, Remaining and Percent are then withheld, not zero.
+public sealed record BudgetUseDto(string Planned, string? Committed, string? Actual, string? Remaining, string? Percent, int Unconverted, bool CommittedHidden);
 public sealed record BudgetDto(Guid Id, Guid SeriesId, int VersionNo, Guid? VesselId, string? VesselCode, string? VesselName, int Year, string CostCentre, string Currency, string Title, string? Notes, string Total, string State,
     BudgetLineDto[] Lines, BudgetPeriodDto[] Periods, BudgetUseDto Use, long Revision, uint Version, Guid CreatedBy, Guid? ApprovedBy, DateTimeOffset? ApprovedAt, DateTimeOffset SavedAt, bool CanEdit, bool CanRevise, SupplyStepDto[] Steps, FinanceEventDto[] History);
 public sealed record BudgetsDto(string SchemaVersion, BudgetDto[] Items, int Total, int Page, int PageSize, string[] Currencies, OperationVesselDto[] Vessels, bool CanWriteShore, bool ShowsShore, string[] Coverage);
@@ -43,7 +44,8 @@ public sealed record PaymentCommand([property: JsonRequired] uint ExpectedVersio
 { public override string ToString() => nameof(PaymentCommand); }
 public sealed record InvoiceLineDto(int LineNo, string Description, string Quantity, string UnitPrice, string TaxAmount, string Amount, int? OrderLineNo);
 public sealed record MatchLineDto(int LineNo, int? OrderLineNo, string State, string[] Findings, string? OrderedPrice, string? Accepted, string? Invoiced);
-public sealed record MatchDto(string State, MatchLineDto[] Lines, string? PriceTolerancePercent, string? QuantityTolerancePercent);
+// PricesHidden: the ordered prices come from the order, which this reader may not see (purchase.price.read); OrderedPrice is then withheld, not zero.
+public sealed record MatchDto(string State, MatchLineDto[] Lines, string? PriceTolerancePercent, string? QuantityTolerancePercent, bool PricesHidden);
 public sealed record PaymentDto(Guid Id, int Sequence, string Amount, string Currency, DateOnly PaidOn, string Method, string? Reference, Guid? ReversesId, string? Reason, Guid? ReversedById, Guid ActorId, DateTimeOffset RecordedAt);
 // BaseState: NOT_CONFIGURED (no base currency approved), PENDING (not recorded yet), SAME, CONVERTED (with the recorded rate below) or NO_RATE.
 public sealed record BaseRateDto(Guid Id, string Rate, DateOnly RateOn, string Source);
@@ -79,13 +81,14 @@ internal static class Finance
     {
         c.Db.FinanceEvents.Add(Event(head, action, reason, content, c.Actor.Id, c.Now)); await c.Db.SaveChangesAsync(c.Ct); return RiskOutcome.Ok(head.Id, head.Revision);
     }
-    // Two accounts of one person are one person: who recorded something never decides it under another account (HrPersonAccounts, approved links, ever).
-    internal static async Task<bool> SharesPerson(PoseidonDbContext db, Guid actor, IReadOnlyCollection<Guid> others, CancellationToken ct)
+    // QA NP-13: the second person is a PERSON (FinanceSecondPerson): the decider needs an active approved account-person link, every writer an approved
+    // link (ended links count), and no writer may share a person with the decider. Fails closed for unlinked accounts.
+    internal static async Task<string?> SecondPerson(PoseidonDbContext db, Guid decider, IEnumerable<Guid> writers, CancellationToken ct)
     {
-        var accounts = others.Append(actor).Distinct().ToArray();
-        var links = await db.HrPersonAccounts.AsNoTracking().Where(l => accounts.Contains(l.AccountId) && l.ApprovedBy != null).Select(l => new { l.AccountId, l.PersonId }).ToArrayAsync(ct);
-        var mine = links.Where(l => l.AccountId == actor).Select(l => l.PersonId).ToHashSet();
-        return links.Any(l => l.AccountId != actor && mine.Contains(l.PersonId));
+        var authors = writers.Distinct().ToArray(); var ids = authors.Append(decider).Distinct().ToArray();
+        var links = await db.HrPersonAccounts.AsNoTracking().Where(l => ids.Contains(l.AccountId) && l.ApprovedBy != null).Select(l => new { l.AccountId, l.PersonId, l.State }).ToArrayAsync(ct);
+        var persons = links.ToLookup(l => l.AccountId, l => l.PersonId);
+        return FinanceSecondPerson.Check(decider, links.Any(l => l.AccountId == decider && l.State == "Active"), [.. persons[decider].Distinct()], authors.ToDictionary(w => w, w => persons[w].Distinct().ToArray()));
     }
     // The rows a reader sees: vessel rows of the reach, office rows for a reader of the whole company.
     internal static IQueryable<T> Seen<T>(HttpContext h, IQueryable<T> rows, TrustedActor a, OperationVesselReach reach) where T : class, IFinanceHead
@@ -107,18 +110,20 @@ public static class FinanceSettingEndpoints
         g.MapGet("", List).WithName("FinanceSettingList").Produces<FinanceSettingsDto>();
         void Map<T>(string method, string path, string name, Func<HttpContext, TrustedActor, bool> allowed, Func<RiskContext<T>, Task<RiskOutcome>> apply) where T : class =>
             g.MapMethods(path, [method], (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<T>(h, db, name, Command, false, id, null, (a, _) => allowed(h, a), _ => id, apply,
-                async (d, a, _, key, ct) => await d.FinanceSettingSets.AsNoTracking().SingleOrDefaultAsync(r => r.Id == key, ct) is { } row ? Dto(h, a, row) : null)).WithName(name).Accepts<T>("application/json").Produces<FinanceSettingSetDto>();
+                async (d, a, _, key, ct) => await d.FinanceSettingSets.AsNoTracking().SingleOrDefaultAsync(r => r.Id == key, ct) is { } row ? await Described(h, d, a, row, ct) : null)).WithName(name).Accepts<T>("application/json").Produces<FinanceSettingSetDto>();
         Map<FinanceSettingSaveCommand>("PUT", "/{id:guid}", "FinanceSettingSave", Drafts, Save);
         Map<FinanceSettingDecisionCommand>("POST", "/{id:guid}/decision", "FinanceSettingDecide", Approves, Decide);
     }
     private static bool Drafts(HttpContext h, TrustedActor a) => a.CanManage && SupplyAccess.Has(a, CompanyRulePolicy.DraftPermission) && SupplyAccess.Human(h, a);
     private static bool Approves(HttpContext h, TrustedActor a) => a.CanManage && SupplyAccess.Has(a, CompanyRulePolicy.ApprovePermission) && SupplyAccess.Human(h, a);
-    private static FinanceSettingSetDto Dto(HttpContext h, TrustedActor a, FinanceSettingSet r)
+    private static async Task<FinanceSettingSetDto> Described(HttpContext h, PoseidonDbContext db, TrustedActor a, FinanceSettingSet r, CancellationToken ct) =>
+        Dto(h, a, r, r.State == CompanyRulePolicy.Draft ? await Finance.SecondPerson(db, a.Id, RiskCommands.AuthorIds(r.AuthorsJson), ct) : null);
+    private static FinanceSettingSetDto Dto(HttpContext h, TrustedActor a, FinanceSettingSet r, string? person)
     {
         string? Refusal(string decision)
         {
             var code = FinancePolicy.SettingDecisionRefusal(r.State, decision, PurchaseRequisitionEndpoints.Why, a.Id, RiskCommands.AuthorIds(r.AuthorsJson), r.Provenance == "SyntheticUnverified");
-            return code == "invalid_state" ? code : !Approves(h, a) ? "permission_denied" : code;
+            return code == "invalid_state" ? code : !Approves(h, a) ? "permission_denied" : code ?? (decision == "APPROVE" ? person : null);
         }
         return new(r.Id, r.Revision, r.State, SupplyAccess.Of<FinanceSettingContent>(r.ContentJson), r.Provenance, r.ActorId, r.SavedAt, r.ApprovedBy, r.ApprovedAt, r.ApprovalReason, r.EndedBy, r.EndedAt, r.EndReason, r.Version,
             r.State == CompanyRulePolicy.Draft && Drafts(h, a), Refusal("APPROVE"), Refusal("WITHDRAW"));
@@ -128,7 +133,8 @@ public static class FinanceSettingEndpoints
         h.Response.Headers.CacheControl = "no-store"; var ct = h.RequestAborted; if (!RiskCommands.Query(h, false, out _)) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
         var a = RiskCommands.Actor(h); if (!Finance.Reads(a) && !SupplyAccess.Has(a, CompanyRulePolicy.ReadPermission) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, Read, 403, "permission_denied");
         var rows = await db.FinanceSettingSets.AsNoTracking().OrderByDescending(r => r.Revision).Take(100).ToArrayAsync(ct);
-        return await SupplyAccess.Ok(h, Read, new FinanceSettingsDto("finance-settings.v1", [.. rows.Select(r => Dto(h, a, r))], IsoCurrency.Codes, FinancePolicy.MaxPortalDays, Drafts(h, a), Approves(h, a)));
+        async Task<FinanceSettingSetDto[]> RowsOf() { var list = new List<FinanceSettingSetDto>(); foreach (var r in rows) list.Add(await Described(h, db, a, r, ct)); return [.. list]; }
+        return await SupplyAccess.Ok(h, Read, new FinanceSettingsDto("finance-settings.v1", await RowsOf(), IsoCurrency.Codes, FinancePolicy.MaxPortalDays, Drafts(h, a), Approves(h, a)));
     }
     private static async Task<RiskOutcome> Save(RiskContext<FinanceSettingSaveCommand> c)
     {
@@ -149,7 +155,7 @@ public static class FinanceSettingEndpoints
         if (row.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
         var authors = RiskCommands.AuthorIds(row.AuthorsJson);
         if (FinancePolicy.SettingDecisionRefusal(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, authors, row.Provenance == "SyntheticUnverified") is { } code) return SupplyAccess.Refuse(code);
-        if (cmd.Decision == "APPROVE" && await Finance.SharesPerson(c.Db, c.Actor.Id, authors, c.Ct)) return SupplyAccess.Refuse("separation_of_duties");
+        if (cmd.Decision == "APPROVE" && await Finance.SecondPerson(c.Db, c.Actor.Id, authors, c.Ct) is { } person) return SupplyAccess.Refuse(person);
         if (cmd.Decision == "WITHDRAW") (row.State, row.EndedBy, row.EndedAt, row.EndReason) = (CompanyRulePolicy.Withdrawn, c.Actor.Id, c.Now, cmd.Reason);
         else
         {
@@ -231,17 +237,19 @@ public static class BudgetEndpoints
         var series = rows.Select(r => r.SeriesId).Distinct().ToArray();
         var open = (await db.Budgets.AsNoTracking().Where(b => series.Contains(b.SeriesId) && (b.State == FinancePolicy.Draft || b.State == FinancePolicy.Submitted)).Select(b => b.SeriesId).ToArrayAsync(ct)).ToHashSet();
         var events = history ? (await db.FinanceEvents.AsNoTracking().Where(e => e.BudgetId != null && ids.Contains(e.BudgetId.Value)).OrderByDescending(e => e.Revision).Take(200).ToArrayAsync(ct)).ToLookup(e => e.BudgetId!.Value) : null;
-        var result = new List<BudgetDto>();
+        var result = new List<BudgetDto>(); var prices = SupplyAccess.SeesPrices(a);
         foreach (var b in rows)
         {
             var mine = lines[b.Id].ToArray(); var authors = RiskCommands.AuthorIds(b.AuthorsJson);
             var (use, months) = b.State == FinancePolicy.Approved ? await Use(db, b, b.Total, ct) : (new FinancePolicy.Utilisation(b.Total, null, null, null, null, 0), new decimal?[12]);
-            string? Open(string action) { var refusal = FinancePolicy.Budget(b.State, action, PurchaseRequisitionEndpoints.Why, a.Id, authors, mine.Length > 0).Refusal; return refusal == "invalid_state" ? refusal : !May(h, a, b.VesselId, action, b.State) ? "permission_denied" : refusal; }
+            var person = b.State == FinancePolicy.Submitted ? await Finance.SecondPerson(db, a.Id, authors, ct) : null;
+            string? Open(string action) { var refusal = FinancePolicy.Budget(b.State, action, PurchaseRequisitionEndpoints.Why, a.Id, authors, mine.Length > 0, person, b.Provenance == "SyntheticUnverified").Refusal; return refusal == "invalid_state" ? refusal : !May(h, a, b.VesselId, action, b.State) ? "permission_denied" : refusal; }
             Vessel? v = b.VesselId is { } vid ? vessels[vid] : null;
             result.Add(new(b.Id, b.SeriesId, b.VersionNo, b.VesselId, v?.Code, v?.Name, b.Year, b.CostCentre, b.Currency, b.Title, b.Notes, Finance.Money(b.Total), b.State,
                 [.. mine.Select(l => new BudgetLineDto(l.LineNo, l.Period, l.Category, Finance.Money(l.Amount)))],
                 [.. Enumerable.Range(1, 12).Select(m => new BudgetPeriodDto(m, Finance.Money(mine.Where(l => l.Period == m).Sum(l => l.Amount)), b.State == FinancePolicy.Approved ? SupplyAmounts.Text(months[m - 1]) : null))],
-                new(Finance.Money(use.Planned), SupplyAmounts.Text(use.Committed), SupplyAmounts.Text(use.Actual), SupplyAmounts.Text(use.Remaining), SupplyAmounts.Text(use.Percent), use.Unconverted),
+                prices ? new(Finance.Money(use.Planned), SupplyAmounts.Text(use.Committed), SupplyAmounts.Text(use.Actual), SupplyAmounts.Text(use.Remaining), SupplyAmounts.Text(use.Percent), use.Unconverted, false)
+                    : new(Finance.Money(use.Planned), null, SupplyAmounts.Text(use.Actual), null, null, use.Unconverted, b.State == FinancePolicy.Approved),
                 b.Revision, b.Version, b.CreatedBy, b.ApprovedBy, b.ApprovedAt, b.SavedAt, b.State == FinancePolicy.Draft && Writes(h, a, b.VesselId), b.State == FinancePolicy.Approved && !open.Contains(b.SeriesId) && Writes(h, a, b.VesselId),
                 [.. FinancePolicy.BudgetActions.Select(x => new SupplyStepDto(x, Open(x)))], events == null ? [] : [.. events[b.Id].Select(Finance.Dto)]));
         }
@@ -249,7 +257,7 @@ public static class BudgetEndpoints
     }
     private static async Task<RiskOutcome> Save(RiskContext<BudgetSaveCommand> c)
     {
-        var cmd = c.Command; if (FinancePolicy.Validate(cmd.Content) is { Count: > 0 } errors) return RiskOutcome.Invalid(errors);
+        var cmd = c.Command; if (FinancePolicy.Validate(cmd.Content) is { Count: > 0 } errors) return FinancePolicy.HasPrecisionError(errors) ? RiskOutcome.Invalid(errors, 422, FinancePolicy.PrecisionCode) : RiskOutcome.Invalid(errors);
         var id = c.RouteId!.Value; Budget row; BudgetLine[] before = [];
         if (cmd.ExpectedVersion != 0)
         {
@@ -278,6 +286,7 @@ public static class BudgetEndpoints
             c.Db.Budgets.Add(row);
         }
         var next = cmd.Content.Lines.Select((l, i) => new BudgetLine { TenantId = row.TenantId, BudgetId = id, LineNo = i + 1, Period = l.Period, Category = l.Category, Amount = FinancePolicy.Amount(l.Amount, out var v) ? new Money(v, cmd.Content.Currency).Rounded().Amount : 0 }).ToArray();
+        row.Provenance = "UserDeclaredUnverified";
         (row.Title, row.Year, row.CostCentre, row.Currency, row.Notes, row.Total, row.SavedAt, row.AuthorsJson) = (cmd.Content.Title, cmd.Content.Year, cmd.Content.CostCentre, cmd.Content.Currency, cmd.Content.Notes, next.Sum(l => l.Amount), c.Now, RiskCommands.WithAuthor(row.AuthorsJson, c.Actor.Id));
         Purchasing.Replace(c.Db, before, next, l => l.LineNo);
         return await Finance.Commit(c, row, cmd.ExpectedVersion == 0 ? "CREATE" : "EDIT", null, Content(row, next));
@@ -288,9 +297,9 @@ public static class BudgetEndpoints
         if (!FinancePolicy.BudgetActions.Contains(cmd.Action)) return RiskOutcome.Fail(400, "invalid_request");
         if (!May(h, c.Actor, row!.VesselId, cmd.Action, row.State)) return RiskOutcome.Fail(403, "permission_denied");
         var lines = await c.Db.BudgetLines.AsNoTracking().Where(l => l.BudgetId == row.Id).OrderBy(l => l.LineNo).ToArrayAsync(c.Ct); var authors = RiskCommands.AuthorIds(row.AuthorsJson);
-        var step = FinancePolicy.Budget(row.State, cmd.Action, cmd.Reason, c.Actor.Id, authors, lines.Length > 0);
+        var person = cmd.Action == "APPROVE" && row.State == FinancePolicy.Submitted ? await Finance.SecondPerson(c.Db, c.Actor.Id, authors, c.Ct) : null;
+        var step = FinancePolicy.Budget(row.State, cmd.Action, cmd.Reason, c.Actor.Id, authors, lines.Length > 0, person, row.Provenance == "SyntheticUnverified");
         if (step.To == null) return SupplyAccess.Refuse(step.Refusal!);
-        if (cmd.Action == "APPROVE" && await Finance.SharesPerson(c.Db, c.Actor.Id, authors, c.Ct)) return SupplyAccess.Refuse("separation_of_duties");
         if (cmd.Action == "APPROVE" && await c.Db.Budgets.SingleOrDefaultAsync(b => b.Id != row.Id && b.Year == row.Year && b.CostCentre == row.CostCentre && b.VesselId == row.VesselId && b.State == FinancePolicy.Approved, c.Ct) is { } old)
         {
             // One approved version: the one this replaces leaves first.
@@ -395,15 +404,16 @@ public static class InvoiceEndpoints
         var payments = (await db.Payments.AsNoTracking().Where(p => ids.Contains(p.InvoiceId)).OrderBy(p => p.Sequence).ToArrayAsync(ct)).ToLookup(p => p.InvoiceId);
         var rateIds = rows.Select(r => r.BaseRateId).OfType<Guid>().Distinct().ToArray(); var rates = await db.ExchangeRates.AsNoTracking().Where(r => rateIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, ct);
         var events = history ? (await db.FinanceEvents.AsNoTracking().Where(e => e.InvoiceId != null && ids.Contains(e.InvoiceId.Value)).OrderByDescending(e => e.Revision).Take(200).ToArrayAsync(ct)).ToLookup(e => e.InvoiceId!.Value) : null;
-        var settings = Finance.Content(await Finance.Settings(db, ct)); var today = DateOnly.FromDateTime(db.Clock.GetUtcNow().UtcDateTime); var result = new List<InvoiceDto>();
+        var settings = Finance.Content(await Finance.Settings(db, ct)); var today = DateOnly.FromDateTime(db.Clock.GetUtcNow().UtcDateTime); var result = new List<InvoiceDto>(); var prices = SupplyAccess.SeesPrices(a);
         foreach (var i in rows)
         {
             var mine = lines[i.Id].ToArray(); var paid = payments[i.Id].ToArray(); var sum = paid.Sum(p => p.Amount); var content = Content(i, mine);
             var missing = i.State == FinancePolicy.Draft ? FinancePolicy.Missing(i.Kind, content) : [];
             var match = await MatchOf(db, i, mine, settings, ct); var authors = RiskCommands.AuthorIds(i.AuthorsJson);
+            var person = i.State == FinancePolicy.Submitted ? await Finance.SecondPerson(db, a.Id, authors, ct) : null;
             string? Open(string action)
             {
-                var refusal = FinancePolicy.Invoice(i.State, action, PurchaseRequisitionEndpoints.Why, a.Id, authors, false, missing, match.State, sum != 0).Refusal;
+                var refusal = FinancePolicy.Invoice(i.State, action, PurchaseRequisitionEndpoints.Why, a.Id, authors, person, missing, match.State, paid.Length > 0).Refusal;
                 return refusal == "invalid_state" ? refusal : !May(h, a, i.VesselId, action, i.State) ? "permission_denied" : refusal;
             }
             var baseState = settings?.BaseCurrency == null && i.BaseCurrency == null ? "NOT_CONFIGURED" : i.State is FinancePolicy.Draft ? "PENDING" : i.BaseTotal == null ? "NO_RATE" : i.BaseRateId == null ? "SAME" : "CONVERTED";
@@ -412,7 +422,7 @@ public static class InvoiceEndpoints
                 i.OrderId is { } oid && orders.TryGetValue(oid, out var on) ? Purchasing.Number("PO", on) : null, i.Counterparty, i.ExternalNumber, i.IssuedOn, i.DueOn, i.Currency, Finance.Money(i.Total), Finance.Money(i.TaxTotal), i.CostCentre, i.Category, i.Notes,
                 i.State, i.Origin, i.SubmissionId, baseState, i.BaseCurrency, SupplyAmounts.Text(i.BaseTotal), i.BaseRateId is { } rid && rates.TryGetValue(rid, out var rate) ? new BaseRateDto(rate.Id, SupplyAmounts.Text(rate.Rate), rate.RateOn, rate.Source) : null,
                 [.. mine.Select(l => new InvoiceLineDto(l.LineNo, l.Description, SupplyAmounts.Text(l.Quantity), SupplyAmounts.Text(l.UnitPrice), Finance.Money(l.TaxAmount), Finance.Money(l.Amount), l.OrderLineNo))], missing,
-                new(match.State, [.. match.Lines.Select(m => new MatchLineDto(m.LineNo, m.OrderLineNo, m.State, m.Findings, SupplyAmounts.Text(m.OrderedPrice), SupplyAmounts.Text(m.Accepted), SupplyAmounts.Text(m.Invoiced)))], settings?.PriceTolerancePercent, settings?.QuantityTolerancePercent),
+                new(match.State, [.. match.Lines.Select(m => new MatchLineDto(m.LineNo, m.OrderLineNo, m.State, m.Findings, prices ? SupplyAmounts.Text(m.OrderedPrice) : null, SupplyAmounts.Text(m.Accepted), SupplyAmounts.Text(m.Invoiced)))], settings?.PriceTolerancePercent, settings?.QuantityTolerancePercent, !prices && i.OrderId != null),
                 Finance.Money(sum), Finance.Money(i.Total - sum), FinancePolicy.PaymentState(i.Total, sum), i.State == FinancePolicy.Approved && i.DueOn is { } due && due < today && sum < i.Total,
                 [.. paid.Select(p => new PaymentDto(p.Id, p.Sequence, Finance.Money(p.Amount), p.Currency, p.PaidOn, p.Method, p.Reference, p.ReversesId, p.Reason, reversed.TryGetValue(p.Id, out var by) ? by : null, p.ActorId, p.RecordedAt))],
                 i.ApprovedBy, i.ApprovedAt, i.ApprovedMatch, i.OverrideReason, i.Revision, i.Version, i.CreatedBy, i.SavedAt, i.State == FinancePolicy.Draft && Writes(h, a, i.VesselId), i.State == FinancePolicy.Approved && sum < i.Total && Pays(h, a, i.VesselId),
@@ -423,7 +433,7 @@ public static class InvoiceEndpoints
 
     private static async Task<RiskOutcome> Save(RiskContext<InvoiceSaveCommand> c)
     {
-        var cmd = c.Command; var content = cmd.Content; var errors = FinancePolicy.Validate(cmd.Kind, content, out var priced); if (errors.Count > 0) return RiskOutcome.Invalid(errors);
+        var cmd = c.Command; var content = cmd.Content; var errors = FinancePolicy.Validate(cmd.Kind, content, out var priced); if (errors.Count > 0) return FinancePolicy.HasPrecisionError(errors) ? RiskOutcome.Invalid(errors, 422, FinancePolicy.PrecisionCode) : RiskOutcome.Invalid(errors);
         var id = c.RouteId!.Value; Invoice row; InvoiceLine[] before = [];
         if (cmd.ExpectedVersion != 0)
         {
@@ -477,10 +487,10 @@ public static class InvoiceEndpoints
         var lines = await c.Db.InvoiceLines.AsNoTracking().Where(l => l.InvoiceId == row.Id).OrderBy(l => l.LineNo).ToArrayAsync(c.Ct); var content = Content(row, lines);
         var settings = Finance.Content(await Finance.Settings(c.Db, c.Ct)); var authors = RiskCommands.AuthorIds(row.AuthorsJson);
         var match = cmd.Action == "APPROVE" ? await MatchOf(c.Db, row, lines, settings, c.Ct) : null;
-        var shares = cmd.Action == "APPROVE" && await Finance.SharesPerson(c.Db, c.Actor.Id, authors, c.Ct);
+        var person = cmd.Action == "APPROVE" && row.State == FinancePolicy.Submitted ? await Finance.SecondPerson(c.Db, c.Actor.Id, authors, c.Ct) : null;
         var paid = await c.Db.Payments.AnyAsync(p => p.InvoiceId == row.Id, c.Ct);
         var missing = FinancePolicy.Missing(row.Kind, content);
-        var step = FinancePolicy.Invoice(row.State, cmd.Action, cmd.Reason, c.Actor.Id, authors, shares, missing, match?.State ?? FinancePolicy.NotApplicable, paid);
+        var step = FinancePolicy.Invoice(row.State, cmd.Action, cmd.Reason, c.Actor.Id, authors, person, missing, match?.State ?? FinancePolicy.NotApplicable, paid);
         if (step.To == null) return SupplyAccess.Refuse(step.Refusal!, step.Refusal == "required_fields_missing" ? missing : null);
         if (cmd.Action == "SUBMIT")
         {

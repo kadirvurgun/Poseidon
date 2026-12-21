@@ -24,7 +24,7 @@ public sealed record PortalLinkDto(Guid Id, Guid SupplierId, string SupplierCode
     Guid? RevokedBy, DateTimeOffset? RevokedAt, string? RevokeReason, long Revision, uint Version, bool CanRevoke, string? Token);
 public sealed record PortalLinksDto(string SchemaVersion, PortalLinkDto[] Items, int Total, int Page, int PageSize, int? LinkDays, bool CanIssue);
 public sealed record PortalSubmissionDto(Guid Id, Guid LinkId, Guid SupplierId, string SupplierName, Guid VesselId, string VesselCode, string Kind, Guid? RfqId, string? RfqNumber, Guid? OrderId, string? OrderNumber, JsonElement Content,
-    string State, DateTimeOffset SubmittedAt, Guid? DecidedBy, DateTimeOffset? DecidedAt, string? DecisionReason, Guid? ResultId, long Revision, uint Version, string? AcceptRefusal, string? DeclineRefusal);
+    string State, DateTimeOffset SubmittedAt, Guid? DecidedBy, DateTimeOffset? DecidedAt, string? DecisionReason, Guid? ResultId, long Revision, uint Version, string? AcceptRefusal, string? DeclineRefusal, bool PricesHidden);
 public sealed record PortalSubmissionsDto(string SchemaVersion, PortalSubmissionDto[] Items, int Total, int Page, int PageSize, OperationVesselDto[] Vessels, string[] Coverage);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -144,6 +144,7 @@ public static class SupplierPortalEndpoints
     // ---- Submissions -----------------------------------------------------------------------------------------------
     private static async Task<PortalSubmissionDto[]> Described(HttpContext h, PoseidonDbContext db, TrustedActor a, SupplierPortalSubmission[] rows, CancellationToken ct)
     {
+        var prices = SupplyAccess.SeesPrices(a);
         var suppliers = rows.Select(r => r.SupplierId).Distinct().ToArray(); var names = await db.Suppliers.AsNoTracking().Where(s => suppliers.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name, ct);
         var vesselIds = rows.Select(r => r.VesselId).Distinct().ToArray(); var vessels = await db.Vessels.AsNoTracking().Where(v => vesselIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Code, ct);
         var rfqIds = rows.Select(r => r.RfqId).OfType<Guid>().ToArray(); var rfqs = await db.PurchaseRfqs.AsNoTracking().Where(r => rfqIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.Number, ct);
@@ -156,8 +157,16 @@ public static class SupplierPortalEndpoints
             return code;
         }
         return [.. rows.Select(x => new PortalSubmissionDto(x.Id, x.LinkId, x.SupplierId, names[x.SupplierId], x.VesselId, vessels[x.VesselId], x.Kind, x.RfqId, x.RfqId is { } r && rfqs.TryGetValue(r, out var rn) ? Purchasing.Number("RFQ", rn) : null,
-            x.OrderId, x.OrderId is { } o && orders.TryGetValue(o, out var on) ? Purchasing.Number("PO", on) : null, JsonDocument.Parse(x.ContentJson).RootElement.Clone(), x.State, x.SubmittedAt, x.DecidedBy, x.DecidedAt, x.DecisionReason, x.ResultId,
-            x.Revision, x.Version, Refusal(x, "ACCEPT"), Refusal(x, "DECLINE")))];
+            x.OrderId, x.OrderId is { } o && orders.TryGetValue(o, out var on) ? Purchasing.Number("PO", on) : null, Shown(x), x.State, x.SubmittedAt, x.DecidedBy, x.DecidedAt, x.DecisionReason, x.ResultId,
+            x.Revision, x.Version, Refusal(x, "ACCEPT"), Refusal(x, "DECLINE"), x.Kind == FinancePolicy.Quote && !prices))];
+        // QA NP-13: quoted prices are purchase prices; without purchase.price.read they are withheld like in NP-12 (the field is removed, never zero).
+        JsonElement Shown(SupplierPortalSubmission x)
+        {
+            if (x.Kind != FinancePolicy.Quote || prices) return JsonDocument.Parse(x.ContentJson).RootElement.Clone();
+            var node = System.Text.Json.Nodes.JsonNode.Parse(x.ContentJson)!;
+            if (node["lines"] is System.Text.Json.Nodes.JsonArray lines) foreach (var line in lines.OfType<System.Text.Json.Nodes.JsonObject>()) line.Remove("unitPrice");
+            return JsonDocument.Parse(node.ToJsonString()).RootElement.Clone();
+        }
     }
     private static async Task<IResult> Submissions(HttpContext h, PoseidonDbContext db)
     {
@@ -361,6 +370,7 @@ public static class SupplierPortalEndpoints
             if (inv.Lines is not { Length: > 0 }) errors["lines"] = ["required"];
             foreach (var (key, codes) in FinancePolicy.Validate(FinancePolicy.Purchase, new InvoiceContent(link.SupplierId, inv.OrderId, null, inv.ExternalNumber, inv.IssuedOn, inv.DueOn, inv.Currency, null, null, inv.Notes, inv.Lines ?? []), out _)) errors[key] = codes;
             if (inv.IssuedOn > DateOnly.FromDateTime(now.UtcDateTime)) errors["issuedOn"] = ["in_the_future"];
+            if (FinancePolicy.HasPrecisionError(errors)) return await Refuse(422, FinancePolicy.PrecisionCode, errors);
             if (errors.Count > 0) return await Refuse(400, "validation_failed", errors);
             var order = await db.PurchaseOrders.AsNoTracking().SingleOrDefaultAsync(o => o.Id == inv.OrderId && o.SupplierId == link.SupplierId, ct);
             if (order == null) return await Refuse(409, FinancePolicy.PortalUnavailable);

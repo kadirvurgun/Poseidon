@@ -310,7 +310,11 @@
       "portal_lifetime_not_configured": "A szállítói portál linkjeinek érvényessége nincs jóváhagyva a pénzügyi beállításokban, ezért link nem állítható ki.",
       "portal_link_unavailable": "Ez a link érvénytelen vagy lejárt.",
       "order_not_invoiceable": "Ez a rendelés jelenlegi állapotában nem számlázható.",
-      "rfq_closed": "Ez az ajánlatkérés már nem fogad ajánlatot."
+      "rfq_closed": "Ez az ajánlatkérés már nem fogad ajánlatot.",
+      "person_link_required_to_decide": "Először kapcsolja ezt a fiókot egy személyhez a HR-ben; a második személyes ellenőrzésnek tudnia kell, ki Ön.",
+      "writer_person_link_required": "Az egyik személynek, aki ezt írta vagy beküldte, még nincs a HR-ben személyhez kapcsolt fiókja. Előbb kapcsoltassa össze azt a fiókot; a második személyes ellenőrzésnek tudnia kell, ki írta.",
+      "budget_synthetic": "Ez a mintaköltségvetés. Benyújtás vagy jóváhagyás előtt módosítsa és mentse.",
+      "amount_precision_exceeds_currency": "Egy összeg több tizedesjegyet tartalmaz, mint amennyit a pénzneme megenged. Adja meg a pénznem legkisebb egységében (például 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

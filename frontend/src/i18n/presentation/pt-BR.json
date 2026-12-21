@@ -310,7 +310,11 @@
       "portal_lifetime_not_configured": "A validade dos links do portal de fornecedores não está aprovada nas configurações financeiras, então nenhum link pode ser criado.",
       "portal_link_unavailable": "Este link não é válido ou expirou.",
       "order_not_invoiceable": "Este pedido não pode ser faturado no estado atual.",
-      "rfq_closed": "Esta solicitação de cotação não aceita mais cotações."
+      "rfq_closed": "Esta solicitação de cotação não aceita mais cotações.",
+      "person_link_required_to_decide": "Vincule primeiro esta conta a uma pessoa no RH; uma verificação por segunda pessoa precisa saber quem você é.",
+      "writer_person_link_required": "Uma pessoa que redigiu ou enviou isto ainda não tem uma conta vinculada a uma pessoa no RH. Peça primeiro ao RH que vincule essa conta; a verificação por uma segunda pessoa precisa saber quem redigiu.",
+      "budget_synthetic": "Este é o orçamento de exemplo. Altere e salve-o antes de poder enviá-lo ou aprová-lo.",
+      "amount_precision_exceeds_currency": "Um valor tem mais casas decimais do que sua moeda permite. Informe-o na menor unidade da moeda (por exemplo 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

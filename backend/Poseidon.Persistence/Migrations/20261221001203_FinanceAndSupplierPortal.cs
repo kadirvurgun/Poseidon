@@ -31,6 +31,7 @@ namespace Poseidon.Persistence.Migrations
                     Notes = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                     Total = table.Column<decimal>(type: "numeric(22,4)", precision: 22, scale: 4, nullable: false),
                     State = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    Provenance = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
                     AuthorsJson = table.Column<string>(type: "text", nullable: false),
                     CreatedBy = table.Column<Guid>(type: "uuid", nullable: false),
                     ApprovedBy = table.Column<Guid>(type: "uuid", nullable: true),
@@ -42,7 +43,7 @@ namespace Poseidon.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Budgets", x => new { x.TenantId, x.Id });
-                    table.CheckConstraint("CK_Budget_State", "\"Revision\">0 AND \"VersionNo\">0 AND \"Year\" BETWEEN 2000 AND 2100 AND \"Total\">=0 AND \"State\" IN ('DRAFT','SUBMITTED','APPROVED','REJECTED','SUPERSEDED','WITHDRAWN') AND \"Currency\" ~ '^[A-Z]{3}$' AND length(btrim(\"CostCentre\"))>0 AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
+                    table.CheckConstraint("CK_Budget_State", "\"Revision\">0 AND \"VersionNo\">0 AND \"Year\" BETWEEN 2000 AND 2100 AND \"Total\">=0 AND \"State\" IN ('DRAFT','SUBMITTED','APPROVED','REJECTED','SUPERSEDED','WITHDRAWN') AND \"Currency\" ~ '^[A-Z]{3}$' AND length(btrim(\"CostCentre\"))>0 AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"Provenance\"='UserDeclaredUnverified' OR \"Provenance\"='SyntheticUnverified' AND \"State\"='DRAFT') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
                     table.ForeignKey(
                         name: "FK_Budget_Vessel",
                         columns: x => new { x.TenantId, x.VesselId },
@@ -564,6 +565,28 @@ namespace Poseidon.Persistence.Migrations
                 CREATE TRIGGER "SupplierPortalLinks_NoDelete" BEFORE DELETE OR TRUNCATE ON finance."SupplierPortalLinks" FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();
                 CREATE TRIGGER "SupplierPortalSubmissions_NoDelete" BEFORE DELETE OR TRUNCATE ON finance."SupplierPortalSubmissions" FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();
                 """);
+            // NP-13 QA: nobody approves a budget, an invoice for payment or finance settings that the same PERSON wrote. Persons are compared through
+            // approved account-person links (ended links count for writers); the approver needs an active approved link. Same order as FinanceSecondPerson.
+            migrationBuilder.Sql("""
+                CREATE FUNCTION finance.finance_authority() RETURNS trigger LANGUAGE plpgsql AS $$
+                DECLARE writers uuid[];
+                BEGIN
+                    IF OLD."ApprovedBy" IS NOT NULL OR NEW."ApprovedBy" IS NULL THEN RETURN NEW; END IF;
+                    SELECT coalesce(array_agg(DISTINCT x::uuid), ARRAY[]::uuid[]) INTO writers FROM jsonb_array_elements_text(NEW."AuthorsJson"::jsonb) x;
+                    IF NEW."ApprovedBy" = ANY (writers) THEN RAISE EXCEPTION 'separation_of_duties'; END IF;
+                    IF NOT EXISTS (SELECT 1 FROM hr."PersonAccounts" p WHERE p."TenantId" = NEW."TenantId" AND p."AccountId" = NEW."ApprovedBy" AND p."State" = 'Active' AND p."ApprovedBy" IS NOT NULL) THEN
+                        RAISE EXCEPTION 'person_link_required_to_decide'; END IF;
+                    IF EXISTS (SELECT 1 FROM unnest(writers) w WHERE NOT EXISTS (SELECT 1 FROM hr."PersonAccounts" p WHERE p."TenantId" = NEW."TenantId" AND p."AccountId" = w AND p."ApprovedBy" IS NOT NULL)) THEN
+                        RAISE EXCEPTION 'writer_person_link_required'; END IF;
+                    IF EXISTS (SELECT 1 FROM hr."PersonAccounts" d JOIN hr."PersonAccounts" w ON w."TenantId" = d."TenantId" AND w."PersonId" = d."PersonId"
+                        WHERE d."TenantId" = NEW."TenantId" AND d."AccountId" = NEW."ApprovedBy" AND d."ApprovedBy" IS NOT NULL AND w."ApprovedBy" IS NOT NULL AND w."AccountId" = ANY (writers)) THEN
+                        RAISE EXCEPTION 'separation_of_duties'; END IF;
+                    RETURN NEW;
+                END $$;
+                CREATE TRIGGER "Budgets_Authority" BEFORE UPDATE ON finance."Budgets" FOR EACH ROW EXECUTE FUNCTION finance.finance_authority();
+                CREATE TRIGGER "Invoices_Authority" BEFORE UPDATE ON finance."Invoices" FOR EACH ROW EXECUTE FUNCTION finance.finance_authority();
+                CREATE TRIGGER "FinanceSettingSets_Authority" BEFORE UPDATE ON finance."FinanceSettingSets" FOR EACH ROW EXECUTE FUNCTION finance.finance_authority();
+                """);
         }
 
         /// <inheritdoc />
@@ -573,6 +596,7 @@ namespace Poseidon.Persistence.Migrations
             migrationBuilder.Sql("""
                 DO $$ BEGIN IF EXISTS (SELECT 1 FROM finance."Budgets") OR EXISTS (SELECT 1 FROM finance."Invoices") OR EXISTS (SELECT 1 FROM finance."Payments") OR EXISTS (SELECT 1 FROM finance."FinanceSettingSets") OR EXISTS (SELECT 1 FROM finance."SupplierPortalLinks") OR EXISTS (SELECT 1 FROM finance."SupplierPortalSubmissions")
                 THEN RAISE EXCEPTION 'finance_rollback_refused: finance or supplier portal records exist; use a reviewed forward migration or a controlled restore' USING ERRCODE = '55000'; END IF; END $$;
+                DROP FUNCTION IF EXISTS finance.finance_authority() CASCADE;
                 """);
 
             migrationBuilder.DropTable(

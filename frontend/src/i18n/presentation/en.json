@@ -310,7 +310,11 @@
       "portal_lifetime_not_configured": "The lifetime of supplier portal links is not approved in the finance settings, so no link can be issued.",
       "portal_link_unavailable": "This link is not valid or has expired.",
       "order_not_invoiceable": "This order cannot be invoiced in its current state.",
-      "rfq_closed": "This request for quotation no longer accepts quotations."
+      "rfq_closed": "This request for quotation no longer accepts quotations.",
+      "person_link_required_to_decide": "Link this account to a person in HR first; a second-person check needs to know who you are.",
+      "writer_person_link_required": "A person who wrote or submitted this has no account linked to a person in HR yet. Have HR link that account first; the second-person check must know who wrote it.",
+      "budget_synthetic": "This is the example budget. Change and save it before it can be submitted or approved.",
+      "amount_precision_exceeds_currency": "An amount has more decimal places than its currency allows. Enter it in the currency's smallest unit (for example 0.01 EUR, 1 JPY)."
     }
   },
   "code": {

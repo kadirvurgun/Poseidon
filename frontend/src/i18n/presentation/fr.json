@@ -310,7 +310,11 @@
       "portal_lifetime_not_configured": "La durée des liens du portail fournisseur n'est pas approuvée dans les paramètres financiers ; aucun lien ne peut donc être créé.",
       "portal_link_unavailable": "Ce lien n'est pas valide ou a expiré.",
       "order_not_invoiceable": "Cette commande ne peut pas être facturée dans son état actuel.",
-      "rfq_closed": "Cette demande d'offre n'accepte plus d'offres."
+      "rfq_closed": "Cette demande d'offre n'accepte plus d'offres.",
+      "person_link_required_to_decide": "Reliez d'abord ce compte à une personne dans les RH ; un contrôle par une seconde personne doit savoir qui vous êtes.",
+      "writer_person_link_required": "Une personne qui a rédigé ou soumis ceci n'a pas encore de compte lié à une personne aux RH. Faites d'abord lier ce compte ; le contrôle par une seconde personne doit savoir qui l'a rédigé.",
+      "budget_synthetic": "Ceci est le budget d'exemple. Modifiez-le et enregistrez-le avant de pouvoir le soumettre ou l'approuver.",
+      "amount_precision_exceeds_currency": "Un montant a plus de décimales que sa devise ne le permet. Saisissez-le dans la plus petite unité de la devise (par exemple 0,01 EUR, 1 JPY)."
     }
   },
   "code": {
