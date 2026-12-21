@@ -94,11 +94,16 @@ public static class HumanReviewEndpoints
         (r.FileId == null || db.StoredFiles.Any(f => f.Id == r.FileId && f.VesselId == vessel && f.Revision == r.FileRevision && f.Checksum == r.Checksum &&
             db.FileStages.Any(s => s.Id == f.Id && s.VesselId == vessel && s.PersonId == null && s.DocumentId == null && s.State == "CleanTransport"))));
     // Every account that wrote the evidence up to this revision; null is an unattributed revision (it never counts as a known person).
+    // Like the control authors below: an earlier unattributed revision without a file (the seeded SYNTHETIC_INCOMPLETE_DRAFT) is superseded content, because every
+    // revision replaces the whole content. An unattributed revision that carried a file stays null (the file reference is immutable and survives into later revisions),
+    // and the verified revision itself must have a known author.
     internal static async Task<Guid?[]> EvidenceWriters(PoseidonDbContext db, Guid vessel, Guid evidence, long revision, CancellationToken ct)
     {
-        var writers = await db.ControlEvidenceRevisions.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == "Evidence" && e.Id == evidence && e.Revision <= revision)
-            .Select(e => e.ActorId).Distinct().ToArrayAsync(ct);
-        return writers.Length == 0 ? [null] : writers;
+        var rows = await db.ControlEvidenceRevisions.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == "Evidence" && e.Id == evidence && e.Revision <= revision)
+            .Select(e => new { e.Revision, e.ActorId, e.FileId }).ToArrayAsync(ct);
+        var unknown = rows.Length == 0 || rows.Any(x => x.ActorId == null && (x.Revision == revision || x.FileId != null)) || !rows.Any(x => x.Revision == revision);
+        Guid?[] writers = [.. rows.Where(x => x.ActorId != null).Select(x => x.ActorId).Distinct(), .. unknown ? [null] : Array.Empty<Guid?>()];
+        return writers;
     }
     // NP-01/02 safety QA7, finding 5: everyone a verification is compared with, at the step and in every reader: the submitter of the review, every writer of the
     // evidence up to its revision and every author of the control up to its revision. null stands for an unattributed revision (no known person: never counts).

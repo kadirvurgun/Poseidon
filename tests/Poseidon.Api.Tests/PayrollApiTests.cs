@@ -57,8 +57,8 @@ public sealed partial class DirectoryWorkspaceTests
         Send(c, $"payroll/{kind}/{id}/steps{AtVessel}", new PayrollStepCommand(version, action, reason));
 
     // A fictional seafarer: a person, an Active approved contract from the month before last, a position with the scale rank and an onboard
-    // assignment on the seed vessel from the first day of last month. Returns the person.
-    private async Task<Guid> Seafarer(bool contract = true)
+    // assignment on the seed vessel from the first day of last month (or from onboardFrom). Returns the person.
+    private async Task<Guid> Seafarer(bool contract = true, DateOnly? onboardFrom = null)
     {
         await using var db = Db(); var tenant = SeedVessel.TenantId; var now = DateTimeOffset.UtcNow; var (_, _, first) = LastMonth;
         var person = Guid.NewGuid(); db.Persons.Add(new() { TenantId = tenant, Id = person, Provenance = "SyntheticUnverified" }); await db.SaveChangesAsync(Ct);
@@ -75,7 +75,7 @@ public sealed partial class DirectoryWorkspaceTests
         }
         var position = new CrewPosition { TenantId = tenant, Id = Guid.NewGuid(), VesselId = SeedVessel.Id, Code = "PAY-" + Guid.NewGuid().ToString("N")[..8], Rank = PayRank, Provenance = "SyntheticUnverified" };
         db.CrewPositions.Add(position); await db.SaveChangesAsync(Ct);
-        var duty = new CrewAssignment { TenantId = tenant, Id = Guid.NewGuid(), VesselId = SeedVessel.Id, PersonId = person, PositionId = position.Id, From = first, Status = PayOnboard, Provenance = "UserDeclaredUnverified" };
+        var duty = new CrewAssignment { TenantId = tenant, Id = Guid.NewGuid(), VesselId = SeedVessel.Id, PersonId = person, PositionId = position.Id, From = onboardFrom ?? first, Status = PayOnboard, Provenance = "UserDeclaredUnverified" };
         db.CrewAssignments.Add(duty); db.CrewAssignmentRevisions.Add(duty.Snapshot(now)); await db.SaveChangesAsync(Ct);
         return person;
     }
@@ -100,8 +100,9 @@ public sealed partial class DirectoryWorkspaceTests
         Guid author = Guid.NewGuid(), authorsOther = Guid.NewGuid(), approver = Guid.NewGuid(); await OnePerson(author, authorsOther); await OnePerson(approver);
         // Finance or HR reading rights alone never show wage data.
         await Payroller(services, c, author, "finance.read", "hr.person.read");
-        foreach (var path in new[] { "payroll/scales", "payroll/statements", "payroll/expenses", "payroll/allotments" })
-            await AssertCode(await c.GetAsync($"/api/v1/{path}{AtVessel}", Ct), HttpStatusCode.Forbidden, "permission_denied");
+        // Allotments are a company list (no vessel): like every list, the query is validated before the permission, so it is asked without vesselId.
+        foreach (var path in new[] { $"payroll/scales{AtVessel}", $"payroll/statements{AtVessel}", $"payroll/expenses{AtVessel}", "payroll/allotments" })
+            await AssertCode(await c.GetAsync($"/api/v1/{path}", Ct), HttpStatusCode.Forbidden, "permission_denied");
         await Payroller(services, c, author, PayrollPolicy.ReadPermission, PayrollPolicy.ScalePermission, PayrollPolicy.ScaleApprovePermission);
         // Amounts respect the minor unit of the currency.
         await AssertCode(await Send(c, $"payroll/scales/{Guid.NewGuid()}{AtVessel}", new WageScaleSaveCommand(0, Scale("JPY", basic: "1000.5")), update: true), HttpStatusCode.UnprocessableEntity, FinancePolicy.PrecisionCode);
@@ -323,11 +324,12 @@ public sealed partial class DirectoryWorkspaceTests
             using var peer = new ScanPeer("stream: OK\0", repeat: true); await using var host = PayrollHost(root, peer.Port); using var c = Client(host); var services = host.Services;
             var otherVessel = seed.Vessels.First(v => v.TenantId == SeedVessel.TenantId && v.Id != SeedVessel.Id).Id; var atOther = "?vesselId=" + otherVessel.ToString("D");
             await ApprovedVesselScale(services, c); await ApprovedVesselScale(services, c, otherVessel); var (year, month, first) = LastMonth;
-            var person = await Seafarer(); Guid seafarer = Guid.NewGuid(), office = Guid.NewGuid(), preparer = Guid.NewGuid(); await OnePerson(office); await OnePerson(preparer);
+            // A person serves on one vessel at a time (crew."Assignments" EX_Assignment_PersonPeriod): first the other vessel (days 1-10), then the seed vessel from day 11.
+            var person = await Seafarer(onboardFrom: first.AddDays(10)); Guid seafarer = Guid.NewGuid(), office = Guid.NewGuid(), preparer = Guid.NewGuid(); await OnePerson(office); await OnePerson(preparer);
             await LinkSeafarer(person, seafarer);
             await using (var db = Db())
             {
-                // The same seafarer also served on another vessel last month.
+                // The same seafarer also served on another vessel last month, before joining the seed vessel.
                 var position = new CrewPosition { TenantId = SeedVessel.TenantId, Id = Guid.NewGuid(), VesselId = otherVessel, Code = "PAY-" + Guid.NewGuid().ToString("N")[..8], Rank = PayRank, Provenance = "SyntheticUnverified" };
                 db.CrewPositions.Add(position); await db.SaveChangesAsync(Ct);
                 var duty = new CrewAssignment { TenantId = SeedVessel.TenantId, Id = Guid.NewGuid(), VesselId = otherVessel, PersonId = person, PositionId = position.Id, From = first, To = first.AddDays(9), Status = PayOnboard, Provenance = "UserDeclaredUnverified" };

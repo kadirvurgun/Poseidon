@@ -58,7 +58,8 @@ public sealed partial class DirectoryWorkspaceTests
             await db.SaveChangesAsync(Ct);
         }
         var notice = await Notice(person); await host.Services.GetRequiredService<PushInboxDispatcher>().RunTenantAsync(seed.Tenants[0].Id, Ct);
-        await using (var db = Db()) Assert.Equal((NoticeDeliveryPolicy.NotConfigured, InvitationDeliveryPolicy.ErrorNotConfigured), await db.PushDeliveries.Where(d => d.NoticeId == notice).Select(d => ValueTuple.Create(d.State, d.LastErrorCode)).SingleAsync(Ct));
+        // Npgsql translates ValueTuple.Create into a PostgreSQL row value, which cannot be read back as a column: project an anonymous type instead.
+        await using (var db = Db()) Assert.Equal(new { State = NoticeDeliveryPolicy.NotConfigured, LastErrorCode = (string?)InvitationDeliveryPolicy.ErrorNotConfigured }, await db.PushDeliveries.Where(d => d.NoticeId == notice).Select(d => new { d.State, d.LastErrorCode }).SingleAsync(Ct));
         Assert.Empty(service.Requests);
     }
 
@@ -112,7 +113,7 @@ public sealed partial class DirectoryWorkspaceTests
         own = await RiskOk<NoticePreferenceDto>(await Send(c, "me/notice-preferences", new NoticePreferenceCommand(own.Version, [], [])));
         Assert.Equal([WebPushPolicy.InboxKind], own.MutedPush);
         var quiet = await Notice(person); await dispatcher.RunTenantAsync(tenant, Ct);
-        await using (var db = Db()) Assert.Equal((NoticeDeliveryPolicy.Cancelled, NoticeDeliveryPolicy.MutedByPerson), await db.PushDeliveries.Where(d => d.NoticeId == quiet).Select(d => ValueTuple.Create(d.State, d.LastErrorCode)).SingleAsync(Ct));
+        await using (var db = Db()) Assert.Equal(new { State = NoticeDeliveryPolicy.Cancelled, LastErrorCode = (string?)NoticeDeliveryPolicy.MutedByPerson }, await db.PushDeliveries.Where(d => d.NoticeId == quiet).Select(d => new { d.State, d.LastErrorCode }).SingleAsync(Ct));
         Assert.Single(service.Requests);
 
         // The push service says the device is gone: it is revoked by the system and the message is not counted as told.
@@ -153,7 +154,8 @@ public sealed partial class DirectoryWorkspaceTests
         var again = first with { Id = Guid.NewGuid() }; var status = await RiskOk<PushStatusDto>(await Send(c, "me/push/subscriptions", again));
         Assert.Equal([again.Id], status.Devices.Where(d => d.State == WebPushPolicy.Active).Select(d => d.Id));
         Assert.Equal(WebPushPolicy.Replaced, status.Devices.Single(d => d.Id == first.Id).RevokeReason);
-        for (var i = 0; i < WebPushPolicy.MaxDevicesPerPerson; i++) status = await RiskOk<PushStatusDto>(await Send(c, "me/push/subscriptions", Device(browser)));
+        // The host clock is fixed: each later device is registered a second later, so that "the oldest" is the earliest CreatedAt and not a tie broken by id.
+        for (var i = 0; i < WebPushPolicy.MaxDevicesPerPerson; i++) { clock.Now = clock.Now.AddSeconds(1); status = await RiskOk<PushStatusDto>(await Send(c, "me/push/subscriptions", Device(browser))); }
         Assert.Equal(WebPushPolicy.MaxDevicesPerPerson, status.Devices.Count(d => d.State == WebPushPolicy.Active));
         Assert.Equal(WebPushPolicy.Replaced, status.Devices.Single(d => d.Id == again.Id).RevokeReason);
         // The id of a device is never taken twice.

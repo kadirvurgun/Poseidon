@@ -145,8 +145,11 @@ public sealed partial class DirectoryWorkspaceTests
     {
         using var host = ReadinessHost(true); using var c = Client(host); await Token(c);
         var settings = host.Services.GetRequiredService<FederationSettings>(); var declarer = settings.Memberships[0].ActorId;
-        var inputs = new TowEquipmentInputs("Winch", "FICTIONAL spare winch", "45", new DateOnly(2026, 1, 1), new DateOnly(2027, 1, 1), TowEquipmentPolicy.NotFitted, true, null, null, null);
-        var saved = (await (await Send(c, $"tug-tow-equipment?vessel={Tug.Id}", new TowEquipmentSaveCommand(Guid.NewGuid(), null, inputs))).Content.ReadFromJsonAsync<TowEquipmentDto>(Ct))!;
+        // Absent equipment has no SWL, test dates, asset or certificate (TowEquipmentPolicy.Invalid refuses them with validation_failed).
+        var inputs = new TowEquipmentInputs("Winch", "FICTIONAL spare winch", null, null, null, TowEquipmentPolicy.NotFitted, true, null, null, null);
+        TowEquipmentDto saved;
+        using (var declared = await Send(c, $"tug-tow-equipment?vessel={Tug.Id}", new TowEquipmentSaveCommand(Guid.NewGuid(), null, inputs)))
+        { Assert.True(declared.IsSuccessStatusCode, await declared.Content.ReadAsStringAsync(Ct)); saved = (await declared.Content.ReadFromJsonAsync<TowEquipmentDto>(Ct))!; }
         var master = Guid.NewGuid(); settings.Memberships[0] = settings.Memberships[0] with { ActorId = master }; await Token(c);
         using (var verify = await Send(c, $"tug-tow-equipment/{saved.Id}/verifications?vessel={Tug.Id}", new TowEquipmentVerifyCommand(saved.Version, saved.Revision, "VERIFIED", ChiefEngineerGrant)))
             Assert.Equal(HttpStatusCode.OK, verify.StatusCode);

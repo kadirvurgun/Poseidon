@@ -44,9 +44,10 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         var weather = await first.TugWeatherRecords.ToArrayAsync(ct); Assert.Equal(tugs.Order(), weather.Select(w => w.VesselId).Order());
         Assert.All(weather, w => { Assert.Equal((Guid.Empty, 1L, (decimal?)null), (w.CreatedBy, w.Revision, w.VisibilityMiles)); Assert.StartsWith("FICTIONAL", w.Source, StringComparison.Ordinal); Assert.True(w.ValidTo < DateTimeOffset.UtcNow); });
         Assert.Equal(weather.Length, await first.TugWeatherRevisions.CountAsync(ct));
-        // Second safety QA: the package does not roll back while weather history exists, and nothing has changed after the refusal.
+        // Second safety QA: the package does not roll back while weather history exists, and nothing has changed after the refusal. Down runs newest first:
+        // the NP-14 payroll package, whose FICTIONAL wage scale draft the fixture also seeds, refuses before the weather package is reached; either way nothing changes.
         var refusal = await Assert.ThrowsAnyAsync<Exception>(() => first.GetService<IMigrator>().MigrateAsync("20261214023823_CyberInventoryRuleKind", ct));
-        var refused = Assert.IsType<PostgresException>(refusal as PostgresException ?? refusal.InnerException); Assert.Equal("55000", refused.SqlState); Assert.StartsWith("tug_weather_rollback_refused", refused.MessageText, StringComparison.Ordinal);
+        var refused = Assert.IsType<PostgresException>(refusal as PostgresException ?? refusal.InnerException); Assert.Equal("55000", refused.SqlState); Assert.StartsWith("payroll_rollback_refused", refused.MessageText, StringComparison.Ordinal);
         Assert.Equal(weather.Length, await first.TugWeatherRevisions.CountAsync(ct));
         var rules = await first.CompanyRules.ToArrayAsync(ct); Assert.Equal(seed.Tenants.Count() * Poseidon.Domain.CompanyRulePolicy.Kinds.Length, rules.Length);
         // MD-02: FICTIONAL fleet groups and a starter type catalog, all Active; no vessel is classified by the fixture.

@@ -42,7 +42,9 @@ public sealed class HrLinkBootstrapCommandPostgresTests : IAsyncLifetime
         var company = await db.Vessels.AsNoTracking().Select(v => v.CompanyId).FirstAsync(ct); var now = DateTimeOffset.UtcNow; var person = Guid.NewGuid(); var employment = Guid.NewGuid(); var id = Guid.NewGuid();
         db.Persons.Add(new() { TenantId = Tenant, Id = person, Provenance = "SyntheticUnverified" });
         db.Employments.Add(new() { TenantId = Tenant, Id = employment, PersonId = person, LegalEntityId = company, EmployeeNo = "SYN-" + employment.ToString("N")[..8], EmploymentType = "Employee",
-            StartAt = now.AddDays(-30), CreatedBy = "synthetic-test", CreatedAt = now });
+            StartAt = now.AddDays(-30), CreatedBy = "synthetic-test", CreatedAt = now,
+            // The command links only an Active employment (the entity default is Draft); CK_Employment_State wants an activator other than the creator.
+            State = "Active", ActivatedBy = "synthetic-approver", ActivatedAt = now });
         db.HrPersonAccounts.Add(new() { TenantId = Tenant, Id = id, EmploymentId = employment, PersonId = person, LegalEntityId = company, AccountId = account, Authors = [proposer.ToString()],
             CreatedBy = proposer.ToString(), CreatedAt = now });
         await db.SaveChangesAsync(ct);

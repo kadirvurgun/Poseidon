@@ -319,11 +319,13 @@ public static class CrewSelfServiceEndpoints
 
     // ---- HR review ----
     // A reviewer sees the people of the vessels in the own scope; a tenant-wide reader sees every person.
+    // Only ever a subquery of ids (never tracked). It must carry no AsNoTracking: EF Core applies a nested AsNoTracking to the WHOLE query, so the
+    // draft or request that Review/Decide load through it would be untracked and their decision silently not saved (only the receipt was).
     private static IQueryable<Guid> Reach(PoseidonDbContext db, TrustedActor a)
     {
-        if (a.TenantWideRead || a.TenantWideManage) return db.Persons.AsNoTracking().Select(p => p.Id);
-        var vessels = a.Scope(db.Vessels.AsNoTracking()).Select(v => v.Id);
-        return db.CrewAssignments.AsNoTracking().Where(x => vessels.Contains(x.VesselId)).Select(x => x.PersonId);
+        if (a.TenantWideRead || a.TenantWideManage) return db.Persons.Select(p => p.Id);
+        var vessels = a.Scope(db.Vessels).Select(v => v.Id);
+        return db.CrewAssignments.Where(x => vessels.Contains(x.VesselId)).Select(x => x.PersonId);
     }
 
     private static async Task<Dictionary<Guid, HrPersonLabelDto>> Labels(HttpContext h, PoseidonDbContext db, TrustedActor a, IEnumerable<Guid> people, CancellationToken ct)
