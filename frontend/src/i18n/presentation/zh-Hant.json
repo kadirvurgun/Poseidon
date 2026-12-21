@@ -328,7 +328,9 @@
       "weather_removed_by_decider": "您參與了撤回此作業的惡劣天氣記錄。GO 必須由另一位獲授權的人作出。",
       "certificate_writer_cannot_verify": "撰寫此證書的人不能核驗它，即使使用其他帳戶也不行；由另一人核驗。",
       "credential_holder_cannot_verify": "證書持有人不能核驗自己的證書；由另一人核驗。",
-      "independent_reviewer_required": "此步驟必須由草稿、規則或上一步作者以外的人執行。"
+      "independent_reviewer_required": "此步驟必須由草稿、規則或上一步作者以外的人執行。",
+      "push_not_configured": "此伺服器未設定推播通知，因此裝置未註冊。提醒仍在應用程式與電子郵件中。",
+      "push_endpoint_refused": "此瀏覽器的通知位址不屬於允許的推播服務，因此未註冊。請嘗試其他瀏覽器或聯絡管理員。"
     }
   },
   "code": {

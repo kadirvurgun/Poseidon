@@ -328,7 +328,9 @@
       "weather_removed_by_decider": "Osallistuit tämän työn huonon sään peruutukseen. Toisen valtuutetun henkilön on annettava GO.",
       "certificate_writer_cannot_verify": "Tämän todistuksen kirjoittaja ei voi varmentaa sitä, ei myöskään toisella tilillä; toinen henkilö varmentaa sen.",
       "credential_holder_cannot_verify": "Pätevyyskirjan haltija ei voi varmentaa sitä; toinen henkilö varmentaa sen.",
-      "independent_reviewer_required": "Tämän vaiheen on tehtävä eri henkilö kuin luonnoksen, säännön tai edellisen vaiheen tekijä."
+      "independent_reviewer_required": "Tämän vaiheen on tehtävä eri henkilö kuin luonnoksen, säännön tai edellisen vaiheen tekijä.",
+      "push_not_configured": "Push-ilmoituksia ei ole määritetty tälle palvelimelle, joten laitetta ei rekisteröity. Muistutukset pysyvät sovelluksessa ja sähköpostissa.",
+      "push_endpoint_refused": "Tämän selaimen ilmoitusosoite ei kuulu sallittuun push-palveluun, joten sitä ei rekisteröity. Kokeile toista selainta tai kysy ylläpitäjältä."
     }
   },
   "code": {

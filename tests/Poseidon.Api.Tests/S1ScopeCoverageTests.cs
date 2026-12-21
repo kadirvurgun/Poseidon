@@ -138,9 +138,10 @@ public sealed partial class DirectoryWorkspaceTests
         // submission decision) and 3 anonymous supplier portal observations (view, quotation, invoice draft) that change no business record.
         // NP-06 adds 7 (crew self-service drafts, upload, withdrawal, correction requests, review, decision; the file access is an observation) and NP-09 adds 1 (starter copy). NP-05 adds 6 (emission factor sets and fuel reports).
         // NP-02 adds 7 (towage weather record create/correct/review/withdraw and the readiness change steps).
-        Assert.Equal(720, observed.Count);
-        Assert.Equal(679, observed.Count(x => x.IsCritical));
-        Assert.Equal(714, S1SecurityContract.CriticalOperationIds.Count);
+        // NP-07 adds 2: the own web push device registration and its removal.
+        Assert.Equal(722, observed.Count);
+        Assert.Equal(681, observed.Count(x => x.IsCritical));
+        Assert.Equal(716, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(41, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

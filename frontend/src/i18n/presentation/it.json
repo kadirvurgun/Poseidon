@@ -328,7 +328,9 @@
       "weather_removed_by_decider": "Hai partecipato al ritiro di maltempo per questo lavoro. Un'altra persona autorizzata deve dare il GO.",
       "certificate_writer_cannot_verify": "Chi ha redatto questo certificato non può verificarlo, nemmeno con un altro account; lo verifica un'altra persona.",
       "credential_holder_cannot_verify": "Il titolare di un titolo non può verificarlo; lo verifica un'altra persona.",
-      "independent_reviewer_required": "Questo passo deve farlo una persona diversa da chi ha scritto la bozza, la regola o il passo precedente."
+      "independent_reviewer_required": "Questo passo deve farlo una persona diversa da chi ha scritto la bozza, la regola o il passo precedente.",
+      "push_not_configured": "Le notifiche push non sono configurate su questo server, quindi il dispositivo non è stato registrato. I promemoria restano nell'app e nell'e-mail.",
+      "push_endpoint_refused": "L'indirizzo di notifica di questo browser non appartiene a un servizio push consentito, quindi non è stato registrato. Prova un altro browser o chiedi all'amministratore."
     }
   },
   "code": {

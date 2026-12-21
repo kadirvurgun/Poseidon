@@ -14,7 +14,8 @@ public sealed record DueNoticeRuleCommand([property: JsonRequired] Guid Id, [pro
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record DueNoticeRuleDecisionCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string ContentHash, [property: JsonRequired] string Decision, [property: JsonRequired] string Reason);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record NoticePreferenceCommand(uint? ExpectedVersion, [property: JsonRequired] string[] MutedInApp, [property: JsonRequired] string[] MutedEmail);
+// NP-07: MutedPush (reminder sources and INBOX) is optional; left out, the stored choice stays.
+public sealed record NoticePreferenceCommand(uint? ExpectedVersion, [property: JsonRequired] string[] MutedInApp, [property: JsonRequired] string[] MutedEmail, string[]? MutedPush = null);
 
 public sealed record DueNoticeRuleDto(Guid Id, Guid RuleKey, long Revision, uint Version, string State, DueNoticeRuleContent Content, string Hash, string[] Missing, Guid? ActorId, DateTimeOffset SavedAt, string Provenance,
     Guid? ApprovedBy, DateTimeOffset? ApprovedAt, string? ApprovalReason, DateTimeOffset? EndedAt, string? EndReason, bool CanEdit, bool CanApprove, bool CanWithdraw, bool Unreadable);
@@ -30,7 +31,8 @@ public sealed record DueNoticeEmissionDto(Guid Id, string? RuleName, long RuleRe
 public sealed record DueNoticeVesselDto(Guid Id, string Name);
 public sealed record DueNoticeEmissionPageDto(DueNoticeEmissionDto[] Items, DueNoticeVesselDto[] Vessels, int Offset, int Limit, int Total, string EmailState);
 // MandatorySources: the company has a mandatory rule for them, so they stay in the app.
-public sealed record NoticePreferenceDto(uint? Version, string[] MutedInApp, string[] MutedEmail, string[] Sources, string[] MandatorySources, string EmailState, bool EmailAddressConfirmed);
+public sealed record NoticePreferenceDto(uint? Version, string[] MutedInApp, string[] MutedEmail, string[] Sources, string[] MandatorySources, string EmailState, bool EmailAddressConfirmed,
+    string[] MutedPush, string PushState, bool PushDevice);
 
 // Reminder rules are tenant configuration with the rights of the parameter register: config.draft enters, config.approve of another person approves,
 // config.read sees the rules and what became of every reminder. Preferences belong to the signed-in person only.
@@ -173,7 +175,8 @@ public static class DueNoticeEndpoints
     {
         var row = await db.NoticeChannelPreferences.AsNoTracking().SingleOrDefaultAsync(p => p.ActorId == a.Id, ct); var email = h.RequestServices.GetServices<INoticeChannel>().SingleOrDefault(c => c.Code == DueNoticePolicy.Email);
         // Only the sources this person could be told about.
-        return new(row?.Version, row?.MutedInApp ?? [], row?.MutedEmail ?? [], DueNoticePolicy.Sources, await Mandatory(db, ct), EmailState(h), email != null && await email.AddressAsync(db, a.Id, ct) != null);
+        return new(row?.Version, row?.MutedInApp ?? [], row?.MutedEmail ?? [], DueNoticePolicy.Sources, await Mandatory(db, ct), EmailState(h), email != null && await email.AddressAsync(db, a.Id, ct) != null,
+            row?.MutedPush ?? [], WebPushEndpoints.State(h), await WebPushDevices.AnyAsync(db, a.Id, ct));
     }
     private static async Task<IResult> Preferences(HttpContext h, PoseidonDbContext db)
     {
@@ -187,12 +190,13 @@ public static class DueNoticeEndpoints
     }
     private static async Task<RiskOutcome> SavePreferences(RiskContext<NoticePreferenceCommand> c)
     {
-        var cmd = c.Command; if (!DueNoticePolicy.ValidMutes(cmd.MutedInApp) || !DueNoticePolicy.ValidMutes(cmd.MutedEmail)) return RiskOutcome.Fail(400, "invalid_request");
+        var cmd = c.Command; if (!DueNoticePolicy.ValidMutes(cmd.MutedInApp) || !DueNoticePolicy.ValidMutes(cmd.MutedEmail) || cmd.MutedPush != null && !WebPushPolicy.ValidMutes(cmd.MutedPush)) return RiskOutcome.Fail(400, "invalid_request");
         if (cmd.MutedInApp.Intersect(await Mandatory(c.Db, c.Ct)).Any()) return RiskOutcome.Fail(409, "mandatory_notice");
         var row = await c.Db.NoticeChannelPreferences.SingleOrDefaultAsync(p => p.ActorId == c.Actor.Id, c.Ct);
         if (row?.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
         if (row == null) c.Db.NoticeChannelPreferences.Add(row = new() { TenantId = c.Actor.TenantId, ActorId = c.Actor.Id }); else row.Revision++;
         row.MutedInApp = [.. cmd.MutedInApp.Order(StringComparer.Ordinal)]; row.MutedEmail = [.. cmd.MutedEmail.Order(StringComparer.Ordinal)]; row.SavedAt = c.Now;
+        if (cmd.MutedPush != null) row.MutedPush = [.. cmd.MutedPush.Order(StringComparer.Ordinal)];
         await c.Db.SaveChangesAsync(c.Ct);
         return RiskOutcome.Ok(c.Actor.Id, row.Revision);
     }

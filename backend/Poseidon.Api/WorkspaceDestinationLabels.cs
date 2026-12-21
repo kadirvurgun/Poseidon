@@ -220,6 +220,7 @@ internal static class WorkspaceDestinationLabels
         ["user-admin"] = ["Kullanıcılar ve yetkiler", "Users and permissions"],
         ["tenant-configuration"] = ["Parametreler ve sistem tanımları", "Parameters and system definitions"],
         ["due-notices"] = ["Süre hatırlatmaları", "Due date reminders"],
+        ["approval-inbox"] = ["Onay kutusu", "Approval inbox"],
         ["system-lookups"] = ["Kod listeleri ve ek alanlar", "Code lists and added fields"],
         ["system-branding"] = ["Marka ve görünüm", "Branding and appearance"],
         ["report-builder"] = ["Rapor tasarımcısı", "Report designer"],

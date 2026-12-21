@@ -328,7 +328,9 @@
       "weather_removed_by_decider": "Bu işin kötü hava kaydının geri çekilmesinde yer aldınız. GO kararını başka bir yetkili kişi vermelidir.",
       "certificate_writer_cannot_verify": "Bu sertifikayı yazan kişi, başka bir hesapla da olsa, onu doğrulayamaz; başka bir kişi doğrular.",
       "credential_holder_cannot_verify": "Belgenin sahibi kendi belgesini doğrulayamaz; başka bir kişi doğrular.",
-      "independent_reviewer_required": "Bu adımı taslağı, kuralı veya önceki adımı yazandan başka bir kişi atmalıdır."
+      "independent_reviewer_required": "Bu adımı taslağı, kuralı veya önceki adımı yazandan başka bir kişi atmalıdır.",
+      "push_not_configured": "Bu sunucuda anlık bildirim kurulmamış; cihaz kaydedilmedi. Hatırlatmalar uygulamada ve e-postada kalır.",
+      "push_endpoint_refused": "Bu tarayıcının bildirim adresi izin verilen bir bildirim hizmetine ait değil, bu yüzden kaydedilmedi. Başka bir tarayıcı deneyin veya yöneticinize başvurun."
     }
   },
   "code": {

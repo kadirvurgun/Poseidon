@@ -117,6 +117,7 @@ import { CyberResilienceWorkspace } from './product/CyberResilienceWorkspace';
 import { EmissionApplicabilityWorkspace } from './product/EmissionApplicabilityWorkspace';
 import { AppraisalTemplatesWorkspace } from './product/AppraisalTemplatesWorkspace';
 import { CrewAppraisalsWorkspace } from './product/CrewAppraisalsWorkspace';
+import { MobileInboxWorkspace } from './product/MobileInbox';
 import { MyProfileWorkspace, SelfServiceReviewsWorkspace } from './product/CrewSelfServiceWorkspace';
 import { RiskStartersWorkspace } from './product/RiskStartersWorkspace';
 import { MasterSmsReviewWorkspace } from './product/MasterSmsReviewWorkspace';
@@ -260,6 +261,8 @@ const appRoutes: readonly AppRouteRule[] = [
     // NP-03: due date reminder rules and what became of every reminder.
     ['DueNoticeDeliveries', path => /^\/app\/due-notices\/deliveries\/?$/.test(path), () => <DueNoticeDeliveries />],
     ['DueNoticeWorkspace', path => /^\/app\/due-notices(?:\/|$)/.test(path), () => <DueNoticeWorkspace />],
+    // NP-07: the mobile approval inbox.
+    ['MobileInboxWorkspace', path => /^\/app\/approval-inbox\/?$/.test(path), () => <MobileInboxWorkspace />],
     // MD-03: the tenant equipment type catalog (Tanımlamalar).
     ['EquipmentTypeWorkspace', path => /^\/app\/equipment-types(?:\/|$)/.test(path), () => <EquipmentTypeWorkspace />],
     // RAD-005: the fleet digital infrastructure inventory (list, new, record, edit).

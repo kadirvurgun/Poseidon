@@ -328,7 +328,9 @@
       "weather_removed_by_decider": "Sie waren an der Rücknahme von schlechtem Wetter für diesen Auftrag beteiligt. Eine andere befugte Person muss das GO geben.",
       "certificate_writer_cannot_verify": "Wer dieses Zertifikat geschrieben hat, kann es nicht verifizieren, auch nicht mit einem anderen Konto; eine andere Person verifiziert es.",
       "credential_holder_cannot_verify": "Der Inhaber eines Befähigungsnachweises kann ihn nicht verifizieren; eine andere Person verifiziert ihn.",
-      "independent_reviewer_required": "Diesen Schritt muss eine andere Person tun als die, die den Entwurf, die Regel oder den vorigen Schritt verfasst hat."
+      "independent_reviewer_required": "Diesen Schritt muss eine andere Person tun als die, die den Entwurf, die Regel oder den vorigen Schritt verfasst hat.",
+      "push_not_configured": "Push-Benachrichtigungen sind auf diesem Server nicht eingerichtet, daher wurde das Gerät nicht registriert. Erinnerungen bleiben in App und E-Mail.",
+      "push_endpoint_refused": "Die Benachrichtigungsadresse dieses Browsers gehört zu keinem zugelassenen Push-Dienst und wurde daher nicht registriert. Versuchen Sie einen anderen Browser oder fragen Sie Ihre Administration."
     }
   },
   "code": {

@@ -328,7 +328,9 @@
       "weather_removed_by_decider": "You took part in the withdrawal of bad weather for this job. Another authorised person must give the GO.",
       "certificate_writer_cannot_verify": "Whoever wrote this certificate cannot verify it, also not with another account; another person verifies it.",
       "credential_holder_cannot_verify": "The holder of a credential cannot verify it; another person verifies it.",
-      "independent_reviewer_required": "This step must be taken by a person other than the one who wrote the draft, the rule or the previous step."
+      "independent_reviewer_required": "This step must be taken by a person other than the one who wrote the draft, the rule or the previous step.",
+      "push_not_configured": "Push notifications are not set up on this server, so the device was not registered. Reminders stay in the app and e-mail.",
+      "push_endpoint_refused": "This browser's notification address does not belong to an allowed push service, so it was not registered. Try another browser or ask your administrator."
     }
   },
   "code": {

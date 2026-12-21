@@ -328,7 +328,9 @@
       "weather_removed_by_decider": "Ön részt vett a munkához tartozó rossz idő visszavonásában. A GO döntést másik jogosult személynek kell meghoznia.",
       "certificate_writer_cannot_verify": "Aki ezt a tanúsítványt írta, nem igazolhatja, más fiókkal sem; egy másik személy igazolja.",
       "credential_holder_cannot_verify": "A képesítés birtokosa nem igazolhatja azt; egy másik személy igazolja.",
-      "independent_reviewer_required": "Ezt a lépést más személynek kell megtennie, mint aki a tervezetet, a szabályt vagy az előző lépést írta."
+      "independent_reviewer_required": "Ezt a lépést más személynek kell megtennie, mint aki a tervezetet, a szabályt vagy az előző lépést írta.",
+      "push_not_configured": "A push-értesítések nincsenek beállítva ezen a szerveren, ezért az eszköz nem lett regisztrálva. Az emlékeztetők az alkalmazásban és e-mailben maradnak.",
+      "push_endpoint_refused": "A böngésző értesítési címe nem engedélyezett push-szolgáltatáshoz tartozik, ezért nem lett regisztrálva. Próbáljon másik böngészőt, vagy kérdezze a rendszergazdát."
     }
   },
   "code": {

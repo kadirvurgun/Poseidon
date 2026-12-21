@@ -22,7 +22,7 @@ const delivery = (patch: Record<string, unknown> = {}) => ({ id: id(31), recipie
 const reminder = (patch: Record<string, unknown> = {}) => ({ id: id(21), ruleName: 'FICTIONAL vessel rule', ruleRevision: 1, source: 'VESSEL_CERTIFICATE', detail: null, vesselId: id(301), vesselName: 'FICTIONAL One', dueDate: '2027-01-10', step: 'D30', level: 'PRIMARY',
   state: 'RAISED', mandatory: true, raisedAt: '2026-12-15T09:10:00Z', deliveries: [delivery()], withheld: false, ...patch })
 const page = (items: unknown[], patch: Record<string, unknown> = {}) => ({ items, vessels: [{ id: id(301), name: 'FICTIONAL One' }], offset: 0, limit: 25, total: items.length, emailState: 'CONFIGURED', ...patch })
-const preference = (patch: Record<string, unknown> = {}) => ({ version: null, mutedInApp: [], mutedEmail: [], sources: ['VESSEL_CERTIFICATE', 'DRILL'], mandatorySources: ['VESSEL_CERTIFICATE'], emailState: 'CONFIGURED', emailAddressConfirmed: true, ...patch })
+const preference = (patch: Record<string, unknown> = {}) => ({ version: null, mutedInApp: [], mutedEmail: [], sources: ['VESSEL_CERTIFICATE', 'DRILL'], mandatorySources: ['VESSEL_CERTIFICATE'], emailState: 'CONFIGURED', emailAddressConfirmed: true, mutedPush: [], pushState: 'NOT_CONFIGURED', pushDevice: false, ...patch })
 
 let rules: unknown, reminders: unknown, own: unknown, answer: (url: string) => Response
 let calls: { url: string; body: Record<string, unknown>; headers: Record<string, string> }[] = []
@@ -177,7 +177,7 @@ describe('own preferences', () => {
     expect(fixed.getByLabelText('In the app')).toBeDisabled(); expect(fixed.getByLabelText('In the app')).toBeChecked()
     expect(fixed.getByText(/Your company made this reminder mandatory/)).toBeInTheDocument()
     await user.click(fixed.getByLabelText('By e-mail')); await user.click(free.getByLabelText('In the app')); await user.click(screen.getByRole('button', { name: 'Save' }))
-    expect(calls[0].body).toEqual({ expectedVersion: null, mutedInApp: ['DRILL'], mutedEmail: ['VESSEL_CERTIFICATE'] })
+    expect(calls[0].body).toEqual({ expectedVersion: null, mutedInApp: ['DRILL'], mutedEmail: ['VESSEL_CERTIFICATE'], mutedPush: [] })
     expect(await screen.findByText('Your choice is saved.')).toBeInTheDocument()
   })
   it('says when no e-mail can reach the person', async () => {

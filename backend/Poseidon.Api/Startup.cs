@@ -102,6 +102,15 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddHostedService(sp => sp.GetRequiredService<DueNoticeEvaluator>());
         services.AddSingleton<NoticeDeliveryDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<NoticeDeliveryDispatcher>());
+        // NP-07: web push over VAPID. Without keys it is NOT_CONFIGURED; the private key comes from an operator secret reference only.
+        services.AddSingleton(WebPushVapid.From(configuration.GetSection("WebPush").Get<WebPushSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new(), Environment.GetEnvironmentVariable));
+        WebPushSender.Register(services);
+        services.AddSingleton<WebPushSender>();
+        services.AddSingleton<PushSubscriptionProtection>();
+        services.AddSingleton<WebPushDevices>();
+        services.AddSingleton<INoticeChannel, WebPushNoticeChannel>();
+        services.AddSingleton<PushInboxDispatcher>();
+        services.AddHostedService(sp => sp.GetRequiredService<PushInboxDispatcher>());
         // 54.03: moves open workflow runs to the decisions their modules recorded. It gives no decision itself.
         services.AddSingleton(configuration.GetSection("Workflow").Get<WorkflowRuntimeSettings>() ?? new());
         services.AddSingleton<WorkflowRunWorker>();
@@ -311,6 +320,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapSystemHealth();
             endpoints.MapNotifications();
             endpoints.MapInboxNotices(); // UAT4-NOTIFY own in-app notices (58.01 PL-S08)
+            endpoints.MapWebPush(); // NP-07 own web push devices
             endpoints.MapDueNotices(); // NP-03 reminder rules, delivery status and own channel preferences
             endpoints.MapDailyOperations();
             endpoints.MapCertificates();

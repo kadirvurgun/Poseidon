@@ -328,7 +328,9 @@
       "weather_removed_by_decider": "Vous avez participé au retrait d'un mauvais temps pour ce travail. Une autre personne autorisée doit donner le GO.",
       "certificate_writer_cannot_verify": "La personne qui a rédigé ce certificat ne peut pas le vérifier, même avec un autre compte ; une autre personne le vérifie.",
       "credential_holder_cannot_verify": "Le titulaire d'un titre ne peut pas le vérifier ; une autre personne le vérifie.",
-      "independent_reviewer_required": "Cette étape doit être faite par une autre personne que celle qui a rédigé le brouillon, la règle ou l'étape précédente."
+      "independent_reviewer_required": "Cette étape doit être faite par une autre personne que celle qui a rédigé le brouillon, la règle ou l'étape précédente.",
+      "push_not_configured": "Les notifications push ne sont pas configurées sur ce serveur ; l'appareil n'a donc pas été enregistré. Les rappels restent dans l'application et par e-mail.",
+      "push_endpoint_refused": "L'adresse de notification de ce navigateur n'appartient pas à un service push autorisé ; elle n'a donc pas été enregistrée. Essayez un autre navigateur ou contactez votre administrateur."
     }
   },
   "code": {

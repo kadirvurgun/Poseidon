@@ -191,7 +191,7 @@ public sealed class DueNoticeEvaluator(DueNoticeDatabase database, DueNoticeSett
             void End(string state, string? error) { row.State = state; row.LastErrorCode = error; row.CompletedAt = now; }
             if (told.Contains(key)) { End(NoticeDeliveryPolicy.Cancelled, NoticeDeliveryPolicy.AlreadyTold); continue; }
             if (shown.TryGetValue(key, out var at)) { End(NoticeDeliveryPolicy.Sent, null); row.CompletedAt = at; continue; }
-            if (DueNoticePolicy.Muted(code, emission.Mandatory, emission.Source, p?.MutedInApp ?? [], p?.MutedEmail ?? [])) { End(NoticeDeliveryPolicy.Cancelled, NoticeDeliveryPolicy.MutedByPerson); continue; }
+            if (DueNoticePolicy.Muted(code, emission.Mandatory, emission.Source, p?.MutedInApp ?? [], p?.MutedEmail ?? [], p?.MutedPush ?? [])) { End(NoticeDeliveryPolicy.Cancelled, NoticeDeliveryPolicy.MutedByPerson); continue; }
             if (code == DueNoticePolicy.InApp)
             {
                 db.InboxNotices.Add(new() { TenantId = db.TenantId, Id = Guid.NewGuid(), RecipientId = person, Topic = DueNoticePolicy.TopicOf(emission.Step, emission.Level), RecordKind = DueNoticePolicy.KindOf(emission.Source),
@@ -323,7 +323,7 @@ public sealed class NoticeDeliveryDispatcher(DueNoticeDatabase database, Federat
         var person = (await NoticePeople.Load(settings, db, ct)).SingleOrDefault(p => p.Actor.Id == row.RecipientId);
         if (person == null || role == null || !person.Holds(role) || !await new DueNoticeReader(db, [record.Id]).MayRead(person.Actor, record, ct)) return NoticeDeliveryPolicy.NoAccess;
         var preference = await db.NoticeChannelPreferences.AsNoTracking().SingleOrDefaultAsync(p => p.ActorId == row.RecipientId, ct);
-        return DueNoticePolicy.Muted(row.Channel, emission.Mandatory, emission.Source, preference?.MutedInApp ?? [], preference?.MutedEmail ?? []) ? NoticeDeliveryPolicy.MutedByPerson : null;
+        return DueNoticePolicy.Muted(row.Channel, emission.Mandatory, emission.Source, preference?.MutedInApp ?? [], preference?.MutedEmail ?? [], preference?.MutedPush ?? []) ? NoticeDeliveryPolicy.MutedByPerson : null;
     }
 
     private async Task<string?> Finish(PoseidonDbContext db, NoticeDelivery row, string state, string? code, DateTimeOffset? next, CancellationToken ct)

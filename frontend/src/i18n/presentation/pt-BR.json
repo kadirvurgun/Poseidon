@@ -328,7 +328,9 @@
       "weather_removed_by_decider": "Você participou da retirada de mau tempo deste trabalho. Outra pessoa autorizada deve dar o GO.",
       "certificate_writer_cannot_verify": "Quem redigiu este certificado não pode verificá-lo, nem com outra conta; outra pessoa o verifica.",
       "credential_holder_cannot_verify": "O titular de um certificado de competência não pode verificá-lo; outra pessoa o verifica.",
-      "independent_reviewer_required": "Esta etapa deve ser feita por uma pessoa diferente de quem escreveu o rascunho, a regra ou a etapa anterior."
+      "independent_reviewer_required": "Esta etapa deve ser feita por uma pessoa diferente de quem escreveu o rascunho, a regra ou a etapa anterior.",
+      "push_not_configured": "As notificações push não estão configuradas neste servidor, então o dispositivo não foi registrado. Os lembretes ficam no aplicativo e no e-mail.",
+      "push_endpoint_refused": "O endereço de notificação deste navegador não pertence a um serviço push permitido, então não foi registrado. Tente outro navegador ou fale com o administrador."
     }
   },
   "code": {

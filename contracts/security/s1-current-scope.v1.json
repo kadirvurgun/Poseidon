@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 720,
-  "criticalRouteTemplates": 679,
-  "criticalOperations": 714,
+  "mutationRouteTemplates": 722,
+  "criticalRouteTemplates": 681,
+  "criticalOperations": 716,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "AppraisalTemplateCreate", "method": "POST", "routePattern": "/api/v1/appraisal-templates", "family": "CrewAppraisal", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AppraisalTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -4006,6 +4006,8 @@
     { "operationId": "DueNoticeRuleSave", "method": "POST", "routePattern": "/api/v1/due-notices/rules", "family": "Notification", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "DueNoticeCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "DueNoticeRuleDecide", "method": "POST", "routePattern": "/api/v1/due-notices/rules/{id:guid}/decision", "family": "Notification", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "DueNoticeCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "NoticePreferenceSave", "method": "POST", "routePattern": "/api/v1/me/notice-preferences", "family": "Notification", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "DueNoticeCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "PushSubscriptionSave", "method": "POST", "routePattern": "/api/v1/me/push/subscriptions", "family": "Notification", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "WebPushCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "PushSubscriptionRevoke", "method": "POST", "routePattern": "/api/v1/me/push/subscriptions/{id:guid}/revoke", "family": "Notification", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "WebPushCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "CrewCredentialDraftCreate", "method": "POST", "routePattern": "/api/v1/me/credential-drafts", "family": "CrewSelfService", "scope": "TenantPerson", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "CrewSelfServiceCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "CrewCredentialDraftUpload", "method": "PUT", "routePattern": "/api/v1/me/credential-drafts/{id:guid}/bytes", "family": "CrewSelfService", "scope": "TenantPerson", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "CrewSelfServiceCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "CrewCredentialDraftWithdraw", "method": "POST", "routePattern": "/api/v1/me/credential-drafts/{id:guid}/withdraw", "family": "CrewSelfService", "scope": "TenantPerson", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "CrewSelfServiceCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },

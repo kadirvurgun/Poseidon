@@ -328,7 +328,9 @@
       "weather_removed_by_decider": "Podíleli jste se na stažení špatného počasí pro tuto práci. GO musí dát jiná oprávněná osoba.",
       "certificate_writer_cannot_verify": "Kdo tento certifikát napsal, nemůže jej ověřit, ani jiným účtem; ověří jej jiná osoba.",
       "credential_holder_cannot_verify": "Držitel osvědčení jej nemůže ověřit; ověří jej jiná osoba.",
-      "independent_reviewer_required": "Tento krok musí provést jiná osoba než autor návrhu, pravidla nebo předchozího kroku."
+      "independent_reviewer_required": "Tento krok musí provést jiná osoba než autor návrhu, pravidla nebo předchozího kroku.",
+      "push_not_configured": "Push oznámení nejsou na tomto serveru nastavena, zařízení proto nebylo zaregistrováno. Připomínky zůstávají v aplikaci a e-mailu.",
+      "push_endpoint_refused": "Adresa oznámení tohoto prohlížeče nepatří povolené push službě, proto nebyla zaregistrována. Zkuste jiný prohlížeč nebo se obraťte na správce."
     }
   },
   "code": {

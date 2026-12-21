@@ -328,7 +328,9 @@
       "weather_removed_by_decider": "您参与了撤回此作业的恶劣天气记录。GO 必须由另一位获授权的人作出。",
       "certificate_writer_cannot_verify": "编写此证书的人不能核验它，即使使用其他账户也不行；由另一人核验。",
       "credential_holder_cannot_verify": "证书持有人不能核验自己的证书；由另一人核验。",
-      "independent_reviewer_required": "此步骤必须由草稿、规则或上一步作者以外的人执行。"
+      "independent_reviewer_required": "此步骤必须由草稿、规则或上一步作者以外的人执行。",
+      "push_not_configured": "此服务器未设置推送通知，因此设备未注册。提醒仍在应用和电子邮件中。",
+      "push_endpoint_refused": "此浏览器的通知地址不属于允许的推送服务，因此未注册。请尝试其他浏览器或联系管理员。"
     }
   },
   "code": {
