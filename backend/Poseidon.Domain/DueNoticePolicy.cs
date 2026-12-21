@@ -28,9 +28,9 @@ public static class DueNoticePolicy
     public const string Endorsement = "ENDORSEMENT", IntervalNotSet = "INTERVAL_NOT_SET", Unreadable = "UNREADABLE";
     public static readonly string[] Details = [Endorsement, IntervalNotSet, Unreadable, .. SafetyRecordPolicy.Scenarios];
 
-    public const string InApp = "IN_APP", Email = "EMAIL";
-    // Closed channel codes. A later channel (web push) adds its code here and an INoticeChannel; rules, outbox and preferences need no new shape.
-    public static readonly string[] Channels = [InApp, Email];
+    public const string InApp = "IN_APP", Email = "EMAIL", Push = "PUSH";
+    // Closed channel codes. NP-07 added web push (WebPushPolicy) with its INoticeChannel; rules and outbox kept their shape.
+    public static readonly string[] Channels = [InApp, Email, Push];
     // Everybody who may read the record, whatever their role.
     public const string PermissionHolder = CompanyRulePolicy.PermissionHolder;
     public static string[] Roles => [PermissionHolder, .. MembershipRoleBundles.Codes];
@@ -112,9 +112,11 @@ public static class DueNoticePolicy
         afterDays is { } days && startedAt is { } start && now >= start.AddDays(days) && (!anyRead || step is OverdueStep or ReviewStep);
 
     // A person may switch a channel off per source. A mandatory reminder is always shown in the app.
-    public static bool Muted(string channel, bool mandatory, string source, IReadOnlyCollection<string> mutedInApp, IReadOnlyCollection<string> mutedEmail) => channel switch
+    public static bool Muted(string channel, bool mandatory, string source, IReadOnlyCollection<string> mutedInApp, IReadOnlyCollection<string> mutedEmail, IReadOnlyCollection<string>? mutedPush = null) => channel switch
     {
         InApp => !mandatory && mutedInApp.Contains(source),
+        // NP-07: a mandatory reminder is guaranteed in the app only; push is an extra way the person may switch off.
+        Push => (mutedPush ?? []).Contains(source),
         _ => mutedEmail.Contains(source)
     };
     public static bool ValidMutes(string[]? sources) => sources != null && sources.Length <= Sources.Length && sources.All(s => Sources.Contains(s, StringComparer.Ordinal)) &&

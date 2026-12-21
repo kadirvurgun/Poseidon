@@ -85,6 +85,8 @@ public sealed class NoticeChannelPreference : ITenantEntity
     public Guid ActorId { get; set; }
     public string[] MutedInApp { get; set; } = [];
     public string[] MutedEmail { get; set; } = [];
+    // NP-07: reminder sources and INBOX (WebPushPolicy.MuteCodes) the person switched off for web push.
+    public string[] MutedPush { get; set; } = [];
     public long Revision { get; set; } = 1;
     public DateTimeOffset SavedAt { get; set; }
     public uint Version { get; set; }
@@ -151,7 +153,7 @@ internal static class DueNoticeStorage
         model.Entity<NoticeChannelPreference>(b =>
         {
             b.ToTable("NoticeChannelPreferences", "engagement", t => t.HasCheckConstraint("CK_NoticeChannelPreference_Closed",
-                $"\"Revision\">0 AND \"ActorId\"<>{Empty} AND \"MutedInApp\" <@ ARRAY[{In(DueNoticePolicy.Sources)}]::text[] AND \"MutedEmail\" <@ ARRAY[{In(DueNoticePolicy.Sources)}]::text[]"));
+                $"\"Revision\">0 AND \"ActorId\"<>{Empty} AND \"MutedInApp\" <@ ARRAY[{In(DueNoticePolicy.Sources)}]::text[] AND \"MutedEmail\" <@ ARRAY[{In(DueNoticePolicy.Sources)}]::text[] AND \"MutedPush\" <@ ARRAY[{In(WebPushPolicy.MuteCodes)}]::text[]"));
             b.HasKey(p => new { p.TenantId, p.ActorId }); b.Property(p => p.Version).IsRowVersion();
             b.HasOne<Tenant>().WithMany().HasForeignKey(p => p.TenantId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -197,7 +199,7 @@ internal static class DueNoticeStorage
                         throw new InvalidOperationException("Only a queued delivery changes; its reminder, person and payload are immutable.");
                     break;
                 case NoticeChannelPreference p:
-                    if (!DueNoticePolicy.ValidMutes(p.MutedInApp) || !DueNoticePolicy.ValidMutes(p.MutedEmail)) throw new InvalidOperationException("Notice preference shape is invalid.");
+                    if (!DueNoticePolicy.ValidMutes(p.MutedInApp) || !DueNoticePolicy.ValidMutes(p.MutedEmail) || !WebPushPolicy.ValidMutes(p.MutedPush)) throw new InvalidOperationException("Notice preference shape is invalid.");
                     break;
             }
         }

@@ -85,6 +85,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             OfflinePolicySetting => "Tenant",
             InboxNotice { VesselId: null } => "Tenant",
             DueNoticeRule or DueNoticeEmission { VesselId: null } or NoticeDelivery or NoticeChannelPreference => "Tenant",
+            // NP-07: a push device belongs to one person; its outbox row is a company delivery record like NoticeDelivery.
+            PushSubscription => "TenantPerson",
+            PushDelivery => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod or CompanyRule or LearningCard or LearningCardStep or SafetyCultureSnapshot or ValueMeasurement or ManagementReviewStep => "Tenant",
             ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or IntegrationActivation or IntegrationRun or IntegrationRunEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision or RewardDefinition or RewardProgramSetting or RewardReview or RewardLedgerEntry or RewardBudget or RewardStock or RewardAward or RewardAppeal or RewardEvent or IdeaRecord or IdeaEvent or IdeaEvaluation or Supplier or ExchangeRate or PurchaseLimitSet or StockLocation { VesselId: null } or StockLevel { VesselId: null } or StockMovement { VesselId: null } => "Tenant",
             // NP-13: office budgets and invoices, payments of office invoices, finance settings and the supplier portal belong to the company.
@@ -1341,7 +1344,17 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("ErrorCode", null, x.LastErrorCode == null ? null : Closed(x.LastErrorCode, Poseidon.Domain.NoticeDeliveryPolicy.ErrorCodes)),
                 Field("Recipient", null, null, "ValuesWithheld"), Field("ProtectedPayload", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             NoticeChannelPreference x => new(null, x.ActorId, "NoticeChannelPreference", Before(), x.Revision, Fields(
-                Field("Revision", null, Number(x.Revision)), Field("MutedInApp", null, null, "ValuesWithheld"), Field("MutedEmail", null, null, "ValuesWithheld"))),
+                Field("Revision", null, Number(x.Revision)), Field("MutedInApp", null, null, "ValuesWithheld"), Field("MutedEmail", null, null, "ValuesWithheld"), Field("MutedPush", null, null, "ValuesWithheld"))),
+            // NP-07: closed state, reason and revision only. Endpoint, keys, the device name and the person are never an audit value.
+            PushSubscription x => new(null, x.Id, "PushSubscription", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, x.Revision, Fields(
+                Field("Revision", null, Number(x.Revision)), Field("State", BeforeState(Poseidon.Domain.WebPushPolicy.States), Closed(x.State, Poseidon.Domain.WebPushPolicy.States)),
+                Field("RevokeReason", null, x.RevokeReason == null ? null : Closed(x.RevokeReason, Poseidon.Domain.WebPushPolicy.RevokeReasons)),
+                Field("ProtectedSubscription", null, null, "ValuesWithheld"), Field("Label", null, null, "ValuesWithheld"), Field("Person", null, null, "ValuesWithheld"))),
+            PushDelivery x => new(null, x.Id, "PushDelivery", null, null, Fields(
+                Field("Kind", null, Closed(x.Kind, Poseidon.Domain.WebPushPolicy.Kinds)),
+                Field("State", BeforeState(Poseidon.Domain.NoticeDeliveryPolicy.States), Closed(x.State, Poseidon.Domain.NoticeDeliveryPolicy.States)), Field("Attempts", null, Number(x.Attempts)),
+                Field("ErrorCode", null, x.LastErrorCode == null ? null : Closed(x.LastErrorCode, Poseidon.Domain.NoticeDeliveryPolicy.ErrorCodes)),
+                Field("Recipient", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             // OFF-09: closed state and revision only; the module values and the reasons are a revision reference, never copied.
             OfflinePolicySetting o => new(null, o.Id, "OfflinePolicySetting", entry.State == EntityState.Added ? null : o.Revision, o.Revision, Fields(
                 Field("Revision", null, Number(o.Revision)),
@@ -2124,7 +2137,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     }
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
-        "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodUpdate", "RiskMethodPublish", "RiskStarterCopy", "CrewCredentialDraftCreate", "CrewCredentialDraftWithdraw", "CrewCredentialDraftReview", "CrewCorrectionRequestCreate", "CrewCorrectionRequestDecide", "InboxNoticeMarkRead", "DueNoticeRuleSave", "DueNoticeRuleDecide", "NoticePreferenceSave",
+        "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodUpdate", "RiskMethodPublish", "RiskStarterCopy", "CrewCredentialDraftCreate", "CrewCredentialDraftWithdraw", "CrewCredentialDraftReview", "CrewCorrectionRequestCreate", "CrewCorrectionRequestDecide", "InboxNoticeMarkRead", "DueNoticeRuleSave", "DueNoticeRuleDecide", "NoticePreferenceSave", "PushSubscriptionSave", "PushSubscriptionRevoke",
         "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "TenantDefinitionSave", "OfflinePolicyPropose", "OfflinePolicyDecide", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "PermitSimopsReview", "SimopsReviewCreate", "SimopsReviewUpdate", "SimopsReviewSubmit", "SimopsReviewDecide", "SimopsReviewRevise", "SimopsReviewWithdraw", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",

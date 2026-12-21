@@ -67,7 +67,7 @@ public sealed class DueNoticePolicyTests
         Assert.Empty(DueNoticePolicy.Missing(quiet with { EscalateAfterDays = 90 })); Assert.Empty(DueNoticePolicy.Missing(quiet with { EscalateAfterDays = 90, ThresholdDays = [30], NotifyOverdue = true }));
         Assert.Equal(["in_app_channel"], DueNoticePolicy.Missing(Complete with { Mandatory = true, Channels = [DueNoticePolicy.Email] }));
         DueNoticeRuleContent[] refused = [Complete with { Source = "PLAN" }, Complete with { ThresholdDays = [30, 30] }, Complete with { ThresholdDays = [-1] }, Complete with { RecipientRole = "captain" },
-            Complete with { EscalateAfterDays = 0 }, Complete with { Channels = ["PUSH"] }, Complete with { Name = " x" }, Complete with { ThresholdDays = null! }, Complete with { Channels = null! }];
+            Complete with { EscalateAfterDays = 0 }, Complete with { Channels = ["SMS"] }, Complete with { Name = " x" }, Complete with { ThresholdDays = null! }, Complete with { Channels = null! }];
         Assert.All(refused, x => Assert.False(DueNoticePolicy.ValidDraft(x)));
     }
 
