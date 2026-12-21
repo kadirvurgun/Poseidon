@@ -1,5 +1,5 @@
 // NP-07: a photo leaves the phone without its hidden details unless the person keeps them on purpose. EXIF (GPS position, camera, time),
-// XMP, IPTC and comments are removed from JPEG; text, EXIF and time chunks from PNG. Picture data is copied byte for byte, so nothing is
+// XMP, IPTC and comments are removed from JPEG, and nothing after the end-of-image marker is kept; text, EXIF and time chunks from PNG. Picture data is copied byte for byte, so nothing is
 // re-encoded and the evidence is not altered. The file then takes the normal secure upload path (staging, malware scan, record link).
 export type PhotoType = 'image/jpeg' | 'image/png'
 export class PhotoRefused extends Error {}
@@ -14,8 +14,16 @@ export function stripJpeg(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
     let marker = bytes[at + 1]
     while (marker === 0xff && at + 2 < bytes.length) { at++; marker = bytes[at + 1] }
     if (marker === undefined) throw new PhotoRefused('photo_unreadable')
-    // Start of scan: the compressed picture and everything after it is copied as it is.
-    if (marker === 0xda || marker === 0xd9) { out.push(Array.from(bytes.subarray(at))); break }
+    // End of image: the photo ends here. Anything after it (MPF second pictures, gain maps, maker extras with their own EXIF/GPS) is dropped.
+    if (marker === 0xd9) { out.push([0xff, 0xd9]); break }
+    // Start of scan: the header and the compressed picture data are copied as they are, up to the next marker (progressive photos have several).
+    if (marker === 0xda) {
+      if (at + 3 >= bytes.length) throw new PhotoRefused('photo_unreadable')
+      let end = at + 2 + (bytes[at + 2] << 8 | bytes[at + 3])
+      while (end + 1 < bytes.length && !(bytes[end] === 0xff && bytes[end + 1] !== 0x00 && !(bytes[end + 1] >= 0xd0 && bytes[end + 1] <= 0xd7))) end++
+      if (end + 1 >= bytes.length) throw new PhotoRefused('photo_unreadable')
+      out.push(Array.from(bytes.subarray(at, end))); at = end; continue
+    }
     if (marker >= 0xd0 && marker <= 0xd7 || marker === 0x01) { out.push([0xff, marker]); at += 2; continue }
     if (at + 3 >= bytes.length) throw new PhotoRefused('photo_unreadable')
     const length = bytes[at + 2] << 8 | bytes[at + 3]

@@ -145,6 +145,14 @@ describe('photos leave without hidden details', () => {
     expect(out.length).toBe(jpeg.length - gps.length - 4 - 5)
   })
 
+  it('drops everything after the end of the photo, such as a second picture with its own GPS, and keeps every scan of a progressive photo', () => {
+    const second = [0xff, 0xd8, ...segment(0xe1, Array.from('Exif\0\0GPS-SECONDARY', c => c.charCodeAt(0))), 0xff, 0xda, 0, 2, 5, 0xff, 0xd9]
+    const progressive = new Uint8Array([0xff, 0xd8, ...segment(0xe1, gps), 0xff, 0xda, 0, 3, 1, 0x10, 0xff, 0x00, 0xff, 0xd0, 0x20, ...segment(0xc4, [7]), 0xff, 0xda, 0, 3, 2, 0x30, 0xff, 0xd9, ...second])
+    const out = stripJpeg(progressive)
+    expect(text(out)).not.toContain('GPS')
+    expect(Array.from(out)).toEqual([0xff, 0xd8, 0xff, 0xda, 0, 3, 1, 0x10, 0xff, 0x00, 0xff, 0xd0, 0x20, ...segment(0xc4, [7]), 0xff, 0xda, 0, 3, 2, 0x30, 0xff, 0xd9])
+  })
+
   it('removes text, EXIF and time chunks from PNG and keeps the picture chunks', () => {
     const out = text(stripPng(png))
     expect(out).not.toContain('tEXt'); expect(out).not.toContain('eXIf')

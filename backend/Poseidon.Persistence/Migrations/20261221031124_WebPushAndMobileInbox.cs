@@ -137,8 +137,8 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            // The earlier version knows no push channel: a rule or a delivery that uses it would break its checks. Such data is never dropped silently.
-            migrationBuilder.Sql("DO $$ BEGIN IF EXISTS (SELECT 1 FROM engagement.\"NoticeDeliveries\" WHERE \"Channel\"='PUSH') OR EXISTS (SELECT 1 FROM engagement.\"DueNoticeRules\" WHERE \"ContentJson\" LIKE '%\"PUSH\"%') THEN RAISE EXCEPTION 'NP-07 rollback refused: push reminders exist'; END IF; END $$;");
+            // The earlier version knows no push channel: a rule or a delivery that uses it would break its checks. Push devices, deliveries and reminders are never dropped silently.
+            migrationBuilder.Sql("DO $$ BEGIN IF EXISTS (SELECT 1 FROM engagement.\"NoticeDeliveries\" WHERE \"Channel\"='PUSH') OR EXISTS (SELECT 1 FROM engagement.\"DueNoticeRules\" WHERE \"ContentJson\" LIKE '%\"PUSH\"%') OR EXISTS (SELECT 1 FROM engagement.\"PushSubscriptions\") OR EXISTS (SELECT 1 FROM engagement.\"PushDeliveries\") THEN RAISE EXCEPTION 'NP-07 rollback refused: push devices, deliveries or reminders exist'; END IF; END $$;");
             migrationBuilder.DropTable(
                 name: "PushDeliveries",
                 schema: "engagement");
