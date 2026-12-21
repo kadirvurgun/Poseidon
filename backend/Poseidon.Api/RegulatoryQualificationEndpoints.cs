@@ -212,7 +212,8 @@ public static class RegulatoryQualificationEndpoints
                 if (failure != null) return await Fail(h, 409, failure);
                 // NP-01/02 safety QA6: IN_FORCE is the step that lets the qualified content (tug calculation, eligibility criteria, owning document roles, control age and
                 // acknowledgement) decide RELEASE and GO. It compares persons both ways (PersonAccounts.Distinct) with the draft author, the rule author and the previous step.
-                if (cmd.State == "IN_FORCE" && await PersonAccounts.Distinct(db, a.Id, [prior!.AuthorId, r.ActorId, prior.ActorId], ct) is { } distinct)
+                // NP-01/02 safety QA7, finding 5: every author of the rule up to the revision under review, not only the latest one.
+                if (cmd.State == "IN_FORCE" && await PersonAccounts.Distinct(db, a.Id, [prior!.AuthorId, prior.ActorId, .. await db.RuleRevisions.AsNoTracking().Where(x => x.Id == r.Id && x.Revision <= r.Revision).Select(x => (Guid?)x.ActorId).Distinct().ToArrayAsync(ct)], ct) is { } distinct)
                     return await Fail(h, 409, distinct == PersonAccounts.SamePerson ? "independent_reviewer_required" : distinct);
                 if (content.OwnerId != null) {
                     var owners = h.RequestServices.GetRequiredService<FederationSettings>().People(a.TenantId).Where(m => m.ActorId == content.OwnerId && m.ActorKind == "Human" &&

@@ -27,7 +27,8 @@ internal static class EmergencyReadinessReader
                 Now: r.State == "WITHDRAWN" ? null : SafetyRecordEndpoints.Content(r).Drill)).ToArray();
             // A critical finding is closed only by its own safety event.
             var events = drills.Select(d => d.Content).Concat(before.SelectMany(b => b.Versions)).SelectMany(d => d?.Findings ?? []).Select(f => DailyReferencePin.TryParse(f.SafetyEvent, out var pin) ? pin.Id : (Guid?)null).Where(i => i != null).Select(i => i!.Value).Distinct().ToArray();
-            var closed = events.Length == 0 ? [] : (await db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel && events.Contains(e.Id) && e.State == SafetyEventPolicy.Closed).Select(e => e.Id).ToArrayAsync(ct)).ToHashSet();
+            // NP-01 safety QA7: a closure that waits for a second person never closes the finding (ReadinessEasing.ClosedEvents).
+            var closed = await ReadinessEasing.ClosedEvents(db, vessel, events, ct);
             var pins = lists.Where(l => l.State == "APPROVED").SelectMany(l => SafetyRecordEndpoints.Content(l).Muster?.Duties ?? []).Select(d => DailyReferencePin.TryParse(d.Person, out var pin) ? pin.Id : (Guid?)null).Where(i => i != null).Select(i => i!.Value).Distinct().ToArray();
             // Who is on the list is a fact of the crew module and opens only through its gate.
             var people = CrewEligibilityEvaluator.CanEvaluate(a) ? pins.Length == 0 ? [] : await db.CrewAssignments.AsNoTracking().Where(c => c.VesselId == vessel && pins.Contains(c.Id)).Select(c => new { c.Id, c.From, c.To }).ToDictionaryAsync(c => c.Id, c => (c.From, c.To), ct) : null;

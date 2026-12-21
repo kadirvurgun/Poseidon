@@ -78,6 +78,8 @@ public static class PmsCommandCenterPolicy
     }
 
     // Defect lifecycle alerts become condition alerts with their Why chain.
+    // NP-01 safety QA7, finding 2: the lifecycle says closed, but the person-checked reader does not count the closure.
+    public const string ClosureUnconfirmed = "DEFECT_CLOSURE_UNCONFIRMED";
     public static PmsCommandItem? DefectAlert(Guid defectId, long revision, DefectLifecycleEvaluation? lifecycle, string? declaredCriticality, DateTimeOffset savedAt)
     {
         if (lifecycle == null)

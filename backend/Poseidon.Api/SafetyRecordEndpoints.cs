@@ -279,8 +279,9 @@ public static class SafetyRecordEndpoints
             var drill = last == null ? null : Content(last).Drill; var due = SafetyRecordPolicy.Due(last?.DrilledOn, intervals.GetValueOrDefault(scenario), today);
             // The last drill counts for the approved list only when it was held on it; a critical finding stays open until its safety event is closed.
             var onList = drill == null || approved != null && DailyReferencePin.TryParse(drill.MusterList, out var used) && used.Id == approved.Id; var critical = false;
-            foreach (var finding in drill?.Findings.Where(f => f.Criticality == "CRITICAL") ?? [])
-                if (!DailyReferencePin.TryParse(finding.SafetyEvent, out var ev) || !await db.SafetyEvents.AsNoTracking().AnyAsync(e => e.VesselId == vessel && e.Id == ev.Id && e.State == SafetyEventPolicy.Closed, ct)) { critical = true; break; }
+            // NP-01 safety QA7: a closure that waits for a second person is no closure (ReadinessEasing.ClosedEvents).
+            var findings = drill?.Findings.Where(f => f.Criticality == "CRITICAL").Select(f => DailyReferencePin.TryParse(f.SafetyEvent, out var ev) ? ev.Id : (Guid?)null).ToArray() ?? [];
+            if (findings.Length > 0) { var closed = await ReadinessEasing.ClosedEvents(db, vessel, [.. findings.OfType<Guid>()], ct); critical = findings.Any(f => f is not { } id || !closed.Contains(id)); }
             result.Add(new(scenario, SafetyRecordPolicy.Status(approved != null, lists.Any(l => l.Scenario == scenario && l.State == "IN_REVIEW"), due.State,
                 drill != null && (drill.Result != "MET" || drill.Equipment.Any(e => e.Result != "PASS") || critical), onList),
                 approved?.Id, approved?.VersionNo, last?.DrilledOn, drill?.Result, intervals.GetValueOrDefault(scenario), due.State, due.Date));

@@ -100,6 +100,13 @@ public static class HumanReviewEndpoints
             .Select(e => e.ActorId).Distinct().ToArrayAsync(ct);
         return writers.Length == 0 ? [null] : writers;
     }
+    // NP-01/02 safety QA7, finding 5: everyone a verification is compared with, at the step and in every reader: the submitter of the review, every writer of the
+    // evidence up to its revision and every author of the control up to its revision. null stands for an unattributed revision (no known person: never counts).
+    internal static async Task<Guid?[]> VerificationInvolved(PoseidonDbContext db, Guid vessel, Guid submitter, Guid evidence, long evidenceRevision, Guid control, long controlRevision, CancellationToken ct)
+    {
+        var authors = await db.ControlEvidenceRevisions.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == "Control" && e.Id == control && e.Revision <= controlRevision).Select(e => e.ActorId).Distinct().ToArrayAsync(ct);
+        return [submitter, .. await EvidenceWriters(db, vessel, evidence, evidenceRevision, ct), .. authors.Length == 0 ? [null] : authors];
+    }
     public static void MapHumanReviews(this IEndpointRouteBuilder app)
     {
         foreach (var (route, kind) in new[] { ("verifications", "Verification"), ("decisions", "Decision") }) {
@@ -473,10 +480,10 @@ public static class HumanReviewEndpoints
             // persons both ways (PersonAccounts.Distinct): the verifier with an active person link, the submitter and every writer of the evidence up to this revision resolved
             // to persons, none of them the verifier; the author of the control is compared by person as well. The readers count only such a verification (PersonAccounts.Counted).
             if (cmd.State == "VERIFIED" && kind == "Verification") {
-                var writers = await EvidenceWriters(db, vessel, ev.Id, ev.Revision, ct);
-                var distinct = await PersonAccounts.Distinct(db, a.Id, [prior!.SubmitterId, .. writers], ct);
-                if (distinct == null && await PersonAccounts.Same(db, a.Id, [co.ActorId], ct)) distinct = PersonAccounts.SamePerson;
-                if (distinct == null && writers.Contains(null)) distinct = PersonAccounts.WriterLinkRequired; // an unattributed revision is no known person
+                // NP-01/02 safety QA7, finding 5: the control authors are compared both ways like every other writer (one list, VerificationInvolved, also used by the readers).
+                var involved = await VerificationInvolved(db, vessel, prior!.SubmitterId, ev.Id, ev.Revision, co.Id, co.Revision, ct);
+                var distinct = await PersonAccounts.Distinct(db, a.Id, involved, ct);
+                if (distinct == null && involved.Contains(null)) distinct = PersonAccounts.WriterLinkRequired; // an unattributed revision is no known person
                 if (distinct != null) return await Fail(h, 409, distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
             }
             if (cmd.State == "VERIFIED" && cmd.EvaluationId == null) return await Fail(h, 409, "authoritative_evaluation_unavailable");

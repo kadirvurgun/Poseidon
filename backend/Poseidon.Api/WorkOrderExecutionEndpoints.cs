@@ -269,7 +269,9 @@ public static class WorkOrderExecutionEndpoints
                 return (WorkOrderExecutionPolicy.Released(e.Actor.Id,now,revision.Hash,command.RequiredEvidence),revision.Revision,revision.RecordVersion,revision.Hash,null);
             }
             var before=Content(current!);
-            var person=await PersonAccounts.Canonical(db,[e.Actor.Id,..before.Executors,..new[]{before.Start?.ActorId,before.Submission?.ActorId}.OfType<Guid>()],h.RequestAborted);
+            // NP-01/02 safety QA7: every account of the actor's person stands as the actor (person sets compared directly, PersonIdentity.Same).
+            var same=await PersonAccounts.Matcher(db,[e.Actor.Id,..before.Executors,..new[]{before.Start?.ActorId,before.Submission?.ActorId}.OfType<Guid>()],h.RequestAborted);
+            var actorId=e.Actor.Id;Func<Guid,Guid> person=x=>same(x,actorId)?actorId:x;
             var (next,problem)=WorkOrderExecutionPolicy.Apply(before,command.Action,e.Actor.Id,now,command.RequiredEvidence,command.ExpectedEvidenceHash,command.ReasonCode,person);
             if(problem!=null)return (null,0,0,"",await CommandFail(h,problem.Status,problem.Code));
             // NP-02 QA4: the verifier is a second person only when it is known who acts.

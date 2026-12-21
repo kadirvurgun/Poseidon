@@ -12,7 +12,7 @@ namespace Poseidon.Api.Tests;
 [Trait("Requirement", "NP-02")]
 public sealed class SecondPersonGuardTests
 {
-    private static readonly Regex Comparison = new(@"PersonAccounts\.(Same|Own|All|Canonical|Linked|Persons)\(", RegexOptions.CultureInvariant);
+    private static readonly Regex Comparison = new(@"PersonAccounts\.(Same|Own|All|Matcher|PersonsOf|Linked|Persons)\(", RegexOptions.CultureInvariant);
     private static readonly Regex Helper = new(@"PersonAccounts\.(Distinct|Resolved|Counted|Counter)\(|await Distinct\(", RegexOptions.CultureInvariant);
     private static readonly Regex Direct = new(@"HrPersonAccounts", RegexOptions.CultureInvariant);
 
@@ -22,7 +22,7 @@ public sealed class SecondPersonGuardTests
         ["ReadinessEasing.cs"] = (0, 1, 6, "the helper itself (PersonAccounts.Distinct/Resolved/Linked); readiness-change confirm and its Blocked flag (Involved)"),
         ["CertificateAssertions.cs"] = (0, 1, 0, "certificate Verified (VerifierRefusal): verifier against every writer of the certificate"),
         ["CrewComplianceEndpoints.cs"] = (1, 2, 2, "credential verification against every declarer (Declarer keeps unattributed revisions out); competence sign-off against every recorder; holder and subject checks query the links directly"),
-        ["WorkOrderExecutionEndpoints.cs"] = (1, 1, 0, "work-order VERIFY against every executor, starter and submitter; Canonical feeds the policy comparison"),
+        ["WorkOrderExecutionEndpoints.cs"] = (1, 1, 0, "work-order VERIFY against every executor, starter and submitter; Matcher feeds the policy comparison"),
         ["TugWeatherEndpoints.cs"] = (3, 3, 0, "weather VERIFY against every writer and withdrawal CONFIRM against the requester and every writer (local Distinct wrapper); Own feeds the policy, All marks own rows in the list"),
         ["TugWeatherReader.cs"] = (0, 1, 0, "tug GO against everyone who took adverse weather away (TookAdverseAway)"),
         ["TugReadinessEndpoints.cs"] = (0, 1, 0, "tow equipment verification against the item writer and every revision writer"),
@@ -34,11 +34,12 @@ public sealed class SecondPersonGuardTests
         ["TenantDefinitionEndpoints.cs"] = (1, 1, 0, "publication of the severity policy against every author; Own feeds the policy"),
         ["CrewWorkRestEndpoints.cs"] = (1, 1, 0, "hours of rest VERIFY against every author; All marks the reader's own record"),
         ["SafetyRecordEndpoints.cs"] = (2, 1, 1, "muster list / drill APPROVE or ACCEPT against every author; Same at the acknowledgement of a Master decision (after RELEASE, feeds nothing) and Own for the policy; the leader check queries links directly"),
-        ["SafetyInvestigationEndpoints.cs"] = (0, 2, 0, "closure without investigation: held for a second person unless closer and assessor are two resolved persons; QA6: investigation APPROVE, action VERIFY/EFFECTIVE and closure after an investigation (local Refusal wrapper)"),
-        ["MaintenanceCurrentReader.cs"] = (1, 1, 0, "reader: verified work counts only when the verifier and every doer are resolved (Resolved) and differ (Canonical)"),
-        ["DefectLifecycleEndpoints.cs"] = (1, 4, 0, "QA6: defect VERIFY/EFFECTIVE/CLOSE against every ACTION recorder (Distinct) and its Can flags; reader: a closure counts only with distinct resolved deciders (Counter); an assessment settles a lowered criticality only when resolved (Resolved) and different (Canonical)"),
-        ["HumanReviewEndpoints.cs"] = (1, 1, 0, "QA6: evidence VERIFIED against the submitter and every evidence writer (Distinct); Same with the control author"),
+        ["SafetyInvestigationEndpoints.cs"] = (1, 2, 0, "closure without investigation: held for a second person unless closer, assessor, reporters and investigation uploaders are distinct resolved persons; QA6: investigation APPROVE, action VERIFY/EFFECTIVE and closure after an investigation (local Refusal wrapper); QA7: Same refuses a closer who is the reporter or an uploader by person"),
+        ["MaintenanceCurrentReader.cs"] = (1, 1, 0, "reader: verified work counts only when the verifier and every doer are resolved (Resolved) and share no person (Matcher, QA7 person sets)"),
+        ["DefectLifecycleEndpoints.cs"] = (1, 4, 0, "QA6: defect VERIFY/EFFECTIVE/CLOSE against every ACTION recorder (Distinct) and its Can flags; reader: a closure counts only with distinct resolved deciders (Counter); an assessment settles a lowered criticality only when resolved (Resolved) and sharing no person with a writer (Matcher, QA7 person sets)"),
+        ["HumanReviewEndpoints.cs"] = (0, 1, 0, "QA6: evidence VERIFIED against the submitter and every evidence writer (Distinct); QA7: the control authors are in the same Distinct list (VerificationInvolved), also for the readers"),
         ["QualifiedOwningDocumentReader.cs"] = (0, 1, 0, "QA6 reader: MSMD, crew role and tow documents count only verified by a distinct resolved person (Counted)"),
+        ["TugReadinessAssessor.cs"] = (0, 1, 0, "QA7 reader: a tow equipment verification counts for GO only when verifier and every item writer are distinct resolved persons (Counter)"),
         ["TugOwnedCapacity.cs"] = (0, 1, 0, "QA6 reader: the capability test and condition count for GO only verified by a distinct resolved person (Counted)"),
         ["RegulatoryQualificationEndpoints.cs"] = (0, 1, 0, "QA6: the IN_FORCE step against the draft author, the rule author and the previous step (Distinct)"),
         ["HrEndpoints.ShiftCase.cs"] = (3, 1, 8, "QA6: link approval (ApprovalRefusal): active link of the approver, proposers distinct (Distinct), never the person being linked or a person of the linked account (Persons, Same); Linked for the code; the rest queries the links themselves"),
@@ -104,6 +105,18 @@ public sealed class SecondPersonGuardTests
         ("HrEndpoints.ShiftCase.cs", "Task<Outcome> DecideAccountLink(", "await ApprovalRefusal(", "link approval"),
         ("HrEndpoints.ShiftCase.cs", "Task<string?> ApprovalRefusal(", "PersonAccounts.Distinct(", "the link approval rule"),
         ("RegulatoryQualificationEndpoints.cs", "Task<IResult> Save(", "PersonAccounts.Distinct(", "IN_FORCE qualification"),
+        // NP-01/02 safety QA7.
+        ("HumanReviewEndpoints.cs", "Task<IResult> Save(", "VerificationInvolved(", "evidence VERIFIED compares the control authors too (finding 5)"),
+        ("QualifiedOwningDocumentReader.cs", "Read(", "HumanReviewEndpoints.VerificationInvolved(", "reader: the same involved list as the step (finding 5)"),
+        ("TugOwnedCapacity.cs", "Task<TugOwnedCapacity> Read(", "HumanReviewEndpoints.VerificationInvolved(", "reader: the same involved list as the step (finding 5)"),
+        ("ReadinessEasing.cs", "Task<HashSet<Guid>> ClosedEvents(", "SafetyEvents(db, vessel, ct)", "a closure waiting for a second person is no closure (finding 1)"),
+        ("EmergencyReadinessReader.cs", "Task<DepartureCheck[]> Read(", "ReadinessEasing.ClosedEvents(", "drill findings close only through counted closures (finding 1)"),
+        ("SafetyRecordEndpoints.cs", "Task<SafetyScenarioDto[]> Scenarios(", "ReadinessEasing.ClosedEvents(", "scenario line: the same (finding 1)"),
+        ("SafetyEventReader.cs", "public async Task<SafetyEventBlockerSnapshot> ForVessel(", "SafetyEventPolicy.WaitingReasons(", "a waiting closure stays a readiness item (finding 1)"),
+        ("PmsCommandCenterEndpoints.cs", "Plans)> Compose(", "DefectLifecycleReader.ClosedRevisions(", "departure technical input counts closures as GO does (finding 2)"),
+        ("TugReadinessAssessor.cs", "Task<TowEquipmentAssessment> Equipment(", "PersonAccounts.Counter(", "tow equipment verification reader (finding 2)"),
+        ("SafetyInvestigationEndpoints.cs", "Task<SafetyOutcome> Close(", "await Judged(", "closure compares reporters and investigation uploaders (finding 4)"),
+        ("SafetyInvestigationEndpoints.cs", "Task<SafetyOutcome> Review(", "await Judged(", "investigation APPROVE compares reporters and uploaders (finding 4)"),
     ];
     // Account-only separation helpers in the API: each stays only as a first check before the person comparison, or outside RELEASE and GO, with its reason.
     private static readonly Dictionary<string, (int Count, string Why)> AccountOnly = new(StringComparer.Ordinal)
@@ -133,5 +146,42 @@ public sealed class SecondPersonGuardTests
             .Select(p => (Name: Path.GetFileName(p), Count: Regex.Matches(File.ReadAllText(p), @"SeparationOfDuties\.Independent\(").Count)).Where(x => x.Count > 0)
             .OrderBy(x => x.Name, StringComparer.Ordinal).Select(x => $"{x.Name} {x.Count}");
         Assert.Equal(AccountOnly.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => $"{x.Key} {x.Value.Count}"), found);
+    }
+
+    // NP-01/02 safety QA7, finding 6: a raw account comparison (== / != / .Contains on an actor, account, recorder, submitter, verifier, reporter, uploader or
+    // author id) in a file that feeds RELEASE or GO fails here until it is listed with its reason. Person comparisons go through PersonAccounts.
+    private static readonly Regex RawAccount = new(@"(?<![\w.])(?:" + IdPattern + @"\s*(?:==|!=)\s*" + Other + @"|" + Other + @"\s*(?:==|!=)\s*" + IdPattern + @"|\.Contains\(\s*" + IdPattern + @"\s*\))", RegexOptions.CultureInvariant);
+    private const string IdPattern = @"[\w.!?]*(?:ActorId|AccountId|RecordedBy|RequestedBy|ProposedBy|SubmitterId|SubmittedBy|VerifiedBy|CompletedBy|ClosedBy|ReportedBy|AuthorId|EffectivenessBy|UploadedBy|ReporterId|Actor\.Id|\bactor)(?![\w.])";
+    private const string Other = @"(?!null\b|Guid\.Empty\b)[\w.!?]+";
+    private const string Receipt = "idempotency receipts and settings memberships are looked up by the exact account";
+    private static readonly Dictionary<string, (int Count, string Why)> RawAccountAllowed = new(StringComparer.Ordinal)
+    {
+        ["ReadinessEasing.cs"] = (4, "the person-link queries of PersonAccounts themselves (All, Linked, Persons)"),
+        ["CertificateAssertions.cs"] = (3, Receipt + "; the verifier is then compared by person (VerifierRefusal -> Distinct)"),
+        ["CrewComplianceEndpoints.cs"] = (3, Receipt + "; a 'mine' display flag; the link query of the holder check"),
+        ["WorkOrderExecutionEndpoints.cs"] = (4, Receipt + "; PreparedBy (RELEASE of the work order, a first check; VERIFY compares persons through Distinct); display flags"),
+        ["TugAssignmentEndpoints.cs"] = (1, "Can flag of the list (the respond step compares persons through Distinct)"),
+        ["TowageEndpoints.cs"] = (3, "Can flag of the list (APPROVE compares persons through Distinct); briefing acknowledgement and participant lookups by the exact account (after GO, readiness reads no acknowledgement)"),
+        ["MaintenancePostponementEndpoints.cs"] = (1, "list query of postponements waiting for others; the decision compares persons through Distinct"),
+        ["RiskAssessmentEndpoints.cs"] = (4, "Can flags of the list and acknowledgement lookups by the exact account; APPROVE compares persons through Distinct"),
+        ["CrewWorkRestEndpoints.cs"] = (1, "'mine' display flag of a revision; VERIFY compares persons through Distinct"),
+        ["SafetyRecordEndpoints.cs"] = (2, "the link query of the leader check; the DPA acknowledgement flag of a Master decision (after RELEASE, feeds nothing)"),
+        ["SafetyInvestigationEndpoints.cs"] = (1, "the investigation author check kept as a first check; the closure compares persons through Distinct (Refusal, Judged)"),
+        ["HumanReviewEndpoints.cs"] = (5, Receipt),
+        ["QualifiedOwningDocumentReader.cs"] = (2, "settings memberships of the verifier and the qualifier (who holds the authority), not a separation of persons"),
+        ["TugOwnedCapacity.cs"] = (4, "settings memberships of the qualifier and the verifier (who holds the authority), not a separation of persons"),
+        ["RegulatoryQualificationEndpoints.cs"] = (6, Receipt + "; the policy's account-level first check (IN_FORCE then compares persons through Distinct); the owner membership"),
+        ["HrEndpoints.ShiftCase.cs"] = (10, "the link register itself (which account is linked to which person); approval compares persons through ApprovalRefusal -> Distinct"),
+        ["SafetyEventReader.cs"] = (2, "IsReporter: visibility of the own report; decisions compare reporters by person (Reporters -> Distinct)"),
+        ["DepartureReadinessEndpoints.cs"] = (2, "appointee membership of the Master and the decision receipt, by the exact account"),
+    };
+
+    [Fact]
+    public void Every_raw_account_comparison_in_a_release_or_go_feed_file_is_listed_with_its_reason()
+    {
+        var files = Sites.Keys.Concat(["EmergencyReadinessReader.cs", "SafetyEventReader.cs", "PmsCommandCenterEndpoints.cs", "TugReadinessAssessor.cs", "DepartureReadinessEndpoints.cs"]).Distinct(StringComparer.Ordinal);
+        var found = files.Select(f => (File: f, Count: RawAccount.Matches(File.ReadAllText(Path.Combine(ApiDirectory(), f))).Count(m => !m.Value.Contains("TenantId", StringComparison.Ordinal))))
+            .Where(x => x.Count > 0).OrderBy(x => x.File, StringComparer.Ordinal).Select(x => $"{x.File} {x.Count}");
+        Assert.Equal(RawAccountAllowed.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => $"{x.Key} {x.Value.Count}"), found);
     }
 }

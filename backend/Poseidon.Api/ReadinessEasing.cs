@@ -25,25 +25,28 @@ internal sealed record PendingChange(Guid RecordId, long Sequence, string Before
 // Two accounts of one human are one person here: the approved links between account and person count, also the ended ones.
 internal static class PersonAccounts
 {
-    internal static async Task<Func<Guid, Guid>> Canonical(PoseidonDbContext db, IEnumerable<Guid> accounts, CancellationToken ct)
+    // NP-01/02 safety QA7, finding 3: the persons of every account (approved links, ended ones too); two accounts are one person when their sets of persons meet
+    // (PersonIdentity.Same). No representative is chosen per group, so the answer does not depend on the order of the accounts.
+    internal static async Task<ILookup<Guid, Guid>> PersonsOf(PoseidonDbContext db, IEnumerable<Guid> accounts, CancellationToken ct)
     {
-        var ids = accounts.Where(a => a != Guid.Empty).Distinct().Order().ToArray(); if (ids.Length < 2) return id => id;
-        var persons = (await db.HrPersonAccounts.AsNoTracking().Where(l => ids.Contains(l.AccountId) && l.ApprovedBy != null).Select(l => new { l.AccountId, l.PersonId }).ToArrayAsync(ct)).ToLookup(l => l.AccountId, l => l.PersonId);
-        var first = new Dictionary<Guid, Guid>();
-        foreach (var id in ids) first[id] = ids.TakeWhile(o => o != id).Where(o => persons[o].Intersect(persons[id]).Any()).Select(o => first[o]).DefaultIfEmpty(id).First();
-        return id => first.GetValueOrDefault(id, id);
+        var ids = accounts.Where(a => a != Guid.Empty).Distinct().ToArray(); if (ids.Length == 0) return Array.Empty<Guid>().ToLookup(a => a);
+        return (await db.HrPersonAccounts.AsNoTracking().Where(l => ids.Contains(l.AccountId) && l.ApprovedBy != null).Select(l => new { l.AccountId, l.PersonId }).ToArrayAsync(ct)).ToLookup(l => l.AccountId, l => l.PersonId);
+    }
+    internal static async Task<Func<Guid, Guid, bool>> Matcher(PoseidonDbContext db, IEnumerable<Guid> accounts, CancellationToken ct)
+    {
+        var persons = await PersonsOf(db, accounts, ct); return (a, b) => PersonIdentity.Same(a, b, persons);
     }
     // The same list, with every other account of the acting person shown as the acting one: rules that compare accounts then compare persons.
     internal static async Task<Guid[]> Own(PoseidonDbContext db, Guid actor, IEnumerable<Guid> others, CancellationToken ct)
     {
-        var ids = others.ToArray(); var person = await Canonical(db, [actor, .. ids], ct); return [.. ids.Select(id => person(id) == person(actor) ? actor : id).Distinct()];
+        var ids = others.ToArray(); return PersonIdentity.Toward(actor, ids, await PersonsOf(db, [actor, .. ids], ct));
     }
     // Every account with a link to the person of this account.
     internal static async Task<Guid[]> All(PoseidonDbContext db, Guid actor, CancellationToken ct) => [actor, .. await db.HrPersonAccounts.AsNoTracking().Where(l => l.ApprovedBy != null && l.AccountId != actor &&
         db.HrPersonAccounts.Any(o => o.ApprovedBy != null && o.AccountId == actor && o.PersonId == l.PersonId)).Select(l => l.AccountId).Distinct().ToArrayAsync(ct)];
     internal static async Task<bool> Same(PoseidonDbContext db, Guid actor, IEnumerable<Guid?> others, CancellationToken ct)
     {
-        var ids = others.Where(o => o != null).Select(o => o!.Value).ToArray(); var person = await Canonical(db, [actor, .. ids], ct); return ids.Any(o => person(o) == person(actor));
+        var ids = others.Where(o => o != null).Select(o => o!.Value).ToArray(); return PersonIdentity.Any(actor, ids, await PersonsOf(db, [actor, .. ids], ct));
     }
     // A second-person step needs to know who acts: without an approved, active link to a person, two accounts of one human could not be told apart.
     internal const string LinkRequired = "person_link_required_to_decide";
@@ -76,11 +79,11 @@ internal static class PersonAccounts
     internal static async Task<Func<Guid, IEnumerable<Guid?>, bool>> Counter(PoseidonDbContext db, IEnumerable<Guid?> accounts, CancellationToken ct)
     {
         var ids = accounts.OfType<Guid>().Where(a => a != Guid.Empty).Distinct().ToArray();
-        var known = await Resolved(db, ids, ct); var person = await Canonical(db, ids, ct);
+        var known = await Resolved(db, ids, ct); var persons = await PersonsOf(db, ids, ct);
         return (decider, involved) =>
         {
             var others = involved.ToArray();
-            return known.Contains(decider) && others.All(o => o is { } g && g != Guid.Empty && known.Contains(g)) && others.All(o => person(o!.Value) != person(decider));
+            return known.Contains(decider) && others.All(o => o is { } g && g != Guid.Empty && known.Contains(g)) && !PersonIdentity.Any(decider, others.Select(o => o!.Value), persons);
         };
     }
     internal static async Task<bool> Counted(PoseidonDbContext db, Guid decider, IEnumerable<Guid?> involved, CancellationToken ct)
@@ -143,6 +146,16 @@ internal static class ReadinessEasing
         return (await db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel && ids.Contains(e.Id)).Select(e => new { e.Id, e.State, e.Severity }).ToArrayAsync(ct))
             .Select(e => (e.Id, Before: pending[e.Id].Select(p => p.Before<SafetyEventBefore>().Severity).Distinct().Where(s => !SafetyEventPolicy.Open(e.State) || ReadinessEasingPolicy.SeverityRank(s) > ReadinessEasingPolicy.SeverityRank(e.Severity)).ToArray()))
             .Where(e => e.Before.Length > 0).ToDictionary(e => e.Id, e => e.Before);
+    }
+
+    // NP-01 safety QA7, finding 1: the events of this list that count as closed for a reader. A closure that waits for a second person (SafetyEvents) is no closure:
+    // every reader of a closed safety event (drill findings, emergency readiness, the safety module's scenario line) reads it only through here.
+    internal static async Task<HashSet<Guid>> ClosedEvents(PoseidonDbContext db, Guid vessel, Guid[] ids, CancellationToken ct)
+    {
+        if (ids.Length == 0) return [];
+        var closed = (await db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel && ids.Contains(e.Id) && e.State == SafetyEventPolicy.Closed).Select(e => e.Id).ToArrayAsync(ct)).ToHashSet();
+        if (closed.Count > 0) closed.ExceptWith((await SafetyEvents(db, vessel, ct)).Keys);
+        return closed;
     }
 
     // The strictest stock and criticality of a spare over what it was before and is now.
@@ -215,11 +228,14 @@ internal static class ReadinessEasing
         c.Db.ReadinessConfirmations.Add(new() { TenantId = c.Actor.TenantId, Kind = kind, RecordId = id, Sequence = state.Sequence, VesselId = c.Vessel, ActorId = c.Actor.Id, Reason = c.Command.Reason.Trim(), RecordedAt = c.Now });
         await c.Db.SaveChangesAsync(c.Ct); return PmsOutcome.Ok(id, state.Sequence);
     }
-    // Whoever made one of the waiting changes, with any account; for a safety event also its reporter.
+    // Whoever made one of the waiting changes, with any account; for a safety event also its reporters and the uploaders of investigation files (NP-01 safety QA7, finding 4).
     // null, PersonAccounts.SamePerson or a link refusal (PersonAccounts.Distinct).
-    private static async Task<string?> Involved(PoseidonDbContext db, Guid actor, Guid vessel, string kind, Guid id, IEnumerable<Guid?> writers, CancellationToken ct) =>
-        await PersonAccounts.Distinct(db, actor, writers, ct) is var refusal && refusal != PersonAccounts.SamePerson &&
-        kind == ReadinessEasingPolicy.SafetyEvent && await db.SafetyEvents.AsNoTracking().SingleOrDefaultAsync(e => e.VesselId == vessel && e.Id == id, ct) is { } e && await SafetyEventReader.IsReporter(db, e, actor, ct) ? PersonAccounts.SamePerson : refusal;
+    private static async Task<string?> Involved(PoseidonDbContext db, Guid actor, Guid vessel, string kind, Guid id, IEnumerable<Guid?> writers, CancellationToken ct)
+    {
+        Guid?[] judged = kind == ReadinessEasingPolicy.SafetyEvent && await db.SafetyEvents.AsNoTracking().SingleOrDefaultAsync(e => e.VesselId == vessel && e.Id == id, ct) is { } e
+            ? [.. await SafetyEventReader.Reporters(db, e, ct), .. await SafetyEventFileEndpoints.InvestigationUploaders(db, e.Id, ct)] : [];
+        return await PersonAccounts.Distinct(db, actor, [.. writers, .. judged], ct);
+    }
     // null: there is no such record on this vessel for this reader.
     private static async Task<ReadinessChangesDto?> Describe(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, string kind, Guid id, DateTimeOffset now, CancellationToken ct)
     {

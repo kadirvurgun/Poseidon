@@ -35,6 +35,11 @@ internal static class TugReadinessAssessor
         var ids = items.Select(x => x.Id).ToArray();
         var verifications = await db.TowEquipmentVerifications.AsNoTracking().Where(v => v.VesselId == tug && ids.Contains(v.ItemId))
             .OrderByDescending(v => v.RecordedAt).Take(Limit * 4).ToArrayAsync(ct);
+        // NP-02 safety QA7, finding 2: a verification counts for GO only when its verifier and every writer of the item (the item and all its revisions) are resolved to persons
+        // and the verifier is none of them (PersonAccounts.Counter), as the verification step itself demands since QA5. An older single-person verification is no evidence.
+        var writers = (await db.TowEquipmentRevisions.AsNoTracking().Where(r => r.VesselId == tug && ids.Contains(r.ItemId)).Select(r => new { r.ItemId, r.ActorId }).Distinct().ToArrayAsync(ct)).ToLookup(r => r.ItemId, r => (Guid?)r.ActorId);
+        var counts = await PersonAccounts.Counter(db, [.. verifications.Select(v => (Guid?)v.ActorId), .. items.Select(x => (Guid?)x.ActorId), .. writers.SelectMany(g => g)], ct);
+        bool Counts(TowEquipmentItem item, TowEquipmentVerification v) => counts(v.ActorId, [item.ActorId, .. writers[item.Id]]);
         // PMS and certificate links are read through their owning gates; without access they stay UNKNOWN.
         var pms = MaintenanceCurrentReader.Permitted(a) ? await MaintenanceCurrentReader.Read(tug, h, db, a, asOf, referenceAt: asOf) : null;
         var certificateIds = items.Where(x => x.CertificateId != null).Select(x => x.CertificateId!.Value).ToArray();
@@ -48,7 +53,9 @@ internal static class TugReadinessAssessor
             string? due = x.AssetId == null || pms == null ? null : pms.Where(p => p.Row.AssetId == x.AssetId || p.Held?.AssetIds.Contains(x.AssetId.Value) == true).Select(p => p.Row.Due.State).ToArray() switch {
                 { Length: 0 } => null, var states => states.Contains("Due") ? "Due" : states.All(s => s == "NotDue") ? "NotDue" : null };
             var certificate = certificates?.SingleOrDefault(c => c.Id == x.CertificateId);
-            var evidence = new TowEquipmentEvidence(current?.Outcome, due, certificate != null, certificate?.ExpiryDate);
+            // The latest verification decides; a refusal always counts (stricter), any other outcome only when Counts holds, otherwise it is missing (UNKNOWN).
+            var outcome = current == null ? null : current.Outcome == TowEquipmentPolicy.NotVerified || Counts(x, current) ? current.Outcome : null;
+            var evidence = new TowEquipmentEvidence(outcome, due, certificate != null, certificate?.ExpiryDate);
             return new TowEquipmentRow(x.Id, x.Revision, x.Version, x.Inputs(), x.Provenance, x.SavedAt,
                 TowEquipmentPolicy.Assess(x.Id, x.Revision, x.Inputs(), evidence, date, required),
                 own.Take(8).Select(v => new TowEquipmentVerificationDto(v.Id, v.ItemRevision, v.Outcome, v.Reason, v.Duty, v.RecordedAt, v.ActorId)).ToArray());

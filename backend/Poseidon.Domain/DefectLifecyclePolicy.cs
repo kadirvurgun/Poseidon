@@ -90,12 +90,13 @@ public static class DefectLifecyclePolicy
     // One person may not make a critical defect harmless. The declared or assessed criticality was higher than now, and since then nobody who wrote no declaration assessed the declaration as it is now.
     // Who lowers the own earlier assessment is not that other person either. An unknown criticality is no statement: filling it in lowers nothing. Assessments come in their order.
     public static string? Worse(string? declared, string? assessed) => Criticalities.FirstOrDefault(c => c == declared || c == assessed);
-    public static bool Lowered(DefectCriticalityStep[] declared, DefectCriticalityStep[] assessed)
+    // same: whether two actors are one person (NP-01/02 safety QA7: PersonIdentity.Same over the person sets); without it actors are compared as accounts.
+    public static bool Lowered(DefectCriticalityStep[] declared, DefectCriticalityStep[] assessed, Func<Guid, Guid, bool>? same = null)
     {
         static int Rank(string? c) => c switch { "Critical" => 4, "High" => 3, "Medium" => 2, "Low" => 1, _ => 0 };
-        if (declared.Length == 0) return false;
-        var now = declared.MaxBy(d => d.Revision)!; var writers = declared.Select(d => d.Actor).ToHashSet();
-        var settled = Array.FindLastIndex(assessed, x => !writers.Contains(x.Actor) && !assessed.TakeWhile(y => !ReferenceEquals(x, y)).Any(y => y.Actor == x.Actor && Rank(y.Criticality) > Rank(x.Criticality)));
+        if (declared.Length == 0) return false; var one = same ?? ((a, b) => a == b);
+        var now = declared.MaxBy(d => d.Revision)!; var writers = declared.Select(d => d.Actor).Distinct().ToArray();
+        var settled = Array.FindLastIndex(assessed, x => !writers.Any(w => one(w, x.Actor)) && !assessed.TakeWhile(y => !ReferenceEquals(x, y)).Any(y => one(y.Actor, x.Actor) && Rank(y.Criticality) > Rank(x.Criticality)));
         var since = settled < 0 ? 0 : assessed[settled].Revision; var current = Math.Max(Rank(now.Criticality), assessed.Length == 0 ? 0 : Rank(assessed[^1].Criticality));
         if (since == now.Revision) return assessed.Skip(settled).Any(x => Rank(x.Criticality) > current);
         return declared.Where(d => d.Revision >= since).Any(d => Rank(d.Criticality) > current) || assessed.Skip(Math.Max(settled, 0)).Any(x => Rank(x.Criticality) > current);

@@ -56,7 +56,7 @@ internal static class QualifiedOwningDocumentReader
             db.HumanReviewHeads.Any(h => h.VesselId == vessel && h.Id == e.Id && h.Revision == e.Revision)).OrderByDescending(e => e.SavedAt).ThenBy(e => e.Id).FirstOrDefaultAsync(ct);
         // NP-01/02 safety QA6: compared both ways; the verifier, the submitter of the review and every writer of the evidence up to this revision resolved to persons and
         // the verifier none of them (PersonAccounts.Counted). Otherwise the document waits: an unlinked second account of the writer never verifies it.
-        if (verification?.State != "VERIFIED" || !await PersonAccounts.Counted(db, verification.ActorId, [verification.SubmitterId, .. await HumanReviewEndpoints.EvidenceWriters(db, vessel, row.Id, row.Revision, ct)], ct) || verification.ValidUntil == null || verification.ValidUntil <= now || verification.EvaluationId == null ||
+        if (verification?.State != "VERIFIED" || !await PersonAccounts.Counted(db, verification.ActorId, await HumanReviewEndpoints.VerificationInvolved(db, vessel, verification.SubmitterId, row.Id, row.Revision, verification.ControlId, verification.ControlRevision, ct), ct) || verification.ValidUntil == null || verification.ValidUntil <= now || verification.EvaluationId == null ||
             verification.EvaluationId is { } inputEvaluation && await db.EvaluationOwningReferences.AnyAsync(p => p.EvaluationId == inputEvaluation && p.Id == row.Id, ct) ||
             (content.Operation?.JobId ?? content.ServiceAuthorization?.JobId) is { } owningJob && verification.OperationId != owningJob ||
             !await db.ControlEvidenceHeads.AnyAsync(h => h.VesselId == vessel && h.Kind == "Control" && h.Id == verification.ControlId &&

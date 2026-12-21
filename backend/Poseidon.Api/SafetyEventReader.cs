@@ -63,6 +63,9 @@ internal static class SafetyEventReader
         content = v.ContentJson, SafetyEventPolicy.SourceVersion }, SafetyEventCommands.Json));
 
     // Server-side only: whether the current actor is the reporter (NAMED head or CONFIDENTIAL vault binding).
+    // NP-01 safety QA7, finding 4: every account that reported the event (named or through the confidential identity), for the person comparison of a decision about it.
+    internal static async Task<Guid?[]> Reporters(PoseidonDbContext db, SafetyEvent e, CancellationToken ct) =>
+        [e.ReportedBy, .. await db.SafetyEventIdentities.AsNoTracking().Where(i => i.EventId == e.Id && i.VesselId == e.VesselId).Select(i => (Guid?)i.ReporterId).ToArrayAsync(ct)];
     internal static async Task<bool> IsReporter(PoseidonDbContext db, SafetyEvent e, Guid actor, CancellationToken ct) =>
         e.ReportedBy == actor || e.ReportingMode == SafetyEventPolicy.Confidential &&
             await db.SafetyEventIdentities.AsNoTracking().AnyAsync(i => i.EventId == e.Id && i.VesselId == e.VesselId && i.ReporterId == actor, ct);
@@ -176,7 +179,7 @@ internal sealed class SafetyEventBlockerSource : ISafetyEventBlockerSource
         var policy = await SafetyEventSeverityPolicyReader.InForce(db, now, ct);
         var coverage = policy == null ? new List<string> { "SeverityPolicyUnconfigured" } : [];
         if (rows.Length > MaxRows) coverage.Add("SafetyEventSourceLimitExceeded");
-        var items = rows.Take(MaxRows).Select(r => (r, reason: (string?[])[SafetyEventPolicy.BlockerReason(r.State, r.Severity, policy), .. (pending.GetValueOrDefault(r.Id) ?? []).Select(s => SafetyEventPolicy.BlockerReason(SafetyEventPolicy.Open(r.State) ? r.State : SafetyEventPolicy.Triaged, s, policy))]))
+        var items = rows.Take(MaxRows).Select(r => (r, reason: (string?[])[SafetyEventPolicy.BlockerReason(r.State, r.Severity, policy), .. (pending.TryGetValue(r.Id, out var before) ? SafetyEventPolicy.WaitingReasons(r.State, before, policy) : [])]))
             .Select(x => (x.r, reason: x.reason.OrderByDescending(s => s == null ? 0 : SafetyEventPolicy.Blocking(s) ? 2 : 1).First())).Where(x => x.reason != null)
             .Select(x => new SafetyEventBlocker(x.r.Id, x.r.EventNo, x.r.Category, x.r.Severity, x.r.State, x.reason!, SafetyEventPolicy.Blocking(x.reason!), pending.ContainsKey(x.r.Id)))
             .OrderByDescending(x => x.Blocking).ThenBy(x => x.EventNo, StringComparer.Ordinal).ToArray();
