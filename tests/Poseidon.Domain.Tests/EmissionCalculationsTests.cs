@@ -181,7 +181,12 @@ public sealed class EmissionCalculationsTests
     [InlineData("HIGH_SPEED_CRAFT")]
     [InlineData("HSC")]
     [InlineData("HIGH_SPEED_PASSENGER_CRAFT")]
-    public void A_high_speed_craft_reaches_its_reference_line(string type) => Assert.Equal("HIGH_SPEED_CRAFT", EmissionCalculations.CiiType(type));
+    public void A_high_speed_craft_reaches_its_reference_line(string type)
+    {
+        Assert.Equal("HIGH_SPEED_CRAFT", EmissionCalculations.CiiType(type));
+        // QA re-check (NP-05): the registry name passes the applicability synonyms first.
+        Assert.Equal("HIGH_SPEED_CRAFT", EmissionApplicability.NormalizeShipType(type));
+    }
 
     [Fact]
     public void The_lng_carrier_line_below_65000_dwt_is_left_for_the_approver()
