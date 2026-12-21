@@ -2053,6 +2053,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payroll/persons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollPersonChoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tug-operation-history": {
         parameters: {
             query?: never;
@@ -7403,6 +7419,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["IssueDocumentFileAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/payroll-expenses/{claim}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListExpenseReceipts"];
+        put?: never;
+        post: operations["StageExpenseReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/payroll-expenses/{claim}/receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetExpenseReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/payroll-expenses/{claim}/receipts/{id}/bytes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DownloadExpenseReceipt"];
+        put: operations["UploadExpenseReceipt"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/payroll-expenses/{claim}/receipts/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IssueExpenseReceiptAccess"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15167,6 +15247,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payroll/scales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WageScaleList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/scales/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WageScaleRead"];
+        put: operations["WageScaleSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/scales/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WageScaleStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollStatementList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/statements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollStatementRead"];
+        put: operations["PayrollStatementSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/statements/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollStatementStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExpenseClaimList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExpenseClaimRead"];
+        put: operations["ExpenseClaimSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/expenses/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExpenseClaimStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/payroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollSelf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/allotments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AllotmentRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/allotments/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AllotmentEnd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/allotments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AllotmentList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/allotments/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AllotmentDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hse/risk-reviews": {
         parameters: {
             query?: never;
@@ -19521,6 +19825,75 @@ export interface components {
             passwordChangedAt: null | string;
             /** Format: date-time */
             lastSignInAt: null | string;
+        };
+        AllotmentContent: {
+            beneficiary: string;
+            relationship: string;
+            payeeReference: string;
+            amount: string;
+            currency: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: null | string;
+        };
+        AllotmentDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: null | string;
+        };
+        AllotmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            beneficiary: string;
+            relationship: string;
+            payeeReference: string;
+            amount: string;
+            currency: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: null | string;
+            state: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: uuid */
+            decidedBy: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            confirmRefusal: null | string;
+            declineRefusal: null | string;
+            canEnd: boolean;
+        };
+        AllotmentEndCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        AllotmentRequestCommand: {
+            /** Format: uuid */
+            id: string;
+            content: components["schemas"]["AllotmentContent"];
+        };
+        AllotmentsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["AllotmentDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
         };
         ApplicabilityOverrideCommand: {
             /** Format: uuid */
@@ -26939,6 +27312,72 @@ export interface components {
             vessels: components["schemas"]["DashboardVesselDto"][];
             indicators: components["schemas"]["DashboardIndicatorDto"][];
         };
+        ExpenseClaimContent: {
+            /** Format: uuid */
+            personId: string;
+            /** Format: date */
+            spentOn: string;
+            category: string;
+            description: string;
+            amount: string;
+            currency: string;
+            receiptFileIds: string[];
+        };
+        ExpenseClaimDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uuid */
+            personId: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            /** Format: date */
+            spentOn: string;
+            category: string;
+            description: string;
+            amount: string;
+            currency: string;
+            receiptFileIds: string[];
+            state: string;
+            /** Format: uuid */
+            settledStatementId: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["PayrollEventDto"][];
+        };
+        ExpenseClaimSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["ExpenseClaimContent"];
+        };
+        ExpenseClaimsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["ExpenseClaimDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            categories: string[];
+            currencies: string[];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         ExternalLinkStartCommand: {
             returnUrl: null | string;
         };
@@ -33289,6 +33728,139 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
         };
+        PayrollChoiceDto: {
+            /** Format: uuid */
+            personId: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            rank: null | string;
+        };
+        PayrollChoicesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PayrollChoiceDto"][];
+        };
+        PayrollEventDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            reason: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        PayrollLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            kind: string;
+            source: string;
+            description: string;
+            amount: null | string;
+            original: string;
+            originalCurrency: string;
+            /** Format: uuid */
+            rateId: null | string;
+            rate: null | string;
+            /** Format: date */
+            rateOn: null | string;
+            rateSource: null | string;
+            /** Format: uuid */
+            contractId: null | string;
+            /** Format: int32 */
+            days: null | number;
+            /** Format: uuid */
+            expenseClaimId: null | string;
+            /** Format: uuid */
+            allotmentId: null | string;
+        };
+        PayrollLineInput: {
+            kind: string;
+            description: string;
+            amount: string;
+            currency: string;
+        };
+        PayrollStatementContent: {
+            /** Format: uuid */
+            personId: string;
+            /** Format: int32 */
+            year: number;
+            /** Format: int32 */
+            month: number;
+            notes: null | string;
+            lines: components["schemas"]["PayrollLineInput"][];
+            expenseClaimIds: string[];
+        };
+        PayrollStatementDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uuid */
+            personId: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            /** Format: int32 */
+            year: number;
+            /** Format: int32 */
+            month: number;
+            currency: null | string;
+            /** Format: uuid */
+            scaleId: null | string;
+            /** Format: int32 */
+            daysOnBoard: null | number;
+            /** Format: int32 */
+            daysInMonth: number;
+            gross: null | string;
+            earnings: null | string;
+            deductions: null | string;
+            reimbursed: null | string;
+            net: null | string;
+            unknown: string[];
+            notes: null | string;
+            state: string;
+            lines: components["schemas"]["PayrollLineDto"][];
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["PayrollEventDto"][];
+        };
+        PayrollStatementSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["PayrollStatementContent"];
+        };
+        PayrollStatementsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PayrollStatementDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            kinds: string[];
+            currencies: string[];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        PayrollStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            action: string;
+            reason: null | string;
+        };
         PermissionOptionDto: {
             code: string;
             module: string;
@@ -39392,6 +39964,14 @@ export interface components {
             /** Format: int32 */
             daysLeft: null | number;
         };
+        SelfPayrollDto: {
+            schemaVersion: string;
+            linkState: string;
+            statements: components["schemas"]["PayrollStatementDto"][];
+            allotments: components["schemas"]["AllotmentDto"][];
+            expenses: components["schemas"]["ExpenseClaimDto"][];
+            currencies: string[];
+        };
         SelfPersonalDto: {
             nameState: string;
             fullName: null | string;
@@ -44502,6 +45082,86 @@ export interface components {
             canClose: boolean;
             portCalls: components["schemas"]["VoyagePortCallDto"][];
             portList: null | components["schemas"]["CompanyRuleRefDto"];
+        };
+        WageScaleContent: {
+            title: string;
+            currency: string;
+            proRataBasis: null | string;
+            notes: null | string;
+            lines: components["schemas"]["WageScaleLineInput"][];
+        };
+        WageScaleDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            seriesId: string;
+            /** Format: int32 */
+            versionNo: number;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            vesselName: null | string;
+            title: string;
+            currency: string;
+            proRataBasis: null | string;
+            notes: null | string;
+            state: string;
+            provenance: string;
+            lines: components["schemas"]["WageScaleLineDto"][];
+            missing: string[];
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            canRevise: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["PayrollEventDto"][];
+        };
+        WageScaleLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            rank: string;
+            component: string;
+            monthlyAmount: string;
+        };
+        WageScaleLineInput: {
+            rank: string;
+            component: string;
+            monthlyAmount: string;
+        };
+        WageScaleSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["WageScaleContent"];
+            /** Format: uuid */
+            revisesId?: null | string;
+        };
+        WageScalesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["WageScaleDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            currencies: string[];
+            components: string[];
+            bases: string[];
+            ranks: string[];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            canWriteShore: boolean;
+            showsShore: boolean;
+            coverage: string[];
         };
         WasteBalanceDto: {
             /** Format: uuid */
@@ -52431,6 +53091,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    PayrollPersonChoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollChoicesDto"];
+                };
             };
         };
     };
@@ -63072,6 +63752,148 @@ export interface operations {
         };
     };
     IssueDocumentFileAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListExpenseReceipts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileListDto"];
+                };
+            };
+        };
+    };
+    StageExpenseReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageFileCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDto"];
+                };
+            };
+        };
+    };
+    GetExpenseReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDto"];
+                };
+            };
+        };
+    };
+    DownloadExpenseReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UploadExpenseReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDto"];
+                };
+            };
+        };
+    };
+    IssueExpenseReceiptAccess: {
         parameters: {
             query?: never;
             header?: never;
@@ -77919,6 +78741,476 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalSubmissionDto"];
+                };
+            };
+        };
+    };
+    WageScaleList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WageScalesDto"];
+                };
+            };
+        };
+    };
+    WageScaleRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WageScaleDto"];
+                };
+            };
+        };
+    };
+    WageScaleSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WageScaleSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WageScaleDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    WageScaleStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WageScaleDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PayrollStatementList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollStatementsDto"];
+                };
+            };
+        };
+    };
+    PayrollStatementRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollStatementDto"];
+                };
+            };
+        };
+    };
+    PayrollStatementSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollStatementSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollStatementDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PayrollStatementStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollStatementDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    ExpenseClaimList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseClaimsDto"];
+                };
+            };
+        };
+    };
+    ExpenseClaimRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseClaimDto"];
+                };
+            };
+        };
+    };
+    ExpenseClaimSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseClaimSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseClaimDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    ExpenseClaimStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseClaimDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PayrollSelf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfPayrollDto"];
+                };
+            };
+        };
+    };
+    AllotmentRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllotmentRequestCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllotmentDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    AllotmentEnd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllotmentEndCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllotmentDto"];
+                };
+            };
+        };
+    };
+    AllotmentList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllotmentsDto"];
+                };
+            };
+        };
+    };
+    AllotmentDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllotmentDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllotmentDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
                 };
             };
         };

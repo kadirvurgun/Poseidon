@@ -330,7 +330,17 @@
       "credential_holder_cannot_verify": "Pätevyyskirjan haltija ei voi varmentaa sitä; toinen henkilö varmentaa sen.",
       "independent_reviewer_required": "Tämän vaiheen on tehtävä eri henkilö kuin luonnoksen, säännön tai edellisen vaiheen tekijä.",
       "push_not_configured": "Push-ilmoituksia ei ole määritetty tälle palvelimelle, joten laitetta ei rekisteröity. Muistutukset pysyvät sovelluksessa ja sähköpostissa.",
-      "push_endpoint_refused": "Tämän selaimen ilmoitusosoite ei kuulu sallittuun push-palveluun, joten sitä ei rekisteröity. Kokeile toista selainta tai kysy ylläpitäjältä."
+      "push_endpoint_refused": "Tämän selaimen ilmoitusosoite ei kuulu sallittuun push-palveluun, joten sitä ei rekisteröity. Kokeile toista selainta tai kysy ylläpitäjältä.",
+      "scale_synthetic": "Tämä on kuvitteellinen esimerkkipalkkataulukko. Tallenna ensin yhtiön omat luvut.",
+      "scale_version_open": "Tällä aluksella tai yhtiöllä on jo avoin tai hyväksytty taulukko. Muuta sitä seuraavana versiona.",
+      "statement_unknown": "Kuukausilaskelmassa on vielä tuntemattomia summia. Korjaa ensin näytetyt syyt.",
+      "statement_stale": "Taulukko, sopimukset, päivät aluksella, kurssit, palkansiirrot tai hakemukset ovat muuttuneet tallennuksen jälkeen. Tallenna laskelma uudelleen ja tarkista se.",
+      "net_negative": "Vähennykset ovat ansioita suuremmat. Tarkista kirjatut rivit.",
+      "statement_exists": "Tälle merenkulkijalle, alukselle ja kuukaudelle on jo avoin tai hyväksytty laskelma.",
+      "expense_not_approved": "Vain tämän merenkulkijan hyväksytyt kulukorvaushakemukset tällä aluksella voidaan korvata.",
+      "expense_already_settled": "Tämä kulukorvaushakemus on jo korvattu toisella kuukausilaskelmalla.",
+      "receipt_required": "Lisää vähintään yksi kuitti ennen kuin lähetät hakemuksen hyväksyntään.",
+      "receipt_unavailable": "Jotakin kuittia ei ole ladattu tähän kulukorvaushakemukseen tai sen lataus on kesken."
     }
   },
   "code": {

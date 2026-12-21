@@ -330,7 +330,17 @@
       "credential_holder_cannot_verify": "Belgenin sahibi kendi belgesini doğrulayamaz; başka bir kişi doğrular.",
       "independent_reviewer_required": "Bu adımı taslağı, kuralı veya önceki adımı yazandan başka bir kişi atmalıdır.",
       "push_not_configured": "Bu sunucuda anlık bildirim kurulmamış; cihaz kaydedilmedi. Hatırlatmalar uygulamada ve e-postada kalır.",
-      "push_endpoint_refused": "Bu tarayıcının bildirim adresi izin verilen bir bildirim hizmetine ait değil, bu yüzden kaydedilmedi. Başka bir tarayıcı deneyin veya yöneticinize başvurun."
+      "push_endpoint_refused": "Bu tarayıcının bildirim adresi izin verilen bir bildirim hizmetine ait değil, bu yüzden kaydedilmedi. Başka bir tarayıcı deneyin veya yöneticinize başvurun.",
+      "scale_synthetic": "Bu kurgusal örnek ücret skalası. Önce şirketinizin kendi rakamlarını kaydedin.",
+      "scale_version_open": "Bu gemi ya da şirket için açık ya da onaylı bir ücret skalası zaten var. Bir sonraki sürüm olarak değiştirin.",
+      "statement_unknown": "Aylık hesapta hâlâ bilinmeyen tutarlar var. Önce gösterilen gerekçeleri giderin.",
+      "statement_stale": "Hesap kaydedildikten sonra ücret skalası, sözleşmeler, gemide geçen günler, kurlar, aile ödemeleri ya da talepler değişti. Yeniden kaydedip kontrol edin.",
+      "net_negative": "Kesintiler kazançtan büyük. Girilen satırları kontrol edin.",
+      "statement_exists": "Bu gemici, gemi ve ay için açık ya da onaylı bir aylık hesap zaten var.",
+      "expense_not_approved": "Yalnızca bu gemicinin bu gemideki onaylı masraf talepleri geri ödenebilir.",
+      "expense_already_settled": "Bu masraf talebi başka bir aylık hesapla zaten geri ödendi.",
+      "receipt_required": "Talebi onaya göndermeden önce en az bir fiş ekleyin.",
+      "receipt_unavailable": "Fişlerden biri bu masraf talebine yüklenmemiş ya da yüklemesi tamamlanmamış."
     }
   },
   "code": {

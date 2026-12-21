@@ -330,7 +330,17 @@
       "credential_holder_cannot_verify": "El titular de un título no puede verificarlo; lo verifica otra persona.",
       "independent_reviewer_required": "Este paso debe darlo una persona distinta de quien redactó el borrador, la regla o el paso anterior.",
       "push_not_configured": "Las notificaciones push no están configuradas en este servidor, así que el dispositivo no se registró. Los recordatorios siguen en la aplicación y el correo.",
-      "push_endpoint_refused": "La dirección de notificaciones de este navegador no pertenece a un servicio push permitido, por lo que no se registró. Pruebe otro navegador o consulte al administrador."
+      "push_endpoint_refused": "La dirección de notificaciones de este navegador no pertenece a un servicio push permitido, por lo que no se registró. Pruebe otro navegador o consulte al administrador.",
+      "scale_synthetic": "Esta es la escala salarial de demostración ficticia. Guarde primero las cifras propias de su empresa.",
+      "scale_version_open": "Este buque o la empresa ya tiene una escala abierta o aprobada. Modifíquela como su siguiente versión.",
+      "statement_unknown": "La liquidación mensual aún tiene importes desconocidos. Resuelva primero los motivos indicados.",
+      "statement_stale": "La escala, los contratos, los días a bordo, los tipos, las delegaciones o las solicitudes cambiaron desde que se guardó. Guárdela de nuevo y revísela.",
+      "net_negative": "Las deducciones superan los devengos. Revise las líneas introducidas.",
+      "statement_exists": "Ya existe una liquidación mensual abierta o aprobada para este marino, buque y mes.",
+      "expense_not_approved": "Solo pueden reembolsarse solicitudes de gastos aprobadas de este marino en este buque.",
+      "expense_already_settled": "Esta solicitud de gastos ya se reembolsó con otra liquidación mensual.",
+      "receipt_required": "Añada al menos un justificante antes de enviar la solicitud a aprobación.",
+      "receipt_unavailable": "Un recibo no se subió a esta solicitud de gastos o su carga no ha terminado."
     }
   },
   "code": {

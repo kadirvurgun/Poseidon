@@ -330,7 +330,17 @@
       "credential_holder_cannot_verify": "The holder of a credential cannot verify it; another person verifies it.",
       "independent_reviewer_required": "This step must be taken by a person other than the one who wrote the draft, the rule or the previous step.",
       "push_not_configured": "Push notifications are not set up on this server, so the device was not registered. Reminders stay in the app and e-mail.",
-      "push_endpoint_refused": "This browser's notification address does not belong to an allowed push service, so it was not registered. Try another browser or ask your administrator."
+      "push_endpoint_refused": "This browser's notification address does not belong to an allowed push service, so it was not registered. Try another browser or ask your administrator.",
+      "scale_synthetic": "This is the fictional demo wage scale. Save your company's own figures first.",
+      "scale_version_open": "This vessel or the company already has an open or approved wage scale. Change it as its next version.",
+      "statement_unknown": "The monthly account still has amounts that are not known. Resolve the reasons shown first.",
+      "statement_stale": "The wage scale, contracts, days on board, rates, allotments or claims changed since the account was saved. Save it again and check it.",
+      "net_negative": "The deductions are larger than the earnings. Check the entered lines.",
+      "statement_exists": "There is already an open or approved monthly account for this seafarer, vessel and month.",
+      "expense_not_approved": "Only approved expense claims of this seafarer on this vessel can be paid back.",
+      "expense_already_settled": "This expense claim has already been paid back with another monthly account.",
+      "receipt_required": "Add at least one receipt before sending the claim for approval.",
+      "receipt_unavailable": "A receipt was not uploaded to this expense claim, or its upload is not complete."
     }
   },
   "code": {

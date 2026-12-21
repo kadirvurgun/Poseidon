@@ -295,7 +295,8 @@ public sealed partial class DirectoryWorkspaceTests
         "assurance.inspection.read", "assurance.inspection.import", "assurance.import.accept", "assurance.evidence.write", "assurance.finding.link", "assurance.mapping.write",
         "uat.read", "uat.record", "uat.threshold.record", "uat.attest", "pilot.gate.read", "pilot.gate.support.record", "pilot.gate.decide",
         "pilot.program.read", "pilot.program.manage", "pilot.program.record", "pilot.program.triage", "pilot.program.decide", "role.draft", "role.publish", "purchase.read", "purchase.price.read", "purchase.request", "purchase.request.approve", "purchase.buy", "purchase.order.approve", "supplier.write", "stock.read", "stock.write",
-        "finance.read", "finance.budget.write", "finance.budget.approve", "finance.invoice.write", "finance.invoice.approve", "finance.payment.write", "supplier.portal.manage"];
+        "finance.read", "finance.budget.write", "finance.budget.approve", "finance.invoice.write", "finance.invoice.approve", "finance.payment.write", "supplier.portal.manage",
+        "payroll.read", "payroll.scale.write", "payroll.scale.approve", "payroll.statement.write", "payroll.statement.approve", "payroll.expense.write", "payroll.expense.approve", "payroll.allotment.manage"];
 
     private async Task<HttpResponseMessage> ProfileSend(WebApplicationFactory<Program> host, HttpClient client, EndpointProfileEntry entry,
         string path, bool csrf, bool key)

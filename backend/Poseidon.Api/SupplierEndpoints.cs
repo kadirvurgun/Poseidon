@@ -51,6 +51,8 @@ internal static class SupplyAccess
         "invalid_state" or "requisition_in_use" or "rfq_has_orders" or "excess_to_take_over" or "order_has_receipts" or "status_unchanged" or "version_conflict" or "approval_no_longer_valid" or "order_not_issued" => 409,
         // NP-13
         "budget_version_open" or "payment_already_reversed" or "invoice_has_payments" or "settings_draft_exists" or "rfq_closed" or "order_not_invoiceable" => 409,
+        // NP-14: a newer basis, an existing month, a claim already paid back and an open scale version are conflicts; the rest of payroll refusals are 422.
+        "statement_stale" or "statement_exists" or "expense_already_settled" or "scale_version_open" => 409,
         // NP-13 QA: the second person is a person (same codes and statuses as the readiness and emissions packages).
         "person_link_required_to_decide" or "writer_person_link_required" => 409,
         _ => 422

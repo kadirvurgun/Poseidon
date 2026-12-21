@@ -330,7 +330,17 @@
       "credential_holder_cannot_verify": "O titular de um certificado de competência não pode verificá-lo; outra pessoa o verifica.",
       "independent_reviewer_required": "Esta etapa deve ser feita por uma pessoa diferente de quem escreveu o rascunho, a regra ou a etapa anterior.",
       "push_not_configured": "As notificações push não estão configuradas neste servidor, então o dispositivo não foi registrado. Os lembretes ficam no aplicativo e no e-mail.",
-      "push_endpoint_refused": "O endereço de notificação deste navegador não pertence a um serviço push permitido, então não foi registrado. Tente outro navegador ou fale com o administrador."
+      "push_endpoint_refused": "O endereço de notificação deste navegador não pertence a um serviço push permitido, então não foi registrado. Tente outro navegador ou fale com o administrador.",
+      "scale_synthetic": "Esta é a tabela salarial de demonstração fictícia. Salve primeiro os valores da sua empresa.",
+      "scale_version_open": "Este navio ou a empresa já tem uma tabela aberta ou aprovada. Altere-a como sua próxima versão.",
+      "statement_unknown": "O demonstrativo mensal ainda tem valores desconhecidos. Resolva primeiro os motivos mostrados.",
+      "statement_stale": "A tabela, os contratos, os dias a bordo, as taxas, as remessas ou os pedidos mudaram desde que foi salvo. Salve de novo e confira.",
+      "net_negative": "Os descontos são maiores que os proventos. Confira as linhas lançadas.",
+      "statement_exists": "Já existe um demonstrativo mensal aberto ou aprovado para este marítimo, navio e mês.",
+      "expense_not_approved": "Só podem ser reembolsados pedidos de despesa aprovados deste marítimo neste navio.",
+      "expense_already_settled": "Este pedido de despesa já foi reembolsado com outro demonstrativo mensal.",
+      "receipt_required": "Adicione pelo menos um comprovante antes de enviar o pedido para aprovação.",
+      "receipt_unavailable": "Um recibo não foi enviado para esta solicitação de despesa ou o envio não foi concluído."
     }
   },
   "code": {

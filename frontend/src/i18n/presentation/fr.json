@@ -330,7 +330,17 @@
       "credential_holder_cannot_verify": "Le titulaire d'un titre ne peut pas le vérifier ; une autre personne le vérifie.",
       "independent_reviewer_required": "Cette étape doit être faite par une autre personne que celle qui a rédigé le brouillon, la règle ou l'étape précédente.",
       "push_not_configured": "Les notifications push ne sont pas configurées sur ce serveur ; l'appareil n'a donc pas été enregistré. Les rappels restent dans l'application et par e-mail.",
-      "push_endpoint_refused": "L'adresse de notification de ce navigateur n'appartient pas à un service push autorisé ; elle n'a donc pas été enregistrée. Essayez un autre navigateur ou contactez votre administrateur."
+      "push_endpoint_refused": "L'adresse de notification de ce navigateur n'appartient pas à un service push autorisé ; elle n'a donc pas été enregistrée. Essayez un autre navigateur ou contactez votre administrateur.",
+      "scale_synthetic": "Ceci est le barème de démonstration fictif. Enregistrez d'abord les chiffres de votre société.",
+      "scale_version_open": "Ce navire ou la société a déjà un barème ouvert ou approuvé. Modifiez-le comme version suivante.",
+      "statement_unknown": "Le décompte mensuel contient encore des montants inconnus. Levez d'abord les motifs affichés.",
+      "statement_stale": "Le barème, les contrats, les jours à bord, les taux, les délégations ou les notes de frais ont changé depuis l'enregistrement. Enregistrez à nouveau et vérifiez.",
+      "net_negative": "Les retenues dépassent les gains. Vérifiez les lignes saisies.",
+      "statement_exists": "Un décompte mensuel ouvert ou approuvé existe déjà pour ce marin, ce navire et ce mois.",
+      "expense_not_approved": "Seules les notes de frais approuvées de ce marin sur ce navire peuvent être remboursées.",
+      "expense_already_settled": "Cette note de frais a déjà été remboursée avec un autre décompte mensuel.",
+      "receipt_required": "Ajoutez au moins un justificatif avant d'envoyer la demande pour approbation.",
+      "receipt_unavailable": "Un justificatif n’a pas été téléversé pour cette note de frais, ou son téléversement n’est pas terminé."
     }
   },
   "code": {

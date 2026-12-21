@@ -19099,5 +19099,17 @@
       "independent QA"
     ],
     "as_of": "2026-12-21"
+  },
+  "np_14_payroll_20261221": {
+    "status": "LOCAL_AUTHORED_DB_TESTS_DEFERRED_NOT_ACCEPTED",
+    "accepted": false,
+    "accepted_story_points_added": 0,
+    "branch": "feature/np-payroll-20261221",
+    "phase_report": "docs/phases/NP-14.md",
+    "deferred": [
+      "PostgreSQL integration tests (CI)",
+      "independent QA",
+      "Playwright"
+    ]
   }
 }

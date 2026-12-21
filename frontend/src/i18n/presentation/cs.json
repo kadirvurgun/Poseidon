@@ -330,7 +330,17 @@
       "credential_holder_cannot_verify": "Držitel osvědčení jej nemůže ověřit; ověří jej jiná osoba.",
       "independent_reviewer_required": "Tento krok musí provést jiná osoba než autor návrhu, pravidla nebo předchozího kroku.",
       "push_not_configured": "Push oznámení nejsou na tomto serveru nastavena, zařízení proto nebylo zaregistrováno. Připomínky zůstávají v aplikaci a e-mailu.",
-      "push_endpoint_refused": "Adresa oznámení tohoto prohlížeče nepatří povolené push službě, proto nebyla zaregistrována. Zkuste jiný prohlížeč nebo se obraťte na správce."
+      "push_endpoint_refused": "Adresa oznámení tohoto prohlížeče nepatří povolené push službě, proto nebyla zaregistrována. Zkuste jiný prohlížeč nebo se obraťte na správce.",
+      "scale_synthetic": "Toto je smyšlená ukázková mzdová tabulka. Nejprve uložte vlastní čísla společnosti.",
+      "scale_version_open": "Tato loď nebo společnost už má otevřenou nebo schválenou tabulku. Změňte ji jako další verzi.",
+      "statement_unknown": "Měsíční vyúčtování stále obsahuje neznámé částky. Nejprve vyřešte uvedené důvody.",
+      "statement_stale": "Od uložení se změnila tabulka, smlouvy, dny na palubě, kurzy, převody nebo žádosti. Uložte vyúčtování znovu a zkontrolujte je.",
+      "net_negative": "Srážky jsou vyšší než příjmy. Zkontrolujte zadané řádky.",
+      "statement_exists": "Pro tohoto námořníka, loď a měsíc už existuje otevřené nebo schválené vyúčtování.",
+      "expense_not_approved": "Proplatit lze jen schválené žádosti tohoto námořníka na této lodi.",
+      "expense_already_settled": "Tato žádost už byla proplacena s jiným měsíčním vyúčtováním.",
+      "receipt_required": "Před odesláním žádosti ke schválení přidejte alespoň jeden doklad.",
+      "receipt_unavailable": "Jedna z účtenek nebyla nahrána k této žádosti o proplacení výdajů nebo její nahrání není dokončeno."
     }
   },
   "code": {

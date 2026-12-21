@@ -427,6 +427,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapIdeas(); // v6 IDEA-01..07
             endpoints.MapSuppliers(); endpoints.MapStock(); endpoints.MapSupplyChoices(); endpoints.MapPurchaseRequisitions(); endpoints.MapPurchaseRfqs(); endpoints.MapPurchaseOrders(); endpoints.MapPurchaseLimits(); // NP-12
             endpoints.MapFinanceSettings(); endpoints.MapBudgets(); endpoints.MapInvoices(); endpoints.MapSupplierPortal(); // NP-13
+            endpoints.MapWageScales(); endpoints.MapPayrollStatements(); endpoints.MapExpenseClaims(); endpoints.MapPayrollSelfService(); // NP-14
             endpoints.MapRiskReviews(); // v6 RISK-01..07
             endpoints.MapWorkflows(); // 54.03: steps, texts, company settings and runs
             endpoints.MapSafetyInsight();

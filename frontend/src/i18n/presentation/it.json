@@ -330,7 +330,17 @@
       "credential_holder_cannot_verify": "Il titolare di un titolo non può verificarlo; lo verifica un'altra persona.",
       "independent_reviewer_required": "Questo passo deve farlo una persona diversa da chi ha scritto la bozza, la regola o il passo precedente.",
       "push_not_configured": "Le notifiche push non sono configurate su questo server, quindi il dispositivo non è stato registrato. I promemoria restano nell'app e nell'e-mail.",
-      "push_endpoint_refused": "L'indirizzo di notifica di questo browser non appartiene a un servizio push consentito, quindi non è stato registrato. Prova un altro browser o chiedi all'amministratore."
+      "push_endpoint_refused": "L'indirizzo di notifica di questo browser non appartiene a un servizio push consentito, quindi non è stato registrato. Prova un altro browser o chiedi all'amministratore.",
+      "scale_synthetic": "Questa è la tabella salariale dimostrativa fittizia. Salvate prima le cifre della vostra società.",
+      "scale_version_open": "Questa nave o la società ha già una tabella aperta o approvata. Modificatela come versione successiva.",
+      "statement_unknown": "Il prospetto mensile contiene ancora importi sconosciuti. Risolvete prima i motivi indicati.",
+      "statement_stale": "Tabella, contratti, giorni a bordo, tassi, deleghe o note spese sono cambiati dal salvataggio. Salvate di nuovo e controllate.",
+      "net_negative": "Le trattenute superano le competenze. Controllate le righe inserite.",
+      "statement_exists": "Esiste già un prospetto mensile aperto o approvato per questo marittimo, nave e mese.",
+      "expense_not_approved": "Si possono rimborsare solo note spese approvate di questo marittimo su questa nave.",
+      "expense_already_settled": "Questa nota spese è già stata rimborsata con un altro prospetto mensile.",
+      "receipt_required": "Aggiungete almeno una ricevuta prima di inviare la richiesta per approvazione.",
+      "receipt_unavailable": "Una ricevuta non è stata caricata per questa nota spese oppure il caricamento non è completo."
     }
   },
   "code": {

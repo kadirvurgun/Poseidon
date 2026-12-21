@@ -330,7 +330,17 @@
       "credential_holder_cannot_verify": "证书持有人不能核验自己的证书；由另一人核验。",
       "independent_reviewer_required": "此步骤必须由草稿、规则或上一步作者以外的人执行。",
       "push_not_configured": "此服务器未设置推送通知，因此设备未注册。提醒仍在应用和电子邮件中。",
-      "push_endpoint_refused": "此浏览器的通知地址不属于允许的推送服务，因此未注册。请尝试其他浏览器或联系管理员。"
+      "push_endpoint_refused": "此浏览器的通知地址不属于允许的推送服务，因此未注册。请尝试其他浏览器或联系管理员。",
+      "scale_synthetic": "这是虚构的演示工资标准表。请先保存贵公司自己的数字。",
+      "scale_version_open": "本船或公司已有一份未完成或已批准的工资标准表。请将其作为下一版本修改。",
+      "statement_unknown": "月度工资单中仍有未知金额。请先解决所示原因。",
+      "statement_stale": "保存后工资标准表、合同、在船天数、汇率、工资划拨或报销申请已发生变化。请重新保存并核对。",
+      "net_negative": "扣款大于收入。请检查录入的行。",
+      "statement_exists": "该船员、船舶和月份已有一份未完成或已批准的月度工资单。",
+      "expense_not_approved": "只能报销该船员在本船已批准的费用申请。",
+      "expense_already_settled": "该费用申请已随另一份月度工资单报销。",
+      "receipt_required": "提交审批前请至少添加一张收据。",
+      "receipt_unavailable": "有一张收据未上传到此费用报销单，或其上传尚未完成。"
     }
   },
   "code": {

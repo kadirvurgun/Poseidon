@@ -53,6 +53,7 @@ public sealed class SecondPersonGuardTests
         ["CrewSelfServiceEndpoints.cs"] = (0, 0, 1, "NP-06 self-service: the own person of the reader and its person-checked review; a verified draft becomes a credential verification that RELEASE reads only through CrewEligibilityEvaluator (Counter)"),
         ["EmissionEndpoints.cs"] = (0, 0, 1, "NP-05 emissions: own symmetric person check (EmissionSecondPerson); no readiness input"),
         ["FinanceEndpoints.cs"] = (0, 0, 1, "NP-13 finance: own symmetric person check (FinanceSecondPerson); no readiness input"),
+        ["PayrollEndpoints.cs"] = (0, 0, 1, "NP-14 payroll: the seafarer's own person and the finance symmetric person check (Finance.SecondPerson); no readiness input"),
         ["CrewAppraisalEndpoints.cs"] = (0, 0, 6, "appraisals: no readiness input"),
         ["HrEndpoints.Movement.cs"] = (0, 0, 1, "HR: the links themselves"),
         ["RewardEndpoints.cs"] = (0, 0, 1, "rewards: no readiness input"), ["ShipRecordEndpoints.cs"] = (0, 0, 1, "ship records: own-person filter, no decision"),

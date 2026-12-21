@@ -55,7 +55,7 @@ public static partial class TenantRolePolicy
         ("hse.", "safety-risk"), ("incident.", "safety-risk"),
         ("equipment.", "technical"), ("maintenance.", "technical"), ("workorder.", "technical"), ("defect.", "technical"), ("service.", "technical"),
         ("spare.", "technical"), ("requisition.", "technical"), ("purchase.", "technical"), ("supplier.", "technical"), ("stock.", "technical"), ("finance.", "technical"), ("drydock.", "technical"), ("cyber.", "technical"),
-        ("crew.", "personnel"), ("hr.", "personnel"), ("training.", "personnel"), ("competence.", "personnel"),
+        ("crew.", "personnel"), ("hr.", "personnel"), ("payroll.", "personnel"), ("training.", "personnel"), ("competence.", "personnel"),
         ("certificate.", "compliance"), ("control.", "compliance"), ("evidence.", "compliance"), ("applicability.", "compliance"), ("assurance.", "compliance"),
         ("regulatory.", "compliance"), ("rules.", "compliance"), ("governance.", "compliance"), ("recommendation.", "compliance"), ("document.", "compliance"),
         ("record.", "compliance"), ("human.", "compliance"),

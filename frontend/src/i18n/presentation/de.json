@@ -330,7 +330,17 @@
       "credential_holder_cannot_verify": "Der Inhaber eines Befähigungsnachweises kann ihn nicht verifizieren; eine andere Person verifiziert ihn.",
       "independent_reviewer_required": "Diesen Schritt muss eine andere Person tun als die, die den Entwurf, die Regel oder den vorigen Schritt verfasst hat.",
       "push_not_configured": "Push-Benachrichtigungen sind auf diesem Server nicht eingerichtet, daher wurde das Gerät nicht registriert. Erinnerungen bleiben in App und E-Mail.",
-      "push_endpoint_refused": "Die Benachrichtigungsadresse dieses Browsers gehört zu keinem zugelassenen Push-Dienst und wurde daher nicht registriert. Versuchen Sie einen anderen Browser oder fragen Sie Ihre Administration."
+      "push_endpoint_refused": "Die Benachrichtigungsadresse dieses Browsers gehört zu keinem zugelassenen Push-Dienst und wurde daher nicht registriert. Versuchen Sie einen anderen Browser oder fragen Sie Ihre Administration.",
+      "scale_synthetic": "Dies ist die fiktive Beispiel-Heuertabelle. Speichern Sie zuerst die eigenen Zahlen Ihres Unternehmens.",
+      "scale_version_open": "Für dieses Schiff oder das Unternehmen gibt es bereits eine offene oder freigegebene Heuertabelle. Ändern Sie sie als nächste Version.",
+      "statement_unknown": "Die Monatsabrechnung enthält noch unbekannte Beträge. Beheben Sie zuerst die angezeigten Gründe.",
+      "statement_stale": "Heuertabelle, Verträge, Tage an Bord, Kurse, Heuerüberweisungen oder Anträge haben sich seit dem Speichern geändert. Speichern und prüfen Sie die Abrechnung erneut.",
+      "net_negative": "Die Abzüge sind höher als die Bezüge. Prüfen Sie die erfassten Zeilen.",
+      "statement_exists": "Für diese Seeleute, dieses Schiff und diesen Monat gibt es bereits eine offene oder freigegebene Monatsabrechnung.",
+      "expense_not_approved": "Nur freigegebene Auslagenanträge dieser Seeleute auf diesem Schiff können erstattet werden.",
+      "expense_already_settled": "Dieser Auslagenantrag wurde bereits mit einer anderen Monatsabrechnung erstattet.",
+      "receipt_required": "Fügen Sie mindestens einen Beleg hinzu, bevor Sie den Antrag zur Freigabe senden.",
+      "receipt_unavailable": "Ein Beleg wurde nicht zu dieser Spesenabrechnung hochgeladen oder sein Upload ist nicht abgeschlossen."
     }
   },
   "code": {
