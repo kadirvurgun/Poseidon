@@ -252,8 +252,12 @@ jobs:
       - name: Install Chromium
         working-directory: tests/Poseidon.Browser.Tests
         run: npx playwright install --with-deps chromium
-      - name: Real API browser smoke (desktop and mobile)
-        run: python3 scripts/browser_gate.py
+      # One owned gate per project: each gets its own fresh database and the reviewed 600 s budget of browser_gate.py,
+      # which the whole 386-test suite outgrew on a slow runner (PR #80) with no failing spec.
+      - name: Real API browser smoke (desktop)
+        run: python3 scripts/browser_gate.py --project=chromium
+      - name: Real API browser smoke (mobile)
+        run: python3 scripts/browser_gate.py --project=mobile-chromium
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: frontend-development-build
