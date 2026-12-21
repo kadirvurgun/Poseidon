@@ -8,6 +8,7 @@ Güncelleme: 2026-11-18 (Claude Opus 5.5, Codex'ten devralma oturumu)
 - Teslim: backend + migration `VdrPhase1` + seed + sözleşmeler + `/app/vdr` + 17 dil. Rapor `docs/phases/VDR-PHASE1-20261221.md`.
 - Yerel: Domain 2877/2877, API birim 853/853, Persistence 360/360, tsc/lint temiz; PostgreSQL `VdrApiTests` CI'de.
 - CI 50689153394 kırmızıydı (VDR işlemleri `AuditMetadata.RiskOperations` listesinde yoktu; yardım ve 409 cümleleri eksikti). Düzeltildi, push 1/2.
+- PR #79 açıldı (taban product-ux). QA yeniden kontrol (ajan a81d8a931f281a6bb) istendi.
 - Sıradaki: yeni CI sonucunu oku (CI hata protokolü), PR (taban product-ux; #78 birleşince yeniden hedefle), UAT dağıtımı, worktree temizliği (önce node_modules junction).
 
 ## Durduruldu (11.12.2026, kullanıcı isteği) — kaldığın yer

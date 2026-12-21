@@ -201,7 +201,7 @@ public sealed partial class DirectoryWorkspaceTests
         await VdrAs(c, host.Services, Guid.NewGuid(), [SafetyEventPolicy.ReadPermission, VdrPolicy.TimelineRead, VdrPolicy.DashboardRead]);
         using (var r = await c.GetAsync("/api/v1/" + Vdr($"cases/{hidden}"), Ct)) Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
         using (var r = await c.GetAsync("/api/v1/" + Vdr($"cases/{Guid.NewGuid()}"), Ct)) Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
-        Assert.DoesNotContain((await VdrGet<VdrCaseListDto>(c, "cases")).Items, i => i.CaseId == hidden);
+        Assert.DoesNotContain((await c.GetFromJsonAsync<VdrCaseListDto>("/api/v1/vdr/cases", Ct))!.Items, i => i.CaseId == hidden);
         // T23: dashboard counts tasks of visible cases only; 2 verified + 1 not preserved -> 66.7 %.
         await VdrAs(c, host.Services, Guid.NewGuid(), VdrAll);
         await RiskOk<VdrCaseDto>(await Send(c, Vdr($"cases/{hidden}/tasks"), new VdrTaskOpenCommand(Guid.NewGuid(), device.Id, "FICTIONAL-SMS-RULE", VdrWhy, null, null)));
