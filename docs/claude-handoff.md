@@ -9,7 +9,7 @@ Güncelleme: 2026-11-18 (Claude Opus 5.5, Codex'ten devralma oturumu)
 - Yerel: Domain 2877/2877, API birim 853/853, Persistence 360/360, tsc/lint temiz; PostgreSQL `VdrApiTests` CI'de.
 - CI 50689153394 kırmızıydı (VDR işlemleri `AuditMetadata.RiskOperations` listesinde yoktu; yardım ve 409 cümleleri eksikti). Düzeltildi, push 1/2.
 - PR #79 açıldı (taban product-ux). QA yeniden kontrol (ajan a81d8a931f281a6bb) istendi.
-- CI 50701056335: yalnız VdrApiTests.cs:204 (092bbaca ile düzeltildi, push 2/2). CI 50709554682: 1703/1703 test PASS, kritik yazma kapsamı 663/664 RED (VdrApplicabilityAssess gözlenmedi + VDR satırlarında before/after kanıtı yok). Düzeltme yerel commit'te, PUSH EDİLMEDİ: CI protokolü durma sınırı (3 kırmızı koşu), kullanıcı onayı bekleniyor. STATUS: BLOCKED_ON_USER_PUSH_APPROVAL.
+- CI 50701056335: yalnız VdrApiTests.cs:204 (092bbaca ile düzeltildi, push 2/2). CI 50709554682: 1703/1703 test PASS, kritik yazma kapsamı 663/664 RED (VdrApplicabilityAssess gözlenmedi + VDR satırlarında before/after kanıtı yok). Düzeltme yerel commit'te, PUSH EDİLMEDİ: CI protokolü durma sınırı (3 kırmızı koşu), kullanıcı onayı bekleniyor. Kullanıcı onayıyla 25782b46 push edildi; CI 50742939586: kapsam PASS, istemci denetim sözlüğü (VDR) ve kararsız VoyageRecordsPanel testi RED. Sözlük düzeltmesi yerel commit, push edilmedi. STATUS: BLOCKED_ON_USER_PUSH_APPROVAL.
 - Sıradaki (onaydan sonra): push, CI sonucunu oku (CI hata protokolü), PR (taban product-ux; #78 birleşince yeniden hedefle), UAT dağıtımı, worktree temizliği (önce node_modules junction).
 
 ## Durduruldu (11.12.2026, kullanıcı isteği) — kaldığın yer
