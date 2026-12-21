@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { ConfirmAction, FourEyesNote } from '../components/patterns'
 import { personLabel } from '../lib/person-label'
 import type { Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { EnterpriseActions } from './EnterprisePatterns'
+import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
+import { DecisionForm, RequiredMark, openField, useDecisionForm, type DecisionFormState } from './decision-form'
 import { ApiError, companies, vessels } from './api'
 import { localToIso, type AdminCommand } from './user-admin-api'
 import { EffectiveView, RevisionBadge, RiskBadge, ScopeView, StatusBadge, ValueView, When, localZone, word, type Copy } from './parameter-view'
@@ -27,7 +28,7 @@ function readContext(item: InventoryItem, form: ContextForm): Context | null {
 }
 
 // Company/vessel choices come from the authorized directory reads; the server re-checks the chosen scope.
-function ScopeTarget({ t, kind, value, onChange, prefix, disabled }: { t: Copy; kind: 'COMPANY' | 'VESSEL'; value: string; onChange: (id: string) => void; prefix: string; disabled: boolean }) {
+function ScopeTarget({ t, kind, value, onChange, prefix, disabled, form }: { t: Copy; kind: 'COMPANY' | 'VESSEL'; value: string; onChange: (id: string) => void; prefix: string; disabled: boolean; form?: DecisionFormState }) {
   const [search, setSearch] = useState(''), [options, setOptions] = useState<{ id: string; label: string }[] | null>([])
   useEffect(() => {
     const c = new AbortController()
@@ -39,30 +40,34 @@ function ScopeTarget({ t, kind, value, onChange, prefix, disabled }: { t: Copy; 
     return () => { clearTimeout(timer); c.abort() }
   }, [kind, search])
   const listed = !value || (options ?? []).some(o => o.id === value)
+  // DESIGN-07: each label stands with its control (EnterpriseField), so that the shared column grid keeps them together.
   return <>
-    <label htmlFor={prefix + '-target-q'}>{t.search}</label>
-    <input id={prefix + '-target-q'} type="search" maxLength={100} value={search} disabled={disabled} onChange={e => setSearch(e.target.value)}/>
-    <label htmlFor={prefix + '-target'}>{word(t, 'scope_' + kind)}</label>
-    <select id={prefix + '-target'} required value={value} disabled={disabled} onChange={e => onChange(e.target.value)}><option value="">—</option>
-      {!listed && <option value={value}>{value}</option>}{(options ?? []).map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
-    {options === null && <p role="alert">{t.error}</p>}
+    <EnterpriseField label={t.search} htmlFor={prefix + '-target-q'}><input id={prefix + '-target-q'} type="search" maxLength={100} value={search} disabled={disabled} onChange={e => setSearch(e.target.value)}/></EnterpriseField>
+    <EnterpriseField required label={word(t, 'scope_' + kind)} htmlFor={prefix + '-target'}><select {...form ? form.input(prefix + '-target') : { id: prefix + '-target' }} value={value} disabled={disabled} onChange={e => onChange(e.target.value)}><option value="">—</option>
+      {!listed && <option value={value}>{value}</option>}{(options ?? []).map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select>{form?.error(prefix + '-target')}
+      {options === null && <p role="alert">{t.error}</p>}</EnterpriseField>
   </>
 }
 
-function ContextFields({ t, item, form, onChange, offered, prefix, disabled = false }: { t: Copy; item: InventoryItem; form: ContextForm; onChange: (f: ContextForm) => void
-  offered: Scope[]; prefix: string; disabled?: boolean }) {
+function ContextFields({ t, item, form, onChange, offered, prefix, disabled = false, check }: { t: Copy; item: InventoryItem; form: ContextForm; onChange: (f: ContextForm) => void
+  offered: Scope[]; prefix: string; disabled?: boolean; check?: DecisionFormState }) {
   return <>
-    <label htmlFor={prefix + '-scope'}>{t.scope}</label>
-    <select id={prefix + '-scope'} value={form.scopeKind} disabled={disabled} onChange={e => onChange({ ...form, scopeKind: e.target.value as Scope, scopeId: '' })}>
-      {offered.map(s => <option key={s} value={s}>{word(t, 'scope_' + s)}</option>)}</select>
+    <EnterpriseField size="short" label={t.scope} htmlFor={prefix + '-scope'}><select id={prefix + '-scope'} value={form.scopeKind} disabled={disabled} onChange={e => onChange({ ...form, scopeKind: e.target.value as Scope, scopeId: '' })}>
+      {offered.map(s => <option key={s} value={s}>{word(t, 'scope_' + s)}</option>)}</select></EnterpriseField>
     {(form.scopeKind === 'COMPANY' || form.scopeKind === 'VESSEL') &&
-      <ScopeTarget key={form.scopeKind} t={t} kind={form.scopeKind} value={form.scopeId} onChange={scopeId => onChange({ ...form, scopeId })} prefix={prefix} disabled={disabled}/>}
-    {item.writable && item.requiredSelectors.map(name => { const value = form.selectors[name] ?? '', id = `${prefix}-s-${name}`
-      return <div key={name} className="parameter-field"><label htmlFor={id}>{t.selector}: <SystemValue value={name}/></label>
-        <input id={id} required maxLength={128} autoComplete="off" value={value} disabled={disabled} aria-invalid={value !== '' && !selectorValue(value)} aria-describedby={id + '-hint'}
+      <ScopeTarget key={form.scopeKind} t={t} kind={form.scopeKind} value={form.scopeId} onChange={scopeId => onChange({ ...form, scopeId })} prefix={prefix} disabled={disabled} form={check}/>}
+    {item.writable && item.requiredSelectors.map(name => { const value = form.selectors[name] ?? '', id = `${prefix}-s-${name}`, wrong = check?.of(id)
+      return <EnterpriseField key={name} required label={<>{t.selector}: <SystemValue value={name}/></>} htmlFor={id}>
+        <input id={id} maxLength={128} autoComplete="off" value={value} disabled={disabled} aria-invalid={value !== '' && !selectorValue(value) || !!wrong || undefined} aria-describedby={[id + '-hint', wrong && id + '-error'].filter(Boolean).join(' ')}
           onChange={e => onChange({ ...form, selectors: { ...form.selectors, [name]: e.target.value } })}/>
-        <small id={id + '-hint'}>{t.selectorHint}</small></div> })}
+        <small id={id + '-hint'}>{t.selectorHint}</small>{check?.error(id)}</EnterpriseField> })}
   </>
+}
+/** The open points of a context (scope target, selectors), in the order of the form. */
+function contextProblems(t: Copy, item: InventoryItem, form: ContextForm, prefix: string) {
+  const names = item.writable ? item.requiredSelectors : []
+  return [form.scopeKind !== 'TENANT' && !form.scopeId && openField(prefix + '-target', word(t, 'scope_' + form.scopeKind)),
+    ...names.map(n => { const v = form.selectors[n] ?? ''; return !selectorValue(v) && openField(`${prefix}-s-${n}`, `${t.selector}: ${n}`, v ? 'invalid' : 'required') })]
 }
 
 function Facts({ t, item }: { t: Copy; item: InventoryItem }) {
@@ -97,8 +102,7 @@ function Resolver({ t, lang, item, disabled }: { t: Copy; lang: AppLocale; item:
   return <section aria-label={t.resolve}>
     <h3>{t.resolve}</h3>
     <form className="form-sheet parameter-form" aria-label={t.resolve} onSubmit={e => { e.preventDefault(); void read() }}>
-      <ContextFields t={t} item={item} form={form} onChange={f => { setForm(f); reset() }} offered={['TENANT', 'COMPANY', 'VESSEL']} prefix="pm-r" disabled={busy}/>
-      <div className="form-grid"><div className="form-field parameter-check"><input id="pm-r-hist" type="checkbox" checked={historical} disabled={busy} onChange={e => { setHistorical(e.target.checked); reset() }}/><label htmlFor="pm-r-hist">{t.asOf}</label></div>
+      <div className="form-grid"><ContextFields t={t} item={item} form={form} onChange={f => { setForm(f); reset() }} offered={['TENANT', 'COMPANY', 'VESSEL']} prefix="pm-r" disabled={busy}/><div className="form-field parameter-check"><input id="pm-r-hist" type="checkbox" checked={historical} disabled={busy} onChange={e => { setHistorical(e.target.checked); reset() }}/><label htmlFor="pm-r-hist">{t.asOf}</label></div>
       {historical && <>
         <div className="form-field"><label htmlFor="pm-r-eff">{t.effectiveAt} ({localZone()})</label>
         <input id="pm-r-eff" type="datetime-local" required disabled={busy} value={effectiveAt} onChange={e => { setEffectiveAt(e.target.value); reset() }}/></div>
@@ -169,6 +173,14 @@ export function DraftForm({ t, lang, item, definitionVersion, canResolve, change
   const effectiveFrom = from ? localToIso(from) : null, effectiveTo = to ? localToIso(to) : null
   const datesValid = (!from || effectiveFrom !== null) && (!to || effectiveTo !== null && (effectiveFrom === null || Date.parse(effectiveTo) > Date.parse(effectiveFrom)))
   const ready = context !== null && (mode === 'INHERIT' ? canInherit : value !== null) && datesValid && reasonValid(reason)
+  // DESIGN-07: the same rules as `ready`, each with the field that answers it; "Check" with open points names them and reads nothing.
+  const badRef = refFields.find(f => !revisionRefValid({ ...validRef, [f]: ref[f] }))
+  const draft = useDecisionForm({ form, mode, raw, ref, from, to, reason }, [...contextProblems(t, item, form, 'pm-d'),
+    mode === 'INHERIT' && !canInherit && openField('pm-d-mode', t.valueMode, 'invalid'),
+    mode === 'VALUE' && value === null && (item.valueType === 'REVISION_REF' ? openField('pm-d-' + (badRef ?? refFields[0]), word(t, 'ref_' + (badRef ?? refFields[0])), ref[badRef ?? refFields[0]] ? 'invalid' : 'required')
+      : openField('pm-d-value', t.newValue, raw ? 'invalid' : 'required')),
+    !datesValid && (from && effectiveFrom === null ? openField('pm-d-from', t.effectiveFrom, 'invalid') : openField('pm-d-to', t.effectiveTo, 'invalid')),
+    !reasonValid(reason) && openField('pm-d-reason', t.reason, reason.trim() ? 10 : 'required')])
   const check = async () => {
     if (context === null || !ready || busy) return
     setBusy(true); edited()
@@ -187,36 +199,34 @@ export function DraftForm({ t, lang, item, definitionVersion, canResolve, change
     <h2 className="parameter-wrap">{t.newDraft}: <bdi dir="ltr">{item.key}</bdi></h2>
     <Facts t={t} item={item}/>
     {revision && <p role="note" data-state="rollback">{t.rollbackNote} {t.revision} {revision.sequence}</p>}
-    <form className="form-sheet parameter-form" aria-label={t.newDraft} onSubmit={e => { e.preventDefault(); void check() }}>
-      <ContextFields t={t} item={item} form={form} onChange={f => { setForm(f); edited() }} offered={offered} prefix="pm-d" disabled={busy || change !== null}/>
-      <div className="form-grid"><div className="form-field"><label htmlFor="pm-d-mode">{t.valueMode}</label>
-      <select id="pm-d-mode" value={mode} disabled={busy} onChange={e => { setMode(e.target.value as ValueMode); edited() }}><option value="VALUE">{t.mode_VALUE}</option>
-        {(canInherit || mode === 'INHERIT') && <option value="INHERIT">{t.mode_INHERIT}</option>}</select></div>
-      {mode === 'VALUE' && item.valueType === 'INTEGER' && <>
-        <div className="form-field"><label htmlFor="pm-d-value">{t.newValue}{item.unit && <> ({word(t, 'unit_' + item.unit)})</>}</label>
-        <input id="pm-d-value" inputMode="numeric" required maxLength={17} autoComplete="off" value={raw} disabled={busy} aria-invalid={raw !== '' && value === null} aria-describedby="pm-d-value-hint"
+    <DecisionForm label={t.newDraft} form={draft} onSubmit={() => void check()} submit={<Button type="submit" disabled={disabled || busy}>{t.check}</Button>}>
+      <ContextFields t={t} item={item} form={form} onChange={f => { setForm(f); edited() }} offered={offered} prefix="pm-d" disabled={busy || change !== null} check={draft}/>
+      <EnterpriseField size="short" rowStart label={t.valueMode} htmlFor="pm-d-mode"><select {...draft.input('pm-d-mode')} value={mode} disabled={busy} onChange={e => { setMode(e.target.value as ValueMode); edited() }}><option value="VALUE">{t.mode_VALUE}</option>
+        {(canInherit || mode === 'INHERIT') && <option value="INHERIT">{t.mode_INHERIT}</option>}</select>{draft.error('pm-d-mode')}</EnterpriseField>
+      {mode === 'VALUE' && item.valueType === 'INTEGER' &&
+        <EnterpriseField size="short" required label={<>{t.newValue}{item.unit && <> ({word(t, 'unit_' + item.unit)})</>}</>} htmlFor="pm-d-value">
+        <input {...draft.input('pm-d-value', 'pm-d-value-hint')} inputMode="numeric" maxLength={17} autoComplete="off" value={raw} disabled={busy} aria-invalid={raw !== '' && value === null || !!draft.of('pm-d-value') || undefined}
           onChange={e => { setRaw(e.target.value); edited() }}/>
-        <small id="pm-d-value-hint">{t.range}: {item.minimum ?? '…'} – {item.maximum ?? '…'}</small></div></>}
-      {mode === 'VALUE' && item.valueType === 'BOOLEAN' && <>
-        <div className="form-field"><label htmlFor="pm-d-value">{t.newValue}</label>
-        <select id="pm-d-value" required value={raw} disabled={busy} onChange={e => { setRaw(e.target.value); edited() }}><option value="">—</option><option value="true">{t.yes}</option>
-          <option value="false">{t.no}</option></select></div></>}
-      {mode === 'VALUE' && item.valueType === 'REVISION_REF' && <fieldset><legend>{t.refLegend}</legend>
+        <small id="pm-d-value-hint">{t.range}: {item.minimum ?? '…'} – {item.maximum ?? '…'}</small>{draft.error('pm-d-value')}</EnterpriseField>}
+      {mode === 'VALUE' && item.valueType === 'BOOLEAN' &&
+        <EnterpriseField size="short" required label={t.newValue} htmlFor="pm-d-value">
+        <select {...draft.input('pm-d-value')} value={raw} disabled={busy} onChange={e => { setRaw(e.target.value); edited() }}><option value="">—</option><option value="true">{t.yes}</option>
+          <option value="false">{t.no}</option></select>{draft.error('pm-d-value')}</EnterpriseField>}
+      {mode === 'VALUE' && item.valueType === 'REVISION_REF' && <fieldset><legend>{t.refLegend}<RequiredMark/></legend>
         <p><small>{t.refHint}</small></p>
         <p>{t.ref_ownerDomain}: <SystemValue value={item.ownerDomain}/></p>
-        {refFields.map(f => <div key={f} className="parameter-field"><label htmlFor={'pm-d-' + f}>{word(t, 'ref_' + f)}</label>
-          <input id={'pm-d-' + f} required maxLength={64} autoComplete="off" spellCheck={false} value={ref[f]} disabled={busy}
-            aria-invalid={ref[f] !== '' && !revisionRefValid({ ...validRef, [f]: ref[f] })} onChange={e => { setRef({ ...ref, [f]: e.target.value.trim() }); edited() }}/></div>)}</fieldset>}
-      <div className="form-field"><label htmlFor="pm-d-from">{t.effectiveFrom} ({localZone()})</label>
-      <input id="pm-d-from" type="datetime-local" value={from} disabled={busy} aria-describedby="pm-d-from-hint" onChange={e => { setFrom(e.target.value); edited() }}/>
-      <small id="pm-d-from-hint">{effectiveFrom ? <When lang={lang} value={effectiveFrom}/> : t.fromHint}</small></div>
-      <div className="form-field"><label htmlFor="pm-d-to">{t.effectiveTo} ({localZone()})</label>
-      <input id="pm-d-to" type="datetime-local" value={to} disabled={busy} aria-invalid={!datesValid} onChange={e => { setTo(e.target.value); edited() }}/></div>
-      <div className="form-field"><label htmlFor="pm-d-reason">{t.reason}</label>
-      <textarea id="pm-d-reason" required minLength={10} maxLength={2000} rows={3} value={reason} disabled={busy} aria-describedby="pm-d-reason-hint" onChange={e => { setReason(e.target.value); edited() }}/>
-      <small id="pm-d-reason-hint">{t.reasonHint}</small></div></div>
-      <EnterpriseActions layout="form"><Button type="submit" variant="outline" disabled={disabled || busy || !ready}>{t.check}</Button></EnterpriseActions>
-    </form>
+        {refFields.map(f => <EnterpriseField key={f} className="parameter-field" required label={word(t, 'ref_' + f)} htmlFor={'pm-d-' + f}>
+          <input {...draft.input('pm-d-' + f)} maxLength={64} autoComplete="off" spellCheck={false} value={ref[f]} disabled={busy}
+            aria-invalid={ref[f] !== '' && !revisionRefValid({ ...validRef, [f]: ref[f] }) || !!draft.of('pm-d-' + f) || undefined} onChange={e => { setRef({ ...ref, [f]: e.target.value.trim() }); edited() }}/>{draft.error('pm-d-' + f)}</EnterpriseField>)}</fieldset>}
+      <EnterpriseField size="short" rowStart label={`${t.effectiveFrom} (${localZone()})`} htmlFor="pm-d-from">
+      <input {...draft.input('pm-d-from', 'pm-d-from-hint')} type="datetime-local" value={from} disabled={busy} onChange={e => { setFrom(e.target.value); edited() }}/>
+      <small id="pm-d-from-hint">{effectiveFrom ? <When lang={lang} value={effectiveFrom}/> : t.fromHint}</small>{draft.error('pm-d-from')}</EnterpriseField>
+      <EnterpriseField size="short" label={`${t.effectiveTo} (${localZone()})`} htmlFor="pm-d-to">
+      <input {...draft.input('pm-d-to')} type="datetime-local" value={to} disabled={busy} aria-invalid={!datesValid || undefined} onChange={e => { setTo(e.target.value); edited() }}/>{draft.error('pm-d-to')}</EnterpriseField>
+      <EnterpriseField size="full" required label={t.reason} htmlFor="pm-d-reason">
+      <textarea {...draft.input('pm-d-reason', 'pm-d-reason-hint')} minLength={10} maxLength={2000} rows={3} value={reason} disabled={busy} onChange={e => { setReason(e.target.value); edited() }}/>
+      <small id="pm-d-reason-hint">{t.reasonHint}</small>{draft.error('pm-d-reason')}</EnterpriseField>
+    </DecisionForm>
     {problem && <p role="alert" data-code={problem}>{word(t, 'code_' + problem)}</p>}
     {preview && <section aria-label={t.preview} data-preview="ready"><h3>{t.preview}</h3>
       <div className="parameter-diff">
@@ -238,7 +248,10 @@ export function ChangeDetail({ t, lang, change, summary, item, inventory, actorI
   // The server enforces separation of duties; the page only says why the buttons are closed.
   const own = pending !== null && actorId !== null && pending.authorId.toLowerCase() === actorId.toLowerCase()
   const synthetic = pending !== null && pending.provenance !== 'DeclaredUnverified'
-  const closed = disabled || own || actorId === null || !reasonValid(reason)
+  const closed = disabled || own || actorId === null
+  // DESIGN-07: the decision reason is asked on the press: Approve or Reject with a short reason names it and opens no confirmation.
+  const decision = useDecisionForm({ reason }, [!reasonValid(reason) && openField('pm-decision', t.decisionReason, reason.trim() ? 10 : 'required')])
+  const gate = (event: MouseEvent) => { if (event.target instanceof Element && event.target.closest('[aria-haspopup="dialog"]') && !decision.pass()) { event.stopPropagation(); event.preventDefault() } }
   const history = [...change.revisions].sort((a, b) => b.sequence - a.sequence)
   return <section aria-label={change.key} data-change-detail={change.id}>
     <h2 className="parameter-wrap"><Button type="button" variant="link" onClick={() => move(`${base}/definitions/${change.key}`)}><bdi dir="ltr">{change.key}</bdi></Button>
@@ -255,15 +268,15 @@ export function ChangeDetail({ t, lang, change, summary, item, inventory, actorI
       {own && <FourEyesNote language={lang}><span data-state="own-proposal">{t.ownProposal}</span></FourEyesNote>}
       {synthetic && <p role="note" data-state="synthetic">{t.code_synthetic_not_approvable}</p>}
       {own ? null : !inventory.canApprove && !inventory.canReject ? <p data-state="cannot-decide">{t.cannotDecide}</p>
-        : <form className="form-sheet parameter-form" aria-label={t.decision} onSubmit={e => e.preventDefault()}>
-          <div className="form-grid"><div className="form-field"><label htmlFor="pm-decision">{t.decisionReason}</label>
-          <textarea id="pm-decision" required minLength={10} maxLength={2000} rows={3} value={reason} aria-describedby="pm-decision-hint" onChange={e => setReason(e.target.value)}/>
-          <small id="pm-decision-hint">{t.reasonHint}</small></div></div>
-          <EnterpriseActions layout="form" aria-label={t.decision}>
-            {inventory.canApprove && !synthetic && <ConfirmAction label={t.approve} language={lang} disabled={closed} onConfirm={() => void run(parameterApi.decide(change, pending.id, 'approve', reason))}/>}
-            {inventory.canReject && <ConfirmAction variant="destructive" label={t.reject} language={lang} disabled={closed} onConfirm={() => void run(parameterApi.decide(change, pending.id, 'reject', reason))}/>}
-          </EnterpriseActions>
-          <p><small>{t.approveNote}</small></p></form>}
+        : <DecisionForm label={t.decision} form={decision} onSubmit={() => undefined} after={<p><small>{t.approveNote}</small></p>}
+          submit={<span className="parameter-decision-actions" style={{ display: 'contents' }} onClickCapture={gate}>
+            {inventory.canApprove && !synthetic && <ConfirmAction label={t.approve} language={lang} disabled={closed} onConfirm={() => { if (reasonValid(reason)) void run(parameterApi.decide(change, pending.id, 'approve', reason)) }}/>}
+            {inventory.canReject && <ConfirmAction variant="destructive" label={t.reject} language={lang} disabled={closed} onConfirm={() => { if (reasonValid(reason)) void run(parameterApi.decide(change, pending.id, 'reject', reason)) }}/>}
+          </span>}>
+          <EnterpriseField size="full" required label={t.decisionReason} htmlFor="pm-decision">
+          <textarea {...decision.input('pm-decision', 'pm-decision-hint')} minLength={10} maxLength={2000} rows={3} value={reason} onChange={e => setReason(e.target.value)}/>
+          <small id="pm-decision-hint">{t.reasonHint}</small>{decision.error('pm-decision')}</EnterpriseField>
+        </DecisionForm>}
     </section>}
     <section aria-label={t.history}><h3>{t.history}</h3><p><small>{t.historyNote}</small></p>
       <ol className="parameter-cards">{history.map(r => <li key={r.id} data-revision={r.id}>

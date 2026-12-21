@@ -73,3 +73,22 @@ it('names the withdrawn port call when a statement of facts cannot be made final
     await user.selectOptions(screen.getByLabelText('Appointment'), 'Master'); await user.click(screen.getByRole('button', { name: 'Finalize SOF' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/^Port call.*: The linked record is not available to you, was withdrawn/); expect(onCommitted).not.toHaveBeenCalled();
 });
+// DESIGN-07: finalizing acts on the saved revision. While the record form above holds unsaved edits the step waits, names the reason and sends nothing.
+describe('SOF finalization with unsaved record edits (DESIGN-07)', () => {
+    it('holds finalize with the visible reason while the record form is unsaved and sends it once the record is saved', async () => {
+        const final = { ...shipOpsRecordFixture('Port'), revision: 4, version: 8, currentRevision: false, canEdit: false };
+        const fetch = transport(sofFinalizationFixture(), final), onCommitted = vi.fn(), user = userEvent.setup();
+        const { rerender } = render(<SofFinalizationPanel vessel={shipOpsVessel} id={shipOpsRecordId} revision={3} language="en" unsaved onCommitted={onCommitted}/>);
+        for (const box of await screen.findAllByRole('checkbox')) await user.click(box);
+        await user.selectOptions(screen.getByLabelText('Appointment'), 'Master');
+        const finalize = screen.getByRole('button', { name: 'Finalize SOF' });
+        expect(finalize).toHaveAttribute('aria-disabled', 'true'); expect(finalize).toHaveAccessibleDescription('Save the draft first');
+        await user.click(finalize);
+        expect(posts(fetch)).toHaveLength(0); expect(onCommitted).not.toHaveBeenCalled();
+        rerender(<SofFinalizationPanel vessel={shipOpsVessel} id={shipOpsRecordId} revision={3} language="en" onCommitted={onCommitted}/>);
+        expect(screen.queryByText('Save the draft first')).toBeNull();
+        await user.click(screen.getByRole('button', { name: 'Finalize SOF' }));
+        await screen.findByText('Command recorded.');
+        expect(posts(fetch)).toHaveLength(1); expect(onCommitted).toHaveBeenCalledOnce();
+    });
+});

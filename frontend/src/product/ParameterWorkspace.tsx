@@ -22,6 +22,7 @@ import { documentTitle, parameterTitle, selectorLabel } from './parameter-presen
 import { codeLabel } from '../lib/code-label'
 import { TechnicalDetails } from '../components/TechnicalDetails'
 import { navigateTo } from './app-navigation';
+import { leaveThen } from './leave-guard';
 import { personLabel } from '../lib/person-label'
 
 // 54.01 section 6, CFG-S01..S07 "Parametreler ve sistem tanımları" (13.05 module 24 tenant-configuration). The server owns
@@ -100,7 +101,8 @@ export function ParameterWorkspace() {
   const move = useCallback((href: string) => {
     if (cmd.busy) return
     if (!/^\/app\/tenant-configuration(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
-    clear(); go(href)
+    // DESIGN-07: a move inside the page asks before the unsaved entries of a proposal are left.
+    leaveThen(() => { clear(); go(href) })
   }, [cmd.busy, clear, go])
   useEffect(() => {
     const c = new AbortController(), s = c.signal

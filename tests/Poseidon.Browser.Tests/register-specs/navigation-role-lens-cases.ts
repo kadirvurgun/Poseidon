@@ -87,14 +87,14 @@ async function realDirtyGuard(page: Page) {
     await english(page);
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const draft = 'FICTIONAL-UNSAVED-' + crypto.randomUUID();
-    await page.getByLabel('Name *', { exact: true }).fill(draft);
+    await page.getByLabel('Name (required)', { exact: true }).fill(draft);
     const region = await openWorkView(page);
     await region.getByRole('combobox', { name: 'Menu lens', exact: true }).selectOption(daily!.reference);
     await (await revealEnterpriseKey(page, 'crew')).click();
     const dialog = page.getByRole('dialog', { name: 'Discard the unsaved draft?', exact: true });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Keep editing', exact: true }).click();
-    await expect(page.getByLabel('Name *', { exact: true })).toHaveValue(draft);
+    await expect(page.getByLabel('Name (required)', { exact: true })).toHaveValue(draft);
     expect(new URL(page.url()).pathname === `/app/fleet/${ship.id}`).toBe(true);
     await (await revealEnterpriseKey(page, 'crew')).click();
     await dialog.getByRole('button', { name: 'Discard draft', exact: true }).click();
@@ -170,7 +170,7 @@ async function realGlobalContextDirtyGuard(page: Page) {
     await english(page);
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const draft = 'FICTIONAL-CONTEXT-DRAFT-' + crypto.randomUUID();
-    await page.getByLabel('Name *', { exact: true }).fill(draft);
+    await page.getByLabel('Name (required)', { exact: true }).fill(draft);
     let chooser = await contextChooser(page);
     const targetName = `${tug.code} · ${tug.name} · Tug`;
     await chooser.getByRole('button', { name: targetName, exact: true }).click();
@@ -183,7 +183,7 @@ async function realGlobalContextDirtyGuard(page: Page) {
     // dirty confirmation closes; Escape returns to the untouched editor.
     await page.keyboard.press('Escape');
     await expect(chooser).toHaveCount(0);
-    await expect(page.getByLabel('Name *', { exact: true })).toHaveValue(draft);
+    await expect(page.getByLabel('Name (required)', { exact: true })).toHaveValue(draft);
     chooser = await contextChooser(page);
     await chooser.getByRole('button', { name: targetName, exact: true }).click();
     await expect(confirmation).toBeVisible();

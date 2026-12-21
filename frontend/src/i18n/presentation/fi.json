@@ -797,6 +797,7 @@
     "savedAt": "Tallennettu",
     "nothingToSave": "Mitään ei ole vielä muutettu",
     "saveDraftFirst": "Tallenna luonnos ensin",
+    "discardChangesFirst": "Hylkää ensin paikalliset muutokset",
     "minText": "Kirjoita vähintään {{count}} merkkiä.",
     "unsaved": "Tallentamattomia muutoksia",
     "notSaved": "Ei vielä tallennettu",

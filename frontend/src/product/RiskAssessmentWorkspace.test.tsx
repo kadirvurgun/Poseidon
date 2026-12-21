@@ -96,6 +96,28 @@ describe('DEV-105 risk assessment workspace', () => {
     expect(await screen.findByText(/^Tug job: /)).toBeInTheDocument(); expect(screen.getByRole('group', { name: 'Participants 2' })).toBeInTheDocument()
     expect(sent[0]).toMatchObject({ expectedVersion: 7, links: [{ kind: 'TugJob', id: job }], content: { participants: [{ actorId: riskActor, role: 'PREPARER' }, { actorId: crew, role: 'PARTICIPANT' }] } })
   })
+  it('sends a new assessment from a template although the hidden stop-work fields would be refused without one (DESIGN-06 QA L2)', async () => {
+    history.replaceState(null, '', `/app/risk-assessment/${riskVessel}?new=1`)
+    const template = '00000000-0000-4000-8000-00000000c201', posts: Record<string, unknown>[] = [], base = transport()
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const at = new URL(url, 'https://synthetic.invalid')
+      if (at.pathname.endsWith('/risk-templates/applicable')) return json({ vesselId: riskVessel, items: [{ templateId: template, templateCode: 'FICTIONAL-TPL', revision: 2, title: 'FICTIONAL mooring',
+        workType: null, effectiveFrom: '2026-11-01T00:00:00Z', hash: 'synthetic', hazardCount: 1, qualification: 'UserDeclaredUnverified' }] })
+      if (init?.method === 'POST' && at.pathname === '/api/v1/hse/risk-assessments') { posts.push(JSON.parse(String(init.body)) as Record<string, unknown>); return json({ code: 'permission_denied', correlationId: 'x' }, 403) }
+      return base(url, init)
+    }))
+    render(<RiskAssessmentWorkspace />); const user = userEvent.setup()
+    await user.selectOptions(screen.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }), 'en')
+    await user.type(await screen.findByLabelText(/^Assessment number/), 'FICTIONAL-RA-9')
+    // No stop-work but conditions: refused on a form without a template.
+    await user.selectOptions(screen.getByLabelText('Stop-work required'), 'no'); await user.type(screen.getByLabelText(/^Stop-work conditions/), 'FICTIONAL wind above limit')
+    await user.click(screen.getByRole('button', { name: 'Start from a published template (copy only)' }))
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Start from a published template (copy only)' }), `${template}:2`)
+    expect(screen.queryByLabelText('Stop-work required')).toBeNull()
+    await user.click(screen.getByRole('button', { name: /^(Save draft|Save)$/ }))
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0]).toMatchObject({ assessmentNo: 'FICTIONAL-RA-9', content: null, templateId: template, templateRevision: 2 })
+  })
   it('shows the answer of every participant of an approved assessment', async () => {
     const other = '00000000-0000-4000-8000-00000000c106'; const base = transport()
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => new URL(url, 'https://synthetic.invalid').pathname.endsWith('/' + riskId) ? json(riskAssessmentFixture({ state: 'APPROVED', canReview: false, approvedRevision: 2, acknowledgementState: 'PENDING', blockers: [],

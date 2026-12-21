@@ -99,9 +99,10 @@ public static class CyberResilienceEndpoints
         var reach = await OperationVesselList.Reach(db, actor!, query.Vessel, ct);
         if (reach == null) return await Fail(h, ReadAction, 404, "resource_not_found");
         var ids = reach.Ids;
-        // The newest test of every system first: a long history never takes the place of the test that tells an overdue system.
+        // The newest test of every system first: a long history never takes the place of the test that tells an overdue system. The vessel in the
+        // subquery lets it use the (TenantId, VesselId, AssetId, CompletedAt) index (DESIGN-06 QA L3); a system is recorded on one vessel.
         var tests = await db.CyberRestoreTests.AsNoTracking().Where(t => ids.Contains(t.VesselId))
-            .OrderBy(t => db.CyberRestoreTests.Any(n => n.AssetId == t.AssetId && n.CompletedAt > t.CompletedAt)).ThenByDescending(t => t.CompletedAt).ThenByDescending(t => t.RecordedAt).ThenBy(t => t.Id)
+            .OrderBy(t => db.CyberRestoreTests.Any(n => n.VesselId == t.VesselId && n.AssetId == t.AssetId && n.CompletedAt > t.CompletedAt)).ThenByDescending(t => t.CompletedAt).ThenByDescending(t => t.RecordedAt).ThenBy(t => t.Id)
             .Take(ReadLimit + 1).ToArrayAsync(ct);
         var read = tests.Take(ReadLimit).ToArray(); var assetIds = read.Select(t => t.AssetId).Distinct().ToArray();
         var assets = assetIds.Length == 0 ? [] : await db.CyberAssets.AsNoTracking().Where(a => a.VesselId != null && ids.Contains(a.VesselId.Value) && assetIds.Contains(a.Id))

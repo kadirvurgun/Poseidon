@@ -25,3 +25,6 @@ Kaynak: ürün sahibinin UAT geri bildirimi (düzenleme formları geniş ekranda
 - 14 dilde metinlerin yaklaşık %10'u İngilizce (eski eksik); yeni çeviriler ana dil incelemesi bekler.
 - Kayıtlı rapor tasarımında silinmiş geminin kimliği filtre olarak kalabilir.
 - Yardım resimleri eski tasarımı gösterir; lab çekimi gerekir.
+- CI ilk koşu (7597e04a) `workspace.spec.ts:30` eski "Name *" etiketi yüzünden kırmızı; 7687b367'de "Name (required)" ile düzeltildi, push 50674193326 ve pull_request 50674199435 yeşil (tam PostgreSQL dahil).
+- Bağımsız QA yeniden kontrolü (7597e04a..7687b367): ACCEPT WITH NOTES; M1, L1, L2 düzeltilmiş, gerileme yok; vitest 12 dosya 158/158, tsc temiz, 17 katalog eşit. Notlar: L1/L2 regresyon testi yok; `register-specs/navigation-role-lens-cases.ts` ve `search-cases.ts` hâlâ "Name *" arıyor (CI'de koşmuyor, DEFERRED).
+- PR #78 `59f6818f` ile `integration/po-uat2-20261207`'ye birleşti; UAT `uat-20261216-7687b36` (deploy ok 20.12.2026 21:43 UTC, /app 200).

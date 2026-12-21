@@ -182,3 +182,43 @@ describe('DEV-028/029 strict decoders', () => {
     }
   })
 })
+
+// DESIGN-07: a step on the saved control revision waits while the control form above holds unsaved edits; retiring never waits.
+describe('lifecycle steps with unsaved control edits (DESIGN-07)', () => {
+  const published = state('APPROVED', { revision: 5, publishedRevision: 3, successorPending: true, canReview: true })
+  const support = { controlId: control, vesselId: vessel, controlRevision: 3, latestRevision: 5, successorPending: true, items: [], offset: 0, hasMore: false }
+  const accepted = (reasonCode: string, toState: string) => ok({ id: control, vesselId: vessel, revision: 5, version: 8, state: toState, publishedRevision: toState === 'RETIRED' ? null : 5, successorPending: false, effectiveness: 'UNKNOWN',
+    event: { sequence: 5, controlRevision: reasonCode === 'RETIRE' ? 3 : 5, fromState: 'APPROVED', toState, reasonCode, supersedesRevision: null, actorId: actor, rationale: 'FICTIONAL reason', savedAt: '2026-11-19T00:00:02Z' } })
+  function transport() {
+    const posts: RequestInit[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') { posts.push(init); const reason = JSON.parse(init.body as string).reasonCode; return reason === 'RETIRE' ? accepted('RETIRE', 'RETIRED') : accepted('PUBLISH', 'PUBLISHED') }
+      return url.includes('/lifecycle') ? ok(published) : ok(support)
+    }))
+    return posts
+  }
+  it('holds publish with the visible reason while edits are unsaved and sends it after the save', async () => {
+    const posts = transport(), user = userEvent.setup()
+    const { rerender } = render(<ControlLifecycle vessel={vessel} control={controlRow()} language="en" csrf="synthetic-csrf" offline={false} locked={false} unsaved onChanged={vi.fn()} timeLabel={labels}/>)
+    await user.click(screen.getByRole('button', { name: 'Open control lifecycle' }))
+    await user.type(await screen.findByLabelText('Reason for this change'), 'FICTIONAL reason')
+    const publish = screen.getByRole('button', { name: 'Publish' })
+    expect(publish).toHaveAttribute('aria-disabled', 'true'); expect(publish).toHaveAccessibleDescription('Save the draft first')
+    await user.click(publish); expect(posts).toHaveLength(0)
+    rerender(<ControlLifecycle vessel={vessel} control={controlRow()} language="en" csrf="synthetic-csrf" offline={false} locked={false} onChanged={vi.fn()} timeLabel={labels}/>)
+    expect(screen.queryByText('Save the draft first')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    await screen.findByText('Lifecycle change recorded')
+    expect(posts).toHaveLength(1); expect(JSON.parse(posts[0].body as string)).toMatchObject({ reasonCode: 'PUBLISH' })
+  })
+  it('retires the published revision while edits are unsaved', async () => {
+    const posts = transport(), user = userEvent.setup()
+    render(<ControlLifecycle vessel={vessel} control={controlRow()} language="en" csrf="synthetic-csrf" offline={false} locked={false} unsaved onChanged={vi.fn()} timeLabel={labels}/>)
+    await user.click(screen.getByRole('button', { name: 'Open control lifecycle' }))
+    await user.type(await screen.findByLabelText('Reason for this change'), 'FICTIONAL reason')
+    const retire = screen.getByRole('button', { name: 'Retire' })
+    expect(retire).not.toHaveAttribute('aria-disabled'); await user.click(retire)
+    await screen.findByText('Lifecycle change recorded')
+    expect(posts).toHaveLength(1); expect(JSON.parse(posts[0].body as string)).toMatchObject({ revision: 3, reasonCode: 'RETIRE' })
+  })
+})

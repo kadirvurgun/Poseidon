@@ -162,6 +162,17 @@ it('never sends a half-typed date: a required and an optional one are named with
   halfTyped(done, false); fireEvent.change(done, { target: { value: '' } }); fireEvent.input(done)
   fireEvent.click(button); expect(save).toHaveBeenCalledWith({ due: '2026-12-20', done: '' })
 })
+it('lets the save go out once a typed date is emptied with the picker Clear button (browsers without badInput)', () => {
+  const save = vi.fn(); render(<DateHost onSave={save}/>)
+  const due = screen.getByLabelText('Due date'), done = screen.getByLabelText('Done on'), button = screen.getByRole('button', { name: 'Save' })
+  fireEvent.change(due, { target: { value: '2026-12-20' } })
+  // Digits typed into the optional date leave an empty value and no badInput: the typed mark stops the save.
+  halfTyped(done, false); fireEvent.keyDown(done, { key: '1' }); expect(done.dataset.typed).toBe('true')
+  fireEvent.click(button); expect(save).not.toHaveBeenCalled(); expect(screen.getByRole('group', { name: 'Fix 1 field' })).toHaveFocus()
+  // The picker's Clear fires an input event without badInput and without any key: the mark goes and the save is sent.
+  fireEvent.input(done); expect(done.dataset.typed).toBeUndefined()
+  fireEvent.click(button); expect(save).toHaveBeenCalledWith({ due: '2026-12-20', done: '' })
+})
 it('stops a half-typed date also in a form outside RecordForm, and the browser names it', () => {
   const save = vi.fn(); render(<form aria-label="Plain" noValidate onSubmit={e => { e.preventDefault(); save() }}><label htmlFor="p">On</label><input id="p" type="date"/><button>Go</button></form>)
   const input = screen.getByLabelText('On'), report = vi.fn(() => false); halfTyped(input, true); Object.assign(input, { reportValidity: report })
