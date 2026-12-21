@@ -83,7 +83,9 @@ describe('company list pages', () => {
     const view = screen.getByTestId('company-entry')
     expect(view).toHaveTextContent('FIC-NORTH'); expect(within(view).queryByRole('textbox')).toBeNull()
     await user.click(within(view).getByRole('button', { name: 'Düzenle' }))
-    const form = within(screen.getByTestId('company-entry-form')), name = form.getByRole('textbox')
+    // UXF-08: the name comes with its English wording; the first text box is the Turkish name.
+    const form = within(screen.getByTestId('company-entry-form')), [name, nameEn] = form.getAllByRole('textbox')
+    expect(nameEn).toHaveValue('')
     expect(name).toHaveValue('FICTIONAL North Harbour')
     await user.clear(name); await user.type(name, 'FICTIONAL North Port'); await user.click(form.getByRole('button', { name: 'Taslağı kaydet' }))
     await waitFor(() => expect(sent).toHaveLength(1))

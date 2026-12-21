@@ -7,6 +7,12 @@ import { configApi, type DynamicField, type DynamicValues } from './config-repor
 import { configCopy, failureText, fieldError, fill, word, type ConfigCopy } from './ConfigShell'
 import { attributePrefix, evaluateFields, isAttribute, missingValues, type FieldState } from './dynamic-field-conditions'
 import { useLeaveGuard } from './use-leave-guard'
+import { localizedText } from './bilingual-display'
+
+// UXF-08: the label, help and list values in the screen language (the English wording when recorded and the screen is not Turkish).
+const localizedField = (language: Locale, f: DynamicField): DynamicField => ({ ...f, label: localizedText(language, f.label, f.labelEn),
+  help: f.help === null ? null : localizedText(language, f.help, f.helpEn),
+  options: f.options.map(o => o.label === null ? o : { ...o, label: localizedText(language, o.label, o.labelEn) }) })
 
 // v6 dynamic-fields on a host form. The tenant's published added fields of one record type, stored with the record and editable while the
 // host's draft is open. A required field without a value stops the host's submission (the server adds "extra_field:<key>" to its missing
@@ -54,12 +60,12 @@ export function DynamicFieldsSection({ recordType, recordId, vessel, csrf, langu
   // field that still holds a value is not dropped: it stays listed, read-only, with a note (the server keeps the value and no longer counts it).
   const live = Object.fromEntries(Object.entries(data.attributes).map(([key, a]) => [key, { type: a.type, value: attributes && Object.hasOwn(attributes, key) ? attributes[key] ?? null : a.value }]))
   const states = evaluateFields(data.fields, draft, live), missing = missingValues(data.fields, draft, live)
-  const labelOf = (key: string) => isAttribute(key) ? word(t, 'attr_', `${recordType}_${key.slice(attributePrefix.length)}`) : data.fields.find(f => f.key === key)?.label ?? key
+  const labelOf = (key: string) => isAttribute(key) ? word(t, 'attr_', `${recordType}_${key.slice(attributePrefix.length)}`) : (f => f ? localizedText(language, f.label, f.labelEn) : key)(data.fields.find(f => f.key === key))
   return <section className="config-dynamic" aria-labelledby="dynamic-fields-title" data-testid="dynamic-fields">
     <h3 id="dynamic-fields-title">{t.extraFields}</h3>
     <p className="config-hint">{editable ? t.extraFieldsHint : t.extraFieldsClosed}</p>
     {message && <p role={Object.keys(errors).length || message !== t.valuesSaved ? 'alert' : 'status'}>{message}</p>}
-    <div className="config-form">{data.fields.filter(f => states[f.key]?.visible || states[f.key]?.hiddenValue).map(f => <FieldInput key={f.key} field={f} t={t} value={draft[f.key] ?? null}
+    <div className="config-form">{data.fields.filter(f => states[f.key]?.visible || states[f.key]?.hiddenValue).map(f => <FieldInput key={f.key} field={localizedField(language, f)} t={t} value={draft[f.key] ?? null}
       state={states[f.key]} disabled={!editable || busy || !f.active || !states[f.key].visible} error={fieldError(t, errors, `values.${f.key}`)} missing={missing.includes('extra_field:' + f.key)}
       dependsOn={[...(f.visibleWhen?.clauses ?? []), ...(f.requiredWhen?.clauses ?? [])].map(c => labelOf(c.field)).filter((x, i, all) => all.indexOf(x) === i).join(', ')}
       onChange={value => setDraft(d => ({ ...d, [f.key]: value }))}/>)}</div>

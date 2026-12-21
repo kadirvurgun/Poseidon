@@ -7,6 +7,9 @@ import { configApi, type Definition, type DefinitionContent, type DefinitionKind
 import { DynamicFieldConditionEditor, type ListOption } from './DynamicFieldConditionEditor'
 import { SeverityPolicyPanel } from './SeverityPolicyPanel'
 import { ApiError } from './api'
+import { BilingualTextField, EnglishWordingInput } from './BilingualTextField'
+import { localizedText } from './bilingual-display'
+import type { Locale } from '../i18n'
 import { ConfigShell, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 
 // v6 system-lookups and dynamic-fields (Parametreler design, "sistem tanımları" and "Formlara kod yazmadan alan ekleyin"). One person prepares a
@@ -77,7 +80,7 @@ function Definitions({ kind, list, lookups, view, selection, onSelect, notify }:
   const [query, setQuery] = useState(''), [filter, setFilter] = useState<Filter>('all'), [newCode, setNewCode] = useState('')
   const rows: Group[] = [...codes.map(code => groups.find(g => g.code === code) ?? emptyGroup(code)),
     ...(kind === 'LOOKUP_LIST' ? list.systemLists.map(l => ({ ...emptyGroup(l.code), system: l.codes })) : [])]
-  const nameOf = (g: Group) => g.system ? word(t, 'sys_', g.code) : kind === 'LOOKUP_LIST' ? (g.draft ?? g.published ?? g.inForce)?.content.name ?? t.unnamed : word(t, 'record_', g.code)
+  const nameOf = (g: Group) => g.system ? word(t, 'sys_', g.code) : kind === 'LOOKUP_LIST' ? listName(language, (g.draft ?? g.published ?? g.inForce)?.content) ?? t.unnamed : word(t, 'record_', g.code)
   const shown = rows.filter(g => filterOf(g).includes(filter) && matchesSearch(query, nameOf(g), g.code))
   const selected = selection?.code ?? null
   const creating = selection?.creating === true, editing = selection?.editing === true
@@ -132,11 +135,13 @@ function DefinitionContentView({ kind, content, used, optionLabel, t }: { kind: 
         {f.required && <> · {t.required}</>}{(f.visibleWhen || f.requiredWhen) && <> · {fill(t.conditionsCount, { count: (f.visibleWhen ? 1 : 0) + (f.requiredWhen ? 1 : 0) })}</>}</span>{flags(f.active, f.key)}</li>)}</ul>
 }
 
+// UXF-08: the list name in the screen language (English when recorded and the screen is not Turkish).
+const listName = (language: Locale, content: DefinitionContent | undefined) => content?.name ? localizedText(language, content.name, content.nameEn) : null
 const emptyContent = (kind: DefinitionKind): DefinitionContent => kind === 'LOOKUP_LIST' ? { name: null, items: [], fields: [] } : { name: null, items: [], fields: [] }
 const toLocal = (iso: string | null) => iso === null ? '' : new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 
 function DefinitionEditor({ editing, onEditing, kind, group, list, lookups, view, onClose, notify }: { editing: boolean; onEditing: (on: boolean) => void; kind: DefinitionKind; group: Group; list: DefinitionList; lookups: DefinitionList; view: ConfigView; onClose: () => void; notify: Notify }) {
-  const { t, language, user } = view
+  const { t, language, user } = view, csrf = user.csrfToken ?? ''
   const base = group.draft?.content ?? group.published?.content ?? emptyContent(kind)
   const [content, setContent] = useState<DefinitionContent>(() => structuredClone(base))
   const [errors, setErrors] = useState<Record<string, string[]>>({}), [problem, setProblem] = useState<string | null>(null), [busy, setBusy] = useState(false)
@@ -167,7 +172,7 @@ function DefinitionEditor({ editing, onEditing, kind, group, list, lookups, view
   const setItem = (i: number, patch: Partial<LookupItem>) => setContent(c => ({ ...c, items: c.items.map((x, j) => j === i ? { ...x, ...patch } : x) }))
   const setField = (i: number, patch: Partial<FieldDefinition>) => setContent(c => ({ ...c, fields: c.fields.map((x, j) => j === i ? { ...x, ...patch } : x) }))
   const err = (path: string) => fieldError(t, errors, path)
-  const title = kind === 'LOOKUP_LIST' ? content.name ?? group.code : word(t, 'record_', group.code)
+  const title = kind === 'LOOKUP_LIST' ? listName(language, content) ?? group.code : word(t, 'record_', group.code)
   const stage = group.draft ? (group.draft.missing.length === 0 ? 'review' : 'draft') : group.published && group.inForce?.id !== group.published.id ? 'scheduled' : group.inForce ? 'published' : 'none'
   const ownDraft = !!group.draft && !group.draft.canPublish && list.canApprove && group.draft.missing.length === 0
   return <DefinitionPanel title={title} code={kind === 'LOOKUP_LIST' ? group.code : undefined} stage={stage} onClose={onClose} language={language} testId="definition-editor">
@@ -181,9 +186,9 @@ function DefinitionEditor({ editing, onEditing, kind, group, list, lookups, view
     {!editing && editable && <EnterpriseActions align="start"><Button type="button" variant="outline" onClick={() => onEditing(true)}>{patternText('entity.command.edit', undefined, language)}</Button></EnterpriseActions>}
     {editing && <fieldset disabled={!editable || busy} className="form-sheet config-form">
       <legend>{group.draft ? t.editDraft : t.newRevision}</legend>
-      {kind === 'LOOKUP_LIST' && <div className="form-grid"><div className="form-field"><label htmlFor="list-name">{t.listName}</label>
-        <input id="list-name" value={content.name ?? ''} maxLength={120} aria-invalid={!!err('name') || undefined} onChange={e => setContent(c => ({ ...c, name: e.target.value || null }))}/>
-        {err('name') && <p className="config-error">{err('name')}</p>}</div></div>}
+      {kind === 'LOOKUP_LIST' && <div className="form-grid"><BilingualTextField label={t.listName} language={language} csrf={csrf}
+        tr={{ id: 'list-name', value: content.name ?? '', onChange: v => setContent(c => ({ ...c, name: v || null })), maxLength: 120, error: err('name') ?? undefined }}
+        en={{ id: 'list-nameEn', value: content.nameEn ?? '', onChange: v => setContent(c => ({ ...c, nameEn: v || null })), maxLength: 120, error: err('nameEn') ?? undefined }}/></div>}
       <table className="config-table config-rows">
         <thead><tr>{kind === 'LOOKUP_LIST'
           ? <><th scope="col">{t.code}</th><th scope="col">{t.label}</th><th scope="col">{t.order}</th><th scope="col">{t.active}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></>
@@ -193,7 +198,10 @@ function DefinitionEditor({ editing, onEditing, kind, group, list, lookups, view
             <td data-label={t.code}><input aria-label={`${t.code} ${i + 1}`} value={item.code} readOnly={locked} maxLength={40} aria-invalid={!!err(`items[${i}].code`) || undefined} onChange={e => setItem(i, { code: e.target.value.toUpperCase() })}/>
               {err(`items[${i}].code`) && <span className="config-error">{err(`items[${i}].code`)}</span>}</td>
             <td data-label={t.label}><input aria-label={`${t.label} ${i + 1}`} value={item.label} maxLength={120} aria-invalid={!!err(`items[${i}].label`) || undefined} onChange={e => setItem(i, { label: e.target.value })}/>
-              {err(`items[${i}].label`) && <span className="config-error">{err(`items[${i}].label`)}</span>}</td>
+              {err(`items[${i}].label`) && <span className="config-error">{err(`items[${i}].label`)}</span>}
+              <EnglishWordingInput id={`item-${i}-labelEn`} label={`${t.label} ${i + 1}`} source={item.label} value={item.labelEn ?? ''} maxLength={120} csrf={csrf} language={language}
+                invalid={!!err(`items[${i}].labelEn`)} onChange={v => setItem(i, { labelEn: v || null })}/>
+              {err(`items[${i}].labelEn`) && <span className="config-error">{err(`items[${i}].labelEn`)}</span>}</td>
             <td data-label={t.order}><input aria-label={`${t.order} ${i + 1}`} type="number" min={0} max={9999} value={item.order} onChange={e => setItem(i, { order: Number(e.target.value) || 0 })}/></td>
             <td><label className="config-check"><input aria-label={`${t.active} ${i + 1}`} type="checkbox" checked={item.active} onChange={e => setItem(i, { active: e.target.checked })}/><span aria-hidden="true">{t.active}</span></label></td>
             <td>{inUse ? <Badge tone="info" title={t.inUseHint}>{t.inUse}</Badge>
@@ -205,7 +213,12 @@ function DefinitionEditor({ editing, onEditing, kind, group, list, lookups, view
               <td data-label={t.fieldKey}><input aria-label={`${t.fieldKey} ${i + 1}`} value={f.key} readOnly={locked} maxLength={40} aria-invalid={!!err(`fields[${i}].key`) || undefined} onChange={e => setField(i, { key: e.target.value.toLowerCase() })}/>
                 {err(`fields[${i}].key`) && <span className="config-error">{err(`fields[${i}].key`)}</span>}</td>
               <td data-label={t.label}><input aria-label={`${t.label} ${i + 1}`} value={f.label} maxLength={120} aria-invalid={!!err(`fields[${i}].label`) || undefined} onChange={e => setField(i, { label: e.target.value })}/>
-                <input aria-label={`${t.help} ${i + 1}`} placeholder={t.help} value={f.help ?? ''} maxLength={300} onChange={e => setField(i, { help: e.target.value || null })}/></td>
+                <EnglishWordingInput id={`field-${i}-labelEn`} label={`${t.label} ${i + 1}`} source={f.label} value={f.labelEn ?? ''} maxLength={120} csrf={csrf} language={language}
+                  invalid={!!err(`fields[${i}].labelEn`)} onChange={v => setField(i, { labelEn: v || null })}/>
+                <input aria-label={`${t.help} ${i + 1}`} placeholder={t.help} value={f.help ?? ''} maxLength={300} onChange={e => setField(i, { help: e.target.value || null })}/>
+                <EnglishWordingInput id={`field-${i}-helpEn`} label={`${t.help} ${i + 1}`} source={f.help ?? ''} value={f.helpEn ?? ''} maxLength={300} csrf={csrf} language={language}
+                  invalid={!!err(`fields[${i}].helpEn`)} onChange={v => setField(i, { helpEn: v || null })}/>
+                {[`fields[${i}].labelEn`, `fields[${i}].helpEn`].map(path => err(path) && <span key={path} className="config-error">{err(path)}</span>)}</td>
               <td data-label={t.type}><select aria-label={`${t.type} ${i + 1}`} value={f.type} disabled={locked} onChange={e => setField(i, { type: e.target.value as FieldDefinition['type'], listCode: e.target.value === 'LOOKUP' ? f.listCode : null })}>
                 {list.fieldTypes.map(type => <option key={type} value={type}>{word(t, 'type_', type)}</option>)}</select></td>
               <td data-label={t.list}>{f.type === 'LOOKUP' ? <select aria-label={`${t.list} ${i + 1}`} value={f.listCode ?? ''} disabled={locked} aria-invalid={!!err(`fields[${i}].listCode`) || undefined}

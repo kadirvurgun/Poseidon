@@ -73,8 +73,10 @@ const extra = <T extends object>(names: (keyof T & string)[], check: Check<unkno
   return (v): v is T => { if (typeof v !== 'object' || v === null) return false; const own = { ...v } as Record<string, unknown>; for (const n of names) { if (Object.hasOwn(own, n) && !check(own[n])) return false; delete own[n] } return base(own) } }
 const key: Check<string> = (v): v is string => typeof v === 'string' && ruleKey.test(v)
 const hash: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v)
-export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null; control?: string | null; intervalDays?: number | null }
-const item0 = extra<Omit<RuleItem, 'intervalDays'>>(['control'], nul(text), { key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas,
+export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null; control?: string | null; intervalDays?: number | null
+  // UXF-08: company lists only - the optional English wording of text; the server leaves it out when not recorded.
+  textEn?: string | null }
+const item0 = extra<Omit<RuleItem, 'intervalDays'>>(['control', 'textEn'], nul(text), { key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas,
   ...severityLevels, ...responseAreas, ...closureAreas, ...controlAreas, ...vesselAreas, ...emergencyScenarios, ...recordBooks, ...gasLimitAreas, ...riskReviewAreas, ...inventoryAreas])), required: nul(bool), allowNotApplicable: nul(bool) } as never)
 // Only a drill interval has days; the server leaves the field out everywhere else.
 const item: Check<RuleItem> = (v): v is RuleItem => {

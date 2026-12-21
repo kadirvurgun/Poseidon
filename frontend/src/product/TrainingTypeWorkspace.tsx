@@ -6,7 +6,8 @@ import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
-import { BilingualTextField } from './BilingualTextField'
+import { BilingualTextField, bilingualInvalidText } from './BilingualTextField'
+import { englishWordingLabel, localizedText } from './bilingual-display'
 import {
   deleteTrainingType, listTrainingTypes, saveTrainingType, setTrainingTypeStatus, trainingCategories, trainingTypeBody, trainingTypeRow,
   type TrainingCategory, type TrainingTypeDraft, type TrainingTypeRow,
@@ -60,13 +61,13 @@ function TrainingTypeList({ session, go }: { session: api.Session | null; go: (h
   const command = useCommandKey()
   const columns = useMemo<GridColumn<TrainingTypeRow>[]>(() => [
     { key: 'code', header: c.colCode, value: r => r.code, sortable: true, cell: r => <a href={`${base}/${r.id}`} onClick={e => { e.preventDefault(); go(`${base}/${r.id}`) }}>{r.code}</a> },
-    { key: 'name', header: c.colName, value: r => r.name, sortable: true },
+    { key: 'name', header: c.colName, value: r => localizedText(language, r.name, r.nameEn), sortable: true },
     { key: 'category', header: c.colCategory, value: r => categoryLabel(c, r.category), sortable: true,
       filter: { kind: 'select', options: trainingCategories.map(value => ({ value, label: categoryLabel(c, value) })) } },
     { key: 'validityMonths', header: c.colValidity, value: r => r.validityMonths, cell: r => validityText(c, r.validityMonths), sortable: true },
     { key: 'status', header: c.colStatus, value: r => r.status, sortable: true, cell: r => statusBadge(c, r),
       filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Inactive', label: c.statusInactive }] } },
-  ], [c, go])
+  ], [c, go, language])
   const activate = async (row: TrainingTypeRow) => {
     if (!session) return
     const body = { status: 'Active' as const, reason: null, expectedVersion: row.version }
@@ -125,7 +126,7 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
 }) {
   const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
   const [draft, setDraft] = useState<TrainingTypeDraft>({ code: record?.code ?? '', name: record?.name ?? '', category: record?.category ?? '',
-    validityMonths: record?.validityMonths === null || record?.validityMonths === undefined ? '' : String(record.validityMonths), notes: record?.notes ?? '', nameEn: record?.nameEn ?? '' })
+    validityMonths: record?.validityMonths === null || record?.validityMonths === undefined ? '' : String(record.validityMonths), notes: record?.notes ?? '', nameEn: record?.nameEn ?? '', notesEn: record?.notesEn ?? '' })
   const [errors, setErrors] = useState<Partial<Record<DraftKey, string>>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -153,7 +154,7 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
       const fields = apiError?.errors ?? {}
       setErrors(Object.fromEntries(Object.keys(fields).map(key => [key, key === 'code'
         ? (fields.code?.[0] === 'duplicate_code' ? c.duplicateCode : fields.code?.[0] === 'code_in_use' ? c.codeInUse : c.invalidCode)
-        : key === 'validityMonths' ? c.validityInvalid : c.validation])) as typeof errors)
+        : key === 'validityMonths' ? c.validityInvalid : key === 'nameEn' || key === 'notesEn' ? bilingualInvalidText(language) : c.validation])) as typeof errors)
       setFailure(trainingTypeFailureText(c, apiError))
     } finally { setBusy(false) }
   }
@@ -179,7 +180,9 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
       {trainingCategories.map(value => <option key={value} value={value}>{categoryLabel(c, value)}</option>)}
     </select>, c.categoryHint)}
     {field('validityMonths', c.colValidity, input('validityMonths', 3, true, 'numeric'), c.validityHint)}
-    {field('notes', c.colNotes, <textarea id="tt-notes" value={draft.notes} maxLength={1000} onChange={e => set('notes', e.target.value)}/>)}</div>
+    <BilingualTextField label={c.colNotes} csrf={csrf} language={language} disabled={busy} multiline size="full"
+      tr={{ id: 'tt-notes', value: draft.notes, onChange: v => set('notes', v), maxLength: 1000, error: errors.notes }}
+      en={{ id: 'tt-notesEn', value: draft.notesEn ?? '', onChange: v => set('notesEn', v), maxLength: 1000, error: errors.notesEn }}/></div>
     <div className="vessel-registry__actions">
       <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>
       <Button type="submit" disabled={busy}>{c.save}</Button>
@@ -259,9 +262,11 @@ function TrainingTypeRecord({ id, edit, action, session, go, onDirty }: {
       <dl className="vessel-registry__facts">
         <div><dt>{c.colCode}</dt><dd>{r.code}</dd></div>
         <div><dt>{c.colName}</dt><dd>{r.name}</dd></div>
+        {r.nameEn && <div><dt>{englishWordingLabel(language, c.colName)}</dt><dd lang="en">{r.nameEn}</dd></div>}
         <div><dt>{c.colCategory}</dt><dd>{categoryLabel(c, r.category)}</dd></div>
         <div><dt>{c.colValidity}</dt><dd>{validityText(c, r.validityMonths)}</dd></div>
         <div><dt>{c.colNotes}</dt><dd>{r.notes ?? '—'}</dd></div>
+        {r.notesEn && <div><dt>{englishWordingLabel(language, c.colNotes)}</dt><dd lang="en">{r.notesEn}</dd></div>}
         {r.status === 'Inactive' && r.statusReason && <div><dt>{c.reason}</dt><dd>{r.statusReason}</dd></div>}
       </dl>
       {r.canManage && !r.canDelete && <p className="vessel-registry__hint">{c.inUse}</p>}
