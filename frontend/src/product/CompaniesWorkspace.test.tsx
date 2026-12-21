@@ -59,14 +59,43 @@ describe('companies page', () => {
     expect(document.querySelector('[data-state="no-delete"]')).not.toBeNull()
   })
 
-  it('offers no New: the company is the tenant legal entity, and renaming keeps the version', async () => {
+  it('UXF-07: New opens the company form and creates a draft company, then opens it', async () => {
     const user = userEvent.setup()
     history.replaceState(null, '', '/app/companies')
     render(<CompaniesWorkspace/>)
     await screen.findByRole('table')
+    await user.click(screen.getByRole('button', { name: 'Yeni' }))
+    expect(await screen.findByRole('heading', { name: 'Yeni şirket' })).toBeInTheDocument()
+    expect(screen.getByText(/Yeni şirket taslak olarak açılır/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }))
+    expect(calls).toHaveLength(0)
+    await user.type(screen.getByLabelText('Kod'), 'FIC-NEW'); await user.type(screen.getByLabelText('Ad'), 'FICTIONAL New')
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }))
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0]).toMatchObject({ method: 'POST', body: { code: 'FIC-NEW', name: 'FICTIONAL New' } })
+    expect(calls[0].url).toMatch(/\/companies$/)
+    await waitFor(() => expect(location.pathname).toBe(`/app/companies/${draftId}`))
+  }, 20000)
+
+  it('offers no New to a reader without the directory manager right', async () => {
+    vi.mocked(fetch).mockImplementation(async (input: string | URL | Request) => {
+      const url = String(input)
+      if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, canReadCompanies: true, canCreate: false, canSearch: false,
+        actorId: '44444444-4444-4444-8444-444444444444', tenantId: '55555555-5555-4555-8555-555555555555', csrfToken: 'synthetic-only' })
+      if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+      if (url.includes('/company-registry?')) return json({ items: [row({ canEdit: false, canChangeStatus: false })], offset: 0, limit: 25, total: 1 })
+      return json({}, 404)
+    })
+    history.replaceState(null, '', '/app/companies')
+    render(<CompaniesWorkspace/>)
+    await screen.findByRole('table')
     expect(screen.queryByRole('button', { name: 'Yeni' })).toBeNull()
+  })
+
+  it('renaming keeps the version', async () => {
+    const user = userEvent.setup()
     history.replaceState(null, '', `/app/companies/${activeId}/edit`)
-    dispatchEvent(new PopStateEvent('popstate'))
+    render(<CompaniesWorkspace/>)
     const name = await screen.findByLabelText('Ad')
     await user.clear(name); await user.type(name, 'FICTIONAL Marine Renamed')
     await user.click(screen.getByRole('button', { name: 'Kaydet' }))

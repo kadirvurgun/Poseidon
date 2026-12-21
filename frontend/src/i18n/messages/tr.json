@@ -13360,6 +13360,50 @@
       "revision_WITHDRAWN": "Geri çekildi",
       "code_not_author": "Yalnız öneriyi hazırlayan kişi bu işlemi yapabilir.",
       "closePanel": "Kapat"
+    },
+    "TenantDefinitionsGrid_copy": {
+      "statePassive": "Pasif",
+      "newField": "Yeni alan",
+      "chooseForm": "Alanın ekleneceği form",
+      "retireListConfirm": "{{name}} listesi pasife alınsın mı? Tüm değerler pasif olur: kayıtlar mevcut değerlerini korur, yeni seçim yapılamaz. Değişiklik taslak olarak kaydedilir ve başka bir yetkili yayımlayınca geçerli olur.",
+      "activateListConfirm": "{{name}} listesi yeniden etkinleştirilsin mi? Tüm değerler etkin olur; tek tek kapatmak için Düzenle'yi kullanın. Değişiklik başka bir yetkili yayımlayınca geçerli olur.",
+      "retireFormConfirm": "{{name}} formundaki tüm ek alanlar pasife alınsın mı? Kayıtlardaki değerler korunur, alanlar formda artık gösterilmez. Değişiklik başka bir yetkili yayımlayınca geçerli olur.",
+      "activateFormConfirm": "{{name}} formundaki tüm ek alanlar yeniden etkinleştirilsin mi? Değişiklik başka bir yetkili yayımlayınca geçerli olur.",
+      "retireSaved": "Pasife alma taslağı kaydedildi. Başka bir yetkili yayımlayınca geçerli olur.",
+      "activateSaved": "Etkinleştirme taslağı kaydedildi. Başka bir yetkili yayımlayınca geçerli olur.",
+      "draftOpen": "Açık bir taslak var. Önce taslağı yayımlatın veya geri çekin.",
+      "notPublished": "Henüz yayımlanmadı; pasife almak yerine taslağı geri çekebilirsiniz.",
+      "missingField": "{{form}} formundaki \"{{field}}\" alanı bu listeyi kullanıyor. Önce o alanı pasife alın."
+    },
+    "CompaniesWorkspaceNew_copy": {
+      "newTitle": "Yeni şirket"
+    },
+    "UsersMfaGrid_copy": {
+      "title": "Kullanıcıların giriş güvenliği",
+      "intro": "Etkin kullanıcılar, giriş yöntemleri ve ikinci adım (MFA) durumları. İkinci adımı sıfırlamak veya kilidi açmak için kullanıcının kaydını açın.",
+      "person": "Kullanıcı",
+      "method": "Giriş yöntemi",
+      "factor": "İkinci adım (MFA)",
+      "account": "Hesap durumu",
+      "lastSignIn": "Son giriş",
+      "methodLocal": "POSEIDON parolası",
+      "methodExternal": "Şirket kimlik sağlayıcısı",
+      "factor_APP_AND_EMAIL": "Uygulama ve e-posta kodu",
+      "factor_APP": "Doğrulama uygulaması",
+      "factor_EMAIL": "E-posta kodu",
+      "factor_NONE": "Kurulmamış",
+      "factor_EXTERNAL": "Sağlayıcıda yönetilir",
+      "accountActive": "Etkin",
+      "accountDisabled": "Kapalı",
+      "accountLocked": "Kilitli",
+      "unnamed": "Adı görünmeyen kullanıcı",
+      "empty": "Etkin kullanıcı yok.",
+      "openUser": "Kullanıcı kaydını aç",
+      "denied": "Kullanıcıların ikinci adım durumunu görme yetkiniz yok. Kimlik yönetimi yetkisi olan bir yöneticiye başvurun.",
+      "loadError": "Kullanıcıların giriş güvenliği okunamadı. Sayfayı yenileyip tekrar deneyin.",
+      "noneHint": "Bu kullanıcı henüz ikinci adım kurmadı. Kimlik politikası ikinci adımı zorunlu kılıyorsa bir sonraki girişte kurması istenir.",
+      "localHint": "İkinci adımı sıfırlamak veya hesabın kilidini açmak için kullanıcı kaydını açın.",
+      "externalHint": "Bu kullanıcı şirketin kimlik sağlayıcısıyla giriş yapar. İkinci adım o sağlayıcıda yönetilir; POSEIDON bu durumu görmez."
     }
   },
   "pairs": {

@@ -11375,6 +11375,47 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/identity/accounts/sign-in-security": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Sign-in security of every local credential of the tenant (status, lockout, authenticator app, e-mail code, last sign-in); at most 2000 rows, no e-mail or secret. Accounts without a row sign in through an external provider. Requires identity.account.read or identity.account.manage with tenant-wide scope.",
+        "operationId": "ListIdentityAccountSignInSecurity",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountSignInSecurityDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/identity/accounts/{accountId}/avatar": {
       "get": {
         "tags": [
@@ -60390,6 +60431,42 @@
           },
           "policy": {
             "$ref": "#/components/schemas/PasswordPolicySummaryDto"
+          }
+        }
+      },
+      "AccountSignInSecurityDto": {
+        "required": [
+          "accountId",
+          "status",
+          "locked",
+          "totpEnabled",
+          "emailOtpEnabled",
+          "lastSignInAt"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "totpEnabled": {
+            "type": "boolean"
+          },
+          "emailOtpEnabled": {
+            "type": "boolean"
+          },
+          "lastSignInAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

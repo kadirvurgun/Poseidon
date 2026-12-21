@@ -83,10 +83,22 @@ public sealed partial class DirectoryWorkspaceTests
         await using (var db = Db()) Assert.Equal(1, (await db.LocalCredentials.AsNoTracking().SingleAsync(c => c.AccountId == targetA, Ct)).FailedAttempts);
         var unlocked = await Accepted<AdminCredentialDto>(await LocalCommand(admin, Account(targetA, "unlock")));
         Assert.Equal((0, false), (unlocked.FailedAttempts, unlocked.Locked));
+        // UXF-07 users-mfa grid: the tenant's local credentials in one read, without the e-mail; an account without a credential has no row.
+        using (var list = await admin.GetAsync("/api/v1/identity/accounts/sign-in-security", Ct))
+        {
+            var text = await list.Content.ReadAsStringAsync(Ct);
+            Assert.True(list.IsSuccessStatusCode, list.StatusCode + " " + ProblemCode(text));
+            Assert.DoesNotContain("@example.invalid", text, StringComparison.Ordinal);
+            var rows = System.Text.Json.JsonSerializer.Deserialize<AccountSignInSecurityDto[]>(text, System.Text.Json.JsonSerializerOptions.Web)!;
+            Assert.Contains(rows, r => r.AccountId == targetA && !r.Locked && !r.TotpEnabled && !r.EmailOtpEnabled);
+            Assert.DoesNotContain(rows, r => r.AccountId == targetB);
+        }
 
         // MFA reset and "sign out everywhere" each end the target's open session.
         using var target = Browser(host);
         using (var a = await SignIn(target, "cred-target@example.invalid", SyntheticPassword)) Assert.Equal(LocalSignInFlow.Done, await Next(a));
+        // A read-only member may not read the other accounts' sign-in security.
+        using (var denied = await target.GetAsync("/api/v1/identity/accounts/sign-in-security", Ct)) Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
         await Accepted<AdminCredentialDto>(await LocalCommand(admin, Account(targetA, "reset-mfa")));
         Assert.False((await target.GetFromJsonAsync<SessionDto>("/api/v1/auth/session", Ct))!.Authenticated);
         using (var b = await SignIn(target, "cred-target@example.invalid", SyntheticPassword)) Assert.Equal(LocalSignInFlow.Done, await Next(b));

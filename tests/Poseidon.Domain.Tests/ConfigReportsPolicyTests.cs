@@ -40,6 +40,24 @@ public sealed class ConfigReportsPolicyTests
     }
 
     [Fact]
+    [Trait("Requirement", "UXF-07")]
+    public void Only_a_list_published_before_may_be_made_passive_as_a_whole()
+    {
+        var passive = List(new LookupItem("LOW", "Low", false, 1), new LookupItem("HIGH", "High", false, 2));
+        Assert.True(TenantDefinitionPolicy.Deactivated(passive));
+        Assert.False(TenantDefinitionPolicy.Deactivated(List()));
+        Assert.False(TenantDefinitionPolicy.Deactivated(List(new LookupItem("LOW", "Low", true, 1), new LookupItem("HIGH", "High", false, 2))));
+        // Never published: still needs an active value. Published before: the passive revision may be published (by another person).
+        Assert.Equal(["items"], TenantDefinitionPolicy.Missing(TenantDefinitionPolicy.LookupList, passive, publishedBefore: false));
+        Assert.Empty(TenantDefinitionPolicy.Missing(TenantDefinitionPolicy.LookupList, passive, publishedBefore: true));
+        // An empty list is never a passive list, and the name stays required.
+        Assert.Equal(["name", "items"], TenantDefinitionPolicy.Missing(TenantDefinitionPolicy.LookupList, new(null, [], []), publishedBefore: true));
+        Assert.Equal(["name"], TenantDefinitionPolicy.Missing(TenantDefinitionPolicy.LookupList, passive with { Name = null }, publishedBefore: true));
+        // A field set is not affected.
+        Assert.Equal(["fields"], TenantDefinitionPolicy.Missing(TenantDefinitionPolicy.FieldSet, new(null, [], []), publishedBefore: true));
+    }
+
+    [Fact]
     public void A_used_code_or_field_cannot_be_removed_and_a_published_field_keeps_its_type()
     {
         var published = List(new LookupItem("LOW", "Low", true, 1), new LookupItem("HIGH", "High", true, 2));

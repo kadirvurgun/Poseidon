@@ -123,6 +123,26 @@ describe('company list pages', () => {
     expect(screen.queryByRole('button', { name: 'Sil' })).toBeNull()
   })
 
+  it('UXF-07: suppliers open one entry at a time: View shows it, New is a form for one supplier and keeps the others', async () => {
+    const user = userEvent.setup()
+    items = [rule({ kind: 'SUPPLIER_LIST', content: content([{ key: 'FIC-SUP-A', text: 'FICTIONAL Supplier A' }]) })]
+    history.replaceState(null, '', '/app/suppliers')
+    render(<CompanyListWorkspace page="suppliers"/>)
+    const grid = await screen.findByRole('table')
+    await openMenu(grid, /FICTIONAL Supplier A/)
+    await user.click(screen.getByRole('button', { name: 'Görüntüle' }))
+    const view = screen.getByTestId('company-entry')
+    expect(view).toHaveTextContent('FIC-SUP-A'); expect(within(view).queryByRole('textbox')).toBeNull()
+    expect(document.querySelector('[data-rule-state]')).toBeNull()
+    await user.click(screen.getAllByRole('button', { name: 'Yeni' })[0])
+    const form = within(screen.getByTestId('company-entry-form'))
+    const [code, name] = form.getAllByRole('textbox')
+    await user.type(code, 'fic-sup-b'); await user.type(name, 'FICTIONAL Supplier B')
+    await user.click(form.getByRole('button', { name: 'Taslağı kaydet' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0].body).toMatchObject({ kind: 'SUPPLIER_LIST', expectedVersion: null, content: { items: [{ key: 'FIC-SUP-A' }, { key: 'FIC-SUP-B', text: 'FICTIONAL Supplier B' }] } })
+  }, 20000)
+
   it('shows the vessels an entry applies to for required certificates', async () => {
     items = [rule({ kind: 'REQUIRED_CERTIFICATES', content: content([{ key: 'FIC-IOPP', text: 'FICTIONAL oil certificate', area: 'TUGS' }]) })]
     history.replaceState(null, '', '/app/required-certificates')

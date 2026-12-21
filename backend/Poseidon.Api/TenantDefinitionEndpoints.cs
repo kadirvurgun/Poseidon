@@ -141,7 +141,14 @@ public static class TenantDefinitionEndpoints
     // A field set may only point to a list that is published (or is a product list) when it is published itself.
     private static async Task<string[]> Missing(PoseidonDbContext db, TenantDefinition r, TenantDefinitionContent c, CancellationToken ct)
     {
-        var missing = TenantDefinitionPolicy.Missing(r.Kind, c).ToList();
+        var publishedBefore = r.Kind == TenantDefinitionPolicy.LookupList && TenantDefinitionPolicy.Deactivated(c) && await db.TenantDefinitions.AsNoTracking()
+            .AnyAsync(d => d.Kind == r.Kind && d.Code == r.Code && (d.State == TenantDefinitionPolicy.Published || d.State == TenantDefinitionPolicy.Superseded), ct);
+        var missing = TenantDefinitionPolicy.Missing(r.Kind, c, publishedBefore).ToList();
+        // UXF-07: a passive list cannot feed an active field of a published form; that field is made inactive first.
+        if (publishedBefore)
+            foreach (var set in await db.TenantDefinitions.AsNoTracking().Where(d => d.Kind == TenantDefinitionPolicy.FieldSet && d.State == TenantDefinitionPolicy.Published).ToListAsync(ct))
+                foreach (var field in DynamicFieldGate.Content(set).Fields.Where(f => f.Active && f.ListCode == r.Code))
+                    missing.Add($"field:{set.Code}.{field.Key}");
         if (r.Kind == TenantDefinitionPolicy.FieldSet)
             foreach (var list in c.Fields.Where(f => f.Active && f.ListCode != null && !TenantDefinitionPolicy.SystemLists.ContainsKey(f.ListCode)).Select(f => f.ListCode!).Distinct())
                 if (!await db.TenantDefinitions.AsNoTracking().AnyAsync(d => d.Kind == TenantDefinitionPolicy.LookupList && d.Code == list && d.State == TenantDefinitionPolicy.Published, ct))

@@ -13360,6 +13360,50 @@
       "revision_WITHDRAWN": "Withdrawn",
       "code_not_author": "Only the person who prepared the proposal can do this.",
       "closePanel": "Close"
+    },
+    "TenantDefinitionsGrid_copy": {
+      "statePassive": "Inactive",
+      "newField": "New field",
+      "chooseForm": "Form to add the field to",
+      "retireListConfirm": "Make the list {{name}} inactive? Every value becomes inactive: records keep the values they hold and nothing new can be chosen. The change is saved as a draft and takes effect when another authorised person publishes it.",
+      "activateListConfirm": "Activate the list {{name}} again? Every value becomes active; use Edit to turn single values off. The change takes effect when another authorised person publishes it.",
+      "retireFormConfirm": "Make every added field of the {{name}} form inactive? Values already recorded are kept; the fields are no longer shown on the form. The change takes effect when another authorised person publishes it.",
+      "activateFormConfirm": "Activate every added field of the {{name}} form again? The change takes effect when another authorised person publishes it.",
+      "retireSaved": "The draft that makes it inactive is saved. It takes effect when another authorised person publishes it.",
+      "activateSaved": "The draft that activates it is saved. It takes effect when another authorised person publishes it.",
+      "draftOpen": "A draft is open. Have it published or withdraw it first.",
+      "notPublished": "Not published yet; withdraw the draft instead of making it inactive.",
+      "missingField": "The field \"{{field}}\" of the {{form}} form uses this list. Make that field inactive first."
+    },
+    "CompaniesWorkspaceNew_copy": {
+      "newTitle": "New company"
+    },
+    "UsersMfaGrid_copy": {
+      "title": "Users' sign-in security",
+      "intro": "Active users with their sign-in method and second factor (MFA). Open the user's record to reset a second factor or unlock the account.",
+      "person": "User",
+      "method": "Sign-in method",
+      "factor": "Second factor (MFA)",
+      "account": "Account state",
+      "lastSignIn": "Last sign-in",
+      "methodLocal": "POSEIDON password",
+      "methodExternal": "Company identity provider",
+      "factor_APP_AND_EMAIL": "App and e-mail code",
+      "factor_APP": "Authenticator app",
+      "factor_EMAIL": "E-mail code",
+      "factor_NONE": "Not set up",
+      "factor_EXTERNAL": "Managed by the provider",
+      "accountActive": "Active",
+      "accountDisabled": "Disabled",
+      "accountLocked": "Locked",
+      "unnamed": "User without a visible name",
+      "empty": "No active users.",
+      "openUser": "Open the user's record",
+      "denied": "You may not see the users' second-factor state. Ask an administrator with identity management rights.",
+      "loadError": "The users' sign-in security could not be read. Reload the page and try again.",
+      "noneHint": "This user has not set up a second factor yet. If the identity policy requires one, they are asked to set it up at the next sign-in.",
+      "localHint": "Open the user's record to reset the second factor or unlock the account.",
+      "externalHint": "This user signs in with the company identity provider. The second factor is managed there; POSEIDON does not see it."
     }
   },
   "pairs": {
