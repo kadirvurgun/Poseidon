@@ -169,6 +169,14 @@ public sealed class PoseidonDbContext(
     public DbSet<FinanceSettingSet> FinanceSettingSets => Set<FinanceSettingSet>();
     public DbSet<SupplierPortalLink> SupplierPortalLinks => Set<SupplierPortalLink>();
     public DbSet<SupplierPortalSubmission> SupplierPortalSubmissions => Set<SupplierPortalSubmission>();
+    // NP-14 payroll and crew expenses.
+    public DbSet<WageScale> WageScales => Set<WageScale>();
+    public DbSet<WageScaleLine> WageScaleLines => Set<WageScaleLine>();
+    public DbSet<PayrollStatement> PayrollStatements => Set<PayrollStatement>();
+    public DbSet<PayrollStatementLine> PayrollStatementLines => Set<PayrollStatementLine>();
+    public DbSet<ExpenseClaim> ExpenseClaims => Set<ExpenseClaim>();
+    public DbSet<Allotment> Allotments => Set<Allotment>();
+    public DbSet<PayrollEvent> PayrollEvents => Set<PayrollEvent>();
     public DbSet<RiskPeriodicReview> RiskPeriodicReviews => Set<RiskPeriodicReview>();
     public DbSet<IntegrationDefinition> IntegrationDefinitions => Set<IntegrationDefinition>();
     public DbSet<IntegrationDefinitionRevision> IntegrationDefinitionRevisions => Set<IntegrationDefinitionRevision>();
@@ -1001,6 +1009,7 @@ public sealed class PoseidonDbContext(
         SupplyStorage.Configure(model);
         PurchaseStorage.Configure(model);
         FinanceStorage.Configure(model);
+        PayrollStorage.Configure(model);
         RiskReviewStorage.Configure(model);
         WorkflowStorage.Configure(model);
         WorkflowRunStorage.Configure(model);
@@ -1060,6 +1069,13 @@ public sealed class PoseidonDbContext(
         model.Entity<FinanceSettingSet>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<SupplierPortalLink>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<SupplierPortalSubmission>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<WageScale>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<WageScaleLine>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PayrollStatement>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PayrollStatementLine>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<ExpenseClaim>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<Allotment>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PayrollEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<RiskPeriodicReview>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IntegrationDefinition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IntegrationDefinitionRevision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -1601,6 +1617,7 @@ public sealed class PoseidonDbContext(
         IdeaStorage.Guard(changes);
         SupplyStorage.Guard(changes);
         FinanceStorage.Guard(changes);
+        PayrollStorage.Guard(changes);
         RiskReviewStorage.Guard(changes);
         WorkflowStorage.Guard(changes);
         WorkflowRunStorage.Guard(changes);

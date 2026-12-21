@@ -245,6 +245,8 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "purchase.read", "purchase.price.read", "purchase.request", "purchase.request.approve", "purchase.buy", "purchase.order.approve", "supplier.write", "stock.read", "stock.write",
         // NP-13 finance and supplier portal. Never bundled; invoice approval and budget approval are decision authorities.
         "finance.read", "finance.budget.write", "finance.budget.approve", "finance.invoice.write", "finance.invoice.approve", "finance.payment.write", "supplier.portal.manage",
+        // NP-14 payroll. Never bundled: wage data has its own rights; the three approvals are decision authorities.
+        "payroll.read", "payroll.scale.write", "payroll.scale.approve", "payroll.statement.write", "payroll.statement.approve", "payroll.expense.write", "payroll.expense.approve", "payroll.allotment.manage",
     ];
     private static readonly HashSet<string> Known = new(KnownPermissions, StringComparer.Ordinal);
     public static string[] TrustedPermissions(string[]? permissions) => (permissions ?? []).Where(x => x != null && Known.Contains(x)).Distinct().ToArray();

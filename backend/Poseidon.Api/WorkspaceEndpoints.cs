@@ -128,6 +128,8 @@ public static class WorkspaceEndpoints
         if (Finance.Reads(actor)) destinations = [.. destinations, new("finance-budgets", "/app/finance-budgets"), new("finance-invoices", "/app/finance-invoices")];
         if (SupplyAccess.Has(actor, FinancePolicy.PortalPermission)) destinations = [.. destinations, new("supplier-portal-links", "/app/supplier-portal-links")];
         if (Finance.Reads(actor) || SupplyAccess.Has(actor, CompanyRulePolicy.ReadPermission)) destinations = [.. destinations, new("finance-settings", "/app/finance-settings")];
+        // NP-14: the same predicate as GET /api/v1/payroll/*; wage data needs payroll.read.
+        if (Payroll.Reads(actor)) destinations = [.. destinations, new("payroll", "/app/payroll"), new("wage-scales", "/app/wage-scales")];
         if (RiskAssessmentEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-register", "/app/risk-register"), new("risk-periodic-review", "/app/risk-periodic-review"),
             new("risk-control-matrix", "/app/risk-control-matrix")];
         if (SafetyEventAccess.Reader(actor)) destinations = [.. destinations, new("action-plan", "/app/action-plan")];

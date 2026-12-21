@@ -89,6 +89,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or IntegrationActivation or IntegrationRun or IntegrationRunEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision or RewardDefinition or RewardProgramSetting or RewardReview or RewardLedgerEntry or RewardBudget or RewardStock or RewardAward or RewardAppeal or RewardEvent or IdeaRecord or IdeaEvent or IdeaEvaluation or Supplier or ExchangeRate or PurchaseLimitSet or StockLocation { VesselId: null } or StockLevel { VesselId: null } or StockMovement { VesselId: null } => "Tenant",
             // NP-13: office budgets and invoices, payments of office invoices, finance settings and the supplier portal belong to the company.
             Budget or BudgetLine or Invoice or InvoiceLine or Payment or FinanceEvent or FinanceSettingSet or SupplierPortalLink => "Tenant",
+            // NP-14: company wage scales and their history; an allotment instruction and its history are about one person.
+            WageScale or WageScaleLine or PayrollEvent { VesselId: null, AllotmentId: null } => "Tenant",
+            Allotment or PayrollEvent { AllotmentId: not null } => "TenantPerson",
             RiskCommandReceipt { VesselId: null } => "Tenant",
             // S10 WP-A DEV-113: an import mapping is tenant configuration (no vessel); its receipt carries no vessel either.
             AssuranceImportMapping or AssuranceReceipt { VesselId: null } => "Tenant",
@@ -1382,6 +1385,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         // NP-12: a purchasing line is saved together with its head, which names the vessel.
         Guid? VesselOf<T>(Guid id) where T : class, IPurchaseHead => entry.Context.ChangeTracker.Entries<T>().SingleOrDefault(e => e.Entity.Id == id)?.Entity.VesselId;
         Guid? FinanceVesselOf<T>(Guid id) where T : class, IFinanceHead => entry.Context.ChangeTracker.Entries<T>().SingleOrDefault(e => e.Entity.Id == id)?.Entity.VesselId;
+        Guid? ScaleVesselOf(Guid id) => entry.Context.ChangeTracker.Entries<WageScale>().SingleOrDefault(e => e.Entity.Id == id)?.Entity.VesselId;
+        Guid? StatementVesselOf(Guid id) => entry.Context.ChangeTracker.Entries<PayrollStatement>().SingleOrDefault(e => e.Entity.Id == id)?.Entity.VesselId;
         // The tracked permit head saved in the same unit of work; without a revision step there is no lineage to claim.
         (long Before, long After)? PermitRevision(WorkPermitIsolation point)
         {
@@ -1549,6 +1554,18 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Revision", Before("Revision") is { } wasLink ? Number(wasLink) : null, Number(x.Revision)), Field("State", null, x.RevokedAt == null ? "ACTIVE" : "REVOKED"), Field("Content", null, null, "ValuesWithheld"))),
             SupplierPortalSubmission x => new(x.VesselId, x.Id, "SupplierPortalSubmission", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } wasSubmission ? Number(wasSubmission) : null, Number(x.Revision)), Field("Kind", null, Closed(x.Kind, Poseidon.Domain.FinancePolicy.SubmissionKinds)), Field("State", BeforeState("State", Poseidon.Domain.FinancePolicy.SubmissionStates), Closed(x.State, Poseidon.Domain.FinancePolicy.SubmissionStates)), Field("Content", null, null, "ValuesWithheld"))),
+            // NP-14: revisions, closed states and kinds only. Wages, amounts, currencies, persons, payees, texts and reasons are withheld.
+            WageScale x => new(x.VesselId, x.Id, "WageScale", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } wasScale ? Number(wasScale) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.PayrollPolicy.ScaleStates), Closed(x.State, Poseidon.Domain.PayrollPolicy.ScaleStates)), Field("Content", null, null, "ValuesWithheld"))),
+            WageScaleLine x => new(ScaleVesselOf(x.ScaleId), x.ScaleId, "WageScaleLine", null, null, Fields(Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            PayrollStatement x => new(x.VesselId, x.Id, "PayrollStatement", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } wasStatement ? Number(wasStatement) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.PayrollPolicy.StatementStates), Closed(x.State, Poseidon.Domain.PayrollPolicy.StatementStates)), Field("Content", null, null, "ValuesWithheld"))),
+            PayrollStatementLine x => new(StatementVesselOf(x.StatementId), x.StatementId, "PayrollStatementLine", null, null, Fields(Field("Kind", null, Closed(x.Kind, Poseidon.Domain.PayrollPolicy.LineKinds)), Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            ExpenseClaim x => new(x.VesselId, x.Id, "ExpenseClaim", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } wasClaim ? Number(wasClaim) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.PayrollPolicy.ExpenseStates), Closed(x.State, Poseidon.Domain.PayrollPolicy.ExpenseStates)), Field("Content", null, null, "ValuesWithheld"))),
+            Allotment x => new(null, x.Id, "Allotment", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } wasAllotment ? Number(wasAllotment) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.PayrollPolicy.AllotmentStates), Closed(x.State, Poseidon.Domain.PayrollPolicy.AllotmentStates)), Field("Content", null, null, "ValuesWithheld"))),
+            PayrollEvent x => new(x.VesselId, x.Id, "PayrollEvent", null, x.Revision, Fields(Field("Action", null, Closed(x.Action, PayrollStorage.EventActions)), Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             // Ideas: the text, the reason and the scores are withheld; an anonymous submitter is never named in an audit summary either.
             IdeaRecord x => new(null, x.Id, "IdeaRecord", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } wasIdea ? Number(wasIdea) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.IdeaPolicy.States), Closed(x.State, Poseidon.Domain.IdeaPolicy.States)),
@@ -2131,6 +2148,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw", "RewardRubricCreate", "RewardRubricDraftSave", "RewardRubricCommand", "RewardCatalogCreate", "RewardCatalogDraftSave", "RewardCatalogCommand", "RewardProgramSettingsSave", "RewardReviewOpen", "RewardReviewCommand", "RewardLedgerReverse", "RewardAwardCreate", "RewardAwardCommand", "RewardAppealCreate", "RewardAppealCommand", "IdeaSave", "IdeaSubmit", "IdeaEvaluate", "IdeaBenefitRecord", "IdeaImplement", "IdeaWithdraw", "RiskReviewDecide",
         "SupplierSave", "SupplierStatus", "SupplierImport", "StockLocationSave", "StockLocationStatus", "StockLevelSave", "StockMovementPost", "SpareStockLink", "PurchaseRequisitionSave", "PurchaseRequisitionStep", "PurchaseRfqSave", "PurchaseRfqStep",
         "FinanceSettingSave", "FinanceSettingDecide", "BudgetSave", "BudgetStep", "InvoiceSave", "InvoiceStep", "PaymentRecord", "SupplierPortalLinkIssue", "SupplierPortalLinkRevoke", "SupplierPortalSubmissionDecide",
+        "WageScaleSave", "WageScaleStep", "PayrollStatementSave", "PayrollStatementStep", "ExpenseClaimSave", "ExpenseClaimStep", "AllotmentRequest", "AllotmentEnd", "AllotmentDecide",
         "PurchaseQuotationRecord", "PurchaseAwardRecord", "ExchangeRateRecord", "PurchaseOrderSave", "PurchaseOrderStep", "PurchaseOrderReceive", "PurchaseOrderTakeOver", "PurchaseLimitSave", "PurchaseLimitDecide",
         "WorkflowDefinitionCreate", "WorkflowDefinitionDraftSave", "WorkflowDefinitionSubmit", "WorkflowDefinitionDecide", "WorkflowDefinitionRevise", "WorkflowDefinitionRetire",
         "WorkflowDefinitionPublish", "WorkflowDefinitionUnpublish", "WorkflowSettingCreate", "WorkflowSettingDraftSave", "WorkflowSettingSubmit", "WorkflowSettingDecide", "WorkflowSettingRevise", "WorkflowSettingRetire",

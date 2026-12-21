@@ -110,6 +110,8 @@ internal static class WorkspaceDestinationLabels
         ["finance-invoices"] = ["Faturalar ve ödemeler", "Invoices and payments"],
         ["supplier-portal-links"] = ["Tedarikçi portalı", "Supplier portal"],
         ["finance-settings"] = ["Finans ayarları", "Finance settings"],
+        ["payroll"] = ["Bordro ve ekip masrafları", "Payroll and crew expenses"],
+        ["wage-scales"] = ["Ücret skalaları", "Wage scales"],
         ["risk-register"] = ["Risk sicili", "Risk register"],
         ["risk-periodic-review"] = ["Risk periyodik gözden geçirme", "Periodic risk review"],
         ["risk-control-matrix"] = ["Risk kontrol matrisi", "Risk control matrix"],
