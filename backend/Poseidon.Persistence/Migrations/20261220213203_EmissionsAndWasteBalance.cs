@@ -38,7 +38,7 @@ namespace Poseidon.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_EmissionFactorSets", x => new { x.TenantId, x.Id });
-                    table.CheckConstraint("CK_EmissionFactorSet_State", "\"Revision\" > 0 AND \"Number\" > 0 AND \"Kind\" IN ('FUEL_FACTORS','CII_REFERENCE','CII_REDUCTION','EU_ETS','FUELEU') AND \"State\" IN ('DRAFT','APPROVED','SUPERSEDED','WITHDRAWN') AND (\"State\" IN ('APPROVED','SUPERSEDED')) = (\"ApprovedBy\" IS NOT NULL AND \"ApprovedAt\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"CreatedBy\")");
+                    table.CheckConstraint("CK_EmissionFactorSet_State", "\"Revision\" > 0 AND \"Number\" > 0 AND \"Kind\" IN ('FUEL_FACTORS','CII_REFERENCE','CII_REDUCTION','EU_ETS','FUELEU') AND \"State\" IN ('DRAFT','APPROVED','SUPERSEDED','WITHDRAWN') AND (\"ApprovedBy\" IS NULL) = (\"ApprovedAt\" IS NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" <> 'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"CreatedBy\")");
                 });
 
             migrationBuilder.CreateTable(

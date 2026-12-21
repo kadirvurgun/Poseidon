@@ -113,7 +113,7 @@ internal static class EmissionStorage
     {
         model.Entity<EmissionFactorSet>(b => {
             b.ToTable("EmissionFactorSets", "env", t => t.HasCheckConstraint("CK_EmissionFactorSet_State", "\"Revision\" > 0 AND \"Number\" > 0 AND " + In("Kind", EmissionFactorPolicy.Kinds) + " AND " + In("State", EmissionFactorPolicy.States) +
-                " AND (\"State\" IN ('APPROVED','SUPERSEDED')) = (\"ApprovedBy\" IS NOT NULL AND \"ApprovedAt\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"CreatedBy\")"));
+                " AND (\"ApprovedBy\" IS NULL) = (\"ApprovedAt\" IS NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" <> 'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"CreatedBy\")"));
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.Kind, x.Number }).IsUnique();
             b.HasIndex(x => new { x.TenantId, x.Kind }).IsUnique().HasFilter("\"State\" = 'APPROVED'").HasDatabaseName("IX_EmissionFactorSets_OneApproved");
