@@ -5,8 +5,9 @@ Güncelleme: 2026-12-21 (Claude Opus 5.5)
 
 ## Aktif çalışma (21.12.2026) — STCW kişi belgeleri (PO UAT 19.12.2026)
 - Dal `feature/stcw-person-credentials-20261221`, worktree `.runtime/worktrees/stcw-person` (taban `origin/feature/product-ux-20261211`). `frontend/node_modules` npm ci ile kurulu (junction değil).
-- Biten: STCW-01 (kişi belgesi, API, UI, okuyucular, eski şablon → kişiye taslak, geçiş, testler). Rapor: `docs/phases/STCW-PERSON-CREDENTIALS-01.md`. Plan: `docs/analysis/stcw-person-credentials-20261221.md`.
-- Sıradaki: push + entegrasyon dalına PR + CI; STCW-02 (belge türü kataloğu, matris–pozisyon bağı), STCW-03 (bildirim kademeleri, alıcılar, haftalık e-posta), STCW-04 (Advisory'de aşılamayan yasal kapı, römorkör haftalık plan, hızlı değişim), STCW-05; düzenleyici girdi zinciri (TugReadiness, OperationEquipment, ComplianceInput, CrewOwningInput, CertificateReader) kişiye taşınacak; 15 dilin çevirisi.
+- Biten: STCW-01 (kişi belgesi) ve STCW-02 (belge türü kataloğu, dört göz, 30 aday STCW türü, kişi formunda katalogdan seçim). Raporlar: `docs/phases/STCW-PERSON-CREDENTIALS-01.md`, `-02.md`. Plan: `docs/analysis/stcw-person-credentials-20261221.md`.
+- CI: 4829d41b koşusu (50691872860) kırmızıydı. Teşhis: 405 test yardımcısı, eski OpenAPI, S1 sabit sayıları, taslak tarih kısıtı (409), 409 metinleri. Düzeltmeler 6124eaa7, 79bc6547 ve 3736836a ile push edildi. Yeni koşunun sonucunu oku (protokol: 2 başarısız düzeltmeden sonra dur). RiskAssessmentWorkspace iki test CI'da bir kez kırmızı, yerelde yeşil; değişiklikle ilgisiz, tekrar ederse ayrıca teşhis et.
+- Sıradaki: matris gereksinimi ve pozisyon "Gerekli sertifikalar"ın katalog koduna bağlanması (+ uygunlukta yerine geçme); STCW-03 (bildirim kademeleri, alıcılar, haftalık e-posta), STCW-04 (Advisory'de aşılamayan yasal kapı, römorkör haftalık plan), STCW-05; düzenleyici girdi zinciri kişiye taşınacak; 15 dilin çevirisi; CI yeşilse entegrasyon PR'ı + bağımsız QA + UAT.
 
 ## Durduruldu (11.12.2026, kullanıcı isteği) — kaldığın yer
 - Dal `feature/local-identity-20261209` (PR #72), worktree `.runtime/worktrees/local-identity`.
