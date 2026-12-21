@@ -35,7 +35,9 @@ def browser(args, env):
                                stdout=sys.stdout, stderr=sys.stderr,
                                creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
     try:
-        return process.wait(timeout=600)
+        # Wall-clock budget for the whole owned suite, not a per-test assertion: 386 tests took 7.8 min plus
+        # server start-up on a normal runner and 1.4x that on a slow one (PR #80 runs), past the old 600 s.
+        return process.wait(timeout=900)
     except subprocess.TimeoutExpired:
         if process.poll() is None:
             if os.name == 'nt':

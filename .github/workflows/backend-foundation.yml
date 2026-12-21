@@ -183,8 +183,8 @@ jobs:
 
   frontend-and-browser:
     runs-on: ubuntu-latest
-    # Component tests (~5-7 min) + build + 184 desktop/mobile browser specs (~5 min, one worker) exceeded 20 min on slower runners with no failing spec.
-    timeout-minutes: 30
+    # Component tests (~6-8 min) + build + 386 desktop/mobile browser specs (~8 min, one worker) took 26 min on a slow runner (PR #80) with no failing spec.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
