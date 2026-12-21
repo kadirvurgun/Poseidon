@@ -1,0 +1,100 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { changeAppLanguage } from '../i18n'
+import { CopilotChatDrawer, CopilotChatPage, CopilotChatToggle } from './CopilotChat'
+import { copilotChat, setActiveChatOwner } from './copilot-chat-store'
+import { recentTurns } from './copilot-chat-api'
+
+// UXF-01 Copilot conversation. Synthetic values only; no real service is called.
+const tenant = '11111111-1111-4111-8111-111111111111', actor = '22222222-2222-4222-8222-222222222222', owner = 'owner-synthetic', at = '2026-12-21T08:00:00+00:00'
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+const reply = (patch: object = {}) => ({ status: 'ANSWER', provider: 'ANTHROPIC', model: 'claude-haiku-5-5', text: 'FICTIONAL reply line one\nline two', recordsUsed: 2, recordsLimited: false, answeredAt: at,
+  sources: [{ group: 'CERTIFICATES', kind: 'Certificate', title: 'FICTIONAL certificate', vesselId: null, recordedAt: at, href: '/app/certificate-register?vessel=x' }], ...patch })
+
+let sent: Record<string, unknown>[], answer: () => Promise<Response>
+beforeEach(async () => {
+  await changeAppLanguage('tr', false); sent = []; answer = async () => json(reply()); window.sessionStorage.clear(); copilotChat.reset()
+  vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
+    const path = String(input).replace(/^.*\/api\/v1\//, '')
+    if (path === 'auth/session') return json({ authenticated: true, canRead: true, actorId: actor, tenantId: tenant, csrfToken: 'synthetic-only' })
+    if (path === 'copilot/chat' && init?.method === 'POST') { sent.push(JSON.parse(String(init.body))); return answer() }
+    return json({ code: 'permission_denied' }, 403)
+  }))
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); copilotChat.reset() })
+
+const ask = (text: string) => { fireEvent.change(screen.getByPlaceholderText('Bir şey sorun…'), { target: { value: text } }); fireEvent.keyDown(screen.getByPlaceholderText('Bir şey sorun…'), { key: 'Enter' }) }
+
+it('opens and closes from the top-bar button and remembers the state for the tab', () => {
+  const go = vi.fn()
+  function Harness() {
+    return <><CopilotChatToggle owner={owner} language="tr" open={false} onToggle={() => copilotChat.setOpen(owner, true)}/></>
+  }
+  render(<Harness/>)
+  const toggle = screen.getByRole('button', { name: 'Asistanı aç' }); expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(toggle); expect(JSON.parse(window.sessionStorage.getItem(`poseidon.copilot.chat.v1:${owner}`)!).open).toBe(true)
+  const close = vi.fn(() => copilotChat.setOpen(owner, false))
+  const drawer = render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={go} onClose={close}/>)
+  expect(document.documentElement.dataset.copilotOpen).toBe('true'); expect(screen.getByRole('complementary', { name: 'POSEIDON Asistan' })).toBeTruthy()
+  fireEvent.keyDown(screen.getByPlaceholderText('Bir şey sorun…'), { key: 'Escape' }); expect(close).toHaveBeenCalledOnce()
+  fireEvent.click(screen.getByRole('button', { name: 'Asistanı kapat' })); expect(close).toHaveBeenCalledTimes(2)
+  expect(JSON.parse(window.sessionStorage.getItem(`poseidon.copilot.chat.v1:${owner}`)!).open).toBe(false)
+  drawer.unmount(); expect(document.documentElement.dataset.copilotOpen).toBeUndefined()
+})
+
+it('shows the moving assistant icon while it waits, keeps the input closed and renders the answer with its sources', async () => {
+  let release!: () => void; answer = () => new Promise<Response>(resolve => { release = () => resolve(json(reply())) })
+  const go = vi.fn(); render(<CopilotChatDrawer owner={owner} language="tr" vessel={tenant} onNavigate={go} onClose={() => {}}/>)
+  ask('Sertifikalar ne zaman bitiyor?')
+  expect(await screen.findByTestId('copilot-waiting')).toBeTruthy(); expect(screen.getByRole('status').textContent).toContain('Asistan yanıt hazırlıyor')
+  expect((screen.getByPlaceholderText('Bir şey sorun…') as HTMLTextAreaElement).disabled).toBe(true); expect(screen.getByRole('button', { name: 'Durdur' })).toBeTruthy()
+  await waitFor(() => expect(sent).toHaveLength(1)); expect(sent[0]).toEqual({ turns: [{ role: 'user', text: 'Sertifikalar ne zaman bitiyor?' }], vesselId: tenant })
+  await act(async () => release())
+  await waitFor(() => expect(screen.queryByTestId('copilot-waiting')).toBeNull())
+  expect(screen.getByText(/FICTIONAL reply line one/).textContent).toContain('line two'); expect(screen.getByText('Yapay zekâ yanıtı · öneridir, karar değildir')).toBeTruthy()
+  fireEvent.click(screen.getByRole('link', { name: 'FICTIONAL certificate' })); expect(go).toHaveBeenCalledWith('/app/certificate-register?vessel=x')
+  expect((screen.getByPlaceholderText('Bir şey sorun…') as HTMLTextAreaElement).disabled).toBe(false)
+})
+
+it('sends the earlier turns with a follow-up question and keeps the conversation after a remount', async () => {
+  const first = render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={() => {}} onClose={() => {}}/>)
+  ask('İlk soru'); await screen.findByText(/FICTIONAL reply line one/); first.unmount()
+  render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={() => {}} onClose={() => {}}/>)
+  expect(screen.getByText('İlk soru')).toBeTruthy()
+  ask('Peki ikincisi?'); await waitFor(() => expect(sent).toHaveLength(2))
+  expect(sent[1]).toEqual({ turns: [{ role: 'user', text: 'İlk soru' }, { role: 'assistant', text: 'FICTIONAL reply line one\nline two' }, { role: 'user', text: 'Peki ikincisi?' }], vesselId: null })
+})
+
+it.each([
+  ['copilot_not_configured', 503, 'Asistan bu kurulumda henüz açılmadı'],
+  ['request_limit', 429, 'Saatlik soru sınırınıza ulaştınız'],
+  ['copilot_busy', 429, 'Asistan şu anda çok yoğun'],
+  ['copilot_unavailable', 503, 'Yapay zekâ hizmetine şu anda ulaşılamıyor'],
+])('explains the refusal %s in Turkish and offers a retry', async (code, status, text) => {
+  answer = async () => json({ code }, status)
+  render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={() => {}} onClose={() => {}}/>)
+  ask('Soru'); const alert = await screen.findByRole('alert'); expect(alert.textContent).toContain(text); expect(alert.getAttribute('data-code')).toBe(code)
+  answer = async () => json(reply()); fireEvent.click(screen.getByRole('button', { name: 'Yeniden dene' }))
+  await screen.findByText(/FICTIONAL reply line one/); expect(sent.at(-1)).toEqual({ turns: [{ role: 'user', text: 'Soru' }], vesselId: null })
+})
+
+it('says it is offline when the network fails and can stop a question', async () => {
+  answer = async () => { throw new TypeError('Failed to fetch') }
+  render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={() => {}} onClose={() => {}}/>)
+  ask('Soru'); expect((await screen.findByRole('alert')).getAttribute('data-code')).toBe('offline')
+  answer = () => new Promise<Response>(() => {}); ask('Uzun soru'); await screen.findByTestId('copilot-waiting')
+  fireEvent.click(screen.getByRole('button', { name: 'Durdur' })); expect(screen.queryByTestId('copilot-waiting')).toBeNull(); expect(screen.getByText('Durduruldu.')).toBeTruthy()
+})
+
+it('shows the same conversation full width on the assistant page', async () => {
+  setActiveChatOwner(owner); copilotChat.setOpen(owner, true)
+  render(<CopilotChatPage language="en" vessel={null} onNavigate={() => {}}/>)
+  expect(await screen.findByTestId('copilot-chat-page')).toBeTruthy(); expect(screen.queryByRole('button', { name: /Close assistant|Asistanı kapat/ })).toBeNull()
+})
+
+it('keeps only the recent turns that fit the server limits and starts with a question', () => {
+  const many = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 === 0 ? 'user' as const : 'assistant' as const, text: `t${i}` }))
+  const turns = recentTurns(many); expect(turns.length).toBeLessThanOrEqual(20); expect(turns[0].role).toBe('user'); expect(turns.at(-1)).toEqual({ role: 'assistant', text: 't29' })
+  expect(recentTurns([{ role: 'user', text: 'failed' }, { role: 'user', text: 'again' }])).toEqual([{ role: 'user', text: 'again' }])
+  expect(recentTurns([{ role: 'user', text: 'x'.repeat(5000) }])[0].text).toHaveLength(2000)
+})

@@ -8,29 +8,31 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Sorunuzu kendi sözlerinizle yazarsınız. Yardımcı yalnız sizin açabildiğiniz kayıtlara bakar, kısa bir yanıt verir ve kaynaklarını söyler.
+POSEIDON Asistan ile sohbet edersiniz. Sorunuzu kendi sözlerinizle yazarsınız; asistan yalnız sizin açabildiğiniz kayıtlara bakar, sizin dilinizde yanıt verir ve kullandığı kayıtları bağlantı olarak gösterir. Önceki sorularınızı hatırlar, böylece "peki ikincisi?" gibi devam soruları sorabilirsiniz.
+
+Asistan her sayfada açılabilir: üst çubuktaki **parıltı simgesine** basın, sağda sohbet paneli açılır. Bu sayfa aynı sohbeti tam ekranda gösterir.
 
 ## Kim kullanır
-- **Master, Chief Engineer, DPA / HSEQ:** kendi kayıtlarında bilgi arar.
+- **Master, Chief Engineer, DPA / HSEQ:** kendi kayıtlarında bilgi arar, POSEIDON'da bir işin nasıl yapıldığını sorar.
 
 ## Başlamadan önce
-- Yardımcıyı kullanma yetkiniz ve sorduğunuz kayıtları okuma yetkiniz olmalıdır.
-- Şirket, **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde yardımcının kullanım kuralını onaylamalıdır. Kural hangi kayıt gruplarının kullanılacağını ve dışarıdaki bir yapay zekâ servisine izin olup olmadığını söyler.
-- Yanıt servisi sunucuda kurulmuş olmalıdır. Bir ayar eksikse sayfa adını gösterir. Bu adı sistem yöneticinize verin.
+- Asistanı kullanma yetkiniz ve sorduğunuz kayıtları okuma yetkiniz olmalıdır.
+- Yapay zekâ hizmeti sunucuda kurulmuş olmalıdır. Kurulmamışsa panel bunu Türkçe olarak söyler; sistem yöneticinize iletin.
+- Şirket kuralı zorunlu değildir. Onaylı bir **Copilot kullanım kuralı** varsa hangi kayıt gruplarının kullanılacağını, hangi modelin yanıt vereceğini ve hangi yapay zekâ hizmetine izin verildiğini o belirler; yoksa sağlık, mürettebat ve emniyet bildirimi içermeyen standart kayıt grupları kullanılır.
 
 ## Adım adım
-1. **Makine yardımının sınırları** bölümünü okuyun.
-2. İsterseniz bir gemi seçin. Yanıtlar daha iyi olur.
-3. Sorunuzu yazın ve **Sor** düğmesine basın.
-4. Her paragrafı altındaki **Kayıttan alıntı** ile karşılaştırın ve kaynakları açın.
+1. Üst çubuktaki parıltı simgesiyle paneli açın (ya da bu sayfayı kullanın).
+2. Sorunuzu yazın; **Enter** gönderir, **Shift+Enter** yeni satır açar.
+3. Yanıt beklenirken hareketli asistan simgesi görünür ve yazma alanı kilitlenir. Vazgeçmek için **Durdur** düğmesine basın.
+4. Yanıtın altındaki **Kaynak kayıtlar** bağlantılarıyla kayıtları açın ve karşılaştırın.
+5. Yeni bir konu için **Yeni sohbet** düğmesine basın. Paneli **Esc** tuşu veya kapat düğmesiyle kapatabilirsiniz.
 
 ## Durumlar ne anlama gelir
-- **Yapay zekâ yanıtı:** metni bir makine yazdı. Modelin adı yazılıdır.
-- **Test servisi, yapay zekâ yok:** yalnız bulunan kayıtların bölümleri gösterilir. Dışarıya hiçbir şey gitmez.
-- **Kaynağı olan bir yanıt bulunamadı:** kaydın olmadığı anlamına gelmez.
-- **Yanıt gösterilmiyor:** bir bölümünün kaynağı yoktu veya bir kayıt bu arada değişti ya da geri çekildi. Yanıt ya bütün olarak gösterilir ya da hiç gösterilmez; çünkü eksik bir satır kalanın anlamını değiştirebilir. Yeniden sorun veya kayıtları açın.
-- **Her kayda bakılmadı:** her listenin yalnız en yeni kayıtları kullanıldı.
-
+- **Yapay zekâ yanıtı · öneridir, karar değildir:** metni bir makine yazdı.
+- **Test modu:** yapay zekâ yok; yalnız soruyla eşleşen kayıtlar listelenir. Dışarıya hiçbir şey gitmez.
+- **Kaynak gösterilmeyen yanıt:** asistan kayıtlarınızdan değil genel bilgiden yanıt verdi; bunu yanıtında belirtir.
+- **Yanıt kesildi:** yanıt uzunluk sınırına ulaştı; daha dar bir soru sorun.
+- **Sınır / yoğunluk uyarısı:** saatlik soru sınırı doldu ya da hizmet yoğun; biraz sonra **Yeniden dene** düğmesine basın.
 ## Yapamazsınız / dikkat
 - Yanıt yanlış olabilir. Kanıt, karar veya onay değildir.
 - Yardımcı hiçbir şey yazamaz, değiştiremez veya onaylayamaz.
@@ -38,7 +40,7 @@ Sorunuzu kendi sözlerinizle yazarsınız. Yardımcı yalnız sizin açabildiği
 - Emniyet bildirimleri, sağlık verileri, mürettebat kayıtları ve güvenlik dokümanı (ISPS) olarak işaretlenen belgeler, siz açabilseniz bile hiç kullanılmaz.
 - Ürün, diğer kayıtların başlığında kişisel veri aramaz. Başlıklara isim yazmayın.
 - Kayıttan alınan sözler denetlenir. Yanıtın aynı şeyi söyleyip söylemediğine siz karar verirsiniz.
-- POSEIDON soruyu ve yanıtı saklamaz. Dışarıdaki bir yapay zekâ servisi kullanılırsa soru ve kayıtların bölümleri şirketin dışına gider. Denetim kaydında kimin, ne zaman, hangi servise ve hangi kayıt gruplarıyla sorduğu kalır; metin kalmaz.
+- POSEIDON soruyu ve yanıtı sunucuda saklamaz; sohbet yalnız bu tarayıcı sekmesinde durur ve sekme kapanınca silinir. Dışarıdaki bir yapay zekâ servisi kullanılırsa soru ve kayıtların bölümleri şirketin dışına gider. Denetim kaydında kimin, ne zaman, hangi servise ve hangi kayıt gruplarıyla sorduğu kalır; metin kalmaz.
 - Acil durumda gemideki onaylı acil durum yöntemini izleyin.
 
 ## Sorun olursa
