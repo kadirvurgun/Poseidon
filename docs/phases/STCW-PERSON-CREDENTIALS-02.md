@@ -48,7 +48,7 @@ Dal: `feature/stcw-person-credentials-20261221`
 | EF model kayması | `has-pending-model-changes`: değişiklik yok (migration `CredentialTypeCatalog`) |
 | Sözleşme Python testleri (S1, kritik yazma, uç nokta profilleri) | 46/46 |
 | Ön yüz typecheck (`tsc -b`) | 0 hata |
-| vitest | CredentialTypeWorkspace 4/4, HrPersonCredentials 3/3, menü testleri geçti; tam koşu sonucu aşağıda |
+| vitest (hedefli: katalog, kişi belgesi, menü, kenar çubuğu, ayarlar, rota, arama, Chrome, i18n) | 13 dosya 412/412. Tam koşu, sistem belleği yetmediği için durduruldu; CI'da koşacak |
 | PostgreSQL entegrasyon (`CredentialTypeApiTests`, güncellenen `PersonCredentialApiTests`) | DEFERRED → CI |
 | Bağımsız QA | Bekliyor |
 

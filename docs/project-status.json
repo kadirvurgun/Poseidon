@@ -19089,7 +19089,7 @@
       "ef_model_drift": "NONE",
       "contract_python": "PASS_46",
       "typecheck": "PASS",
-      "frontend_vitest": "SEE_REPORT",
+      "frontend_vitest": "PASS_TARGETED_412_FULL_INTERRUPTED_MEMORY",
       "postgres_full": "DEFERRED_CI",
       "independent_qa": "PENDING",
       "required_ci": "PENDING"
