@@ -38,9 +38,9 @@ export function MobileInboxWorkspace() {
 export function MobileInbox({ language, csrf, go }: { language: Locale; csrf: string; go: (href: string) => void }) {
   const c = mobileCopy[language]
   const [attempt, setAttempt] = useState(0), [data, setData] = useState<Data | null>(null), [failed, setFailed] = useState(false), [notice, setNotice] = useState('')
-  const reload = useCallback(() => setAttempt(n => n + 1), [])
+  const reload = useCallback(() => { setFailed(false); setAttempt(n => n + 1) }, [])
   useEffect(() => {
-    const controller = new AbortController(); setFailed(false)
+    const controller = new AbortController()
     Promise.all([workflowRunApi.tasks(controller.signal), noticeApi.list(controller.signal, true)])
       .then(([tasks, notices]) => { if (!controller.signal.aborted) setData({ tasks: tasks.items.filter(t => offered(t.subjectType)), notices: notices.items }) })
       .catch(() => { if (!controller.signal.aborted) setFailed(true) })

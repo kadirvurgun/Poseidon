@@ -2,6 +2,9 @@
 
 
 
+## NP-07 — Mobil uygulama: kurulabilir PWA, kamera kanıtı, onay kutusu, web push (VAPID); yerel paket, push edilmedi, kabul edilmedi (21.12.2026)
+- Dal `feature/np-mobile-20261221`. Yerel: build 0/0, Domain 2995/2995, Persistence 379/379, API 856/856 (Integration dışı), tsc 0, eslint 0, ilgili vitest geçti. PostgreSQL testleri (WebPushApiTests, S1ScopeCoverage), gerçek cihaz push/kamera ve bağımsız QA DEFERRED. VAPID anahtarı yoksa NOT_CONFIGURED. Ayrıntı: `docs/phases/NP-07.md`.
+
 ## NP-13 — Bütçe, fatura, üçlü eşleştirme, ödeme kaydı, tedarikçi portalı; yerel paket, push edilmedi, kabul edilmedi (21.12.2026)
 - Dal `feature/np-finance-20261220`. Yerel: build 0/0, Domain 2922/2922, Persistence 373/373, API 850/850 (Integration dışı), tsc 0, ilgili vitest geçti. PostgreSQL testleri ve bağımsız QA DEFERRED. Yasal defter değildir. Ayrıntı: `docs/phases/NP-13.md`.
 

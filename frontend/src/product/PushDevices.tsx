@@ -44,11 +44,11 @@ export function PushDevices({ language }: { language: Locale }) {
   const [label, setLabel] = useState(''), [busy, setBusy] = useState(false), [notice, setNotice] = useState(''), [problem, setProblem] = useState('')
   const [key, setKey] = useState(() => crypto.randomUUID()), [id, setId] = useState(() => crypto.randomUUID()), mine = thisDevice()
   useEffect(() => {
-    const controller = new AbortController(); setFailed(false)
+    const controller = new AbortController()
     pushApi.status(controller.signal).then(setStatus).catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
   }, [attempt])
-  if (failed) return <div role="alert"><p>{c.failed}</p><Button variant="outline" className="mobile-inbox__action" onClick={() => setAttempt(n => n + 1)}>{c.retry}</Button></div>
+  if (failed) return <div role="alert"><p>{c.failed}</p><Button variant="outline" className="mobile-inbox__action" onClick={() => { setFailed(false); setAttempt(n => n + 1) }}>{c.retry}</Button></div>
   if (!status) return <p role="status">{c.loading}</p>
   const labelError = label.trim() !== label || label.length > 80 ? c.labelInvalid : null
   const enable = async () => {

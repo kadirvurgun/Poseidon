@@ -19059,5 +19059,26 @@
       "independent QA",
       "Playwright"
     ]
+  },
+  "np_07_mobile_push": {
+    "branch": "feature/np-mobile-20261221",
+    "state": "AUTHORED_UNVERIFIED",
+    "report": "docs/phases/NP-07.md",
+    "local": {
+      "build": "PASS",
+      "domain": "2995/2995",
+      "persistence_non_integration": "379/379",
+      "api_non_integration": "856/856",
+      "tsc": "PASS",
+      "eslint_changed": "PASS",
+      "vitest_related": "PASS"
+    },
+    "deferred": [
+      "WebPushApiTests (PostgreSQL)",
+      "S1ScopeCoverageTests (PostgreSQL)",
+      "real device push/camera/install",
+      "independent QA"
+    ],
+    "as_of": "2026-12-21"
   }
 }
