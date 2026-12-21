@@ -21,6 +21,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddCertificateExtraction(configuration);
         services.AddSingleton(configuration.GetSection("TugPlanning").Get<TugPlanningPolicy>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddSingleton<TimeProvider>(TimeProvider.System);
+        services.AddAiTranslation(); // UXF-02: "AI ile çevir" of definition texts (uses the Copilot service settings)
         // S11 WP-B DEV-072: operator retention configuration; unset = no pilot telemetry is collected.
         services.AddSingleton(configuration.GetSection("PilotTelemetry").Get<PilotTelemetrySettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         // RATE-LIMIT-01: shared (PostgreSQL) or in-process technical rate limiting for invitation and pilot telemetry.
@@ -389,6 +390,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapTenantDefinitions(); // v6 system-lookups and dynamic-fields
             endpoints.MapReportDesigns(); // v6 report-builder, saved-reports, scheduled-reports
             endpoints.MapTenantBranding(); // v6 system-branding
+            endpoints.MapAiTranslation(); // UXF-02: tenant switch ai.translation.enabled and tr/en translation of definition texts
             endpoints.MapManagementReviews(); // 63.04 s4-10
             endpoints.MapIntegrationDefinitions(); // 63.02 s3-7
             endpoints.MapIntegrationRuns(); // 63.02 s9-14

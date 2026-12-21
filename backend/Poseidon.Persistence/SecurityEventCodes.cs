@@ -103,6 +103,8 @@ public static class SecurityEventCodes
         "AccountProfile", "UserGroupAdministration", "TenantAdministration",
         // IDENTITY-LOCAL-01 WP-C: the signed-in user links / unlinks an external identity.
         "ExternalLink",
+        // UXF-02: AI translation of definition texts and its tenant switch.
+        "AiSettingRead", "AiSettingCommand", "AiTranslation",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static IReadOnlySet<string> Results { get; } = ((string[])
     [
@@ -279,6 +281,8 @@ public static class SecurityEventCodes
         "decision_authority_not_groupable", "single_tenant_mode", "tenancy_multiple_tenants",
         // MD-01 vessel registry: retire/reactivate asked for the status the vessel already has.
         "status_unchanged",
+        // UXF-02: AI translation refusals (never the text).
+        .. Poseidon.Domain.AiTranslationPolicy.Codes,
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }
