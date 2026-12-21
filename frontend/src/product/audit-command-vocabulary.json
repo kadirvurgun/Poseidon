@@ -244,6 +244,8 @@
     "DueNoticeRuleSave": "PREPARATION_COMMAND",
     "DueNoticeRuleDecide": "HUMAN_REVIEW_WORKFLOW",
     "NoticePreferenceSave": "PREPARATION_COMMAND",
+    "PushSubscriptionSave": "PREPARATION_COMMAND",
+    "PushSubscriptionRevoke": "PREPARATION_COMMAND",
     "MembershipImport": "PREPARATION_COMMAND",
     "MembershipSuspend": "PREPARATION_COMMAND",
     "MembershipResume": "PREPARATION_COMMAND",
