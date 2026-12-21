@@ -114,6 +114,13 @@ public static class TenantDefinitionPolicy
         ? [.. (c.Name == null ? new[] { "name" } : []), .. (c.Items.Any(i => i.Active) ? [] : new[] { "items" })]
         : [.. (c.Fields.Length == 0 ? new[] { "fields" } : [])];
 
+    // UXF-07 (PO 21.12.2026 "Pasifleştir"): a list that was published before may be made passive as a whole: every value stays and is
+    // inactive, so records keep the codes they hold and no new selection is possible. A list that was never published still needs an
+    // active value. The revision goes through the same four-eyes publication as every other change.
+    public static bool Deactivated(TenantDefinitionContent c) => c.Items.Length > 0 && c.Items.All(i => !i.Active);
+    public static string[] Missing(string kind, TenantDefinitionContent c, bool publishedBefore) =>
+        kind == LookupList && publishedBefore && Deactivated(c) ? [.. Missing(kind, c).Where(m => m != "items")] : Missing(kind, c);
+
     // Changes a later revision may not make to what an earlier published revision has: a code or key is never removed while
     // a record uses it, and a published field keeps its type and list (stored values keep their meaning).
     public static Dictionary<string, string[]> ChangeErrors(string kind, TenantDefinitionContent draft, TenantDefinitionContent? published, Func<string, bool> inUse)

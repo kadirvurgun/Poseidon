@@ -7,6 +7,7 @@ import { configApi, type Definition, type DefinitionContent, type DefinitionKind
 import { DynamicFieldConditionEditor, type ListOption } from './DynamicFieldConditionEditor'
 import { SeverityPolicyPanel } from './SeverityPolicyPanel'
 import { ApiError } from './api'
+import { localizedCopy } from '../i18n/messages'
 import { ConfigShell, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 
 // v6 system-lookups and dynamic-fields (Parametreler design, "sistem tanımları" and "Formlara kod yazmadan alan ekleyin"). One person prepares a
@@ -28,7 +29,7 @@ export function groupDefinitions(items: Definition[]): Group[] {
   })
 }
 
-type Selection = { kind: DefinitionKind; code: string | null; creating: boolean; editing?: boolean }
+type Selection = { kind: DefinitionKind; code: string | null; creating: boolean; editing?: boolean; addField?: boolean }
 type Notify = (message: string) => void
 
 export function TenantDefinitionsWorkspace() {
@@ -54,8 +55,23 @@ export function TenantDefinitionsWorkspace() {
   </>
 }
 
-function stateBadge(t: ConfigCopy, g: Group) {
+/**
+ * UXF-07 (PO 21.12.2026 "Pasifleştir / Etkinleştir"): a list (or the added fields of a form) is passive when the revision in use keeps its values
+ * but none of them is active. Records keep the codes they hold; nothing new can be chosen. Passive/active is one new draft revision that
+ * another person publishes, as every other change here.
+ */
+export function isPassive(kind: DefinitionKind, content: DefinitionContent | null | undefined): boolean {
+  const values = kind === 'LOOKUP_LIST' ? content?.items : content?.fields
+  return !!values && values.length > 0 && values.every(v => !v.active)
+}
+export function withAllActive(kind: DefinitionKind, content: DefinitionContent, active: boolean): DefinitionContent {
+  return kind === 'LOOKUP_LIST' ? { ...content, items: content.items.map(i => ({ ...i, active })) } : { ...content, fields: content.fields.map(f => ({ ...f, active })) }
+}
+const gridCopy = localizedCopy('TenantDefinitionsGrid_copy')
+
+function stateBadge(t: ConfigCopy, g: Group, kind: DefinitionKind, passive: string) {
   if (g.system) return <Badge tone="neutral">{t.readOnly}</Badge>
+  if (isPassive(kind, (g.inForce ?? g.published)?.content)) return <Badge tone="neutral" data-state="passive">{passive}</Badge>
   if (g.inForce && g.published && g.published.id !== g.inForce.id) return <Badge tone="info">{t.stateScheduled}</Badge>
   if (g.inForce) return <Badge tone="success">{fill(t.stateInForce, { revision: g.inForce.revision })}</Badge>
   if (g.published) return <Badge tone="info">{t.stateScheduled}</Badge>
@@ -68,9 +84,10 @@ export const validListCode = (code: string, taken: readonly string[]) => /^[A-Z]
 
 // PO 022 "Kod listeleri / Parametrik alanlar": one compact grid with chips and search. DEF-GRID-20261215: the screen opens on the grid; a row
 // opens its read-only view, "Edit" the draft editor. There is no delete: records keep the version they used, a value is made inactive, a draft
-// is withdrawn in the view. The form list of the added fields is closed (one per record type), so only code lists have "New".
+// is withdrawn in the view. The form list of the added fields is closed (one per record type): there "New" adds one field to a form's draft
+// (UXF-07). "Pasife al" / "Etkinleştir" make a whole list or a form's added fields passive or active again in a new draft revision.
 function Definitions({ kind, list, lookups, view, selection, onSelect, notify }: { kind: DefinitionKind; list: DefinitionList; lookups: DefinitionList; view: ConfigView
-  selection: Selection | null; onSelect: (next: { code: string | null; creating: boolean; editing?: boolean } | null) => void; notify: Notify }) {
+  selection: Selection | null; onSelect: (next: { code: string | null; creating: boolean; editing?: boolean; addField?: boolean } | null) => void; notify: Notify }) {
   const { t, language } = view
   const groups = useMemo(() => groupDefinitions(list.items), [list.items])
   const codes = kind === 'LOOKUP_LIST' ? groups.map(g => g.code) : list.recordTypes
@@ -82,16 +99,36 @@ function Definitions({ kind, list, lookups, view, selection, onSelect, notify }:
   const selected = selection?.code ?? null
   const creating = selection?.creating === true, editing = selection?.editing === true
   const canEdit = (g: Group) => !g.system && list.canDraft && (!g.draft || g.draft.canEdit) && !view.offline
-  const startNew = () => { setNewCode(''); onSelect({ code: null, creating: true }) }
+  const g7 = gridCopy[language], [problem, setProblem] = useState<string | null>(null)
+  // UXF-07: "New" on the added fields adds one field to a form's draft (the form list is closed, one per record type).
+  const startNew = () => { setNewCode(''); if (kind === 'FIELD_SET' && codes.length === 1) onSelect({ code: codes[0], creating: false, editing: true, addField: true }); else onSelect({ code: null, creating: true }) }
+  const headOf = (g: Group) => g.inForce ?? g.published
+  const passive = (g: Group) => isPassive(kind, headOf(g)?.content)
+  // Passive / active is a new draft revision of the whole list (or form); an open draft is finished first, a never published list is withdrawn instead.
+  const statusBlocked = (g: Group | undefined) => !g ? null : view.offline ? t.offline : g.draft ? g7.draftOpen : !headOf(g) ? g7.notPublished : !canEdit(g) ? patternText('entity.draftLocked', undefined, language) : null
+  const setAll = async (g: Group, active: boolean) => {
+    const head = headOf(g)
+    if (!head || !view.user.csrfToken) return
+    try {
+      await configApi.saveDefinition({ id: crypto.randomUUID(), kind, code: g.code, expectedVersion: null, content: withAllActive(kind, head.content, active) }, view.user.csrfToken, crypto.randomUUID())
+      setProblem(null); notify(active ? g7.activateSaved : g7.retireSaved); view.reload()
+    } catch (error) { setProblem(failureText(t, error)) }
+  }
+  const confirmText = (g: Group | undefined, active: boolean) => !g ? '' : fill(kind === 'LOOKUP_LIST' ? (active ? g7.activateListConfirm : g7.retireListConfirm) : (active ? g7.activateFormConfirm : g7.retireFormConfirm), { name: nameOf(g) })
   const commands: GridCommand<Group>[] = list.canDraft ? [
-    ...(kind === 'LOOKUP_LIST' ? [{ key: 'new', kind: 'new' as const, disabledReason: () => view.offline ? t.offline : null, run: startNew }] : []),
+    { key: 'new', kind: 'new', label: kind === 'FIELD_SET' ? g7.newField : undefined, disabledReason: () => view.offline ? t.offline : null, run: startNew },
     { key: 'edit', kind: 'edit', disabledReason: picked => picked[0]?.system ? patternText('entity.systemLocked', undefined, language) : view.offline ? t.offline
       : picked[0] && !canEdit(picked[0]) ? patternText('entity.draftLocked', undefined, language) : null, run: picked => onSelect({ code: picked[0].code, creating: false, editing: true }) },
+    { key: 'retire', kind: 'retire', selection: 'one', hidden: g => !!g.system || passive(g) || !headOf(g), disabledReason: picked => statusBlocked(picked[0]),
+      confirm: picked => confirmText(picked[0], false), run: picked => setAll(picked[0], false) },
+    { key: 'activate', kind: 'activate', hidden: g => !!g.system || !passive(g), disabledReason: picked => statusBlocked(picked[0]),
+      confirm: picked => confirmText(picked[0], true), run: picked => setAll(picked[0], true) },
   ] : []
   const group = selected ? rows.find(g => g.code === selected) ?? emptyGroup(selected) : null
   const codeProblem = newCode === '' ? null : !/^[A-Z][A-Z0-9_]{1,39}$/.test(newCode) || newCode.startsWith('SYS_') ? t.listCodeHint : codes.includes(newCode) ? t.err_duplicate_code : null
   const chip = (key: Filter, label: string) => ({ key, label, count: rows.filter(g => filterOf(g).includes(key)).length })
   return <>
+    {problem && <p role="alert" className="config-error">{problem}</p>}
     <DefinitionGrid id={`definitions-${kind}`} label={kind === 'LOOKUP_LIST' ? t.tabLookups : t.tabFields} language={language}
       rows={shown} total={rows.length} rowKey={g => g.code} rowTitle={nameOf} rowMeta={g => kind === 'LOOKUP_LIST' && !g.system ? g.code : undefined}
       titleHeader={kind === 'LOOKUP_LIST' ? t.list : t.form} selected={creating ? null : selected} onSelect={code => onSelect({ code, creating: false })}
@@ -100,13 +137,21 @@ function Definitions({ kind, list, lookups, view, selection, onSelect, notify }:
       commands={commands} exportName={kind === 'LOOKUP_LIST' ? 'kod-listeleri' : 'ek-alanlar'}
       empty={!rows.length ? (kind === 'LOOKUP_LIST' ? t.noLists : t.noRecordTypes) : undefined}
       columns={[
-        { key: 'state', header: t.status, cell: g => <>{stateBadge(t, g)}{g.draft && <> <Badge tone="warning">{t.draftOpen}</Badge></>}</> },
+        { key: 'state', header: t.status, cell: g => <>{stateBadge(t, g, kind, g7.statePassive)}{g.draft && <> <Badge tone="warning">{t.draftOpen}</Badge></>}</> },
         { key: 'size', header: kind === 'LOOKUP_LIST' ? t.code : t.fieldKey, cell: g => { const head = g.draft ?? g.published ?? g.inForce
           return g.system ? String(g.system.length) : head ? String(kind === 'LOOKUP_LIST' ? head.content.items.length : head.content.fields.length) : '—' } },
         { key: 'usage', header: t.usage, cell: g => { const head = g.draft ?? g.published ?? g.inForce
           return g.system ? '—' : (head?.inUse.length ?? 0) > 0 ? fill(t.inUseCount, { count: head!.inUse.length }) : t.notUsed } },
       ]}
-      panel={creating ? <DefinitionPanel title={t.newList} onClose={() => onSelect(null)} language={language} testId="definition-new">
+      panel={creating && kind === 'FIELD_SET' ? <DefinitionPanel title={g7.newField} onClose={() => onSelect(null)} language={language} testId="definition-new-field">
+          <form className="form-sheet config-form" onSubmit={e => { e.preventDefault(); if (codes.includes(newCode)) onSelect({ code: newCode, creating: false, editing: true, addField: true }) }}>
+            <div className="form-grid"><FormField id="new-field-form" label={g7.chooseForm} required language={language}>
+              <select {...fieldProps('new-field-form')} value={newCode} onChange={e => setNewCode(e.target.value)}><option value="">{t.choose}</option>
+                {codes.map(code => <option key={code} value={code}>{word(t, 'record_', code)}</option>)}</select>
+            </FormField></div>
+            <EnterpriseActions><Button type="button" variant="outline" onClick={() => onSelect(null)}>{t.cancel}</Button><Button type="submit" disabled={!codes.includes(newCode)}>{t.continue}</Button></EnterpriseActions>
+          </form></DefinitionPanel>
+        : creating ? <DefinitionPanel title={t.newList} onClose={() => onSelect(null)} language={language} testId="definition-new">
           <form className="form-sheet config-form" onSubmit={e => { e.preventDefault(); if (validListCode(newCode, codes)) { onSelect({ code: newCode, creating: false, editing: true }); setNewCode('') } }}>
             <div className="form-grid"><FormField id="new-list-code" label={t.listCode} required hint={t.listCodeHint} error={codeProblem} language={language}>
               <input {...fieldProps('new-list-code', codeProblem, true)} value={newCode} maxLength={40} onChange={e => setNewCode(e.target.value.toUpperCase())}/>
@@ -116,7 +161,7 @@ function Definitions({ kind, list, lookups, view, selection, onSelect, notify }:
         : group?.system ? <DefinitionPanel key={group.code} title={nameOf(group)} onClose={() => onSelect(null)} language={language} testId="definition-system">
             <p><Badge tone="neutral">{t.readOnly}</Badge></p><p className="config-hint">{t.systemListsHint}</p>
             <ul>{group.system.map(c => <li key={c}>{word(t, 'sysv_', c)}</li>)}</ul></DefinitionPanel>
-        : group && <DefinitionEditor editing={editing && canEdit(group)} onEditing={on => onSelect({ code: group.code, creating: false, editing: on })} key={`${kind}:${group.code}:${group.draft?.version ?? 0}:${group.published?.id ?? ''}`} kind={kind} group={group} list={list} lookups={lookups} view={view}
+        : group && <DefinitionEditor addField={selection?.addField === true && editing && canEdit(group)} editing={editing && canEdit(group)} onEditing={on => onSelect({ code: group.code, creating: false, editing: on })} key={`${kind}:${group.code}:${group.draft?.version ?? 0}:${group.published?.id ?? ''}:${selection?.addField ? 'add' : ''}`} kind={kind} group={group} list={list} lookups={lookups} view={view}
             onClose={() => onSelect(null)} notify={notify}/>}/>
   </>
 }
@@ -133,12 +178,13 @@ function DefinitionContentView({ kind, content, used, optionLabel, t }: { kind: 
 }
 
 const emptyContent = (kind: DefinitionKind): DefinitionContent => kind === 'LOOKUP_LIST' ? { name: null, items: [], fields: [] } : { name: null, items: [], fields: [] }
+const blankField = (count: number): FieldDefinition => ({ key: '', label: '', type: 'TEXT', required: false, listCode: null, order: (count + 1) * 10, active: true, help: null, visibleWhen: null, requiredWhen: null })
 const toLocal = (iso: string | null) => iso === null ? '' : new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 
-function DefinitionEditor({ editing, onEditing, kind, group, list, lookups, view, onClose, notify }: { editing: boolean; onEditing: (on: boolean) => void; kind: DefinitionKind; group: Group; list: DefinitionList; lookups: DefinitionList; view: ConfigView; onClose: () => void; notify: Notify }) {
+function DefinitionEditor({ addField = false, editing, onEditing, kind, group, list, lookups, view, onClose, notify }: { addField?: boolean; editing: boolean; onEditing: (on: boolean) => void; kind: DefinitionKind; group: Group; list: DefinitionList; lookups: DefinitionList; view: ConfigView; onClose: () => void; notify: Notify }) {
   const { t, language, user } = view
   const base = group.draft?.content ?? group.published?.content ?? emptyContent(kind)
-  const [content, setContent] = useState<DefinitionContent>(() => structuredClone(base))
+  const [content, setContent] = useState<DefinitionContent>(() => addField ? { ...structuredClone(base), fields: [...base.fields, blankField(base.fields.length)] } : structuredClone(base))
   const [errors, setErrors] = useState<Record<string, string[]>>({}), [problem, setProblem] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const [reason, setReason] = useState(''), [from, setFrom] = useState(''), [conditionRow, setConditionRow] = useState<number | null>(null)
   const used = new Set([...(group.published?.inUse ?? []), ...(group.draft?.inUse ?? [])])
@@ -227,13 +273,13 @@ function DefinitionEditor({ editing, onEditing, kind, group, list, lookups, view
       <EnterpriseActions align="between">
         <Button type="button" variant="outline" onClick={() => setContent(c => kind === 'LOOKUP_LIST'
           ? { ...c, items: [...c.items, { code: '', label: '', active: true, order: (c.items.length + 1) * 10 }] }
-          : { ...c, fields: [...c.fields, { key: '', label: '', type: 'TEXT', required: false, listCode: null, order: (c.fields.length + 1) * 10, active: true, help: null, visibleWhen: null, requiredWhen: null }] })}>{kind === 'LOOKUP_LIST' ? t.addValue : t.addField}</Button>
+          : { ...c, fields: [...c.fields, blankField(c.fields.length)] })}>{kind === 'LOOKUP_LIST' ? t.addValue : t.addField}</Button>
         <Button type="button" variant="outline" onClick={() => { setContent(structuredClone(base)); setErrors({}); setProblem(null); onEditing(false) }}>{t.cancel}</Button>
         <Button type="button" onClick={() => void save()}>{t.saveDraft}</Button>
       </EnterpriseActions>
     </fieldset>}
     {group.draft && group.draft.missing.length > 0 && <><h3>{t.missingTitle}</h3><ul>{group.draft.missing.map(m => <li key={m} data-missing={m}>
-      {m.startsWith('list:') ? fill(t.missingList, { code: m.slice(5) }) : m.startsWith('condition:') ? fill(t.missingCondition, { field: m.slice(10) }) : word(t, 'missing_', m)}</li>)}</ul></>}
+      {m.startsWith('list:') ? fill(t.missingList, { code: m.slice(5) }) : m.startsWith('field:') ? fill(gridCopy[language].missingField, { form: word(t, 'record_', m.slice(6).split('.')[0]), field: m.slice(6).split('.').slice(1).join('.') }) : m.startsWith('condition:') ? fill(t.missingCondition, { field: m.slice(10) }) : word(t, 'missing_', m)}</li>)}</ul></>}
     {!editing && group.draft && (group.draft.canPublish || group.draft.canWithdraw) && <fieldset className="form-sheet config-form config-decision" disabled={busy || view.offline}>
       <legend>{t.decision}</legend>
       <div className="form-grid"><div className="form-field"><label htmlFor="decision-reason">{t.reason}</label>
