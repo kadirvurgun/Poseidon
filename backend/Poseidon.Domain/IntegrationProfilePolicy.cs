@@ -35,12 +35,13 @@ public static partial class IntegrationProfilePolicy
     public const string TestOk = "OK", TestFailed = "FAILED";
     // Closed result codes of a connection test or a delivery: never a message of the platform or of the other side.
     public static readonly string[] ResultCodes = ["NOT_CONFIGURED", "SECRET_UNAVAILABLE", "ADDRESS_NOT_RESOLVED", "ADDRESS_NOT_PUBLIC", "CONNECTION_FAILED", "TLS_FAILED",
-        "TIMEOUT", "REDIRECT_REFUSED", "ACCESS_REFUSED", "REQUEST_REFUSED", "SOURCE_UNAVAILABLE", "TEST_NOT_SUPPORTED", "ENDPOINT_INVALID"];
+        "TIMEOUT", "REDIRECT_REFUSED", "ACCESS_REFUSED", "REQUEST_REFUSED", "SOURCE_UNAVAILABLE", "TEST_NOT_SUPPORTED", "ENDPOINT_INVALID", EndpointNotListed];
+    public const string EndpointNotListed = "ENDPOINT_NOT_ALLOWED", EndpointNotAllowed = "endpoint_not_allowed";
     public const string Pending = "PENDING", Delivered = "DELIVERED", Failed = "FAILED";
     public static readonly string[] DeliveryStates = [Pending, Delivered, Failed];
     public const int MaxAttempts = 5;
     // Audit result codes of the profile commands (SecurityEventCodes.Results).
-    public static readonly string[] AuditCodes = ["profile_enabled", "duplicate_name", "profile_incomplete", "profile_test_required", "test_too_frequent", "test_not_supported", "connector_unavailable"];
+    public static readonly string[] AuditCodes = ["profile_enabled", "duplicate_name", "profile_incomplete", "profile_test_required", "test_too_frequent", "test_not_supported", "connector_unavailable", EndpointNotAllowed];
 
     public static bool IsStatus(string? v) => v != null && Statuses.Contains(v);
     public static bool IsConnectorType(string? v) => v != null && ConnectorTypes.Contains(v);
@@ -124,6 +125,17 @@ public static partial class IntegrationProfilePolicy
     // Only a profile whose connection was tested successfully in its current revision can be switched on.
     public static string? EnableRefusal(string[] missing, string? lastOutcome, long? lastTestRevision, long revision) =>
         missing.Length > 0 ? "profile_incomplete" : lastOutcome != TestOk || lastTestRevision != revision ? "profile_test_required" : null;
+
+    // 63.02 §5 (QA PR #82): a stored secret is keyed by tenant/company/entry, not by host, so a person who can type an address could send it anywhere.
+    // An address is therefore "listed" only when it is an operator allow-list entry of the profile's company (Integration:EndpointPolicies, canonical
+    // https base address) or lies below one ("https://erp.example.com/api" covers "https://erp.example.com/api/poseidon", never "…/api2").
+    public static bool Listed(string? endpoint, IEnumerable<string> allowed) => endpoint != null && EndpointAddress.Canonical(endpoint) == endpoint &&
+        allowed.Any(a => endpoint == a || endpoint.StartsWith(a + "/", StringComparison.Ordinal));
+    // A test or delivery that signs in (any sign-in other than NONE) goes only to a listed address. A test without sign-in carries no secret and may
+    // reach any public https address (the transport's SSRF guard stays).
+    public static string? CallRefusal(string authType, bool listed) => authType != NoAuth && !listed ? EndpointNotAllowed : null;
+    // Switching on makes the server call the address on its own for every event, so every HTTP profile needs a listed address, signed in or not.
+    public static string? EnableAddressRefusal(string connectorType, bool listed) => Http(connectorType) && !listed ? EndpointNotAllowed : null;
 
     // An enabled profile is switched off (Pasifleştir) before it is changed or deleted; a draft or a switched-off profile can go.
     public static bool CanEdit(string status) => status != Enabled;

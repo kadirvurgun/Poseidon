@@ -100,4 +100,38 @@ public sealed class IntegrationProfilePolicyTests
         Assert.Equal([IntegrationProfilePolicy.RunFinished], IntegrationProfilePolicy.Events.Where(e => e.Delivered).Select(e => e.Code));
         Assert.True(IntegrationProfilePolicy.Backoff(1) < IntegrationProfilePolicy.Backoff(2) && IntegrationProfilePolicy.Backoff(3) < IntegrationProfilePolicy.Backoff(4));
     }
+
+    // QA PR #82 (63.02 §5): a stored secret goes only to an operator allow-list address; an entry covers its own address and the paths below it.
+    [Fact]
+    public void An_address_is_listed_only_as_an_allow_list_entry_or_below_one()
+    {
+        string[] allowed = ["https://erp.example.invalid/api", "https://hooks.example.invalid"];
+        Assert.True(IntegrationProfilePolicy.Listed("https://erp.example.invalid/api", allowed));
+        Assert.True(IntegrationProfilePolicy.Listed("https://erp.example.invalid/api/poseidon", allowed));
+        Assert.True(IntegrationProfilePolicy.Listed("https://hooks.example.invalid/any/path", allowed));
+        Assert.False(IntegrationProfilePolicy.Listed("https://erp.example.invalid/api2", allowed));
+        Assert.False(IntegrationProfilePolicy.Listed("https://erp.example.invalid", allowed));
+        Assert.False(IntegrationProfilePolicy.Listed("https://erp.example.invalid.attacker.invalid/api", allowed));
+        Assert.False(IntegrationProfilePolicy.Listed("https://hooks.example.invalid:8443/x", allowed));
+        Assert.False(IntegrationProfilePolicy.Listed("https://hooks.example.invalid/a/../b", allowed));
+        Assert.False(IntegrationProfilePolicy.Listed(null, allowed));
+        Assert.False(IntegrationProfilePolicy.Listed("https://erp.example.invalid/api", []));
+    }
+
+    [Fact]
+    public void A_signed_in_call_and_every_switched_on_http_profile_need_a_listed_address()
+    {
+        Assert.Equal("endpoint_not_allowed", IntegrationProfilePolicy.CallRefusal(IntegrationProfilePolicy.Bearer, false));
+        Assert.Equal("endpoint_not_allowed", IntegrationProfilePolicy.CallRefusal(IntegrationProfilePolicy.Hmac, false));
+        Assert.Null(IntegrationProfilePolicy.CallRefusal(IntegrationProfilePolicy.Bearer, true));
+        // Without sign-in no secret leaves the server: a test may reach any public https address.
+        Assert.Null(IntegrationProfilePolicy.CallRefusal(IntegrationProfilePolicy.NoAuth, false));
+        // Switching on needs the allow-list even without sign-in; file and e-mail profiles make no HTTP call.
+        Assert.Equal("endpoint_not_allowed", IntegrationProfilePolicy.EnableAddressRefusal(IntegrationProfilePolicy.Webhook, false));
+        Assert.Equal("endpoint_not_allowed", IntegrationProfilePolicy.EnableAddressRefusal(IntegrationProfilePolicy.RestApi, false));
+        Assert.Null(IntegrationProfilePolicy.EnableAddressRefusal(IntegrationProfilePolicy.Erp, true));
+        Assert.Null(IntegrationProfilePolicy.EnableAddressRefusal(IntegrationProfilePolicy.SftpCsv, false));
+        Assert.Contains(IntegrationProfilePolicy.EndpointNotListed, IntegrationProfilePolicy.ResultCodes);
+        Assert.Contains("endpoint_not_allowed", IntegrationProfilePolicy.AuditCodes);
+    }
 }

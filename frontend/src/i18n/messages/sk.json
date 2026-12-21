@@ -13276,7 +13276,13 @@
       "result_ENDPOINT_INVALID": "address invalid",
       "delivery_PENDING": "Pending",
       "delivery_DELIVERED": "Delivered",
-      "delivery_FAILED": "Failed"
+      "delivery_FAILED": "Failed",
+      "endpointNotAllowed": "This address is not on the list of addresses the server administrator allowed. A connection test that signs in and switching on work only with addresses on that list; ask your system administrator to add it.",
+      "endpointAllowListHint": "The address must be on the list of addresses the server administrator allowed.",
+      "colEndpointListed": "Allowed address list",
+      "endpointListed": "On the list",
+      "endpointNotListed": "Not on the list: no signed-in test and no switching on",
+      "result_ENDPOINT_NOT_ALLOWED": "address not on the allowed list"
     },
     "ParameterUx_tsx_copy": {
       "group": "Group",

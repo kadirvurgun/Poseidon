@@ -13276,7 +13276,13 @@
       "result_ENDPOINT_INVALID": "adres geçersiz",
       "delivery_PENDING": "Bekliyor",
       "delivery_DELIVERED": "Teslim edildi",
-      "delivery_FAILED": "Başarısız"
+      "delivery_FAILED": "Başarısız",
+      "endpointNotAllowed": "Bu adres, sunucu yöneticisinin izin verdiği adresler listesinde değil. Oturum açan bir bağlantı testi ve etkinleştirme yalnız bu listedeki adreslerle yapılır; adresi listeye eklemesi için sistem yöneticinize başvurun.",
+      "endpointAllowListHint": "Adres, sunucu yöneticisinin izin verdiği adresler listesinde olmalı.",
+      "colEndpointListed": "İzinli adres listesi",
+      "endpointListed": "Listede",
+      "endpointNotListed": "Listede değil: oturum açan test ve etkinleştirme yapılamaz",
+      "result_ENDPOINT_NOT_ALLOWED": "adres izinli listede değil"
     },
     "ParameterUx_tsx_copy": {
       "group": "Grup",

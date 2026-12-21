@@ -36,6 +36,7 @@ export function profileFailureText(c: Copy, error: api.ApiError | null) {
   if (code === 'company_unavailable') return c.companyUnavailable
   if (code === 'secret_material_not_allowed') return c.secretMaterial
   if (code === 'status_unchanged') return c.statusUnchanged
+  if (code === 'endpoint_not_allowed') return c.endpointNotAllowed
   if (error?.status === 400) return c.validation
   return ({ conflict: c.versionConflict, forbidden: c.forbidden, notFound: c.notFound, error: c.loadError })[failureKind(error)]
 }
@@ -232,7 +233,7 @@ function ProfileForm({ record, csrf, onDirty, onCancel, onSaved }: {
   const connectors = (options?.connectors ?? []).filter(x => x.companyId === draft.companyId)
   const toggleEvent = (code: string, on: boolean) => set('events', on ? [...draft.events, code] : draft.events.filter(x => x !== code))
   const endpointHint = draft.connectorType === 'SFTP_CSV' ? c.endpointHintSftp : draft.connectorType === 'EMAIL' ? c.endpointHintEmail
-    : options?.allowPrivateAddresses ? c.endpointHintPrivate : c.endpointHint
+    : `${options?.allowPrivateAddresses ? c.endpointHintPrivate : c.endpointHint} ${c.endpointAllowListHint}`
   return <form className="form-sheet form-sheet--card" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
     {failure && <p role="alert">{failure}</p>}
     {failed && <p role="alert">{c.optionsError}</p>}
@@ -355,7 +356,7 @@ function ProfileRecord({ id, edit, session, go, onDirty }: {
       </dl>}
       {tab === 'connection' && <>
         <dl className="vessel-registry__facts">
-          {fact(c.colEndpoint, p.endpointUrl ?? c.notEntered)}{fact(c.colAuth, label(c, 'auth', p.authType))}
+          {fact(c.colEndpoint, p.endpointUrl ?? c.notEntered)}{p.endpointUrl && p.connectorType !== 'SFTP_CSV' && p.connectorType !== 'EMAIL' && fact(c.colEndpointListed, p.endpointListed ? c.endpointListed : c.endpointNotListed)}{fact(c.colAuth, label(c, 'auth', p.authType))}
           {p.authType !== 'NONE' && fact(c.colSecretId, p.secretId ? `${p.secretId} · ${p.secretVersion ?? ''}` : c.notEntered)}
           {p.authType !== 'NONE' && p.secretId && fact(c.colSecretState, p.secretAvailable ? c.secretAvailable : c.secretMissing)}
           {fact(c.colLastTest, testText(c, p, language))}

@@ -16,10 +16,10 @@ internal sealed class IntegrationProfileDeliveryWorker : BackgroundService
     public const string ActorId = "system:integration-profile-delivery";
     private const int TenantsPerRound = 64, PerProfile = 20, DuePerTenant = 25;
     private readonly IConfiguration configuration; private readonly IHostEnvironment environment; private readonly IntegrationProfileSettings settings; private readonly IntegrationSecrets secrets;
-    private readonly IIntegrationProfileTransport transport; private readonly TimeProvider time; private readonly ILogger<IntegrationProfileDeliveryWorker> logger;
+    private readonly IIntegrationProfileTransport transport; private readonly IntegrationEndpointPolicies endpoints; private readonly TimeProvider time; private readonly ILogger<IntegrationProfileDeliveryWorker> logger;
     public IntegrationProfileDeliveryWorker(IConfiguration configuration, IHostEnvironment environment, IntegrationProfileSettings settings, IntegrationSecrets secrets,
-        IIntegrationProfileTransport transport, TimeProvider time, ILogger<IntegrationProfileDeliveryWorker> logger)
-    { this.configuration = configuration; this.environment = environment; this.settings = settings; this.secrets = secrets; this.transport = transport; this.time = time; this.logger = logger; }
+        IIntegrationProfileTransport transport, IntegrationEndpointPolicies endpoints, TimeProvider time, ILogger<IntegrationProfileDeliveryWorker> logger)
+    { this.configuration = configuration; this.environment = environment; this.settings = settings; this.secrets = secrets; this.transport = transport; this.endpoints = endpoints; this.time = time; this.logger = logger; }
 
     internal static byte[] Envelope(Guid id, string type, DateTimeOffset occurredAt, object data) =>
         JsonSerializer.SerializeToUtf8Bytes(new { id, type, occurredAt, source = "POSEIDON", data }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
@@ -92,6 +92,8 @@ internal sealed class IntegrationProfileDeliveryWorker : BackgroundService
             var run = await db.IntegrationRuns.AsNoTracking().SingleOrDefaultAsync(r => r.Id == delivery.SourceId, ct);
             ProfileCallResult result;
             if (run == null || profile.EndpointUrl == null) result = ProfileCallResult.Fail("NOT_CONFIGURED");
+            // 63.02 §5: every delivery goes only to an operator allow-list address of the company; an entry removed after switching on stops it.
+            else if (!endpoints.Lists(profile.TenantId, profile.CompanyId, profile.EndpointUrl)) result = ProfileCallResult.Fail(IntegrationProfilePolicy.EndpointNotListed);
             else
             {
                 string? secret = null;

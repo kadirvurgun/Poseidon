@@ -30,7 +30,7 @@ public sealed record IntegrationProfileTestDto(DateTimeOffset At, string Outcome
 public sealed record IntegrationProfileDto(Guid Id, Guid CompanyId, string CompanyName, string Name, string ConnectorType, string Direction, string? EndpointUrl,
     string AuthType, string? SecretId, string? SecretVersion, bool SecretAvailable, string[] Events, string? Schedule, Guid? CatalogConnectorId, string? CatalogConnectorCode,
     string? Notes, string Status, DateTimeOffset? StatusChangedAt, long Revision, uint Version, IntegrationProfileTestDto? LastTest, string[] Missing, int Deliveries,
-    bool CanManage, bool CanEdit, bool CanDelete, bool CanTest, string Provenance, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+    bool CanManage, bool CanEdit, bool CanDelete, bool CanTest, string Provenance, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, bool EndpointListed);
 public sealed record IntegrationProfilePageDto(IntegrationProfileDto[] Items, int Offset, int Limit, int Total, bool CanManage);
 public sealed record IntegrationProfileCompanyDto(Guid Id, string Code, string Name);
 public sealed record IntegrationProfileConnectorDto(Guid Id, Guid CompanyId, string Code, string State);
@@ -67,7 +67,7 @@ public static class IntegrationProfileEndpoints
             .Accepts<IntegrationProfileCommand>("application/json").Produces<IntegrationProfileDto>();
         Command(app.MapPost("/api/v1/integration/profiles/{id:guid}/status", (Guid id, HttpContext http, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
                 [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => Execute(http, Operation.Status, id)),
-            "ChangeIntegrationProfileStatus", "ENABLED needs a complete profile (409 profile_incomplete, errors.missing) and a successful connection test of the current revision (409 profile_test_required); DISABLED switches it off.")
+            "ChangeIntegrationProfileStatus", "ENABLED needs a complete profile (409 profile_incomplete, errors.missing) and a successful connection test of the current revision (409 profile_test_required); an HTTP profile's address must be an operator allow-list entry of its company (422 endpoint_not_allowed); DISABLED switches it off.")
             .Accepts<IntegrationProfileStatusCommand>("application/json").Produces<IntegrationProfileDto>();
         Command(app.MapDelete("/api/v1/integration/profiles/{id:guid}", (Guid id, HttpContext http, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
                 [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => Execute(http, Operation.Delete, id)),
@@ -76,13 +76,14 @@ public static class IntegrationProfileEndpoints
         app.MapPost("/api/v1/integration/profiles/{id:guid}/test", (Guid id, HttpContext http, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => Test(http, id))
             .RequireAuthorization("DirectoryRead").WithName("TestIntegrationProfile").WithSummary("TestIntegrationProfile")
             .WithDescription("Real outbound connection test from the server: HTTPS GET (REST API, ERP) or a signed PROFILE_TEST webhook POST (Webhook). SSRF guarded (public addresses only unless the operator allowed a company network; no redirect; 10 s). " +
+                "A profile that signs in (auth other than NONE) is tested only when its address is an operator allow-list entry of its company (Integration:EndpointPolicies) ⇒ otherwise 422 endpoint_not_allowed, nothing is called. " +
                 "The result (status code, duration, closed error code) is recorded on the profile and audited. At most one test per profile every 5 s ⇒ 429 test_too_frequent. File and e-mail profiles ⇒ 409 test_not_supported.")
-            .Produces<IntegrationProfileDto>().ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(429).Produces(401);
+            .Produces<IntegrationProfileDto>().ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(422).ProducesProblem(429).Produces(401);
     }
 
     private static RouteHandlerBuilder Command(RouteHandlerBuilder route, string name, string description) =>
         route.RequireAuthorization("DirectoryRead").WithName(name).WithSummary(name).WithDescription(description + " " + CommandDescription)
-            .ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).Produces(401).Produces(503);
+            .ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(422).Produces(401).Produces(503);
 
     private static TrustedActor? Actor(HttpContext http) => http.RequestServices.GetRequiredService<ActorResolver>().Resolve(http.User);
     internal static bool CanRead(TrustedActor? a) => IntegrationDefinitionEndpoints.CanRead(a, IntegrationPolicy.Connector);
@@ -93,7 +94,12 @@ public static class IntegrationProfileEndpoints
     };
     private static string[] EventsOf(string json) => JsonSerializer.Deserialize<string[]>(json) ?? [];
 
-    private static IntegrationProfileDto Dto(IntegrationProfile p, string company, string? connector, bool manage, int deliveries, IntegrationSecrets secrets)
+    // QA PR #82: with an active company in the session only that company's profiles exist for the caller (as IntegrationDefinitionEndpoints.Visible).
+    internal static IQueryable<IntegrationProfile> Visible(PoseidonDbContext db, TrustedActor? a) =>
+        a?.ActiveCompanyId is { } company ? db.IntegrationProfiles.Where(p => p.CompanyId == company) : db.IntegrationProfiles;
+    private static IntegrationEndpointPolicies Endpoints(IServiceProvider services) => services.GetRequiredService<IntegrationEndpointPolicies>();
+
+    private static IntegrationProfileDto Dto(IntegrationProfile p, string company, string? connector, bool manage, int deliveries, IntegrationSecrets secrets, IntegrationEndpointPolicies endpoints)
     {
         var events = EventsOf(p.EventsJson);
         var missing = IntegrationProfilePolicy.Missing(p.ConnectorType, p.Direction, p.EndpointUrl, p.AuthType, p.SecretId, events, p.Schedule);
@@ -102,10 +108,10 @@ public static class IntegrationProfileEndpoints
         return new(p.Id, p.CompanyId, company, p.Name, p.ConnectorType, p.Direction, p.EndpointUrl, p.AuthType, p.SecretId, p.SecretVersion, available, events, p.Schedule,
             p.CatalogConnectorId, connector, p.Notes, p.Status, p.StatusChangedAt, p.Revision, p.Version, test, missing, deliveries,
             manage, manage && IntegrationProfilePolicy.CanEdit(p.Status), manage && IntegrationProfilePolicy.CanDelete(p.Status), manage && IntegrationProfilePolicy.Testable(p.ConnectorType),
-            p.Provenance, p.CreatedAt, p.UpdatedAt);
+            p.Provenance, p.CreatedAt, p.UpdatedAt, endpoints.Lists(p.TenantId, p.CompanyId, p.EndpointUrl));
     }
 
-    private static async Task<IntegrationProfileDto[]> Dtos(PoseidonDbContext db, IntegrationProfile[] rows, bool manage, IntegrationSecrets secrets, CancellationToken ct)
+    private static async Task<IntegrationProfileDto[]> Dtos(PoseidonDbContext db, IntegrationProfile[] rows, bool manage, IntegrationSecrets secrets, IntegrationEndpointPolicies endpoints, CancellationToken ct)
     {
         var companyIds = rows.Select(r => r.CompanyId).Distinct().ToArray();
         var companies = await db.Companies.AsNoTracking().Where(c => companyIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name, ct);
@@ -114,13 +120,14 @@ public static class IntegrationProfileEndpoints
         var ids = rows.Select(r => r.Id).ToArray();
         var counts = ids.Length == 0 ? new Dictionary<Guid, int>() : await db.IntegrationProfileDeliveries.AsNoTracking().Where(d => ids.Contains(d.ProfileId)).GroupBy(d => d.ProfileId)
             .Select(x => new { x.Key, Count = x.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
-        return [.. rows.Select(r => Dto(r, companies.GetValueOrDefault(r.CompanyId, ""), r.CatalogConnectorId is { } c ? connectors.GetValueOrDefault(c) : null, manage, counts.GetValueOrDefault(r.Id), secrets))];
+        return [.. rows.Select(r => Dto(r, companies.GetValueOrDefault(r.CompanyId, ""), r.CatalogConnectorId is { } c ? connectors.GetValueOrDefault(c) : null, manage, counts.GetValueOrDefault(r.Id), secrets, endpoints))];
     }
 
     private static async Task<IntegrationProfileDto?> ReadOne(HttpContext http, PoseidonDbContext db, Guid id, CancellationToken ct)
     {
-        var row = await db.IntegrationProfiles.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        return row == null ? null : (await Dtos(db, [row], CanManage(http, Actor(http)), http.RequestServices.GetRequiredService<IntegrationSecrets>(), ct))[0];
+        var actor = Actor(http);
+        var row = await Visible(db, actor).AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+        return row == null ? null : (await Dtos(db, [row], CanManage(http, actor), http.RequestServices.GetRequiredService<IntegrationSecrets>(), Endpoints(http.RequestServices), ct))[0];
     }
 
     private static async Task<IResult> Get(Guid id, HttpContext http, PoseidonDbContext db, SecurityAudit audit)
@@ -133,10 +140,12 @@ public static class IntegrationProfileEndpoints
 
     private static async Task<IResult> Options(HttpContext http, PoseidonDbContext db, SecurityAudit audit, IntegrationProfileSettings settings)
     {
-        if (!CanRead(Actor(http))) { await audit.WriteAsync(http, ReadAction, "Denied"); return Results.Json(new { code = "permission_denied" }, statusCode: 403); }
+        var actor = Actor(http);
+        if (!CanRead(actor)) { await audit.WriteAsync(http, ReadAction, "Denied"); return Results.Json(new { code = "permission_denied" }, statusCode: 403); }
         var ct = http.RequestAborted;
-        var companies = await db.Companies.AsNoTracking().OrderBy(c => c.Name).ThenBy(c => c.Id).Take(200).Select(c => new IntegrationProfileCompanyDto(c.Id, c.Code, c.Name)).ToArrayAsync(ct);
-        var connectors = await db.IntegrationDefinitions.AsNoTracking().Where(d => d.Kind == IntegrationPolicy.Connector && d.State != IntegrationPolicy.Retired)
+        var active = actor!.ActiveCompanyId;
+        var companies = await db.Companies.AsNoTracking().Where(c => active == null || c.Id == active).OrderBy(c => c.Name).ThenBy(c => c.Id).Take(200).Select(c => new IntegrationProfileCompanyDto(c.Id, c.Code, c.Name)).ToArrayAsync(ct);
+        var connectors = await db.IntegrationDefinitions.AsNoTracking().Where(d => d.Kind == IntegrationPolicy.Connector && d.State != IntegrationPolicy.Retired && (active == null || d.CompanyId == active))
             .OrderBy(d => d.Code).Take(500).Select(d => new IntegrationProfileConnectorDto(d.Id, d.CompanyId, d.Code, d.State)).ToArrayAsync(ct);
         await audit.WriteAsync(http, ReadAction, "Success");
         return Results.Ok(new IntegrationProfileOptionsDto(companies, connectors, [.. IntegrationProfilePolicy.Events.Select(e => new IntegrationProfileEventDto(e.Code, e.Delivered))], settings.AllowPrivateAddresses));
@@ -154,7 +163,7 @@ public static class IntegrationProfileEndpoints
             direction != null && direction != "all" && !IntegrationProfilePolicy.IsDirection(direction) || sort != null && !IntegrationProfilePolicy.SortKeys.Contains(sort) || dir != null && dir is not ("asc" or "desc"))
             return await Invalid("invalid_filter");
         var (skip, take) = (offset ?? 0, limit ?? 25);
-        var query = db.IntegrationProfiles.AsNoTracking();
+        var query = Visible(db, actor).AsNoTracking();
         var search = q?.Trim() ?? "";
         if (search != "") { var upper = search.ToUpperInvariant(); query = query.Where(x => x.Name.ToUpper().Contains(upper) || x.EndpointUrl != null && x.EndpointUrl.ToUpper().Contains(upper)); }
         if (IntegrationProfilePolicy.IsStatus(status)) query = query.Where(x => x.Status == status);
@@ -173,16 +182,17 @@ public static class IntegrationProfileEndpoints
         var total = await query.CountAsync(http.RequestAborted);
         var page = await ordered.ThenBy(x => x.Name).ThenBy(x => x.Id).Skip(skip).Take(take).ToArrayAsync(http.RequestAborted);
         var manage = CanManage(http, actor);
-        var items = await Dtos(db, page, manage, secrets, http.RequestAborted);
+        var items = await Dtos(db, page, manage, secrets, Endpoints(http.RequestServices), http.RequestAborted);
         await audit.WriteAsync(http, ReadAction, "Success");
         return Results.Ok(new IntegrationProfilePageDto(items, skip, take, total, manage));
     }
 
     private static async Task<IResult> Deliveries(Guid id, HttpContext http, PoseidonDbContext db, SecurityAudit audit, int? offset, int? limit)
     {
-        if (!CanRead(Actor(http))) { await audit.WriteAsync(http, ReadAction, "Denied", resourceId: id); return Results.Json(new { code = "permission_denied" }, statusCode: 403); }
+        var actor = Actor(http);
+        if (!CanRead(actor)) { await audit.WriteAsync(http, ReadAction, "Denied", resourceId: id); return Results.Json(new { code = "permission_denied" }, statusCode: 403); }
         if (offset is < 0 or > 100000 || limit is < 1 or > 100) { await audit.WriteAsync(http, ReadAction, "Invalid", resourceId: id); return Results.BadRequest(new { code = "invalid_pagination" }); }
-        if (!await db.IntegrationProfiles.AnyAsync(p => p.Id == id, http.RequestAborted)) { await audit.WriteAsync(http, ReadAction, "NotFound", resourceId: id); return Results.NotFound(new { code = "resource_not_found" }); }
+        if (!await Visible(db, actor).AnyAsync(p => p.Id == id, http.RequestAborted)) { await audit.WriteAsync(http, ReadAction, "NotFound", resourceId: id); return Results.NotFound(new { code = "resource_not_found" }); }
         var (skip, take) = (offset ?? 0, limit ?? 25);
         var query = db.IntegrationProfileDeliveries.AsNoTracking().Where(d => d.ProfileId == id);
         var total = await query.CountAsync(http.RequestAborted);
@@ -285,7 +295,7 @@ public static class IntegrationProfileEndpoints
         IntegrationProfile? target = null;
         if (operation != Operation.Create)
         {
-            target = await db.IntegrationProfiles.SingleOrDefaultAsync(x => x.Id == id!.Value, ct);
+            target = await Visible(db, actor).SingleOrDefaultAsync(x => x.Id == id!.Value, ct);
             if (target == null) return (operation == Operation.Delete ? await Replay() : null) ?? await Fail(404, "resource_not_found");
         }
         var replay = await Replay(); if (replay != null) return replay;
@@ -293,7 +303,7 @@ public static class IntegrationProfileEndpoints
         if (content != null)
         {
             if (operation == Operation.Update && content.CompanyId != target!.CompanyId) return await Fail(400, "validation_failed", new() { ["companyId"] = ["immutable"] });
-            if (!await db.Companies.AnyAsync(c => c.Id == content.CompanyId, ct)) return await Fail(400, "company_unavailable", new() { ["companyId"] = ["company_unavailable"] });
+            if (actor.ActiveCompanyId is { } active && content.CompanyId != active || !await db.Companies.AnyAsync(c => c.Id == content.CompanyId, ct)) return await Fail(400, "company_unavailable", new() { ["companyId"] = ["company_unavailable"] });
             if (content.CatalogConnectorId is { } connector && !await db.IntegrationDefinitions.AnyAsync(d => d.Id == connector && d.Kind == IntegrationPolicy.Connector && d.CompanyId == content.CompanyId, ct))
                 return await Fail(400, "connector_unavailable", new() { ["catalogConnectorId"] = ["connector_unavailable"] });
         }
@@ -306,8 +316,12 @@ public static class IntegrationProfileEndpoints
             {
                 var missing = IntegrationProfilePolicy.Missing(target.ConnectorType, target.Direction, target.EndpointUrl, target.AuthType, target.SecretId, EventsOf(target.EventsJson), target.Schedule);
                 if (target.Provenance == "SyntheticUnverified") missing = [.. missing, "review"];
-                if (IntegrationProfilePolicy.EnableRefusal(missing, target.LastTestOutcome, target.LastTestRevision, target.Revision) is { } refusal)
-                    return await Fail(409, refusal, missing.Length > 0 ? new() { ["missing"] = missing } : null);
+                var refusal = IntegrationProfilePolicy.EnableRefusal(missing, target.LastTestOutcome, target.LastTestRevision, target.Revision);
+                if (refusal == "profile_incomplete") return await Fail(409, refusal, new() { ["missing"] = missing });
+                // 63.02 §5: a switched-on profile is called by the server for every event; its address must be on the operator's allow-list.
+                if (IntegrationProfilePolicy.EnableAddressRefusal(target.ConnectorType, Endpoints(http.RequestServices).Lists(target.TenantId, target.CompanyId, target.EndpointUrl)) is { } address)
+                    return await Fail(422, address, new() { ["endpointUrl"] = [address] });
+                if (refusal != null) return await Fail(409, refusal);
             }
         }
         var resource = id ?? Guid.NewGuid();
@@ -392,9 +406,12 @@ public static class IntegrationProfileEndpoints
         catch (AntiforgeryValidationException) { return await Fail(403, "csrf_invalid"); }
         if (http.Request.ContentLength is > 0 || http.Request.Query.Count != 0) return await Fail(400, "invalid_request");
         var db = http.RequestServices.GetRequiredService<PoseidonDbContext>(); var ct = http.RequestAborted;
-        var profile = await db.IntegrationProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct);
+        var profile = await Visible(db, actor).AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct);
         if (profile == null) return await Fail(404, "resource_not_found");
         if (!IntegrationProfilePolicy.Testable(profile.ConnectorType)) return await Fail(409, "test_not_supported");
+        // 63.02 §5: a test that signs in carries the stored secret, so it goes only to an allow-listed address (nothing is called or recorded).
+        if (profile.EndpointUrl != null && IntegrationProfilePolicy.CallRefusal(profile.AuthType, Endpoints(http.RequestServices).Lists(profile.TenantId, profile.CompanyId, profile.EndpointUrl)) is { } refused)
+            return await Fail(422, refused);
         var now = http.UtcNow();
         if (profile.LastTestAt is { } last && now - last < TestSpacing) return await Fail(429, "test_too_frequent");
         var result = await Call(http.RequestServices, profile, now, ct);
@@ -423,7 +440,9 @@ public static class IntegrationProfileEndpoints
         if (profile.AuthType != IntegrationProfilePolicy.NoAuth)
         {
             if (profile.SecretId == null) return ProfileCallResult.Fail("SECRET_UNAVAILABLE");
-            secret = services.GetRequiredService<IntegrationSecrets>().Value(profile.TenantId, profile.CompanyId, new SecretReference(profile.SecretId, profile.SecretVersion!));
+            // Checked again here so that no caller of Call reads a secret for an address that is not allow-listed.
+            if (!Endpoints(services).Lists(profile.TenantId, profile.CompanyId, profile.EndpointUrl)) return ProfileCallResult.Fail(IntegrationProfilePolicy.EndpointNotListed);
+            secret =services.GetRequiredService<IntegrationSecrets>().Value(profile.TenantId, profile.CompanyId, new SecretReference(profile.SecretId, profile.SecretVersion!));
             if (secret == null) return ProfileCallResult.Fail("SECRET_UNAVAILABLE");
         }
         var message = Guid.NewGuid();

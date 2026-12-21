@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Poseidon.Api;
 using Poseidon.Domain;
@@ -126,4 +127,40 @@ public sealed class IntegrationProfileTransportTests
     [InlineData(0, false)]
     [InlineData(4000, false)]
     public void The_delivery_worker_runs_only_in_a_sensible_interval(int seconds, bool on) => Assert.Equal(on, new IntegrationProfileSettings { DeliveryPollSeconds = seconds }.DeliveryOn);
+
+    // QA PR #82 (63.02 §5): the stored secret is keyed by tenant/company/entry, not by host. A test that signs in reads it only for an
+    // operator allow-list address of the profile's company; any other address gets ENDPOINT_NOT_ALLOWED and nothing is sent.
+    private sealed class Recorder : IIntegrationProfileTransport
+    {
+        public List<ProfileCall> Calls { get; } = [];
+        public Task<ProfileCallResult> SendAsync(ProfileCall call, CancellationToken ct) { Calls.Add(call); return Task.FromResult(new ProfileCallResult(true, 200, 1, null)); }
+    }
+
+    [Fact]
+    public async Task A_signed_in_test_call_reads_the_secret_only_for_an_allow_listed_address_of_the_company()
+    {
+        Guid tenant = Guid.NewGuid(), company = Guid.NewGuid(), other = Guid.NewGuid();
+        var recorder = new Recorder();
+        var services = new ServiceCollection()
+            .AddSingleton(new IntegrationEndpointPolicies([new(tenant, company, "HOOKS", "https://hooks.example.invalid")]))
+            .AddSingleton(new IntegrationSecrets([new(tenant, company, "fictional/webhook-signing", "v1", "POSEIDON_FICTIONAL_SIGNING")], _ => Invented))
+            .AddSingleton<IIntegrationProfileTransport>(recorder).BuildServiceProvider();
+        Poseidon.Persistence.IntegrationProfile Profile(string url, string auth, Guid owner) => new()
+        {
+            TenantId = tenant, Id = Guid.NewGuid(), CompanyId = owner, Name = "KURGUSAL", ConnectorType = IntegrationProfilePolicy.Webhook, Direction = IntegrationProfilePolicy.Outbound,
+            EndpointUrl = url, AuthType = auth, SecretId = auth == IntegrationProfilePolicy.NoAuth ? null : "fictional/webhook-signing", SecretVersion = auth == IntegrationProfilePolicy.NoAuth ? null : "v1",
+            EventsJson = "[]", Status = IntegrationProfilePolicy.Draft, CreatedAt = DateTimeOffset.UnixEpoch, UpdatedAt = DateTimeOffset.UnixEpoch
+        };
+        Refused(await IntegrationProfileEndpoints.Call(services, Profile("https://attacker.example.invalid/collect", IntegrationProfilePolicy.Hmac, company), DateTimeOffset.UnixEpoch, Ct), "ENDPOINT_NOT_ALLOWED");
+        // The same address is not listed for another company of the tenant.
+        Refused(await IntegrationProfileEndpoints.Call(services, Profile(Address, IntegrationProfilePolicy.Hmac, other), DateTimeOffset.UnixEpoch, Ct), "ENDPOINT_NOT_ALLOWED");
+        Assert.Empty(recorder.Calls);
+        Assert.True((await IntegrationProfileEndpoints.Call(services, Profile(Address, IntegrationProfilePolicy.Hmac, company), DateTimeOffset.UnixEpoch, Ct)).Ok);
+        Assert.Equal(Invented, Assert.Single(recorder.Calls).Secret);
+        // Without sign-in nothing secret leaves the server: the test may go to any public https address.
+        Assert.True((await IntegrationProfileEndpoints.Call(services, Profile("https://elsewhere.example.invalid/ping", IntegrationProfilePolicy.NoAuth, company), DateTimeOffset.UnixEpoch, Ct)).Ok);
+        Assert.Null(recorder.Calls[^1].Secret);
+        Assert.True(new IntegrationEndpointPolicies([new(tenant, company, "HOOKS", "https://hooks.example.invalid")]).Lists(tenant, company, Address));
+        Assert.False(new IntegrationEndpointPolicies([new(tenant, company, "HOOKS", "https://hooks.example.invalid")]).Lists(Guid.NewGuid(), company, Address));
+    }
 }

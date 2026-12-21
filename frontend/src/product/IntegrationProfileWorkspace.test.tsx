@@ -163,4 +163,23 @@ describe('integration profile page', () => {
     await waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0].body).toEqual({ status: 'DISABLED', expectedVersion: 5 })
   })
+
+  // QA PR #82 (63.02 §5): a signed-in test or switching on needs an operator allow-list address; the refusal and the list state are in Turkish.
+  it('explains an address that is not on the allowed list and shows the list state of the address', async () => {
+    const user = userEvent.setup()
+    history.replaceState(null, '', `/app/integration-hub/${draftId}`)
+    render(<IntegrationProfileWorkspace/>)
+    await user.click(await screen.findByRole('tab', { name: 'Bağlantı' }))
+    expect(await screen.findByText('Listede değil: oturum açan test ve etkinleştirme yapılamaz')).toBeInTheDocument()
+    failure = json({ code: 'endpoint_not_allowed', errors: {} }, 422)
+    await user.click(screen.getByRole('button', { name: 'Bağlantıyı test et' }))
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect((await screen.findAllByText(/sunucu yöneticisinin izin verdiği adresler listesinde değil/)).length).toBeGreaterThan(0)
+  })
+
+  it('names the allowed list in the address hint of the form', async () => {
+    history.replaceState(null, '', `/app/integration-hub/${draftId}/edit`)
+    render(<IntegrationProfileWorkspace/>)
+    expect(await screen.findByText(/Adres, sunucu yöneticisinin izin verdiği adresler listesinde olmalı\./)).toBeInTheDocument()
+  })
 })

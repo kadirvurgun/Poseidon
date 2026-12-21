@@ -23,6 +23,8 @@ export type IntegrationProfile = Readonly<{
   catalogConnectorId: string | null; catalogConnectorCode: string | null; notes: string | null; status: ProfileStatus; statusChangedAt: string | null
   revision: number; version: number; lastTest: ProfileTest | null; missing: readonly string[]; deliveries: number
   canManage: boolean; canEdit: boolean; canDelete: boolean; canTest: boolean; provenance: string; createdAt: string; updatedAt: string
+  // The address is an operator allow-list entry of the company (needed for a signed-in test and for switching on).
+  endpointListed: boolean
 }>
 export type ProfilePage = Readonly<{ items: readonly IntegrationProfile[]; offset: number; limit: number; total: number; canManage: boolean }>
 export type ProfileOptions = Readonly<{
@@ -69,7 +71,7 @@ export function decodeProfile(value: unknown): IntegrationProfile {
     schedule: (v.schedule as ProfileSchedule | null | undefined) ?? null, catalogConnectorId: text(v.catalogConnectorId), catalogConnectorCode: text(v.catalogConnectorCode),
     notes: text(v.notes), status: v.status, statusChangedAt: text(v.statusChangedAt), revision: v.revision as number, version: v.version, lastTest: decodeTest(v.lastTest),
     missing: v.missing, deliveries: v.deliveries as number, canManage: v.canManage, canEdit: v.canEdit, canDelete: v.canDelete, canTest: v.canTest,
-    provenance: v.provenance, createdAt: v.createdAt, updatedAt: v.updatedAt,
+    provenance: v.provenance, createdAt: v.createdAt, updatedAt: v.updatedAt, endpointListed: v.endpointListed === true,
   }
 }
 export function decodeProfilePage(value: unknown): ProfilePage {
