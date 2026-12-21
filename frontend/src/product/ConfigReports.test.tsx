@@ -235,6 +235,19 @@ describe('dynamic-fields on the change form', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Added fields saved.')
   })
 
+  it('drops typed added-field values back to the saved ones in place, and the page no longer counts them as unsaved (QA PR #80 L5)', async () => {
+    replies = { 'dynamic-field-values': init => { if (init?.method === 'PUT') throw new Error('nothing is saved'); return json(values()) } }
+    const dirty = vi.fn()
+    render(<DynamicFieldsSection recordType="MOC" recordId={record} vessel={vessel} csrf="c" language="en" offline={false} onDirty={dirty}/>)
+    const cost = await screen.findByRole('textbox', { name: /FICTIONAL cost/ })
+    expect(screen.queryByRole('button', { name: 'Discard changes' })).toBeNull()
+    await userEvent.type(cost, '12.5')
+    await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(true))
+    await userEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+    expect(cost).toHaveValue(''); expect(screen.queryByRole('button', { name: 'Discard changes' })).toBeNull()
+    await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(false))
+  })
+
   // UAT3-DYNFIELD-CONDITIONS-20261207: the shared evaluator drives show/hide and the required mark live (cases in contracts/dynamic-field-conditions.cases.v1.json).
   it('shows a conditional field live, keeps it required while its condition is unknown and keeps a hidden value', async () => {
     const reasonField = { key: 'fic_reason', label: 'FICTIONAL reason', type: 'TEXT', required: true, active: true, help: null, order: 4, listCode: null, systemList: false, options: [],

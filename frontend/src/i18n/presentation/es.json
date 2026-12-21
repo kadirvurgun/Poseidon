@@ -805,6 +805,7 @@
     "nothingToSave": "Todavía no hay cambios",
     "saveDraftFirst": "Guarde primero el borrador",
     "discardChangesFirst": "Descarte primero los cambios locales",
+    "discardChanges": "Descartar cambios",
     "minText": "Escriba al menos {{count}} caracteres.",
     "unsaved": "Cambios sin guardar",
     "notSaved": "Aún no guardado",

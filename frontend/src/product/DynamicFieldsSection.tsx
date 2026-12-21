@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { patternText } from '../components/patterns'
 import type { Locale } from '../i18n'
 import { ApiError } from './api'
 import { configApi, type DynamicField, type DynamicValues } from './config-reports-api'
@@ -70,6 +71,8 @@ export function DynamicFieldsSection({ recordType, recordId, vessel, csrf, langu
       dependsOn={[...(f.visibleWhen?.clauses ?? []), ...(f.requiredWhen?.clauses ?? [])].map(c => labelOf(c.field)).filter((x, i, all) => all.indexOf(x) === i).join(', ')}
       onChange={value => setDraft(d => ({ ...d, [f.key]: value }))}/>)}</div>
     {editable && <Button disabled={busy} onClick={() => void save()}>{t.saveValues}</Button>}
+    {/* QA PR #80 L5: typed added-field values can be dropped in place, back to the saved ones, without leaving the page. */}
+    {editable && dirty && <Button variant="outline" disabled={busy} onClick={() => { setDraft(data.values); setErrors({}); setMessage(null) }}>{patternText('discardChanges', undefined, language)}</Button>}
     {leaving}
   </section>
 }

@@ -805,6 +805,7 @@
     "nothingToSave": "Nothing has changed yet",
     "saveDraftFirst": "Save the draft first",
     "discardChangesFirst": "Discard the local changes first",
+    "discardChanges": "Discard changes",
     "minText": "Write at least {{count}} characters.",
     "unsaved": "Unsaved changes",
     "notSaved": "Not saved yet",

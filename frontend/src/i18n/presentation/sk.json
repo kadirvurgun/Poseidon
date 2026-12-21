@@ -805,6 +805,7 @@
     "nothingToSave": "Zatiaľ sa nič nezmenilo",
     "saveDraftFirst": "Najprv uložte koncept",
     "discardChangesFirst": "Najprv zahoďte miestne zmeny",
+    "discardChanges": "Zahodiť zmeny",
     "minText": "Napíšte aspoň {{count}} znakov.",
     "unsaved": "Neuložené zmeny",
     "notSaved": "Zatiaľ neuložené",

@@ -217,7 +217,9 @@ describe('lifecycle steps with unsaved control edits (DESIGN-07)', () => {
     await user.click(screen.getByRole('button', { name: 'Open control lifecycle' }))
     await user.type(await screen.findByLabelText('Reason for this change'), 'FICTIONAL reason')
     const retire = screen.getByRole('button', { name: 'Retire' })
-    expect(retire).not.toHaveAttribute('aria-disabled'); await user.click(retire)
+    // The unsaved edits do hold the steps on the saved version here (QA PR #80 L2): only Retire goes ahead.
+    expect(screen.getByRole('button', { name: 'Publish' })).toHaveAttribute('aria-disabled', 'true')
+    expect(retire).not.toHaveAttribute('aria-disabled'); expect(retire).not.toHaveAccessibleDescription('Save the draft first'); await user.click(retire)
     await screen.findByText('Lifecycle change recorded')
     expect(posts).toHaveLength(1); expect(JSON.parse(posts[0].body as string)).toMatchObject({ revision: 3, reasonCode: 'RETIRE' })
   })
