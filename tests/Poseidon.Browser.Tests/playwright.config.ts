@@ -21,7 +21,8 @@ export default defineConfig({
   testDir: './specs',
   outputDir: fileURLToPath(new URL('./test-results/', import.meta.url)),
   fullyParallel: true,
-  workers: 1,
+  // 386 tests no longer fit the reviewed 600 s browser gate (scripts/browser_gate.py) with one worker; CI runners have more cores.
+  workers: process.env.CI ? 2 : 1,
   forbidOnly: !!process.env.CI,
   retries: 0,
   timeout: 30_000,

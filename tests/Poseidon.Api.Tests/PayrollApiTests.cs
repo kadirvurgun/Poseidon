@@ -97,7 +97,7 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task A_wage_scale_is_approved_by_another_person_and_wage_data_needs_its_own_permission()
     {
         await using var host = Host(); using var c = Client(host); var services = host.Services;
-        Guid author = Guid.NewGuid(), authorsOther = Guid.NewGuid(), approver = Guid.NewGuid(); await OnePerson(author, authorsOther); await OnePerson(approver);
+        Guid author = Guid.NewGuid(), authorsOther = Guid.NewGuid(), approver = Guid.NewGuid(); await OnePerson(authorsOther, author); await OnePerson(approver);
         // Finance or HR reading rights alone never show wage data.
         await Payroller(services, c, author, "finance.read", "hr.person.read");
         // Allotments are a company list (no vessel): like every list, the query is validated before the permission, so it is asked without vesselId.
@@ -111,7 +111,8 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("pro_rata_basis", draft.Missing); await AssertCode(await PayStep(c, "scales", id, draft.Version, "SUBMIT"), HttpStatusCode.UnprocessableEntity, "required_fields_missing");
         draft = await RiskOk<WageScaleDto>(await Send(c, $"payroll/scales/{id}{AtVessel}", new WageScaleSaveCommand(draft.Version, Scale()), update: true));
         var sent = await RiskOk<WageScaleDto>(await PayStep(c, "scales", id, draft.Version, "SUBMIT")); Assert.Equal(PayrollPolicy.Submitted, sent.State);
-        // The writer holds the approve right and is still refused; so is another account of the same person.
+        // The writer holds the approve right and is still refused; so is another account of the same person. The other account holds the active link
+        // (the writer's link is the earlier, ended one): an account without an active link would be refused as unlinked before the person check.
         await AssertCode(await PayStep(c, "scales", id, sent.Version, "APPROVE"), HttpStatusCode.Forbidden, "separation_of_duties");
         await Payroller(services, c, authorsOther, PayrollPolicy.ReadPermission, PayrollPolicy.ScaleApprovePermission);
         await AssertCode(await PayStep(c, "scales", id, sent.Version, "APPROVE"), HttpStatusCode.Forbidden, "separation_of_duties");

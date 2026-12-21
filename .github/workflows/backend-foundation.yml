@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1]
+        part: [0, 1, 2]
     name: api-gate-part (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 95
@@ -137,7 +137,7 @@ jobs:
       - name: Merge PostgreSQL API integration gate parts
         if: ${{ !cancelled() }}
         run: |
-          python3 scripts/api_gate_merge.py --parts-root .runtime/api-gate-parts --parts 2
+          python3 scripts/api_gate_merge.py --parts-root .runtime/api-gate-parts --parts 3
           test "${{ needs.api-gate-part.result }}" = success
       - name: Show failed API gate evidence
         # Merged evidence carries every part's value-free diagnostics under `parts`.
