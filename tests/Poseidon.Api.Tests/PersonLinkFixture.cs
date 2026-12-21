@@ -31,6 +31,14 @@ internal sealed class PersonLinkFixture(Func<string> connection)
         @"towage-plans/[^/]+/decisions|hse/risk-assessments/[^/]+/review|tug-readiness/decisions|defects/[^/]+/lifecycle/assess|maintenance-plan/[^/]+/[^/]+/postponements/[^/]+/decision|" +
         @"company-rules/[^/]+/decision|tenant-definitions/[^/]+/decision|vessels/[^/]+/crew/work-rest/ledgers/[^/]+/state|safety-records/[^/]+/steps|safety-events/[^/]+/close)$", RegexOptions.CultureInvariant);
 
+    private const string Author = "person-link-fixture";
+    // A test that links an account itself takes the place of the fixture: the fixture's active link of that account ends (it stays approved, so it still resolves).
+    internal static async Task Yield(PoseidonDbContext db, IEnumerable<Guid> accounts, CancellationToken ct)
+    {
+        var ids = accounts.ToArray(); var now = DateTimeOffset.UtcNow;
+        foreach (var link in await db.HrPersonAccounts.Where(l => ids.Contains(l.AccountId) && l.State == "Active" && l.Authors.Contains(Author)).ToArrayAsync(ct)) { link.State = "Ended"; link.EndedBy = "synthetic-approver"; link.EndedAt = now; }
+        await db.SaveChangesAsync(ct);
+    }
     // An account that the test keeps without a person link.
     internal void Skip(params Guid[] accounts) { foreach (var a in accounts) skip[a] = 0; }
     internal IStartupFilter StartupFilter() => new Filter(this);
@@ -63,7 +71,7 @@ internal sealed class PersonLinkFixture(Func<string> connection)
         db.Employments.Add(new() { TenantId = tenant, Id = employment, PersonId = person, LegalEntityId = company, EmployeeNo = "SYN-" + employment.ToString("N")[..8], EmploymentType = "Employee",
             StartAt = now.AddDays(-30), CreatedBy = "synthetic-test", CreatedAt = now });
         db.HrPersonAccounts.Add(new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment, PersonId = person, LegalEntityId = company, AccountId = account, State = active ? "Active" : "Ended",
-            Authors = ["synthetic-test"], CreatedBy = "synthetic-test", CreatedAt = now, ApprovedBy = "synthetic-approver", ApprovedAt = now, EndedBy = active ? null : "synthetic-approver", EndedAt = active ? null : now });
+            Authors = [Author], CreatedBy = "synthetic-test", CreatedAt = now, ApprovedBy = "synthetic-approver", ApprovedAt = now, EndedBy = active ? null : "synthetic-approver", EndedAt = active ? null : now });
     }
 
     private sealed class Filter(PersonLinkFixture fixture) : IStartupFilter
