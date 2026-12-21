@@ -485,10 +485,15 @@ internal sealed partial record AuditMetadata
 {
     // PS-VDR-AN-01 G18: closed codes, counts and references only. Reasons, observations, evidence references, onboard locations, digests,
     // device serial numbers and sample values are withheld; no witness or reporter identity exists in these rows.
+    private static readonly string[] CopyStates = ["OPEN", "SEALED"];
     private static AuditMetadata? VdrProjection(EntityEntry entry)
     {
         string? BeforeState(string property, params string[] allowed) => entry.State == EntityState.Added ? null : Closed((string)entry.Property(property).OriginalValue!, allowed);
         long? Before(string property) => entry.State == EntityState.Added ? null : (long?)entry.Property(property).OriginalValue;
+        // Rows without a revision column carry their lifecycle step (1-based position in the closed state list) as before/after
+        // evidence, the same pattern as WorkflowTask; insert-only rows are step 1.
+        long Step(string? state, string[] states) => Array.IndexOf(states, state) + 1 is var i and > 0 ? i : 1;
+        long? BeforeStep(string property, string[] states) => entry.State == EntityState.Added ? null : Step((string?)entry.Property(property).OriginalValue, states);
         return entry.Entity switch
         {
             VdrDevice d => new(d.VesselId, d.Id, "VdrDevice", Before("Revision"), d.Revision, Fields(
@@ -497,25 +502,25 @@ internal sealed partial record AuditMetadata
                 Field("Profile", null, null, "ValuesWithheld"))),
             VdrDeviceRevision r => new(r.VesselId, r.DeviceId, "VdrDeviceRevision", null, r.Revision, Fields(
                 Field("ReasonCode", null, Closed(r.ReasonCode, "SAVE", "APPLICABILITY")), Field("ContentJson", null, null, "RevisionReference"))),
-            VdrTestTask t => new(t.VesselId, t.Id, "VdrTestTask", null, null, Fields(Field("State", BeforeState("State", VdrPolicy.TestTaskStates), Closed(t.State, VdrPolicy.TestTaskStates)))),
-            VdrAnnualTest t => new(t.VesselId, t.Id, "VdrAnnualTest", null, null, Fields(
+            VdrTestTask t => new(t.VesselId, t.Id, "VdrTestTask", BeforeStep("State", VdrPolicy.TestTaskStates), Step(t.State, VdrPolicy.TestTaskStates), Fields(Field("State", BeforeState("State", VdrPolicy.TestTaskStates), Closed(t.State, VdrPolicy.TestTaskStates)))),
+            VdrAnnualTest t => new(t.VesselId, t.Id, "VdrAnnualTest", null, 1, Fields(
                 Field("Result", null, Closed(t.Result, VdrPolicy.TestResults)), Field("Certificate", null, Closed(VdrPolicy.CertificateState(t.CertificateNo, t.EvidenceRef), VdrPolicy.CertificateMissing, VdrPolicy.CertificateDeclared)))),
             VdrPreservationTask t => new(t.VesselId, t.Id, "VdrPreservationTask", Before("Revision"), t.Revision, Fields(
                 Field("State", BeforeState("State", VdrPolicy.TaskStates), Closed(t.State, VdrPolicy.TaskStates)), Field("AttemptNo", null, Number(t.AttemptNo)), Field("Case", null, "OwnerReference"))),
             VdrTaskStatement s => new(s.VesselId, s.TaskId, "VdrTaskStatement", null, s.Seq, Fields(
                 Field("Kind", null, Closed(s.Kind, VdrPolicy.StatementKinds)), Field("ToState", null, Closed(s.ToState, VdrPolicy.TaskStates)),
                 Field("Reason", null, null, "ValuesWithheld"), Field("EvidenceRef", null, null, "ValuesWithheld"))),
-            VdrSourcePackage p => new(p.VesselId, p.Id, "VdrSourcePackage", null, null, Fields(
+            VdrSourcePackage p => new(p.VesselId, p.Id, "VdrSourcePackage", BeforeStep("State", VdrPolicy.PackageStates), Step(p.State, VdrPolicy.PackageStates), Fields(
                 Field("State", BeforeState("State", VdrPolicy.PackageStates), Closed(p.State, VdrPolicy.PackageStates)), Field("ContentClass", null, Closed(p.ContentClass, VdrPolicy.ContentClasses)),
                 Field("HashBasis", null, Closed(p.HashBasis, VdrPolicy.HashBases)), Field("Digest", null, null, "ValuesWithheld"), Field("LocalRef", null, null, "ValuesWithheld"))),
-            VdrCaseLink l => new(l.VesselId, l.CaseId, "VdrCaseLink", null, null, Fields(Field("Kind", null, Closed(l.Kind, "PACKAGE", "TUG_JOB")), Field("Reason", null, null, "ValuesWithheld"))),
-            VdrDerivedCopy c => new(c.VesselId, c.Id, "VdrDerivedCopy", null, null, Fields(
+            VdrCaseLink l => new(l.VesselId, l.CaseId, "VdrCaseLink", null, 1, Fields(Field("Kind", null, Closed(l.Kind, "PACKAGE", "TUG_JOB")), Field("Reason", null, null, "ValuesWithheld"))),
+            VdrDerivedCopy c => new(c.VesselId, c.Id, "VdrDerivedCopy", BeforeStep("State", CopyStates), Step(c.State, CopyStates), Fields(
                 Field("State", BeforeState("State", "OPEN", "SEALED"), Closed(c.State, "OPEN", "SEALED")), Field("SampleCount", null, Number(c.SampleCount)), Field("ConsentRef", null, null, "ValuesWithheld"))),
             VdrCopyChunk k => new(k.VesselId, k.CopyId, "VdrCopyChunk", null, k.ChunkNo, Fields(Field("Count", null, Number(k.Count)))),
             VdrTimelineSample s => new(s.VesselId, s.CopyId, "VdrTimelineSample", null, s.Seq, Fields(Field("Quality", null, Closed(s.Quality, VdrPolicy.Qualities)), Field("Value", null, null, "ValuesWithheld"))),
-            VdrTimelineEntry x => new(x.VesselId, x.CaseId, "VdrTimelineEntry", null, null, Fields(
+            VdrTimelineEntry x => new(x.VesselId, x.CaseId, "VdrTimelineEntry", null, 1, Fields(
                 Field("Source", null, Closed(x.Source, VdrPolicy.EntrySources)), Field("TimeQuality", null, Closed(x.TimeQuality, VdrPolicy.TimeQualities)), Field("Observation", null, null, "ValuesWithheld"))),
-            VdrReview r => new(r.VesselId, r.Id, "VdrReview", null, r.Revision, Fields(
+            VdrReview r => new(r.VesselId, r.Id, "VdrReview", Before("Revision"), r.Revision, Fields(
                 Field("State", BeforeState("State", VdrPolicy.ReviewStates), Closed(r.State, VdrPolicy.ReviewStates)), Field("Content", null, null, "RevisionReference"))),
             _ => null
         };

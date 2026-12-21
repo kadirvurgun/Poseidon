@@ -66,6 +66,11 @@ public sealed partial class DirectoryWorkspaceTests
         await VdrCode(await Send(c, Vdr("device/applicability"), new VdrApplicabilityCommand(none.Device.Version, VdrPolicy.OutOfScope, "FICTIONAL reasoned basis text", null)), HttpStatusCode.Forbidden, "separation_of_duties");
         var present = await RiskOk<VdrDeviceViewDto>(await Send(c, Vdr("device"), VdrDeviceCmd(none.Device.Version)));
         Assert.Empty(present.Device!.Missing); Assert.True(present.Device.AutomaticReading); Assert.Equal("DUE_DATE_UNKNOWN", present.TestDueState);
+        // A second person decides applicability with a reasoned basis; the decision carries its decider and keeps the device revision chain.
+        var assessor = Guid.NewGuid(); await VdrAs(c, host.Services, assessor, VdrAll);
+        var assessed = await RiskOk<VdrDeviceViewDto>(await Send(c, Vdr("device/applicability"), new VdrApplicabilityCommand(present.Device.Version, VdrPolicy.Required, "FICTIONAL reasoned basis text", null)));
+        Assert.Equal((VdrPolicy.Required, (Guid?)assessor, present.Device.Revision + 1), (assessed.Device!.Applicability, assessed.Device.ApplicabilityBy, assessed.Device.Revision));
+        await VdrAs(c, host.Services, technical, VdrAll);
         // T10: one open annual test task per device.
         var period = DateTime.UtcNow.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var planned = await RiskOk<VdrDeviceViewDto>(await Send(c, Vdr("device/test-tasks"), new VdrTestTaskCommand(Guid.NewGuid(), period, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)))));
