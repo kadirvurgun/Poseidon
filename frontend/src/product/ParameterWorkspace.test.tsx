@@ -242,12 +242,15 @@ it('states the missing schedule and consumer backends instead of drawing healthy
   expect(screen.getByText('No approved value is waiting for its start time.')).toBeVisible()
   expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('parameter-changes?state=SCHEDULED'))).toBe(true)
   view.unmount()
-  open('/consumers')
-  const usage = await screen.findByRole('region', { name: 'Usage health' })
-  expect(usage.querySelector('[data-heartbeat="unknown"]')).toHaveTextContent('Unknown')
-  expect(usage.querySelector('[data-adapter="OWNER_ADAPTER_NOT_REGISTERED"]')).toHaveTextContent('Not registered')
-  // U-20: a value kept on its owner record is listed with the screen where it is entered and applied.
-  const owned = within(usage).getByTestId('owner-applied'); expect(owned.querySelector('[data-owner-applied="account.invite_hours"]')).not.toBeNull()
+  // UXF-06: the usage tab reads real usage counts (UsageHealthPanel.test.tsx); it no longer draws unknown parameter heartbeats.
+  const consumers = open('/consumers')
+  const usage = await screen.findByTestId('usage-health')
+  expect(usage.querySelector('[data-heartbeat]')).toBeNull()
+  expect(await within(usage).findByRole('alert')).toHaveTextContent('Usage could not be read.')
+  consumers.unmount()
+  // U-20: a value kept on its owner record is listed with the screen where it is entered and applied (now under the system definitions).
+  open('/registry')
+  const owned = await screen.findByTestId('owner-applied'); expect(owned.querySelector('[data-owner-applied="account.invite_hours"]')).not.toBeNull()
   expect(owned.querySelector('[data-owner-applied="rpt.not_built"]')).toBeNull()
   expect(within(owned).getByRole('button', { name: 'Open the owner page' })).toBeVisible()
 })

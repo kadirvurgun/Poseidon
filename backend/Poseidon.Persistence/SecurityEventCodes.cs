@@ -103,6 +103,8 @@ public static class SecurityEventCodes
         "AccountProfile", "UserGroupAdministration", "TenantAdministration",
         // IDENTITY-LOCAL-01 WP-C: the signed-in user links / unlinks an external identity.
         "ExternalLink",
+        // UXF-06 usage health (counts of sign-ins and audited changes; no record content).
+        "UsageHealthRead",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static IReadOnlySet<string> Results { get; } = ((string[])
     [

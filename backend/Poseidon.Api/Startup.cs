@@ -315,6 +315,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapRecordReferences();
             endpoints.MapDailyEngineReferences();
             endpoints.MapAuditHistory();
+            endpoints.MapUsageHealth();
             endpoints.MapSecureFiles();
             endpoints.MapDocuments();
             endpoints.MapControlledDocuments();

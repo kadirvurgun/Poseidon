@@ -10,6 +10,7 @@ import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
 import { useAdminCommand } from './UserAdminWorkspace'
 import { CompanyRulesPanel } from './CompanyRulesPanel'
+import { UsageHealthPanel } from './UsageHealthPanel'
 import { ChangeDetail, DefinitionDetail, DraftForm } from './ParameterPanels'
 import { EffectiveView, RevisionBadge, RiskBadge, ScopeView, StatusBadge, ValueView, When, parameterCopy, word, type Copy } from './parameter-view'
 import { classifications, inventoryStatuses, parameterApi, parameterKey, risks, sendParameter, type Change, type ChangePage, type ChangeSummary, type Definition, type Inventory,
@@ -173,7 +174,8 @@ export function ParameterWorkspace() {
           actorId={user?.actorId ?? null} disabled={disabled} run={cmd.run} move={move}/>}
         {route.view === 'registry' && <Registry t={t} lang={lang} inventory={data.inventory} move={move}/>}
         {route.view === 'rules' && <CompanyRulesPanel language={lang} user={user} offline={offline}/>}
-        {route.view === 'consumers' && <Consumers t={t} inventory={data.inventory} definitions={data.definitions} move={move}/>}
+        {/* UXF-06: "Kullanım sağlığı" counts real use (sign-ins, changes per module and person) instead of unknown parameter heartbeats. */}
+        {route.view === 'consumers' && <UsageHealthPanel language={lang} offline={offline}/>}
       </>}
       </>
     </main>
@@ -273,23 +275,8 @@ function Registry({ t, lang, inventory, move }: { t: Copy; lang: AppLocale; inve
         <th scope="row"><Button type="button" variant="link" title={o.owner} onClick={() => move(inventoryHref({ ...emptyQuery, owner: o.owner }))}>{documentTitle(o.document) ?? o.owner}</Button></th>
         <td data-label={t.sourceDocument}>{documentTitle(o.document) ?? t.notDeclared}<TechnicalDetails language={lang}><bdi dir="ltr">{o.owner} · {o.document ?? t.notDeclared}</bdi></TechnicalDetails></td><td data-label={t.total}>{o.total}</td><td data-label={t.implementedCount}>{o.usable}</td>
         <td data-label={t.status_NOT_IMPLEMENTED}>{o.total - o.usable}</td></tr>)}</tbody></table></div>
-  </section>
-}
-
-// CFG-S07: only the registration facts the server has. No consumer reports a version, epoch or heartbeat, so none is drawn.
-function Consumers({ t, inventory, definitions, move }: { t: Copy; inventory: Inventory; definitions: Definition[]; move: Move }) {
-  return <section aria-label={t.tab_consumers}>
-    <h2>{t.tab_consumers}</h2>
-    <p role="note" data-state="not-configured">{t.consumersNote}</p>
-    <div className="parameter-table"><table>
-      <thead><tr><th scope="col">{t.parameter}</th><th scope="col">{t.owner}</th><th scope="col">{t.adapter}</th><th scope="col">{t.heartbeat}</th></tr></thead>
-      <tbody>{definitions.map(d => <tr key={d.key} data-consumer={d.key}>
-        <th scope="row"><Button type="button" variant="link" title={d.key} onClick={() => move(`${base}/definitions/${d.key}`)}>{parameterTitle(d.key)}</Button></th>
-        <td data-label={t.owner}>{documentTitle(inventory.items.find(i => i.key === d.key)?.ownerDocument) ?? t.notDeclared}</td>
-        <td data-label={t.adapter}><Badge tone={d.ownerVerification === 'NOT_REQUIRED' ? 'neutral' : 'warning'} data-adapter={d.ownerVerification}>{word(t, 'adapter_' + d.ownerVerification)}</Badge></td>
-        <td data-label={t.heartbeat}><Badge tone="warning" data-heartbeat="unknown">{t.unknown}</Badge></td></tr>)}</tbody></table></div>
+    {/* U-20 (moved here by UXF-06 from the old consumer tab): values kept on their owner record, with the screen where they are entered. */}
     <OwnerApplied t={t} inventory={inventory} move={move}/>
-    <EnterpriseActions align="start"><Button type="button" variant="outline" onClick={() => move('/app/system-health')}>{t.openHealth}</Button></EnterpriseActions>
   </section>
 }
 
