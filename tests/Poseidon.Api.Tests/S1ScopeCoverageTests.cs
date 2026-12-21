@@ -206,6 +206,7 @@ public sealed partial class DirectoryWorkspaceTests
     [Fact]
     public async Task Every_current_critical_write_requires_a_real_server_role_even_when_read_scope_is_valid()
     {
+        PersonLinks.Off(); // denied probes must persist nothing; the HR link precondition belongs to decisions, which these probes never reach
         await using var host = Host();
         host.Services.GetRequiredService<FederationSettings>().Memberships[0].RoleReferences = [];
         using var client = Client(host); await Token(client);

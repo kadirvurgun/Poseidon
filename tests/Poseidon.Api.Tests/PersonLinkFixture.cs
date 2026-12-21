@@ -39,12 +39,16 @@ internal sealed class PersonLinkFixture(Func<string> connection)
         foreach (var link in await db.HrPersonAccounts.Where(l => ids.Contains(l.AccountId) && l.State == "Active" && l.Authors.Contains(Author)).ToArrayAsync(ct)) { link.State = "Ended"; link.EndedBy = "synthetic-approver"; link.EndedAt = now; }
         await db.SaveChangesAsync(ct);
     }
+    private volatile bool off;
+    // A test whose requests are all refused probes (it asserts that nothing is written) plays no HR precondition.
+    internal void Off() => off = true;
     // An account that the test keeps without a person link.
     internal void Skip(params Guid[] accounts) { foreach (var a in accounts) skip[a] = 0; }
     internal IStartupFilter StartupFilter() => new Filter(this);
 
     private async Task Before(HttpContext context)
     {
+        if (off) return;
         var auth = await context.AuthenticateAsync("DirectorySynthetic"); if (!auth.Succeeded) return;
         if (context.RequestServices.GetRequiredService<ActorResolver>().Resolve(auth.Principal!) is not { } actor) return;
         seen[actor.Id] = actor.TenantId;
