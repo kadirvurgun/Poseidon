@@ -48,6 +48,13 @@
     },
     "business": "This action is not possible in the record's current state.",
     "codes": {
+      "duplicate_name": "A record with this name already exists; enter another name.",
+      "profile_enabled": "The profile is enabled; switch it off before changing or deleting it.",
+      "test_not_supported": "A connection test is not available for this integration type yet.",
+      "branding_not_configured": "Save the company name and short mark first, then upload a logo.",
+      "profile_incomplete": "Required fields of the profile are missing; complete them before enabling it.",
+      "profile_test_required": "Test the connection successfully with the current version of the profile before enabling it.",
+      "missing": "Required information is missing.",
       "crew_assignment_not_eligible": "Этот человек не пригоден к назначению: каждый фактор (ПДНВ, медицинская годность, тип судна, обучение, часы отдыха, компетенция должности) должен быть выполнен. Сохраните назначение как запланированное или черновик, дополните недостающие записи и повторите попытку.",
       "crew_assignment_position_required": "Назначению на борту нужна должность: без неё ни одно требование нельзя проверить, поэтому оно не может быть пригодным. Выберите должность или сохраните назначение как запланированное или черновик.",
       "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",

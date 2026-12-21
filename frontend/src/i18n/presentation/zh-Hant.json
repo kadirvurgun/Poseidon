@@ -48,6 +48,13 @@
     },
     "business": "This action is not possible in the record's current state.",
     "codes": {
+      "duplicate_name": "A record with this name already exists; enter another name.",
+      "profile_enabled": "The profile is enabled; switch it off before changing or deleting it.",
+      "test_not_supported": "A connection test is not available for this integration type yet.",
+      "branding_not_configured": "Save the company name and short mark first, then upload a logo.",
+      "profile_incomplete": "Required fields of the profile are missing; complete them before enabling it.",
+      "profile_test_required": "Test the connection successfully with the current version of the profile before enabling it.",
+      "missing": "Required information is missing.",
       "crew_assignment_not_eligible": "此人不適任該派任：每個因素（STCW、體檢、船型、訓練、休息時間、職位能力）都必須通過。請將其儲存為計畫或草稿，補齊缺失紀錄後重試。",
       "crew_assignment_position_required": "在船派任必須有職位：沒有職位就無法核查任何要求，因此不可能適任。請選擇職位，或將派任儲存為計畫或草稿。",
       "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",

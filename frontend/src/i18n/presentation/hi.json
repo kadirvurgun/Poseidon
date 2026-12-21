@@ -48,6 +48,13 @@
     },
     "business": "This action is not possible in the record's current state.",
     "codes": {
+      "duplicate_name": "A record with this name already exists; enter another name.",
+      "profile_enabled": "The profile is enabled; switch it off before changing or deleting it.",
+      "test_not_supported": "A connection test is not available for this integration type yet.",
+      "branding_not_configured": "Save the company name and short mark first, then upload a logo.",
+      "profile_incomplete": "Required fields of the profile are missing; complete them before enabling it.",
+      "profile_test_required": "Test the connection successfully with the current version of the profile before enabling it.",
+      "missing": "Required information is missing.",
       "crew_assignment_not_eligible": "यह व्यक्ति नियुक्ति के लिए पात्र नहीं है: प्रत्येक कारक (STCW, चिकित्सीय फिटनेस, पोत प्रकार, प्रशिक्षण, विश्राम घंटे, पद दक्षता) उत्तीर्ण होना चाहिए। इसे नियोजित या मसौदे के रूप में सहेजें, अनुपस्थित अभिलेख पूरे करें और फिर प्रयास करें।",
       "crew_assignment_position_required": "जहाज़ पर नियुक्ति के लिए पद आवश्यक है: इसके बिना कोई आवश्यकता जाँची नहीं जा सकती, इसलिए यह पात्र नहीं हो सकती। पद चुनें या नियुक्ति को नियोजित या मसौदे के रूप में सहेजें।",
       "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
