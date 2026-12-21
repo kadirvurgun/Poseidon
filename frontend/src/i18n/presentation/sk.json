@@ -303,7 +303,8 @@
       "certificate_writer_cannot_verify": "Kto tento certifikát napísal, nemôže ho overiť, ani iným účtom; overí ho iná osoba.",
       "credential_holder_cannot_verify": "Držiteľ osvedčenia ho nemôže overiť; overí ho iná osoba.",
       "person_link_required_to_decide": "Najprv tento účet prepojte s osobou v personálnom oddelení; kontrola druhou osobou musí vedieť, kto ste.",
-      "writer_person_link_required": "Účet, ktorý toto zapísal, nie je prepojený s osobou; najprv ho prepojí personálne oddelenie."
+      "writer_person_link_required": "Účet, ktorý toto zapísal, nie je prepojený s osobou; najprv ho prepojí personálne oddelenie.",
+      "independent_reviewer_required": "Tento krok musí urobiť iná osoba než autor návrhu, pravidla alebo predchádzajúceho kroku."
     }
   },
   "code": {
@@ -627,6 +628,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Kritickosť poruchy bola znížená a nikto iný ju neposúdil",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Je otvorená porucha posúdená ako kritická",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Kritickosť poruchy bola znížená a nikto iný ju neposúdil",
+    "CLOSURE_WAITING_SECOND_PERSON": "Udalosť uzavrela jedna osoba a čaká na potvrdenie druhou osobou",
+    "DEFECT_CLOSURE_UNCONFIRMED": "Porucha je uzavretá, ale nie je potvrdené, že ju overili a uzavreli dve rôzne osoby",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Zistenie z cvičenia bolo odstránené a nikto iný ho nepreveril",
     "ABORTED": "Predčasne ukončené",
     "ACTIVE": "Aktívne",

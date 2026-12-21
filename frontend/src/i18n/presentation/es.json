@@ -303,7 +303,8 @@
       "certificate_writer_cannot_verify": "Quien redactó este certificado no puede verificarlo, tampoco con otra cuenta; lo verifica otra persona.",
       "credential_holder_cannot_verify": "El titular de un título no puede verificarlo; lo verifica otra persona.",
       "person_link_required_to_decide": "Vincule primero esta cuenta a una persona en RR. HH.; una comprobación por segunda persona necesita saber quién es usted.",
-      "writer_person_link_required": "La cuenta que escribió esto no está vinculada a una persona; primero RR. HH. la vincula."
+      "writer_person_link_required": "La cuenta que escribió esto no está vinculada a una persona; primero RR. HH. la vincula.",
+      "independent_reviewer_required": "Este paso debe darlo una persona distinta de quien redactó el borrador, la regla o el paso anterior."
     }
   },
   "code": {
@@ -627,6 +628,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Se rebajó la criticidad de un defecto y ninguna otra persona lo ha evaluado",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Hay abierto un defecto evaluado como crítico",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Se rebajó la criticidad de un defecto y ninguna otra persona lo ha evaluado",
+    "CLOSURE_WAITING_SECOND_PERSON": "Una sola persona cerró el evento; una segunda persona debe confirmarlo",
+    "DEFECT_CLOSURE_UNCONFIRMED": "El defecto está cerrado, pero no consta que dos personas distintas lo verificaran y cerraran",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Se quitó una observación de un ejercicio y ninguna otra persona la ha revisado",
     "ABORTED": "Detenido antes del final",
     "ACTIVE": "Activo",

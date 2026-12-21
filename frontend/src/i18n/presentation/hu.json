@@ -303,7 +303,8 @@
       "certificate_writer_cannot_verify": "Aki ezt a tanúsítványt írta, nem igazolhatja, más fiókkal sem; egy másik személy igazolja.",
       "credential_holder_cannot_verify": "A képesítés birtokosa nem igazolhatja azt; egy másik személy igazolja.",
       "person_link_required_to_decide": "Először kapcsolja ezt a fiókot egy személyhez a HR-ben; a második személyes ellenőrzésnek tudnia kell, ki Ön.",
-      "writer_person_link_required": "A bejegyzést író fiók nincs személyhez kapcsolva; előbb a HR kapcsolja össze."
+      "writer_person_link_required": "A bejegyzést író fiók nincs személyhez kapcsolva; előbb a HR kapcsolja össze.",
+      "independent_reviewer_required": "Ezt a lépést más személynek kell megtennie, mint aki a tervezetet, a szabályt vagy az előző lépést írta."
     }
   },
   "code": {
@@ -627,6 +628,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Egy hiba kritikusságát csökkentették, és más nem értékelte",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Nyitott egy kritikusnak értékelt hiba",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Egy hiba kritikusságát csökkentették, és más nem értékelte",
+    "CLOSURE_WAITING_SECOND_PERSON": "Az eseményt egyetlen személy zárta le; egy második személynek meg kell erősítenie",
+    "DEFECT_CLOSURE_UNCONFIRMED": "A hiba le van zárva, de nincs megerősítve, hogy két különböző személy ellenőrizte és zárta le",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Egy gyakorlat megállapítását eltávolították, és más nem vizsgálta felül",
     "ABORTED": "Idő előtt leállítva",
     "ACTIVE": "Aktív",

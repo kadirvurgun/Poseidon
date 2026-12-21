@@ -2481,6 +2481,7 @@
       "reviewNotReporter": "Olayı siz bildirdiniz; bu olayın incelemesini onaylayamazsınız.",
       "r_SEVERITY_POLICY_BLOCKING": "Şirket şiddet politikasına göre engeller",
       "r_SEVERITY_POLICY_REVIEW": "Şirket şiddet politikasına göre inceleme gerekir",
+      "r_CLOSURE_WAITING_SECOND_PERSON": "Olayı tek bir kişi kapattı; ikinci bir kişinin onaylaması gerekiyor",
       "r_SEVERITY_POLICY_UNCONFIGURED": "Şiddet politikası yok – inceleme gerekir"
     },
     "DepartureReadiness_tsx_copy": {

@@ -2481,6 +2481,7 @@
       "reviewNotReporter": "You reported this event, so you cannot review its investigation.",
       "r_SEVERITY_POLICY_BLOCKING": "Blocks under the company severity policy",
       "r_SEVERITY_POLICY_REVIEW": "Review required by the company severity policy",
+      "r_CLOSURE_WAITING_SECOND_PERSON": "Una sola persona cerró el evento; una segunda persona debe confirmarlo",
       "r_SEVERITY_POLICY_UNCONFIGURED": "No severity policy – review required"
     },
     "DepartureReadiness_tsx_copy": {

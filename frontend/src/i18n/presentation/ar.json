@@ -303,7 +303,8 @@
       "certificate_writer_cannot_verify": "من كتب هذه الشهادة لا يمكنه التحقق منها، ولا بحساب آخر؛ يتحقق منها شخص آخر.",
       "credential_holder_cannot_verify": "لا يمكن لحامل الشهادة التحقق منها؛ يتحقق منها شخص آخر.",
       "person_link_required_to_decide": "اربط هذا الحساب بشخص في الموارد البشرية أولاً؛ يجب أن يعرف فحص الشخص الثاني من أنت.",
-      "writer_person_link_required": "الحساب الذي كتب هذا غير مرتبط بشخص؛ تربطه الموارد البشرية أولاً."
+      "writer_person_link_required": "الحساب الذي كتب هذا غير مرتبط بشخص؛ تربطه الموارد البشرية أولاً.",
+      "independent_reviewer_required": "يجب أن يتخذ هذه الخطوة شخص آخر غير من كتب المسودة أو القاعدة أو الخطوة السابقة."
     }
   },
   "code": {
@@ -627,6 +628,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "خُفضت درجة خطورة عطل ولم يقيّمه شخص آخر",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "يوجد عطل مفتوح قُيّم على أنه حرج",
     "CRITICALITY_LOWERED_UNCONFIRMED": "خُفضت درجة خطورة عطل ولم يقيّمه شخص آخر",
+    "CLOSURE_WAITING_SECOND_PERSON": "أغلق شخص واحد الحدث، وينتظر تأكيد شخص آخر",
+    "DEFECT_CLOSURE_UNCONFIRMED": "أُغلق العطل، لكن لم يتأكد أن شخصين مختلفين قاما بالتحقق والإغلاق",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "أُزيلت ملاحظة تدريب ولم يراجعها شخص آخر",
     "ABORTED": "أُوقف قبل النهاية",
     "ACTIVE": "نشط",

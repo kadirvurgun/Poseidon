@@ -303,7 +303,8 @@
       "certificate_writer_cannot_verify": "Bu sertifikayı yazan kişi, başka bir hesapla da olsa, onu doğrulayamaz; başka bir kişi doğrular.",
       "credential_holder_cannot_verify": "Belgenin sahibi kendi belgesini doğrulayamaz; başka bir kişi doğrular.",
       "person_link_required_to_decide": "Önce bu hesabı İK'da bir kişiye bağlayın; ikinci kişi kontrolü kim olduğunuzu bilmelidir.",
-      "writer_person_link_required": "Bunu yazan hesap bir kişiye bağlı değil; önce İK bağlar."
+      "writer_person_link_required": "Bunu yazan hesap bir kişiye bağlı değil; önce İK bağlar.",
+      "independent_reviewer_required": "Bu adımı taslağı, kuralı veya önceki adımı yazandan başka bir kişi atmalıdır."
     }
   },
   "code": {
@@ -627,6 +628,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Bir arızanın kritikliği düşürüldü ve başka bir kişi değerlendirmedi",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Kritik olarak değerlendirilmiş bir arıza açık",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Bir arızanın kritikliği düşürüldü ve başka bir kişi değerlendirmedi",
+    "CLOSURE_WAITING_SECOND_PERSON": "Olayı tek bir kişi kapattı; ikinci bir kişinin onaylaması gerekiyor",
+    "DEFECT_CLOSURE_UNCONFIRMED": "Arıza kapatıldı, ancak doğrulayan ve kapatanın iki farklı kişi olduğu teyit edilmedi",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Bir talim bulgusu kaldırıldı ve başka bir kişi incelemedi",
     "ABORTED": "Bitmeden durduruldu",
     "ACTIVE": "Etkin",

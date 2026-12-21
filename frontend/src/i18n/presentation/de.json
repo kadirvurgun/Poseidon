@@ -303,7 +303,8 @@
       "certificate_writer_cannot_verify": "Wer dieses Zertifikat geschrieben hat, kann es nicht verifizieren, auch nicht mit einem anderen Konto; eine andere Person verifiziert es.",
       "credential_holder_cannot_verify": "Der Inhaber eines Befähigungsnachweises kann ihn nicht verifizieren; eine andere Person verifiziert ihn.",
       "person_link_required_to_decide": "Verknüpfen Sie dieses Konto zuerst in der Personalabteilung mit einer Person; eine Zweitprüfung muss wissen, wer Sie sind.",
-      "writer_person_link_required": "Das Konto, das dies geschrieben hat, ist mit keiner Person verknüpft; zuerst verknüpft die Personalabteilung es."
+      "writer_person_link_required": "Das Konto, das dies geschrieben hat, ist mit keiner Person verknüpft; zuerst verknüpft die Personalabteilung es.",
+      "independent_reviewer_required": "Diesen Schritt muss eine andere Person tun als die, die den Entwurf, die Regel oder den vorigen Schritt verfasst hat."
     }
   },
   "code": {
@@ -627,6 +628,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Ein Mangel wurde weniger kritisch eingestuft, und keine andere Person hat ihn bewertet",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Ein als kritisch bewerteter Mangel ist offen",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Ein Mangel wurde weniger kritisch eingestuft, und keine andere Person hat ihn bewertet",
+    "CLOSURE_WAITING_SECOND_PERSON": "Eine Person hat das Ereignis allein geschlossen; eine zweite Person muss es bestätigen",
+    "DEFECT_CLOSURE_UNCONFIRMED": "Der Mangel ist geschlossen, aber es ist nicht bestätigt, dass zwei verschiedene Personen geprüft und geschlossen haben",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Eine Übungsfeststellung wurde entfernt, und keine andere Person hat sie geprüft",
     "ABORTED": "Vorzeitig abgebrochen",
     "ACTIVE": "Aktiv",

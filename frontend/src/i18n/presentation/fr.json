@@ -303,7 +303,8 @@
       "certificate_writer_cannot_verify": "La personne qui a rédigé ce certificat ne peut pas le vérifier, même avec un autre compte ; une autre personne le vérifie.",
       "credential_holder_cannot_verify": "Le titulaire d'un titre ne peut pas le vérifier ; une autre personne le vérifie.",
       "person_link_required_to_decide": "Reliez d'abord ce compte à une personne dans les RH ; un contrôle par une seconde personne doit savoir qui vous êtes.",
-      "writer_person_link_required": "Le compte qui a écrit ceci n'est lié à aucune personne ; les RH doivent d'abord le lier."
+      "writer_person_link_required": "Le compte qui a écrit ceci n'est lié à aucune personne ; les RH doivent d'abord le lier.",
+      "independent_reviewer_required": "Cette étape doit être faite par une autre personne que celle qui a rédigé le brouillon, la règle ou l'étape précédente."
     }
   },
   "code": {
@@ -627,6 +628,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "La criticité d'une défaillance a été abaissée et aucune autre personne ne l'a évaluée",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Une défaillance évaluée comme critique est ouverte",
     "CRITICALITY_LOWERED_UNCONFIRMED": "La criticité d'une défaillance a été abaissée et aucune autre personne ne l'a évaluée",
+    "CLOSURE_WAITING_SECOND_PERSON": "Une seule personne a clôturé l'événement ; une deuxième personne doit le confirmer",
+    "DEFECT_CLOSURE_UNCONFIRMED": "La défaillance est clôturée, mais il n'est pas confirmé que deux personnes différentes l'ont vérifiée et clôturée",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Un constat d'exercice a été supprimé et aucune autre personne ne l'a examiné",
     "ABORTED": "Arrêté avant la fin",
     "ACTIVE": "Actif",

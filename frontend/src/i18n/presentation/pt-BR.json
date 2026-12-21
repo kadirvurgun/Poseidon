@@ -303,7 +303,8 @@
       "certificate_writer_cannot_verify": "Quem redigiu este certificado não pode verificá-lo, nem com outra conta; outra pessoa o verifica.",
       "credential_holder_cannot_verify": "O titular de um certificado de competência não pode verificá-lo; outra pessoa o verifica.",
       "person_link_required_to_decide": "Vincule primeiro esta conta a uma pessoa no RH; uma verificação por segunda pessoa precisa saber quem você é.",
-      "writer_person_link_required": "A conta que escreveu isto não está vinculada a uma pessoa; o RH a vincula primeiro."
+      "writer_person_link_required": "A conta que escreveu isto não está vinculada a uma pessoa; o RH a vincula primeiro.",
+      "independent_reviewer_required": "Esta etapa deve ser feita por uma pessoa diferente de quem escreveu o rascunho, a regra ou a etapa anterior."
     }
   },
   "code": {
@@ -627,6 +628,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "A criticidade de um defeito foi reduzida e nenhuma outra pessoa o avaliou",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Há um defeito aberto avaliado como crítico",
     "CRITICALITY_LOWERED_UNCONFIRMED": "A criticidade de um defeito foi reduzida e nenhuma outra pessoa o avaliou",
+    "CLOSURE_WAITING_SECOND_PERSON": "Uma única pessoa encerrou o evento; uma segunda pessoa precisa confirmá-lo",
+    "DEFECT_CLOSURE_UNCONFIRMED": "O defeito está encerrado, mas não está confirmado que duas pessoas diferentes o verificaram e encerraram",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Uma constatação de exercício foi removida e nenhuma outra pessoa a revisou",
     "ABORTED": "Interrompido antes do fim",
     "ACTIVE": "Ativo",

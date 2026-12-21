@@ -303,7 +303,8 @@
       "certificate_writer_cannot_verify": "Tämän todistuksen kirjoittaja ei voi varmentaa sitä, ei myöskään toisella tilillä; toinen henkilö varmentaa sen.",
       "credential_holder_cannot_verify": "Pätevyyskirjan haltija ei voi varmentaa sitä; toinen henkilö varmentaa sen.",
       "person_link_required_to_decide": "Liitä tämä tili ensin henkilöön HR:ssä; toisen henkilön tarkastuksen on tiedettävä, kuka olet.",
-      "writer_person_link_required": "Tämän kirjoittanutta tiliä ei ole liitetty henkilöön; henkilöstöhallinto liittää sen ensin."
+      "writer_person_link_required": "Tämän kirjoittanutta tiliä ei ole liitetty henkilöön; henkilöstöhallinto liittää sen ensin.",
+      "independent_reviewer_required": "Tämän vaiheen on tehtävä eri henkilö kuin luonnoksen, säännön tai edellisen vaiheen tekijä."
     }
   },
   "code": {
@@ -627,6 +628,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Vian kriittisyyttä alennettiin, eikä kukaan muu ole arvioinut sitä",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Kriittiseksi arvioitu vika on avoinna",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Vian kriittisyyttä alennettiin, eikä kukaan muu ole arvioinut sitä",
+    "CLOSURE_WAITING_SECOND_PERSON": "Yksi henkilö sulki tapahtuman yksin; toisen henkilön on vahvistettava se",
+    "DEFECT_CLOSURE_UNCONFIRMED": "Vika on suljettu, mutta ei ole vahvistettu, että kaksi eri henkilöä tarkasti ja sulki sen",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Harjoituksen havainto poistettiin, eikä kukaan muu ole tarkastanut sitä",
     "ABORTED": "Keskeytetty ennen loppua",
     "ACTIVE": "Aktiivinen",

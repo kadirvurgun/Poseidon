@@ -104,8 +104,11 @@ public static class HumanReviewEndpoints
     // evidence up to its revision and every author of the control up to its revision. null stands for an unattributed revision (no known person: never counts).
     internal static async Task<Guid?[]> VerificationInvolved(PoseidonDbContext db, Guid vessel, Guid submitter, Guid evidence, long evidenceRevision, Guid control, long controlRevision, CancellationToken ct)
     {
-        var authors = await db.ControlEvidenceRevisions.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == "Control" && e.Id == control && e.Revision <= controlRevision).Select(e => e.ActorId).Distinct().ToArrayAsync(ct);
-        return [submitter, .. await EvidenceWriters(db, vessel, evidence, evidenceRevision, ct), .. authors.Length == 0 ? [null] : authors];
+        // Earlier unattributed (seeded draft) revisions of the control are superseded content; the revision verified against must itself have a known author.
+        var authors = await db.ControlEvidenceRevisions.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == "Control" && e.Id == control && e.Revision <= controlRevision)
+            .Select(e => new { e.Revision, e.ActorId }).ToArrayAsync(ct);
+        Guid?[] controlAuthors = [.. authors.Where(x => x.ActorId != null).Select(x => x.ActorId).Distinct(), .. authors.Any(x => x.Revision == controlRevision && x.ActorId != null) ? Array.Empty<Guid?>() : [null]];
+        return [submitter, .. await EvidenceWriters(db, vessel, evidence, evidenceRevision, ct), .. controlAuthors];
     }
     public static void MapHumanReviews(this IEndpointRouteBuilder app)
     {
@@ -456,7 +459,7 @@ public static class HumanReviewEndpoints
             if (eh.Version != cmd.EvidenceVersion || ch.Version != cmd.ControlVersion) return await Fail(h, 409, "input_version_conflict");
             if (eh.WithdrawnAt != null) return await Fail(h, 409, "evidence_withdrawn");
             // DEV-028: a retired control has no current implementation; it cannot be newly verified.
-            if (cmd.State == "VERIFIED" && ch.ControlState == "RETIRED") return await Fail(h, 409, "control_retired");
+            if (cmd.State == "VERIFIED" && ch.ControlState == "RETIRED") return await Fail(h, 409, "controlAuthorsretired");
             var content = JsonSerializer.Deserialize<ControlEvidenceContent>(ev.ContentJson, Json)!; var now = h.UtcNow();
             if (OperationEquipmentInputs.Present(content) && cmd.EvaluationId != null && await db.ApplicabilityEvaluations.AnyAsync(e => e.Id == cmd.EvaluationId && e.IncludesOwningInputs, ct)) return await Fail(h, 409, "owning_verification_requires_independent_evaluation");
             if (OperationEquipmentInputs.Present(content) && (!await OperationEquipmentCommands.Check(db, a, vessel, ev.Id, content, ct) ||

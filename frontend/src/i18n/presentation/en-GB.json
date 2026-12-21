@@ -303,7 +303,8 @@
       "certificate_writer_cannot_verify": "Whoever wrote this certificate cannot verify it, also not with another account; another person verifies it.",
       "credential_holder_cannot_verify": "The holder of a credential cannot verify it; another person verifies it.",
       "person_link_required_to_decide": "Link this account to a person in HR first; a second-person check needs to know who you are.",
-      "writer_person_link_required": "The account that wrote this is not linked to a person; HR links it first."
+      "writer_person_link_required": "The account that wrote this is not linked to a person; HR links it first.",
+      "independent_reviewer_required": "This step must be taken by a person other than the one who wrote the draft, the rule or the previous step."
     }
   },
   "code": {
@@ -627,6 +628,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "A defect was made less critical, and no other person has assessed it",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "A defect that was assessed as critical is open",
     "CRITICALITY_LOWERED_UNCONFIRMED": "A defect was made less critical, and no other person has assessed it",
+    "CLOSURE_WAITING_SECOND_PERSON": "One person closed the event alone; a second person must confirm it",
+    "DEFECT_CLOSURE_UNCONFIRMED": "The defect is closed, but it is not confirmed that two different persons verified and closed it",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "A drill finding was taken away, and no other person has reviewed it",
     "ABORTED": "Stopped before the end",
     "ACTIVE": "Active",
