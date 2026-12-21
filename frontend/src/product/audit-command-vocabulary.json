@@ -707,7 +707,16 @@
     "CrewCorrectionRequestCreate": "PREPARATION_COMMAND",
     "CrewCredentialDraftReview": "HUMAN_REVIEW_WORKFLOW",
     "CrewCorrectionRequestDecide": "HUMAN_REVIEW_WORKFLOW",
-    "RiskStarterCopy": "PREPARATION_COMMAND"
+    "RiskStarterCopy": "PREPARATION_COMMAND",
+    "WageScaleSave": "PREPARATION_COMMAND",
+    "WageScaleStep": "HUMAN_REVIEW_WORKFLOW",
+    "PayrollStatementSave": "PREPARATION_COMMAND",
+    "PayrollStatementStep": "HUMAN_REVIEW_WORKFLOW",
+    "ExpenseClaimSave": "PREPARATION_COMMAND",
+    "ExpenseClaimStep": "HUMAN_REVIEW_WORKFLOW",
+    "AllotmentDecide": "HUMAN_REVIEW_WORKFLOW",
+    "AllotmentRequest": "PREPARATION_COMMAND",
+    "AllotmentEnd": "PREPARATION_COMMAND"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",
