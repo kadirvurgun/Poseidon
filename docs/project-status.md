@@ -2,6 +2,10 @@
 
 
 
+## STCW-PERSON-CREDENTIALS-02 — Belge türü kataloğu (Ayarlar), dört göz yayını; yerel doğrulandı, CI bekliyor, kabul edilmedi (21.12.2026)
+- Katalog: kod, grup, STCW referansı, geçerlilik, süresiz, endorsement, uyarı kademeleri, yerine geçme. Yazan yayımlayamaz. 30 aday STCW türü taslak olarak yüklenebilir. Kişi belgesinde tür katalogdan seçilir; yayımlanmamış tür gönderilemez.
+- Yerel: yeni domain sınıfı 14/14, API 853/853, Persistence 360/360, model kayması yok, sözleşme 46/46, tsc 0. PostgreSQL DEFERRED → CI. Matris/pozisyon bağlantısı açık. Ayrıntı: `docs/phases/STCW-PERSON-CREDENTIALS-02.md`.
+
 ## STCW-PERSON-CREDENTIALS-01 — Personel belgeleri kişiye bağlı (PO UAT, 19.12.2026); yerel doğrulandı, CI bekliyor, kabul edilmedi (21.12.2026)
 - Kişi kartında belge yönetimi (taslak/gönder/doğrula/yenile, taranmış kopya, beyan eden doğrulayamaz); gemi mürettebat kartı yalnız okur. Uygunluk, sicil, OCIMF ve çevrimdışı kopya kişiden okur; eski gemi kartı şablonu kişiye taslak yazar. Yeni PO analizleri kaynak sistemine eklendi.
 - Yerel: Domain 2892/2892, API 853/853, Persistence 360/360 (Integration hariç), tsc 0, ilgili vitest geçti. PostgreSQL DEFERRED → CI; bağımsız QA bekliyor. STCW-02..05 açık. Ayrıntı: `docs/phases/STCW-PERSON-CREDENTIALS-01.md`.

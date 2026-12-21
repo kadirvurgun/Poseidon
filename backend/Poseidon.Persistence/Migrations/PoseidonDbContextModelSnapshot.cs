@@ -3703,6 +3703,142 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("CredentialRevisions", "crew");
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.CredentialType", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int?>("DefaultValidityMonths")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("EndorsementRequired")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Group")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("NoExpiryAllowed")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("NoticeDays")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("StcwReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Substitutes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CredentialTypes_OpenCode")
+                        .HasFilter("\"State\" IN ('Draft', 'Active')");
+
+                    b.ToTable("CredentialTypes", "crew", t =>
+                        {
+                            t.HasCheckConstraint("CK_CredentialType_Values", "\"State\" IN ('Draft', 'Active', 'Retired', 'Cancelled') AND \"Group\" IN ('Coc', 'Endorsement', 'Cop', 'Medical', 'Identity', 'CompanyTraining') AND \"Code\" ~ '^[A-Z0-9][A-Z0-9_.-]{0,39}$' AND length(btrim(\"Name\")) BETWEEN 1 AND 200 AND \"Revision\">0 AND (\"DefaultValidityMonths\" IS NULL OR \"DefaultValidityMonths\" BETWEEN 1 AND 240) AND NOT (\"NoExpiryAllowed\" AND \"DefaultValidityMonths\" IS NOT NULL) AND (\"State\"<>'Active' OR \"ApprovedBy\" IS NOT NULL AND \"ApprovedAt\" IS NOT NULL AND \"ApprovedBy\"<>\"CreatedBy\")");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.CredentialTypeRevision", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("TenantId", "TypeId", "Revision");
+
+                    b.ToTable("CredentialTypeRevisions", "crew", t =>
+                        {
+                            t.HasCheckConstraint("CK_CredentialTypeRevision_Values", "\"State\" IN ('Draft', 'Active', 'Retired', 'Cancelled') AND \"Revision\">0");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.CrewAssignment", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -29604,6 +29740,25 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_CredentialRevisions_Credentials_Scope");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.CredentialType", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_CredentialTypes_Tenant");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.CredentialTypeRevision", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.CredentialType", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.CrewAssignment", b =>

@@ -118,6 +118,7 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['part-catalog-page', 'settings', 'definitions', 'pairs.m_d3f100000000000a', null, 'admin'], // Parça kataloğu
   // MD-03: the tenant training type catalog.
   ['training-types-page', 'settings', 'definitions', 'pairs.m_d3f100000000000c', null, 'admin'], // Eğitim tipleri
+  ['credential-types-page', 'settings', 'definitions', 'pairs.m_c7ed000000000001', null, 'admin'], // Belge türü kataloğu (STCW-02)
   // MD-03: the tenant equipment type catalog.
   ['equipment-types-page', 'settings', 'definitions', 'pairs.m_d3f10000000000e7', null, 'admin'], // Ekipman tipleri
   // MD-03: the company lists that other screens offer as a choice (versioned, approved by another person).
@@ -354,7 +355,7 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['import', 'integrations', 'tab'], ['data-reconciliation', 'integrations', 'tab'],
   // IDENTITY-LOCAL-01: built-in identity administration, tenancy/platform and the user's own account.
   // MD-01: vessel and tug definitions.
-  ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'], ['part-catalog', 'part-catalog-page', 'page'], ['training-types', 'training-types-page', 'page'], ['equipment-types', 'equipment-types-page', 'page'], ['setup-checklist', 'setup-checklist-page', 'page'],
+  ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'], ['part-catalog', 'part-catalog-page', 'page'], ['training-types', 'training-types-page', 'page'], ['credential-types', 'credential-types-page', 'page'], ['equipment-types', 'equipment-types-page', 'page'], ['setup-checklist', 'setup-checklist-page', 'page'],
   // OFF-09: offline policies (customer setting) are a tab of the system definitions page.
   ['offline-policy-settings', 'system-definitions', 'tab'],
   // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.

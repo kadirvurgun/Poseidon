@@ -198,7 +198,11 @@ public static partial class HrEndpoints
         if (row == null) return Outcome.Fail(404, "resource_not_found");
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (row.State != PersonCredentialStates.Draft) return Outcome.Fail(409, "invalid_transition");
-        var errors = PersonCredentialPolicy.SubmitErrors(row.Draft(), Today(c.Http), null, null);
+        // STCW-02: the type is chosen from the published catalog; its rules (expiry may be absent, endorsement required) apply here.
+        var type = row.TypeCode == null ? null : await c.Db.CredentialTypes.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Code == row.TypeCode && x.State == CredentialTypePolicy.Active, c.Ct);
+        var errors = PersonCredentialPolicy.SubmitErrors(row.Draft(), Today(c.Http), type?.NoExpiryAllowed, type?.EndorsementRequired);
+        if (row.TypeCode != null && type == null) errors.TryAdd("typeCode", ["credential_type_not_published"]);
         if (errors.Count > 0) return Outcome.Fail(422, "credential_incomplete", errors);
         (row.State, row.SubmittedBy, row.SubmittedAt, row.Revision) = (PersonCredentialStates.Submitted, c.ActorId, c.Now, checked(row.Revision + 1));
         CredentialEvent(c, row, "Submit", cmd.Reason);

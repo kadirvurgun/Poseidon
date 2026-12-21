@@ -26,6 +26,7 @@ internal static class WorkspaceDestinationLabels
         ["suppliers"] = ["Tedarikçiler", "Suppliers"],
         ["ptw-work-types"] = ["İş izni iş türleri", "Permit work types"],
         ["required-certificates"] = ["Zorunlu sertifikalar", "Required certificates"],
+        ["credential-types"] = ["Belge türü kataloğu", "Document type catalog"],
         ["audit"] = ["İşlem geçmişi", "Action history"],
         ["audit-ready"] = ["Denetime hazır iz", "Audit-ready trace"],
         ["executive-dashboard"] = ["Yönetim panosu", "Management dashboard"],

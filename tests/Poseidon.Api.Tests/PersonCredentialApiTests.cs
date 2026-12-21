@@ -20,6 +20,19 @@ public sealed partial class DirectoryWorkspaceTests
             expiryDate = expiry, noExpiryReason = (string?)null, limitations = (string?)null, vesselTypeScope = (string?)null, stcwReference = "II/1",
             endorsementNumber = (string?)null, endorsementExpiry = (DateOnly?)null, notes = (string?)null };
 
+    private async Task<string> HrPutRefused(HttpClient client, string path, object body, HttpStatusCode status) =>
+        HrCode(await HrJson(await HrSend(client, "hr/" + path, body, put: true), status));
+    // A catalog type drafted by one person and published by another (STCW-02 four eyes).
+    private async Task<JsonElement> PublishedCredentialType(HttpClient author, HttpClient approver, string code, bool noExpiry = false, bool endorsement = false)
+    {
+        var type = await HrJson(await HrSend(author, "hr/credential-types", CredentialTypeBody(null, code, noExpiry, endorsement)));
+        return await HrJson(await HrSend(approver, $"hr/credential-types/{type.GetProperty("id").GetGuid()}/status",
+            new { expectedVersion = type.GetProperty("version").GetUInt32(), targetState = "Active", reason = "FICTIONAL content checked" }));
+    }
+    private static object CredentialTypeBody(uint? version, string code, bool noExpiry = false, bool endorsement = false) =>
+        new { expectedVersion = version, code, name = "FICTIONAL " + code, group = "Coc", stcwReference = "II/1", defaultValidityMonths = noExpiry ? (int?)null : 60,
+            noExpiryAllowed = noExpiry, endorsementRequired = endorsement, noticeDays = new[] { 90, 30, 0 }, substitutes = (string[]?)null, notes = (string?)null };
+
     [Fact]
     [Trait("Requirement", "STCW-01")]
     public async Task Person_document_is_drafted_submitted_and_verified_once_by_another_human_on_its_scanned_copy()
@@ -27,11 +40,13 @@ public sealed partial class DirectoryWorkspaceTests
         var root = Path.Combine(Path.GetTempPath(), "poseidon-files-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
         using var clean = new ScanPeer("stream: OK\0");
         await using var authorHost = HrWithFiles(HrHost(extra: PersonCredentialRights), root, clean.Port);
-        await using var approverHost = HrWithFiles(HrHost(approver: true, extra: PersonCredentialRights), root, clean.Port);
+        await using var approverHost = HrWithFiles(HrHost(approver: true, extra: [.. PersonCredentialRights, HrEndpoints.CredentialTypePublish]), root, clean.Port);
         using var author = Client(authorHost); using var approver = Client(approverHost); await Token(author); await Token(approver);
         var person = (await HrJson(await HrSend(author, "hr/people", new { personType = "Seafarer", displayName = (string?)null, sourceKind = "UserDeclared", sourceRef = (string?)null })))
             .GetProperty("id").GetGuid();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // STCW-02: the document is entered against a published catalog type.
+        await PublishedCredentialType(author, approver, "FICTIONAL-STCW-II-1");
 
         // An incomplete draft is kept (POL-DEFAULT-01) and refused at submission with every missing field named.
         var row = await HrJson(await HrSend(author, $"hr/people/{person}/credentials", CredentialBody(null, number: null, issuer: null, expiryKind: null)));
@@ -46,14 +61,14 @@ public sealed partial class DirectoryWorkspaceTests
         row = await HrJson(await HrSend(author, $"hr/person-credentials/{id}", CredentialBody(row.GetProperty("version").GetUInt32(), issue: today.AddDays(3), expiry: today.AddYears(4)), put: true));
         Assert.Equal("credential_incomplete", HrCode(await HrJson(await HrSend(author, $"hr/person-credentials/{id}/submit",
             new { expectedVersion = row.GetProperty("version").GetUInt32(), reason = (string?)null }), (HttpStatusCode)422)));
-        Assert.Equal("validation_failed", await HrRefused(author, $"person-credentials/{id}", CredentialBody(row.GetProperty("version").GetUInt32(), expiryKind: "Ready"), HttpStatusCode.BadRequest));
+        Assert.Equal("validation_failed", await HrPutRefused(author, $"person-credentials/{id}", CredentialBody(row.GetProperty("version").GetUInt32(), expiryKind: "Ready"), HttpStatusCode.BadRequest));
         row = await HrJson(await HrSend(author, $"hr/person-credentials/{id}", CredentialBody(row.GetProperty("version").GetUInt32(), issue: today.AddYears(-1), expiry: today.AddDays(20)), put: true));
         row = await HrJson(await HrSend(author, $"hr/person-credentials/{id}/submit", new { expectedVersion = row.GetProperty("version").GetUInt32(), reason = (string?)null }));
         Assert.Equal("Submitted", row.GetProperty("state").GetString());
         // Time state first: 20 days left is critical, and it stays visibly unverified.
         Assert.Equal(("DUE_SOON", "CRITICAL", 30), (row.GetProperty("alertState").GetString(), row.GetProperty("badge").GetString(), row.GetProperty("tier").GetInt32()));
         Assert.Contains("CREDENTIAL_UNVERIFIED", row.GetProperty("reasons").EnumerateArray().Select(r => r.GetString()));
-        Assert.Equal("credential_not_editable", await HrRefused(author, $"person-credentials/{id}", CredentialBody(row.GetProperty("version").GetUInt32()), HttpStatusCode.Conflict));
+        Assert.Equal("credential_not_editable", await HrPutRefused(author, $"person-credentials/{id}", CredentialBody(row.GetProperty("version").GetUInt32()), HttpStatusCode.Conflict));
 
         // No decision without the scanned copy.
         object Decide(JsonElement r, string decision, Guid evidence) => new { expectedVersion = r.GetProperty("version").GetUInt32(), credentialRevision = r.GetProperty("revision").GetInt64(),

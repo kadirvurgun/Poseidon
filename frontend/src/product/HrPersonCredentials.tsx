@@ -4,6 +4,7 @@ import { localizedCopy } from '../i18n/messages'
 import { ApiError, session } from './api'
 import { hrCommand } from './hr-api'
 import { HrForm, HrState, showTime, useHrData, type Field } from './hr-shared'
+import { credentialTypeApi, typeOptions, type CredentialType } from './credential-type-api'
 import { credentialApi, expiryKinds, openCredentialFile, sendCredentialFile, showDay, type CredentialDetail, type CredentialFile, type PersonCredential } from './person-credential-api'
 import type { Ctx } from './PeopleWorkspace'
 
@@ -21,9 +22,13 @@ const megabytes = (bytes: number) => Math.round(bytes / 104857.6) / 10
 const recordHref = (person: string) => (id: string) => `/app/people-workspace/${person}?credential=${id}#person-credentials`
 const wantedRecord = () => { const v = new URLSearchParams(window.location.search).get('credential'); return v && /^[0-9a-fA-F-]{36}$/.test(v) ? v : null }
 
-function fields(c: Copy, x?: PersonCredential): Field[] {
+// STCW-02: the type is chosen from the published catalog (Settings › Document type catalog); a free text type is no longer offered.
+function fields(c: Copy, types: readonly CredentialType[], x?: PersonCredential): Field[] {
+  const options = typeOptions(types, x?.typeCode)
   return [
-    { name: 'typeCode', label: c.typeCode, max: 64, hint: c.typeHint, initial: x?.typeCode ?? '' },
+    options.length > 0
+      ? { name: 'typeCode', label: c.typeCode, kind: 'select', options, hint: c.typeHint, initial: x?.typeCode ?? options[0][0] }
+      : { name: 'typeCode', label: c.typeCode, max: 64, hint: c.typeCatalogEmpty, initial: x?.typeCode ?? '' },
     { name: 'number', label: c.number, max: 128, initial: x?.number ?? '' },
     { name: 'numberAbsentReason', label: c.numberAbsentReason, max: 500, initial: x?.numberAbsentReason ?? '' },
     { name: 'issuer', label: c.issuer, max: 200, initial: x?.issuer ?? '' },
@@ -54,6 +59,7 @@ export function PersonCredentials({ ctx, person }: { ctx: Ctx; person: string })
   const { language, reload, refresh, disabled, run } = ctx, c = credentialCopy[language]
   const [open, setOpen] = useState<string | null>(wantedRecord)
   const { data, error, loading } = useHrData(`person-credentials:${person}:${reload}`, signal => credentialApi.list(person, signal))
+  const types = useCatalog(data?.canCreate ?? false)
   if (!data) return <section id="person-credentials" className="entity-card-section" aria-label={c.title}><h3>{c.title}</h3><HrState t={ctx.t} loading={loading} error={error} retry={refresh}/></section>
   const current = data.items.filter(x => x.state !== 'Cancelled' && x.state !== 'Superseded'), history = data.items.filter(x => !current.includes(x))
   return <section id="person-credentials" className="entity-card-section" aria-label={c.title}><h3>{c.title}</h3>
@@ -67,7 +73,7 @@ export function PersonCredentials({ ctx, person }: { ctx: Ctx; person: string })
         <td>{x.expiryKind === 'NoStatedExpiry' ? say(c, 'kind_NoStatedExpiry') : showDay(language, x.expiryDate)}</td><td><Badge c={c} x={x}/></td>
         <td><Button type="button" variant="link" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>{open === x.id ? c.close : c.open}</Button></td></tr>)}</tbody></table>}
     {open && <CredentialCard key={`${open}:${reload}`} ctx={ctx} person={person} id={open}/>}
-    {data.canCreate && <HrForm t={ctx.t} id="person-credential-new" label={c.add} submit={c.saveDraft} disabled={disabled} fields={fields(c)}
+    {data.canCreate && <HrForm t={ctx.t} id="person-credential-new" label={c.add} submit={c.saveDraft} disabled={disabled} fields={fields(c, types)}
       onSubmit={v => void run(hrCommand('POST', `people/${person}/credentials`, { expectedVersion: null, ...body(v) }), recordHref(person))}><p>{c.draftHint}</p></HrForm>}
     {history.length > 0 && <details><summary>{fill(c.historyTitle, { count: history.length })}</summary><ul className="hr-list">{history.map(x =>
       <li key={x.id}>{x.typeCode ?? '—'} · <bdi>{x.number ?? '—'}</bdi> · {say(c, 'state_' + x.state)} · {showDay(language, x.expiryDate)}</li>)}</ul></details>}
@@ -75,9 +81,16 @@ export function PersonCredentials({ ctx, person }: { ctx: Ctx; person: string })
   </section>
 }
 
+// Published types for the form; a reader without the catalog right still sees the list and the free code it holds.
+function useCatalog(wanted: boolean): readonly CredentialType[] {
+  const { data } = useHrData(wanted ? 'credential-types:Active' : null, signal => credentialTypeApi.list(signal, 'Active'))
+  return data?.items ?? []
+}
+
 function CredentialCard({ ctx, person, id }: { ctx: Ctx; person: string; id: string }) {
   const { language, reload, refresh, disabled, run } = ctx, c = credentialCopy[language]
   const { data, error, loading } = useHrData(`person-credential:${id}:${reload}`, signal => credentialApi.detail(id, signal))
+  const types = useCatalog(data?.credential.canEdit ?? false)
   if (!data) return <HrState t={ctx.t} loading={loading} error={error} retry={refresh}/>
   const x = data.credential
   const step = (path: string, extra: Record<string, unknown> = {}, move = false) =>
@@ -94,7 +107,7 @@ function CredentialCard({ ctx, person, id }: { ctx: Ctx; person: string; id: str
     {x.reasons.length > 0 && <ul aria-label={c.reasons}>{x.reasons.map(r => <li key={r}>{say(c, 'reason_' + r)}</li>)}</ul>}
     {x.legacyCredentialId && <p data-state="moved">{c.movedFromCard}</p>}
     {x.supersedesCredentialId && <p>{c.renewalOf}</p>}
-    {x.canEdit && <HrForm t={ctx.t} id={`person-credential-edit-${x.id}`} label={c.edit} submit={c.saveDraft} disabled={disabled} fields={fields(c, x)}
+    {x.canEdit && <HrForm t={ctx.t} id={`person-credential-edit-${x.id}`} label={c.edit} submit={c.saveDraft} disabled={disabled} fields={fields(c, types, x)}
       onSubmit={v => void run(hrCommand('PUT', `person-credentials/${id}`, { expectedVersion: x.version, ...body(v) }))}/>}
     {x.state === 'Draft' && (x.canSubmit
       ? <Button type="button" disabled={disabled} onClick={() => step('submit', { reason: null })}>{c.submit}</Button>

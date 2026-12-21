@@ -24,6 +24,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             HrPositionDefinition or HrPositionDefinitionRevision or HrPositionLink => "Tenant",
             HrTrainingPlanItem or HrTrainingPlanEvent or HrQualificationReview or HrQualificationDecision => "TenantPerson",
             PersonCredential or PersonCredentialRevision or PersonCredentialVerification or PersonCredentialFile => "TenantPerson",
+            // STCW-02: the document type catalog is tenant master data.
+            CredentialType or CredentialTypeRevision => "Tenant",
+            CommandReceipt { Action: "CredentialTypeSave" or "CredentialTypeStatus" or "CredentialTypeCandidates" } => "Tenant",
             CommandReceipt { Action: "PersonCredentialSave" or "PersonCredentialSubmit" or "PersonCredentialRenew" or "PersonCredentialCancel" or "PersonCredentialVerify" or
                 "PersonCredentialFileStage" or "PersonCredentialFileAccept" } => "TenantPerson",
             CommandReceipt { Action: "HrPositionDefinitionCreate" or "HrPositionDefinitionUpdate" or "HrPositionDefinitionStatus" or "HrPositionLinkSave" } => "Tenant",
@@ -2086,6 +2089,11 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("ReasonCategory", null, null, "ValuesWithheld"), Field("Period", null, null, "ValuesWithheld"))),
             HrContractType c => new(null, c.Id, "HrContractType", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, c.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrContractPolicy.TypeStates), Field("LegalEntityId", null, c.LegalEntityId.ToString("D")), Field("Name", null, null, "ValuesWithheld"))),
+            CredentialType cty => new(null, cty.Id, "CredentialType", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, cty.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.CredentialTypePolicy.States), Field("Code", null, cty.Code), Field("Group", null, Closed(cty.Group, Poseidon.Domain.CredentialTypePolicy.Groups)),
+                Field("Provenance", null, cty.Provenance), Field("Name", null, null, "ValuesWithheld"))),
+            CredentialTypeRevision ctr => new(null, ctr.TypeId, "CredentialTypeRevision", null, ctr.Revision, Fields(
+                Field("Action", null, ctr.Action), Field("State", null, Closed(ctr.State, Poseidon.Domain.CredentialTypePolicy.States)))),
             // STCW-01: numbers, notes, dates and the person stay out of the audit body; only the lifecycle is recorded.
             PersonCredential pc => new(null, pc.Id, "PersonCredential", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, pc.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.PersonCredentialStates.All), Field("TypeCode", null, null, "ValuesWithheld"), Field("Number", null, null, "ValuesWithheld"),

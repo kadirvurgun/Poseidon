@@ -657,7 +657,11 @@
     "HrCancelPersonCredential": "PREPARATION_COMMAND",
     "HrVerifyPersonCredential": "HUMAN_REVIEW_WORKFLOW",
     "HrStagePersonCredentialFile": "PREPARATION_COMMAND",
-    "HrUploadPersonCredentialFile": "PREPARATION_COMMAND"
+    "HrUploadPersonCredentialFile": "PREPARATION_COMMAND",
+    "HrCreateCredentialType": "PREPARATION_COMMAND",
+    "HrLoadCredentialTypeCandidates": "PREPARATION_COMMAND",
+    "HrUpdateCredentialType": "PREPARATION_COMMAND",
+    "HrChangeCredentialTypeStatus": "HUMAN_REVIEW_WORKFLOW"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",

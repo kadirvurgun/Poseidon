@@ -154,6 +154,7 @@ public static partial class HrEndpoints
         MapRules(g);
         MapTalent(g);
         MapPersonCredentials(g);
+        MapCredentialTypes(g);
     }
 
     private static void Command<TCommand, TResult>(RouteHandlerBuilder route, string name) where TCommand : notnull where TResult : notnull => route.WithName(name)
