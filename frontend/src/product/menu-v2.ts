@@ -99,6 +99,7 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['fitness', 'people', null, 'pairs.m_a2e0002000000024', null, 'everyone'], // Göreve uygunluk
   ['watch-rest', 'people', null, 'pairs.m_a2e0002000000025', null, 'everyone'], // Vardiya ve dinlenme
   ['welfare', 'people', null, 'pairs.m_a2e0002000000026', null, 'everyone'], // Refah ve MLC
+  ['payroll-page', 'people', null, 'pairs.m_a140000000000005', null, 'people-office'], // Bordro (NP-14)
   // NP-06: the signed-in seafarer's own records.
   ['my-profile-page', 'people', null, 'pairs.m_06a0000000000001', null, 'everyone'], // Profilim
   ['certificates', 'compliance', 'certs-surveys', 'pairs.m_a2e0002000000027', null, 'everyone'], // Sertifikalar
@@ -134,6 +135,8 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['purchase-approval-limits-page', 'settings', 'definitions', 'pairs.m_a120000000000007', null, 'technical-office'], // Sipariş onay limitleri
   // NP-13: finance settings (base currency, match tolerances, portal link lifetime), approved by another person.
   ['finance-settings-page', 'settings', 'definitions', 'pairs.m_a130000000000004', null, 'technical-office'], // Finans ayarları
+  // NP-14: wage scales per rank and pay component, approved by another person.
+  ['wage-scales-page', 'settings', 'definitions', 'pairs.m_a140000000000004', null, 'people-office'], // Ücret skalaları
   // NP-11: the company's appraisal templates.
   ['appraisal-templates-page', 'settings', 'definitions', 'pairs.m_11b0000000000002', null, 'people-office'], // Değerlendirme şablonları
   ['ptw-work-types-page', 'settings', 'definitions', 'pairs.m_d3f1000000000008', null, 'admin'], // İş izni iş türleri
@@ -381,6 +384,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['supplier-master', 'suppliers-page', 'tab'], ['stock-locations', 'stock-locations-page', 'page'], ['purchase-approval-limits', 'purchase-approval-limits-page', 'page'],
   // NP-13 finance and supplier portal.
   ['finance-invoices', 'finance', 'page'], ['finance-budgets', 'finance', 'tab'], ['supplier-portal-links', 'finance', 'tab'], ['finance-settings', 'finance-settings-page', 'page'],
+  // NP-14 payroll and crew expenses.
+  ['payroll', 'payroll-page', 'page'], ['payroll-expenses', 'payroll-page', 'tab'], ['payroll-allotments', 'payroll-page', 'tab'], ['wage-scales', 'wage-scales-page', 'page'],
   // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.
   ['digital-assets', 'cyber', 'tab'],
   // RAD-003-B: the fleet cyber resilience center (restore tests of every vessel) is a view of the cyber security page.

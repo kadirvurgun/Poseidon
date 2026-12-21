@@ -321,7 +321,17 @@
       "order_not_invoiceable": "Questo ordine non può essere fatturato nel suo stato attuale.",
       "rfq_closed": "Questa richiesta di offerta non accetta più offerte.",
       "budget_synthetic": "Questo è il budget di esempio. Modificalo e salvalo prima di poterlo inviare o approvare.",
-      "amount_precision_exceeds_currency": "Un importo ha più decimali di quanti ne consenta la sua valuta. Inseriscilo nell'unità minima della valuta (ad esempio 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Un importo ha più decimali di quanti ne consenta la sua valuta. Inseriscilo nell'unità minima della valuta (ad esempio 0,01 EUR, 1 JPY).",
+      "scale_synthetic": "Questa è la tabella salariale dimostrativa fittizia. Salvate prima le cifre della vostra società.",
+      "scale_version_open": "Questa nave o la società ha già una tabella aperta o approvata. Modificatela come versione successiva.",
+      "statement_unknown": "Il prospetto mensile contiene ancora importi sconosciuti. Risolvete prima i motivi indicati.",
+      "statement_stale": "Tabella, contratti, giorni a bordo, tassi, deleghe o note spese sono cambiati dal salvataggio. Salvate di nuovo e controllate.",
+      "net_negative": "Le trattenute superano le competenze. Controllate le righe inserite.",
+      "statement_exists": "Esiste già un prospetto mensile aperto o approvato per questo marittimo, nave e mese.",
+      "expense_not_approved": "Si possono rimborsare solo note spese approvate di questo marittimo su questa nave.",
+      "expense_already_settled": "Questa nota spese è già stata rimborsata con un altro prospetto mensile.",
+      "receipt_required": "Aggiungete almeno una ricevuta prima di inviare la richiesta per approvazione.",
+      "receipt_unavailable": "Una ricevuta non è un caricamento di file completato di questa nave."
     }
   },
   "code": {

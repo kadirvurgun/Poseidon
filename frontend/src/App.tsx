@@ -107,6 +107,8 @@ import { FinanceInvoiceWorkspace } from './product/FinanceInvoiceWorkspace';
 import { FinanceSettingsWorkspace } from './product/FinanceSettingsWorkspace';
 import { SupplierPortalLinksWorkspace } from './product/SupplierPortalLinksWorkspace';
 import { SupplierPortalPage } from './product/SupplierPortalPage';
+import { PayrollAllotmentsWorkspace, PayrollExpensesWorkspace, PayrollWorkspace } from './product/PayrollWorkspace';
+import { WageScalesWorkspace } from './product/WageScalesWorkspace';
 import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
 import { DueNoticeWorkspace } from './product/DueNoticeWorkspace';
 import { DueNoticeDeliveries } from './product/DueNoticeDeliveries';
@@ -253,6 +255,11 @@ const appRoutes: readonly AppRouteRule[] = [
     ['SupplierPortalLinksWorkspace', path => /^\/app\/supplier-portal-links(?:\/|$)/.test(path), () => <SupplierPortalLinksWorkspace />],
     // NP-13: the public supplier portal (no sign-in; the link secret is in the address fragment).
     ['SupplierPortalPage', path => /^\/app\/supplier-portal\/?$/.test(path), () => <SupplierPortalPage />],
+    // NP-14: payroll (monthly pay accounts, crew expenses, allotments) and wage scales.
+    ['PayrollWorkspace', path => /^\/app\/payroll(?:\/|$)/.test(path), () => <PayrollWorkspace />],
+    ['PayrollExpensesWorkspace', path => /^\/app\/payroll-expenses(?:\/|$)/.test(path), () => <PayrollExpensesWorkspace />],
+    ['PayrollAllotmentsWorkspace', path => /^\/app\/payroll-allotments(?:\/|$)/.test(path), () => <PayrollAllotmentsWorkspace />],
+    ['WageScalesWorkspace', path => /^\/app\/wage-scales(?:\/|$)/.test(path), () => <WageScalesWorkspace />],
     // MD-03: the tenant training type catalog (Tanımlamalar).
     ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
     // NP-03: due date reminder rules and what became of every reminder.

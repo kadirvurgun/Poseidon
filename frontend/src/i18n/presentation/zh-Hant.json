@@ -321,7 +321,17 @@
       "order_not_invoiceable": "此訂單在目前狀態下無法開票。",
       "rfq_closed": "此詢價單已不再接受報價。",
       "budget_synthetic": "這是範例預算。請先修改並儲存，才能提交或核准。",
-      "amount_precision_exceeds_currency": "某金額的小數位數超過其幣別允許的位數。請以該幣別的最小單位輸入（例如 0.01 EUR、1 JPY）。"
+      "amount_precision_exceeds_currency": "某金額的小數位數超過其幣別允許的位數。請以該幣別的最小單位輸入（例如 0.01 EUR、1 JPY）。",
+      "scale_synthetic": "這是虛構的示範薪資標準表。請先儲存貴公司自己的數字。",
+      "scale_version_open": "本船或公司已有一份未完成或已核准的薪資標準表。請將其作為下一版本修改。",
+      "statement_unknown": "月度薪資單中仍有未知金額。請先解決所示原因。",
+      "statement_stale": "儲存後薪資標準表、契約、在船天數、匯率、薪資撥付或報銷申請已有變更。請重新儲存並核對。",
+      "net_negative": "扣款大於收入。請檢查輸入的行。",
+      "statement_exists": "該船員、船舶與月份已有一份未完成或已核准的月度薪資單。",
+      "expense_not_approved": "只能報銷該船員在本船已核准的費用申請。",
+      "expense_already_settled": "該費用申請已隨另一份月度薪資單報銷。",
+      "receipt_required": "送審前請至少新增一張收據。",
+      "receipt_unavailable": "某張收據不是本船已完成的檔案上傳。"
     }
   },
   "code": {

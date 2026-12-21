@@ -321,7 +321,17 @@
       "order_not_invoiceable": "Cette commande ne peut pas être facturée dans son état actuel.",
       "rfq_closed": "Cette demande d'offre n'accepte plus d'offres.",
       "budget_synthetic": "Ceci est le budget d'exemple. Modifiez-le et enregistrez-le avant de pouvoir le soumettre ou l'approuver.",
-      "amount_precision_exceeds_currency": "Un montant a plus de décimales que sa devise ne le permet. Saisissez-le dans la plus petite unité de la devise (par exemple 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Un montant a plus de décimales que sa devise ne le permet. Saisissez-le dans la plus petite unité de la devise (par exemple 0,01 EUR, 1 JPY).",
+      "scale_synthetic": "Ceci est le barème de démonstration fictif. Enregistrez d'abord les chiffres de votre société.",
+      "scale_version_open": "Ce navire ou la société a déjà un barème ouvert ou approuvé. Modifiez-le comme version suivante.",
+      "statement_unknown": "Le décompte mensuel contient encore des montants inconnus. Levez d'abord les motifs affichés.",
+      "statement_stale": "Le barème, les contrats, les jours à bord, les taux, les délégations ou les notes de frais ont changé depuis l'enregistrement. Enregistrez à nouveau et vérifiez.",
+      "net_negative": "Les retenues dépassent les gains. Vérifiez les lignes saisies.",
+      "statement_exists": "Un décompte mensuel ouvert ou approuvé existe déjà pour ce marin, ce navire et ce mois.",
+      "expense_not_approved": "Seules les notes de frais approuvées de ce marin sur ce navire peuvent être remboursées.",
+      "expense_already_settled": "Cette note de frais a déjà été remboursée avec un autre décompte mensuel.",
+      "receipt_required": "Ajoutez au moins un justificatif avant d'envoyer la demande pour approbation.",
+      "receipt_unavailable": "Un justificatif n'est pas un téléversement terminé de ce navire."
     }
   },
   "code": {

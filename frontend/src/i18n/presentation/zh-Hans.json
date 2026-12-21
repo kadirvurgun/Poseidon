@@ -321,7 +321,17 @@
       "order_not_invoiceable": "此订单在当前状态下无法开票。",
       "rfq_closed": "此询价单已不再接受报价。",
       "budget_synthetic": "这是示例预算。请先修改并保存，才能提交或批准。",
-      "amount_precision_exceeds_currency": "某金额的小数位数超过了其币种允许的位数。请按该币种的最小单位输入（例如 0.01 EUR、1 JPY）。"
+      "amount_precision_exceeds_currency": "某金额的小数位数超过了其币种允许的位数。请按该币种的最小单位输入（例如 0.01 EUR、1 JPY）。",
+      "scale_synthetic": "这是虚构的演示工资标准表。请先保存贵公司自己的数字。",
+      "scale_version_open": "本船或公司已有一份未完成或已批准的工资标准表。请将其作为下一版本修改。",
+      "statement_unknown": "月度工资单中仍有未知金额。请先解决所示原因。",
+      "statement_stale": "保存后工资标准表、合同、在船天数、汇率、工资划拨或报销申请已发生变化。请重新保存并核对。",
+      "net_negative": "扣款大于收入。请检查录入的行。",
+      "statement_exists": "该船员、船舶和月份已有一份未完成或已批准的月度工资单。",
+      "expense_not_approved": "只能报销该船员在本船已批准的费用申请。",
+      "expense_already_settled": "该费用申请已随另一份月度工资单报销。",
+      "receipt_required": "提交审批前请至少添加一张收据。",
+      "receipt_unavailable": "某张收据不是本船已完成的文件上传。"
     }
   },
   "code": {

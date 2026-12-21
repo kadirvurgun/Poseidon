@@ -321,7 +321,17 @@
       "order_not_invoiceable": "Tuto objednávku nelze v jejím současném stavu fakturovat.",
       "rfq_closed": "Tato poptávka už nepřijímá nabídky.",
       "budget_synthetic": "Toto je ukázkový rozpočet. Před odesláním nebo schválením jej změňte a uložte.",
-      "amount_precision_exceeds_currency": "Částka má více desetinných míst, než měna dovoluje. Zadejte ji v nejmenší jednotce měny (například 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Částka má více desetinných míst, než měna dovoluje. Zadejte ji v nejmenší jednotce měny (například 0,01 EUR, 1 JPY).",
+      "scale_synthetic": "Toto je smyšlená ukázková mzdová tabulka. Nejprve uložte vlastní čísla společnosti.",
+      "scale_version_open": "Tato loď nebo společnost už má otevřenou nebo schválenou tabulku. Změňte ji jako další verzi.",
+      "statement_unknown": "Měsíční vyúčtování stále obsahuje neznámé částky. Nejprve vyřešte uvedené důvody.",
+      "statement_stale": "Od uložení se změnila tabulka, smlouvy, dny na palubě, kurzy, převody nebo žádosti. Uložte vyúčtování znovu a zkontrolujte je.",
+      "net_negative": "Srážky jsou vyšší než příjmy. Zkontrolujte zadané řádky.",
+      "statement_exists": "Pro tohoto námořníka, loď a měsíc už existuje otevřené nebo schválené vyúčtování.",
+      "expense_not_approved": "Proplatit lze jen schválené žádosti tohoto námořníka na této lodi.",
+      "expense_already_settled": "Tato žádost už byla proplacena s jiným měsíčním vyúčtováním.",
+      "receipt_required": "Před odesláním žádosti ke schválení přidejte alespoň jeden doklad.",
+      "receipt_unavailable": "Jeden z dokladů není dokončené nahrání souboru této lodi."
     }
   },
   "code": {

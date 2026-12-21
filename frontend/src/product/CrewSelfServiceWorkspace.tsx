@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { MyPayroll } from './PayrollSelfSection'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
@@ -53,6 +54,8 @@ export function MyProfileWorkspace() {
     {({ route, session }) => route.view !== 'list' ? <p role="alert">{c.notFound}</p> : <>
       <EnterprisePageHeader eyebrow={c.eyebrow} title={c.profileTitle} description={<span>{c.profileIntro}</span>}/>
       {session && <Profile c={c} csrf={session.csrfToken ?? ''}/>}
+      {/* NP-14: the own monthly pay accounts, allotments and expense claims (MLC Std A2.2.2). */}
+      {session && <MyPayroll session={session}/>}
     </>}
   </EntityWorkspace>
 }

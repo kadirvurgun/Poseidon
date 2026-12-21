@@ -321,7 +321,17 @@
       "order_not_invoiceable": "This order cannot be invoiced in its current state.",
       "rfq_closed": "This request for quotation no longer accepts quotations.",
       "budget_synthetic": "This is the example budget. Change and save it before it can be submitted or approved.",
-      "amount_precision_exceeds_currency": "An amount has more decimal places than its currency allows. Enter it in the currency's smallest unit (for example 0.01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "An amount has more decimal places than its currency allows. Enter it in the currency's smallest unit (for example 0.01 EUR, 1 JPY).",
+      "scale_synthetic": "This is the fictional demo wage scale. Save your company's own figures first.",
+      "scale_version_open": "This vessel or the company already has an open or approved wage scale. Change it as its next version.",
+      "statement_unknown": "The monthly account still has amounts that are not known. Resolve the reasons shown first.",
+      "statement_stale": "The wage scale, contracts, days on board, rates, allotments or claims changed since the account was saved. Save it again and check it.",
+      "net_negative": "The deductions are larger than the earnings. Check the entered lines.",
+      "statement_exists": "There is already an open or approved monthly account for this seafarer, vessel and month.",
+      "expense_not_approved": "Only approved expense claims of this seafarer on this vessel can be paid back.",
+      "expense_already_settled": "This expense claim has already been paid back with another monthly account.",
+      "receipt_required": "Add at least one receipt before sending the claim for approval.",
+      "receipt_unavailable": "A receipt is not a completed file upload of this vessel."
     }
   },
   "code": {

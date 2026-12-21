@@ -278,6 +278,11 @@ const labels: Record<string, {
     'finance-invoices': { tr: sourceText("tr", "pairs.m_a130000000000002"), en: sourceText("en", "pairs.m_a130000000000002"), icon: ClipboardList, group: 'operations' },
     'supplier-portal-links': { tr: sourceText("tr", "pairs.m_a130000000000003"), en: sourceText("en", "pairs.m_a130000000000003"), icon: ClipboardList, group: 'operations' },
     'finance-settings': { tr: sourceText("tr", "pairs.m_a130000000000004"), en: sourceText("en", "pairs.m_a130000000000004"), icon: ClipboardList, group: 'workspace' },
+    // NP-14: payroll and wage scales.
+    'payroll': { tr: sourceText("tr", "pairs.m_a140000000000001"), en: sourceText("en", "pairs.m_a140000000000001"), icon: ClipboardList, group: 'operations' },
+    'payroll-expenses': { tr: sourceText("tr", "pairs.m_a140000000000002"), en: sourceText("en", "pairs.m_a140000000000002"), icon: ClipboardList, group: 'operations' },
+    'payroll-allotments': { tr: sourceText("tr", "pairs.m_a140000000000003"), en: sourceText("en", "pairs.m_a140000000000003"), icon: ClipboardList, group: 'operations' },
+    'wage-scales': { tr: sourceText("tr", "pairs.m_a140000000000004"), en: sourceText("en", "pairs.m_a140000000000004"), icon: ClipboardList, group: 'workspace' },
     // MD-03: company lists.
     'ports': { tr: sourceText("tr", "pairs.m_d3f1000000000006"), en: sourceText("en", "pairs.m_d3f1000000000006"), icon: Anchor, group: 'workspace' },
     'suppliers': { tr: sourceText("tr", "pairs.m_d3f1000000000007"), en: sourceText("en", "pairs.m_d3f1000000000007"), icon: Building2, group: 'workspace' },

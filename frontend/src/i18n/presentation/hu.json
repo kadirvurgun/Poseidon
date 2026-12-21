@@ -321,7 +321,17 @@
       "order_not_invoiceable": "Ez a rendelés jelenlegi állapotában nem számlázható.",
       "rfq_closed": "Ez az ajánlatkérés már nem fogad ajánlatot.",
       "budget_synthetic": "Ez a mintaköltségvetés. Benyújtás vagy jóváhagyás előtt módosítsa és mentse.",
-      "amount_precision_exceeds_currency": "Egy összeg több tizedesjegyet tartalmaz, mint amennyit a pénzneme megenged. Adja meg a pénznem legkisebb egységében (például 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Egy összeg több tizedesjegyet tartalmaz, mint amennyit a pénzneme megenged. Adja meg a pénznem legkisebb egységében (például 0,01 EUR, 1 JPY).",
+      "scale_synthetic": "Ez a kitalált bemutató bértábla. Először mentse el a társaság saját számait.",
+      "scale_version_open": "Ennek a hajónak vagy a társaságnak már van nyitott vagy jóváhagyott bértáblája. Módosítsa következő változatként.",
+      "statement_unknown": "A havi elszámolásban még vannak ismeretlen összegek. Először szüntesse meg a megjelenített okokat.",
+      "statement_stale": "A mentés óta megváltozott a bértábla, a szerződések, a fedélzeti napok, az árfolyamok, a bérátutalások vagy az igénylések. Mentse újra és ellenőrizze.",
+      "net_negative": "A levonások nagyobbak a keresetnél. Ellenőrizze a rögzített sorokat.",
+      "statement_exists": "Ehhez a tengerészhez, hajóhoz és hónaphoz már van nyitott vagy jóváhagyott havi elszámolás.",
+      "expense_not_approved": "Csak ennek a tengerésznek ezen a hajón jóváhagyott költségigénylései téríthetők meg.",
+      "expense_already_settled": "Ezt a költségigénylést már egy másik havi elszámolással megtérítették.",
+      "receipt_required": "Adjon hozzá legalább egy bizonylatot, mielőtt jóváhagyásra küldi az igénylést.",
+      "receipt_unavailable": "Az egyik bizonylat nem a hajó befejezett fájlfeltöltése."
     }
   },
   "code": {

@@ -321,7 +321,17 @@
       "order_not_invoiceable": "Diese Bestellung kann in ihrem jetzigen Zustand nicht berechnet werden.",
       "rfq_closed": "Diese Angebotsanfrage nimmt keine Angebote mehr an.",
       "budget_synthetic": "Dies ist das Beispielbudget. Ändern und speichern Sie es, bevor es eingereicht oder genehmigt werden kann.",
-      "amount_precision_exceeds_currency": "Ein Betrag hat mehr Nachkommastellen, als seine Währung erlaubt. Geben Sie ihn in der kleinsten Einheit der Währung ein (z. B. 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Ein Betrag hat mehr Nachkommastellen, als seine Währung erlaubt. Geben Sie ihn in der kleinsten Einheit der Währung ein (z. B. 0,01 EUR, 1 JPY).",
+      "scale_synthetic": "Dies ist die fiktive Beispiel-Heuertabelle. Speichern Sie zuerst die eigenen Zahlen Ihres Unternehmens.",
+      "scale_version_open": "Für dieses Schiff oder das Unternehmen gibt es bereits eine offene oder freigegebene Heuertabelle. Ändern Sie sie als nächste Version.",
+      "statement_unknown": "Die Monatsabrechnung enthält noch unbekannte Beträge. Beheben Sie zuerst die angezeigten Gründe.",
+      "statement_stale": "Heuertabelle, Verträge, Tage an Bord, Kurse, Heuerüberweisungen oder Anträge haben sich seit dem Speichern geändert. Speichern und prüfen Sie die Abrechnung erneut.",
+      "net_negative": "Die Abzüge sind höher als die Bezüge. Prüfen Sie die erfassten Zeilen.",
+      "statement_exists": "Für diese Seeleute, dieses Schiff und diesen Monat gibt es bereits eine offene oder freigegebene Monatsabrechnung.",
+      "expense_not_approved": "Nur freigegebene Auslagenanträge dieser Seeleute auf diesem Schiff können erstattet werden.",
+      "expense_already_settled": "Dieser Auslagenantrag wurde bereits mit einer anderen Monatsabrechnung erstattet.",
+      "receipt_required": "Fügen Sie mindestens einen Beleg hinzu, bevor Sie den Antrag zur Freigabe senden.",
+      "receipt_unavailable": "Ein Beleg ist kein abgeschlossener Datei-Upload dieses Schiffs."
     }
   },
   "code": {

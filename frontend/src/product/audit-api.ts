@@ -116,6 +116,8 @@ function safeChangeValue(field: string, value: unknown): boolean {
 const auditCapabilities = new Set([
   // NP-13 finance and supplier portal.
   'finance.read', 'finance.budget.write', 'finance.budget.approve', 'finance.invoice.write', 'finance.invoice.approve', 'finance.payment.write', 'supplier.portal.manage',
+  // NP-14 payroll.
+  'payroll.read', 'payroll.scale.write', 'payroll.scale.approve', 'payroll.statement.write', 'payroll.statement.approve', 'payroll.expense.write', 'payroll.expense.approve', 'payroll.allotment.manage',
   // NP-12 purchasing and stock.
   'purchase.read', 'purchase.price.read', 'purchase.request', 'purchase.request.approve', 'purchase.buy', 'purchase.order.approve', 'supplier.write', 'stock.read', 'stock.write',
   'finance.read', 'finance.budget.write', 'finance.budget.approve', 'finance.invoice.write', 'finance.invoice.approve', 'finance.payment.write', 'supplier.portal.manage',

@@ -321,7 +321,17 @@
       "order_not_invoiceable": "Tätä tilausta ei voi laskuttaa sen nykyisessä tilassa.",
       "rfq_closed": "Tämä tarjouspyyntö ei enää ota vastaan tarjouksia.",
       "budget_synthetic": "Tämä on esimerkkibudjetti. Muuta ja tallenna se ennen kuin sen voi lähettää tai hyväksyä.",
-      "amount_precision_exceeds_currency": "Summassa on enemmän desimaaleja kuin sen valuutta sallii. Anna se valuutan pienimmässä yksikössä (esimerkiksi 0,01 EUR, 1 JPY)."
+      "amount_precision_exceeds_currency": "Summassa on enemmän desimaaleja kuin sen valuutta sallii. Anna se valuutan pienimmässä yksikössä (esimerkiksi 0,01 EUR, 1 JPY).",
+      "scale_synthetic": "Tämä on kuvitteellinen esimerkkipalkkataulukko. Tallenna ensin yhtiön omat luvut.",
+      "scale_version_open": "Tällä aluksella tai yhtiöllä on jo avoin tai hyväksytty taulukko. Muuta sitä seuraavana versiona.",
+      "statement_unknown": "Kuukausilaskelmassa on vielä tuntemattomia summia. Korjaa ensin näytetyt syyt.",
+      "statement_stale": "Taulukko, sopimukset, päivät aluksella, kurssit, palkansiirrot tai hakemukset ovat muuttuneet tallennuksen jälkeen. Tallenna laskelma uudelleen ja tarkista se.",
+      "net_negative": "Vähennykset ovat ansioita suuremmat. Tarkista kirjatut rivit.",
+      "statement_exists": "Tälle merenkulkijalle, alukselle ja kuukaudelle on jo avoin tai hyväksytty laskelma.",
+      "expense_not_approved": "Vain tämän merenkulkijan hyväksytyt kulukorvaushakemukset tällä aluksella voidaan korvata.",
+      "expense_already_settled": "Tämä kulukorvaushakemus on jo korvattu toisella kuukausilaskelmalla.",
+      "receipt_required": "Lisää vähintään yksi kuitti ennen kuin lähetät hakemuksen hyväksyntään.",
+      "receipt_unavailable": "Yksi kuiteista ei ole tämän aluksen valmis tiedostolataus."
     }
   },
   "code": {
