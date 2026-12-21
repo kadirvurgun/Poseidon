@@ -56,7 +56,7 @@ public sealed class PayrollStatement : IPayrollHead
     public int Month { get; set; }
     public string? Currency { get; set; }
     public Guid? ScaleId { get; set; }
-    public int DaysOnBoard { get; set; }
+    public int? DaysOnBoard { get; set; }
     public int DaysInMonth { get; set; }
     public decimal? Gross { get; set; }
     public decimal? Earnings { get; set; }
@@ -168,7 +168,7 @@ public sealed class PayrollEvent : ITenantEntity
 public static class PayrollStorage
 {
     public const string Schema = "payroll";
-    public static readonly string[] EventActions = ["CREATE", "EDIT", "REQUEST", "CONFIRM", "DECLINE", "END", "SETTLE", .. PayrollPolicy.Actions];
+    public static readonly string[] EventActions = ["CREATE", "EDIT", "REQUEST", "CONFIRM", "DECLINE", "END", "SETTLE", "RELEASE", .. PayrollPolicy.Actions];
     private static string In(IEnumerable<string> values) => SupplyStorage.In(values);
     private const string NotAuthor = "(\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)";
     private const int Money = 22;
@@ -204,7 +204,7 @@ public static class PayrollStorage
                 t.HasCheckConstraint("CK_PayrollStatement_State", "\"Revision\">0 AND \"Year\" BETWEEN 2000 AND 2100 AND \"Month\" BETWEEN 1 AND 12 AND \"State\" IN (" + In(PayrollPolicy.StatementStates) + ") AND " + Decided + " AND " + NotAuthor +
                     " AND (\"Currency\" IS NULL OR " + SupplyStorage.Currency("Currency") + ") AND \"DaysOnBoard\" BETWEEN 0 AND 31 AND \"DaysInMonth\" BETWEEN 0 AND 31");
                 // A submitted or approved account is complete: every total is known and the net is not negative. UNKNOWN is never stored as zero.
-                t.HasCheckConstraint("CK_PayrollStatement_Known", "\"State\" NOT IN ('SUBMITTED','APPROVED') OR \"Currency\" IS NOT NULL AND \"ScaleId\" IS NOT NULL AND \"Gross\" IS NOT NULL AND \"Earnings\" IS NOT NULL AND \"Deductions\" IS NOT NULL AND \"Reimbursed\" IS NOT NULL AND \"Net\">=0 AND \"UnknownJson\"='[]'");
+                t.HasCheckConstraint("CK_PayrollStatement_Known", "\"State\" NOT IN ('SUBMITTED','APPROVED') OR \"Currency\" IS NOT NULL AND \"ScaleId\" IS NOT NULL AND \"DaysOnBoard\" IS NOT NULL AND \"Gross\" IS NOT NULL AND \"Earnings\" IS NOT NULL AND \"Deductions\" IS NOT NULL AND \"Reimbursed\" IS NOT NULL AND \"Net\">=0 AND \"UnknownJson\"='[]'");
             });
             b.HasKey(x => new { x.TenantId, x.Id }); b.Property(x => x.Version).IsRowVersion();
             b.HasIndex(x => new { x.TenantId, x.PersonId, x.Year, x.Month, x.VesselId }).HasDatabaseName("UX_PayrollStatement_Month").IsUnique().HasFilter("\"State\" IN ('DRAFT','SUBMITTED','APPROVED')");
@@ -249,6 +249,13 @@ public static class PayrollStorage
             b.HasOne<Person>().WithMany().HasForeignKey(x => new { x.TenantId, x.PersonId }).HasPrincipalKey(p => new { p.TenantId, p.Id }).HasConstraintName("FK_Allotment_Person").OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.Beneficiary).HasMaxLength(200); b.Property(x => x.Relationship).HasMaxLength(60); b.Property(x => x.PayeeReference).HasMaxLength(60); b.Property(x => x.Amount).HasPrecision(Money, SupplyAmounts.PriceScale);
             b.Property(x => x.Currency).HasMaxLength(3); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.DecisionReason).HasMaxLength(1000);
+        });
+        // QA NP-14: a receipt is a private file of its claim. Owning it as a person's file keeps it off every generic vessel file route and every
+        // attachment that takes ordinary vessel files (PersonId IS NULL); the claim binding says which claim may name it.
+        model.Entity<FileStage>(b =>
+        {
+            b.HasOne<ExpenseClaim>().WithMany().HasForeignKey(x => new { x.TenantId, x.ExpenseClaimId }).HasConstraintName("FK_FileStages_ExpenseClaim").OnDelete(DeleteBehavior.Restrict);
+            b.ToTable(t => t.HasCheckConstraint("CK_FileStages_ExpenseReceipt", "(\"ExpenseClaimId\" IS NULL)=(\"PersonalKind\" IS DISTINCT FROM '" + PayrollPolicy.ReceiptKind + "')"));
         });
         model.Entity<PayrollEvent>(b =>
         {

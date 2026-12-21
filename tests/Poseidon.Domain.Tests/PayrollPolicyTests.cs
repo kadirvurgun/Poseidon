@@ -13,6 +13,8 @@ public sealed class PayrollPolicyTests
     private static readonly PayrollPolicy.ScaleRate[] Rates = [new("MASTER", "BASIC", 3000), new("MASTER", "FIXED_OVERTIME", 900), new("AB", "BASIC", 1200)];
     private static PayrollPolicy.ContractSpan Open(DateOnly from) => new(ContractA, from, null);
 
+    private static PayrollPolicy.Gross October(string basis, PayrollPolicy.ServiceSpan[] service, PayrollPolicy.ContractSpan[]? contracts = null, PayrollPolicy.ScaleRate[]? rates = null) =>
+        PayrollPolicy.Compute(2026, 10, Today, "USD", basis, rates ?? Rates, contracts ?? [Open(new(2026, 1, 1))], service, true);
     private static PayrollPolicy.Gross November(string? basis, PayrollPolicy.ContractSpan[] contracts, PayrollPolicy.ServiceSpan[] service, bool known = true, PayrollPolicy.ScaleRate[]? rates = null, string? currency = "USD") =>
         PayrollPolicy.Compute(2026, 11, Today, currency, basis, rates ?? Rates, contracts, service, known);
 
@@ -30,12 +32,12 @@ public sealed class PayrollPolicyTests
         // Signed on 21 November: 10 days of 30.
         var calendar = November(PayrollPolicy.CalendarDays, [Open(new(2026, 1, 1))], [new(new(2026, 11, 21), null, "AB")]);
         Assert.Equal(10, calendar.DaysOnBoard); Assert.Equal(400m, calendar.Amount);
-        // 7 days of a 31-day month: 1200 x 7 / 31 = 270.967... -> 270.97; on a thirty-day basis 1200 x 7 / 30 = 280.
-        Assert.Equal(270.97m, PayrollPolicy.ProRata(1200, 7, 31, PayrollPolicy.CalendarDays, "USD"));
-        Assert.Equal(280m, PayrollPolicy.ProRata(1200, 7, 31, PayrollPolicy.ThirtyDays, "USD"));
+        // 7 days of a 31-day month (1-7 October): 1200 x 7 / 31 = 270.967... -> 270.97; on a thirty-day basis 1200 x 7 / 30 = 280.
+        Assert.Equal(270.97m, October(PayrollPolicy.CalendarDays, [new(new(2026, 10, 1), new(2026, 10, 7), "AB")]).Amount);
+        Assert.Equal(280m, October(PayrollPolicy.ThirtyDays, [new(new(2026, 10, 1), new(2026, 10, 7), "AB")]).Amount);
         // A full month on the thirty-day basis never pays more than the monthly figure, and a currency without minor units rounds to whole units.
-        Assert.Equal(1200m, PayrollPolicy.ProRata(1200, 31, 31, PayrollPolicy.ThirtyDays, "USD"));
-        Assert.Equal(272m, PayrollPolicy.ProRata(1166.6m, 7, 30, PayrollPolicy.ThirtyDays, "JPY"));
+        Assert.Equal(1200m, October(PayrollPolicy.ThirtyDays, [new(new(2026, 9, 1), null, "AB")]).Amount);
+        Assert.Equal(272m, November(PayrollPolicy.ThirtyDays, [Open(new(2026, 1, 1))], [new(new(2026, 11, 24), null, "AB")], rates: [new("AB", "BASIC", 1167)], currency: "JPY").Amount);
     }
 
     [Fact]
@@ -106,8 +108,11 @@ public sealed class PayrollPolicyTests
     {
         var gross = November(PayrollPolicy.CalendarDays, [Open(new(2026, 1, 1))], [new(new(2026, 11, 1), null, "AB")]);
         var other = November(PayrollPolicy.CalendarDays, [Open(new(2026, 1, 1))], [new(new(2026, 11, 2), null, "AB")]);
-        Assert.Equal(PayrollPolicy.Fingerprint(gross, []), PayrollPolicy.Fingerprint(gross, []));
-        Assert.NotEqual(PayrollPolicy.Fingerprint(gross, []), PayrollPolicy.Fingerprint(other, []));
+        var scale = Guid.NewGuid();
+        Assert.Equal(PayrollPolicy.Fingerprint(gross, [], scale), PayrollPolicy.Fingerprint(gross, [], scale));
+        Assert.NotEqual(PayrollPolicy.Fingerprint(gross, [], scale), PayrollPolicy.Fingerprint(other, [], scale));
+        // QA NP-14: a new approved scale version with the very same figures is another basis.
+        Assert.NotEqual(PayrollPolicy.Fingerprint(gross, [], scale), PayrollPolicy.Fingerprint(gross, [], Guid.NewGuid()));
         var known = PayrollPolicy.Totals(gross, []); var unknown = new PayrollPolicy.Account(null, 0, 0, null, [PayrollPolicy.NoScale]);
         Assert.Equal(PayrollPolicy.Submitted, PayrollPolicy.Statement(PayrollPolicy.Draft, "SUBMIT", null, Preparer, [Preparer], known, false, false).To);
         Assert.Equal("statement_stale", PayrollPolicy.Statement(PayrollPolicy.Draft, "SUBMIT", null, Preparer, [Preparer], known, true, false).Refusal);
@@ -126,6 +131,13 @@ public sealed class PayrollPolicyTests
         Assert.Equal(PayrollPolicy.Approved, PayrollPolicy.Statement(PayrollPolicy.Submitted, "APPROVE", null, Approver, [Preparer], account, false, false).To);
         Assert.Equal("reason_required", PayrollPolicy.Statement(PayrollPolicy.Submitted, "RETURN", null, Approver, [Preparer], account, false, false).Refusal);
         Assert.Equal(PayrollPolicy.Draft, PayrollPolicy.Statement(PayrollPolicy.Submitted, "RETURN", Why, Approver, [Preparer], account, false, false).To);
+        // QA NP-14: the seafarer takes no step at all on his own account, whatever right he holds; a step the state does not allow stays invalid_state.
+        Assert.Equal("separation_of_duties", PayrollPolicy.Statement(PayrollPolicy.Draft, "SUBMIT", null, Approver, [Preparer], account, false, own: true).Refusal);
+        Assert.Equal("separation_of_duties", PayrollPolicy.Statement(PayrollPolicy.Submitted, "RETURN", Why, Approver, [Preparer], account, false, own: true).Refusal);
+        Assert.Equal("separation_of_duties", PayrollPolicy.Statement(PayrollPolicy.Submitted, "REJECT", Why, Approver, [Preparer], account, false, own: true).Refusal);
+        Assert.Equal("separation_of_duties", PayrollPolicy.Statement(PayrollPolicy.Approved, "WITHDRAW", Why, Approver, [Preparer], account, false, own: true).Refusal);
+        Assert.Equal("separation_of_duties", PayrollPolicy.Statement(PayrollPolicy.Draft, "WITHDRAW", Why, Approver, [Preparer], account, false, own: true).Refusal);
+        Assert.Equal("invalid_state", PayrollPolicy.Statement(PayrollPolicy.Rejected, "WITHDRAW", Why, Approver, [Preparer], account, false, own: true).Refusal);
         Assert.True(PayrollPolicy.DecidesOnly("WITHDRAW", PayrollPolicy.Approved)); Assert.False(PayrollPolicy.DecidesOnly("WITHDRAW", PayrollPolicy.Draft));
     }
 
@@ -174,6 +186,11 @@ public sealed class PayrollPolicyTests
         Assert.Equal("separation_of_duties", PayrollPolicy.Claim(PayrollPolicy.Submitted, "APPROVE", null, Approver, [Preparer], 1, own: true).Refusal);
         Assert.Equal("separation_of_duties", PayrollPolicy.Claim(PayrollPolicy.Submitted, "APPROVE", null, Preparer, [Preparer], 1, false).Refusal);
         Assert.Equal(PayrollPolicy.Approved, PayrollPolicy.Claim(PayrollPolicy.Submitted, "APPROVE", null, Approver, [Preparer], 1, false).To);
+        // QA NP-14: the claimant may submit his own claim but takes no deciding step on it.
+        Assert.Equal(PayrollPolicy.Submitted, PayrollPolicy.Claim(PayrollPolicy.Draft, "SUBMIT", null, Approver, [Approver], 1, own: true).To);
+        Assert.Equal("separation_of_duties", PayrollPolicy.Claim(PayrollPolicy.Submitted, "RETURN", Why, Approver, [Preparer], 1, own: true).Refusal);
+        Assert.Equal("separation_of_duties", PayrollPolicy.Claim(PayrollPolicy.Submitted, "REJECT", Why, Approver, [Preparer], 1, own: true).Refusal);
+        Assert.Equal("separation_of_duties", PayrollPolicy.Claim(PayrollPolicy.Approved, "WITHDRAW", Why, Approver, [Preparer], 1, own: true).Refusal);
     }
 
     [Fact]
@@ -191,6 +208,82 @@ public sealed class PayrollPolicyTests
         Assert.False(PayrollPolicy.InForce(PayrollPolicy.Active, new(2026, 12, 1), null, 2026, 11));
         Assert.False(PayrollPolicy.InForce(PayrollPolicy.Requested, new(2026, 11, 1), null, 2026, 11));
         Assert.Null(PayrollPolicy.AllotmentEnd(PayrollPolicy.Active)); Assert.Equal("invalid_state", PayrollPolicy.AllotmentEnd(PayrollPolicy.Ended));
+    }
+
+    // ---- QA NP-14: the thirty-day rule on split months ----------------------------------------------------------------------------------
+    private static readonly PayrollPolicy.ScaleRate[] Flat = [new("AB", "BASIC", 3000), new("MASTER", "BASIC", 3000)];
+    private static PayrollPolicy.Gross Split(int year, int month, string basis, DateOnly cut, PayrollPolicy.ScaleRate[]? rates = null, DateOnly? today = null) =>
+        PayrollPolicy.Compute(year, month, today ?? Today, "USD", basis, rates ?? Flat, [new(ContractA, new(year, 1, 1), cut.AddDays(-1)), new(ContractB, cut, null)], [new(new(year, 1, 1), null, "AB")], true);
+
+    [Fact]
+    public void A_whole_month_on_the_thirty_day_basis_pays_the_monthly_amount_however_it_is_split()
+    {
+        // October (31 days), a contract change on 16 October: 15 + 15 units, never 15 + 16.
+        var october = Split(2026, 10, PayrollPolicy.ThirtyDays, new(2026, 10, 16));
+        Assert.Equal(3000m, october.Amount); Assert.Equal([1500m, 1500m], october.Lines.Select(l => l.Amount)); Assert.Equal([15, 16], october.Lines.Select(l => l.Days));
+        // February 2026 (28 days) split 14 + 14: the last day earns the units that remain to 30, so 14 + 16, never 14 + 14.
+        var february = Split(2026, 2, PayrollPolicy.ThirtyDays, new(2026, 2, 15));
+        Assert.Equal(3000m, february.Amount); Assert.Equal([1400m, 1600m], february.Lines.Select(l => l.Amount));
+        // Leap February 2028 (29 days): the same in every split.
+        foreach (var day in new[] { 2, 10, 15, 29 })
+            Assert.Equal(3000m, Split(2028, 2, PayrollPolicy.ThirtyDays, new(2028, 2, day), today: new(2028, 3, 5)).Amount);
+        // A 31-day month split on every day still pays exactly one month, on both bases.
+        for (var day = 2; day <= 31; day++)
+        {
+            Assert.Equal(3000m, Split(2026, 10, PayrollPolicy.ThirtyDays, new(2026, 10, day)).Amount);
+            Assert.Equal(3000m, Split(2026, 10, PayrollPolicy.CalendarDays, new(2026, 10, day)).Amount);
+        }
+        // The units: day 31 earns none, day 30 of a 31-day month one, 28 February three, 29 February of a leap year two.
+        Assert.Equal(0, PayrollPolicy.Units(new(2026, 10, 31), PayrollPolicy.ThirtyDays)); Assert.Equal(1, PayrollPolicy.Units(new(2026, 10, 30), PayrollPolicy.ThirtyDays));
+        Assert.Equal(3, PayrollPolicy.Units(new(2026, 2, 28), PayrollPolicy.ThirtyDays)); Assert.Equal(2, PayrollPolicy.Units(new(2028, 2, 29), PayrollPolicy.ThirtyDays));
+        Assert.Equal(1, PayrollPolicy.Units(new(2026, 2, 28), PayrollPolicy.CalendarDays));
+    }
+
+    [Fact]
+    public void A_three_way_split_rounds_so_the_parts_sum_to_the_monthly_amount()
+    {
+        // November, 1000 a month, three contracts of 10 days each: 333.33 + 333.34 + 333.33, never 999.99.
+        PayrollPolicy.ScaleRate[] rates = [new("AB", "BASIC", 1000)]; var third = Guid.NewGuid();
+        PayrollPolicy.ContractSpan[] contracts = [new(ContractA, new(2026, 1, 1), new(2026, 11, 10)), new(ContractB, new(2026, 11, 11), new(2026, 11, 20)), new(third, new(2026, 11, 21), null)];
+        foreach (var basis in new[] { PayrollPolicy.CalendarDays, PayrollPolicy.ThirtyDays })
+        {
+            var gross = November(basis, contracts, [new(new(2026, 1, 1), null, "AB")], rates: rates);
+            Assert.Equal(1000m, gross.Amount); Assert.Equal([333.33m, 333.34m, 333.33m], gross.Lines.Select(l => l.Amount));
+        }
+        // October on the calendar basis, 10 / 10 / 11 days of 1000: the parts still sum to 1000.
+        var october = October(PayrollPolicy.CalendarDays, [new(new(2026, 1, 1), null, "AB")], [new(ContractA, new(2026, 1, 1), new(2026, 10, 10)), new(ContractB, new(2026, 10, 11), new(2026, 10, 20)), new(third, new(2026, 10, 21), null)], rates);
+        Assert.Equal(1000m, october.Amount); Assert.Equal(1000m, october.Lines.Sum(l => l.Amount));
+    }
+
+    [Fact]
+    public void A_promotion_mid_month_and_a_same_day_sign_on_and_off_are_paid_by_their_days()
+    {
+        // Promoted on 16 October (31 days) on the thirty-day basis: 15 units as AB (1200) and 15 as MASTER (3000 + 900).
+        var promoted = October(PayrollPolicy.ThirtyDays, [new(new(2026, 1, 1), new(2026, 10, 15), "AB"), new(new(2026, 10, 16), null, "MASTER")]);
+        Assert.Equal(600m + 1500m + 450m, promoted.Amount);
+        // Signed on and off the same day: one day of the month; on 28 February under the thirty-day basis the remaining three units.
+        Assert.Equal(40m, November(PayrollPolicy.CalendarDays, [Open(new(2026, 1, 1))], [new(new(2026, 11, 5), new(2026, 11, 5), "AB")]).Amount);
+        var lastDay = PayrollPolicy.Compute(2026, 2, Today, "USD", PayrollPolicy.ThirtyDays, Rates, [Open(new(2026, 1, 1))], [new(new(2026, 2, 28), new(2026, 2, 28), "AB")], true);
+        Assert.Equal(1, lastDay.DaysOnBoard); Assert.Equal(120m, lastDay.Amount);
+        // The 31st alone earns nothing on the thirty-day basis: a known zero day, not an unknown one.
+        var thirtyFirst = October(PayrollPolicy.ThirtyDays, [new(new(2026, 10, 31), new(2026, 10, 31), "AB")]);
+        Assert.Empty(thirtyFirst.Unknown); Assert.Equal(0m, thirtyFirst.Amount);
+    }
+
+    [Fact]
+    public void The_current_month_is_not_paid_in_advance_and_its_days_are_unknown_until_it_or_the_service_ends()
+    {
+        // Today is 20 December 2026: still aboard, the days after today have not happened.
+        var aboard = PayrollPolicy.Compute(2026, 12, Today, "USD", PayrollPolicy.CalendarDays, Rates, [Open(new(2026, 1, 1))], [new(new(2026, 1, 1), null, "AB")], true);
+        Assert.Null(aboard.Amount); Assert.Null(aboard.DaysOnBoard); Assert.Contains(PayrollPolicy.PeriodNotEnded, aboard.Unknown);
+        // A service period that ends after today is the same.
+        var leaving = PayrollPolicy.Compute(2026, 12, Today, "USD", PayrollPolicy.CalendarDays, Rates, [Open(new(2026, 1, 1))], [new(new(2026, 1, 1), new(2026, 12, 24), "AB")], true);
+        Assert.Contains(PayrollPolicy.PeriodNotEnded, leaving.Unknown);
+        // Signed off before today: the service period has ended and the days are known.
+        var signedOff = PayrollPolicy.Compute(2026, 12, Today, "USD", PayrollPolicy.CalendarDays, Rates, [Open(new(2026, 1, 1))], [new(new(2026, 12, 1), new(2026, 12, 10), "AB")], true);
+        Assert.Empty(signedOff.Unknown); Assert.Equal(10, signedOff.DaysOnBoard); Assert.Equal(387.10m, signedOff.Amount);
+        // Without the assignment statuses the days are unknown, never 0.
+        Assert.Null(November(PayrollPolicy.CalendarDays, [Open(new(2026, 1, 1))], [], known: false).DaysOnBoard);
     }
 
     [Fact]

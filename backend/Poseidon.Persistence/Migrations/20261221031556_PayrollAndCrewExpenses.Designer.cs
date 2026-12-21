@@ -9014,6 +9014,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<long>("ExpectedLength")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid?>("ExpenseClaimId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Fingerprint")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -9081,6 +9084,8 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasKey("TenantId", "Id");
 
+                    b.HasIndex("TenantId", "ExpenseClaimId");
+
                     b.HasIndex("TenantId", "VesselId");
 
                     b.HasIndex("TenantId", "ActorId", "Key")
@@ -9095,6 +9100,8 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("FileStages", "files", t =>
                         {
                             t.HasCheckConstraint("CK_FileStages_DocumentOwner", "(\"DocumentId\" IS NULL AND \"DocumentRevision\" IS NULL) OR (\"DocumentId\" IS NOT NULL AND \"DocumentRevision\" IS NOT NULL AND \"DocumentRevision\" > 0)");
+
+                            t.HasCheckConstraint("CK_FileStages_ExpenseReceipt", "(\"ExpenseClaimId\" IS NULL)=(\"PersonalKind\" IS DISTINCT FROM 'PayrollReceipt')");
 
                             t.HasCheckConstraint("CK_FileStages_PersonOwner", "(\"PersonId\" IS NULL AND \"PersonalKind\" IS NULL AND \"PersonalRevision\" IS NULL AND \"PersonalExpiresOn\" IS NULL AND \"PersonalPolicyVersion\" IS NULL AND \"PersonalPurpose\" IS NULL AND \"PersonalSourceVersion\" IS NULL) OR (\"PersonId\" IS NOT NULL AND \"DocumentId\" IS NULL AND \"DocumentRevision\" IS NULL AND \"PersonalKind\" IS NOT NULL AND \"PersonalRevision\" IS NOT NULL AND \"PersonalRevision\" > 0 AND \"PersonalPolicyVersion\" IS NOT NULL AND \"PersonalPurpose\" IS NOT NULL AND \"PersonalSourceVersion\" IS NOT NULL)");
                         });
@@ -17265,7 +17272,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("PayrollEvents", "payroll", t =>
                         {
-                            t.HasCheckConstraint("CK_PayrollEvent_Subject", "\"Revision\">0 AND num_nonnulls(\"ScaleId\",\"StatementId\",\"ExpenseClaimId\",\"AllotmentId\")=1 AND \"Action\" IN ('CREATE','EDIT','REQUEST','CONFIRM','DECLINE','END','SETTLE','SUBMIT','RETURN','APPROVE','REJECT','WITHDRAW')");
+                            t.HasCheckConstraint("CK_PayrollEvent_Subject", "\"Revision\">0 AND num_nonnulls(\"ScaleId\",\"StatementId\",\"ExpenseClaimId\",\"AllotmentId\")=1 AND \"Action\" IN ('CREATE','EDIT','REQUEST','CONFIRM','DECLINE','END','SETTLE','RELEASE','SUBMIT','RETURN','APPROVE','REJECT','WITHDRAW')");
                         });
                 });
 
@@ -17297,7 +17304,7 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<int>("DaysInMonth")
                         .HasColumnType("integer");
 
-                    b.Property<int>("DaysOnBoard")
+                    b.Property<int?>("DaysOnBoard")
                         .HasColumnType("integer");
 
                     b.Property<decimal?>("Deductions")
@@ -17378,7 +17385,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("PayrollStatements", "payroll", t =>
                         {
-                            t.HasCheckConstraint("CK_PayrollStatement_Known", "\"State\" NOT IN ('SUBMITTED','APPROVED') OR \"Currency\" IS NOT NULL AND \"ScaleId\" IS NOT NULL AND \"Gross\" IS NOT NULL AND \"Earnings\" IS NOT NULL AND \"Deductions\" IS NOT NULL AND \"Reimbursed\" IS NOT NULL AND \"Net\">=0 AND \"UnknownJson\"='[]'");
+                            t.HasCheckConstraint("CK_PayrollStatement_Known", "\"State\" NOT IN ('SUBMITTED','APPROVED') OR \"Currency\" IS NOT NULL AND \"ScaleId\" IS NOT NULL AND \"DaysOnBoard\" IS NOT NULL AND \"Gross\" IS NOT NULL AND \"Earnings\" IS NOT NULL AND \"Deductions\" IS NOT NULL AND \"Reimbursed\" IS NOT NULL AND \"Net\">=0 AND \"UnknownJson\"='[]'");
 
                             t.HasCheckConstraint("CK_PayrollStatement_State", "\"Revision\">0 AND \"Year\" BETWEEN 2000 AND 2100 AND \"Month\" BETWEEN 1 AND 12 AND \"State\" IN ('DRAFT','SUBMITTED','APPROVED','REJECTED','WITHDRAWN') AND (\"State\" NOT IN ('APPROVED','SUPERSEDED','SETTLED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid) AND (\"Currency\" IS NULL OR \"Currency\" ~ '^[A-Z]{3}$') AND \"DaysOnBoard\" BETWEEN 0 AND 31 AND \"DaysInMonth\" BETWEEN 0 AND 31");
                         });
@@ -34296,6 +34303,12 @@ namespace Poseidon.Persistence.Migrations
 
             modelBuilder.Entity("Poseidon.Persistence.FileStage", b =>
                 {
+                    b.HasOne("Poseidon.Persistence.ExpenseClaim", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ExpenseClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FileStages_ExpenseClaim");
+
                     b.HasOne("Poseidon.Persistence.Person", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "PersonId")

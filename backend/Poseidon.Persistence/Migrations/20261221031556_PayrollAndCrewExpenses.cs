@@ -102,7 +102,7 @@ namespace Poseidon.Persistence.Migrations
                     Month = table.Column<int>(type: "integer", nullable: false),
                     Currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: true),
                     ScaleId = table.Column<Guid>(type: "uuid", nullable: true),
-                    DaysOnBoard = table.Column<int>(type: "integer", nullable: false),
+                    DaysOnBoard = table.Column<int>(type: "integer", nullable: true),
                     DaysInMonth = table.Column<int>(type: "integer", nullable: false),
                     Gross = table.Column<decimal>(type: "numeric(22,4)", precision: 22, scale: 4, nullable: true),
                     Earnings = table.Column<decimal>(type: "numeric(22,4)", precision: 22, scale: 4, nullable: true),
@@ -124,7 +124,7 @@ namespace Poseidon.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_PayrollStatements", x => new { x.TenantId, x.Id });
-                    table.CheckConstraint("CK_PayrollStatement_Known", "\"State\" NOT IN ('SUBMITTED','APPROVED') OR \"Currency\" IS NOT NULL AND \"ScaleId\" IS NOT NULL AND \"Gross\" IS NOT NULL AND \"Earnings\" IS NOT NULL AND \"Deductions\" IS NOT NULL AND \"Reimbursed\" IS NOT NULL AND \"Net\">=0 AND \"UnknownJson\"='[]'");
+                    table.CheckConstraint("CK_PayrollStatement_Known", "\"State\" NOT IN ('SUBMITTED','APPROVED') OR \"Currency\" IS NOT NULL AND \"ScaleId\" IS NOT NULL AND \"DaysOnBoard\" IS NOT NULL AND \"Gross\" IS NOT NULL AND \"Earnings\" IS NOT NULL AND \"Deductions\" IS NOT NULL AND \"Reimbursed\" IS NOT NULL AND \"Net\">=0 AND \"UnknownJson\"='[]'");
                     table.CheckConstraint("CK_PayrollStatement_State", "\"Revision\">0 AND \"Year\" BETWEEN 2000 AND 2100 AND \"Month\" BETWEEN 1 AND 12 AND \"State\" IN ('DRAFT','SUBMITTED','APPROVED','REJECTED','WITHDRAWN') AND (\"State\" NOT IN ('APPROVED','SUPERSEDED','SETTLED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid) AND (\"Currency\" IS NULL OR \"Currency\" ~ '^[A-Z]{3}$') AND \"DaysOnBoard\" BETWEEN 0 AND 31 AND \"DaysInMonth\" BETWEEN 0 AND 31");
                     table.ForeignKey(
                         name: "FK_PayrollStatement_Person",
@@ -249,7 +249,7 @@ namespace Poseidon.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_PayrollEvents", x => new { x.TenantId, x.Id });
-                    table.CheckConstraint("CK_PayrollEvent_Subject", "\"Revision\">0 AND num_nonnulls(\"ScaleId\",\"StatementId\",\"ExpenseClaimId\",\"AllotmentId\")=1 AND \"Action\" IN ('CREATE','EDIT','REQUEST','CONFIRM','DECLINE','END','SETTLE','SUBMIT','RETURN','APPROVE','REJECT','WITHDRAW')");
+                    table.CheckConstraint("CK_PayrollEvent_Subject", "\"Revision\">0 AND num_nonnulls(\"ScaleId\",\"StatementId\",\"ExpenseClaimId\",\"AllotmentId\")=1 AND \"Action\" IN ('CREATE','EDIT','REQUEST','CONFIRM','DECLINE','END','SETTLE','RELEASE','SUBMIT','RETURN','APPROVE','REJECT','WITHDRAW')");
                     table.ForeignKey(
                         name: "FK_PayrollEvent_Allotment",
                         columns: x => new { x.TenantId, x.AllotmentId },
@@ -489,6 +489,36 @@ namespace Poseidon.Persistence.Migrations
                 filter: "\"State\" IN ('DRAFT','SUBMITTED')")
                 .Annotation("Npgsql:NullsDistinct", false);
 
+            // QA NP-14: crew expense receipts are private files of their claim (files.FileStages, PersonalKind PayrollReceipt).
+            migrationBuilder.AddColumn<Guid>(
+                name: "ExpenseClaimId",
+                schema: "files",
+                table: "FileStages",
+                type: "uuid",
+                nullable: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_FileStages_TenantId_ExpenseClaimId",
+                schema: "files",
+                table: "FileStages",
+                columns: new[] { "TenantId", "ExpenseClaimId" });
+
+            migrationBuilder.AddCheckConstraint(
+                name: "CK_FileStages_ExpenseReceipt",
+                schema: "files",
+                table: "FileStages",
+                sql: "(\"ExpenseClaimId\" IS NULL)=(\"PersonalKind\" IS DISTINCT FROM 'PayrollReceipt')");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_FileStages_ExpenseClaim",
+                schema: "files",
+                table: "FileStages",
+                columns: new[] { "TenantId", "ExpenseClaimId" },
+                principalSchema: "payroll",
+                principalTable: "ExpenseClaims",
+                principalColumns: new[] { "TenantId", "Id" },
+                onDelete: ReferentialAction.Restrict);
+
             // Payroll history is append-only; heads are never deleted (the audited SaveChanges path refuses the same).
             migrationBuilder.Sql("""
                 CREATE TRIGGER "PayrollEvents_Immutable" BEFORE UPDATE OR DELETE ON payroll."PayrollEvents" FOR EACH ROW EXECUTE FUNCTION audit.reject_mutation();
@@ -526,6 +556,24 @@ namespace Poseidon.Persistence.Migrations
                 CREATE TRIGGER "PayrollStatements_Authority" BEFORE UPDATE ON payroll."PayrollStatements" FOR EACH ROW EXECUTE FUNCTION payroll.payroll_authority();
                 CREATE TRIGGER "ExpenseClaims_Authority" BEFORE UPDATE ON payroll."ExpenseClaims" FOR EACH ROW EXECUTE FUNCTION payroll.payroll_authority();
                 """);
+            // QA NP-14: an allotment is decided by another PERSON: the decider needs an active approved link, the requesting account an approved link,
+            // and neither the requester's person nor the seafarer may be the decider's person (a second, unlinked account of the seafarer decides nothing).
+            migrationBuilder.Sql("""
+                CREATE FUNCTION payroll.allotment_authority() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    IF OLD."DecidedBy" IS NOT NULL OR NEW."DecidedBy" IS NULL THEN RETURN NEW; END IF;
+                    IF NEW."DecidedBy" = NEW."AccountId" THEN RAISE EXCEPTION 'separation_of_duties'; END IF;
+                    IF NOT EXISTS (SELECT 1 FROM hr."PersonAccounts" p WHERE p."TenantId" = NEW."TenantId" AND p."AccountId" = NEW."DecidedBy" AND p."State" = 'Active' AND p."ApprovedBy" IS NOT NULL) THEN
+                        RAISE EXCEPTION 'person_link_required_to_decide'; END IF;
+                    IF NOT EXISTS (SELECT 1 FROM hr."PersonAccounts" p WHERE p."TenantId" = NEW."TenantId" AND p."AccountId" = NEW."AccountId" AND p."ApprovedBy" IS NOT NULL) THEN
+                        RAISE EXCEPTION 'writer_person_link_required'; END IF;
+                    IF EXISTS (SELECT 1 FROM hr."PersonAccounts" d WHERE d."TenantId" = NEW."TenantId" AND d."AccountId" = NEW."DecidedBy" AND d."ApprovedBy" IS NOT NULL AND
+                        (d."PersonId" = NEW."PersonId" OR EXISTS (SELECT 1 FROM hr."PersonAccounts" w WHERE w."TenantId" = d."TenantId" AND w."PersonId" = d."PersonId" AND w."AccountId" = NEW."AccountId" AND w."ApprovedBy" IS NOT NULL))) THEN
+                        RAISE EXCEPTION 'separation_of_duties'; END IF;
+                    RETURN NEW;
+                END $$;
+                CREATE TRIGGER "Allotments_Authority" BEFORE UPDATE ON payroll."Allotments" FOR EACH ROW EXECUTE FUNCTION payroll.allotment_authority();
+                """);
         }
 
         /// <inheritdoc />
@@ -536,7 +584,28 @@ namespace Poseidon.Persistence.Migrations
                 DO $$ BEGIN IF EXISTS (SELECT 1 FROM payroll."WageScales") OR EXISTS (SELECT 1 FROM payroll."PayrollStatements") OR EXISTS (SELECT 1 FROM payroll."ExpenseClaims") OR EXISTS (SELECT 1 FROM payroll."Allotments")
                 THEN RAISE EXCEPTION 'payroll_rollback_refused: payroll records exist; use a reviewed forward migration or a controlled restore' USING ERRCODE = '55000'; END IF; END $$;
                 DROP FUNCTION IF EXISTS payroll.payroll_authority() CASCADE;
+                DROP FUNCTION IF EXISTS payroll.allotment_authority() CASCADE;
                 """);
+            migrationBuilder.DropForeignKey(
+                name: "FK_FileStages_ExpenseClaim",
+                schema: "files",
+                table: "FileStages");
+
+            migrationBuilder.DropCheckConstraint(
+                name: "CK_FileStages_ExpenseReceipt",
+                schema: "files",
+                table: "FileStages");
+
+            migrationBuilder.DropIndex(
+                name: "IX_FileStages_TenantId_ExpenseClaimId",
+                schema: "files",
+                table: "FileStages");
+
+            migrationBuilder.DropColumn(
+                name: "ExpenseClaimId",
+                schema: "files",
+                table: "FileStages");
+
             migrationBuilder.DropTable(
                 name: "PayrollEvents",
                 schema: "payroll");

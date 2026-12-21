@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 722,
-  "criticalRouteTemplates": 681,
-  "criticalOperations": 716,
+  "mutationRouteTemplates": 725,
+  "criticalRouteTemplates": 683,
+  "criticalOperations": 718,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "AppraisalTemplateCreate", "method": "POST", "routePattern": "/api/v1/appraisal-templates", "family": "CrewAppraisal", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AppraisalTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -4125,6 +4125,9 @@
     {"operationId": "ExpenseClaimStep", "method": "POST", "routePattern": "/api/v1/payroll/expenses/{id:guid}/steps", "family": "Payroll", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "PayrollCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "AllotmentDecide", "method": "POST", "routePattern": "/api/v1/payroll/allotments/{id:guid}/decision", "family": "Payroll", "scope": "TenantPerson", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "PayrollCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "AllotmentRequest", "method": "POST", "routePattern": "/api/v1/me/allotments", "family": "Payroll", "scope": "TenantPerson", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "PayrollSelfCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
-    {"operationId": "AllotmentEnd", "method": "POST", "routePattern": "/api/v1/me/allotments/{id:guid}/end", "family": "Payroll", "scope": "TenantPerson", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "PayrollSelfCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]}
+    {"operationId": "AllotmentEnd", "method": "POST", "routePattern": "/api/v1/me/allotments/{id:guid}/end", "family": "Payroll", "scope": "TenantPerson", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "PayrollSelfCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "StageExpenseReceipt", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/payroll-expenses/{claim:guid}/receipts", "family": "File", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "FileRequest", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "IssueExpenseReceiptAccess", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/payroll-expenses/{claim:guid}/receipts/{id:guid}/access", "family": "File", "scope": "Vessel", "kind": "SecurityObservation", "reasonCode": null, "denialAction": "FileRequest", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "UploadExpenseReceipt", "method": "PUT", "routePattern": "/api/v1/vessels/{vessel:guid}/payroll-expenses/{claim:guid}/receipts/{id:guid}/bytes", "family": "File", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "FileRequest", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]}
   ]
 }

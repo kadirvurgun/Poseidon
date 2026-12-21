@@ -41,7 +41,7 @@ public sealed record WageScalesDto(string SchemaVersion, WageScaleDto[] Items, i
 // Amount: in the statement currency (null: no recorded rate). Original / OriginalCurrency: what was entered; Rate*: the recorded exchange rate used.
 public sealed record PayrollLineDto(int LineNo, string Kind, string Source, string Description, string? Amount, string Original, string OriginalCurrency, Guid? RateId, string? Rate, DateOnly? RateOn, string? RateSource,
     Guid? ContractId, int? Days, Guid? ExpenseClaimId, Guid? AllotmentId);
-public sealed record PayrollStatementDto(Guid Id, Guid VesselId, string VesselCode, string VesselName, Guid PersonId, HrPersonLabelDto Person, int Year, int Month, string? Currency, Guid? ScaleId, int DaysOnBoard, int DaysInMonth,
+public sealed record PayrollStatementDto(Guid Id, Guid VesselId, string VesselCode, string VesselName, Guid PersonId, HrPersonLabelDto Person, int Year, int Month, string? Currency, Guid? ScaleId, int? DaysOnBoard, int DaysInMonth,
     string? Gross, string? Earnings, string? Deductions, string? Reimbursed, string? Net, string[] Unknown, string? Notes, string State, PayrollLineDto[] Lines, long Revision, uint Version, Guid CreatedBy, Guid? ApprovedBy,
     DateTimeOffset? ApprovedAt, DateTimeOffset SavedAt, bool CanEdit, SupplyStepDto[] Steps, PayrollEventDto[] History);
 public sealed record PayrollStatementsDto(string SchemaVersion, PayrollStatementDto[] Items, int Total, int Page, int PageSize, string[] Kinds, string[] Currencies, OperationVesselDto[] Vessels, string[] Coverage);
@@ -83,6 +83,16 @@ internal static class Payroll
         var ids = reach.Ids; return rows.Where(x => ids.Contains(EF.Property<Guid>(x, "VesselId")));
     }
     internal static async Task<bool> OnVessel(PoseidonDbContext db, Guid person, Guid vessel, CancellationToken ct) => await db.CrewAssignments.AsNoTracking().AnyAsync(a => a.PersonId == person && a.VesselId == vessel, ct);
+}
+
+// QA NP-14: crew expense receipts (possibly medical) are private files of their claim, uploaded through
+// /api/v1/vessels/{vessel}/payroll-expenses/{claim}/receipts (SecureFileEndpoints). The readers of payroll data open them; file.read alone opens
+// none, and an ordinary vessel file can never be attached to a claim. The claimant has no own receipt route (claims are prepared by the office).
+internal static class ExpenseReceipts
+{
+    internal const string Kind = PayrollPolicy.ReceiptKind;
+    internal static bool Reads(TrustedActor a) => a.CanRead && Payroll.Reads(a);
+    internal static bool Writes(HttpContext h, TrustedActor a, Guid vessel) => Reads(a) && Payroll.On(h, a, vessel, PayrollPolicy.ExpensePermission);
 }
 
 // ---- Wage scales: per vessel or for the company; one open and one approved version; another person approves. ---------------------------------
@@ -305,7 +315,15 @@ public static class PayrollStatementEndpoints
         if (claims.Length != c.ExpenseClaimIds.Length || claims.Any(x => x.PersonId != c.PersonId || x.VesselId != vessel)) return (null, RiskOutcome.Fail(422, "linked_resource_unavailable"));
         if (claims.Any(x => x.State == PayrollPolicy.Settled && x.SettledStatementId != statement)) return (null, SupplyAccess.Refuse("expense_already_settled"));
         if (claims.Any(x => x.State != PayrollPolicy.Approved && x.SettledStatementId != statement)) return (null, SupplyAccess.Refuse("expense_not_approved"));
-        var allotments = (await db.Allotments.AsNoTracking().Where(x => x.PersonId == c.PersonId && x.State == PayrollPolicy.Active).ToArrayAsync(ct)).Where(x => PayrollPolicy.InForce(x.State, x.ValidFrom, x.ValidTo, c.Year, c.Month)).OrderBy(x => x.ValidFrom).ThenBy(x => x.Id).ToArray();
+        // QA NP-14: an allotment is the person's instruction, deducted once a month whatever number of vessels he served on. The account of the month
+        // (any vessel) that already carries it while open or approved keeps it; this one leaves it out. When that account is withdrawn or rejected,
+        // this one's basis changes (statement_stale) and saving it again takes the allotment over.
+        var elsewhere = await (from l in db.PayrollStatementLines.AsNoTracking() join s in db.PayrollStatements.AsNoTracking() on l.StatementId equals s.Id
+                               where l.AllotmentId != null && s.Id != statement && s.PersonId == c.PersonId && s.Year == c.Year && s.Month == c.Month &&
+                                     (s.State == PayrollPolicy.Draft || s.State == PayrollPolicy.Submitted || s.State == PayrollPolicy.Approved)
+                               select l.AllotmentId!.Value).Distinct().ToArrayAsync(ct);
+        var allotments = (await db.Allotments.AsNoTracking().Where(x => x.PersonId == c.PersonId && x.State == PayrollPolicy.Active).ToArrayAsync(ct))
+            .Where(x => PayrollPolicy.InForce(x.State, x.ValidFrom, x.ValidTo, c.Year, c.Month) && !elsewhere.Contains(x.Id)).OrderBy(x => x.ValidFrom).ThenBy(x => x.Id).ToArray();
         var on = last < today ? last : today; var target = currency ?? "";
         var recorded = await PurchaseRfqEndpoints.RatesOf(db, c.Lines.Select(l => l.Currency).Concat(claims.Select(x => x.Currency)).Concat(allotments.Select(x => x.Currency)).Append(target).Where(IsoCurrency.IsCode), ct);
         var lines = new List<PayrollPolicy.AccountLine>();
@@ -316,7 +334,7 @@ public static class PayrollStatementEndpoints
         if (currency == null) lines = [.. lines.Select(l => l with { Amount = null, Rate = null })];
         var account = PayrollPolicy.Totals(gross, lines);
         if (currency == null) account = account with { Unknown = [.. account.Unknown.Where(u => u != PayrollPolicy.NoRate)] };
-        return (new(gross, [.. lines], account, PayrollPolicy.Fingerprint(gross, lines), scale?.Id, currency), null);
+        return (new(gross, [.. lines], account, PayrollPolicy.Fingerprint(gross, lines, scale?.Id), scale?.Id, currency), null);
     }
     private static PayrollStatementLine[] Rows(Guid tenant, Guid statement, Basis b, Dictionary<Guid, string> rateSources)
     {
@@ -391,6 +409,15 @@ public static class PayrollStatementEndpoints
         var person = cmd.Action == "APPROVE" && row.State == PayrollPolicy.Submitted ? await Finance.SecondPerson(c.Db, c.Actor.Id, authors, c.Ct) : null;
         var step = PayrollPolicy.Statement(row.State, cmd.Action, cmd.Reason, c.Actor.Id, authors, account, stale, own, person);
         if (step.To == null) return SupplyAccess.Refuse(step.Refusal!);
+        if (cmd.Action == "WITHDRAW" && row.State == PayrollPolicy.Approved)
+        {
+            // QA NP-14: a withdrawn account pays nothing back; the claims it settled are released (audited) so that a later account settles them.
+            foreach (var claim in await c.Db.ExpenseClaims.Where(x => x.SettledStatementId == row.Id && x.State == PayrollPolicy.Settled).ToArrayAsync(c.Ct))
+            {
+                (claim.State, claim.SettledStatementId, claim.SavedAt) = (PayrollPolicy.Approved, null, c.Now); claim.Revision++;
+                c.Db.PayrollEvents.Add(Payroll.Event(claim.TenantId, claim.VesselId, claim.Revision, claim.State, "RELEASE", cmd.Reason, new { Statement = row.Id }, c.Actor.Id, c.Now, claim: claim.Id));
+            }
+        }
         if (cmd.Action == "APPROVE")
         {
             // Every expense claim it pays back is settled with it, once.
@@ -457,15 +484,17 @@ public static class ExpenseClaimEndpoints
         }
         return [.. result];
     }
-    // A receipt is a file of the same vessel that the secure upload accepted (clean transport) and that belongs to no document or personal file.
-    private static async Task<bool> Receipts(PoseidonDbContext db, Guid vessel, Guid[] ids, CancellationToken ct) =>
-        ids.Length == 0 || await db.StoredFiles.AsNoTracking().CountAsync(f => ids.Contains(f.Id) && f.VesselId == vessel && db.FileStages.Any(s => s.Id == f.Id && s.VesselId == vessel && s.PersonId == null && s.DocumentId == null), ct) == ids.Length;
+    // QA NP-14: a receipt is a private file uploaded for THIS claim through its own receipt upload (ExpenseReceipts), accepted by the scan (clean
+    // transport). No ordinary vessel file, document or other claim's receipt can be attached, and nobody with only file.read can open one.
+    private static async Task<bool> Receipts(PoseidonDbContext db, Guid vessel, Guid claim, Guid[] ids, CancellationToken ct) =>
+        ids.Length == 0 || await db.StoredFiles.AsNoTracking().CountAsync(f => ids.Contains(f.Id) && f.VesselId == vessel &&
+            db.FileStages.Any(s => s.Id == f.Id && s.VesselId == vessel && s.ExpenseClaimId == claim && s.PersonalKind == ExpenseReceipts.Kind && s.State == "CleanTransport"), ct) == ids.Length;
     private static async Task<RiskOutcome> Save(RiskContext<ExpenseClaimSaveCommand> c)
     {
         var cmd = c.Command; var content = cmd.Content; var vessel = c.Vessel!.Value; var id = c.RouteId!.Value;
         if (PayrollPolicy.Validate(content, Payroll.Today(c.Db)) is { Count: > 0 } errors) return FinancePolicy.HasPrecisionError(errors) ? RiskOutcome.Invalid(errors, 422, FinancePolicy.PrecisionCode) : RiskOutcome.Invalid(errors);
         if (!await Payroll.OnVessel(c.Db, content.PersonId, vessel, c.Ct)) return RiskOutcome.Fail(422, "linked_resource_unavailable");
-        if (!await Receipts(c.Db, vessel, content.ReceiptFileIds, c.Ct)) return SupplyAccess.Refuse("receipt_unavailable");
+        if (!await Receipts(c.Db, vessel, id, content.ReceiptFileIds, c.Ct)) return SupplyAccess.Refuse("receipt_unavailable");
         ExpenseClaim row;
         if (cmd.ExpectedVersion != 0)
         {
@@ -493,7 +522,7 @@ public static class ExpenseClaimEndpoints
         if (!PayrollPolicy.Actions.Contains(cmd.Action)) return RiskOutcome.Fail(400, "invalid_request");
         if (!May(h, c.Actor, row.VesselId, cmd.Action, row.State)) return RiskOutcome.Fail(403, "permission_denied");
         var authors = RiskCommands.AuthorIds(row.AuthorsJson); var receipts = SupplyAccess.Of<Guid[]>(row.ReceiptFileIdsJson);
-        if (cmd.Action == "SUBMIT" && !await Receipts(c.Db, row.VesselId, receipts, c.Ct)) return SupplyAccess.Refuse("receipt_unavailable");
+        if (cmd.Action == "SUBMIT" && !await Receipts(c.Db, row.VesselId, row.Id, receipts, c.Ct)) return SupplyAccess.Refuse("receipt_unavailable");
         var own = (await Payroll.PersonsOf(c.Db, c.Actor.Id, c.Ct)).Contains(row.PersonId);
         var person = cmd.Action == "APPROVE" && row.State == PayrollPolicy.Submitted ? await Finance.SecondPerson(c.Db, c.Actor.Id, authors, c.Ct) : null;
         var step = PayrollPolicy.Claim(row.State, cmd.Action, cmd.Reason, c.Actor.Id, authors, receipts.Length, own, person);
@@ -531,10 +560,12 @@ public static class PayrollSelfServiceEndpoints
     private static async Task<AllotmentDto[]> Describe(HttpContext h, PoseidonDbContext db, TrustedActor a, Allotment[] rows, bool own, CancellationToken ct)
     {
         var names = await CrewPlanningEndpoints.Names(h, db, a, rows.Select(r => r.PersonId), ct); var mine = await Payroll.PersonsOf(db, a.Id, ct);
+        var persons = new Dictionary<Guid, string?>();
+        if (!own) foreach (var x in rows.Where(x => x.State == PayrollPolicy.Requested)) persons[x.Id] = await Finance.SecondPerson(db, a.Id, [x.AccountId], ct);
         string? Refusal(Allotment x, string decision)
         {
             var code = PayrollPolicy.AllotmentDecision(x.State, decision, PurchaseRequisitionEndpoints.Why);
-            return code == "invalid_state" ? code : own || !Manages(h, a) ? "permission_denied" : mine.Contains(x.PersonId) || x.AccountId == a.Id ? "separation_of_duties" : code;
+            return code == "invalid_state" ? code : own || !Manages(h, a) ? "permission_denied" : mine.Contains(x.PersonId) || x.AccountId == a.Id ? "separation_of_duties" : persons.GetValueOrDefault(x.Id) ?? code;
         }
         return [.. rows.Select(x => new AllotmentDto(x.Id, x.PersonId, names.GetValueOrDefault(x.PersonId) ?? new(x.PersonId, null, "Unavailable"), x.Beneficiary, x.Relationship, x.PayeeReference, Payroll.Money(x.Amount), x.Currency,
             x.ValidFrom, x.ValidTo, x.State, x.RequestedAt, x.DecidedBy, x.DecidedAt, x.DecisionReason, x.EndedAt, x.Revision, x.Version, Refusal(x, "CONFIRM"), Refusal(x, "DECLINE"),
@@ -562,6 +593,8 @@ public static class PayrollSelfServiceEndpoints
         if (PayrollPolicy.AllotmentDecision(row.State, cmd.Decision, cmd.Reason) is { } code) return SupplyAccess.Refuse(code);
         // Nobody confirms an allotment of his own pay.
         if (row.AccountId == c.Actor.Id || (await Payroll.PersonsOf(c.Db, c.Actor.Id, c.Ct)).Contains(row.PersonId)) return RiskOutcome.Fail(403, "separation_of_duties");
+        // QA NP-14: the decider is a PERSON (FinanceSecondPerson): an unlinked account, for instance the seafarer's own second account, decides nothing.
+        if (await Finance.SecondPerson(c.Db, c.Actor.Id, [row.AccountId], c.Ct) is { } person) return SupplyAccess.Refuse(person);
         (row.State, row.DecidedBy, row.DecidedAt, row.DecisionReason) = (cmd.Decision == "CONFIRM" ? PayrollPolicy.Active : PayrollPolicy.Declined, c.Actor.Id, c.Now, cmd.Reason); row.Revision++;
         c.Db.PayrollEvents.Add(Payroll.Event(row.TenantId, null, row.Revision, row.State, cmd.Decision, cmd.Reason, Content(row), c.Actor.Id, c.Now, allotment: row.Id));
         await c.Db.SaveChangesAsync(c.Ct); return RiskOutcome.Ok(row.Id, row.Revision);

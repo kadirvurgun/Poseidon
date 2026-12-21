@@ -44,6 +44,8 @@ public static class PayrollPolicy
         StatementApprovePermission = "payroll.statement.approve", ExpensePermission = "payroll.expense.write", ExpenseApprovePermission = "payroll.expense.approve", AllotmentPermission = "payroll.allotment.manage";
     public static readonly string[] Permissions = [ReadPermission, ScalePermission, ScaleApprovePermission, StatementPermission, StatementApprovePermission, ExpensePermission, ExpenseApprovePermission, AllotmentPermission];
     public const int MaxLines = 200, MaxReceipts = 10, MinYear = 2000, MaxYear = 2100;
+    // QA NP-14: the private file kind of an expense receipt (files.FileStages.PersonalKind), readable only with payroll rights.
+    public const string ReceiptKind = "PayrollReceipt", ReceiptPolicyVersion = "payroll-receipt.v1", ReceiptPurpose = "CREW_EXPENSE_REIMBURSEMENT", ReceiptSource = "MLC2006-Std-A2.2";
 
     public const string Draft = "DRAFT", Submitted = "SUBMITTED", Approved = "APPROVED", Rejected = "REJECTED", Superseded = "SUPERSEDED", Withdrawn = "WITHDRAWN", Settled = "SETTLED";
     public static readonly string[] ScaleStates = [Draft, Submitted, Approved, Rejected, Superseded, Withdrawn];
@@ -68,7 +70,7 @@ public static class PayrollPolicy
 
     // Reasons a figure is UNKNOWN. Each blocks the submission of a statement.
     public const string NoScale = "scale_not_approved", NoBasis = "pro_rata_basis_not_set", NoContract = "no_contract_in_period", NoPolicy = "assignment_policy_not_configured",
-        NoDays = "no_days_on_board", RankMissing = "rank_not_on_scale", NoRate = "exchange_rate_missing", PeriodOpen = "period_not_started";
+        NoDays = "no_days_on_board", RankMissing = "rank_not_on_scale", NoRate = "exchange_rate_missing", PeriodOpen = "period_not_started", PeriodNotEnded = "period_not_ended";
 
     public static bool DecidesOnly(string action, string state) => action is "RETURN" or "APPROVE" or "REJECT" || action == "WITHDRAW" && state == Approved;
     private static bool Code(string? value, int max = 60) => value is { Length: >= 1 } && value.Length <= max && value.Trim() == value && !value.Any(char.IsControl);
@@ -130,26 +132,36 @@ public static class PayrollPolicy
     // A recorded service period aboard the vessel of the statement (To null: still aboard) and the rank of its crew position (null: not recorded).
     public sealed record ServiceSpan(DateOnly From, DateOnly? To, string? Rank);
     public sealed record Earning(string Component, string Rank, Guid ContractId, int Days, decimal Monthly, decimal Amount);
-    public sealed record Gross(decimal? Amount, Earning[] Lines, int DaysOnBoard, int DaysInMonth, string[] Unknown);
+    // DaysOnBoard null: the days are not known yet (assignment statuses not configured, the month not started or not ended while aboard).
+    public sealed record Gross(decimal? Amount, Earning[] Lines, int? DaysOnBoard, int DaysInMonth, string[] Unknown);
     public static DateOnly First(int year, int month) => new(year, month, 1);
     public static DateOnly Last(int year, int month) => new(year, month, DateTime.DaysInMonth(year, month));
     /// <summary>
     /// The scale earnings of one person on one vessel for one month: every day aboard (service periods of the month) that a contract covers is paid
     /// at the scale of the rank of that day's crew position, pro rata by the approved basis of the scale. A part of the input that is not known makes
-    /// the gross UNKNOWN with the reasons; no paid day with known records is UNKNOWN too (no service was recorded), never a zero wage.
+    /// the gross UNKNOWN with the reasons; no paid day with known records is UNKNOWN too (no service was recorded), never a zero wage. A day after
+    /// today while aboard is not known yet (QA NP-14): the month is not paid in advance; the account waits until the month or the service ended.
     /// </summary>
     public static Gross Compute(int year, int month, DateOnly today, string? currency, string? basis, IReadOnlyCollection<ScaleRate>? rates, IReadOnlyCollection<ContractSpan> contracts,
         IReadOnlyCollection<ServiceSpan> service, bool serviceKnown)
     {
         var first = First(year, month); var last = Last(year, month); var inMonth = last.Day; var unknown = new List<string>();
         void Unknown(string reason) { if (!unknown.Contains(reason)) unknown.Add(reason); }
-        if (first > today) Unknown(PeriodOpen);
+        var started = first <= today;
+        if (!started) Unknown(PeriodOpen);
         var priced = rates != null && currency != null;
         if (!priced) Unknown(NoScale);
         else if (basis is not (CalendarDays or ThirtyDays)) Unknown(NoBasis);
         if (!serviceKnown) Unknown(NoPolicy);
         var spans = contracts.Where(k => k.From <= last && (k.To == null || k.To >= first)).OrderBy(k => k.From).ToArray();
         if (spans.Length == 0) Unknown(NoContract);
+        // Aboard after today within the month: those days have not happened; nothing is paid for them in advance.
+        var ending = started && service.Any(s =>
+        {
+            var from = s.From > first ? s.From : first; var to = s.To is { } end && end < last ? end : last;
+            return from <= to && to > today;
+        });
+        if (ending) Unknown(PeriodNotEnded);
         // Each day aboard once, with the rank of the first service period that covers it, and the first contract that covers it.
         var days = new SortedDictionary<DateOnly, (string? Rank, Guid Contract)>();
         foreach (var s in service.OrderBy(s => s.From))
@@ -158,23 +170,42 @@ public static class PayrollPolicy
         if (days.Values.Any(v => v.Rank == null)) Unknown(RankMissing);
         var lines = new List<Earning>();
         if (priced && basis is CalendarDays or ThirtyDays)
-            foreach (var g in days.Values.Where(v => v.Rank != null).GroupBy(v => (v.Contract, Rank: v.Rank!)))
+        {
+            // The month's units are shared across its parts in day order; each part is the rounded running total minus the rounded total before it,
+            // so a whole month split in any way sums exactly to the monthly amount of each scale line.
+            var before = new Dictionary<(string Component, decimal Monthly), int>();
+            foreach (var g in days.Where(v => v.Value.Rank != null).GroupBy(v => (v.Value.Contract, Rank: v.Value.Rank!)).OrderBy(g => g.Min(v => v.Key)))
             {
                 var mine = rates!.Where(r => r.Rank == g.Key.Rank).ToArray();
                 if (mine.All(r => r.Component != "BASIC")) { Unknown(RankMissing); continue; }
+                var units = g.Sum(v => Units(v.Key, basis!));
                 foreach (var r in mine.OrderBy(r => Array.IndexOf(Components, r.Component)))
-                    lines.Add(new(r.Component, g.Key.Rank, g.Key.Contract, g.Count(), r.Monthly, ProRata(r.Monthly, g.Count(), inMonth, basis!, currency!)));
+                {
+                    var done = before.GetValueOrDefault((r.Component, r.Monthly));
+                    var amount = Share(r.Monthly, done + units, inMonth, basis!, currency!) - Share(r.Monthly, done, inMonth, basis!, currency!);
+                    before[(r.Component, r.Monthly)] = done + units;
+                    lines.Add(new(r.Component, g.Key.Rank, g.Key.Contract, g.Count(), r.Monthly, amount));
+                }
             }
-        if (serviceKnown && spans.Length > 0 && days.Count == 0) Unknown(NoDays);
-        return new(unknown.Count == 0 ? lines.Sum(l => l.Amount) : null, [.. lines], days.Count, inMonth, [.. unknown]);
+        }
+        if (serviceKnown && started && spans.Length > 0 && days.Count == 0) Unknown(NoDays);
+        return new(unknown.Count == 0 ? lines.Sum(l => l.Amount) : null, [.. lines], serviceKnown && started && !ending ? days.Count : null, inMonth, [.. unknown]);
     }
-    // CALENDAR_DAYS: monthly x days / days of the month. THIRTY_DAYS: monthly x days / 30, a full month is 30 days and no month pays more than 30.
-    public static decimal ProRata(decimal monthly, int days, int inMonth, string basis, string currency)
+    /// <summary>
+    /// The pay units of one day aboard. CALENDAR_DAYS: one unit of the days of its month. THIRTY_DAYS (the 30/360 convention, help/payroll): a month
+    /// is 30 units whatever its length; days 1 to 29 earn one unit each, day 30 of a 31-day month one unit and day 31 none, and the last day of a
+    /// shorter month earns the units that remain to 30 (day 28 of a common February three, day 29 of a leap February two, day 30 one).
+    /// </summary>
+    public static int Units(DateOnly day, string basis)
     {
-        if (days >= inMonth) return new Money(monthly, currency).Rounded().Amount;
-        var value = basis == ThirtyDays ? monthly * Math.Min(days, 30) / 30m : monthly * days / inMonth;
-        return new Money(value, currency).Rounded().Amount;
+        if (basis != ThirtyDays) return 1;
+        var length = DateTime.DaysInMonth(day.Year, day.Month);
+        int Through(int d) => d >= length ? 30 : Math.Min(d, 30);
+        return Through(day.Day) - Through(day.Day - 1);
     }
+    /// <summary>The monthly amount times units of the month (30 on the thirty-day basis, the calendar length otherwise), rounded to the minor unit.</summary>
+    public static decimal Share(decimal monthly, int units, int inMonth, string basis, string currency) =>
+        new Money(monthly * units / (basis == ThirtyDays ? 30m : inMonth), currency).Rounded().Amount;
 
     // ---- Statements ---------------------------------------------------------------------------------------------
     public static Dictionary<string, string[]> Validate(PayrollStatementContent c)
@@ -223,16 +254,23 @@ public static class PayrollPolicy
         return new(earnings, deductions, reimbursed, net, [.. unknown.Distinct()]);
     }
     // The fingerprint of what the account was computed from; a submission or an approval on a changed basis is refused (statement_stale).
-    public static string Fingerprint(Gross gross, IEnumerable<AccountLine> lines)
+    // The scale version is part of it (QA NP-14): a new approved version with the same figures is still another basis.
+    public static string Fingerprint(Gross gross, IEnumerable<AccountLine> lines, Guid? scaleId)
     {
         var text = new StringBuilder();
-        text.Append(string.Join('|', gross.Unknown)).Append('#').Append(gross.DaysOnBoard).Append('#');
+        text.Append(scaleId?.ToString("N") ?? "-").Append('#').Append(string.Join('|', gross.Unknown)).Append('#').Append(gross.DaysOnBoard?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?").Append('#');
         foreach (var l in gross.Lines) text.Append(l.Component).Append(';').Append(l.Rank).Append(';').Append(l.ContractId).Append(';').Append(l.Days).Append(';').Append(SupplyAmounts.Text(l.Amount)).Append('|');
         foreach (var l in lines) text.Append(l.Kind).Append(';').Append(l.Source).Append(';').Append(l.ReferenceId).Append(';').Append(SupplyAmounts.Text(l.Original)).Append(l.OriginalCurrency).Append(';').Append(l.Rate?.Id).Append('|');
         return System.Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString()))).ToLowerInvariant();
     }
-    // stale: what the statement shows is no longer what its sources give. own: the decider's person is the seafarer of the statement.
+    // stale: what the statement shows is no longer what its sources give. own: the actor's person is the seafarer of the statement; he takes no
+    // step on his own account at all (QA NP-14: submit, return, approve, reject and withdraw alike).
     public static Step Statement(string state, string action, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, Account account, bool stale, bool own, string? personRefusal = null) =>
+        Own(StatementStep(state, action, reason, actor, authors, account, stale, own, personRefusal), own);
+    // The refusals that say what the request is (an unknown action, a bad reason, a step the state does not allow) stay; any other answer to the
+    // seafarer about his own record is separation_of_duties.
+    private static Step Own(Step step, bool own) => own && step.Refusal is not ("invalid_request" or "invalid_reason" or "invalid_state") ? Step.No("separation_of_duties") : step;
+    private static Step StatementStep(string state, string action, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, Account account, bool stale, bool own, string? personRefusal) =>
         !Actions.Contains(action) ? Step.No("invalid_request") : reason != null && !RiskPolicy.Reason(reason) ? Step.No("invalid_reason") : action switch
         {
             "SUBMIT" => state != Draft ? Step.No("invalid_state") : stale ? Step.No("statement_stale") : account.Unknown.Length > 0 ? Step.No("statement_unknown") : account.Net < 0 ? Step.No("net_negative") : new(Submitted, null),
@@ -257,8 +295,11 @@ public static class PayrollPolicy
         if (c.ReceiptFileIds is not { Length: <= MaxReceipts } || c.ReceiptFileIds.Distinct().Count() != c.ReceiptFileIds.Length || c.ReceiptFileIds.Contains(Guid.Empty)) errors["receiptFileIds"] = ["invalid"];
         return errors;
     }
-    // own: the decider's person is the claimant. receipts: how many receipt files the claim names (a claim is submitted with at least one receipt).
+    // own: the decider's person is the claimant; he may prepare and submit his own claim but takes no deciding step on it (return, approve, reject,
+    // withdraw once approved). receipts: how many receipt files the claim names (a claim is submitted with at least one receipt).
     public static Step Claim(string state, string action, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, int receipts, bool own, string? personRefusal = null) =>
+        Own(ClaimStep(state, action, reason, actor, authors, receipts, own, personRefusal), own && DecidesOnly(action, state));
+    private static Step ClaimStep(string state, string action, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, int receipts, bool own, string? personRefusal) =>
         !Actions.Contains(action) ? Step.No("invalid_request") : reason != null && !RiskPolicy.Reason(reason) ? Step.No("invalid_reason") : action switch
         {
             "SUBMIT" => state != Draft ? Step.No("invalid_state") : receipts == 0 ? Step.No("receipt_required") : new(Submitted, null),

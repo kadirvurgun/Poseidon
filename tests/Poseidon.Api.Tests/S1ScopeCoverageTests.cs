@@ -138,11 +138,11 @@ public sealed partial class DirectoryWorkspaceTests
         // submission decision) and 3 anonymous supplier portal observations (view, quotation, invoice draft) that change no business record.
         // NP-06 adds 7 (crew self-service drafts, upload, withdrawal, correction requests, review, decision; the file access is an observation) and NP-09 adds 1 (starter copy). NP-05 adds 6 (emission factor sets and fuel reports).
         // NP-14 adds 9 payroll writes (wage scale save/step, monthly account save/step, expense claim save/step, allotment decision, and the
-        // seafarer's own allotment request/end).
-        Assert.Equal(722, observed.Count);
-        Assert.Equal(681, observed.Count(x => x.IsCritical));
-        Assert.Equal(716, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(41, observed.Count(x => !x.IsCritical));
+        // seafarer's own allotment request/end), and QA NP-14 the private receipt upload of an expense claim (stage and bytes; the access is an observation).
+        Assert.Equal(725, observed.Count);
+        Assert.Equal(683, observed.Count(x => x.IsCritical));
+        Assert.Equal(718, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(42, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).
         var anonymous = S1AnonymousIdentityOperations(host.Services);
