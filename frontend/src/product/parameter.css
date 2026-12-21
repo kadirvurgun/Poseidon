@@ -39,3 +39,13 @@
   .parameter-facts > div { grid-template-columns: minmax(0, 1fr); }
 }
 .parameter-row { cursor: pointer; }
+/* UXF-03: parameter grid, detail summary and change calendar. */
+.parameter-row-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.parameter-description { max-width: 28rem; color: var(--muted-foreground); }
+.parameter-summary { display: grid; gap: 0.5rem; }
+.parameter-summary h2 { margin: 0; }
+.parameter-summary .definition-grid__meta { margin: 0; }
+.parameter-empty { padding: 1rem; border: 1px dashed var(--border); border-radius: max(0px, calc(8px + var(--radius-delta))); }
+.parameter-advanced { margin-top: 0.75rem; }
+.parameter-advanced > summary { cursor: pointer; color: var(--muted-foreground); }
+.parameter-workspace .muted { color: var(--muted-foreground); }

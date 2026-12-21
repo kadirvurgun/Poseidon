@@ -116,7 +116,7 @@ public static class ParameterStorage
         {
             b.ToTable("ParameterDecisions", Schema, t =>
             {
-                t.HasCheckConstraint("CK_ParameterDecisions_Outcome", "\"Outcome\" IN ('APPROVED','REJECTED') AND ((\"Outcome\" = 'APPROVED') = (\"SelectedFrom\" IS NOT NULL)) AND \"Sequence\" > 0 AND char_length(\"Reason\") BETWEEN 10 AND 2000 AND \"DeciderId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+                t.HasCheckConstraint("CK_ParameterDecisions_Outcome", "\"Outcome\" IN ('APPROVED','REJECTED','WITHDRAWN') AND ((\"Outcome\" = 'APPROVED') = (\"SelectedFrom\" IS NOT NULL)) AND \"Sequence\" > 0 AND char_length(\"Reason\") BETWEEN 10 AND 2000 AND \"DeciderId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
             });
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.RevisionId }).IsUnique().HasDatabaseName("IX_ParameterDecisions_Revision");
@@ -130,7 +130,7 @@ public static class ParameterStorage
         model.Entity<ParameterCommandReceipt>(b =>
         {
             b.ToTable("ParameterCommandReceipts", Schema, t =>
-                t.HasCheckConstraint("CK_ParameterCommandReceipts_Action", "\"Action\" IN ('ParameterPropose','ParameterApprove','ParameterReject') AND \"RootRevision\" > 0 AND \"Fingerprint\" ~ '^[0-9a-f]{64}$'"));
+                t.HasCheckConstraint("CK_ParameterCommandReceipts_Action", "\"Action\" IN ('ParameterPropose','ParameterApprove','ParameterReject','ParameterWithdraw') AND \"RootRevision\" > 0 AND \"Fingerprint\" ~ '^[0-9a-f]{64}$'"));
             b.HasKey(x => new { x.TenantId, x.Key });
             b.HasIndex(x => new { x.TenantId, x.RootId }).HasDatabaseName("IX_ParameterCommandReceipts_Root");
             b.Property(x => x.Key).HasMaxLength(80);
