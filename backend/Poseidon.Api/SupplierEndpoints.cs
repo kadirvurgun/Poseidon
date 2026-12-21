@@ -49,6 +49,10 @@ internal static class SupplyAccess
         "separation_of_duties" or "permission_denied" or "approval_limits_not_configured" or "approval_limit_not_granted" or "approval_limit_exceeded" or "approval_total_not_comparable" => 403,
         "required_fields_missing" or "reason_required" or "award_reason_required" or "discrepancy_reason_required" or "negative_stock" or "location_required" or "quotation_expired" or "quantity_above_requisition" => 422,
         "invalid_state" or "requisition_in_use" or "rfq_has_orders" or "excess_to_take_over" or "order_has_receipts" or "status_unchanged" or "version_conflict" or "approval_no_longer_valid" or "order_not_issued" => 409,
+        // NP-13
+        "budget_version_open" or "payment_already_reversed" or "invoice_has_payments" or "settings_draft_exists" or "rfq_closed" or "order_not_invoiceable" => 409,
+        // NP-13 QA: the second person is a person (same codes and statuses as the readiness and emissions packages).
+        "person_link_required_to_decide" or "writer_person_link_required" => 409,
         _ => 422
     };
     internal static RiskOutcome Refuse(string code, string[]? missing = null) => RiskOutcome.Fail(Status(code), code, missing);

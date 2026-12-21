@@ -303,7 +303,25 @@
       "emission_report_incomplete": "O relatório de combustível não está completo. Informe cada parte faltante, ou marque-a como desconhecida com o motivo, e depois envie-o novamente.",
       "emission_report_overlap": "Outro relatório de combustível enviado desta embarcação já cobre parte deste período. Altere o período ou solicite a devolução e a correção daquele relatório.",
       "person_link_required_to_decide": "Vincule primeiro esta conta a uma pessoa no RH; uma verificação por segunda pessoa precisa saber quem você é.",
-      "writer_person_link_required": "Uma pessoa que redigiu ou enviou isto ainda não tem uma conta vinculada a uma pessoa no RH. Peça primeiro ao RH que vincule essa conta; a verificação por uma segunda pessoa precisa saber quem redigiu."
+      "writer_person_link_required": "Uma pessoa que redigiu ou enviou isto ainda não tem uma conta vinculada a uma pessoa no RH. Peça primeiro ao RH que vincule essa conta; a verificação por uma segunda pessoa precisa saber quem redigiu.",
+      "settings_draft_exists": "Já existe um rascunho das configurações financeiras. Edite ou retire esse rascunho primeiro.",
+      "settings_synthetic": "Configurações de exemplo não podem ser aprovadas. Altere-as primeiro.",
+      "budget_version_open": "Este ano, centro de custo e navio já têm um orçamento aberto ou aprovado. Altere-o como sua próxima versão.",
+      "budget_not_approved": "Só um orçamento aprovado pode ganhar uma nova versão.",
+      "match_tolerance_not_configured": "A fatura difere do pedido e nenhuma tolerância de conferência está aprovada. Aprove primeiro as configurações financeiras.",
+      "match_override_reason_required": "A fatura não confere com o pedido ou com o recebido. Informe um motivo para aprová-la.",
+      "invoice_has_payments": "A fatura tem pagamentos. Estorne-os antes de cancelá-la.",
+      "invoice_not_approved": "Pagamentos só são registrados em fatura aprovada.",
+      "payment_date_in_future": "A data do pagamento não pode estar no futuro.",
+      "payment_exceeds_outstanding": "O pagamento é maior que o valor ainda em aberto na fatura.",
+      "payment_already_reversed": "Este pagamento já foi estornado.",
+      "duplicate_invoice": "Já existe uma fatura com este número para este fornecedor.",
+      "portal_lifetime_not_configured": "A validade dos links do portal de fornecedores não está aprovada nas configurações financeiras, então nenhum link pode ser criado.",
+      "portal_link_unavailable": "Este link não é válido ou expirou.",
+      "order_not_invoiceable": "Este pedido não pode ser faturado no estado atual.",
+      "rfq_closed": "Esta solicitação de cotação não aceita mais cotações.",
+      "budget_synthetic": "Este é o orçamento de exemplo. Altere e salve-o antes de poder enviá-lo ou aprová-lo.",
+      "amount_precision_exceeds_currency": "Um valor tem mais casas decimais do que sua moeda permite. Informe-o na menor unidade da moeda (por exemplo 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

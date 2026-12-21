@@ -303,7 +303,25 @@
       "emission_report_incomplete": "Yakıt raporu tamamlanmadı. Her eksik bölümü girin veya gerekçesiyle bilinmiyor olarak işaretleyin, sonra yeniden gönderin.",
       "emission_report_overlap": "Bu geminin gönderilmiş başka bir yakıt raporu bu sürenin bir bölümünü zaten kapsıyor. Dönemi değiştirin veya o raporun iade edilip düzeltilmesini sağlayın.",
       "person_link_required_to_decide": "Önce bu hesabı İK'da bir kişiye bağlayın; ikinci kişi kontrolü kim olduğunuzu bilmelidir.",
-      "writer_person_link_required": "Bunu yazan veya gönderen bir kişinin hesabı İK'da henüz bir kişiye bağlı değil. Önce İK o hesabı bağlasın; ikinci kişi kontrolü kimin yazdığını bilmelidir."
+      "writer_person_link_required": "Bunu yazan veya gönderen bir kişinin hesabı İK'da henüz bir kişiye bağlı değil. Önce İK o hesabı bağlasın; ikinci kişi kontrolü kimin yazdığını bilmelidir.",
+      "settings_draft_exists": "Finans ayarlarının zaten bir taslağı var. Önce o taslağı düzenleyin veya geri çekin.",
+      "settings_synthetic": "Örnek ayarlar onaylanamaz. Önce değiştirin.",
+      "budget_version_open": "Bu yıl, masraf merkezi ve gemi için açık veya onaylı bir bütçe zaten var. Onu bir sonraki sürüm olarak değiştirin.",
+      "budget_not_approved": "Yalnız onaylı bir bütçenin yeni sürümü yapılabilir.",
+      "match_tolerance_not_configured": "Fatura siparişten farklı ve onaylı bir eşleştirme toleransı yok. Önce finans ayarlarını onaylatın.",
+      "match_override_reason_required": "Fatura sipariş veya teslim alınan mallarla eşleşmiyor. Onaylamak için gerekçe yazın.",
+      "invoice_has_payments": "Faturanın ödemeleri var. İptal etmeden önce ödemeleri ters kayıtla kapatın.",
+      "invoice_not_approved": "Ödeme yalnız onaylı bir faturaya kaydedilir.",
+      "payment_date_in_future": "Ödeme tarihi gelecekte olamaz.",
+      "payment_exceeds_outstanding": "Ödeme, faturada açık kalan tutardan fazla.",
+      "payment_already_reversed": "Bu ödemenin ters kaydı zaten yapıldı.",
+      "duplicate_invoice": "Bu tedarikçi için bu numaralı bir fatura zaten var.",
+      "portal_lifetime_not_configured": "Tedarikçi portalı bağlantılarının süresi finans ayarlarında onaylı değil; bu yüzden bağlantı oluşturulamaz.",
+      "portal_link_unavailable": "Bu bağlantı geçersiz veya süresi dolmuş.",
+      "order_not_invoiceable": "Bu sipariş mevcut durumunda faturalanamaz.",
+      "rfq_closed": "Bu teklif isteği artık teklif kabul etmiyor.",
+      "budget_synthetic": "Bu örnek bütçedir. Gönderilmeden veya onaylanmadan önce değiştirip kaydedin.",
+      "amount_precision_exceeds_currency": "Bir tutarda para biriminin izin verdiğinden fazla ondalık basamak var. Tutarı para biriminin en küçük biriminde girin (örneğin 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

@@ -303,7 +303,25 @@
       "emission_report_incomplete": "燃料報告尚未完成。請輸入每個缺漏部分，或標示為未知並說明原因，然後重新送出。",
       "emission_report_overlap": "該船舶另一份已送出的燃料報告已涵蓋此期間的一部分。請變更期間，或請退回並更正該報告。",
       "person_link_required_to_decide": "請先在人力資源中將此帳戶關聯到一個人；第二人核查需要知道您是誰。",
-      "writer_person_link_required": "編寫或提交此項的某人的帳戶尚未在人力資源中連結到人員。請先讓人力資源連結該帳戶；第二人審核必須知道是誰編寫的。"
+      "writer_person_link_required": "編寫或提交此項的某人的帳戶尚未在人力資源中連結到人員。請先讓人力資源連結該帳戶；第二人審核必須知道是誰編寫的。",
+      "settings_draft_exists": "財務設定已有草稿。請先編輯或撤回該草稿。",
+      "settings_synthetic": "範例設定不能核准。請先修改。",
+      "budget_version_open": "該年度、成本中心和船舶已有未結或已核准的預算。請將其作為下一版本修改。",
+      "budget_not_approved": "只有已核准的預算才能建立新版本。",
+      "match_tolerance_not_configured": "發票與訂單不一致，且沒有已核准的比對容差。請先核准財務設定。",
+      "match_override_reason_required": "發票與訂單或已收貨物不符。核准時請填寫理由。",
+      "invoice_has_payments": "該發票已有付款。作廢前請先沖銷付款。",
+      "invoice_not_approved": "只能為已核准的發票登錄付款。",
+      "payment_date_in_future": "付款日期不能晚於今天。",
+      "payment_exceeds_outstanding": "付款金額超過發票未付金額。",
+      "payment_already_reversed": "此付款已被沖銷。",
+      "duplicate_invoice": "該供應商已有此號碼的發票。",
+      "portal_lifetime_not_configured": "財務設定中未核准供應商入口網站連結的有效期，因此無法核發連結。",
+      "portal_link_unavailable": "此連結無效或已過期。",
+      "order_not_invoiceable": "此訂單在目前狀態下無法開票。",
+      "rfq_closed": "此詢價單已不再接受報價。",
+      "budget_synthetic": "這是範例預算。請先修改並儲存，才能提交或核准。",
+      "amount_precision_exceeds_currency": "某金額的小數位數超過其幣別允許的位數。請以該幣別的最小單位輸入（例如 0.01 EUR、1 JPY）。"
     }
   },
   "code": {

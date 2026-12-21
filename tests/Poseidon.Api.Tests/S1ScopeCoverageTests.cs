@@ -134,17 +134,19 @@ public sealed partial class DirectoryWorkspaceTests
         // NP-11 adds the Master's SMS review and crew appraisal.
         // NP-05 adds emission factor sets and fuel reports.
         // UX-OPS-REMOVE adds the reasoned cancellation of an operational record.
+        // NP-13 adds 10 finance writes (settings save/decision, budget save/step, invoice save/step, payment, portal link issue/revoke, portal
+        // submission decision) and 3 anonymous supplier portal observations (view, quotation, invoice draft) that change no business record.
         // NP-06 adds 7 (crew self-service drafts, upload, withdrawal, correction requests, review, decision; the file access is an observation) and NP-09 adds 1 (starter copy). NP-05 adds 6 (emission factor sets and fuel reports).
-        Assert.Equal(700, observed.Count);
-        Assert.Equal(662, observed.Count(x => x.IsCritical));
-        Assert.Equal(697, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(38, observed.Count(x => !x.IsCritical));
+        Assert.Equal(713, observed.Count);
+        Assert.Equal(672, observed.Count(x => x.IsCritical));
+        Assert.Equal(707, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(41, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).
         var anonymous = S1AnonymousIdentityOperations(host.Services);
         Assert.Equal(["ChangeRequiredPassword", "ConfirmSignInTotp", "EnrollSignInTotp", "ForgotPassword", "LdapSignIn",
             "MembershipInvitationAccept", "MembershipInvitationPreview", "PasswordSignIn", "ResetPassword", "SendSignInEmailCode",
-            "VerifyEmail", "VerifySignInSecondFactor"], anonymous.Select(x => x.OperationId).Order(StringComparer.Ordinal));
+            "SupplierPortalInvoice", "SupplierPortalQuote", "SupplierPortalView", "VerifyEmail", "VerifySignInSecondFactor"], anonymous.Select(x => x.OperationId).Order(StringComparer.Ordinal));
         Assert.Equal(["MembershipInvitationAccept"], anonymous.Where(x => x.IsCritical).Select(x => x.OperationId));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

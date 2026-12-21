@@ -273,6 +273,11 @@ const labels: Record<string, {
     'purchase-rfqs': { tr: sourceText("tr", "pairs.m_a120000000000005"), en: sourceText("en", "pairs.m_a120000000000005"), icon: ClipboardList, group: 'operations' },
     'purchase-orders': { tr: sourceText("tr", "pairs.m_a120000000000006"), en: sourceText("en", "pairs.m_a120000000000006"), icon: ClipboardList, group: 'operations' },
     'purchase-approval-limits': { tr: sourceText("tr", "pairs.m_a120000000000007"), en: sourceText("en", "pairs.m_a120000000000007"), icon: ClipboardList, group: 'workspace' },
+    // NP-13: finance and supplier portal.
+    'finance-budgets': { tr: sourceText("tr", "pairs.m_a130000000000001"), en: sourceText("en", "pairs.m_a130000000000001"), icon: ClipboardList, group: 'operations' },
+    'finance-invoices': { tr: sourceText("tr", "pairs.m_a130000000000002"), en: sourceText("en", "pairs.m_a130000000000002"), icon: ClipboardList, group: 'operations' },
+    'supplier-portal-links': { tr: sourceText("tr", "pairs.m_a130000000000003"), en: sourceText("en", "pairs.m_a130000000000003"), icon: ClipboardList, group: 'operations' },
+    'finance-settings': { tr: sourceText("tr", "pairs.m_a130000000000004"), en: sourceText("en", "pairs.m_a130000000000004"), icon: ClipboardList, group: 'workspace' },
     // MD-03: company lists.
     'ports': { tr: sourceText("tr", "pairs.m_d3f1000000000006"), en: sourceText("en", "pairs.m_d3f1000000000006"), icon: Anchor, group: 'workspace' },
     'suppliers': { tr: sourceText("tr", "pairs.m_d3f1000000000007"), en: sourceText("en", "pairs.m_d3f1000000000007"), icon: Building2, group: 'workspace' },

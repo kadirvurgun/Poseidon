@@ -1530,6 +1530,145 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.Budget", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ApprovedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("CostCentre")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(22, 4)
+                        .HasColumnType("numeric(22,4)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("VersionNo")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "VesselId");
+
+                    b.HasIndex("TenantId", "SeriesId", "VersionNo")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "CostCentre", "Year", "VesselId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Budget_Open")
+                        .HasFilter("\"State\" IN ('DRAFT','SUBMITTED')");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "CostCentre", "Year", "VesselId"), false);
+
+                    b.HasIndex("TenantId", "Year", "CostCentre", "VesselId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Budget_Approved")
+                        .HasFilter("\"State\" = 'APPROVED'");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "Year", "CostCentre", "VesselId"), false);
+
+                    b.ToTable("Budgets", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_Budget_State", "\"Revision\">0 AND \"VersionNo\">0 AND \"Year\" BETWEEN 2000 AND 2100 AND \"Total\">=0 AND \"State\" IN ('DRAFT','SUBMITTED','APPROVED','REJECTED','SUPERSEDED','WITHDRAWN') AND \"Currency\" ~ '^[A-Z]{3}$' AND length(btrim(\"CostCentre\"))>0 AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"Provenance\"='UserDeclaredUnverified' OR \"Provenance\"='SyntheticUnverified' AND \"State\"='DRAFT') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.BudgetLine", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BudgetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(22, 4)
+                        .HasColumnType("numeric(22,4)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<int>("Period")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "BudgetId", "LineNo");
+
+                    b.HasIndex("TenantId", "BudgetId", "Period", "Category")
+                        .IsUnique();
+
+                    b.ToTable("BudgetLines", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_BudgetLine_Values", "\"LineNo\">0 AND \"Period\" BETWEEN 1 AND 12 AND \"Amount\">=0 AND length(btrim(\"Category\"))>0");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.CargoCase", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -8787,6 +8926,142 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.FinanceEvent", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BudgetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("InvoiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "BudgetId", "Revision")
+                        .IsUnique()
+                        .HasFilter("\"BudgetId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "InvoiceId", "Revision")
+                        .IsUnique()
+                        .HasFilter("\"InvoiceId\" IS NOT NULL");
+
+                    b.ToTable("FinanceEvents", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceEvent_Subject", "\"Revision\">0 AND num_nonnulls(\"BudgetId\",\"InvoiceId\")=1 AND \"Action\" IN ('CREATE','EDIT','PAYMENT','SUBMIT','RETURN','APPROVE','REJECT','WITHDRAW','CANCEL')");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.FinanceSettingSet", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ApprovalReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ApprovedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EndReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EndedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Revision")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "State")
+                        .IsUnique()
+                        .HasFilter("\"State\" IN ('DRAFT','APPROVED')");
+
+                    b.ToTable("FinanceSettingSets", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinanceSettingSet_State", "\"Revision\">0 AND \"State\" IN ('DRAFT','APPROVED','SUPERSEDED','WITHDRAWN') AND (\"Provenance\"='UserDeclaredUnverified' OR \"Provenance\"='SyntheticUnverified' AND \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.FleetCatalogDraft", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -13264,6 +13539,198 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.Invoice", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ApprovedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ApprovedMatch")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("AuthorsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("BaseCurrency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<Guid?>("BaseRateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("BaseTotal")
+                        .HasPrecision(22, 4)
+                        .HasColumnType("numeric(22,4)");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("CostCentre")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Counterparty")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<DateOnly?>("DueOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ExternalNumber")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateOnly?>("IssuedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<long>("Number")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("OverrideReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("SubmissionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SupplierId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("TaxTotal")
+                        .HasPrecision(22, 4)
+                        .HasColumnType("numeric(22,4)");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(22, 4)
+                        .HasColumnType("numeric(22,4)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid?>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "BaseRateId");
+
+                    b.HasIndex("TenantId", "SubmissionId");
+
+                    b.HasIndex("TenantId", "Kind", "Number")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "SupplierId", "ExternalNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Invoice_SupplierNumber")
+                        .HasFilter("\"Kind\"='PURCHASE' AND \"SupplierId\" IS NOT NULL AND \"ExternalNumber\" IS NOT NULL AND \"State\" NOT IN ('CANCELLED','REJECTED')");
+
+                    b.HasIndex("TenantId", "VesselId", "OrderId");
+
+                    b.ToTable("Invoices", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_Invoice_Approval", "(\"State\"<>'APPROVED' OR \"ApprovedBy\" IS NOT NULL AND \"ApprovedMatch\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"ApprovedMatch\" IS NULL OR \"ApprovedMatch\" IN ('NOT_APPLICABLE','MATCHED','WITHIN_TOLERANCE','MISMATCH','UNKNOWN')) AND (\"ApprovedMatch\"<>'MISMATCH' OR length(\"OverrideReason\")>=10) AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
+
+                            t.HasCheckConstraint("CK_Invoice_Base", "(\"BaseRateId\" IS NULL OR \"BaseCurrency\" IS NOT NULL AND \"BaseTotal\" IS NOT NULL) AND (\"BaseCurrency\" IS NULL OR \"BaseCurrency\" ~ '^[A-Z]{3}$')");
+
+                            t.HasCheckConstraint("CK_Invoice_Party", "(\"Kind\"='PURCHASE' AND \"Counterparty\" IS NULL OR \"Kind\"='SALES' AND \"SupplierId\" IS NULL AND \"OrderId\" IS NULL) AND (\"OrderId\" IS NULL OR \"SupplierId\" IS NOT NULL AND \"VesselId\" IS NOT NULL) AND (\"Origin\"='PORTAL')=(\"SubmissionId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Invoice_State", "\"Revision\">0 AND \"Number\">0 AND \"Kind\" IN ('PURCHASE','SALES') AND \"State\" IN ('DRAFT','SUBMITTED','APPROVED','REJECTED','CANCELLED') AND \"Origin\" IN ('INTERNAL','PORTAL') AND \"Currency\" ~ '^[A-Z]{3}$' AND \"Total\">=0 AND \"TaxTotal\">=0 AND (\"DueOn\" IS NULL OR \"IssuedOn\" IS NULL OR \"DueOn\">=\"IssuedOn\")");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.InvoiceLine", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(22, 4)
+                        .HasColumnType("numeric(22,4)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("OrderLineNo")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasPrecision(22, 4)
+                        .HasColumnType("numeric(22,4)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("numeric(14,4)");
+
+                    b.HasKey("TenantId", "InvoiceId", "LineNo");
+
+                    b.ToTable("InvoiceLines", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_InvoiceLine_Values", "\"LineNo\">0 AND \"Quantity\">0 AND \"UnitPrice\">=0 AND \"TaxAmount\">=0 AND \"Amount\">=0 AND (\"OrderLineNo\" IS NULL OR \"OrderLineNo\">0)");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.JobTitle", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -16483,6 +16950,73 @@ namespace Poseidon.Persistence.Migrations
                         .HasDatabaseName("IX_PasswordHistory_Account");
 
                     b.ToTable("PasswordHistory", "identity");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.Payment", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(22, 4)
+                        .HasColumnType("numeric(22,4)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateOnly>("PaidOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("ReversesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "ReversesId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Payment_Reverses")
+                        .HasFilter("\"ReversesId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "InvoiceId", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("Payments", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_Payment_Values", "\"Sequence\">0 AND \"Amount\"<>0 AND \"Currency\" ~ '^[A-Z]{3}$' AND \"Method\" IN ('BANK_TRANSFER','CASH','CARD','CHEQUE','OFFSET','OTHER') AND (\"ReversesId\" IS NULL)=(\"Amount\">0) AND (\"ReversesId\" IS NULL)=(\"Reason\" IS NULL) AND (\"Reason\" IS NULL OR length(\"Reason\")>=10)");
+                        });
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.PermitToWorkOfflineEnrollment", b =>
@@ -24449,6 +24983,158 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.SupplierPortalLink", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AllowInvoices")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AllowQuotes")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RevokeReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RevokedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "SupplierId");
+
+                    b.ToTable("SupplierPortalLinks", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupplierPortalLink_Values", "\"Revision\">0 AND \"TokenHash\" ~ '^[0-9a-f]{64}$' AND \"ExpiresAt\">\"CreatedAt\" AND (\"AllowQuotes\" OR \"AllowInvoices\") AND (\"RevokedBy\" IS NULL)=(\"RevokedAt\" IS NULL) AND (\"RevokedAt\" IS NULL)=(\"RevokeReason\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.SupplierPortalSubmission", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid>("LinkId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ResultId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("RfqId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTimeOffset>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "LinkId");
+
+                    b.HasIndex("TenantId", "SupplierId");
+
+                    b.HasIndex("TenantId", "State", "SubmittedAt");
+
+                    b.HasIndex("TenantId", "VesselId", "OrderId");
+
+                    b.HasIndex("TenantId", "VesselId", "RfqId");
+
+                    b.ToTable("SupplierPortalSubmissions", "finance", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupplierPortalSubmission_Values", "\"Revision\">0 AND \"Kind\" IN ('QUOTE','INVOICE') AND \"State\" IN ('RECEIVED','ACCEPTED','DECLINED') AND (\"Kind\"='QUOTE' AND \"RfqId\" IS NOT NULL AND \"OrderId\" IS NULL OR \"Kind\"='INVOICE' AND \"OrderId\" IS NOT NULL AND \"RfqId\" IS NULL) AND (\"State\"='RECEIVED')=(\"DecidedBy\" IS NULL) AND (\"DecidedBy\" IS NULL)=(\"DecidedAt\" IS NULL) AND (\"State\"='ACCEPTED')=(\"ResultId\" IS NOT NULL) AND (\"State\"<>'DECLINED' OR length(\"DecisionReason\")>=10)");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.SupplierQuotation", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -31316,6 +32002,25 @@ namespace Poseidon.Persistence.Migrations
                         .HasConstraintName("FK_AuditPackManifests_Vessel");
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.Budget", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Vessel", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Budget_Vessel");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.BudgetLine", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Budget", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BudgetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_BudgetLine_Head");
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.CargoCase", b =>
                 {
                     b.HasOne("Poseidon.Persistence.Vessel", null)
@@ -33002,6 +33707,30 @@ namespace Poseidon.Persistence.Migrations
                         .HasConstraintName("FK_FileStages_DocumentVersion");
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.FinanceEvent", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Budget", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BudgetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinanceEvent_Budget");
+
+                    b.HasOne("Poseidon.Persistence.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_FinanceEvent_Invoice");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.FinanceSettingSet", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.FleetCatalogDraft", b =>
                 {
                     b.HasOne("Poseidon.Persistence.Tenant", null)
@@ -33839,6 +34568,50 @@ namespace Poseidon.Persistence.Migrations
                         .HasConstraintName("FK_InvitationDeliveries_Invitation");
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.Invoice", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.ExchangeRate", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BaseRateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Invoice_Rate");
+
+                    b.HasOne("Poseidon.Persistence.SupplierPortalSubmission", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SubmissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Invoice_Submission");
+
+                    b.HasOne("Poseidon.Persistence.Supplier", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Invoice_Supplier");
+
+                    b.HasOne("Poseidon.Persistence.Vessel", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Invoice_Vessel");
+
+                    b.HasOne("Poseidon.Persistence.PurchaseOrder", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "OrderId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Invoice_Order");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.InvoiceLine", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_InvoiceLine_Head");
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.JobTitle", b =>
                 {
                     b.HasOne("Poseidon.Persistence.Tenant", null)
@@ -34558,6 +35331,22 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_PasswordHistory_Credential");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.Payment", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Payment_Invoice");
+
+                    b.HasOne("Poseidon.Persistence.Payment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ReversesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Payment_Reverses");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.PermitToWorkOfflineEnrollment", b =>
@@ -36094,6 +36883,47 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId", "ListId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_Supplier_List");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.SupplierPortalLink", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Supplier", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_SupplierPortalLink_Supplier");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.SupplierPortalSubmission", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.SupplierPortalLink", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "LinkId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_SupplierPortalSubmission_Link");
+
+                    b.HasOne("Poseidon.Persistence.Supplier", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_SupplierPortalSubmission_Supplier");
+
+                    b.HasOne("Poseidon.Persistence.PurchaseOrder", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "OrderId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_SupplierPortalSubmission_Order");
+
+                    b.HasOne("Poseidon.Persistence.PurchaseRfq", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "RfqId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_SupplierPortalSubmission_Rfq");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.SupplierQuotation", b =>

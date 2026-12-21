@@ -303,7 +303,25 @@
       "emission_report_incomplete": "Palivová správa nie je úplná. Zadajte každú chýbajúcu časť alebo ju označte ako neznámu s uvedením dôvodu a potom ju odošlite znova.",
       "emission_report_overlap": "Časť tohto obdobia už pokrýva iná odoslaná palivová správa tohto plavidla. Zmeňte obdobie alebo nechajte tú správu vrátiť a opraviť.",
       "person_link_required_to_decide": "Najprv tento účet prepojte s osobou v personálnom oddelení; kontrola druhou osobou musí vedieť, kto ste.",
-      "writer_person_link_required": "Osoba, ktorá toto napísala alebo odoslala, zatiaľ nemá účet prepojený s osobou v personálnom oddelení. Dajte najprv ten účet prepojiť; kontrola druhou osobou musí vedieť, kto to napísal."
+      "writer_person_link_required": "Osoba, ktorá toto napísala alebo odoslala, zatiaľ nemá účet prepojený s osobou v personálnom oddelení. Dajte najprv ten účet prepojiť; kontrola druhou osobou musí vedieť, kto to napísal.",
+      "settings_draft_exists": "Koncept finančných nastavení už existuje. Najprv ho upravte alebo stiahnite.",
+      "settings_synthetic": "Ukážkové nastavenia nemožno schváliť. Najprv ich zmeňte.",
+      "budget_version_open": "Pre tento rok, stredisko a loď už existuje otvorený alebo schválený rozpočet. Zmeňte ho ako ďalšiu verziu.",
+      "budget_not_approved": "Novú verziu môže mať len schválený rozpočet.",
+      "match_tolerance_not_configured": "Faktúra sa líši od objednávky a žiadna tolerancia párovania nie je schválená. Najprv dajte schváliť finančné nastavenia.",
+      "match_override_reason_required": "Faktúra nezodpovedá objednávke ani prijatému tovaru. Na schválenie uveďte dôvod.",
+      "invoice_has_payments": "Faktúra má platby. Pred zrušením ich stornujte.",
+      "invoice_not_approved": "Platby sa zaznamenávajú len k schválenej faktúre.",
+      "payment_date_in_future": "Dátum platby nesmie byť v budúcnosti.",
+      "payment_exceeds_outstanding": "Platba je vyššia ako zostávajúca nezaplatená suma faktúry.",
+      "payment_already_reversed": "Táto platba už bola stornovaná.",
+      "duplicate_invoice": "Faktúra s týmto číslom už pre tohto dodávateľa existuje.",
+      "portal_lifetime_not_configured": "Platnosť odkazov dodávateľského portálu nie je vo finančných nastaveniach schválená, preto nemožno vystaviť žiadny odkaz.",
+      "portal_link_unavailable": "Tento odkaz nie je platný alebo vypršal.",
+      "order_not_invoiceable": "Túto objednávku nemožno v jej súčasnom stave fakturovať.",
+      "rfq_closed": "Tento dopyt už neprijíma ponuky.",
+      "budget_synthetic": "Toto je ukážkový rozpočet. Pred odoslaním alebo schválením ho zmeňte a uložte.",
+      "amount_precision_exceeds_currency": "Suma má viac desatinných miest, než mena dovoľuje. Zadajte ju v najmenšej jednotke meny (napríklad 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

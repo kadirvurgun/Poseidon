@@ -303,7 +303,25 @@
       "emission_report_incomplete": "Der Kraftstoffbericht ist nicht vollständig. Geben Sie jeden fehlenden Teil ein oder markieren Sie ihn mit Begründung als unbekannt und senden Sie ihn dann erneut.",
       "emission_report_overlap": "Ein anderer gesendeter Kraftstoffbericht dieses Schiffes deckt bereits einen Teil dieses Zeitraums ab. Ändern Sie den Zeitraum oder lassen Sie jenen Bericht zurückgeben und korrigieren.",
       "person_link_required_to_decide": "Verknüpfen Sie dieses Konto zuerst in der Personalabteilung mit einer Person; eine Zweitprüfung muss wissen, wer Sie sind.",
-      "writer_person_link_required": "Eine Person, die dies geschrieben oder eingereicht hat, hat noch kein Konto, das in der Personalabteilung mit einer Person verknüpft ist. Lassen Sie dieses Konto zuerst verknüpfen; die Zweitprüfung muss wissen, wer es geschrieben hat."
+      "writer_person_link_required": "Eine Person, die dies geschrieben oder eingereicht hat, hat noch kein Konto, das in der Personalabteilung mit einer Person verknüpft ist. Lassen Sie dieses Konto zuerst verknüpfen; die Zweitprüfung muss wissen, wer es geschrieben hat.",
+      "settings_draft_exists": "Es gibt bereits einen Entwurf der Finanzeinstellungen. Bearbeiten oder ziehen Sie diesen zuerst zurück.",
+      "settings_synthetic": "Beispieleinstellungen können nicht freigegeben werden. Ändern Sie sie zuerst.",
+      "budget_version_open": "Für dieses Jahr, diese Kostenstelle und dieses Schiff gibt es bereits ein offenes oder freigegebenes Budget. Ändern Sie es als nächste Version.",
+      "budget_not_approved": "Nur ein freigegebenes Budget kann eine neue Version erhalten.",
+      "match_tolerance_not_configured": "Die Rechnung weicht von der Bestellung ab, und keine Abgleichtoleranz ist freigegeben. Lassen Sie zuerst die Finanzeinstellungen freigeben.",
+      "match_override_reason_required": "Die Rechnung passt nicht zur Bestellung oder zum Wareneingang. Geben Sie für die Freigabe eine Begründung an.",
+      "invoice_has_payments": "Die Rechnung hat Zahlungen. Stornieren Sie diese, bevor Sie die Rechnung stornieren.",
+      "invoice_not_approved": "Zahlungen werden nur zu einer freigegebenen Rechnung erfasst.",
+      "payment_date_in_future": "Das Zahlungsdatum darf nicht in der Zukunft liegen.",
+      "payment_exceeds_outstanding": "Die Zahlung ist höher als der noch offene Betrag der Rechnung.",
+      "payment_already_reversed": "Diese Zahlung wurde bereits storniert.",
+      "duplicate_invoice": "Für diesen Lieferanten gibt es bereits eine Rechnung mit dieser Nummer.",
+      "portal_lifetime_not_configured": "Die Gültigkeit der Lieferantenportal-Links ist in den Finanzeinstellungen nicht freigegeben, daher kann kein Link ausgestellt werden.",
+      "portal_link_unavailable": "Dieser Link ist ungültig oder abgelaufen.",
+      "order_not_invoiceable": "Diese Bestellung kann in ihrem jetzigen Zustand nicht berechnet werden.",
+      "rfq_closed": "Diese Angebotsanfrage nimmt keine Angebote mehr an.",
+      "budget_synthetic": "Dies ist das Beispielbudget. Ändern und speichern Sie es, bevor es eingereicht oder genehmigt werden kann.",
+      "amount_precision_exceeds_currency": "Ein Betrag hat mehr Nachkommastellen, als seine Währung erlaubt. Geben Sie ihn in der kleinsten Einheit der Währung ein (z. B. 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

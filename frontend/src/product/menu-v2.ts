@@ -93,6 +93,7 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['reliability', 'technical', 'equipment', 'pairs.m_a2e000200000001f', null, 'technical'], // Güvenilirlik
   ['spares-stock', 'technical', 'supply', 'pairs.m_a2e0002000000020', null, 'technical'], // Yedek parça ve stok
   ['purchasing', 'technical', 'supply', 'pairs.m_a2e0002000000021', null, 'technical-office'], // Satın alma
+  ['finance', 'technical', 'supply', 'pairs.m_a130000000000005', null, 'technical-office'], // Finans (NP-13)
   ['crew-people', 'people', null, 'pairs.m_a2e0002000000022', null, 'people-office'], // Mürettebat
   ['competence', 'people', null, 'pairs.m_a2e0002000000023', null, 'people-office'], // Yetkinlik ve eğitim
   ['fitness', 'people', null, 'pairs.m_a2e0002000000024', null, 'everyone'], // Göreve uygunluk
@@ -131,6 +132,8 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['stock-locations-page', 'settings', 'definitions', 'pairs.m_a120000000000003', null, 'technical-office'], // Stok yerleri
   ['emission-factors-page', 'settings', 'definitions', 'pairs.m_e505000000000002', null, 'compliance'], // Emisyon faktörleri
   ['purchase-approval-limits-page', 'settings', 'definitions', 'pairs.m_a120000000000007', null, 'technical-office'], // Sipariş onay limitleri
+  // NP-13: finance settings (base currency, match tolerances, portal link lifetime), approved by another person.
+  ['finance-settings-page', 'settings', 'definitions', 'pairs.m_a130000000000004', null, 'technical-office'], // Finans ayarları
   // NP-11: the company's appraisal templates.
   ['appraisal-templates-page', 'settings', 'definitions', 'pairs.m_11b0000000000002', null, 'people-office'], // Değerlendirme şablonları
   ['ptw-work-types-page', 'settings', 'definitions', 'pairs.m_d3f1000000000008', null, 'admin'], // İş izni iş türleri
@@ -376,6 +379,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   // NP-12 purchasing and stock.
   ['purchase-requisitions', 'purchasing', 'tab'], ['purchase-rfqs', 'purchasing', 'tab'], ['purchase-orders', 'purchasing', 'tab'], ['stock-ledger', 'spares-stock', 'tab'],
   ['supplier-master', 'suppliers-page', 'tab'], ['stock-locations', 'stock-locations-page', 'page'], ['purchase-approval-limits', 'purchase-approval-limits-page', 'page'],
+  // NP-13 finance and supplier portal.
+  ['finance-invoices', 'finance', 'page'], ['finance-budgets', 'finance', 'tab'], ['supplier-portal-links', 'finance', 'tab'], ['finance-settings', 'finance-settings-page', 'page'],
   // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.
   ['digital-assets', 'cyber', 'tab'],
   // RAD-003-B: the fleet cyber resilience center (restore tests of every vessel) is a view of the cyber security page.

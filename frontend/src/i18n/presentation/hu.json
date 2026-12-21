@@ -303,7 +303,25 @@
       "emission_report_incomplete": "Az üzemanyag-jelentés nem teljes. Adjon meg minden hiányzó részt, vagy jelölje ismeretlennek az indokkal, majd küldje el újra.",
       "emission_report_overlap": "A hajó egy másik elküldött üzemanyag-jelentése már lefedi ennek az időszaknak egy részét. Módosítsa az időszakot, vagy küldesse vissza és javíttassa azt a jelentést.",
       "person_link_required_to_decide": "Először kapcsolja ezt a fiókot egy személyhez a HR-ben; a második személyes ellenőrzésnek tudnia kell, ki Ön.",
-      "writer_person_link_required": "Az egyik személynek, aki ezt írta vagy beküldte, még nincs a HR-ben személyhez kapcsolt fiókja. Előbb kapcsoltassa össze azt a fiókot; a második személyes ellenőrzésnek tudnia kell, ki írta."
+      "writer_person_link_required": "Az egyik személynek, aki ezt írta vagy beküldte, még nincs a HR-ben személyhez kapcsolt fiókja. Előbb kapcsoltassa össze azt a fiókot; a második személyes ellenőrzésnek tudnia kell, ki írta.",
+      "settings_draft_exists": "Már létezik a pénzügyi beállítások tervezete. Először szerkessze vagy vonja vissza.",
+      "settings_synthetic": "Minta beállítások nem hagyhatók jóvá. Először módosítsa őket.",
+      "budget_version_open": "Erre az évre, költséghelyre és hajóra már van nyitott vagy jóváhagyott költségvetés. Módosítsa a következő változatként.",
+      "budget_not_approved": "Csak jóváhagyott költségvetésnek lehet új változata.",
+      "match_tolerance_not_configured": "A számla eltér a rendeléstől, és nincs jóváhagyott egyeztetési tűrés. Először hagyassa jóvá a pénzügyi beállításokat.",
+      "match_override_reason_required": "A számla nem egyezik a rendeléssel vagy az átvett áruval. A jóváhagyáshoz adjon meg indoklást.",
+      "invoice_has_payments": "A számlának vannak kifizetései. Sztornózza őket a számla érvénytelenítése előtt.",
+      "invoice_not_approved": "Kifizetés csak jóváhagyott számlához rögzíthető.",
+      "payment_date_in_future": "A fizetés dátuma nem lehet a jövőben.",
+      "payment_exceeds_outstanding": "A kifizetés több, mint a számlán még nyitott összeg.",
+      "payment_already_reversed": "Ezt a kifizetést már sztornózták.",
+      "duplicate_invoice": "Ennél a szállítónál már van ilyen számú számla.",
+      "portal_lifetime_not_configured": "A szállítói portál linkjeinek érvényessége nincs jóváhagyva a pénzügyi beállításokban, ezért link nem állítható ki.",
+      "portal_link_unavailable": "Ez a link érvénytelen vagy lejárt.",
+      "order_not_invoiceable": "Ez a rendelés jelenlegi állapotában nem számlázható.",
+      "rfq_closed": "Ez az ajánlatkérés már nem fogad ajánlatot.",
+      "budget_synthetic": "Ez a mintaköltségvetés. Benyújtás vagy jóváhagyás előtt módosítsa és mentse.",
+      "amount_precision_exceeds_currency": "Egy összeg több tizedesjegyet tartalmaz, mint amennyit a pénzneme megenged. Adja meg a pénznem legkisebb egységében (például 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

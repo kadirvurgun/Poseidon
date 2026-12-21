@@ -303,7 +303,25 @@
       "emission_report_incomplete": "Polttoaineraportti ei ole valmis. Syötä jokainen puuttuva osa tai merkitse se tuntemattomaksi syineen ja lähetä se sitten uudelleen.",
       "emission_report_overlap": "Toinen aluksen lähetetty polttoaineraportti kattaa jo osan tästä ajasta. Muuta ajanjaksoa tai pyydä kyseisen raportin palauttamista ja korjaamista.",
       "person_link_required_to_decide": "Liitä tämä tili ensin henkilöön HR:ssä; toisen henkilön tarkastuksen on tiedettävä, kuka olet.",
-      "writer_person_link_required": "Henkilöllä, joka kirjoitti tai lähetti tämän, ei vielä ole henkilöstöhallinnossa henkilöön linkitettyä tiliä. Pyydä ensin linkittämään se tili; toisen henkilön tarkastuksen on tiedettävä, kuka sen kirjoitti."
+      "writer_person_link_required": "Henkilöllä, joka kirjoitti tai lähetti tämän, ei vielä ole henkilöstöhallinnossa henkilöön linkitettyä tiliä. Pyydä ensin linkittämään se tili; toisen henkilön tarkastuksen on tiedettävä, kuka sen kirjoitti.",
+      "settings_draft_exists": "Talousasetuksista on jo luonnos. Muokkaa tai peru se ensin.",
+      "settings_synthetic": "Esimerkkiasetuksia ei voi hyväksyä. Muuta niitä ensin.",
+      "budget_version_open": "Tälle vuodelle, kustannuspaikalle ja alukselle on jo avoin tai hyväksytty budjetti. Muuta sitä seuraavana versiona.",
+      "budget_not_approved": "Vain hyväksytystä budjetista voi tehdä uuden version.",
+      "match_tolerance_not_configured": "Lasku poikkeaa tilauksesta, eikä täsmäytyksen toleranssia ole hyväksytty. Hyväksytä ensin talousasetukset.",
+      "match_override_reason_required": "Lasku ei vastaa tilausta tai vastaanotettuja tavaroita. Anna hyväksymiselle perustelu.",
+      "invoice_has_payments": "Laskulla on maksuja. Peruuta ne ennen laskun mitätöintiä.",
+      "invoice_not_approved": "Maksuja kirjataan vain hyväksytylle laskulle.",
+      "payment_date_in_future": "Maksupäivä ei voi olla tulevaisuudessa.",
+      "payment_exceeds_outstanding": "Maksu on suurempi kuin laskun avoin summa.",
+      "payment_already_reversed": "Tämä maksu on jo peruutettu.",
+      "duplicate_invoice": "Tällä toimittajalla on jo lasku tällä numerolla.",
+      "portal_lifetime_not_configured": "Toimittajaportaalin linkkien voimassaoloa ei ole hyväksytty talousasetuksissa, joten linkkiä ei voi luoda.",
+      "portal_link_unavailable": "Tämä linkki ei ole kelvollinen tai se on vanhentunut.",
+      "order_not_invoiceable": "Tätä tilausta ei voi laskuttaa sen nykyisessä tilassa.",
+      "rfq_closed": "Tämä tarjouspyyntö ei enää ota vastaan tarjouksia.",
+      "budget_synthetic": "Tämä on esimerkkibudjetti. Muuta ja tallenna se ennen kuin sen voi lähettää tai hyväksyä.",
+      "amount_precision_exceeds_currency": "Summassa on enemmän desimaaleja kuin sen valuutta sallii. Anna se valuutan pienimmässä yksikössä (esimerkiksi 0,01 EUR, 1 JPY)."
     }
   },
   "code": {

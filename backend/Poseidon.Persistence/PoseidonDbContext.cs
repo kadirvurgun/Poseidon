@@ -159,6 +159,16 @@ public sealed class PoseidonDbContext(
     public DbSet<GoodsReceiptLine> GoodsReceiptLines => Set<GoodsReceiptLine>();
     public DbSet<PurchaseEvent> PurchaseEvents => Set<PurchaseEvent>();
     public DbSet<PurchaseLimitSet> PurchaseLimitSets => Set<PurchaseLimitSet>();
+    // NP-13 finance and supplier portal.
+    public DbSet<Budget> Budgets => Set<Budget>();
+    public DbSet<BudgetLine> BudgetLines => Set<BudgetLine>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<FinanceEvent> FinanceEvents => Set<FinanceEvent>();
+    public DbSet<FinanceSettingSet> FinanceSettingSets => Set<FinanceSettingSet>();
+    public DbSet<SupplierPortalLink> SupplierPortalLinks => Set<SupplierPortalLink>();
+    public DbSet<SupplierPortalSubmission> SupplierPortalSubmissions => Set<SupplierPortalSubmission>();
     public DbSet<RiskPeriodicReview> RiskPeriodicReviews => Set<RiskPeriodicReview>();
     public DbSet<IntegrationDefinition> IntegrationDefinitions => Set<IntegrationDefinition>();
     public DbSet<IntegrationDefinitionRevision> IntegrationDefinitionRevisions => Set<IntegrationDefinitionRevision>();
@@ -990,6 +1000,7 @@ public sealed class PoseidonDbContext(
         IdeaStorage.Configure(model);
         SupplyStorage.Configure(model);
         PurchaseStorage.Configure(model);
+        FinanceStorage.Configure(model);
         RiskReviewStorage.Configure(model);
         WorkflowStorage.Configure(model);
         WorkflowRunStorage.Configure(model);
@@ -1040,6 +1051,15 @@ public sealed class PoseidonDbContext(
         model.Entity<GoodsReceiptLine>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<PurchaseEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<PurchaseLimitSet>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<Budget>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<BudgetLine>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<Invoice>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<InvoiceLine>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<Payment>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<FinanceEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<FinanceSettingSet>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<SupplierPortalLink>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<SupplierPortalSubmission>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<RiskPeriodicReview>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IntegrationDefinition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IntegrationDefinitionRevision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -1580,6 +1600,7 @@ public sealed class PoseidonDbContext(
         RewardStorage.Guard(changes);
         IdeaStorage.Guard(changes);
         SupplyStorage.Guard(changes);
+        FinanceStorage.Guard(changes);
         RiskReviewStorage.Guard(changes);
         WorkflowStorage.Guard(changes);
         WorkflowRunStorage.Guard(changes);
