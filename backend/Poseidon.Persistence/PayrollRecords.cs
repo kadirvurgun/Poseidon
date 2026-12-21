@@ -184,8 +184,8 @@ public static class PayrollStorage
             b.HasKey(x => new { x.TenantId, x.Id }); b.Property(x => x.Version).IsRowVersion();
             b.HasIndex(x => new { x.TenantId, x.SeriesId, x.VersionNo }).IsUnique();
             // One approved and one open version per vessel (or the company).
-            b.HasIndex(x => new { x.TenantId, x.VesselId }).HasDatabaseName("UX_WageScale_Approved").IsUnique().AreNullsDistinct(false).HasFilter("\"State\" = 'APPROVED'");
-            b.HasIndex(x => new { x.TenantId, x.VesselId, x.State }).HasDatabaseName("UX_WageScale_Open").IsUnique().AreNullsDistinct(false).HasFilter("\"State\" IN ('DRAFT','SUBMITTED')");
+            b.HasIndex([nameof(WageScale.TenantId), nameof(WageScale.VesselId)], "UX_WageScale_Approved").IsUnique().AreNullsDistinct(false).HasFilter("\"State\" = 'APPROVED'");
+            b.HasIndex([nameof(WageScale.TenantId), nameof(WageScale.VesselId)], "UX_WageScale_Open").IsUnique().AreNullsDistinct(false).HasFilter("\"State\" IN ('DRAFT','SUBMITTED')");
             SupplyStorage.OfVessel(b, x => new { x.TenantId, x.VesselId }, "FK_WageScale_Vessel");
             b.Property(x => x.Title).HasMaxLength(200); b.Property(x => x.Currency).HasMaxLength(3); b.Property(x => x.ProRataBasis).HasMaxLength(16); b.Property(x => x.Notes).HasMaxLength(2000);
             b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Provenance).HasMaxLength(32); b.Property(x => x.AuthorsJson).HasColumnType("text");
