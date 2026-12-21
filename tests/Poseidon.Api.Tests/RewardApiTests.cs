@@ -68,8 +68,10 @@ public sealed partial class DirectoryWorkspaceTests
         // The person must belong to the same tenant: Employment and HrPersonAccount carry composite (TenantId, PersonId) keys.
         // One Proposed/Active link per person (unique index): the first account is Active, every further one is an earlier, Ended
         // but approved link of the same person. The reward conflict check counts every approved link of the person.
-        var linked = db.HrPersonAccounts.AsNoTracking().Where(x => x.State == "Proposed" || x.State == "Active").Select(x => x.PersonId);
-        var person = await db.Persons.AsNoTracking().Where(p => p.TenantId == tenant && !linked.Contains(p.Id)).OrderBy(p => p.Id).Select(p => p.Id).FirstAsync(Ct);
+        // A fresh synthetic person per call: the few seeded persons ran out across one test database, and a seeded person may be
+        // linked by another test meanwhile (unique Active link per person).
+        var person = Guid.NewGuid();
+        db.Persons.Add(new() { TenantId = tenant, Id = person, Provenance = "SyntheticUnverified" });
         foreach (var (account, index) in accounts.Select((a, i) => (a, i)))
         {
             var employment = Guid.NewGuid();

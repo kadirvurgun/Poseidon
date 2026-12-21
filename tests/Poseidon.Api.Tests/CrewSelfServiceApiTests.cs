@@ -16,10 +16,11 @@ public sealed partial class DirectoryWorkspaceTests
     private const string SelfWhy = "FICTIONAL compared with the original document";
     private static readonly string[] SelfReviewer = ["directory.read", "crew.read", "crew.credential.verify"], SelfHr = ["directory.read", "hr.person.read", "hr.person.write"];
 
-    // The account acts as itself: no permission and no vessel unless given, tenant-wide only when it has permissions.
+    // The account acts as itself: no permission and no vessel unless given, tenant-wide only when it has permissions. The signed-in test
+    // principal keeps its subject (the test handler always signs in as "synthetic"), so only the membership behind it changes.
     private async Task SelfActor(IServiceProvider services, HttpClient c, Membership full, Guid account, params string[] permissions)
     {
-        services.GetRequiredService<FederationSettings>().Memberships[0] = full with { ActorId = account, ActorKind = "Human", Subject = "synthetic-" + account.ToString("N"), Permissions = permissions,
+        services.GetRequiredService<FederationSettings>().Memberships[0] = full with { ActorId = account, ActorKind = "Human", Permissions = permissions,
             TenantWideRead = permissions.Length > 0, TenantWideManage = false, VesselGrants = [] };
         await Token(c);
     }

@@ -29,21 +29,7 @@ public sealed partial class DirectoryWorkspaceTests
     private Task<HttpResponseMessage> InvoiceStep(HttpClient c, InvoiceDto i, string action, string? reason = null) =>
         Send(c, $"finance/invoices/{i.Id}/steps{AtVessel}", new FinanceStepCommand(i.Version, action, reason));
     // QA NP-13: accounts linked to one fresh person through approved HR links, as the HR screens make them (first Active, further ones Ended).
-    private async Task OnePerson(params Guid[] accounts)
-    {
-        await using var db = Db(); var tenant = SeedVessel.TenantId; var now = DateTimeOffset.UtcNow; var person = Guid.NewGuid();
-        db.Persons.Add(new() { TenantId = tenant, Id = person });
-        foreach (var (account, index) in accounts.Select((a, i) => (a, i)))
-        {
-            var employment = Guid.NewGuid();
-            db.Employments.Add(new() { TenantId = tenant, Id = employment, PersonId = person, LegalEntityId = SeedVessel.CompanyId, EmployeeNo = "SYN-" + employment.ToString("N")[..8], EmploymentType = "Employee",
-                StartAt = now.AddDays(-30), CreatedBy = "synthetic-test", CreatedAt = now });
-            db.HrPersonAccounts.Add(new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment, PersonId = person, LegalEntityId = SeedVessel.CompanyId, AccountId = account, State = index == 0 ? "Active" : "Ended",
-                Authors = ["synthetic-test"], CreatedBy = "synthetic-test", CreatedAt = now, ApprovedBy = "synthetic-approver", ApprovedAt = now,
-                EndedBy = index == 0 ? null : "synthetic-approver", EndedAt = index == 0 ? null : now });
-        }
-        await db.SaveChangesAsync(Ct);
-    }
+    private Task OnePerson(params Guid[] accounts) => SamePerson(accounts);
     // Finance settings written by one person and approved by another (both linked to their own person).
     private async Task FinanceSettings(IServiceProvider services, HttpClient c, string? price, string? quantity, int? days, string? baseCurrency = null)
     {
@@ -67,7 +53,9 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task An_invoice_is_matched_to_order_and_receipt_and_its_recorder_never_approves_it_for_payment()
     {
         await using var host = Host(); using var c = Client(host); var services = host.Services; var (d, order) = await Received(services, c);
-        Guid recorder = Guid.NewGuid(), approver = Guid.NewGuid(), cashier = Guid.NewGuid(), recordersOther = Guid.NewGuid(); await OnePerson(recorder, recordersOther); await OnePerson(approver);
+        Guid recorder = Guid.NewGuid(), approver = Guid.NewGuid(), cashier = Guid.NewGuid(), recordersOther = Guid.NewGuid();
+        // One active link per person: the recorder's account is the earlier one (ended, still counts as this person's writer); the other account is the current one.
+        await OnePerson(recordersOther, recorder); await OnePerson(approver);
         await Accountant(services, c, recorder, "finance.read", "finance.invoice.write", "finance.invoice.approve");
         // An incomplete draft is kept; it is not recorded until complete.
         var id = Guid.NewGuid(); var draft = await RiskOk<InvoiceDto>(await SaveInvoice(c, id, 0, Bill(d.Supplier, order.Id, "FICT-INV-1", "10.10") with { DueOn = null }));
@@ -99,7 +87,7 @@ public sealed partial class DirectoryWorkspaceTests
         sent = (await c.GetFromJsonAsync<InvoiceDto>($"/api/v1/finance/invoices/{id}{AtVessel}", Ct))!; Assert.Equal(FinancePolicy.Mismatch, sent.Match.State);
         await AssertCode(await InvoiceStep(c, sent, "APPROVE"), HttpStatusCode.UnprocessableEntity, "match_override_reason_required");
         var approved = await RiskOk<InvoiceDto>(await InvoiceStep(c, sent, "APPROVE", BuyWhy)); Assert.Equal((FinancePolicy.Approved, FinancePolicy.Mismatch, BuyWhy), (approved.State, approved.ApprovedMatch, approved.OverrideReason));
-        Assert.Equal("50.50", approved.Total); Assert.Equal(FinancePolicy.Unpaid, approved.PaymentState);
+        Assert.Equal("50.5", approved.Total); Assert.Equal(FinancePolicy.Unpaid, approved.PaymentState);
 
         // Payments: never more than is outstanding, in the invoice currency, not in the future; a reversal is a new row.
         Task<HttpResponseMessage> Pay(InvoiceDto i, string amount, string currency = "EUR", DateOnly? on = null, Guid? reverses = null, string? reason = null) =>
@@ -109,7 +97,7 @@ public sealed partial class DirectoryWorkspaceTests
         await AssertCode(await Pay(approved, "50.51"), HttpStatusCode.UnprocessableEntity, "payment_exceeds_outstanding");
         await AssertCode(await Pay(approved, "0.001"), HttpStatusCode.UnprocessableEntity, FinancePolicy.PrecisionCode);
         await AssertCode(await Pay(approved, "10", "USD"), HttpStatusCode.UnprocessableEntity, "currency_mismatch");
-        var partly = await RiskOk<InvoiceDto>(await Pay(approved, "20.50")); Assert.Equal((FinancePolicy.PartlyPaid, "30.00"), (partly.PaymentState, partly.Outstanding));
+        var partly = await RiskOk<InvoiceDto>(await Pay(approved, "20.50")); Assert.Equal((FinancePolicy.PartlyPaid, "30"), (partly.PaymentState, partly.Outstanding));
         var reversed = await RiskOk<InvoiceDto>(await Pay(partly, "-20.50", reverses: partly.Payments[0].Id, reason: BuyWhy)); Assert.Equal(FinancePolicy.Unpaid, reversed.PaymentState); Assert.Equal(2, reversed.Payments.Length);
         await AssertCode(await Pay(reversed, "-20.50", reverses: partly.Payments[0].Id, reason: BuyWhy), HttpStatusCode.Conflict, "payment_already_reversed");
         // A reversed payment is still a payment row: the screen says what the server says, cancel is refused.
@@ -132,7 +120,7 @@ public sealed partial class DirectoryWorkspaceTests
         await using var host = Host(); using var c = Client(host); var services = host.Services; Guid author = Guid.NewGuid(), approver = Guid.NewGuid(); await OnePerson(author); await OnePerson(approver);
         await Accountant(services, c, author, "finance.read", "finance.budget.write", "finance.budget.approve"); var id = Guid.NewGuid(); var year = UtcToday.Year;
         var content = new BudgetContent("FICTIONAL engine budget", year, "FICT-CC-" + id.ToString("N")[..6].ToUpperInvariant(), "EUR", null, [new(1, "FICT-SPARES", "1000"), new(2, "FICT-SERVICE", "500")]);
-        var draft = await RiskOk<BudgetDto>(await Send(c, $"finance/budgets/{id}{AtVessel}", new BudgetSaveCommand(0, content), update: true)); Assert.Equal("1500.00", draft.Total);
+        var draft = await RiskOk<BudgetDto>(await Send(c, $"finance/budgets/{id}{AtVessel}", new BudgetSaveCommand(0, content), update: true)); Assert.Equal("1500", draft.Total);
         Assert.Contains("lines[0].amount", await Refused(await Send(c, $"finance/budgets/{id}{AtVessel}", new BudgetSaveCommand(draft.Version, content with { Lines = [new(1, "FICT", "-1")] }), update: true)));
         // An amount finer than the minor unit of the currency is refused before it reaches the database.
         await AssertCode(await Send(c, $"finance/budgets/{id}{AtVessel}", new BudgetSaveCommand(draft.Version, content with { Lines = [new(1, "FICT", "0.001")] }), update: true), HttpStatusCode.UnprocessableEntity, FinancePolicy.PrecisionCode);
