@@ -16,16 +16,16 @@ namespace Poseidon.Api;
 // Idempotency-Key receipts, expectedVersion, audited SaveChanges only. A used type is deactivated, never deleted (409 resource_in_use),
 // and keeps its code (409 code_in_use). The catalog is the company's declaration, never an approved STCW catalog.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record TrainingTypeCreateCommand(string? Code, string? Name, string? Category, int? ValidityMonths, string? Notes, string? NameEn = null);
+public sealed record TrainingTypeCreateCommand(string? Code, string? Name, string? Category, int? ValidityMonths, string? Notes, string? NameEn = null, string? NotesEn = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record TrainingTypeUpdateCommand(string? Code, string? Name, string? Category, int? ValidityMonths, string? Notes, uint? ExpectedVersion, string? NameEn = null);
+public sealed record TrainingTypeUpdateCommand(string? Code, string? Name, string? Category, int? ValidityMonths, string? Notes, uint? ExpectedVersion, string? NameEn = null, string? NotesEn = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TrainingTypeStatusCommand(string? Status, string? Reason, uint? ExpectedVersion);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TrainingTypeDeleteCommand(uint? ExpectedVersion);
 
 public sealed record TrainingTypeDto(Guid Id, string Code, string Name, string Category, int? ValidityMonths, string? Notes, string Status,
-    DateTimeOffset? StatusChangedAt, string? StatusReason, long Revision, uint Version, bool CanManage, bool CanDelete, string? NameEn);
+    DateTimeOffset? StatusChangedAt, string? StatusReason, long Revision, uint Version, bool CanManage, bool CanDelete, string? NameEn, string? NotesEn = null);
 public sealed record TrainingTypePageDto(TrainingTypeDto[] Items, int Offset, int Limit, int Total);
 // MD-03 remainder: the catalog type a matrix requirement or HR plan item references, with its status so an inactive type is shown as such.
 public sealed record TrainingTypeRefDto(Guid Id, string Code, string Name, string Status);
@@ -123,7 +123,7 @@ public static class TrainingTypeEndpoints
     }
 
     private static TrainingTypeDto Dto(TrustedActor actor, TrainingType t, bool referenced) => new(t.Id, t.Code, t.Name, t.Category, t.ValidityMonths,
-        t.Notes, t.Status, t.StatusChangedAt, t.StatusReason, t.Revision, t.Version, actor.CanManage, actor.CanManage && TrainingTypePolicy.CanDelete(referenced), t.NameEn);
+        t.Notes, t.Status, t.StatusChangedAt, t.StatusReason, t.Revision, t.Version, actor.CanManage, actor.CanManage && TrainingTypePolicy.CanDelete(referenced), t.NameEn, t.NotesEn);
 
     private static async Task<TrainingTypeDto?> ReadOne(TrustedActor actor, PoseidonDbContext db, Guid id, CancellationToken ct)
     {
@@ -218,7 +218,7 @@ public static class TrainingTypeEndpoints
         try { await http.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(http); }
         catch (AntiforgeryValidationException) { return await Fail(403, "csrf_invalid"); }
         if (!http.Request.HasJsonContentType() || http.Request.ContentLength is > 8192) return await Fail(400, "invalid_request");
-        string? code = null, name = null, nameEn = null, category = null, notes = null, status = null, reason = null; int? validity = null; uint? version = null;
+        string? code = null, name = null, nameEn = null, category = null, notes = null, notesEn = null, status = null, reason = null; int? validity = null; uint? version = null;
         Dictionary<string, string[]> errors;
         try
         {
@@ -226,11 +226,11 @@ public static class TrainingTypeEndpoints
             {
                 case Operation.Create:
                     var create = await Body<TrainingTypeCreateCommand>(http); if (create == null) return await Fail(400, "invalid_request");
-                    (code, name, nameEn, category, validity, notes) = (create.Code, create.Name, create.NameEn, create.Category, create.ValidityMonths, create.Notes);
+                    (code, name, nameEn, category, validity, notes, notesEn) = (create.Code, create.Name, create.NameEn, create.Category, create.ValidityMonths, create.Notes, create.NotesEn);
                     errors = TrainingTypePolicy.Validate(code, name, category, validity, notes, null, false); break;
                 case Operation.Update:
                     var update = await Body<TrainingTypeUpdateCommand>(http); if (update == null) return await Fail(400, "invalid_request");
-                    (code, name, nameEn, category, validity, notes, version) = (update.Code, update.Name, update.NameEn, update.Category, update.ValidityMonths, update.Notes, update.ExpectedVersion);
+                    (code, name, nameEn, category, validity, notes, notesEn, version) = (update.Code, update.Name, update.NameEn, update.Category, update.ValidityMonths, update.Notes, update.NotesEn, update.ExpectedVersion);
                     errors = TrainingTypePolicy.Validate(code, name, category, validity, notes, version, true); break;
                 case Operation.Status:
                     var change = await Body<TrainingTypeStatusCommand>(http); if (change == null) return await Fail(400, "invalid_request");
@@ -243,14 +243,14 @@ public static class TrainingTypeEndpoints
             }
         }
         catch (JsonException) { return await Fail(400, "invalid_request"); }
-        BilingualText.Validate(errors, "nameEn", nameEn, 200);
+        BilingualText.Validate(errors, "nameEn", nameEn, 200); BilingualText.Validate(errors, "notesEn", notesEn, 1000);
         if (errors.Count > 0) return await Fail(400, "validation_failed", errors);
-        code = code == null ? null : TrainingTypePolicy.NormalizeCode(code); name = name?.Trim(); nameEn = BilingualText.Normalize(nameEn);
+        code = code == null ? null : TrainingTypePolicy.NormalizeCode(code); name = name?.Trim(); nameEn = BilingualText.Normalize(nameEn); notesEn = BilingualText.Normalize(notesEn);
         notes = TrainingTypePolicy.NormalizeText(notes); reason = TrainingTypePolicy.NormalizeText(reason);
         var key = Key(http);
         if (key == null) return await Fail(400, "invalid_idempotency_key");
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            JsonSerializer.Serialize(new { action, id, code, name, nameEn, category, validity, notes, status, reason, version }))));
+            JsonSerializer.Serialize(new { action, id, code, name, nameEn, category, validity, notes, notesEn, status, reason, version }))));
         var db = http.RequestServices.GetRequiredService<PoseidonDbContext>();
 
         async Task<IResult?> Replay()
@@ -288,10 +288,10 @@ public static class TrainingTypeEndpoints
             {
                 case Operation.Create:
                     db.TrainingTypes.Add(new TrainingType { TenantId = actor.TenantId, Id = resource, Code = code!, Name = name!, NameEn = nameEn, Category = category!,
-                        ValidityMonths = validity, Notes = notes });
+                        ValidityMonths = validity, Notes = notes, NotesEn = notesEn });
                     break;
                 case Operation.Update:
-                    target!.Code = code!; target.Name = name!; target.NameEn = nameEn; target.Category = category!; target.ValidityMonths = validity; target.Notes = notes;
+                    target!.Code = code!; target.Name = name!; target.NameEn = nameEn; target.Category = category!; target.ValidityMonths = validity; target.Notes = notes; target.NotesEn = notesEn;
                     target.Revision = checked(target.Revision + 1);
                     break;
                 case Operation.Status:

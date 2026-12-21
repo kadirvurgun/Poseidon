@@ -8,7 +8,10 @@ namespace Poseidon.Domain;
 public sealed record RuleItem([property: JsonRequired] string Key, string? Text, string? Area, bool? Required, bool? AllowNotApplicable,
     // Required evidence only: the title of the control the evidence belongs to.
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Control = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? IntervalDays = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? IntervalDays = null,
+    // UXF-08: company lists only (ports, suppliers, permit work types, certificates...): the optional English wording of Text. Omitted when null,
+    // so stored content without it reads and writes exactly as before.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? TextEn = null)
 { public override string ToString() => nameof(RuleItem); }
 // Exactly one of Role (a role bundle code, or PERMISSION_HOLDER for everybody with the approval permission) and PersonId.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -126,7 +129,8 @@ public static class CompanyRulePolicy
         c.Items.Length <= (IsList(kind) ? MaxListItems : HasItems(kind) ? MaxItems : kind == CyberInventory ? 1 : 0) && c.Items.All(i => i != null && ManagementReviewPolicy.Key(i.Key) && (i.Text == null || RiskPolicy.TextShort(i.Text)) &&
             (i.Area == null || Areas(kind)?.Contains(i.Area) == true) && (i.AllowNotApplicable == null || MayNotApply(kind)) && (i.Required == null || Asked(kind)) && (i.Control == null || kind == Evidence && RiskPolicy.TextShort(i.Control)) &&
             (i.IntervalDays == null || kind is Drills or RiskReview or CyberInventory && i.IntervalDays is >= 1 and <= MaxIntervalDays) &&
-            (kind != PtwGasLimits || i.Text == null || PermitToWorkPolicy.Decimal(i.Text, out _))) && Unique(c.Items.Select(i => i.Key)) &&
+            (kind != PtwGasLimits || i.Text == null || PermitToWorkPolicy.Decimal(i.Text, out _)) &&
+            (i.TextEn == null || IsList(kind) && RiskPolicy.TextShort(i.TextEn))) && Unique(c.Items.Select(i => i.Key)) &&
         c.AcceptableAreas.Length <= Covered(kind).Length && c.AcceptableAreas.All(Covered(kind).Contains) && Unique(c.AcceptableAreas) &&
         (c.ValidityMinutes == null || Validity(kind, c.ValidityMinutes.Value)) && (c.RequireDeparture == null || kind == VoyageClosure) &&
         (c.MinimumPresent == null || Minimum(kind, c.MinimumPresent.Value)) && (c.PeriodMonths == null || Aged(kind) && Periods.Contains(c.PeriodMonths.Value)) && Objective(kind, c.RecoveryMinutes) && Objective(kind, c.DataLossMinutes) &&
