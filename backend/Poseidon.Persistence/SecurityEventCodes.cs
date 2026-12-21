@@ -26,7 +26,7 @@ public static class SecurityEventCodes
         "ProfileRead", "ProfileSave", "RegisterHistory", "RegisterList", "RequirementList", "RequirementRead",
         "RegisterRead", "RegisterSave", "RegulatoryQualification", "RegulatoryQualificationRead",
         "RegulatorySourceBytesRead", "RuleCapabilities", "RulesRead", "Session",
-        "TodayRead", "TodayWhyRead", "MetricCatalogRead", "MetricScalarRead", "ExecutiveDashboardRead", "CommandDashboardRead", "RegulatoryScreenRead", "StandardReportRead", "StandardReportExport", "TenantDefinitionRead", "TenantDefinitionCommand", "DynamicFieldValuesRead", "DynamicFieldValuesCommand", "ReportDefinitionRead", "ReportDefinitionCommand", "ReportDefinitionExport", "TenantBrandingRead", "TenantBrandingCommand", "TugRead", "TugSave",
+        "TodayRead", "TodayWhyRead", "MetricCatalogRead", "MetricScalarRead", "ExecutiveDashboardRead", "CommandDashboardRead", "RegulatoryScreenRead", "StandardReportRead", "StandardReportExport", "TenantDefinitionRead", "TenantDefinitionCommand", "DynamicFieldValuesRead", "DynamicFieldValuesCommand", "ReportDefinitionRead", "ReportDefinitionCommand", "ReportDefinitionExport", "TenantBrandingRead", "TenantBrandingCommand", "TenantLogoRead", "TugRead", "TugSave",
         "VesselCreate", "VesselUpdate", "VesselsRead", "VesselStatusChange", "VesselDelete", "VesselRegistryRead", "WorkspaceRead",
         // MD-03 company registry grid (read-only; the status change is the HR legal-entity command).
         "CompanyRegistryRead",
@@ -285,6 +285,8 @@ public static class SecurityEventCodes
         "decision_authority_not_groupable", "single_tenant_mode", "tenancy_multiple_tenants",
         // MD-01 vessel registry: retire/reactivate asked for the status the vessel already has.
         "status_unchanged",
+        // UXF-04: a logo is set only on a saved tenant name and mark.
+        "branding_not_configured",
         // UXF-02: AI translation refusals (never the text).
         .. Poseidon.Domain.AiTranslationPolicy.Codes,
         // UXF-05 integration profile refusals and connection test results (closed codes, never a message of the other side).
