@@ -77,7 +77,7 @@ public static class IntegrationProfileEndpoints
             .RequireAuthorization("DirectoryRead").WithName("TestIntegrationProfile").WithSummary("TestIntegrationProfile")
             .WithDescription("Real outbound connection test from the server: HTTPS GET (REST API, ERP) or a signed PROFILE_TEST webhook POST (Webhook). SSRF guarded (public addresses only unless the operator allowed a company network; no redirect; 10 s). " +
                 "The result (status code, duration, closed error code) is recorded on the profile and audited. At most one test per profile every 5 s ⇒ 429 test_too_frequent. File and e-mail profiles ⇒ 409 test_not_supported.")
-            .Accepts<IntegrationProfileVersionCommand>("application/json").Produces<IntegrationProfileDto>().ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(429).Produces(401);
+            .Produces<IntegrationProfileDto>().ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(429).Produces(401);
     }
 
     private static RouteHandlerBuilder Command(RouteHandlerBuilder route, string name, string description) =>
@@ -379,39 +379,40 @@ public static class IntegrationProfileEndpoints
         p.EventsJson = JsonSerializer.Serialize(events); p.Schedule = c.Schedule; p.CatalogConnectorId = c.CatalogConnectorId; p.Notes = Trimmed(c.Notes);
     }
 
-    // A connection test: one real outbound call from the server, recorded on the profile. It changes no content and no revision.
+    // A connection test (S1 SecurityObservation): one real outbound call from the server, recorded on the profile with the revision it tested.
+    // It changes no content and no revision; a profile edited meanwhile keeps the result, marked as belonging to the older revision.
     private static async Task<IResult> Test(HttpContext http, Guid id)
     {
         var actor = Actor(http);
         var audit = http.RequestServices.GetRequiredService<SecurityAudit>();
-        async Task<IResult> Fail(int status, string code, Dictionary<string, string[]>? fields = null) { await audit.WriteAsync(http, TestAction, code, resourceId: id); return Problem(http, status, code, fields); }
+        async Task<IResult> Fail(int status, string code) { await audit.WriteAsync(http, TestAction, code, resourceId: id); return Problem(http, status, code); }
         await audit.WriteAsync(http, TestAction, "Attempted", resourceId: id);
         if (actor == null || !CanManage(http, actor)) return await Fail(403, "permission_denied");
         try { await http.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(http); }
         catch (AntiforgeryValidationException) { return await Fail(403, "csrf_invalid"); }
-        if (!http.Request.HasJsonContentType() || http.Request.ContentLength is > 1024) return await Fail(400, "invalid_request");
-        uint? version;
-        try { version = (await Body<IntegrationProfileVersionCommand>(http))?.ExpectedVersion; }
-        catch (JsonException) { return await Fail(400, "invalid_request"); }
-        if (version is null or 0) return await Fail(400, "validation_failed", new() { ["expectedVersion"] = ["required"] });
+        if (http.Request.ContentLength is > 0 || http.Request.Query.Count != 0) return await Fail(400, "invalid_request");
         var db = http.RequestServices.GetRequiredService<PoseidonDbContext>(); var ct = http.RequestAborted;
-        var profile = await db.IntegrationProfiles.SingleOrDefaultAsync(p => p.Id == id, ct);
+        var profile = await db.IntegrationProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct);
         if (profile == null) return await Fail(404, "resource_not_found");
-        if (profile.Version != version) return await Fail(409, "version_conflict");
         if (!IntegrationProfilePolicy.Testable(profile.ConnectorType)) return await Fail(409, "test_not_supported");
         var now = http.UtcNow();
         if (profile.LastTestAt is { } last && now - last < TestSpacing) return await Fail(429, "test_too_frequent");
         var result = await Call(http.RequestServices, profile, now, ct);
-        profile.LastTestAt = now; profile.LastTestOutcome = result.Ok ? IntegrationProfilePolicy.TestOk : IntegrationProfilePolicy.TestFailed; profile.LastTestStatusCode = result.StatusCode;
-        profile.LastTestDurationMs = result.DurationMs; profile.LastTestErrorCode = result.ErrorCode; profile.LastTestRevision = profile.Revision;
-        db.Entry(profile).Property(x => x.Version).OriginalValue = version.Value;
-        try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateConcurrencyException) { db.ChangeTracker.Clear(); return await Fail(409, "version_conflict"); }
-        catch (Exception ex) when (PostgresFailure.IsDatabase(ex)) { return await Fail(503, "service_unavailable"); }
+        for (var attempt = 0; ; attempt++)
+        {
+            var row = await db.IntegrationProfiles.SingleOrDefaultAsync(p => p.Id == id, ct);
+            if (row == null) return await Fail(404, "resource_not_found");
+            row.LastTestAt = now; row.LastTestOutcome = result.Ok ? IntegrationProfilePolicy.TestOk : IntegrationProfilePolicy.TestFailed; row.LastTestStatusCode = result.StatusCode;
+            row.LastTestDurationMs = result.DurationMs; row.LastTestErrorCode = result.ErrorCode; row.LastTestRevision = profile.Revision;
+            try { await db.SaveChangesAsync(ct); break; }
+            catch (DbUpdateConcurrencyException) when (attempt == 0) { db.ChangeTracker.Clear(); }
+            catch (DbUpdateConcurrencyException) { db.ChangeTracker.Clear(); return await Fail(409, "version_conflict"); }
+            catch (Exception ex) when (PostgresFailure.IsDatabase(ex)) { return await Fail(503, "service_unavailable"); }
+        }
         await audit.WriteAsync(http, TestAction, result.Ok ? "Success" : result.ErrorCode!, resourceId: id);
         db.ChangeTracker.Clear();
-        var row = await ReadOne(http, db, id, ct);
-        return row == null ? Problem(http, 404, "resource_not_found") : Results.Ok(row);
+        var fresh = await ReadOne(http, db, id, ct);
+        return fresh == null ? Problem(http, 404, "resource_not_found") : Results.Ok(fresh);
     }
 
     // The outbound call of a test: webhook profiles get a signed PROFILE_TEST POST, the others an HTTPS GET of their address.
