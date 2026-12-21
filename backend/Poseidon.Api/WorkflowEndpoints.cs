@@ -18,7 +18,8 @@ public sealed record WorkflowSimulateCommand([property: JsonRequired] long Expec
 
 // Held: the reader has the permission. It does not say that the owning module accepts this reader's decision on a given record.
 public sealed record WorkflowStepDto(string Code, string? Permission, bool Appointment, bool HumanOnly, string[] Excluded, string[] After, string[] Outcomes, bool Held);
-public sealed record WorkflowWaitingRowDto(Guid Id, string? Reference, string? Title, string State, DateTimeOffset? At, string Href);
+// UXF-06: the vessel of the record (null when the record belongs to no vessel or the vessel is not in the reader's scope).
+public sealed record WorkflowWaitingRowDto(Guid Id, string? Reference, string? Title, string State, DateTimeOffset? At, string Href, Guid? VesselId = null, string? VesselName = null);
 // State: AVAILABLE, NOT_COLLECTED, OWNER_SCREEN or UNAVAILABLE. Total is null unless the list was read; Partial: some records could not be counted.
 public sealed record WorkflowWaitingDto(string State, int? Total, bool Partial, WorkflowWaitingRowDto[] Rows);
 // Processes: AUD-11 links to the source process catalogue P-01 ... P-24; always REVIEW_REQUIRED proposals (WorkflowProcessMap).
@@ -157,14 +158,14 @@ public static partial class WorkflowEndpoints
             if (section.State != CommandDashboards.Available) return None(section.State == CommandDashboards.NotCollected ? section.State : CommandDashboards.Unavailable);
             // The renewal list also holds renewals that still wait for a writer or an authority; it is read completely, so it can be narrowed here.
             var narrow = s.Code == "CERTIFICATE_RENEWAL"; var waiting = narrow ? reader.Candidates.Where(r => r.Section == s.Section && s.Waiting.Contains(r.State)).ToArray() : section.Rows;
-            return new(section.State, narrow ? waiting.Length : section.Total, section.Partial, [.. waiting.Where(r => r.Href != null).Take(WaitingRows).Select(r => new WorkflowWaitingRowDto(r.SourceId, r.Reference, r.Title, r.State, r.At, r.Href!))]);
+            return new(section.State, narrow ? waiting.Length : section.Total, section.Partial, [.. waiting.Where(r => r.Href != null).Take(WaitingRows).Select(r => new WorkflowWaitingRowDto(r.SourceId, r.Reference, r.Title, r.State, r.At, r.Href!, r.VesselId, VesselName(vessels, r.VesselId)))]);
         }
         // Lists that no existing work list holds. Only identifiers, states and times: a person's leave, contract or exit is named on the owner screen.
         async Task<WorkflowWaitingDto> List(IQueryable<Guid> recorded, IQueryable<Waits> waits, Func<Waits, string> href)
         {
             if (!await recorded.AnyAsync(ct)) return None(CommandDashboards.NotCollected);
             var page = await waits.OrderBy(r => r.At).ThenBy(r => r.Id).Take(WaitingRows).ToArrayAsync(ct);
-            return new(CommandDashboards.Available, await waits.CountAsync(ct), false, [.. page.Select(r => new WorkflowWaitingRowDto(r.Id, r.Reference, null, r.State, r.At, href(r)))]);
+            return new(CommandDashboards.Available, await waits.CountAsync(ct), false, [.. page.Select(r => new WorkflowWaitingRowDto(r.Id, r.Reference, null, r.State, r.At, href(r), r.VesselId, VesselName(vessels, r.VesselId)))]);
         }
         static string People(Waits _) => "/app/people-workspace";
         switch (s.Code)
@@ -193,6 +194,7 @@ public static partial class WorkflowEndpoints
                 return await List(own.Select(d => d.Id), own.Where(d => d.State == IntegrationPolicy.InReview).Select(d => new Waits { Id = d.Id, Reference = d.Code, State = d.State, At = d.SavedAt }), r => $"/app/{s.Screen}?id={r.Id}");
         }
     }
+    private static string? VesselName(MetricVessel[] vessels, Guid? id) => id is { } v ? vessels.FirstOrDefault(x => x.Id == v)?.Name : null;
     private sealed class Waits { public Guid Id { get; init; } public string? Reference { get; init; } public string State { get; init; } = ""; public DateTimeOffset? At { get; init; } public Guid? VesselId { get; init; } }
 
     // ---- Commands ----------------------------------------------------------------------
