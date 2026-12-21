@@ -11375,47 +11375,6 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
-    "/api/v1/identity/accounts/sign-in-security": {
-      "get": {
-        "tags": [
-          "Poseidon.Api"
-        ],
-        "summary": "Sign-in security of every local credential of the tenant (status, lockout, authenticator app, e-mail code, last sign-in); at most 2000 rows, no e-mail or secret. Accounts without a row sign in through an external provider. Requires identity.account.read or identity.account.manage with tenant-wide scope.",
-        "operationId": "ListIdentityAccountSignInSecurity",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AccountSignInSecurityDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service Unavailable"
-          }
-        },
-        "x-poseidon-profile": "NATIVE-READ-1"
-      }
-    },
     "/api/v1/identity/accounts/{accountId}/avatar": {
       "get": {
         "tags": [
@@ -46340,7 +46299,7 @@
         "tags": [
           "ParameterEndpoints"
         ],
-        "description": "config.read. Visible parameter roots (25 per page). Optional query key, state PENDING|SCHEDULED, offset; or the exact context key+scopeKind+scopeId+applicability. Pending, current and future approved selections; no hidden total.",
+        "description": "config.read. Visible parameter roots (25 per page). Optional query key, state PENDING|SCHEDULED|PLANNED (pending or approved-future), offset; or the exact context key+scopeKind+scopeId+applicability. Pending, current and future approved selections; no hidden total.",
         "operationId": "ListParameterChanges",
         "responses": {
           "200": {
@@ -46619,6 +46578,121 @@
         ],
         "description": "config.reject. Independent reviewer only; REJECTED is terminal and never selectable.",
         "operationId": "RejectParameterChange",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideParameterChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterCommandDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-STORED-OUTCOME-1"
+      }
+    },
+    "/api/v1/parameter-changes/{id}/commands/withdraw": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "config.draft. UXF-03: the author takes back an own open proposal (WITHDRAWN, never selectable). Approved selections are never withdrawn.",
+        "operationId": "WithdrawParameterChange",
         "parameters": [
           {
             "name": "id",
@@ -60431,42 +60505,6 @@
           },
           "policy": {
             "$ref": "#/components/schemas/PasswordPolicySummaryDto"
-          }
-        }
-      },
-      "AccountSignInSecurityDto": {
-        "required": [
-          "accountId",
-          "status",
-          "locked",
-          "totpEnabled",
-          "emailOtpEnabled",
-          "lastSignInAt"
-        ],
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "type": "string"
-          },
-          "locked": {
-            "type": "boolean"
-          },
-          "totpEnabled": {
-            "type": "boolean"
-          },
-          "emailOtpEnabled": {
-            "type": "boolean"
-          },
-          "lastSignInAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
           }
         }
       },
@@ -84041,6 +84079,18 @@
                 "$ref": "#/components/schemas/DynamicFieldCondition"
               }
             ]
+          },
+          "labelEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "helpEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -84125,6 +84175,18 @@
           },
           "state": {
             "$ref": "#/components/schemas/DynamicFieldState"
+          },
+          "labelEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "helpEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -84147,6 +84209,12 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "labelEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -85592,6 +85660,12 @@
               "null",
               "string"
             ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -85683,6 +85757,12 @@
             "type": "boolean"
           },
           "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
             "type": [
               "null",
               "string"
@@ -85784,6 +85864,12 @@
             "format": "uint32"
           },
           "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
             "type": [
               "null",
               "string"
@@ -86683,6 +86769,12 @@
               "null",
               "string"
             ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -86755,6 +86847,12 @@
               "null",
               "string"
             ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -86822,6 +86920,12 @@
             "format": "uint32"
           },
           "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
             "type": [
               "null",
               "string"
@@ -89477,6 +89581,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -89549,6 +89659,12 @@
             "items": {
               "$ref": "#/components/schemas/HrStateChangeDto"
             }
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -91276,6 +91392,12 @@
               "null",
               "string"
             ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -91344,6 +91466,12 @@
             "items": {
               "$ref": "#/components/schemas/HrStateChangeDto"
             }
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -100644,6 +100772,12 @@
           "order": {
             "type": "integer",
             "format": "int32"
+          },
+          "labelEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -109895,7 +110029,9 @@
           "writable",
           "managedAt",
           "effectiveState",
-          "effective"
+          "effective",
+          "lastChangedAt",
+          "pendingChangeId"
         ],
         "type": "object",
         "properties": {
@@ -109996,6 +110132,20 @@
                 "$ref": "#/components/schemas/ParameterEffectiveSummaryDto"
               }
             ]
+          },
+          "lastChangedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "pendingChangeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -110199,6 +110349,18 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notesEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -110317,6 +110479,18 @@
           },
           "equipmentTypeLinkState": {
             "type": "string"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notesEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -110447,6 +110621,18 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notesEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -116400,6 +116586,13 @@
               "null",
               "string"
             ]
+          },
+          "replacesRevisionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -127841,6 +128034,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "textEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -136377,6 +136576,12 @@
             "items": {
               "$ref": "#/components/schemas/SeverityRule"
             }
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -140027,6 +140232,12 @@
               "null",
               "string"
             ]
+          },
+          "notesEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -140123,6 +140334,12 @@
             "type": "boolean"
           },
           "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notesEn": {
             "type": [
               "null",
               "string"
@@ -140263,6 +140480,12 @@
             "format": "uint32"
           },
           "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notesEn": {
             "type": [
               "null",
               "string"

@@ -16060,7 +16060,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description config.read. Visible parameter roots (25 per page). Optional query key, state PENDING|SCHEDULED, offset; or the exact context key+scopeKind+scopeId+applicability. Pending, current and future approved selections; no hidden total. */
+        /** @description config.read. Visible parameter roots (25 per page). Optional query key, state PENDING|SCHEDULED|PLANNED (pending or approved-future), offset; or the exact context key+scopeKind+scopeId+applicability. Pending, current and future approved selections; no hidden total. */
         get: operations["ListParameterChanges"];
         put?: never;
         /** @description config.draft. Proposes one typed value revision (IN_REVIEW). expectedVersion 0 creates the root. Owner fields, invariants, aliases and family references are rejected with 422. No approval, schedule or activation. */
@@ -16099,6 +16099,23 @@ export interface paths {
         put?: never;
         /** @description config.reject. Independent reviewer only; REJECTED is terminal and never selectable. */
         post: operations["RejectParameterChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parameter-changes/{id}/commands/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description config.draft. UXF-03: the author takes back an own open proposal (WITHDRAWN, never selectable). Approved selections are never withdrawn. */
+        post: operations["WithdrawParameterChange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -24070,6 +24087,8 @@ export interface components {
             help: null | string;
             visibleWhen?: null | components["schemas"]["DynamicFieldCondition"];
             requiredWhen?: null | components["schemas"]["DynamicFieldCondition"];
+            labelEn?: null | string;
+            helpEn?: null | string;
         };
         DynamicFieldDto: {
             key: string;
@@ -24086,11 +24105,14 @@ export interface components {
             visibleWhen: null | components["schemas"]["DynamicFieldCondition"];
             requiredWhen: null | components["schemas"]["DynamicFieldCondition"];
             state: components["schemas"]["DynamicFieldState"];
+            labelEn?: null | string;
+            helpEn?: null | string;
         };
         DynamicFieldOptionDto: {
             code: string;
             label: null | string;
             active: boolean;
+            labelEn?: null | string;
         };
         DynamicFieldState: {
             visible: boolean;
@@ -24437,6 +24459,7 @@ export interface components {
             category: null | string;
             description: null | string;
             nameEn?: null | string;
+            descriptionEn?: null | string;
         };
         EquipmentTypeDeleteCommand: {
             /** Format: uint32 */
@@ -24460,6 +24483,7 @@ export interface components {
             canManage: boolean;
             canDelete: boolean;
             nameEn: null | string;
+            descriptionEn?: null | string;
         };
         EquipmentTypePageDto: {
             items: components["schemas"]["EquipmentTypeDto"][];
@@ -24483,6 +24507,7 @@ export interface components {
             /** Format: uint32 */
             expectedVersion: null | number;
             nameEn?: null | string;
+            descriptionEn?: null | string;
         };
         EvaluateCommand: {
             /** Format: uuid */
@@ -24720,6 +24745,7 @@ export interface components {
             name: null | string;
             description: null | string;
             nameEn?: null | string;
+            descriptionEn?: null | string;
         };
         FleetGroupDto: {
             /** Format: uuid */
@@ -24738,6 +24764,7 @@ export interface components {
             canManage: boolean;
             canDelete: boolean;
             nameEn: null | string;
+            descriptionEn?: null | string;
         };
         FleetGroupPageDto: {
             items: components["schemas"]["FleetGroupDto"][];
@@ -24755,6 +24782,7 @@ export interface components {
             /** Format: uint32 */
             expectedVersion: null | number;
             nameEn?: null | string;
+            descriptionEn?: null | string;
         };
         FleetSafetyView: {
             state: string;
@@ -25423,6 +25451,7 @@ export interface components {
             name: null | string;
             /** Format: int32 */
             noticeDays: null | number;
+            nameEn?: null | string;
         };
         HrContractTypeDto: {
             /** Format: uuid */
@@ -25442,6 +25471,7 @@ export interface components {
             version: number;
             allowedActions: string[];
             stateChanges?: null | components["schemas"]["HrStateChangeDto"][];
+            nameEn?: null | string;
         };
         HrContractUpdateCommand: {
             /** Format: uint32 */
@@ -25856,6 +25886,7 @@ export interface components {
             code: null | string;
             name: null | string;
             balanceMode: null | string;
+            nameEn?: null | string;
         };
         HrLeaveTypeDto: {
             /** Format: uuid */
@@ -25874,6 +25905,7 @@ export interface components {
             version: number;
             allowedActions: string[];
             stateChanges?: null | components["schemas"]["HrStateChangeDto"][];
+            nameEn?: null | string;
         };
         HrLegalEntityDto: {
             /** Format: uuid */
@@ -28135,6 +28167,7 @@ export interface components {
             active: boolean;
             /** Format: int32 */
             order: number;
+            labelEn?: null | string;
         };
         MaintenanceCommand: {
             /** Format: uuid */
@@ -30435,6 +30468,10 @@ export interface components {
             managedAt: null | string;
             effectiveState: string;
             effective: null | components["schemas"]["ParameterEffectiveSummaryDto"];
+            /** Format: date-time */
+            lastChangedAt: null | string;
+            /** Format: uuid */
+            pendingChangeId: null | string;
         };
         ParameterRevisionDto: {
             /** Format: uuid */
@@ -30482,6 +30519,8 @@ export interface components {
             notes: null | string;
             /** Format: uuid */
             equipmentTypeId?: null | string;
+            nameEn?: null | string;
+            notesEn?: null | string;
         };
         PartCatalogDeleteCommand: {
             /** Format: uint32 */
@@ -30510,6 +30549,8 @@ export interface components {
             /** Format: uuid */
             equipmentTypeId: null | string;
             equipmentTypeLinkState: string;
+            nameEn?: null | string;
+            notesEn?: null | string;
         };
         PartCatalogPageDto: {
             items: components["schemas"]["PartCatalogItemDto"][];
@@ -30538,6 +30579,8 @@ export interface components {
             expectedVersion: null | number;
             /** Format: uuid */
             equipmentTypeId?: null | string;
+            nameEn?: null | string;
+            notesEn?: null | string;
         };
         PassportSourceDto: {
             /** Format: uuid */
@@ -32077,6 +32120,8 @@ export interface components {
             /** Format: date-time */
             effectiveTo: null | string;
             reason: null | string;
+            /** Format: uuid */
+            replacesRevisionId?: null | string;
         };
         QualificationCommand: {
             /** Format: uint32 */
@@ -34940,6 +34985,7 @@ export interface components {
             control?: null | string;
             /** Format: int32 */
             intervalDays?: null | number;
+            textEn?: null | string;
         };
         RuleMandate: {
             role: null | string;
@@ -37083,6 +37129,7 @@ export interface components {
             items: components["schemas"]["LookupItem"][];
             fields: components["schemas"]["DynamicFieldDefinition"][];
             severities?: null | components["schemas"]["SeverityRule"][];
+            nameEn?: null | string;
         };
         TenantDefinitionDecisionCommand: {
             /** Format: uint32 */
@@ -38006,6 +38053,7 @@ export interface components {
             validityMonths: null | number;
             notes: null | string;
             nameEn?: null | string;
+            notesEn?: null | string;
         };
         TrainingTypeDeleteCommand: {
             /** Format: uint32 */
@@ -38031,6 +38079,7 @@ export interface components {
             canManage: boolean;
             canDelete: boolean;
             nameEn: null | string;
+            notesEn?: null | string;
         };
         TrainingTypePageDto: {
             items: components["schemas"]["TrainingTypeDto"][];
@@ -38064,6 +38113,7 @@ export interface components {
             /** Format: uint32 */
             expectedVersion: null | number;
             nameEn?: null | string;
+            notesEn?: null | string;
         };
         TransitionEvidence: {
             sourceLocator: null | string;
@@ -75593,6 +75643,94 @@ export interface operations {
         };
     };
     RejectParameterChange: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideParameterChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParameterCommandDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WithdrawParameterChange: {
         parameters: {
             query?: never;
             header: {
