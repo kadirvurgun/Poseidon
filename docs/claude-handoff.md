@@ -3,13 +3,13 @@
 STATUS: IN_PROGRESS
 Güncelleme: 2026-11-18 (Claude Opus 5.5, Codex'ten devralma oturumu)
 
-## VDR faz 1 (21.12.2026) — aktif
+## VDR faz 1 (21.12.2026) — tamam, birleşme bekliyor
 - PO talebi: test-po/5 (PS-VDR-AN-01). Dal `feature/vdr-20261221` (taban product-ux @7687b367 = PR #78 head), worktree `.runtime/worktrees/vdr`.
 - Teslim: backend + migration `VdrPhase1` + seed + sözleşmeler + `/app/vdr` + 17 dil. Rapor `docs/phases/VDR-PHASE1-20261221.md`.
 - Yerel: Domain 2877/2877, API birim 853/853, Persistence 360/360, tsc/lint temiz; PostgreSQL `VdrApiTests` CI'de.
 - CI 50689153394 kırmızıydı (VDR işlemleri `AuditMetadata.RiskOperations` listesinde yoktu; yardım ve 409 cümleleri eksikti). Düzeltildi, push 1/2.
 - PR #79 açıldı (taban product-ux). QA yeniden kontrol (ajan a81d8a931f281a6bb) istendi.
-- CI 50701056335: yalnız VdrApiTests.cs:204 (092bbaca ile düzeltildi, push 2/2). CI 50709554682: 1703/1703 test PASS, kritik yazma kapsamı 663/664 RED (VdrApplicabilityAssess gözlenmedi + VDR satırlarında before/after kanıtı yok). Düzeltme yerel commit'te, PUSH EDİLMEDİ: CI protokolü durma sınırı (3 kırmızı koşu), kullanıcı onayı bekleniyor. Kullanıcı onayıyla 25782b46 push edildi; CI 50742939586: kapsam PASS, istemci denetim sözlüğü (VDR) ve kararsız VoyageRecordsPanel testi RED. Sözlük düzeltmesi yerel commit, push edilmedi. STATUS: BLOCKED_ON_USER_PUSH_APPROVAL.
+- CI 50701056335: yalnız VdrApiTests.cs:204 (092bbaca ile düzeltildi, push 2/2). CI 50709554682: 1703/1703 test PASS, kritik yazma kapsamı 663/664 RED (VdrApplicabilityAssess gözlenmedi + VDR satırlarında before/after kanıtı yok). Düzeltme yerel commit'te, PUSH EDİLMEDİ: CI protokolü durma sınırı (3 kırmızı koşu), kullanıcı onayı bekleniyor. Kullanıcı onayıyla 25782b46 push edildi; CI 50742939586: kapsam PASS, istemci denetim sözlüğü (VDR) ve kararsız VoyageRecordsPanel testi RED. Sözlük düzeltmesi yerel commit, push edilmedi. Kullanıcı onayıyla 3d929984 push edildi: CI 50785591723 6/6 YEŞİL, bağımsız QA ACCEPT. STATUS: DONE_AWAITING_MERGE (önce #78, sonra #79; UAT main push ile otomatik). Worktree kaldırıldı.
 - Sıradaki (onaydan sonra): push, CI sonucunu oku (CI hata protokolü), PR (taban product-ux; #78 birleşince yeniden hedefle), UAT dağıtımı, worktree temizliği (önce node_modules junction).
 
 ## Durduruldu (11.12.2026, kullanıcı isteği) — kaldığın yer

@@ -2,14 +2,14 @@
 
 
 
-## VDR-PHASE1-20261221 — Köprüüstü seyir veri kaydedicisi (VDR) faz 1; yerelde doğrulandı, CI ve bağımsız QA bekliyor (21.12.2026)
+## VDR-PHASE1-20261221 — Köprüüstü seyir veri kaydedicisi (VDR) faz 1; CI yeşil ve bağımsız QA ACCEPT (22.12.2026)
 - PO talebi (test-po/5, PS-VDR-AN-01): cihaz profili ve yıllık test, olay sonrası koruma görevi (görev ayrılığı), paket özeti/karantina, türetilmiş zaman çizelgesi, inceleme ve DPA panosu; `/app/vdr`, 17 dil. Faz 2/3 kapalı; ham paket ve ses POSEIDON'a gelmez.
 - Yerel sonuçlar: Domain 2877/2877, API birim 853/853, Persistence 360/360; hedefli vitest 1028/1028; tsc ve lint temiz.
 - İlk CI (50689153394) kırmızıydı:
   - PG senaryoları 500 döndü, çünkü VDR işlemleri denetimin kapalı listesinde (`RiskOperations`) yoktu.
   - Yardım sayfası ve 409 cümleleri eksikti.
   - Hepsi düzeltildi ve bir koruma testi eklendi.
-- Bağımsız QA ilk turda REJECT verdi; bulgular düzeltildi. CI 50709554682: tüm testler geçti, kritik yazma denetim kapsamı 663/664 kırmızı. Düzeltme yerelde hazır; CI durma sınırı (3 kırmızı koşu) nedeniyle push kullanıcı onayı bekliyor. Ayrıntı: `docs/phases/VDR-PHASE1-20261221.md`.
+- Bağımsız QA ilk turda REJECT verdi; bulgular düzeltildi. Son durum: CI 50785591723 (3d929984) 6/6 yeşil, bağımsız QA ACCEPT. UAT için önce PR #78, sonra PR #79 main'e birleşmeli. Ayrıntı: `docs/phases/VDR-PHASE1-20261221.md`.
 
 ## PRODUCT-UX-DESIGN-06 — Ortak form düzeni, QA bulgularının düzeltmesi; CI bekliyor (20.12.2026)
 - PR #76 (1e246ce4) bağımsız QA ile notlu kabul edildi, birleşti, UAT `uat-20261216-1e246ce`. DESIGN-06 yerelde doğrulandı (vitest 5453/5453, sunucu birim testleri yeşil); tam PostgreSQL paketi CI'de, bağımsız QA bekliyor. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-06.md`.
