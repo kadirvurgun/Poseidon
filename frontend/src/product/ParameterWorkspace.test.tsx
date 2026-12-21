@@ -94,7 +94,8 @@ it('reads only closed routes', () => {
   expect(readParameterRoute(`${base}/new/${key}?change=${changeId}&revision=${approvedId}`)).toMatchObject({ view: 'new', change: changeId, invalid: false })
   expect(readParameterRoute(`${base}/changes/${changeId}`)).toMatchObject({ view: 'change', id: changeId, invalid: false })
   for (const view of ['schedule', 'registry', 'consumers', 'rules']) expect(readParameterRoute(`${base}/${view}`)).toMatchObject({ view, invalid: false })
-  for (const bad of ['?risk=LOW', '?tenantId=1', '?q=a&q=b', '/definitions/..%2F', `/new/${key}?change=${changeId}`, '/changes/1', '/changes?all=2', '/unknown', '/registry?x=1', '?offset=-1'])
+  expect(readParameterRoute(`${base}/new/${key}?reset=1`)).toMatchObject({ view: 'new', reset: true, invalid: false })
+  for (const bad of ['?risk=LOW', '?tenantId=1', '?q=a&q=b', '/definitions/..%2F', `/new/${key}?change=${changeId}`, `/new/${key}?reset=2`, `/new/${key}?reset=1&change=${changeId}&revision=${approvedId}`, '/changes/1', '/changes?all=2', '/unknown', '/registry?x=1', '?offset=-1'])
     expect(readParameterRoute(base + bad).invalid, bad).toBe(true)
   const items = decodeInventory(inventory()).items, none = { q: '', owner: '', risk: '', kind: '', status: '', offset: 0 }
   expect(filterInventory(items, { ...none, q: 'CACHE' }).map(i => i.key)).toEqual([key])
@@ -109,9 +110,10 @@ it('lists every definition; an unconfigured or unimplemented one shows no number
   const built = within(listed).getByText(key).closest('tr')!, missing = within(listed).getByText('rpt.not_built').closest('tr')!, owner = within(listed).getByText('account.invite_hours').closest('tr')!
   expect(built.querySelector('[data-effective="UNCONFIGURED"]')).not.toBeNull()
   expect(built.querySelector('[data-value]')).toBeNull()
-  expect(missing).toHaveTextContent('Not implemented yet')
-  expect(missing).toHaveTextContent('55.01_Synthetic.docx')
-  expect(within(owner).getByRole('button', { name: 'Open the owner page' })).toBeEnabled()
+  // UXF-03: an unimplemented definition shows its labelled default and that it applies once the module is connected.
+  expect(missing).toHaveTextContent('Applies once the module is connected')
+  expect(missing.querySelector('[data-default="60"]')).toHaveTextContent('60 seconds')
+  expect(within(owner).getByRole('button', { name: 'Managed on its own screen' })).toBeEnabled()
 })
 
 it('keeps an unimplemented definition read only, also on a direct draft link', async () => {
@@ -235,12 +237,13 @@ it('shows the immutable history and offers an old value only as a new proposal',
   expect(posts).toHaveLength(0)
 })
 
-it('states the missing schedule and consumer backends instead of drawing healthy data', async () => {
+it('shows a guiding empty change calendar and the consumer facts instead of drawing healthy data', async () => {
   list = []
   const view = open('/schedule')
-  expect(await screen.findByText(/activation tracking are not implemented yet/)).toBeVisible()
-  expect(screen.getByText('No approved value is waiting for its start time.')).toBeVisible()
-  expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('parameter-changes?state=SCHEDULED'))).toBe(true)
+  // UXF-03: the calendar lists open and approved future changes and offers a new planned change.
+  expect(await screen.findByText('No change is planned yet.')).toBeVisible()
+  expect(screen.getAllByRole('button', { name: 'New planned change' }).length).toBeGreaterThan(0)
+  expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('parameter-changes?state=PLANNED'))).toBe(true)
   view.unmount()
   open('/consumers')
   const usage = await screen.findByRole('region', { name: 'Usage health' })
@@ -297,12 +300,12 @@ it('asks a measuring method for its own fields only and sends the chosen period'
   await user.selectOptions(within(form).getByLabelText('Length of a period (months)'), '3'); await user.click(within(form).getByLabelText('Near miss')); expect(within(form).getByRole('button', { name: /^Save/ })).toBeEnabled()
 })
 
-it('UAT2-DEFS shows owner chips and the mono key under the name, and a row click opens the side panel', async () => {
+it('UXF-03 chooses the module group in a combobox, keeps the key under the name, and a row click opens the side panel', async () => {
   const user = userEvent.setup()
   open()
-  const chips = within(await screen.findByTestId('parameter-owner-chips'))
-  expect(chips.getAllByRole('button').length).toBeGreaterThan(1)
-  expect(chips.getAllByRole('button')[0]).toHaveAttribute('aria-pressed', 'true')
+  const group = await screen.findByRole('combobox', { name: 'Group' })
+  expect(within(group).getAllByRole('option').length).toBeGreaterThan(1)
+  expect(group).toHaveValue('')
   const row = within(screen.getByRole('table')).getByText(key).closest('tr')!
   await user.click(row.querySelector('td')!)
   expect(await screen.findByTestId('parameter-drawer')).toBeInTheDocument()
