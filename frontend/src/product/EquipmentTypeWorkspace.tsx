@@ -6,7 +6,8 @@ import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
-import { BilingualTextField } from './BilingualTextField'
+import { BilingualTextField, bilingualInvalidText } from './BilingualTextField'
+import { englishWordingLabel, localizedText } from './bilingual-display'
 import { SaveNotice } from './FormField'
 import {
   deleteEquipmentType, equipmentTypeBody, equipmentTypeRow, listEquipmentTypes, saveEquipmentType, setEquipmentTypeStatus,
@@ -58,11 +59,11 @@ function EquipmentTypeList({ session, go }: { session: api.Session | null; go: (
   const command = useCommandKey()
   const columns = useMemo<GridColumn<EquipmentTypeRow>[]>(() => [
     { key: 'code', header: c.colCode, value: r => r.code, sortable: true, cell: r => <a href={`${base}/${r.id}`} onClick={e => { e.preventDefault(); go(`${base}/${r.id}`) }}>{r.code}</a> },
-    { key: 'name', header: c.colName, value: r => r.name, sortable: true },
+    { key: 'name', header: c.colName, value: r => localizedText(language, r.name, r.nameEn), sortable: true },
     { key: 'category', header: c.colCategory, value: r => r.category, cell: r => r.category ?? c.categoryUnknown, sortable: true },
     { key: 'status', header: c.colStatus, value: r => r.status, sortable: true, cell: r => statusBadge(c, r),
       filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Inactive', label: c.statusInactive }] } },
-  ], [c, go])
+  ], [c, go, language])
   const activate = async (row: EquipmentTypeRow) => {
     if (!session) return
     const body = { status: 'Active' as const, reason: null, expectedVersion: row.version }
@@ -120,7 +121,7 @@ function EquipmentTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
   record: EquipmentTypeRow | null; csrf: string; onDirty: (dirty: boolean) => void; onCancel: () => void; onSaved: (row: EquipmentTypeRow) => void
 }) {
   const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
-  const [draft, setDraft] = useState<EquipmentTypeDraft>({ code: record?.code ?? '', name: record?.name ?? '', category: record?.category ?? '', description: record?.description ?? '', nameEn: record?.nameEn ?? '' })
+  const [draft, setDraft] = useState<EquipmentTypeDraft>({ code: record?.code ?? '', name: record?.name ?? '', category: record?.category ?? '', description: record?.description ?? '', nameEn: record?.nameEn ?? '', descriptionEn: record?.descriptionEn ?? '' })
   const [errors, setErrors] = useState<Partial<Record<DraftKey, string>>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -146,7 +147,7 @@ function EquipmentTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
       const apiError = error instanceof api.ApiError ? error : null
       const fields = apiError?.errors ?? {}
       setErrors(Object.fromEntries(Object.keys(fields).filter(key => key in draft).map(key => [key, key === 'code'
-        ? (fields.code?.[0] === 'duplicate_code' ? c.duplicateCode : c.invalidCode) : c.validation])) as typeof errors)
+        ? (fields.code?.[0] === 'duplicate_code' ? c.duplicateCode : c.invalidCode) : key === 'nameEn' || key === 'descriptionEn' ? bilingualInvalidText(language) : c.validation])) as typeof errors)
       setFailure(equipmentTypeFailureText(c, apiError))
     } finally { setBusy(false) }
   }
@@ -166,7 +167,10 @@ function EquipmentTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
       en={{ id: 'eqt-nameEn', value: draft.nameEn ?? '', onChange: v => set('nameEn', v), maxLength: 200, error: errors.nameEn }}
       renderError={(id, message) => <FieldError id={id} message={message}/>}/>
     {field('category', c.colCategory, input('category', 100, true), c.categoryHint)}
-    {field('description', c.colDescription, <textarea id="eqt-description" rows={3} value={draft.description} maxLength={1000} onChange={e => set('description', e.target.value)}/>, undefined, 'full')}
+    <BilingualTextField label={c.colDescription} csrf={csrf} language={language} disabled={busy} multiline size="full"
+      tr={{ id: 'eqt-description', value: draft.description, onChange: v => set('description', v), maxLength: 1000, error: errors.description }}
+      en={{ id: 'eqt-descriptionEn', value: draft.descriptionEn ?? '', onChange: v => set('descriptionEn', v), maxLength: 1000, error: errors.descriptionEn }}
+      renderError={(id, message) => <FieldError id={id} message={message}/>}/>
     </div>
     <RecordFormActions sticky label={record ? c.editTitle : c.newType} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
       submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
@@ -243,8 +247,10 @@ function EquipmentTypeRecord({ id, edit, action, session, go, onDirty }: {
     <section aria-label={c.detailsTitle}><RecordFacts groups={[{ title: c.detailsTitle, items: [
       { key: 'colCode', label: c.colCode, value: r.code },
       { key: 'colName', label: c.colName, value: r.name },
+      ...(r.nameEn ? [{ key: 'nameEn', label: englishWordingLabel(language, c.colName), value: r.nameEn }] : []),
       { key: 'colCategory', label: c.colCategory, value: r.category ?? c.categoryUnknown },
       { key: 'colDescription', label: c.colDescription, value: r.description ?? '—', size: 'full' as const },
+      ...(r.descriptionEn ? [{ key: 'descriptionEn', label: englishWordingLabel(language, c.colDescription), value: r.descriptionEn, size: 'full' as const }] : []),
       ...(r.status === 'Inactive' && r.statusReason ? [{ key: 'reason', label: c.reason, value: r.statusReason, size: 'full' as const }] : [])] }]}>
       {r.canManage && !r.canDelete && <p className="vessel-registry__hint">{c.inUse}</p>}
       <p className="vessel-registry__hint">{c.boundary}</p>

@@ -14,6 +14,8 @@ public sealed class HrLeaveType : ITenantEntity
     public Guid LegalEntityId { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
+    // UXF-08: optional English wording of the name, fixed at creation like the name; null = not recorded.
+    public string? NameEn { get; set; }
     public required string BalanceMode { get; set; }
     public string State { get; set; } = "Draft";
     public required string CreatedBy { get; set; }
@@ -114,7 +116,7 @@ public sealed class HrAbsence : ITenantEntity
 internal static class HrLeaveStorage
 {
     // Values fixed at creation. A draft request may still change its period; everything else is a new record.
-    internal static readonly string[] TypeFixed = ["LegalEntityId", "Code", "Name", "BalanceMode", "CreatedBy", "CreatedAt"];
+    internal static readonly string[] TypeFixed = ["LegalEntityId", "Code", "Name", "NameEn", "BalanceMode", "CreatedBy", "CreatedAt"];
     internal static readonly string[] RequestFixed = ["EmploymentId", "PersonId", "LegalEntityId", "LeaveTypeId", "CreatedBy", "CreatedAt"];
     internal static readonly string[] RequestPlan = ["FromAt", "ToAt", "ZoneId", "DeclaredMinutes", "PersonInformed", "PreparedBy", "Authors"];
     internal static readonly string[] BalanceFixed = ["EmploymentId", "PersonId", "LegalEntityId", "LeaveTypeId", "Kind", "Minutes", "AsOf", "SourceKind", "SourceRef", "ProposedBy", "ProposedAt",
@@ -132,7 +134,7 @@ internal static class HrLeaveStorage
             b.HasAlternateKey(x => new { x.TenantId, x.Id, x.LegalEntityId });
             b.HasOne<Company>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Code }).IsUnique().HasFilter("\"State\" <> 'Cancelled'");
-            b.Property(x => x.Code).HasMaxLength(64); b.Property(x => x.Name).HasMaxLength(200); b.Property(x => x.BalanceMode).HasMaxLength(16);
+            b.Property(x => x.Code).HasMaxLength(64); b.Property(x => x.Name).HasMaxLength(200); b.Property(x => x.NameEn).HasMaxLength(200); b.Property(x => x.BalanceMode).HasMaxLength(16);
             b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.CreatedBy).HasMaxLength(200); b.Property(x => x.ApprovedBy).HasMaxLength(200);
             b.Property(x => x.Version).IsRowVersion();
         });

@@ -19,6 +19,8 @@ public sealed class TrainingType : ITenantEntity
     public required string Category { get; set; }
     public int? ValidityMonths { get; set; }
     public string? Notes { get; set; }
+    // UXF-08: optional English wording of the notes; null = not recorded.
+    public string? NotesEn { get; set; }
     public string Status { get; set; } = "Active";
     public DateTimeOffset? StatusChangedAt { get; set; }
     public string? StatusReason { get; set; }
@@ -71,6 +73,7 @@ public static class TrainingTypeStorage
         b.Property(x => x.Category).HasMaxLength(24);
         b.Property(x => x.NameEn).HasMaxLength(200);
         b.Property(x => x.Notes).HasMaxLength(1000);
+        b.Property(x => x.NotesEn).HasMaxLength(1000);
         b.Property(x => x.Status).HasMaxLength(16).HasDefaultValue("Active");
         b.Property(x => x.StatusReason).HasMaxLength(500);
         b.Property(x => x.Version).IsRowVersion();

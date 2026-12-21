@@ -19,18 +19,19 @@ export type Cadence = typeof cadences[number]
 export const palettes = ['harbor', 'emerald', 'ocean', 'graphite'] as const
 export const modes = ['system', 'light', 'dark'] as const
 
-export type LookupItem = { code: string; label: string; active: boolean; order: number }
+// UXF-08: labelEn / helpEn / nameEn are the optional English wordings; the server leaves them out when not recorded.
+export type LookupItem = { code: string; label: string; active: boolean; order: number; labelEn?: string | null }
 export type FieldDefinition = { key: string; label: string; type: FieldType; required: boolean; listCode: string | null; order: number; active: boolean; help: string | null
-  visibleWhen: FieldCondition | null; requiredWhen: FieldCondition | null }
-export type DefinitionContent = { name: string | null; items: LookupItem[]; fields: FieldDefinition[]; severities?: SeverityRule[] | null }
+  visibleWhen: FieldCondition | null; requiredWhen: FieldCondition | null; labelEn?: string | null; helpEn?: string | null }
+export type DefinitionContent = { name: string | null; items: LookupItem[]; fields: FieldDefinition[]; severities?: SeverityRule[] | null; nameEn?: string | null }
 export type Definition = { id: string; kind: DefinitionKind; code: string; revision: number; version: number; state: typeof definitionStates[number]; content: DefinitionContent
   hash: string; missing: string[]; savedAt: string; provenance: string; approvedAt: string | null; effectiveFrom: string | null; effectiveTo: string | null; inForce: boolean
   inUse: string[]; canEdit: boolean; canPublish: boolean; canWithdraw: boolean }
 export type DefinitionList = { kind: DefinitionKind; items: Definition[]; systemLists: { code: string; codes: string[] }[]; recordTypes: string[]; fieldTypes: FieldType[]
   canDraft: boolean; canApprove: boolean; recordAttributes: Record<string, RecordAttribute[]> }
-export type FieldOption = { code: string; label: string | null; active: boolean }
+export type FieldOption = { code: string; label: string | null; active: boolean; labelEn?: string | null }
 export type DynamicField = { key: string; label: string; type: FieldType; required: boolean; active: boolean; help: string | null; order: number; listCode: string | null
-  systemList: boolean; options: FieldOption[]; visibleWhen: FieldCondition | null; requiredWhen: FieldCondition | null; state: FieldState }
+  systemList: boolean; options: FieldOption[]; visibleWhen: FieldCondition | null; requiredWhen: FieldCondition | null; state: FieldState; labelEn?: string | null; helpEn?: string | null }
 export type DynamicValues = { recordType: string; recordId: string; vesselId: string; fieldSetRevision: number | null; fields: DynamicField[]; values: Record<string, string | null>
   missing: string[]; version: number | null; revision: number; editable: boolean; attributes: Record<string, { type: string; value: string | null }> }
 
@@ -59,6 +60,8 @@ const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v ===
 const has = (v: unknown, keys: readonly string[]): v is Record<string, unknown> => object(v) && keys.every(k => Object.hasOwn(v, k))
 const str = (v: unknown, max = 4000): v is string => typeof v === 'string' && v.length <= max
 const nstr = (v: unknown, max = 4000) => v === null || str(v, max)
+// UXF-08: a member that older servers leave out.
+const optional = (v: unknown, max = 4000) => v === undefined || nstr(v, max)
 const int = (v: unknown, min = 0): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= min
 const bool = (v: unknown): v is boolean => typeof v === 'boolean'
 const time = (v: unknown) => typeof v === 'string' && timestamp(v)
@@ -82,11 +85,11 @@ function state(v: unknown): FieldState {
 }
 
 function content(v: unknown): DefinitionContent {
-  if (!has(v, ['name', 'items', 'fields']) || !nstr(v.name, 200)) fail()
-  return { name: v.name as string | null,
-    items: list(v.items, i => { if (!has(i, ['code', 'label', 'active', 'order']) || !str(i.code, 40) || !str(i.label, 200) || !bool(i.active) || !int(i.order)) fail(); return i as unknown as LookupItem }),
+  if (!has(v, ['name', 'items', 'fields']) || !nstr(v.name, 200) || !optional(v.nameEn, 200)) fail()
+  return { name: v.name as string | null, ...(typeof v.nameEn === 'string' ? { nameEn: v.nameEn } : {}),
+    items: list(v.items, i => { if (!has(i, ['code', 'label', 'active', 'order']) || !str(i.code, 40) || !str(i.label, 200) || !bool(i.active) || !int(i.order) || !optional(i.labelEn, 200)) fail(); return i as unknown as LookupItem }),
     fields: list(v.fields, f => { if (!has(f, ['key', 'label', 'type', 'required', 'listCode', 'order', 'active', 'help']) || !str(f.key, 40) || !str(f.label, 200) || !oneOf(f.type, fieldTypes) ||
-      !bool(f.required) || !nstr(f.listCode, 40) || !int(f.order) || !bool(f.active) || !nstr(f.help, 400)) fail()
+      !bool(f.required) || !nstr(f.listCode, 40) || !int(f.order) || !bool(f.active) || !nstr(f.help, 400) || !optional(f.labelEn, 200) || !optional(f.helpEn, 400)) fail()
       return { ...(f as unknown as FieldDefinition), visibleWhen: condition(f.visibleWhen), requiredWhen: condition(f.requiredWhen) } }),
     severities: v.severities === undefined || v.severities === null ? null : list(v.severities, r => {
       if (!has(r, ['severity', 'outcome']) || !oneOf(r.severity, policySeverities) || !oneOf(r.outcome, severityOutcomes)) fail()

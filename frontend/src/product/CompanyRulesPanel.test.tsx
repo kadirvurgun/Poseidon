@@ -31,7 +31,7 @@ const field = (form: HTMLElement) => (name: RegExp, value: string) => fireEvent.
 // The form of each type still writes exactly the content schema of that type (UXF-04 changes the screen, not the rule content).
 it('enters required controls with their use, the targets and the age limit', async () => {
   const { sent } = await serve(); const form = await newRule('Required cyber controls and recovery targets'), set = field(form)
-  fireEvent.click(within(form).getByRole('button', { name: 'Add entry' })); set(/^Code/, 'FIC-C1'); set(/^Name/, 'FICTIONAL control'); set(/^Area/, 'ACCESS_REVIEW'); set(/Longest recovery/, '240'); set(/Largest loss/, '60'); set(/Oldest allowed/, '6')
+  fireEvent.click(within(form).getByRole('button', { name: 'Add entry' })); set(/^Code/, 'FIC-C1'); set(/^Name(?! –)/, 'FICTIONAL control'); set(/^Area/, 'ACCESS_REVIEW'); set(/Longest recovery/, '240'); set(/Largest loss/, '60'); set(/Oldest allowed/, '6')
   fireEvent.click(within(form).getByRole('checkbox', { name: 'High' })); fireEvent.submit(form)
   await waitFor(() => expect(sent[0]?.body).toMatchObject({ kind: 'CYBER_REQUIRED_CONTROLS', expectedVersion: null, content: { items: [{ key: 'FIC-C1', area: 'ACCESS_REVIEW', required: null }], acceptableAreas: ['HIGH'], periodMonths: 6, recoveryMinutes: 240, dataLossMinutes: 60 } }))
 })
@@ -45,7 +45,7 @@ it('enters the cyber inventory rule with at most one age limit and the dotted ve
 })
 it('enters required evidence with the title of its control and no area', async () => {
   const { sent } = await serve(); const form = await newRule('Required evidence list'), set = field(form)
-  fireEvent.click(within(form).getByRole('button', { name: 'Add entry' })); set(/^Code/, 'FIC-E1'); set(/Title of the control/, 'FICTIONAL control '); set(/Title of the evidence/, 'FICTIONAL evidence'); expect(within(form).queryByLabelText(/^Area/)).toBeNull(); fireEvent.submit(form)
+  fireEvent.click(within(form).getByRole('button', { name: 'Add entry' })); set(/^Code/, 'FIC-E1'); set(/Title of the control/, 'FICTIONAL control '); set(/Title of the evidence(?! –)/, 'FICTIONAL evidence'); expect(within(form).queryByLabelText(/^Area/)).toBeNull(); fireEvent.submit(form)
   await waitFor(() => expect(sent[0]?.body).toMatchObject({ kind: 'REQUIRED_EVIDENCE', content: { items: [{ key: 'FIC-E1', control: 'FICTIONAL control', text: 'FICTIONAL evidence', area: null }] } }))
 })
 it('enters a port list with codes and names only and refuses a repeated or malformed code', async () => {

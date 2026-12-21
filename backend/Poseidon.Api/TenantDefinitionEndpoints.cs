@@ -25,11 +25,11 @@ public sealed record SystemListDto(string Code, string[] Codes);
 // SeverityOutcomes/Severities: the closed codes of a SEVERITY_POLICY (UAT4-SEVERITY-POLICY-20261207).
 public sealed record TenantDefinitionListDto(string Kind, TenantDefinitionDto[] Items, SystemListDto[] SystemLists, string[] RecordTypes, string[] FieldTypes, bool CanDraft, bool CanApprove,
     Dictionary<string, RecordAttribute[]> RecordAttributes, string[] Severities, string[] SeverityOutcomes);
-public sealed record DynamicFieldOptionDto(string Code, string? Label, bool Active);
+public sealed record DynamicFieldOptionDto(string Code, string? Label, bool Active, string? LabelEn = null);
 // Required is the declared (unconditional) flag; VisibleWhen/RequiredWhen are the declared conditions; State is the server evaluation of the stored values
 // (UAT3-DYNFIELD-CONDITIONS-20261207). The client re-evaluates the same conditions live while the user types.
 public sealed record DynamicFieldDto(string Key, string Label, string Type, bool Required, bool Active, string? Help, int Order, string? ListCode, bool SystemList, DynamicFieldOptionDto[] Options,
-    DynamicFieldCondition? VisibleWhen, DynamicFieldCondition? RequiredWhen, DynamicFieldState State);
+    DynamicFieldCondition? VisibleWhen, DynamicFieldCondition? RequiredWhen, DynamicFieldState State, string? LabelEn = null, string? HelpEn = null);
 // Attributes: the stored host record's attributes the server evaluated the conditions with (UAT4-FIELDS-ATTR-20261207).
 public sealed record DynamicFieldValuesDto(string RecordType, Guid RecordId, Guid VesselId, long? FieldSetRevision, DynamicFieldDto[] Fields, Dictionary<string, string?> Values,
     string[] Missing, uint? Version, long Revision, bool Editable, Dictionary<string, RecordAttributeValue> Attributes);
@@ -82,7 +82,7 @@ internal static class DynamicFieldGate
         if (f.Type != TenantDefinitionPolicy.Lookup || f.ListCode == null) return [];
         if (TenantDefinitionPolicy.SystemLists.TryGetValue(f.ListCode, out var system)) return [.. system.Select(c => new DynamicFieldOptionDto(c, null, true))];
         return await InForce(db, TenantDefinitionPolicy.LookupList, f.ListCode, at, ct) is { } list
-            ? [.. Content(list).Items.OrderBy(i => i.Order).ThenBy(i => i.Code, StringComparer.Ordinal).Select(i => new DynamicFieldOptionDto(i.Code, i.Label, i.Active))] : [];
+            ? [.. Content(list).Items.OrderBy(i => i.Order).ThenBy(i => i.Code, StringComparer.Ordinal).Select(i => new DynamicFieldOptionDto(i.Code, i.Label, i.Active, i.LabelEn))] : [];
     }
 
     // Known codes (active or not) of the lists that lookup fields of a field set use: a product list or the published tenant list. An unpublished list is absent.
@@ -277,7 +277,7 @@ public static class TenantDefinitionEndpoints
         // shows it as soon as its condition holds) and a value it holds is kept and flagged (State.HiddenValue), never silently dropped.
         foreach (var f in definitions.Where(f => f.Active || values.GetValueOrDefault(f.Key) != null))
             fields.Add(new(f.Key, f.Label, f.Type, f.Required, f.Active, f.Help, f.Order, f.ListCode, f.ListCode != null && TenantDefinitionPolicy.SystemLists.ContainsKey(f.ListCode),
-                await DynamicFieldGate.Options(db, f, now, ct), f.VisibleWhen, f.RequiredWhen, states[f.Key]));
+                await DynamicFieldGate.Options(db, f, now, ct), f.VisibleWhen, f.RequiredWhen, states[f.Key], f.LabelEn, f.HelpEn));
         return new(recordType, id, vessel, set?.Revision, [.. fields], values.Where(v => fields.Any(f => f.Key == v.Key)).ToDictionary(v => v.Key, v => v.Value),
             TenantDefinitionPolicy.MissingValues(definitions, values, attributes), row?.Version, row?.Revision ?? 0, host.Editable(state) && host.CanWrite(a, vessel) && set != null, attributes);
     }

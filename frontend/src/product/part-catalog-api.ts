@@ -14,6 +14,8 @@ export type PartRow = Readonly<{
   equipmentType: string | null; notes: string | null; status: PartStatus; statusChangedAt: string | null; statusReason: string | null
   revision: number; version: number; canManage: boolean; canDelete: boolean
   equipmentTypeId: string | null; equipmentTypeLinkState: PartEquipmentTypeLinkState
+  // UXF-08: optional English wording of the name and the notes (null or absent = not recorded).
+  nameEn?: string | null; notesEn?: string | null
 }>
 export type PartPage = Readonly<{ items: readonly PartRow[]; offset: number; limit: number; total: number }>
 
@@ -26,7 +28,7 @@ export function decodePartRow(value: unknown): PartRow {
   if (!isObject(value)) throw new ApiError(502, 'invalid_contract')
   const v = value
   if (typeof v.id !== 'string' || typeof v.code !== 'string' || typeof v.name !== 'string' || typeof v.unit !== 'string' ||
-      !optStr(v.maker) || !optStr(v.makerPartNumber) || !optStr(v.equipmentType) || !optStr(v.notes) ||
+      !optStr(v.maker) || !optStr(v.makerPartNumber) || !optStr(v.equipmentType) || !optStr(v.notes) || !optStr(v.nameEn) || !optStr(v.notesEn) ||
       (v.status !== 'Active' && v.status !== 'Inactive') || !optStr(v.statusChangedAt) || !optStr(v.statusReason) ||
       !count(v.revision) || (v.revision as number) < 1 || typeof v.version !== 'number' || !Number.isSafeInteger(v.version) || v.version < 1 ||
       typeof v.canManage !== 'boolean' || typeof v.canDelete !== 'boolean' || !optStr(v.equipmentTypeId) ||
@@ -35,7 +37,7 @@ export function decodePartRow(value: unknown): PartRow {
   return {
     equipmentTypeId: text(v.equipmentTypeId), equipmentTypeLinkState: v.equipmentTypeLinkState as PartEquipmentTypeLinkState,
     id: v.id, code: v.code, name: v.name, maker: text(v.maker), makerPartNumber: text(v.makerPartNumber), unit: v.unit,
-    equipmentType: text(v.equipmentType), notes: text(v.notes), status: v.status, statusChangedAt: text(v.statusChangedAt),
+    equipmentType: text(v.equipmentType), notes: text(v.notes), nameEn: text(v.nameEn), notesEn: text(v.notesEn), status: v.status, statusChangedAt: text(v.statusChangedAt),
     statusReason: text(v.statusReason), revision: v.revision as number, version: v.version, canManage: v.canManage, canDelete: v.canDelete,
   }
 }
@@ -63,11 +65,13 @@ export const listParts = async (query: GridQuery, signal: AbortSignal) => decode
 export const partRow = async (id: string, signal: AbortSignal) => decodePartRow(await request<unknown>(`part-catalog/${encodeURIComponent(id)}`, signal))
 
 // equipmentTypeId is the chosen catalog type (null: none chosen; the server then keeps an unlinked text as review required).
-export type PartDraft = Readonly<{ code: string; name: string; maker: string; makerPartNumber: string; unit: string; equipmentType: string; equipmentTypeId: string | null; notes: string }>
+export type PartDraft = Readonly<{ code: string; name: string; maker: string; makerPartNumber: string; unit: string; equipmentType: string; equipmentTypeId: string | null; notes: string; nameEn?: string; notesEn?: string }>
 export function partBody(draft: PartDraft, expectedVersion: number | null) {
   const optional = (value: string) => value.trim() || null
   const body = { code: draft.code.trim(), name: draft.name.trim(), maker: optional(draft.maker), makerPartNumber: optional(draft.makerPartNumber),
-    unit: draft.unit.trim(), equipmentType: optional(draft.equipmentType), equipmentTypeId: draft.equipmentTypeId, notes: optional(draft.notes) }
+    unit: draft.unit.trim(), equipmentType: optional(draft.equipmentType), equipmentTypeId: draft.equipmentTypeId, notes: optional(draft.notes),
+    // UXF-08: the English wordings are sent only when written; an update without them clears them.
+    ...(draft.nameEn?.trim() ? { nameEn: draft.nameEn.trim() } : {}), ...(draft.notesEn?.trim() ? { notesEn: draft.notesEn.trim() } : {}) }
   return expectedVersion === null ? body : { ...body, expectedVersion }
 }
 export async function savePart(id: string | null, body: object, csrf: string, key: string, signal: AbortSignal) {

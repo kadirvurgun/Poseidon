@@ -16,9 +16,9 @@ namespace Poseidon.Api;
 // The catalog vessel type is a company classification for lists and filters; the regulatory profile's ShipType particular
 // stays the regulatory source and is neither written nor read here (see FleetClassificationPolicy).
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record FleetGroupCreateCommand(string? Code, string? Name, string? Description, string? NameEn = null);
+public sealed record FleetGroupCreateCommand(string? Code, string? Name, string? Description, string? NameEn = null, string? DescriptionEn = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record FleetGroupUpdateCommand(string? Code, string? Name, string? Description, uint? ExpectedVersion, string? NameEn = null);
+public sealed record FleetGroupUpdateCommand(string? Code, string? Name, string? Description, uint? ExpectedVersion, string? NameEn = null, string? DescriptionEn = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record VesselTypeCreateCommand(string? Code, string? Name, string? Kind, string? NameEn = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -33,7 +33,7 @@ public sealed record VesselClassificationCommand(Guid? FleetGroupId, Guid? Vesse
 
 // VesselCount counts the vessels the actor can see; InUse (tenant-wide, managers only) decides Delete versus Retire.
 public sealed record FleetGroupDto(Guid Id, string Code, string Name, string? Description, string Status, DateTimeOffset? StatusChangedAt,
-    string? StatusReason, uint Version, int VesselCount, bool CanManage, bool CanDelete, string? NameEn);
+    string? StatusReason, uint Version, int VesselCount, bool CanManage, bool CanDelete, string? NameEn, string? DescriptionEn = null);
 public sealed record FleetGroupPageDto(FleetGroupDto[] Items, int Offset, int Limit, int Total);
 public sealed record VesselTypeDto(Guid Id, string Code, string Name, string Kind, string Status, DateTimeOffset? StatusChangedAt,
     string? StatusReason, uint Version, int VesselCount, bool CanManage, bool CanDelete, string? NameEn);
@@ -116,6 +116,7 @@ public static class FleetClassificationEndpoints
         public string Name { get; init; } = "";
         public string? NameEn { get; init; }
         public string? Description { get; init; }
+        public string? DescriptionEn { get; init; }
         public VesselKind Kind { get; init; }
         public string Status { get; init; } = "";
         public DateTimeOffset? StatusChangedAt { get; init; }
@@ -131,7 +132,7 @@ public static class FleetClassificationEndpoints
         var visible = actor.Scope(db.Vessels.AsNoTracking());
         var manage = actor.CanManage;
         return db.FleetGroups.AsNoTracking().Select(g => new Row {
-            Id = g.Id, Code = g.Code, Name = g.Name, NameEn = g.NameEn, Description = g.Description, Status = g.Status, StatusChangedAt = g.StatusChangedAt,
+            Id = g.Id, Code = g.Code, Name = g.Name, NameEn = g.NameEn, Description = g.Description, DescriptionEn = g.DescriptionEn, Status = g.Status, StatusChangedAt = g.StatusChangedAt,
             StatusReason = g.StatusReason, Version = g.Version, VesselCount = visible.Count(v => v.FleetGroupId == g.Id),
             InUse = manage && db.Vessels.Any(v => v.FleetGroupId == g.Id) });
     }
@@ -147,7 +148,7 @@ public static class FleetClassificationEndpoints
     }
 
     private static FleetGroupDto GroupDto(TrustedActor actor, Row r) => new(r.Id, r.Code, r.Name, r.Description, r.Status, r.StatusChangedAt,
-        r.StatusReason, r.Version, r.VesselCount, actor.CanManage, actor.CanManage && FleetClassificationPolicy.CanDelete(r.InUse), r.NameEn);
+        r.StatusReason, r.Version, r.VesselCount, actor.CanManage, actor.CanManage && FleetClassificationPolicy.CanDelete(r.InUse), r.NameEn, r.DescriptionEn);
     private static VesselTypeDto TypeDto(TrustedActor actor, Row r) => new(r.Id, r.Code, r.Name, r.Kind.ToString(), r.Status, r.StatusChangedAt,
         r.StatusReason, r.Version, r.VesselCount, actor.CanManage, actor.CanManage && FleetClassificationPolicy.CanDelete(r.InUse), r.NameEn);
 
@@ -262,7 +263,7 @@ public static class FleetClassificationEndpoints
         try { await http.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(http); }
         catch (AntiforgeryValidationException) { return await Fail(403, "csrf_invalid"); }
         if (!http.Request.HasJsonContentType() || http.Request.ContentLength is > 4096) return await Fail(400, "invalid_request");
-        string? code = null, name = null, nameEn = null, description = null, kind = null, status = null, reason = null; uint? version = null;
+        string? code = null, name = null, nameEn = null, description = null, descriptionEn = null, kind = null, status = null, reason = null; uint? version = null;
         Dictionary<string, string[]> errors;
         try
         {
@@ -270,11 +271,11 @@ public static class FleetClassificationEndpoints
             {
                 case (Operation.Create, false):
                     var createGroup = await Body<FleetGroupCreateCommand>(http); if (createGroup == null) return await Fail(400, "invalid_request");
-                    (code, name, nameEn, description) = (createGroup.Code, createGroup.Name, createGroup.NameEn, createGroup.Description);
+                    (code, name, nameEn, description, descriptionEn) = (createGroup.Code, createGroup.Name, createGroup.NameEn, createGroup.Description, createGroup.DescriptionEn);
                     errors = FleetClassificationPolicy.ValidateGroup(code, name, description, null, false); break;
                 case (Operation.Update, false):
                     var updateGroup = await Body<FleetGroupUpdateCommand>(http); if (updateGroup == null) return await Fail(400, "invalid_request");
-                    (code, name, nameEn, description, version) = (updateGroup.Code, updateGroup.Name, updateGroup.NameEn, updateGroup.Description, updateGroup.ExpectedVersion);
+                    (code, name, nameEn, description, descriptionEn, version) = (updateGroup.Code, updateGroup.Name, updateGroup.NameEn, updateGroup.Description, updateGroup.DescriptionEn, updateGroup.ExpectedVersion);
                     errors = FleetClassificationPolicy.ValidateGroup(code, name, description, version, true); break;
                 case (Operation.Create, true):
                     var createType = await Body<VesselTypeCreateCommand>(http); if (createType == null) return await Fail(400, "invalid_request");
@@ -295,14 +296,14 @@ public static class FleetClassificationEndpoints
             }
         }
         catch (JsonException) { return await Fail(400, "invalid_request"); }
-        BilingualText.Validate(errors, "nameEn", nameEn, 120);
+        BilingualText.Validate(errors, "nameEn", nameEn, 120); BilingualText.Validate(errors, "descriptionEn", descriptionEn, 500);
         if (errors.Count > 0) return await Fail(400, "validation_failed", errors);
-        code = code == null ? null : FleetClassificationPolicy.NormalizeCode(code); name = name?.Trim(); nameEn = BilingualText.Normalize(nameEn);
+        code = code == null ? null : FleetClassificationPolicy.NormalizeCode(code); name = name?.Trim(); nameEn = BilingualText.Normalize(nameEn); descriptionEn = BilingualText.Normalize(descriptionEn);
         description = FleetClassificationPolicy.NormalizeText(description); reason = VesselRegistryPolicy.NormalizeReason(reason);
         var key = Key(http);
         if (key == null) return await Fail(400, "invalid_idempotency_key");
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            JsonSerializer.Serialize(new { action, id, code, name, nameEn, description, kind, status, reason, version }))));
+            JsonSerializer.Serialize(new { action, id, code, name, nameEn, description, descriptionEn, kind, status, reason, version }))));
         var db = http.RequestServices.GetRequiredService<PoseidonDbContext>();
 
         async Task<IResult?> Replay()
@@ -340,11 +341,11 @@ public static class FleetClassificationEndpoints
                         Kind = kind == "Ship" ? VesselKind.Ship : VesselKind.Tug });
                     break;
                 case Operation.Create:
-                    db.FleetGroups.Add(new FleetGroup { TenantId = actor.TenantId, Id = resource, Code = code!, Name = name!, NameEn = nameEn, Description = description });
+                    db.FleetGroups.Add(new FleetGroup { TenantId = actor.TenantId, Id = resource, Code = code!, Name = name!, NameEn = nameEn, Description = description, DescriptionEn = descriptionEn });
                     break;
                 case Operation.Update:
                     target!.Code = code!; target.Name = name!;
-                    if (target is FleetGroup group) { group.Description = description; group.NameEn = nameEn; }
+                    if (target is FleetGroup group) { group.Description = description; group.NameEn = nameEn; group.DescriptionEn = descriptionEn; }
                     if (target is VesselType vesselType) vesselType.NameEn = nameEn;
                     // An accepted unchanged update is an audited touch with an xmin check.
                     db.Entry(target).Property(nameof(IFleetClassification.Name)).IsModified = true;

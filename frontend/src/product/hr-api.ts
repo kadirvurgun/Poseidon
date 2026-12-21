@@ -26,6 +26,13 @@ export const bool: Check<boolean> = (v): v is boolean => typeof v === 'boolean'
 export const guid: Check<string> = (v): v is string => isGuid(v)
 export const time: Check<string> = (v): v is string => timestamp(v)
 export const nul = <T,>(c: Check<T>): Check<T | null> => (v): v is T | null => v === null || c(v)
+// UXF-08: a member a newer server adds (the English wording of a name): checked when present; an answer without it stays valid.
+export const optionalMember = <T extends object, K extends string, V>(core: Check<T>, key: K, check: Check<V>): Check<T & { [P in K]?: V }> =>
+  (v): v is T & { [P in K]?: V } => {
+    if (!object(v) || !Object.hasOwn(v, key)) return core(v)
+    const { [key]: member, ...rest } = v as Record<string, unknown>
+    return check(member) && core(rest)
+  }
 export const one = <const T extends readonly string[]>(values: T): Check<T[number]> => (v): v is T[number] => typeof v === 'string' && values.includes(v)
 export const arr = <T,>(c: Check<T>, max = 2000): Check<T[]> => (v): v is T[] => Array.isArray(v) && v.length <= max && v.every(c)
 export const rec = <T extends object>(spec: { [K in keyof T]-?: Check<T[K]> }): Check<T> => (v): v is T => {

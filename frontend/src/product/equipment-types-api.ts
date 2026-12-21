@@ -10,6 +10,8 @@ export type EquipmentTypeRow = Readonly<{
   id: string; code: string; name: string; category: string | null; description: string | null
   // UXF-02: optional English wording of the name (null = not recorded).
   nameEn: string | null
+  // UXF-08: optional English wording of the description (null or absent = not recorded).
+  descriptionEn?: string | null
   status: EquipmentTypeStatus; statusChangedAt: string | null; statusReason: string | null
   revision: number; version: number; canManage: boolean; canDelete: boolean
 }>
@@ -23,12 +25,12 @@ const text = (v: unknown) => (v as string | null | undefined) ?? null
 export function decodeEquipmentTypeRow(value: unknown): EquipmentTypeRow {
   if (!isObject(value)) throw new ApiError(502, 'invalid_contract')
   const v = value
-  if (typeof v.id !== 'string' || typeof v.code !== 'string' || typeof v.name !== 'string' || !optStr(v.category) || !optStr(v.description) || !optStr(v.nameEn) ||
+  if (typeof v.id !== 'string' || typeof v.code !== 'string' || typeof v.name !== 'string' || !optStr(v.category) || !optStr(v.description) || !optStr(v.nameEn) || !optStr(v.descriptionEn) ||
       (v.status !== 'Active' && v.status !== 'Inactive') || !optStr(v.statusChangedAt) || !optStr(v.statusReason) ||
       !count(v.revision) || (v.revision as number) < 1 || typeof v.version !== 'number' || !Number.isSafeInteger(v.version) || v.version < 1 ||
       typeof v.canManage !== 'boolean' || typeof v.canDelete !== 'boolean') throw new ApiError(502, 'invalid_contract')
   return {
-    id: v.id, code: v.code, name: v.name, category: text(v.category), description: text(v.description), nameEn: text(v.nameEn),
+    id: v.id, code: v.code, name: v.name, category: text(v.category), description: text(v.description), nameEn: text(v.nameEn), descriptionEn: text(v.descriptionEn),
     status: v.status, statusChangedAt: text(v.statusChangedAt), statusReason: text(v.statusReason), revision: v.revision as number, version: v.version,
     canManage: v.canManage, canDelete: v.canDelete,
   }
@@ -57,11 +59,12 @@ const json = (csrf: string, key: string) => ({ 'Content-Type': 'application/json
 export const listEquipmentTypes = async (query: GridQuery, signal: AbortSignal) => decodeEquipmentTypePage(await request<unknown>(equipmentTypesPath(query), signal))
 export const equipmentTypeRow = async (id: string, signal: AbortSignal) => decodeEquipmentTypeRow(await request<unknown>(`equipment-types/${encodeURIComponent(id)}`, signal))
 
-export type EquipmentTypeDraft = Readonly<{ code: string; name: string; category: string; description: string; nameEn?: string }>
+export type EquipmentTypeDraft = Readonly<{ code: string; name: string; category: string; description: string; nameEn?: string; descriptionEn?: string }>
 // Create sends the code; an update never does (the code is fixed and the server refuses a code member). Blank optional texts are null.
 export function equipmentTypeBody(draft: EquipmentTypeDraft, expectedVersion: number | null) {
   // UXF-02: the English name is sent only when written; an update without it clears it.
-  const texts = { name: draft.name.trim(), ...(draft.nameEn?.trim() ? { nameEn: draft.nameEn.trim() } : {}), category: draft.category.trim() || null, description: draft.description.trim() || null }
+  const texts = { name: draft.name.trim(), ...(draft.nameEn?.trim() ? { nameEn: draft.nameEn.trim() } : {}), category: draft.category.trim() || null, description: draft.description.trim() || null,
+    ...(draft.descriptionEn?.trim() ? { descriptionEn: draft.descriptionEn.trim() } : {}) }
   return expectedVersion === null ? { code: draft.code.trim(), ...texts } : { ...texts, expectedVersion }
 }
 export async function saveEquipmentType(id: string | null, body: object, csrf: string, key: string, signal: AbortSignal) {

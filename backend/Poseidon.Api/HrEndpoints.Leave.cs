@@ -12,7 +12,7 @@ public sealed record HrLeaveCapabilitiesDto(bool Read, bool Write, bool Approve,
     bool CalendarRead, bool AbsenceRead, bool AbsenceCapture, bool AbsenceVerify);
 // AllowedActions follow the caller's permission, the state, the clock and the separation of duties; the command checks them again.
 public sealed record HrLeaveTypeDto(Guid Id, Guid LegalEntityId, string Code, string Name, string BalanceMode, string State, DateTimeOffset? ApprovedAt, long Revision, uint Version,
-    string[] AllowedActions, HrStateChangeDto[]? StateChanges = null);
+    string[] AllowedActions, HrStateChangeDto[]? StateChanges = null, string? NameEn = null);
 public sealed record HrLeaveRequestDto(Guid Id, Guid EmploymentId, Guid PersonId, Guid LegalEntityId, Guid LeaveTypeId, string LeaveTypeCode, string LeaveTypeName, string BalanceMode,
     DateTimeOffset FromAt, DateTimeOffset ToAt, string ZoneId, int? DeclaredMinutes, bool PersonInformed, string State, string? Phase, DateTimeOffset? SubmittedAt, DateTimeOffset? DecidedAt,
     long Revision, uint Version, string[] AllowedActions, HrPersonLabelDto? Person = null, HrStateChangeDto[]? StateChanges = null);
@@ -34,7 +34,7 @@ public sealed record HrAwayItemDto(string Kind, Guid PersonId, HrPersonLabelDto?
 public sealed record HrAwayDto(DateTimeOffset From, DateTimeOffset To, HrAwayItemDto[] Items, bool Truncated);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record HrLeaveTypeCreateCommand(Guid? LegalEntityId, string? Code, string? Name, string? BalanceMode);
+public sealed record HrLeaveTypeCreateCommand(Guid? LegalEntityId, string? Code, string? Name, string? BalanceMode, string? NameEn = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record HrLeaveRequestCreateCommand(Guid? EmploymentId, Guid? LeaveTypeId, DateTimeOffset? FromAt, DateTimeOffset? ToAt, string? ZoneId, int? DeclaredMinutes, bool? PersonInformed);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -130,13 +130,14 @@ public static partial class HrEndpoints
     private static async Task<Outcome> CreateLeaveType(Ctx c, Guid? _, Guid? __, HrLeaveTypeCreateCommand cmd)
     {
         var errors = HrLeavePolicy.ValidateType(cmd.Code, cmd.Name, cmd.BalanceMode);
+        BilingualText.Validate(errors, "nameEn", cmd.NameEn, 200);
         if (cmd.LegalEntityId is null || cmd.LegalEntityId == Guid.Empty) errors["legalEntityId"] = ["required"];
         if (errors.Count > 0) return Outcome.Fail(400, "validation_failed", errors);
         var entity = cmd.LegalEntityId!.Value;
         if (!await c.Db.Companies.AnyAsync(x => x.Id == entity, c.Ct)) return Outcome.Fail(404, "resource_not_found");
         var code = HrDepartmentPolicy.NormalizeCode(cmd.Code!);
         if (await c.Db.HrLeaveTypes.AnyAsync(x => x.LegalEntityId == entity && x.Code == code && x.State != "Cancelled", c.Ct)) return Outcome.Fail(409, "hr_leave_type_code_duplicate");
-        var row = new HrLeaveType { TenantId = c.Actor.TenantId, Id = Guid.NewGuid(), LegalEntityId = entity, Code = code, Name = cmd.Name!.Trim(), BalanceMode = cmd.BalanceMode!,
+        var row = new HrLeaveType { TenantId = c.Actor.TenantId, Id = Guid.NewGuid(), LegalEntityId = entity, Code = code, Name = cmd.Name!.Trim(), NameEn = BilingualText.Normalize(cmd.NameEn), BalanceMode = cmd.BalanceMode!,
             CreatedBy = c.ActorId, CreatedAt = c.Now };
         c.Db.HrLeaveTypes.Add(row);
         return Outcome.Ok(row.Id);
@@ -398,7 +399,7 @@ public static partial class HrEndpoints
         var write = Writes(a, "hr.leave.type.write");
         var approve = write && Decides(h, a, "hr.leave.type.approve");
         return new(x.Id, x.LegalEntityId, x.Code, x.Name, x.BalanceMode, x.State, x.ApprovedAt, x.Revision, x.Version,
-            Actions((approve && x.State == "Draft" && a.Id.ToString() != x.CreatedBy, "Active"), (write && x.State == "Draft", "Cancelled"), (approve && x.State == "Active", "Retired")));
+            Actions((approve && x.State == "Draft" && a.Id.ToString() != x.CreatedBy, "Active"), (write && x.State == "Draft", "Cancelled"), (approve && x.State == "Active", "Retired")), NameEn: x.NameEn);
     }
     private static async Task<object?> LeaveTypeRepresentation(Ctx c, Guid id) =>
         await c.Db.HrLeaveTypes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? LeaveTypeDto(c.Http, c.Actor, row) : null;
