@@ -15,7 +15,7 @@ const health = (over = {}) => ({ asOf: at, accounts: 2, activeUsers7: 1, activeU
     { accountId: b, login: 'fictional.chief@example.invalid', lastSignInAt: null, lastSeenAt: null, signIns30: 0, changes30: 0, modules30: [], status: 'NEVER_SIGNED_IN' }], ...over })
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 function show(reply: () => Response, language: 'en' | 'tr' = 'en') {
-  const fetch = vi.fn(async () => reply()); vi.stubGlobal('fetch', fetch)
+  const fetch = vi.fn(async (_url: string) => reply()); vi.stubGlobal('fetch', fetch)
   render(<UsageHealthPanel language={language}/>)
   return fetch
 }

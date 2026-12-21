@@ -25,15 +25,15 @@ const page = (over = {}) => ({ items: [row], offset: 0, limit: 25, hasMore: fals
 const none = (state: string) => ({ state, total: null, partial: false, rows: [] as unknown[] })
 const processes = [{ processId: 'P-14', title: 'Risk / değişiklik / MOC', sourceStatus: 'SOURCE', state: 'REVIEW_REQUIRED', sourceRef: '13.06 Modül - Ekran - Veri row 106' }]
 const subject = (code: string, waiting: unknown, over = {}) => ({ code, group: 'SAFETY', href: '/app/risk-assessment', waitingStates: ['IN_REVIEW'], steps: [decision], waiting, processes, ...over })
-const steps = (over = {}) => ({ asOf: at, subjects: [subject('RISK_ASSESSMENT', { state: 'AVAILABLE', total: 12, partial: true, rows: [{ id: id(7), reference: 'FICTIONAL-RA-1', title: null, state: 'IN_REVIEW', at, href: `/app/risk-assessment/${techVessel}?id=${id(7)}` }] }, { steps: [{ ...decision, held: true }] }),
+const steps = (over = {}) => ({ asOf: at, subjects: [subject('RISK_ASSESSMENT', { state: 'AVAILABLE', total: 12, partial: true, rows: [{ id: id(7), reference: 'FICTIONAL-RA-1', title: null, state: 'IN_REVIEW', at, href: `/app/risk-assessment/${techVessel}?id=${id(7)}`, vesselId: techVessel, vesselName: 'FICTIONAL Tug One' }] }, { steps: [{ ...decision, held: true }] }),
   subject('RISK_TEMPLATE', none('UNAVAILABLE')), subject('MANAGEMENT_OF_CHANGE', none('NOT_COLLECTED')), subject('TUG_DAILY_LOG', none('OWNER_SCREEN'), { group: 'OPERATIONS', steps: [{ ...decision, permission: null, appointment: true }] }),
   subject('PARAMETER_CHANGE', { state: 'AVAILABLE', total: 0, partial: false, rows: [] }, { group: 'ADMINISTRATION', steps: [{ ...decision, humanOnly: false }] })],
   settings: [{ key: 'delegation', state: 'OTHER_SCREEN', href: '/app/user-admin' }, { key: 'deadline', state: 'THIS_SCREEN', href: null }, { key: 'reminder', state: 'THIS_SCREEN', href: null }, { key: 'escalation', state: 'THIS_SCREEN', href: null }],
   canReadDefinitions: true, sourceVersion: '54.03-rev4:s2-s11', ...over })
 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
-function open({ record = null as unknown, view = steps(), write = () => json(record), canWrite = true } = {}) {
-  window.history.replaceState(null, '', `/app/workflow-engine${record ? `?id=${definitionId}` : ''}`)
+function open({ record = null as unknown, view = steps(), write = () => json(record), canWrite = true, search = '' } = {}) {
+  window.history.replaceState(null, '', `/app/workflow-engine${record ? `?id=${definitionId}` : search}`)
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const route = new URL(url, 'https://synthetic.invalid').pathname.replace('/api/v1/', '')
     if (route === 'auth/session') return json({ authenticated: true, canRead: true, actorId: techActor, tenantId: techTenant, csrfToken: 'synthetic-csrf' })
@@ -53,7 +53,7 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 describe('route and contract', () => {
   it('accepts the page with one definition and refuses everything else', () => {
     expect(readWorkflowRoute({ pathname: '/app/workflow-engine', search: `?id=${definitionId}` })).toEqual({ tab: null, id: definitionId, invalid: false })
-    expect(readWorkflowRoute({ pathname: '/app/workflow-engine', search: '?tab=tasks' })).toEqual({ tab: 'tasks', id: null, invalid: false }); expect(readWorkflowRoute({ pathname: '/app/workflow-engine', search: `?run=${definitionId}` })).toEqual({ tab: 'runs', id: definitionId, invalid: false })
+    expect(readWorkflowRoute({ pathname: '/app/workflow-engine', search: '?tab=tasks' })).toEqual({ tab: 'tasks', id: null, invalid: false }); expect(readWorkflowRoute({ pathname: '/app/workflow-engine', search: '?tab=definitions' })).toEqual({ tab: 'definitions', id: null, invalid: false }); expect(readWorkflowRoute({ pathname: '/app/workflow-engine', search: `?run=${definitionId}` })).toEqual({ tab: 'runs', id: definitionId, invalid: false })
     for (const [pathname, search] of [['/app/workflow-engine', '?id=x'], ['/app/workflow-engine', '?tab=other'], ['/app/workflow-engine', `?tab=runs&run=${definitionId}`], ['/app/workflow-engine', '?vessel=' + techVessel], [`/app/workflow-engine/${definitionId}`, ''], ['/app/workflow-engine', `?id=${definitionId}&id=${definitionId}`]]) expect(readWorkflowRoute({ pathname, search }).invalid).toBe(true)
   })
   it('refuses an unknown use and a publication without its version', () => {
@@ -105,6 +105,7 @@ describe('steps that exist today', () => {
   })
   it('does not ask for definitions when the reader may not see them', async () => {
     const { fetch } = open({ view: steps({ canReadDefinitions: false, subjects: [] }) }); expect(await screen.findByText('You have no permission to read a record type of this list.')).toBeInTheDocument()
+    expect(screen.getByText('No record is waiting for an approval right now.')).toBeInTheDocument()
     expect(fetch.mock.calls.some(([url]) => String(url).includes('workflows/definition'))).toBe(false); expect(screen.queryByRole('region', { name: 'Workflow definitions' })).toBeNull(); expect(screen.queryByRole('button', { name: 'New workflow definition' })).toBeNull()
   })
 })
@@ -112,7 +113,7 @@ describe('steps that exist today', () => {
 describe('workflow definitions', () => {
   it('never shows an approved definition as published and says what is missing', async () => {
     open({ record: definition({ state: 'APPROVED', canEdit: false, canRevise: true, canRetire: true, canSimulate: false }) }); const detail = within(await screen.findByRole('complementary', { name: 'FICTIONAL_RISK' }))
-    expect(screen.getByText(/^A workflow assigns people/)).toBeInTheDocument(); expect(detail.getByText('Text approved')).toHaveClass('risk-badge-open'); expect(detail.getByText('Use').nextSibling).toHaveTextContent('Not published')
+    expect(screen.getByText(/^A workflow definition never changes a module's own rules/)).toBeInTheDocument(); expect(detail.getByText('Text approved')).toHaveClass('risk-badge-open'); expect(detail.getByText('Use').nextSibling).toHaveTextContent('Not published')
     expect([...document.querySelectorAll('[data-blocker]')].map(e => e.getAttribute('data-blocker'))).toEqual(blockers); expect(screen.queryByRole('button', { name: /^publish/i })).toBeNull(); expect(document.querySelector('[data-blocker="business_calendar"]')).toHaveTextContent('No approved working calendar')
   })
   it('DESIGN-D6 draws the definition as a read-only diagram in its declared order', async () => {
@@ -128,7 +129,7 @@ describe('workflow definitions', () => {
     expect(writes()[0].url).toMatch(/\/publish$/); expect(writes()[0].body).toEqual({ expectedVersion: 9, reason: 'FICTIONAL put into use' })
   })
   it('creates a definition with the closed code form and lets the server fill the steps', async () => {
-    const { writes } = open({ write: () => json(definition()) }), user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'New' })); const save = screen.getByRole('button', { name: 'Save draft' })
+    const { writes } = open({ write: () => json(definition()), search: '?tab=definitions' }), user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'New' })); const save = screen.getByRole('button', { name: 'Save draft' })
     // UAT5: the form opens in the side panel next to the list instead of replacing the page body.
     expect(screen.getByTestId('workflow-form')).toContainElement(save); expect(document.querySelector('[data-grid-id="workflow-definitions"]')).not.toBeNull()
     await user.selectOptions(screen.getByLabelText('Record type'), 'TOWAGE_PLAN'); await user.type(screen.getByLabelText(/^Short code/), 'fictional-1'); expect(save).toBeDisabled(); await user.clear(screen.getByLabelText(/^Short code/)); await user.type(screen.getByLabelText(/^Short code/), 'FICTIONAL_TOW'); await user.click(save)
@@ -187,4 +188,55 @@ describe('workflow definitions', () => {
     const { writes } = open({ record: definition({ content: used }), write: () => json({ outcome: 'BLOCKED', code: 'CONDITION_UNRESOLVED', trace: [] }) }), user = userEvent.setup(), region = within(await screen.findByRole('region', { name: 'Try with sample input' })); await user.click(region.getByRole('button', { name: 'Check' }))
     expect(writes()[0].body).toEqual({ expectedRevision: 5, sample: { values: [{ field: 'stop_work_required', state: 'NULL', value: null }], checks: [], votes: [] } }); expect(await region.findByText(/a value for a condition is empty or cannot be read/)).toBeInTheDocument()
   })
+})
+
+// UXF-06 (PO UAT 21.12.2026): the page opens on the grid of pending approvals; definitions are a grid with New / View / Edit / Delete or Deactivate.
+describe('grid first', () => {
+  it('lists waiting records with module, vessel, decision, waiting time and who is responsible, and opens the record', async () => {
+    open(); const grid = await screen.findByTestId('workflow-pending'), row = within(grid).getByText('FICTIONAL-RA-1').closest('tr')!
+    expect(row).toHaveTextContent(subjectName('RISK_ASSESSMENT', workflowCopyOf('en'))); expect(row).toHaveTextContent('0 hours'); expect(row).toHaveTextContent('FICTIONAL Tug One'); expect(row).toHaveTextContent('You (you hold this right)')
+    expect(within(grid).getAllByRole('columnheader').map(h => h.textContent)).toEqual(expect.arrayContaining(['Record', 'Module', 'Vessel', 'Pending decision', 'Waiting for', 'Responsible']))
+    // A list that was not read is named; it never reads as "nothing waits".
+    expect(grid.querySelector('[data-state="unreadable"]')).toHaveTextContent(subjectName('RISK_TEMPLATE', workflowCopyOf('en'))); expect(grid.querySelector('[data-state="partial"]')).not.toBeNull()
+    expect(screen.queryByText(/^This page shows which decisions/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Pending approvals' })).toHaveAttribute('aria-current', 'page')
+  })
+  it('says plainly that nothing waits', async () => {
+    open({ view: steps({ subjects: [subject('PARAMETER_CHANGE', { state: 'AVAILABLE', total: 0, partial: false, rows: [] })] }) })
+    expect(await screen.findByText('No record is waiting for an approval right now.')).toBeInTheDocument()
+  })
+  it('opens the definitions grid with New, deletes a first draft and deactivates any other definition, both after a confirmation', async () => {
+    const draft = { ...row, id: second, code: 'FICTIONAL_DRAFT', name: 'FICTIONAL draft', state: 'DRAFT', versionNo: 1, approvedVersionNo: null }
+    const records: Record<string, unknown> = { [definitionId]: definition({ state: 'APPROVED', version: 9 }), [second]: definition({ id: second, code: 'FICTIONAL_DRAFT', versionNo: 1, version: 3 }) }
+    window.history.replaceState(null, '', '/app/workflow-engine?tab=definitions')
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      const route = new URL(url, 'https://synthetic.invalid').pathname.replace('/api/v1/', '')
+      if (route === 'auth/session') return json({ authenticated: true, canRead: true, actorId: techActor, tenantId: techTenant, csrfToken: 'synthetic-csrf' })
+      const target = route.match(/^workflows\/definitions\/([0-9a-f-]{36})/)?.[1]
+      if (init?.method === 'POST') return json(records[target!])
+      if (route === 'workflows/steps') return json(steps())
+      if (route === 'workflows/definitions') return json(page({ items: [row, draft, { ...row, id: id(9), code: 'FICTIONAL_OLD', name: 'FICTIONAL old', state: 'RETIRED' }] }))
+      if (target) return json(records[target])
+      return json({ companies: [company], people: [{ id: owner, roles: ['master'] }], subjectTypes: ['RISK_ASSESSMENT'] })
+    })
+    vi.stubGlobal('fetch', fetch); render(<WorkflowWorkspace/>); const user = userEvent.setup()
+    const grid = await screen.findByRole('button', { name: 'New' }).then(() => document.querySelector('[data-grid-id="workflow-definitions"]') as HTMLElement)
+    expect(within(grid).queryByText('FICTIONAL old')).toBeNull()
+    await user.click(screen.getByLabelText('Show inactive definitions')); expect(within(grid).getByText('FICTIONAL old')).toBeInTheDocument()
+    const posts = () => fetch.mock.calls.filter(([, init]) => init?.method === 'POST').map(([url, init]) => ({ url: String(url), body: JSON.parse(String(init!.body)) as Record<string, unknown> }))
+    // A first draft: Delete (kept in history), no Deactivate.
+    const menu = async (label: string) => { const tr = within(grid).getByText(label).closest('tr')!; await user.click(within(tr).getAllByRole('button').at(-1)!) }
+    await menu('FICTIONAL draft')
+    expect(document.querySelector('[data-command="retire"]')).toBeNull()
+    await user.click(document.querySelector<HTMLElement>('[data-command="delete"]')!); expect(posts()).toHaveLength(0)
+    const dialog = screen.getByRole('alertdialog'); expect(dialog).toHaveTextContent('The draft is removed from the list. Its history is kept for the audit trail.')
+    await user.click(within(dialog).getAllByRole('button')[0])
+    await vi.waitFor(() => expect(posts()).toHaveLength(1))
+    expect(posts()[0].url).toMatch(new RegExp(`workflows/definitions/${second}/retire$`)); expect(posts()[0].body).toEqual({ expectedVersion: 3, reason: 'Draft deleted by the user from the list.' })
+    // Any other definition: Deactivate after a confirmation, never Delete.
+    await menu('FICTIONAL risk steps'); expect(document.querySelector('[data-command="delete"]')).toBeNull()
+    await user.click(document.querySelector<HTMLElement>('[data-command="retire"]')!); const retireDialog = screen.getByRole('alertdialog'); expect(retireDialog).toHaveTextContent('no new run starts with it')
+    await user.click(within(retireDialog).getAllByRole('button')[0]); await vi.waitFor(() => expect(posts()).toHaveLength(2))
+    expect(posts()[1].url).toMatch(new RegExp(`workflows/definitions/${definitionId}/retire$`)); expect(posts()[1].body).toEqual({ expectedVersion: 9, reason: 'Definition deactivated by the user from the list.' })
+  }, 20_000)
 })

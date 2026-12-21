@@ -21,7 +21,8 @@ export const limits = { nodes: 100, edges: 300, people: 16, tests: 10 } as const
 export type NodeKind = typeof nodeKinds[number]
 export type Outcome = typeof outcomes[number]
 export type ModuleStep = { code: string; permission: string | null; appointment: boolean; humanOnly: boolean; excluded: string[]; after: string[]; outcomes: string[]; held: boolean }
-export type WaitingRow = { id: string; reference: string | null; title: string | null; state: string; at: string | null; href: string }
+// UXF-06: vesselId/vesselName name the vessel of the record when it has one in the reader's scope.
+export type WaitingRow = { id: string; reference: string | null; title: string | null; state: string; at: string | null; href: string; vesselId: string | null; vesselName: string | null }
 export type Waiting = { state: 'AVAILABLE' | 'NOT_COLLECTED' | 'OWNER_SCREEN' | 'UNAVAILABLE'; total: number | null; partial: boolean; rows: WaitingRow[] }
 // AUD-11 (13.06 "Süreç Master"): the source processes a record type belongs to. Always a REVIEW_REQUIRED proposal, never an approved mapping.
 export type ProcessLink = { processId: string; title: string; sourceStatus: 'SOURCE' | 'PROPOSED'; state: 'REVIEW_REQUIRED'; sourceRef: string }
@@ -48,7 +49,7 @@ export const processes = list(shape({ processId: v => text(v) && /^P-\d\d$/.test
 // A published text always names the version that new runs use.
 const inUse = (v: unknown) => (v as Definition).runtimeState === 'PUBLISHED' === ((v as Definition).publishedVersionNo !== null)
 export const moduleStep = shape({ code: filled, permission: maybe(filled), appointment: flag, humanOnly: flag, excluded: v => list(one(excluded))(v) && (v as unknown[]).length > 0, after: list(filled), outcomes: list(one(outcomes)), held: flag })
-const rows = list(shape({ id: guid, reference: maybe(filled), title: maybe(filled), state: filled, at: maybe(timestamp), href }))
+const rows = list(shape({ id: guid, reference: maybe(filled), title: maybe(filled), state: filled, at: maybe(timestamp), href, vesselId: maybe(guid), vesselName: maybe(filled) }))
 // A list that was not read carries no number and no row, so it can never look like an empty and healthy one.
 const waiting = (v: unknown) => shape({ state: one(['AVAILABLE']), total: whole(0), partial: flag, rows })(v) || shape({ state: one(['NOT_COLLECTED', 'OWNER_SCREEN', 'UNAVAILABLE']), total: nothing, partial: flag, rows: l => Array.isArray(l) && l.length === 0 })(v)
 const stepView = shape({ asOf: timestamp, subjects: list(shape({ code: subject, group: one(subjectGroups), href: maybe(href), waitingStates: list(filled), steps: list(moduleStep), waiting, processes })),
