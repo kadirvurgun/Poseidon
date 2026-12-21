@@ -211,6 +211,7 @@
     "ReportRunCreate": "PREPARATION_COMMAND",
     "ReportDueRunsProduce": "PREPARATION_COMMAND",
     "TenantBrandingSave": "PREPARATION_COMMAND",
+    "AiSettingsSave": "PREPARATION_COMMAND",
     "TenantLogoSave": "PREPARATION_COMMAND",
     "RiskMethodCreate": "PREPARATION_COMMAND",
     "RiskMethodUpdate": "PREPARATION_COMMAND",
