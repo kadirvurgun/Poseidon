@@ -16,3 +16,14 @@ Kaynak: ürün sahibinin profesyonel ERP tasarım talebi (tek form düzeni, dü�
 - DEFERRED: tam PostgreSQL paketi (CI), Playwright (CI), 390/768/1024/1440 px görsel kontrol, imzalı lab `register-specs`, bağımsız QA.
 
 Bu belge kanonik sprint veya sürüm kapısı kabulü değildir.
+
+## CI, bağımsız QA ve birleştirme (21.12.2026)
+- PR #80 → `integration/po-uat2-20261207`, birleştirme `4d09e3d8` (baş `cf0458fb`).
+- Bağımsız QA: `7080980d` ACCEPT WITH NOTES (High/Medium yok, 16 dosya 203/203). L3 (kontrol kanıtı tamamlama gerekçesi) ve L4 (Safe Manning yeniden değerlendirmede ayrılma uyarısı) `074eecab` ile kapandı; delta QA `2b4ead43` ve `cf0458fb` ACCEPT WITH NOTES (13 dosya 166/166; 5 dosya 46/46; L4 testi düzeltme geri alınınca kırmızı). QA notu 1 (yeniden yüklemede kaydedilmiş formun kirli kalma riski) `c5558ee2` ile kapandı.
+- CI geçmişi:
+  - `7080980d`: iki koşu kırmızı. Tarayıcı paketi (386 test, hiçbiri başarısız değil) yavaş koşucuda `scripts/browser_gate.py` 600 sn bütçesini aştı (testler ortalama 1,4 kat yavaş).
+  - `2b4ead43`: bütçe 900 sn yapılınca tarayıcı geçti, fakat incelenmiş ve özetle sabitlenmiş `browser_gate.py` değiştiği için depo gizli bilgi taraması kırmızı. Dosya bayt bayt geri alındı.
+  - `cf0458fb`: tarayıcı kapısı iş akışında proje başına iki adım (`--project=chromium`, `--project=mobile-chromium`), her biri kendi veritabanı ve incelenmiş 600 sn bütçesiyle; iş süresi sınırı 40 dk. Push koşusu tamamen yeşil. pull_request koşusunda tek bileşen testi kırmızı: `VoyageRecordsPanel.test.tsx:209` ("Back to list" sonrası adres kayıt sayfasında kaldı; günlükte jsdom "navigation to another Document"). Bu paket o kodu ve testi değiştirmiyor, taban ilerlemedi; yerelde 80+ koşuda tekrarlanmadı. Kullanıcı onayıyla yalnız düşen iş bir kez yeniden çalıştırıldı (deneme 2): tüm işler yeşil.
+- AÇIK SORUN (DESIGN-07 dışı, önceden var): sefer kaydında iptal sonrası "Back to list" tıklaması nadiren uygulama içi gezinme yerine tam sayfa gezinmesine düşüyor (test yarışı ya da ürün yarışı; kök neden bulunamadı). Sonraki pakette ele alınacak.
+- Kalan düşük notlar: UAT bulgu senaryosu testi, kaydetme sonrası ayrılma uyarısının kalktığını sınayan test, ControlLifecycle emekliye ayırma testi, MOC eklenen alanlar için "değişiklikleri at", Safe Manning kaydet+yeniden yükleme regresyon testi.
+- UAT: `uat-20261216-cf0458f` dağıtıldı (21.12.2026 14:51 UTC, deploy ok, `/app` 200).
