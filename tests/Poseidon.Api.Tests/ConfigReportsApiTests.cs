@@ -229,12 +229,24 @@ public sealed partial class DirectoryWorkspaceTests
         await using var host = Host(); using var c = Client(host);
         HseActor(host.Services, Guid.NewGuid()); await Token(c);
         var empty = (await c.GetFromJsonAsync<TenantBrandingDto>("/api/v1/tenant-branding", Ct))!;
-        Assert.Equal((false, "harbor", "NOT_SUPPORTED", false), (empty.Configured, empty.Palette, empty.LogoState, empty.CanEdit));
+        Assert.Equal((false, "harbor", "NONE", false), (empty.Configured, empty.Palette, empty.LogoState, empty.CanEdit));
+        Assert.Equal((128 * 1024, 240, 64, 64), (empty.LogoLimits!.MaxBytes, empty.LogoLimits.WideWidth, empty.LogoLimits.WideHeight, empty.LogoLimits.Square));
         await AssertCode(await Send(c, "tenant-branding", new TenantBrandingCommand(null, "FICTIONAL Denizcilik", "FD", "ocean", "dark")), HttpStatusCode.Forbidden, "permission_denied");
         HseActor(host.Services, Guid.NewGuid(), TenantDefinitionPolicy.ReadPermission, TenantDefinitionPolicy.DraftPermission); await Token(c);
         await AssertCode(await Send(c, "tenant-branding", new TenantBrandingCommand(null, "FICTIONAL Denizcilik", "<svg>", "#ff0000", "dark")), HttpStatusCode.BadRequest, "validation_failed");
         var saved = await RiskOk<TenantBrandingDto>(await Send(c, "tenant-branding", new TenantBrandingCommand(null, "FICTIONAL Denizcilik", "fd", "ocean", "dark")));
         Assert.Equal((true, "FD", "ocean", 1L), (saved.Configured, saved.ShortName, saved.Palette, saved.Revision));
         await AssertCode(await Send(c, "tenant-branding", new TenantBrandingCommand(null, "x", "X", "ocean", "dark")), HttpStatusCode.Conflict, "version_conflict");
+        // UXF-04: the saved name is read back on the next request (shell after a reload).
+        var reread = (await c.GetFromJsonAsync<TenantBrandingDto>("/api/v1/tenant-branding", Ct))!;
+        Assert.Equal(("FICTIONAL Denizcilik", "FD", 1L), (reread.DisplayName, reread.ShortName, reread.Revision));
+        // UXF-04: a logo is a PNG/JPEG typed by its bytes; an SVG is refused, a PNG is kept and served nosniff.
+        await AssertCode(await Send(c, "tenant-branding/logo", new TenantLogoCommand(saved.Version!.Value, Convert.ToBase64String("<svg xmlns='http://www.w3.org/2000/svg'/>"u8.ToArray()))), HttpStatusCode.BadRequest, "validation_failed");
+        var withLogo = await RiskOk<TenantBrandingDto>(await Send(c, "tenant-branding/logo", new TenantLogoCommand(saved.Version!.Value, Convert.ToBase64String(TenantLogoPolicyTests.Png(240, 64)))));
+        Assert.Equal(("PRESENT", 240, 64, 2L), (withLogo.LogoState, withLogo.Logo!.Width, withLogo.Logo.Height, withLogo.Revision));
+        using var image = await c.GetAsync(withLogo.Logo.Url, Ct);
+        Assert.Equal(("image/png", "nosniff"), (image.Content.Headers.ContentType!.MediaType, image.Headers.GetValues("X-Content-Type-Options").Single()));
+        var removed = await RiskOk<TenantBrandingDto>(await Send(c, "tenant-branding/logo", new TenantLogoCommand(withLogo.Version!.Value, null)));
+        Assert.Equal(("NONE", "FICTIONAL Denizcilik"), (removed.LogoState, removed.DisplayName));
     }
 }

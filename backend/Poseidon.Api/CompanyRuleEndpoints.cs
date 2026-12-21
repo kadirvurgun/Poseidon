@@ -12,6 +12,9 @@ public sealed record CompanyRuleCommand([property: JsonRequired] Guid Id, [prope
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CompanyRuleDecisionCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string ContentHash, [property: JsonRequired] string Decision, [property: JsonRequired] string Reason);
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CompanyRuleDiscardCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string ContentHash);
+
 public sealed record CompanyRuleDto(Guid Id, string Kind, long Revision, uint Version, string State, CompanyRuleContent Content, string Hash, string[] Missing, Guid? ActorId, DateTimeOffset SavedAt, string Provenance,
     Guid? ApprovedBy, DateTimeOffset? ApprovedAt, string? ApprovalReason, DateTimeOffset? EndedAt, string? EndReason, bool CanEdit, bool CanApprove, bool CanWithdraw);
 // The answer service the server is configured for and the models a COPILOT_USE_RULE may choose; DefaultModel is used when the rule chooses none.
@@ -37,6 +40,19 @@ public static class CompanyRuleEndpoints
             .WithName("CompanyRuleSave").Accepts<CompanyRuleCommand>("application/json").Produces<CompanyRuleDto>();
         g.MapPost("/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CompanyRuleDecisionCommand>(h, db, "CompanyRuleDecide", Command, false, id, null, (a, _) => CanApprove(h, a), _ => id, c => Decide(c, h), Fresh(h)))
             .WithName("CompanyRuleDecide").Accepts<CompanyRuleDecisionCommand>("application/json").Produces<CompanyRuleDto>().Produces<RiskFailure>(422);
+        // UXF-04: "Sil" of a draft in the rules grid. The draft ends as WITHDRAWN (DRAFT_DISCARDED); the row and its writers stay.
+        g.MapPost("/{id:guid}/discard", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CompanyRuleDiscardCommand>(h, db, "CompanyRuleDiscard", Command, false, id, null, (a, _) => CanDraft(h, a), _ => id, Discard, Fresh(h)))
+            .WithName("CompanyRuleDiscard").Accepts<CompanyRuleDiscardCommand>("application/json").Produces<CompanyRuleDto>();
+    }
+
+    internal static async Task<RiskOutcome> Discard(RiskContext<CompanyRuleDiscardCommand> c)
+    {
+        var cmd = c.Command; var row = await c.Db.CompanyRules.SingleOrDefaultAsync(r => r.Id == c.RouteId, c.Ct); if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
+        if (row.Version != cmd.ExpectedVersion || row.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
+        if (CompanyRulePolicy.Discard(row.State, c.Actor.Id) is { } failure) return RiskOutcome.Fail(failure == "separation_of_duties" ? 403 : 409, failure);
+        row.State = CompanyRulePolicy.Withdrawn; row.EndedBy = c.Actor.Id; row.EndedAt = c.Now; row.EndReason = CompanyRulePolicy.DiscardedReason;
+        await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(row.Id, row.Revision);
     }
 
     internal static CompanyRuleContent Content(CompanyRule r) => JsonSerializer.Deserialize<CompanyRuleContent>(r.ContentJson, RiskCommands.Json) ?? throw new InvalidDataException("company_rule_unavailable");

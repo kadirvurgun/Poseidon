@@ -182,6 +182,11 @@ public static class CompanyRulePolicy
         decision is not ("APPROVE" or "WITHDRAW") || !RiskPolicy.Reason(reason) ? "invalid_request" : decision == "WITHDRAW" ? state is Draft or Approved ? null : "invalid_state" :
         state != Draft ? "invalid_state" : actor == Guid.Empty || authors.Contains(actor) && !selfApproval ? "separation_of_duties" : missing.Length > 0 ? "rule_incomplete" : null;
 
+    // UXF-04: a draft that nobody wants is discarded by a person who may enter rules. It is never erased (the guard keeps every revision and its
+    // writers for separation of duties): it ends as WITHDRAWN with this reason code. An approved or ended revision is never discarded.
+    public const string DiscardedReason = "DRAFT_DISCARDED";
+    public static string? Discard(string state, Guid actor) => actor == Guid.Empty ? "separation_of_duties" : state == Draft ? null : "invalid_state";
+
     // Exactly one answer for every item. A "no", an effect and "not applicable" are explained; "not applicable" only where the rule allows it.
     public static bool ValidAnswers(RuleItem[] items, RuleAnswer[]? answers, string[] allowed) => answers != null && answers.Length == items.Length && answers.All(a => a != null && allowed.Contains(a.Answer) &&
         (a.Note == null || RiskPolicy.TextLong(a.Note)) && (a.Note != null || a.Answer is "YES" or "NOT_AFFECTED" or "UNKNOWN") && items.Any(i => i.Key == a.Key && (a.Answer != "NOT_APPLICABLE" || i.AllowNotApplicable == true))) &&
