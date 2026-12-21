@@ -30,6 +30,8 @@ import { UserMenu } from './UserMenu';
 import '../identity/identity.css';
 import './sign-in.css';
 import { HelpPanel } from '../help/HelpPanel';
+import { CopilotChatDrawer, CopilotChatToggle } from './CopilotChat';
+import { copilotChat, setActiveChatOwner, useCopilotChat } from './copilot-chat-store';
 import { preloadHelp } from '../help/help-content';
 import { localizedCopy } from '../i18n/messages';
 import './enterprise.css';
@@ -529,6 +531,11 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     useEffect(() => { if (currentPage) rememberRecentPage(owner, currentPage); }, [currentPage, owner]);
     const labelOf = (key: string) => screenLabel(key, language);
     const copilot = navigation.destinations.find(item => item.key === 'poseidon-copilot');
+    // UXF-01: the assistant is a side panel of every page for whoever may open /app/poseidon-copilot; that page shows the same conversation full width.
+    const chatOwner = copilot && session?.authenticated ? owner : null;
+    const chat = useCopilotChat(chatOwner);
+    const onCopilotPage = currentKey === 'poseidon-copilot';
+    useEffect(() => { setActiveChatOwner(chatOwner); }, [chatOwner]);
     const allowAll = navigation.destinations.some(item => allMenuKeys.includes(item.key));
     const openSearch = navigation.canSearch && session ? () => { setDrawer(false); setSearchOwner({ owner: session }); } : undefined;
     const v2 = v2Copy[language];
@@ -549,14 +556,14 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       <div className="enterprise-topbar-actions">
         {vessel && <Button variant="ghost" size="icon-sm" className="menu-v2-back" asChild><a href={`/app/fleet/${vessel}`} aria-label={localizedText(en, "pairs.m_09d51047be4de855")} onClick={event => { event.preventDefault(); move(`/app/fleet/${vessel}`); }}><ArrowLeft aria-hidden="true"/></a></Button>}
         <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move} onVesselKind={reportKind}/>
-        {copilot && !inUserMenu && <Button variant="ghost" size="icon-sm" title={v2.copilot} className="menu-v2-copilot" asChild><a href={copilot.href} onClick={event => { event.preventDefault(); move(copilot.href); }}><Sparkles aria-hidden="true"/><span className="sr-only">{v2.copilot}</span></a></Button>}
+        {chatOwner && !onCopilotPage && !inUserMenu && <CopilotChatToggle owner={chatOwner} language={language} open={chat.open} onToggle={() => copilotChat.setOpen(chatOwner, !chat.open)}/>}
         <NoticeBell session={session} language={language} onNavigate={href => move(href)}/>
         {!inUserMenu && helpTrigger}
         {!inUserMenu && <LanguageSelector locale={language} onChange={onLanguageChange} className="app-topbar__language" />}
         {session?.authenticated ? <UserMenu session={session} language={language} onNavigate={href => move(href)} helpHref={session.canRead ? '/app/help' : undefined} guardSignOut={guardSignOut}
           tools={inUserMenu ? close => <>
             <button ref={helpButton} type="button" className="user-menu__item" aria-keyshortcuts="Shift+?" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => { close(); setHelpOpen(true); }}><CircleHelp aria-hidden="true"/>{helpCopy[language].open}</button>
-            {copilot && <a className="user-menu__item" href={copilot.href} onClick={event => { event.preventDefault(); close(); move(copilot.href); }}><Sparkles aria-hidden="true"/>{v2.copilot}</a>}
+            {chatOwner && !onCopilotPage && <button type="button" className="user-menu__item" aria-expanded={chat.open} aria-controls="copilot-drawer" onClick={() => { close(); copilotChat.setOpen(chatOwner, !chat.open); }}><Sparkles aria-hidden="true"/>{v2.copilot}</button>}
             <div className="user-menu__section user-menu__language"><LanguageSelector locale={language} onChange={onLanguageChange}/></div>
           </> : undefined}
           // DESIGN-04: the role view (menu lens) selector; it chooses which menu the sidebar shows and is absent for a single choice.
@@ -586,6 +593,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       </div>
     </nav>
     {helpOpen && createPortal(<HelpPanel pageKey={currentKey} title={title} language={language} destinations={navigation.destinations.flatMap(item => { const label = labels[item.key]; return label ? [{ ...item, label: localizedLabel(label, en) }] : []; })} onNavigate={href => { setHelpOpen(false); move(href); }} onClose={() => setHelpOpen(false)}/>, document.querySelector('.product-shell') ?? document.body)}
+    {chatOwner && chat.open && !onCopilotPage && createPortal(<CopilotChatDrawer owner={chatOwner} language={language} vessel={vessel} onNavigate={href => move(href)} onClose={() => { copilotChat.setOpen(chatOwner, false); document.querySelector<HTMLElement>('.copilot-chat__toggle, .app-topbar .user-menu__trigger')?.focus(); }} onExpand={() => move(copilot!.href)}/>, document.querySelector('.product-shell') ?? document.body)}
     {searchOpen && createPortal(<WorkspaceSearch language={language} screens={menuPaletteScreens(menuItems, language, vesselKind)} authorization={navigation.loading ? 'pending' : navigation.failed ? 'unavailable' : navigation.canSearch ? 'allowed' : 'denied'} grant={navigation.searchGrant} onRetryAuthorization={navigation.retry} onClose={() => setSearchOwner(null)} onNavigate={href => move(href, () => setSearchOwner(null))}/>, document.querySelector('.product-shell') ?? document.body)}
   </>;
 }

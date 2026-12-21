@@ -223,10 +223,18 @@ it('shows crew terms and duty records without a person and the MLC records that 
   expect(document.querySelector('[data-section="onboard_complaints"]')).toHaveTextContent('not configured. The state is unknown')
 })
 
-it('shows the limits of the assistant and opens the panels of the screens that have their own records', async () => {
-  open('/app/poseidon-copilot', dashboard('poseidon-copilot', { vesselId: null, vessels, sections: [] }))
+it('shows the limits of the assistant with its settings on the AI governance page and no question form', async () => {
+  open('/app/regulatory-ai-governance', dashboard('regulatory-ai-governance', { vesselId: null, vessels, sections: [] }))
   const limits = await screen.findByTestId('machine-limits'); expect(limits).toHaveTextContent('A machine never approves'); expect(limits.querySelector('button, textarea')).toBeNull(); expect(screen.getByTestId('copilot')).toBeInTheDocument()
   expect(screen.queryByLabelText('Question')).toBeNull()
+})
+
+// UXF-01: /app/poseidon-copilot is the conversation itself (the side panel of every page shows the same one); the one-shot form is gone.
+it('opens the assistant page as the full-width conversation of the signed-in person', async () => {
+  const base = fetcher.getMockImplementation()!
+  fetcher.mockImplementation(async (input: string) => String(input).split('?')[0].endsWith('/workspace') ? json({ destinations: [{ key: 'poseidon-copilot', href: '/app/poseidon-copilot' }], canSearch: false, canWriteRegulatory: false }) : base(input))
+  open('/app/poseidon-copilot', dashboard('poseidon-copilot', { vesselId: null, vessels, sections: [] }))
+  expect(await screen.findByTestId('copilot-chat-page')).toBeInTheDocument(); expect(screen.queryByTestId('machine-limits')).toBeNull(); expect(screen.queryByLabelText('Question')).toBeNull()
 })
 
 it.each([['safety-culture-pulse', 'culture-measures'], ['customer-value', 'customer-value']] as const)('opens %s without a number of its own', async (id, panel) => {
