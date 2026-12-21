@@ -15758,6 +15758,10 @@ namespace Poseidon.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text[]");
 
+                    b.PrimitiveCollection<string[]>("MutedPush")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<long>("Revision")
                         .HasColumnType("bigint");
 
@@ -15774,7 +15778,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("NoticeChannelPreferences", "engagement", t =>
                         {
-                            t.HasCheckConstraint("CK_NoticeChannelPreference_Closed", "\"Revision\">0 AND \"ActorId\"<>'00000000-0000-0000-0000-000000000000'::uuid AND \"MutedInApp\" <@ ARRAY['VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','TEMPORARY_MOC']::text[] AND \"MutedEmail\" <@ ARRAY['VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','TEMPORARY_MOC']::text[]");
+                            t.HasCheckConstraint("CK_NoticeChannelPreference_Closed", "\"Revision\">0 AND \"ActorId\"<>'00000000-0000-0000-0000-000000000000'::uuid AND \"MutedInApp\" <@ ARRAY['VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','TEMPORARY_MOC']::text[] AND \"MutedEmail\" <@ ARRAY['VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','TEMPORARY_MOC']::text[] AND \"MutedPush\" <@ ARRAY['VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','TEMPORARY_MOC','INBOX']::text[]");
                         });
                 });
 
@@ -15859,7 +15863,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("NoticeDeliveries", "engagement", t =>
                         {
-                            t.HasCheckConstraint("CK_NoticeDelivery_Closed", "\"Channel\" IN ('IN_APP','EMAIL') AND \"State\" IN ('QUEUED','SENT','FAILED','NOT_CONFIGURED','CANCELLED') AND \"Attempts\">=0 AND \"Attempts\"<=5 AND \"RecipientId\"<>'00000000-0000-0000-0000-000000000000'::uuid AND (\"LastErrorCode\" IS NULL OR \"LastErrorCode\" IN ('smtp_transient','smtp_rejected','smtp_retries_exhausted','not_configured','payload_unavailable','muted_by_person','address_unavailable','recipient_no_access','source_changed','rule_ended','already_told')) AND ((\"State\"='QUEUED' AND \"ProtectedPayload\" IS NOT NULL AND \"NextAttemptAt\" IS NOT NULL AND \"CompletedAt\" IS NULL) OR (\"State\"<>'QUEUED' AND \"ProtectedPayload\" IS NULL AND \"CompletedAt\" IS NOT NULL AND \"LeaseUntil\" IS NULL))");
+                            t.HasCheckConstraint("CK_NoticeDelivery_Closed", "\"Channel\" IN ('IN_APP','EMAIL','PUSH') AND \"State\" IN ('QUEUED','SENT','FAILED','NOT_CONFIGURED','CANCELLED') AND \"Attempts\">=0 AND \"Attempts\"<=5 AND \"RecipientId\"<>'00000000-0000-0000-0000-000000000000'::uuid AND (\"LastErrorCode\" IS NULL OR \"LastErrorCode\" IN ('smtp_transient','smtp_rejected','smtp_retries_exhausted','not_configured','payload_unavailable','muted_by_person','address_unavailable','recipient_no_access','source_changed','rule_ended','already_told')) AND ((\"State\"='QUEUED' AND \"ProtectedPayload\" IS NOT NULL AND \"NextAttemptAt\" IS NOT NULL AND \"CompletedAt\" IS NULL) OR (\"State\"<>'QUEUED' AND \"ProtectedPayload\" IS NULL AND \"CompletedAt\" IS NOT NULL AND \"LeaseUntil\" IS NULL))");
                         });
                 });
 
@@ -19111,6 +19115,139 @@ namespace Poseidon.Persistence.Migrations
                     b.HasIndex("TenantId", "SupplierId");
 
                     b.ToTable("PurchaseRfqSuppliers", "supply");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PushDelivery", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("NoticeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RecipientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("NextAttemptAt")
+                        .HasDatabaseName("IX_PushDelivery_Due")
+                        .HasFilter("\"State\" = 'QUEUED'");
+
+                    b.HasIndex("TenantId", "NoticeId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PushDelivery_Notice");
+
+                    b.ToTable("PushDeliveries", "engagement", t =>
+                        {
+                            t.HasCheckConstraint("CK_PushDelivery_Closed", "\"RecipientId\"<>'00000000-0000-0000-0000-000000000000'::uuid AND \"Kind\" IN ('DUE_NOTICE','INBOX') AND \"State\" IN ('QUEUED','SENT','FAILED','NOT_CONFIGURED','CANCELLED') AND \"Attempts\">=0 AND \"Attempts\"<=5 AND (\"LastErrorCode\" IS NULL OR \"LastErrorCode\" IN ('smtp_transient','smtp_rejected','smtp_retries_exhausted','not_configured','payload_unavailable','muted_by_person','address_unavailable','recipient_no_access','source_changed','rule_ended','already_told')) AND ((\"State\"='QUEUED' AND \"NextAttemptAt\" IS NOT NULL AND \"CompletedAt\" IS NULL) OR (\"State\"<>'QUEUED' AND \"CompletedAt\" IS NOT NULL))");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PushSubscription", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EndpointHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Label")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTimeOffset?>("LastSentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProtectedSubscription")
+                        .HasMaxLength(8192)
+                        .HasColumnType("character varying(8192)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RevokeReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RevokedBy")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "ActorId", "EndpointHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PushSubscription_Device")
+                        .HasFilter("\"State\" = 'ACTIVE'");
+
+                    b.HasIndex("TenantId", "ActorId", "State")
+                        .HasDatabaseName("IX_PushSubscription_Person");
+
+                    b.ToTable("PushSubscriptions", "engagement", t =>
+                        {
+                            t.HasCheckConstraint("CK_PushSubscription_Closed", "\"Revision\">0 AND \"ActorId\"<>'00000000-0000-0000-0000-000000000000'::uuid AND \"State\" IN ('ACTIVE','REVOKED') AND length(\"EndpointHash\")=64 AND (\"RevokeReason\" IS NULL OR \"RevokeReason\" IN ('revoked_by_person','gone_at_push_service','replaced_by_newer_device')) AND ((\"State\"='ACTIVE' AND \"ProtectedSubscription\" IS NOT NULL AND \"RevokedAt\" IS NULL AND \"RevokedBy\" IS NULL AND \"RevokeReason\" IS NULL) OR (\"State\"='REVOKED' AND \"ProtectedSubscription\" IS NULL AND \"RevokedAt\" IS NOT NULL AND \"RevokedBy\" IS NOT NULL AND \"RevokeReason\" IS NOT NULL))");
+                        });
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.RateLimitCounter", b =>
@@ -35772,6 +35909,25 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_PurchaseRfqSupplier_Supplier");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PushDelivery", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.InboxNotice", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "NoticeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PushDelivery_Notice");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PushSubscription", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.RecognitionDecision", b =>
