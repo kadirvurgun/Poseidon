@@ -107,6 +107,8 @@ public static class SecurityEventCodes
         "UsageHealthRead",
         // UXF-02: AI translation of definition texts and its tenant switch.
         "AiSettingRead", "AiSettingCommand", "AiTranslation",
+        // UXF-05 integration profiles (grid, form, connection test).
+        "IntegrationProfileRead", "IntegrationProfileCreate", "IntegrationProfileUpdate", "IntegrationProfileStatusChange", "IntegrationProfileDelete", "IntegrationProfileTest",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static IReadOnlySet<string> Results { get; } = ((string[])
     [
@@ -285,6 +287,8 @@ public static class SecurityEventCodes
         "status_unchanged",
         // UXF-02: AI translation refusals (never the text).
         .. Poseidon.Domain.AiTranslationPolicy.Codes,
+        // UXF-05 integration profile refusals and connection test results (closed codes, never a message of the other side).
+        .. Poseidon.Domain.IntegrationProfilePolicy.AuditCodes, .. Poseidon.Domain.IntegrationProfilePolicy.ResultCodes,
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }
