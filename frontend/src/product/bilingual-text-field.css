@@ -1,0 +1,16 @@
+/* UXF-02: Turkish and English wording of one definition text, with "AI ile çevir" next to the English field. */
+.bilingual-text-field { display: contents; }
+.bilingual-text-field__en { display: flex; gap: .5rem; align-items: flex-start; }
+.bilingual-text-field__en > input, .bilingual-text-field__en > textarea { flex: 1 1 auto; min-width: 0; }
+.bilingual-text-field__en > input[readonly], .bilingual-text-field__en > textarea[readonly] { opacity: .7; }
+.bilingual-text-field__ai { white-space: nowrap; }
+.bilingual-text-field__spin { animation: bilingual-ai-spin 1s linear infinite; }
+.bilingual-text-field__note { color: var(--muted-foreground, inherit); }
+.bilingual-text-field__undo { display: inline-flex; align-items: center; gap: .25rem; margin-inline-start: .5rem; background: none; border: 0; padding: 0;
+  color: var(--primary, inherit); text-decoration: underline; cursor: pointer; font: inherit; }
+.bilingual-text-field__undo svg { width: 1em; height: 1em; }
+@keyframes bilingual-ai-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bilingual-text-field__spin { animation: none; } }
+.ai-translation-setting { margin-top: 1.5rem; }
+.ai-translation-setting__switch { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; }
+.ai-translation-setting__switch input { width: 1.1rem; height: 1.1rem; }

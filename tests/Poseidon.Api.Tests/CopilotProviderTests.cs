@@ -12,6 +12,8 @@ namespace Poseidon.Api.Tests;
 
 // The official client against an in-memory peer. No test calls the real service and no real key exists here.
 [Trait("Requirement", "OPEN-KNOWLEDGE")]
+// One collection with AiTranslationProviderTests: a test here sets ANTHROPIC_CUSTOM_HEADERS, which the SDK reads in every parallel test.
+[Collection("AnthropicSdkEnvironment")]
 public sealed class CopilotProviderTests
 {
     private sealed class Peer(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> reply) : HttpMessageHandler, IHttpClientFactory

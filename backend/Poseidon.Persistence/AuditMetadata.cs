@@ -76,6 +76,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             TenantDefinition or ReportDefinition or ReportSchedule or ReportRun or TenantBranding => "Tenant",
             // OFF-09: tenant offline policy setting revisions.
             OfflinePolicySetting => "Tenant",
+            // UXF-02: tenant AI feature switches.
+            TenantAiSetting => "Tenant",
             InboxNotice { VesselId: null } => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod or CompanyRule or LearningCard or LearningCardStep or SafetyCultureSnapshot or ValueMeasurement or ManagementReviewStep => "Tenant",
             ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or IntegrationActivation or IntegrationRun or IntegrationRunEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision or RewardDefinition or RewardProgramSetting or RewardReview or RewardLedgerEntry or RewardBudget or RewardStock or RewardAward or RewardAppeal or RewardEvent or IdeaRecord or IdeaEvent or IdeaEvaluation => "Tenant",
@@ -1322,6 +1324,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Revision", null, Number(o.Revision)),
                 Field("State", BeforeState(Poseidon.Domain.OfflinePolicySettingsPolicy.States), Closed(o.State, Poseidon.Domain.OfflinePolicySettingsPolicy.States)),
                 Field("ContentJson", null, null, "RevisionReference"))),
+            // UXF-02: the closed switch value only.
+            TenantAiSetting s => new(null, s.TenantId, "TenantAiSetting", null, null, Fields(
+                Field("TranslationEnabled", entry.State == EntityState.Added ? null : (bool)entry.Property(nameof(TenantAiSetting.TranslationEnabled)).OriginalValue! ? "true" : "false",
+                    s.TranslationEnabled ? "true" : "false"))),
             TenantDefinition d => new(null, d.Id, "TenantDefinition", entry.State == EntityState.Added ? null : d.Revision, d.Revision, Fields(
                 Field("Kind", null, Closed(d.Kind, Poseidon.Domain.TenantDefinitionPolicy.Kinds)), Field("Revision", null, Number(d.Revision)),
                 Field("State", BeforeState(Poseidon.Domain.TenantDefinitionPolicy.States), Closed(d.State, Poseidon.Domain.TenantDefinitionPolicy.States)), Field("ContentJson", null, null, "RevisionReference"),

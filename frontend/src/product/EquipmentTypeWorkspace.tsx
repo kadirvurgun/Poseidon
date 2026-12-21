@@ -6,6 +6,7 @@ import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
+import { BilingualTextField } from './BilingualTextField'
 import { SaveNotice } from './FormField'
 import {
   deleteEquipmentType, equipmentTypeBody, equipmentTypeRow, listEquipmentTypes, saveEquipmentType, setEquipmentTypeStatus,
@@ -119,7 +120,7 @@ function EquipmentTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
   record: EquipmentTypeRow | null; csrf: string; onDirty: (dirty: boolean) => void; onCancel: () => void; onSaved: (row: EquipmentTypeRow) => void
 }) {
   const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
-  const [draft, setDraft] = useState<EquipmentTypeDraft>({ code: record?.code ?? '', name: record?.name ?? '', category: record?.category ?? '', description: record?.description ?? '' })
+  const [draft, setDraft] = useState<EquipmentTypeDraft>({ code: record?.code ?? '', name: record?.name ?? '', category: record?.category ?? '', description: record?.description ?? '', nameEn: record?.nameEn ?? '' })
   const [errors, setErrors] = useState<Partial<Record<DraftKey, string>>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -160,7 +161,10 @@ function EquipmentTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
   return <RecordForm columns label={record ? c.editTitle : c.newType}>{failure && <SaveNotice seen={failure}>{failure}</SaveNotice>}
   <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); void submit() }}><div className="form-grid">
     {field('code', c.colCode, input('code', 40, true), record ? c.codeFixed : c.codeHint, 'short', !record)}
-    {field('name', c.colName, input('name', 200), undefined, 'medium', true)}
+    <BilingualTextField label={c.colName} csrf={csrf} language={language} disabled={busy}
+      tr={{ id: 'eqt-name', value: draft.name, onChange: v => set('name', v), maxLength: 200, required: true, error: errors.name }}
+      en={{ id: 'eqt-nameEn', value: draft.nameEn ?? '', onChange: v => set('nameEn', v), maxLength: 200, error: errors.nameEn }}
+      renderError={(id, message) => <FieldError id={id} message={message}/>}/>
     {field('category', c.colCategory, input('category', 100, true), c.categoryHint)}
     {field('description', c.colDescription, <textarea id="eqt-description" rows={3} value={draft.description} maxLength={1000} onChange={e => set('description', e.target.value)}/>, undefined, 'full')}
     </div>

@@ -21,6 +21,8 @@ public sealed class FleetGroup : IFleetClassification
     public Guid Id { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
+    // UXF-02: optional English wording of the name; null = not recorded.
+    public string? NameEn { get; set; }
     public string? Description { get; set; }
     public string Status { get; set; } = "Active";
     public DateTimeOffset? StatusChangedAt { get; set; }
@@ -36,6 +38,7 @@ public sealed class VesselType : IFleetClassification
     public Guid Id { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
+    public string? NameEn { get; set; }
     public VesselKind Kind { get; set; }
     public string Status { get; set; } = "Active";
     public DateTimeOffset? StatusChangedAt { get; set; }
@@ -61,6 +64,7 @@ public static class FleetClassificationStorage
             b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasDatabaseName("IX_FleetGroups_Code");
             b.Property(x => x.Code).HasMaxLength(40);
             b.Property(x => x.Name).HasMaxLength(120);
+            b.Property(x => x.NameEn).HasMaxLength(120);
             b.Property(x => x.Description).HasMaxLength(500);
             b.Property(x => x.Status).HasMaxLength(16).HasDefaultValue("Active");
             b.Property(x => x.StatusReason).HasMaxLength(500);
@@ -82,6 +86,7 @@ public static class FleetClassificationStorage
             b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasDatabaseName("IX_VesselTypes_Code");
             b.Property(x => x.Code).HasMaxLength(40);
             b.Property(x => x.Name).HasMaxLength(120);
+            b.Property(x => x.NameEn).HasMaxLength(120);
             b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
             b.Property(x => x.Status).HasMaxLength(16).HasDefaultValue("Active");
             b.Property(x => x.StatusReason).HasMaxLength(500);
