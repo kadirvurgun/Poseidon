@@ -37,6 +37,8 @@ Record purchase invoices from suppliers and sales invoices to customers, compare
 
 ## What you cannot do / caution
 - The person who recorded an invoice never approves it for payment. The same person under another account is detected and refused too.
+- This check compares persons, so HR must link every account to its person first. An approver without an approved link is refused, and so is an invoice whose recorder has no approved link.
+- Without the price right (`purchase.price.read`) the ordered price in the three-way match is shown as withheld, never as zero.
 - An invoice accepted from the supplier portal counts as recorded by the person who accepted it.
 - Payments are only records. POSEIDON has no bank integration and sends nothing to any bank.
 - Totals in another currency are converted only with a recorded exchange rate; otherwise the amount is shown as unknown.

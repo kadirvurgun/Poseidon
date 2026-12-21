@@ -66460,7 +66460,8 @@
           "actual",
           "remaining",
           "percent",
-          "unconverted"
+          "unconverted",
+          "committedHidden"
         ],
         "type": "object",
         "properties": {
@@ -66494,6 +66495,9 @@
           "unconverted": {
             "type": "integer",
             "format": "int32"
+          },
+          "committedHidden": {
+            "type": "boolean"
           }
         }
       },
@@ -108065,7 +108069,8 @@
           "state",
           "lines",
           "priceTolerancePercent",
-          "quantityTolerancePercent"
+          "quantityTolerancePercent",
+          "pricesHidden"
         ],
         "type": "object",
         "properties": {
@@ -108089,6 +108094,9 @@
               "null",
               "string"
             ]
+          },
+          "pricesHidden": {
+            "type": "boolean"
           }
         }
       },
@@ -121010,7 +121018,8 @@
           "revision",
           "version",
           "acceptRefusal",
-          "declineRefusal"
+          "declineRefusal",
+          "pricesHidden"
         ],
         "type": "object",
         "properties": {
@@ -121121,6 +121130,9 @@
               "null",
               "string"
             ]
+          },
+          "pricesHidden": {
+            "type": "boolean"
           }
         }
       },

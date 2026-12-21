@@ -15,12 +15,12 @@ const at = '2026-12-20T08:00:00Z'
 const vessels = [{ id: ship, code: 'SYN-1', name: 'Fictional One', kind: 'Ship', canWrite: true, status: 'Active' }]
 const budget: Budget = { id: budgetId, seriesId: budgetId, versionNo: 1, vesselId: ship, vesselCode: 'SYN-1', vesselName: 'Fictional One', year: 2027, costCentre: 'ENGINE', currency: 'EUR', title: 'Fictional engine budget', notes: null, total: '1200.00', state: 'APPROVED',
   lines: [{ lineNo: 1, period: 1, category: 'SPARES', amount: '1200.00' }], periods: [{ period: 1, planned: '1200.00', actual: null }],
-  use: { planned: '1200.00', committed: '300.00', actual: null, remaining: null, percent: null, unconverted: 2 }, revision: 1, version: 3, createdBy: person, approvedBy: id(8), approvedAt: at, savedAt: at, canEdit: false, canRevise: true, steps: [], history: [] }
+  use: { planned: '1200.00', committed: '300.00', actual: null, remaining: null, percent: null, unconverted: 2, committedHidden: false }, revision: 1, version: 3, createdBy: person, approvedBy: id(8), approvedAt: at, savedAt: at, canEdit: false, canRevise: true, steps: [], history: [] }
 const budgets: Budgets = { schemaVersion: 'finance-budgets.v1', items: [budget], total: 1, page: 1, pageSize: 25, currencies: ['EUR'], vessels, canWriteShore: false, showsShore: false, coverage: [] }
 const invoice: Invoice = { id: invoiceId, kind: 'PURCHASE', number: 'INV-1', vesselId: ship, vesselCode: 'SYN-1', vesselName: 'Fictional One', supplierId, supplierName: 'Fictional Alpha', orderId, orderNumber: 'PO-1', counterparty: null, externalNumber: 'A-100',
   issuedOn: '2026-12-18', dueOn: '2027-01-17', currency: 'EUR', total: '50.00', taxTotal: '0.00', costCentre: null, category: null, notes: null, state: 'SUBMITTED', origin: 'MANUAL', submissionId: null, baseState: 'NOT_CONFIGURED', baseCurrency: null, baseTotal: null, baseRate: null,
   lines: [{ lineNo: 1, description: 'Fictional filter', quantity: '4', unitPrice: '12.50', taxAmount: '0.00', amount: '50.00', orderLineNo: 1 }], missing: [],
-  match: { state: 'UNKNOWN', lines: [{ lineNo: 1, orderLineNo: 1, state: 'UNKNOWN', findings: ['price_differs_tolerance_unknown'], orderedPrice: '10.50', accepted: '4', invoiced: '4' }], priceTolerancePercent: null, quantityTolerancePercent: null },
+  match: { state: 'UNKNOWN', lines: [{ lineNo: 1, orderLineNo: 1, state: 'UNKNOWN', findings: ['price_differs_tolerance_unknown'], orderedPrice: '10.50', accepted: '4', invoiced: '4' }], priceTolerancePercent: null, quantityTolerancePercent: null, pricesHidden: false },
   paid: '0.00', outstanding: '50.00', paymentState: 'UNPAID', overdue: false, payments: [], approvedBy: null, approvedAt: null, approvedMatch: null, overrideReason: null, revision: 1, version: 5, createdBy: person, savedAt: at, canEdit: false, canPay: false,
   steps: [{ action: 'APPROVE', refusal: 'separation_of_duties' }, { action: 'REJECT', refusal: null }], history: [] }
 const invoices: Invoices = { schemaVersion: 'finance-invoices.v1', items: [invoice], total: 1, page: 1, pageSize: 25, kind: 'PURCHASE', methods: ['BANK_TRANSFER'], currencies: ['EUR'], toleranceApproved: false, vessels, canWriteShore: false, showsShore: false, coverage: [] }
@@ -57,6 +57,13 @@ describe('NP-13 budgets', () => {
     expect(use.querySelector('p[data-state="UNKNOWN"]')?.textContent).toMatch(/2 invoices/)
     expect(within(use).queryByText(/^€?0([.,]00)?$/)).toBeNull()
   })
+  it('withholds committed spend from a reader without the price right, never shows it as zero', async () => {
+    reads['finance/budgets/' + budgetId] = { ...budget, use: { ...budget.use, committed: null, remaining: null, percent: null, committedHidden: true } }
+    open(`finance-budgets/${budgetId}`); render(<FinanceBudgetWorkspace/>)
+    const use = await screen.findByRole('region', { name: 'Use of the budget' })
+    expect(use.querySelectorAll('[data-state="WITHHELD"]').length).toBe(3)
+    expect(within(use).queryByText(/300/)).toBeNull()
+  })
 })
 
 describe('NP-13 invoices', () => {
@@ -69,6 +76,12 @@ describe('NP-13 invoices', () => {
     expect(match.querySelector('p[data-state="UNKNOWN"]')).not.toBeNull()
     expect(within(match).queryByText('Matched')).toBeNull()
     expect(within(match).getAllByText('Not configured').length).toBe(2)
+  })
+  it('withholds the ordered price from a reader without the price right', async () => {
+    reads['finance/invoices/' + invoiceId] = { ...invoice, match: { ...invoice.match, pricesHidden: true, lines: invoice.match.lines.map(l => ({ ...l, orderedPrice: null })) } }
+    open(`finance-invoices/${invoiceId}`); render(<FinanceInvoiceWorkspace/>)
+    const match = await screen.findByRole('region', { name: 'Three-way match' })
+    expect(match.querySelectorAll('[data-state="WITHHELD"]').length).toBe(1)
   })
   it('warns on the list that tolerances are not approved', async () => {
     open('finance-invoices'); render(<FinanceInvoiceWorkspace/>)

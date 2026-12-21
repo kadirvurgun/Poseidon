@@ -35,6 +35,9 @@ Plan the money of one year for one cost centre and one vessel or the office, by 
 - The person who wrote a budget cannot approve it.
 - Only one open or approved budget exists per year, cost centre and vessel. Change it as a new version.
 - Actual comes only from approved purchase invoices; committed only from approved orders not yet invoiced.
+- Approval compares persons through HR account links: the approver and every author need an approved link, and no author may be the same person as the approver.
+- Committed spend comes from order prices. Without the price right (`purchase.price.read`) committed, remaining and percent used are shown as withheld, never as zero.
+- The example budget of the demo data cannot be submitted or approved until someone changes and saves it.
 - POSEIDON is not a legal accounting ledger: no general ledger, journal entries or tax filing.
 
 ## If something goes wrong

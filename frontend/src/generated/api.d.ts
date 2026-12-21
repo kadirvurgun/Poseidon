@@ -19982,6 +19982,7 @@ export interface components {
             percent: null | string;
             /** Format: int32 */
             unconverted: number;
+            committedHidden: boolean;
         };
         CargoAmount: {
             basis: string;
@@ -30339,6 +30340,7 @@ export interface components {
             lines: components["schemas"]["MatchLineDto"][];
             priceTolerancePercent: null | string;
             quantityTolerancePercent: null | string;
+            pricesHidden: boolean;
         };
         MatchLineDto: {
             /** Format: int32 */
@@ -33592,6 +33594,7 @@ export interface components {
             version: number;
             acceptRefusal: null | string;
             declineRefusal: null | string;
+            pricesHidden: boolean;
         };
         PortalSubmissionsDto: {
             schemaVersion: string;

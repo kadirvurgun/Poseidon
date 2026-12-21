@@ -69,9 +69,11 @@ public sealed class FinancePolicyTests
     [Fact]
     public void Invoice_lines_are_priced_in_minor_units_and_a_sales_invoice_names_no_supplier()
     {
-        var content = new InvoiceContent(Guid.NewGuid(), null, null, "FICT-1", Today, Today, "EUR", null, null, null, [new("FICTIONAL item", "3", "0.3333", "0.125", null)]);
+        var content = new InvoiceContent(Guid.NewGuid(), null, null, "FICT-1", Today, Today, "EUR", null, null, null, [new("FICTIONAL item", "3", "0.3333", "0.13", null)]);
         Assert.Empty(FinancePolicy.Validate(FinancePolicy.Purchase, content, out var lines));
         Assert.Equal(1.00m, lines[0].Amount); Assert.Equal(0.13m, lines[0].Tax);
+        // A tax amount finer than a cent is refused, not rounded.
+        Assert.True(FinancePolicy.HasPrecisionError(FinancePolicy.Validate(FinancePolicy.Purchase, content with { Lines = [new("FICTIONAL item", "3", "0.3333", "0.125", null)] }, out _)));
         Assert.Contains("supplierId", FinancePolicy.Validate(FinancePolicy.Sales, content, out _).Keys);
         Assert.Contains("dueOn", FinancePolicy.Validate(FinancePolicy.Purchase, content with { DueOn = Today.AddDays(-1) }, out _).Keys);
     }

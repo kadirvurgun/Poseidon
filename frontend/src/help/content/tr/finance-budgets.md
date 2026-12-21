@@ -35,6 +35,9 @@ Bir masraf merkezinin bir yıllık parasını bir gemi veya ofis için ay ve kat
 - Bütçeyi yazan kişi onu onaylayamaz.
 - Her yıl, masraf merkezi ve gemi için yalnız bir açık veya onaylı bütçe olur. Değişikliği yeni sürüm olarak yapın.
 - Gerçekleşen yalnız onaylı alış faturalarından, bağlanan yalnız henüz faturalanmamış onaylı siparişlerden gelir.
+- Onay, kişileri İK hesap bağlantılarıyla karşılaştırır: onaylayanın ve her yazarın onaylı bağlantısı olmalı ve hiçbir yazar onaylayanla aynı kişi olmamalıdır.
+- Taahhüt, sipariş fiyatlarından gelir. Fiyat yetkisi (`purchase.price.read`) yoksa taahhüt, kalan ve kullanım yüzdesi gizli görünür, asla sıfır olarak değil.
+- Örnek verideki bütçe, biri değiştirip kaydedene kadar gönderilemez ve onaylanamaz.
 - POSEIDON yasal bir muhasebe defteri değildir: büyük defter, yevmiye kaydı veya vergi beyannamesi yoktur.
 
 ## Sorun olursa

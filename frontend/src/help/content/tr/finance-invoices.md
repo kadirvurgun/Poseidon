@@ -37,6 +37,8 @@ Tedarikçilerden gelen alış faturalarını ve müşterilere kesilen satış fa
 
 ## Yapamazsınız / dikkat
 - Faturayı kaydeden kişi onu asla ödeme için onaylayamaz. Aynı kişinin başka bir hesabı da tespit edilir ve reddedilir.
+- Bu kontrol kişileri karşılaştırır; bu yüzden İK her hesabı önce kişisine bağlamalıdır. Onaylı bağlantısı olmayan onaylayan reddedilir; kaydedenin onaylı bağlantısı yoksa fatura da onaylanamaz.
+- Fiyat yetkisi (`purchase.price.read`) olmayan kişi üçlü eşleştirmede sipariş fiyatını gizli olarak görür, asla sıfır olarak değil.
 - Tedarikçi portalından kabul edilen bir fatura, onu kabul eden kişi tarafından kaydedilmiş sayılır.
 - Ödemeler yalnız kayıttır. POSEIDON'un banka entegrasyonu yoktur ve hiçbir bankaya bir şey göndermez.
 - Başka para birimindeki toplamlar yalnız kaydedilmiş kurla çevrilir; aksi halde tutar bilinmiyor gösterilir.
