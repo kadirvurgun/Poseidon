@@ -23,25 +23,25 @@ public sealed class AiSettingAuditBeforeAfterTests
         return new PoseidonDbContext(options.Options, Tenant, new("synthetic-projection", "System", "synthetic-projection"));
     }
 
-    private static (AuditEvent Row, Dictionary<string, JsonElement> Fields) Row(EntityEntry entry)
+    private static (AuditEvent Row, Dictionary<string, JsonElement> Fields) Row(EntityEntry entry, string command = "AiSettingsSave")
     {
         var type = typeof(PoseidonDbContext).Assembly.GetType("Poseidon.Persistence.AuditMetadata", throwOnError: true)!;
         var projection = type.GetMethod("From", BindingFlags.Static | BindingFlags.NonPublic)!
-            .Invoke(null, [entry, null, new AuditCommandContext("AiSettingsSave", "PREPARATION_COMMAND"), true])!;
+            .Invoke(null, [entry, null, new AuditCommandContext(command, "PREPARATION_COMMAND"), true])!;
         T? Get<T>(string name) => (T?)type.GetProperty(name)!.GetValue(projection);
         var row = new AuditEvent
         {
             Id = Guid.NewGuid(), TenantId = Tenant, ActorId = "synthetic", ActorType = "User", Action = entry.State.ToString(),
             EntityType = entry.Metadata.ClrType.Name, EntityId = "synthetic", CorrelationId = "synthetic-ai-setting-correlation",
             ResourceId = Get<Guid?>("ResourceId"), VesselId = Get<Guid?>("VesselId"),
-            BeforeVersion = entry.State == EntityState.Modified ? (uint?)entry.Property("Version").OriginalValue : null,
+            BeforeVersion = entry.State == EntityState.Modified && entry.Metadata.FindProperty("Version") != null ? (uint?)entry.Property("Version").OriginalValue : null,
             BeforeRevision = Get<long?>("BeforeRevision"), AfterRevision = Get<long?>("AfterRevision"), ChangeSummary = Get<string>("Summary")
         };
         using var summary = JsonDocument.Parse(row.ChangeSummary!);
         return (row, summary.RootElement.EnumerateArray().ToDictionary(x => x.GetProperty("field").GetString()!, x => x.Clone(), StringComparer.Ordinal));
     }
 
-    private static bool Proven(EntityEntry entry) { var (row, fields) = Row(entry); return CriticalWriteCoverageCapture.BeforeAfter(row, new HashSet<(string, Guid, Guid?)>(), fields); }
+    private static bool Proven(EntityEntry entry, string command = "AiSettingsSave") { var (row, fields) = Row(entry, command); return CriticalWriteCoverageCapture.BeforeAfter(row, new HashSet<(string, Guid, Guid?)>(), fields); }
 
     [Fact]
     public void The_first_save_and_every_later_switch_change_prove_before_and_after()
@@ -60,5 +60,18 @@ public sealed class AiSettingAuditBeforeAfterTests
         Assert.Equal((1L, 2L), (row.BeforeRevision, row.AfterRevision));
         Assert.Equal(("false", "true"), (fields["TranslationEnabled"].GetProperty("before").GetString(), fields["TranslationEnabled"].GetProperty("after").GetString()));
         Assert.True(Proven(entry));
+    }
+
+    // Run 50980723817 (commit f0d0d1a2): the Deleted row of DeleteIntegrationProfile had no after revision. It now carries its last revision on both sides.
+    [Fact]
+    public void A_deleted_integration_profile_keeps_its_last_revision_on_both_sides()
+    {
+        using var db = Db();
+        var profile = new IntegrationProfile { TenantId = Tenant, Id = Guid.NewGuid(), CompanyId = Guid.NewGuid(), Name = "FICTIONAL webhook", ConnectorType = Poseidon.Domain.IntegrationProfilePolicy.Webhook,
+            Direction = Poseidon.Domain.IntegrationProfilePolicy.Outbound, Status = Poseidon.Domain.IntegrationProfilePolicy.Disabled, Revision = 3, CreatedAt = T0, UpdatedAt = T0 };
+        var entry = db.Attach(profile); entry.State = EntityState.Deleted;
+        var (row, _) = Row(entry, "DeleteIntegrationProfile");
+        Assert.Equal(("Deleted", 3L, 3L), (row.Action, row.BeforeRevision, row.AfterRevision));
+        Assert.True(Proven(entry, "DeleteIntegrationProfile"));
     }
 }

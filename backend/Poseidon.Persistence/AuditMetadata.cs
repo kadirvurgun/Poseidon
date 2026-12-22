@@ -1579,7 +1579,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             IntegrationRunEvent x => new(null, x.RunId, "IntegrationRunEvent", null, x.Revision, Fields(
                 Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.IntegrationRuntime.RunStates)), Field("Reason", null, null, "ValuesWithheld"))),
             // UXF-05: closed codes, revision and test outcome only; name, address, secret entry name, events and notes are never copied.
-            IntegrationProfile x => new(null, x.Id, "IntegrationProfile", Before("Revision"), entry.State == EntityState.Deleted ? null : x.Revision, Fields(
+            // CI gate (DeleteIntegrationProfile, AUDIT_BEFORE_AFTER_UNPROVEN): a deleted profile carries its last revision on both sides, like PilotMetricBatch.
+            IntegrationProfile x => new(null, x.Id, "IntegrationProfile", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } was ? Number(was) : null, entry.State == EntityState.Deleted ? null : Number(x.Revision)),
                 Field("Status", BeforeState("Status", Poseidon.Domain.IntegrationProfilePolicy.Statuses), entry.State == EntityState.Deleted ? null : Closed(x.Status, Poseidon.Domain.IntegrationProfilePolicy.Statuses)),
                 Field("ConnectorType", null, Closed(x.ConnectorType, Poseidon.Domain.IntegrationProfilePolicy.ConnectorTypes)), Field("AuthType", null, Closed(x.AuthType, Poseidon.Domain.IntegrationProfilePolicy.AuthTypes)),
