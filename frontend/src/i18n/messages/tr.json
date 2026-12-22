@@ -13000,7 +13000,7 @@
       "badge_REVIEW_REQUIRED": "İnceleme gerekli",
       "badge_CRITICAL": "Kritik",
       "badge_RENEWAL_DUE": "Yenileme yaklaşıyor",
-      "badge_OK": "Geçerli",
+      "badge_OK": "Süre uyarısı yok",
       "state_Draft": "taslak",
       "state_Submitted": "doğrulanmadı",
       "state_Verified": "doğrulandı",

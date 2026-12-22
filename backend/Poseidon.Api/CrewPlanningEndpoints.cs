@@ -455,10 +455,11 @@ public static class CrewPlanningEndpoints
         // STCW-01: the documents of the person, the same on every assignment.
         var credentials = certificatesAllowed ? await db.PersonCredentials.AsNoTracking().Where(c => people.Contains(c.PersonId) && PersonCredentialFacts.Evidence.Contains(c.State))
             .OrderBy(c => c.Id).Take(1000).ToArrayAsync(ct) : [];
+        var credentialCatalog = await PersonCredentialFacts.CatalogAsync(db, credentials, ct);
         var certificates = new List<(Guid Assignment, OcimfCertificateDto Dto)>();
         foreach (var member in crew.Assignments)
             foreach (var c in credentials.Where(x => x.PersonId == member.PersonId))
-                certificates.Add((member.Id, new(c.TypeCode, c.StcwReference, null, c.ExpiryDate, CrewEligibilityPolicy.CredentialStatus(PersonCredentialFacts.Fact(c), date))));
+                certificates.Add((member.Id, new(c.TypeCode, c.StcwReference, null, c.ExpiryDate, CrewEligibilityPolicy.CredentialStatus(PersonCredentialFacts.Fact(c, credentialCatalog), date))));
         var byAssignment = certificates.ToLookup(c => c.Assignment, c => c.Dto);
         // Declared experience comes from the protected profile under its own field policy; a denied field is withheld, not zero.
         var profilePolicy = h.RequestServices.GetRequiredService<CrewProfilePolicy>(); var protection = h.RequestServices.GetRequiredService<CrewProfileProtection>();

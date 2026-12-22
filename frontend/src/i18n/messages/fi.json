@@ -13000,7 +13000,7 @@
       "badge_REVIEW_REQUIRED": "Review required",
       "badge_CRITICAL": "Critical",
       "badge_RENEWAL_DUE": "Renewal due",
-      "badge_OK": "Valid",
+      "badge_OK": "No expiry warning",
       "state_Draft": "draft",
       "state_Submitted": "not verified",
       "state_Verified": "verified",

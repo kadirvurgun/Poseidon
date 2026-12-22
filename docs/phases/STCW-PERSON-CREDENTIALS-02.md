@@ -50,7 +50,7 @@ Dal: `feature/stcw-person-credentials-20261221`
 | Ön yüz typecheck (`tsc -b`) | 0 hata |
 | vitest (hedefli: katalog, kişi belgesi, menü, kenar çubuğu, ayarlar, rota, arama, Chrome, i18n) | 13 dosya 412/412. Tam koşu, sistem belleği yetmediği için durduruldu; CI'da koşacak |
 | PostgreSQL entegrasyon (`CredentialTypeApiTests`, güncellenen `PersonCredentialApiTests`) | DEFERRED → CI |
-| Bağımsız QA | Bekliyor |
+| Bağımsız QA | 23.12.2026 kod incelemesi (f49b5eb4): ACCEPT_WITH_FINDINGS. Major 1 (uç onay gereği katalogdan okunmuyordu) ve major 2 ("Geçerli" rozeti doğrulanmamış belgede olumlu görünüyordu) düzeltildi; minor 3–8 açık (liste `canVerify`, `Inconclusive` revizyonu, emekli türde doğrulama, sicil tarih filtresi, yorum, eksik negatif testler). |
 
 Ek düzeltme: STCW-01 API testindeki iki PUT reddi POST yardımcısıyla gönderiliyordu ve CI'da 405 dönecekti. `HrPutRefused` ile düzeltildi.
 
