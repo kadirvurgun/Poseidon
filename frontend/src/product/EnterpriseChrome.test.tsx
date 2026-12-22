@@ -215,6 +215,8 @@ it('shows the saved company name and logo of the tenant in the top bar after sig
     logo: { url: '/api/v1/tenant-branding/logo?v=3', type: 'image/png', width: 240, height: 64, bytes: 2048 },
     logoLimits: { types: ['image/png', 'image/jpeg'], maxBytes: 131072, minPixels: 16, maxWidth: 1024, maxHeight: 512, wideWidth: 240, wideHeight: 64, square: 64 } }
   vi.stubGlobal('fetch', vi.fn(async (url: string) => response(String(url).includes('tenant-branding') ? branding : menu)))
+  // main.tsx reads the branding once per page; the shell itself only retries a refused read.
+  const { loadTenantBranding } = await import('./tenant-branding'); loadTenantBranding()
   render(view())
   const brand = await screen.findByRole('link', { name: /^POSEIDON\b/ })
   await waitFor(() => expect(within(brand).getByText('FICTIONAL Liman A.Ş.')).toBeInTheDocument())
