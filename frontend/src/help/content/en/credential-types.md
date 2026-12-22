@@ -1,7 +1,7 @@
 ---
 key: credential-types
 title: Document type catalog
-roles: [Crew HR, Tenant Admin]
+roles: [Shore Operations, Tenant Admin]
 permissions: [crew.certificate.read, crew.certificate.write, crew.catalog.govern]
 related: [people-workspace, crew-competence, crew-eligibility]
 screenshots: []

@@ -229,7 +229,7 @@ public static partial class HrEndpoints
     {
         var row = await c.Db.PersonCredentials.SingleOrDefaultAsync(x => x.Id == id, c.Ct);
         if (row == null) return Outcome.Fail(404, "resource_not_found");
-        if (!HrSourcePolicy.ValidReason(cmd.Reason, false)) return Outcome.Fail(400, "validation_failed", Errors(("reason", "text_1_500")));
+        if (!HrSourcePolicy.ValidReason(cmd.Reason, true)) return Outcome.Fail(400, "validation_failed", Errors(("reason", "text_1_500")));
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         // Only a draft is withdrawn; a submitted or verified record stays and is renewed or rejected instead.
         if (!PersonCredentialStates.Editable.Contains(row.State)) return Outcome.Fail(409, "invalid_transition");
