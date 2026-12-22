@@ -523,6 +523,16 @@ describe('access views', () => {
     expect(screen.getByRole('link', { name: 'Identity administration' })).toHaveAttribute('href', '/app/identity-admin')
     expect(screen.getByRole('link', { name: 'Open the security of your own account' })).toHaveAttribute('href', '/app/account')
   })
+  // UXF-09: the fixed role groups stay read-only; the groups a company edits itself are one link away, in identity administration.
+  it('links the user-groups screen to identity administration for editable groups', async () => {
+    history.replaceState(null, '', '/app/user-groups')
+    replies = { 'memberships/catalog': () => json(catalog), 'memberships/access?': () => json({ items: [], offset: 0, limit: 25, hasMore: false, total: 0 }) }
+    render(<AccessMatrixWorkspace/>)
+    const note = await screen.findByTestId('editable-groups')
+    const link = within(note).getByRole('link', { name: 'Identity administration' })
+    expect(link).toHaveAttribute('href', '/app/identity-admin')
+    expect(screen.queryByRole('button', { name: 'New' })).toBeNull() // the fixed role groups themselves stay read-only
+  })
   // UAT5-ACCESS: the permission-matrix tab is the role × module editor (AccessRoleEditor.test.tsx covers its behaviour).
   it('renders the role editor with plain module names and keeps codes as support detail', async () => {
     history.replaceState(null, '', '/app/permission-matrix')
@@ -547,5 +557,27 @@ describe('system-branding', () => {
     expect(screen.getAllByRole('radio', { name: /Harbor blue|Emerald|Ocean|Graphite/ })).toHaveLength(4)
     expect(screen.getByTestId('logo-panel')).not.toHaveAttribute('open')
     expect(screen.getByRole('textbox', { name: 'Short mark' })).toHaveAttribute('maxlength', '4')
+  })
+})
+
+// UXF-09: the report result is the standard grid: search, sort and CSV; withheld and unknown cells keep their state and sort last.
+describe('UXF-09 report result grid', () => {
+  it('shows the result in the grid with search, sort and export and never shows a withheld cell as a value', async () => {
+    history.replaceState(null, '', `/app/saved-reports?id=${report}`)
+    replies = { 'reporting/definitions': () => json(center()), [`reporting/definitions/${report}/result`]: () => json({ definitionId: report, asOf: at, from: null, to: null,
+      columns: ['vesselCode', 'expiryDate'], grouped: false, total: 3, offset: 0, limit: 100, hasMore: false, basis: 'LIVE',
+      coverage: { vessels: 1, read: 1, notCollected: 0, unreadable: 0, partial: true },
+      rows: [{ cells: ['FIC-2', null], withheld: [] }, { cells: ['FIC-1', '2026-12-31'], withheld: [] }, { cells: ['FIC-3', null], withheld: ['expiryDate'] }] }) }
+    const user = userEvent.setup()
+    render(<ReportCenterWorkspace/>)
+    const result = await screen.findByTestId('report-result')
+    expect(result.querySelector('[data-slot=entity-grid]')).not.toBeNull()
+    expect(result.querySelector('[data-state=ACCESS_REQUIRED]')).toBeInTheDocument()
+    expect(result.querySelector('[data-state=UNKNOWN]')).toBeInTheDocument()
+    expect(within(result).getByRole('button', { name: 'Export' })).toBeEnabled()
+    await user.click(within(result).getByRole('button', { name: /Vessel code/ }))
+    expect([...result.querySelectorAll('tbody tr[data-row-key]')].map(r => r.querySelector('td')!.textContent)).toEqual(['FIC-1', 'FIC-2', 'FIC-3'])
+    await user.type(within(result).getByRole('searchbox'), 'FIC-3')
+    expect(result.querySelectorAll('tbody tr[data-row-key]')).toHaveLength(1)
   })
 })

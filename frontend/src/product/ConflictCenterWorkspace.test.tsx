@@ -1,3 +1,4 @@
+import { gridRow, rowAction, rowMenu } from './list-grid.test-helper'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
@@ -61,9 +62,17 @@ describe('DEV-035 material conflict center', () => {
     expect(screen.queryByText(/^ready$|^saved$|^approved$/i)).not.toBeInTheDocument()
   })
 
+  it('UXF-09 opens the conflicts in the standard grid: search, CSV and Review only for open conflicts', async () => {
+    vi.mocked(loadSyncConflicts).mockResolvedValue(page([item(), item({ source: 'tugPlan', commandId: '77777777-7777-4777-8777-777777777777', state: 'Resolved' })]))
+    await open()
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toBeVisible()
+    expect(screen.getByRole('button', { name: /Export/ })).toBeEnabled()
+    expect(within(await rowMenu(await gridRow(/Tug plan/))).queryAllByRole('button')).toEqual([])
+  })
+
   it('S4-WPE-CC-UI-02 shows before/local/server diff with no preselected choice and requires a reason before an explicit decision', async () => {
     const user = await open()
-    await user.click(screen.getByRole('button', { name: /^Review: Crew assignment/ }))
+    await rowAction(await gridRow(/Crew assignment/), 'Review')
     const region = await screen.findByRole('region', { name: 'Synchronization conflict review' })
     expect(within(region).getByText('BASE-0')).toBeVisible(); expect(within(region).getByText('LOCAL-A')).toBeVisible(); expect(within(region).getByText('SERVER-B')).toBeVisible()
     for (const radio of within(region).getAllByRole('radio')) expect(radio).not.toBeChecked()
@@ -83,7 +92,7 @@ describe('DEV-035 material conflict center', () => {
 
   it('S4-WPE-CC-UI-03 lost response keeps the frozen decision as UNKNOWN and only offers an explicit outcome check', async () => {
     const user = await open()
-    await user.click(screen.getByRole('button', { name: /^Review: Crew assignment/ }))
+    await rowAction(await gridRow(/Crew assignment/), 'Review')
     const region = await screen.findByRole('region', { name: 'Synchronization conflict review' })
     await user.click(within(region).getByRole('radio', { name: 'Keep server value' }))
     await user.type(within(region).getByLabelText('Resolution reason (required)'), 'FICTIONAL keep')
@@ -100,8 +109,8 @@ describe('DEV-035 material conflict center', () => {
 
   it('S4-WPE-CC-UI-04 a retained resolution after reload opens directly in outcome-check mode and cannot be re-decided', async () => {
     vi.mocked(openCrewConflictReview).mockImplementation(async () => session(true))
-    const user = await open()
-    await user.click(screen.getByRole('button', { name: /^Review: Crew assignment/ }))
+    await open()
+    await rowAction(await gridRow(/Crew assignment/), 'Review')
     const region = await screen.findByRole('region', { name: 'Synchronization conflict review' })
     expect(within(region).getByText(/The submission outcome is unknown/)).toBeVisible()
     expect(within(region).getByRole('button', { name: 'Submit resolution' })).toBeDisabled()
@@ -109,7 +118,7 @@ describe('DEV-035 material conflict center', () => {
 
   it('S4-WPE-CC-UI-05 discard needs explicit confirmation and states that the server value is unchanged', async () => {
     const user = await open()
-    await user.click(screen.getByRole('button', { name: /^Review: Crew assignment/ }))
+    await rowAction(await gridRow(/Crew assignment/), 'Review')
     const button = await screen.findByRole('button', { name: 'Discard local change' })
     expect(button).toBeDisabled()
     await user.click(screen.getByLabelText('I understand my local change will be permanently removed from this device.'))
@@ -120,7 +129,7 @@ describe('DEV-035 material conflict center', () => {
 
   it('S4-WPE-CC-UI-06 server change after review withdraws the decision without claiming success', async () => {
     const user = await open()
-    await user.click(screen.getByRole('button', { name: /^Review: Crew assignment/ }))
+    await rowAction(await gridRow(/Crew assignment/), 'Review')
     const region = await screen.findByRole('region', { name: 'Synchronization conflict review' })
     await user.click(within(region).getByRole('radio', { name: 'Use captured value' }))
     await user.type(within(region).getByLabelText('Resolution reason (required)'), 'FICTIONAL')
@@ -132,16 +141,16 @@ describe('DEV-035 material conflict center', () => {
 
   it('S4-WPE-CC-UI-07 other device / non-crew sources are never resolved from the center', async () => {
     vi.mocked(loadSyncConflicts).mockResolvedValue(page([item({ source: 'tugPlan' })]))
-    const user = await open()
-    await user.click(screen.getByRole('button', { name: /^Review: Tug plan/ }))
+    await open()
+    await rowAction(await gridRow(/Tug plan/), 'Review')
     expect(await screen.findByText(/Resolve this conflict from the owning record's offline panel/)).toBeVisible()
     expect(openCrewConflictReview).not.toHaveBeenCalled()
   })
 
   it('S4-WPE-CC-UI-08 missing local key reports another device and keeps everything', async () => {
     vi.mocked(openCrewConflictReview).mockRejectedValue(new Error('key_lost_data_retained'))
-    const user = await open()
-    await user.click(screen.getByRole('button', { name: /^Review: Crew assignment/ }))
+    await open()
+    await rowAction(await gridRow(/Crew assignment/), 'Review')
     expect(await screen.findByRole('alert')).toHaveTextContent('captured on another device')
   })
 
@@ -165,8 +174,8 @@ describe('DEV-035 material conflict center', () => {
 
   it('S4-WPE-CC-UI-11 keyboard: Review is reachable and Escape closes an idle review', async () => {
     const user = await open()
-    const button = screen.getByRole('button', { name: /^Review: Crew assignment/ })
-    button.focus(); await user.keyboard('{Enter}')
+    const row = await gridRow(/Crew assignment/)
+    row.focus(); await user.keyboard('{Enter}')
     const region = await screen.findByRole('region', { name: 'Synchronization conflict review' })
     expect(region).toBeVisible()
     await user.keyboard('{Escape}')

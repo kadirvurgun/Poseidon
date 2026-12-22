@@ -136,8 +136,8 @@ const path = (id: string) => `integration/profiles/${encodeURIComponent(id)}`
 export const listProfiles = async (query: GridQuery, signal: AbortSignal) => decodeProfilePage(await request<unknown>(profilesPath(query), signal))
 export const readProfile = async (id: string, signal: AbortSignal) => decodeProfile(await request<unknown>(path(id), signal))
 export const profileOptions = async (signal: AbortSignal) => decodeOptions(await request<unknown>('integration/profiles/options', signal))
-export const profileDeliveries = async (id: string, offset: number, signal: AbortSignal) =>
-  decodeDeliveries(await request<unknown>(`${path(id)}/deliveries?offset=${offset}&limit=25`, signal))
+export const profileDeliveries = async (id: string, offset: number, signal: AbortSignal, limit = 25) =>
+  decodeDeliveries(await request<unknown>(`${path(id)}/deliveries?offset=${offset}&limit=${limit}`, signal))
 export async function saveProfile(id: string | null, body: object, csrf: string, key: string, signal: AbortSignal) {
   return decodeProfile(await request<unknown>(id ? path(id) : 'integration/profiles', signal, { method: id ? 'PUT' : 'POST', headers: json(csrf, key), body: JSON.stringify(body) }))
 }

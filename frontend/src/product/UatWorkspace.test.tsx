@@ -1,3 +1,4 @@
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -74,6 +75,20 @@ it('shows a failed gate, the unset threshold and the source pass proof, never a 
   const options = Array.from(document.querySelectorAll('[data-severity="BLOCKER"] option')).map(o => o.getAttribute('value'))
   expect(options).toEqual(['', 'RESOLVED'])
   expect(screen.queryByText('T-UAT-01')).toBeNull()
+})
+
+it('UXF-09: the scenario summary and the runs open in the standard grid, and View opens the run', async () => {
+  history.replaceState(null, '', '/app/role-uat?scope=SHIP')
+  render(<UatWorkspace/>)
+  const scenarioRow = await gridRow('FICTIONAL pass proof S-UAT-01')
+  expect(scenarioRow).toHaveTextContent('Not executed')
+  expect(document.querySelector('[data-grid-id="uat-scenarios"] input[type="search"]')).not.toBeNull()
+  const runRow = await gridRow('P-MASTER-01')
+  expect(within(runRow).getByText('Submitted')).toBeInTheDocument()
+  expect(await rowActions(runRow)).toEqual(['View'])
+  await rowAction(runRow, 'View')
+  expect(window.location.search).toBe(`?scope=SHIP&run=${runId}`)
+  expect(await screen.findByText('Empty: awaiting another human')).toBeInTheDocument()
 })
 
 it('lets another human attest a submitted run with the exact version and keeps the attestation field empty until then', async () => {

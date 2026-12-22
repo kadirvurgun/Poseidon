@@ -238,13 +238,14 @@ export function decodeDelegations(v: unknown): Delegation[] {
   }, 100)
 }
 
-export type ListQuery = { status: string; bundle: string; q: string; offset: number }
+// UXF-09: `limit` is the page size the member grid asks for (the server takes 1-100; default 25).
+export type ListQuery = { status: string; bundle: string; q: string; offset: number; limit?: number }
 export function listPath(query: ListQuery) {
   const p = new URLSearchParams()
   if (query.status) p.set('status', query.status)
   if (query.bundle) p.set('bundle', query.bundle)
   if (query.q.trim()) p.set('q', query.q.trim())
-  p.set('offset', String(query.offset)); p.set('limit', '25')
+  p.set('offset', String(query.offset)); p.set('limit', String(query.limit ?? 25))
   return `memberships/access?${p.toString()}`
 }
 

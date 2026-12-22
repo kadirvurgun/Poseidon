@@ -79,6 +79,38 @@ it('reads closed routes and builds the list query', () => {
   expect(readUserAdminRoute('/app/user-admin/new').view).toBe('new')
   expect(readUserAdminRoute('/app/user-admin/not-a-guid').invalid).toBe(true)
   expect(listPath({ status: 'Active', bundle: 'master', q: ' abc ', offset: 25 })).toBe('memberships/access?status=Active&bundle=master&q=abc&offset=25&limit=25')
+  // UXF-09: the grid page size travels as limit (10/25/50/100 only).
+  expect(readUserAdminRoute('/app/user-admin?limit=50')).toEqual({ view: 'list', query: { status: '', bundle: '', q: '', offset: 0, limit: 50 }, invalid: false })
+  expect(readUserAdminRoute('/app/user-admin?limit=7').invalid).toBe(true)
+  expect(listPath({ status: '', bundle: '', q: '', offset: 0, limit: 50 })).toBe('memberships/access?offset=0&limit=50')
+})
+
+// UXF-09: the member list is the standard grid in server mode: server count, page size, pager and CSV of every matching member.
+it('pages the member grid on the server, changes the page size and exports every matching member', async () => {
+  const user = userEvent.setup()
+  const createObjectURL = vi.fn(() => 'blob:members'), revokeObjectURL = vi.fn()
+  Object.assign(URL, { createObjectURL, revokeObjectURL }) // jsdom has no object URLs; the download link is all that is checked
+  render(<UserAdminWorkspace/>)
+  const list = await screen.findByRole('region', { name: 'Members' })
+  expect(list.querySelector('[data-slot=entity-grid]')).not.toBeNull()
+  await user.selectOptions(within(list).getByLabelText('Per page'), '50')
+  await waitFor(() => expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('memberships/access?offset=0&limit=50'))).toBe(true))
+  expect(window.location.search).toBe('?limit=50')
+  await user.click(await within(await screen.findByRole('region', { name: 'Members' })).findByRole('button', { name: /export/i }))
+  await waitFor(() => expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('memberships/access?offset=0&limit=100'))).toBe(true))
+  await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1))
+})
+
+it('puts Cancel first and Create last in the action bar of the invitation form', async () => {
+  const user = userEvent.setup()
+  history.replaceState(null, '', '/app/user-admin/new')
+  render(<UserAdminWorkspace/>)
+  const form = await screen.findByRole('form', { name: 'Create membership' })
+  const bar = within(form).getByRole('group', { name: 'Create membership' })
+  expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Create membership'])
+  await user.click(within(bar).getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect(window.location.pathname).toBe('/app/user-admin'))
+  expect(posts).toHaveLength(0)
 })
 
 it('shows only a forbidden message to a non-administrator and no permission names', async () => {
@@ -437,6 +469,12 @@ it('lists configuration-managed members with the operator badge and names accoun
   expect(within(list).queryByRole('button', { name: 'No linked person record' })).toBeNull()
   expect(within(list).getByText('Operator configuration').getAttribute('data-managed')).toBe('Configuration')
   expect(within(list).getByText('Managed here').getAttribute('data-managed')).toBe('Database')
+  // UXF-09: the CSV of the members never carries a sign-in e-mail, even where the screen names an account by it.
+  let csv = ''
+  Object.assign(URL, { createObjectURL: vi.fn((blob: Blob) => { void blob.text().then(text => { csv = text }); return 'blob:members' }), revokeObjectURL: vi.fn() })
+  await user.click(within(list).getByRole('button', { name: /export/i }))
+  await waitFor(() => expect(csv).toContain('88888888'))
+  expect(csv).not.toContain('@uat.invalid')
   await user.click(within(list).getByRole('button', { name: 'adopted.admin@uat.invalid' }))
   const panel = await screen.findByTestId('user-admin-panel')
   expect(panel.querySelector('[data-granted-by="operator"]')?.textContent).toBe('Operator command (adopted from configuration)')

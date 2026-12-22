@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { DeleteRecord, EntityGrid, RecordForm, RecordFormActions, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
@@ -168,8 +168,8 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
   const codeLocked = !!record && !record.canDelete
   const input = (name: DraftKey, max: number, hint = false, inputMode?: 'numeric') => <input id={`tt-${name}`} value={draft[name]} maxLength={max} autoComplete="off"
     readOnly={name === 'code' && codeLocked || undefined} inputMode={inputMode} aria-invalid={!!errors[name] || undefined} aria-describedby={described(name, hint)} onChange={e => set(name, e.target.value)}/>
-  return <form className="form-sheet form-sheet--card" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
-    {failure && <p role="alert">{failure}</p>}
+  return <RecordForm columns label={record ? c.editTitle : c.newType}>{failure && <p role="alert">{failure}</p>}
+  <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
     <div className="form-grid">{field('code', c.colCode, input('code', 40, true), codeLocked ? c.codeInUse : c.codeHint)}
     <BilingualTextField label={c.colName} csrf={csrf} language={language} disabled={busy}
       tr={{ id: 'tt-name', value: draft.name, onChange: v => set('name', v), maxLength: 200, error: errors.name }}
@@ -183,11 +183,9 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
     <BilingualTextField label={c.colNotes} csrf={csrf} language={language} disabled={busy} multiline size="full"
       tr={{ id: 'tt-notes', value: draft.notes, onChange: v => set('notes', v), maxLength: 1000, error: errors.notes }}
       en={{ id: 'tt-notesEn', value: draft.notesEn ?? '', onChange: v => set('notesEn', v), maxLength: 1000, error: errors.notesEn }}/></div>
-    <div className="vessel-registry__actions">
-      <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>
-      <Button type="submit" disabled={busy}>{c.save}</Button>
-    </div>
-  </form>
+    <RecordFormActions sticky label={record ? c.editTitle : c.newType} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
+  </form></RecordForm>
 }
 
 function TrainingTypeRecord({ id, edit, action, session, go, onDirty }: {
@@ -254,8 +252,8 @@ function TrainingTypeRecord({ id, edit, action, session, go, onDirty }: {
     {failure && <p role="alert">{failure}</p>}
     {confirmReactivate && r.status === 'Inactive' && <div className="entity-grid__confirm" role="alertdialog" aria-label={c.reactivate}>
       <p>{c.reactivateConfirm.replace('{{name}}', r.name)}</p>
-      <Button size="sm" disabled={busy} onClick={() => { setConfirmReactivate(false); void changeStatus(r, 'Active') }}>{pt('entity.confirm')}</Button>
-      <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmReactivate(false)}>{pt('entity.cancel')}</Button>
+      <RecordFormActions label={c.reactivate} start={<Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmReactivate(false)}>{pt('entity.cancel')}</Button>}
+        submit={<Button size="sm" disabled={busy} onClick={() => { setConfirmReactivate(false); void changeStatus(r, 'Active') }}>{pt('entity.confirm')}</Button>}/>
     </div>}
     <section className="vessel-registry__section" aria-labelledby="tt-details">
       <h2 id="tt-details">{c.detailsTitle}</h2>
@@ -279,10 +277,8 @@ function TrainingTypeRecord({ id, edit, action, session, go, onDirty }: {
       <textarea id="tt-reason" value={reason} maxLength={500} aria-invalid={reasonError || undefined} aria-describedby={reasonError ? 'tt-reason-error' : undefined}
         onChange={e => { setReason(e.target.value); setReasonError(false); onDirty(e.target.value.trim() !== '') }}/>
       {reasonError && <p id="tt-reason-error" role="alert">{c.reasonRequired}</p>}
-      <div className="vessel-registry__actions">
-        <Button variant="destructive" disabled={busy} onClick={() => void changeStatus(r, 'Inactive')}>{c.deactivate}</Button>
-        <Button variant="outline" disabled={busy} onClick={() => { onDirty(false); go(`${base}/${r.id}`) }}>{pt('entity.cancel')}</Button>
-      </div>
+      <RecordFormActions label={c.deactivate} start={<Button variant="outline" disabled={busy} onClick={() => { onDirty(false); go(`${base}/${r.id}`) }}>{pt('entity.cancel')}</Button>}
+        submit={<Button variant="destructive" disabled={busy} onClick={() => void changeStatus(r, 'Inactive')}>{c.deactivate}</Button>}/>
     </section>}
   </>
 }

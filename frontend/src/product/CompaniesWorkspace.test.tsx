@@ -67,6 +67,11 @@ describe('companies page', () => {
     await user.click(screen.getByRole('button', { name: 'Yeni' }))
     expect(await screen.findByRole('heading', { name: 'Yeni şirket' })).toBeInTheDocument()
     expect(screen.getByText(/Yeni şirket taslak olarak açılır/)).toBeInTheDocument()
+    // UXF-09: the shared form frame and action row, Vazgeç first and Kaydet last.
+    const bar = screen.getByRole('button', { name: 'Kaydet' }).closest('[role="group"]') as HTMLElement
+    expect(bar).toHaveClass('record-form-actions')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Vazgeç', 'Kaydet'])
+    expect(document.querySelector('[data-slot="record-form"]')).not.toBeNull()
     await user.click(screen.getByRole('button', { name: 'Kaydet' }))
     expect(calls).toHaveLength(0)
     await user.type(screen.getByLabelText('Kod'), 'FIC-NEW'); await user.type(screen.getByLabelText('Ad'), 'FICTIONAL New')
@@ -109,6 +114,7 @@ describe('companies page', () => {
     render(<CompaniesWorkspace/>)
     await user.click(await screen.findByRole('button', { name: 'Pasife al' }))
     const submit = screen.getAllByRole('button', { name: 'Pasife al' }).at(-1)!
+    expect(within(screen.getByRole('group', { name: 'Pasife al' })).getAllByRole('button').map(b => b.textContent)).toEqual(['Vazgeç', 'Pasife al'])
     await user.click(submit)
     expect(await screen.findByText('Gerekçe zorunludur.')).toBeInTheDocument()
     expect(calls).toHaveLength(0)

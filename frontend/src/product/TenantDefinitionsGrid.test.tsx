@@ -136,3 +136,23 @@ describe('dynamic-fields grid commands', () => {
     expect(sent[0]).toMatchObject({ kind: 'FIELD_SET', content: { fields: [{ key: 'fic_cost', active: false }, { key: 'fic_note', active: false }] } })
   }, 20000)
 })
+
+// UXF-09: the draft editor and the new-list form end in the shared action bar: Cancel first, then Save draft / Continue.
+describe('form action bars', () => {
+  it('puts Cancel first in the new-list form and the draft editor', async () => {
+    const user = userEvent.setup()
+    history.replaceState(null, '', '/app/system-lookups')
+    replies = { 'tenant-definitions': () => json(lists([definition()])) }
+    render(<TenantDefinitionsWorkspace/>)
+    await rowOf('FIC_PRIORITY')
+    await user.click(screen.getByRole('button', { name: 'New' }))
+    const panel = await screen.findByTestId('definition-new')
+    const bar = panel.querySelector('.record-form-actions') as HTMLElement
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Continue'])
+    await user.type(within(panel).getByRole('textbox'), 'FIC_NEW')
+    await user.click(within(bar).getByRole('button', { name: 'Continue' }))
+    const editor = await waitFor(() => { const found = document.querySelector('.record-form-actions--sticky'); if (!found) throw new Error('editor not open'); return found as HTMLElement })
+    expect(within(editor).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Save draft'])
+    expect(sent).toHaveLength(0)
+  }, 20000)
+})

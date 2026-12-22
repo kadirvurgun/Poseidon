@@ -1,3 +1,4 @@
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -126,10 +127,28 @@ describe('offline policy settings page', () => {
     expect(screen.getByRole('button', { name: 'Değişiklik öner' })).toBeEnabled()
   }, 20000)
 
+  it('UXF-09: View opens the read-only facts of a module; history opens in the standard grid', async () => {
+    reply = () => json(settings({ history: [revision({ state: 'REJECTED', decidedAt: '2026-12-13T09:05:00Z', canApprove: false, canReject: false })] }))
+    history.replaceState(null, '', '/app/offline-policy-settings')
+    render(<OfflinePolicySettingsWorkspace/>)
+    const row = await gridRow('Personel vardiya grubu')
+    expect(await rowActions(row)).toEqual(['Görüntüle'])
+    await rowAction(row, 'Görüntüle')
+    const facts = await screen.findByTestId('offline-policy-module-view')
+    expect(within(facts).getByRole('heading', { name: 'Personel vardiya grubu' })).toBeInTheDocument()
+    expect(within(facts).getByText('60 dk')).toBeInTheDocument()
+    expect(document.querySelector('[data-grid-id="offline-policy-history-grid"] input[type="search"]')).not.toBeNull()
+    expect(within(screen.getByTestId('offline-policy-history')).getByText(/Reddedildi/)).toBeInTheDocument()
+  }, 20000)
+
   it('a proposal form needs a reason and a reference for an enabled module, then posts the complete table with its own key', async () => {
     history.replaceState(null, '', '/app/offline-policy-settings/new')
     render(<OfflinePolicySettingsWorkspace/>)
     const form = await screen.findByTestId('offline-policy-proposal')
+    // UXF-09: the shared sticky action bar, Cancel first and Submit last.
+    const bar = within(form).getByRole('group', { name: 'Değişiklik önerisi' })
+    expect(bar).toHaveClass('record-form-actions--sticky')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Vazgeç', 'Öneriyi gönder'])
     await userEvent.click(within(form).getByRole('checkbox', { name: 'Çevrimdışı açık: Personel vardiya grubu' }))
     await userEvent.click(within(form).getByRole('button', { name: 'Öneriyi gönder' }))
     expect(screen.getByTestId('offline-policy-failure')).toHaveTextContent('İşaretli alanları düzeltin.')

@@ -4,7 +4,7 @@ import { localizedCopy } from '../i18n/messages'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { DefinitionGrid, DefinitionPanel, matchesSearch, type GridCommand } from '../components/patterns'
+import { DefinitionGrid, DefinitionPanel, EntityGrid, matchesSearch, type GridCommand } from '../components/patterns'
 import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
 import type { FieldSize } from '../components/patterns/RecordFacts'
 import { DecisionForm, openField, useDecisionForm, type DecisionFormState } from './decision-form'
@@ -319,10 +319,15 @@ function Training({ t, language, data, route, me, go, busy, send }: ViewProps<Tr
     <section className="ir-panel" aria-labelledby="hr-training-gaps">
       <h2 id="hr-training-gaps">{t.gaps}</h2>
       {data.gapState === 'Value' ? (data.gaps.length === 0 ? <StateMessage kind="success" title={t.noGaps}>{t.noGapsText}</StateMessage>
-        : <table className="ir-table"><thead><tr><th scope="col">{t.person}</th><th scope="col">{t.requirement}</th><th scope="col">{t.crewPosition}</th><th scope="col">{t.gapReason}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></tr></thead>
-          <tbody>{data.gaps.map(g => <tr key={g.assignmentId + g.requirementId}><td>{personName(t, g.person)}</td><td>{g.reference}</td><td>{g.positionCode ?? t.notRecorded}</td>
-            <td><Status t={t} prefix="gr_" code={g.reason}/></td>
-            <td>{data.capabilities.trainingPlan && <Button size="sm" variant="outline" disabled={busy} onClick={() => setCreating(g)}>{t.planGap}</Button>}</td></tr>)}</tbody></table>)
+        : <EntityGrid id="hr-training-gaps-grid" label={t.gaps} language={language as Locale} rows={data.gaps} selection="single" exportName="training-gaps"
+            rowKey={g => g.assignmentId + g.requirementId} rowLabel={g => `${personName(t, g.person)} · ${g.reference}`}
+            columns={[
+              { key: 'person', header: t.person, value: g => personName(t, g.person), sortable: true, filter: { kind: 'text' }, keep: true },
+              { key: 'requirement', header: t.requirement, value: g => g.reference, sortable: true, filter: { kind: 'text' } },
+              { key: 'position', header: t.crewPosition, value: g => g.positionCode ?? t.notRecorded, sortable: true },
+              { key: 'reason', header: t.gapReason, value: g => g.reason, text: g => word(t, 'gr_', g.reason), cell: g => <Status t={t} prefix="gr_" code={g.reason}/>, sortable: true },
+            ]}
+            commands={data.capabilities.trainingPlan ? [{ key: 'plan', kind: 'custom', selection: 'one', label: t.planGap, disabledReason: () => busy ? t.saving : null, run: ([g]) => setCreating(g) }] : []}/>)
         : <StateMessage kind={data.gapState === 'NotRequested' ? 'info' : 'unknown'} title={word(t, 'gap_', data.gapState)}>{word(t, 'gapText_', data.gapState)}</StateMessage>}
       {data.gapState === 'NotRequested' && <p><Button variant="outline" onClick={() => go('/app/training-position-matrix')}>{t.toMatrix}</Button></p>}
       {data.gapsTruncated && <p className="ir-note">{t.listTruncated}</p>}

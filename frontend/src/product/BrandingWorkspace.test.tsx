@@ -43,6 +43,9 @@ it('saves the company name and shows it in the shell at once', async () => {
   render(<><ShellProbe/><BrandingWorkspace/></>)
   const name = await screen.findByRole('textbox', { name: 'Company name' })
   await waitFor(() => expect(screen.getByTestId('shell-name')).toHaveTextContent('FICTIONAL Denizcilik'))
+  // UXF-09: the fields stand in the shared column section and the save sits in the shared action row.
+  expect(name.closest('fieldset.form-section')).not.toBeNull()
+  expect(screen.getByRole('button', { name: 'Save brand' }).closest('[role="group"]')).toHaveClass('record-form-actions')
   fireEvent.change(name, { target: { value: '  FICTIONAL Liman A.Ş.  ' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save brand' }))
   await waitFor(() => expect(sent[0]).toEqual({ path: 'tenant-branding', body: { expectedVersion: 5, displayName: 'FICTIONAL Liman A.Ş.', shortName: 'FD', palette: 'harbor', mode: 'system' } }))

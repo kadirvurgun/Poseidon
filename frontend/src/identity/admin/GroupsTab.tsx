@@ -4,6 +4,7 @@ import { Badge } from '../../components/ui/badge'
 import { ConfirmAction, DefinitionGrid, DefinitionPanel, DeleteRecord } from '../../components/patterns/DefinitionGrid'
 import type { GridCommand } from '../../components/patterns/EntityGrid'
 import { usePatternText } from '../../components/patterns/text'
+import { RecordFormActions } from '../../components/patterns/RecordForm'
 import type { Locale } from '../../i18n'
 import { userAdminApi, type PermissionOption } from '../../product/user-admin-api'
 import { accessRolesApi } from '../../product/access-roles-api'
@@ -60,8 +61,8 @@ export function GroupsTab({ language, session }: { language: Locale; session: Id
           <small id="group-code-hint" className="identity-hint">{t.codeHint}</small></div>
         <div className="form-field identity-field"><label htmlFor="group-name">{t.name}</label><input id="group-name" value={name} maxLength={200} onChange={e => setName(e.target.value)}/></div>
         <div className="form-field identity-field"><label htmlFor="group-desc">{t.description}</label><textarea id="group-desc" value={description} maxLength={1000} onChange={e => setDescription(e.target.value)}/></div></div>
-        <div className="identity-actions definition-panel__actions"><Button type="button" variant="outline" onClick={close}>{shared.cancel}</Button>
-          <Button type="submit" disabled={cmd.busy || !codeOk || !name.trim()}>{t.create}</Button></div>
+        <RecordFormActions label={t.groupCreate} start={<Button type="button" variant="outline" onClick={close}>{shared.cancel}</Button>}
+          submit={<Button type="submit" disabled={cmd.busy || !codeOk || !name.trim()}>{t.create}</Button>}/>
       </form></DefinitionPanel>
     : selected ? <DefinitionPanel key={selected} title={row?.name ?? t.groupDetail} eyebrow={t.tab_groups} code={row?.code} language={language} onClose={close} testId="group-detail"
         actions={manage && row ? mode === 'edit' ? <Button type="button" variant="outline" onClick={() => setMode('view')}>{shared.close}</Button> : <>
@@ -125,7 +126,7 @@ function GroupBody({ g, t, language, groupable, busy, link, save }: {
     <form className="form-sheet identity-form" aria-label={t.groupEdit} onSubmit={e => { e.preventDefault(); if (name.trim()) void save({ name: name.trim(), description: description.trim() || null, status: g.group.status, expectedVersion: g.group.version }) }}>
       <div className="form-grid"><div className="form-field identity-field"><label htmlFor={`g-name-${g.group.id}`}>{t.name}</label><input id={`g-name-${g.group.id}`} value={name} maxLength={200} disabled={!manage} onChange={e => setName(e.target.value)}/></div>
       <div className="form-field identity-field"><label htmlFor={`g-desc-${g.group.id}`}>{t.description}</label><textarea id={`g-desc-${g.group.id}`} value={description} maxLength={1000} disabled={!manage} onChange={e => setDescription(e.target.value)}/></div></div>
-      {manage && <div className="identity-actions"><Button type="submit" disabled={disabled || !name.trim()}>{shared.save}</Button></div>}
+      {manage && <RecordFormActions label={t.groupEdit} submit={<Button type="submit" disabled={disabled || !name.trim()}>{shared.save}</Button>}/>}
     </form>
 
     <h4>{t.groupMembers}</h4>

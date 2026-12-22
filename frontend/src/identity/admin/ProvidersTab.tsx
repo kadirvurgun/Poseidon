@@ -4,6 +4,7 @@ import { Badge } from '../../components/ui/badge'
 import { DefinitionFacts, DefinitionGrid, DefinitionPanel, DeleteRecord } from '../../components/patterns/DefinitionGrid'
 import type { GridCommand } from '../../components/patterns/EntityGrid'
 import { usePatternText } from '../../components/patterns/text'
+import { RecordFormActions } from '../../components/patterns/RecordForm'
 import type { Locale } from '../../i18n'
 import { defaultAuthority, identityAdminApi, providerKinds, type Provider, type ProviderCommand, type ProviderKind } from '../identity-admin-api'
 import { copyText, identitySharedCopy, word } from '../identity-ui'
@@ -112,7 +113,7 @@ export function ProviderForm({ provider, t, language, onClose, onSaved }: { prov
     if (result !== undefined) onSaved()
   }
   const field = (id: string, label: string, value: string, set: (v: string) => void, hint?: string, extra: Record<string, unknown> = {}) =>
-    <div className="identity-field"><label htmlFor={id}>{label}</label><input id={id} value={value} onChange={e => set(e.target.value)} aria-describedby={hint ? `${id}-hint` : undefined} {...extra}/>
+    <div className="form-field identity-field"><label htmlFor={id}>{label}</label><input id={id} value={value} onChange={e => set(e.target.value)} aria-describedby={hint ? `${id}-hint` : undefined} {...extra}/>
       {hint && <small id={`${id}-hint`} className="identity-hint">{hint}</small>}</div>
   return <form className="form-sheet identity-form identity-section" aria-label={provider ? t.providerEdit : t.providerCreate} data-testid="provider-form" onSubmit={e => { e.preventDefault(); void submit() }}>
     <CommandNotice state={cmd} language={language} t={t}/>
@@ -146,7 +147,7 @@ export function ProviderForm({ provider, t, language, onClose, onSaved }: { prov
       <small id="prov-secret-hint" className="identity-hint" data-secret-set={provider?.secretSet ?? false}>{provider?.secretSet ? t.secretStored : t.secretNone} {t.secretWriteOnly}</small></div>
     {provider?.secretSet && <div className="form-field identity-field"><label><input type="checkbox" checked={clearSecret} onChange={e => { setClearSecret(e.target.checked); if (e.target.checked) setSecret('') }}/> {t.clearSecret}</label></div>}
     {field('prov-domains', t.allowedDomains, domains, setDomains, t.allowedDomainsHint)}</div>
-    <div className="identity-actions"><Button type="button" variant="outline" onClick={onClose}>{shared.cancel}</Button>
-      <Button type="submit" disabled={cmd.busy || !codeOk || !displayName.trim()}>{shared.save}</Button></div>
+    <RecordFormActions label={provider ? t.providerEdit : t.providerCreate} start={<Button type="button" variant="outline" onClick={onClose}>{shared.cancel}</Button>}
+      submit={<Button type="submit" disabled={cmd.busy || !codeOk || !displayName.trim()}>{shared.save}</Button>}/>
   </form>
 }

@@ -2,7 +2,7 @@ import { Fragment, useCallback, useMemo, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
-import { ConfirmAction, DefinitionGrid, DefinitionPanel, FormField, FourEyesNote, fieldProps, matchesSearch, patternText, useSuccessToast, type GridCommand } from '../components/patterns'
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, FormField, FourEyesNote, RecordFormActions, fieldProps, matchesSearch, patternText, useSuccessToast, type GridCommand } from '../components/patterns'
 import { configApi, type Definition, type DefinitionContent, type DefinitionKind, type DefinitionList, type FieldDefinition, type LookupItem } from './config-reports-api'
 import { DynamicFieldConditionEditor, type ListOption } from './DynamicFieldConditionEditor'
 import { SeverityPolicyPanel } from './SeverityPolicyPanel'
@@ -152,14 +152,16 @@ function Definitions({ kind, list, lookups, view, selection, onSelect, notify }:
               <select {...fieldProps('new-field-form')} value={newCode} onChange={e => setNewCode(e.target.value)}><option value="">{t.choose}</option>
                 {codes.map(code => <option key={code} value={code}>{word(t, 'record_', code)}</option>)}</select>
             </FormField></div>
-            <EnterpriseActions><Button type="button" variant="outline" onClick={() => onSelect(null)}>{t.cancel}</Button><Button type="submit" disabled={!codes.includes(newCode)}>{t.continue}</Button></EnterpriseActions>
+            <RecordFormActions label={g7.newField} language={language} start={<Button type="button" variant="outline" onClick={() => onSelect(null)}>{t.cancel}</Button>}
+              submit={<Button type="submit" disabled={!codes.includes(newCode)}>{t.continue}</Button>}/>
           </form></DefinitionPanel>
         : creating ? <DefinitionPanel title={t.newList} onClose={() => onSelect(null)} language={language} testId="definition-new">
           <form className="form-sheet config-form" onSubmit={e => { e.preventDefault(); if (validListCode(newCode, codes)) { onSelect({ code: newCode, creating: false, editing: true }); setNewCode('') } }}>
             <div className="form-grid"><FormField id="new-list-code" label={t.listCode} required hint={t.listCodeHint} error={codeProblem} language={language}>
               <input {...fieldProps('new-list-code', codeProblem, true)} value={newCode} maxLength={40} onChange={e => setNewCode(e.target.value.toUpperCase())}/>
             </FormField></div>
-            <EnterpriseActions><Button type="button" variant="outline" onClick={() => onSelect(null)}>{t.cancel}</Button><Button type="submit" disabled={!validListCode(newCode, codes)}>{t.continue}</Button></EnterpriseActions>
+            <RecordFormActions label={t.newList} language={language} start={<Button type="button" variant="outline" onClick={() => onSelect(null)}>{t.cancel}</Button>}
+              submit={<Button type="submit" disabled={!validListCode(newCode, codes)}>{t.continue}</Button>}/>
           </form></DefinitionPanel>
         : group?.system ? <DefinitionPanel key={group.code} title={nameOf(group)} onClose={() => onSelect(null)} language={language} testId="definition-system">
             <p><Badge tone="neutral">{t.readOnly}</Badge></p><p className="config-hint">{t.systemListsHint}</p>
@@ -283,13 +285,15 @@ function DefinitionEditor({ addField = false, editing, onEditing, kind, group, l
       </table>
       {err('items') && <p className="config-error">{err('items')}</p>}{err('fields') && <p className="config-error">{err('fields')}</p>}
       <p className="config-hint">{kind === 'LOOKUP_LIST' ? t.removeHint : t.fieldHint}</p>
-      <EnterpriseActions align="between">
+      <EnterpriseActions align="start">
         <Button type="button" variant="outline" onClick={() => setContent(c => kind === 'LOOKUP_LIST'
           ? { ...c, items: [...c.items, { code: '', label: '', active: true, order: (c.items.length + 1) * 10 }] }
           : { ...c, fields: [...c.fields, blankField(c.fields.length)] })}>{kind === 'LOOKUP_LIST' ? t.addValue : t.addField}</Button>
-        <Button type="button" variant="outline" onClick={() => { setContent(structuredClone(base)); setErrors({}); setProblem(null); onEditing(false) }}>{t.cancel}</Button>
-        <Button type="button" onClick={() => void save()}>{t.saveDraft}</Button>
       </EnterpriseActions>
+      {/* UXF-09: the shared form action bar: Cancel first, Save draft last (publishing is the other person's decision below). */}
+      <RecordFormActions sticky label={t.saveDraft} language={language}
+        start={<Button type="button" variant="outline" onClick={() => { setContent(structuredClone(base)); setErrors({}); setProblem(null); onEditing(false) }}>{t.cancel}</Button>}
+        draft={<Button type="button" onClick={() => void save()}>{t.saveDraft}</Button>}/>
     </fieldset>}
     {group.draft && group.draft.missing.length > 0 && <><h3>{t.missingTitle}</h3><ul>{group.draft.missing.map(m => <li key={m} data-missing={m}>
       {m.startsWith('list:') ? fill(t.missingList, { code: m.slice(5) }) : m.startsWith('field:') ? fill(gridCopy[language].missingField, { form: word(t, 'record_', m.slice(6).split('.')[0]), field: m.slice(6).split('.').slice(1).join('.') }) : m.startsWith('condition:') ? fill(t.missingCondition, { field: m.slice(10) }) : word(t, 'missing_', m)}</li>)}</ul></>}
@@ -301,8 +305,9 @@ function DefinitionEditor({ addField = false, editing, onEditing, kind, group, l
       <div className="form-field"><label htmlFor="decision-from">{t.effectiveFrom}</label>
       <input id="decision-from" type="datetime-local" value={from} min={toLocal(new Date().toISOString())} onChange={e => setFrom(e.target.value)}/>
       <p className="config-hint">{t.effectiveHint}</p></div></div>
-      <EnterpriseActions>{group.draft.canWithdraw && <ConfirmAction variant="outline" label={t.withdraw} language={language} disabled={reason.trim().length < 10} onConfirm={() => void decide('WITHDRAW')}/>}
-        {group.draft.canPublish && <ConfirmAction label={t.publish} language={language} disabled={reason.trim().length < 10} onConfirm={() => void decide('PUBLISH')}/>}</EnterpriseActions>
+      <RecordFormActions label={t.decision} language={language}
+        start={group.draft.canWithdraw && <ConfirmAction variant="outline" label={t.withdraw} language={language} disabled={reason.trim().length < 10} onConfirm={() => void decide('WITHDRAW')}/>}
+        submit={group.draft.canPublish && <ConfirmAction label={t.publish} language={language} disabled={reason.trim().length < 10} onConfirm={() => void decide('PUBLISH')}/>}/>
     </fieldset>}
     {ownDraft && <FourEyesNote language={language}>{t.ownDraftHint}</FourEyesNote>}
     {group.history.length > 0 && <details><summary>{t.history}</summary><ul>{group.history.map(r => <li key={r.id}>

@@ -183,3 +183,32 @@ describe('integration profile page', () => {
     expect(await screen.findByText(/Adres, sunucu yöneticisinin izin verdiği adresler listesinde olmalı\./)).toBeInTheDocument()
   })
 })
+
+// UXF-09: the deliveries of a profile are the standard grid (server pages, page size, CSV); the profile form ends in the shared action bar.
+describe('UXF-09 grid and form bar', () => {
+  it('shows the deliveries in the grid and asks the server for another page size', async () => {
+    const user = userEvent.setup()
+    const base = fetcher.getMockImplementation()!
+    fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.includes(`/integration/profiles/${draftId}/deliveries`)
+      ? json({ items: [{ id: '77777777-7777-4777-8777-777777777701', eventType: 'INTEGRATION_RUN_FINISHED', sourceId: 'run-1', occurredAt: '2026-12-21T09:00:00Z',
+        state: 'FAILED', attempts: 3, lastAttemptAt: null, nextAttemptAt: null, statusCode: 500, durationMs: 40, errorCode: null }], offset: 0, limit: 25, total: 1 })
+      : base(url, init))
+    history.replaceState(null, '', `/app/integration-hub/${draftId}`)
+    render(<IntegrationProfileWorkspace/>)
+    await user.click(await screen.findByRole('tab', { name: 'Olaylar' }))
+    const panel = screen.getByRole('tabpanel')
+    const row = await waitFor(() => { const found = panel.querySelector('tr[data-row-key]'); if (!found) throw new Error('no row'); return found as HTMLElement })
+    expect(row).toHaveTextContent('HTTP 500')
+    expect(within(panel).getByRole('button', { name: /Dışa aktar|Export/ })).toBeEnabled()
+    await user.selectOptions(within(panel).getByRole('combobox', { name: /sayfa|page/i }), '50')
+    await waitFor(() => expect(fetcher.mock.calls.some(([url]) => String(url).endsWith(`/integration/profiles/${draftId}/deliveries?offset=0&limit=50`))).toBe(true))
+  })
+
+  it('puts Cancel first and Save last in the action bar of the profile form', async () => {
+    history.replaceState(null, '', `/app/integration-hub/${draftId}/edit`)
+    render(<IntegrationProfileWorkspace/>)
+    await screen.findByLabelText('Ad')
+    const bar = screen.getByRole('group', { name: 'Profili düzenle' })
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Vazgeç', 'Kaydet'])
+  })
+})
