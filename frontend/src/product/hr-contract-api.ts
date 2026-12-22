@@ -1,6 +1,6 @@
 import { ApiError, request } from './api'
 import { calendar } from './date-validation'
-import { arr, bool, changeShape, decodeHr, guid, int, labelShape, listed, nul, one, rec, sourceKinds, text, time, type Check, type Listed, type PersonLabel, type StateChange } from './hr-api'
+import { arr, bool, changeShape, decodeHr, guid, int, labelShape, listed, nul, one, optionalMember, rec, sourceKinds, text, time, type Check, type Listed, type PersonLabel, type StateChange } from './hr-api'
 
 // SCREENS-HR-CONTRACT / 52.01 HR06-HR08. Closed shapes as in hr-api; which step is possible is decided only by the server (allowedActions).
 export const contractStates = ['Draft', 'InReview', 'Active', 'EndRequested', 'Terminated', 'Superseded', 'Cancelled'] as const
@@ -12,10 +12,10 @@ export const movementReasons = ['EnteredByMistake', 'DatesChanged', 'EvidenceMis
 const day: Check<string> = calendar
 
 const typeActions = ['Active', 'Cancelled', 'Retired'] as const
-export type ContractType = { id: string; legalEntityId: string; code: string; name: string; noticeDays: number | null; state: 'Draft' | 'Active' | 'Retired' | 'Cancelled'; approvedAt: string | null
+export type ContractType = { id: string; legalEntityId: string; code: string; name: string; nameEn?: string | null; noticeDays: number | null; state: 'Draft' | 'Active' | 'Retired' | 'Cancelled'; approvedAt: string | null
   revision: number; version: number; allowedActions: typeof typeActions[number][]; stateChanges: StateChange[] | null }
-export const contractTypeShape = rec<ContractType>({ id: guid, legalEntityId: guid, code: text, name: text, noticeDays: nul(int), state: one(['Draft', 'Active', 'Retired', 'Cancelled']), approvedAt: nul(time),
-  revision: int, version: int, allowedActions: arr(one(typeActions), 3), stateChanges: nul(arr(changeShape)) })
+export const contractTypeShape = optionalMember(rec<Omit<ContractType, 'nameEn'>>({ id: guid, legalEntityId: guid, code: text, name: text, noticeDays: nul(int), state: one(['Draft', 'Active', 'Retired', 'Cancelled']), approvedAt: nul(time),
+  revision: int, version: int, allowedActions: arr(one(typeActions), 3), stateChanges: nul(arr(changeShape)) }), 'nameEn', nul(text))
 
 const contractActions = ['Edit', 'Submit', 'Cancel', 'VerifyEvidence', 'RejectEvidence', 'Activate', 'Return', 'Reject', 'Renew', 'Correct', 'RequestEnd', 'ApproveEnd', 'RefuseEnd'] as const
 export type ContractAction = typeof contractActions[number]

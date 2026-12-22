@@ -10,6 +10,10 @@ export const trainingCategories = ['Stcw', 'Company', 'Familiarization', 'Other'
 export type TrainingCategory = typeof trainingCategories[number]
 export type TrainingTypeRow = Readonly<{
   id: string; code: string; name: string; category: TrainingCategory; validityMonths: number | null; notes: string | null
+  // UXF-02: optional English wording of the name (null = not recorded).
+  nameEn: string | null
+  // UXF-08: optional English wording of the notes (null or absent = not recorded).
+  notesEn?: string | null
   status: TrainingTypeStatus; statusChangedAt: string | null; statusReason: string | null
   revision: number; version: number; canManage: boolean; canDelete: boolean
 }>
@@ -26,12 +30,12 @@ export function decodeTrainingTypeRow(value: unknown): TrainingTypeRow {
   if (!isObject(value)) throw new ApiError(502, 'invalid_contract')
   const v = value
   if (typeof v.id !== 'string' || typeof v.code !== 'string' || typeof v.name !== 'string' || !isTrainingCategory(v.category) ||
-      !validity(v.validityMonths) || !optStr(v.notes) ||
+      !validity(v.validityMonths) || !optStr(v.notes) || !optStr(v.nameEn) || !optStr(v.notesEn) ||
       (v.status !== 'Active' && v.status !== 'Inactive') || !optStr(v.statusChangedAt) || !optStr(v.statusReason) ||
       !count(v.revision) || (v.revision as number) < 1 || typeof v.version !== 'number' || !Number.isSafeInteger(v.version) || v.version < 1 ||
       typeof v.canManage !== 'boolean' || typeof v.canDelete !== 'boolean') throw new ApiError(502, 'invalid_contract')
   return {
-    id: v.id, code: v.code, name: v.name, category: v.category, validityMonths: (v.validityMonths as number | null | undefined) ?? null, notes: text(v.notes),
+    id: v.id, code: v.code, name: v.name, category: v.category, validityMonths: (v.validityMonths as number | null | undefined) ?? null, notes: text(v.notes), nameEn: text(v.nameEn), notesEn: text(v.notesEn),
     status: v.status, statusChangedAt: text(v.statusChangedAt), statusReason: text(v.statusReason), revision: v.revision as number, version: v.version,
     canManage: v.canManage, canDelete: v.canDelete,
   }
@@ -61,12 +65,14 @@ const json = (csrf: string, key: string) => ({ 'Content-Type': 'application/json
 export const listTrainingTypes = async (query: GridQuery, signal: AbortSignal) => decodeTrainingTypePage(await request<unknown>(trainingTypesPath(query), signal))
 export const trainingTypeRow = async (id: string, signal: AbortSignal) => decodeTrainingTypeRow(await request<unknown>(`training-types/${encodeURIComponent(id)}`, signal))
 
-export type TrainingTypeDraft = Readonly<{ code: string; name: string; category: string; validityMonths: string; notes: string }>
+export type TrainingTypeDraft = Readonly<{ code: string; name: string; category: string; validityMonths: string; notes: string; nameEn?: string; notesEn?: string }>
 // An empty validity is sent as null ("not recorded"); it is never replaced by a default.
 export function trainingTypeBody(draft: TrainingTypeDraft, expectedVersion: number | null) {
   const months = draft.validityMonths.trim()
   const body = { code: draft.code.trim(), name: draft.name.trim(), category: draft.category,
-    validityMonths: months === '' ? null : Number(months), notes: draft.notes.trim() || null }
+    validityMonths: months === '' ? null : Number(months), notes: draft.notes.trim() || null,
+    // UXF-02: the English name is sent only when written; an update without it clears it.
+    ...(draft.nameEn?.trim() ? { nameEn: draft.nameEn.trim() } : {}), ...(draft.notesEn?.trim() ? { notesEn: draft.notesEn.trim() } : {}) }
   return expectedVersion === null ? body : { ...body, expectedVersion }
 }
 export async function saveTrainingType(id: string | null, body: object, csrf: string, key: string, signal: AbortSignal) {

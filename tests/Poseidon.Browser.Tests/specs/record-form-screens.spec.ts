@@ -75,9 +75,10 @@ for (const screen of screens) for (const width of [390, 768, 1024, 1440]) {
         const form = page.locator(screen.ready).first();
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
         expect((await form.boundingBox())!.width).toBeLessThanOrEqual(1120);
-        // Counted by where the fields start: a fieldset does not report the columns that it was laid out with.
+        // Counted by where the fields start: a fieldset does not report the columns that it was laid out with. A display:contents wrapper (the TR/EN pair of UXF-02)
+        // lays its own fields out in the grid, so they are counted.
         const counts = await form.locator('.form-grid').evaluateAll(grids => grids.filter(g => g.getClientRects().length > 0).map(g =>
-            new Set([...g.children].filter(x => x.matches('.enterprise-form-field, .form-field, .fact-field')).map(x => Math.round(x.getBoundingClientRect().left))).size));
+            new Set([...g.children].flatMap(x => getComputedStyle(x).display === 'contents' ? [...x.children] : [x]).filter(x => x.matches('.enterprise-form-field, .form-field, .fact-field')).map(x => Math.round(x.getBoundingClientRect().left))).size));
         expect(counts.length).toBeGreaterThan(0);
         // A form in the side panel follows the width of the panel: one column beside the list, two where the panel stands under it.
         if (width === 390 || screen.panel && width > 900) expect(Math.max(...counts)).toBe(1); else expect(Math.max(...counts)).toBeGreaterThanOrEqual(2);

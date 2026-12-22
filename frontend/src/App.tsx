@@ -97,6 +97,7 @@ import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { ClassificationWorkspace } from './product/ClassificationWorkspace';
 import { PartCatalogWorkspace } from './product/PartCatalogWorkspace';
 import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
+import { IntegrationProfileWorkspace } from './product/IntegrationProfileWorkspace';
 import { EquipmentTypeWorkspace } from './product/EquipmentTypeWorkspace';
 import { DigitalAssetsWorkspace } from './product/DigitalAssetsWorkspace';
 import { CyberResilienceWorkspace } from './product/CyberResilienceWorkspace';
@@ -158,6 +159,8 @@ const appRoutes: readonly AppRouteRule[] = [
     // SCREENS-COMPLIANCE-1: 13.05 compliance, code library and change screens over one server read.
     ['RegulatoryScreensWorkspace', path => !!(readRegulatoryRoute(path).screen), () => <RegulatoryScreensWorkspace />],
     // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126 (read-only command and role screens over one server read).
+    // UXF-05: the integration hub opens on the integration profile grid (before the command dashboard that owned it).
+    ['IntegrationProfileWorkspace', path => /^\/app\/integration-hub(?:\/|$)/.test(path), () => <IntegrationProfileWorkspace />],
     ['CommandDashboardWorkspace', path => !!(readCommandRoute(path).screen), () => <CommandDashboardWorkspace />],
     ['ExecutiveDashboardWorkspace', path => /^\/app\/executive-dashboard(?:\/|$)/.test(path), () => <ExecutiveDashboardWorkspace />],
     ['AnalyticsReportsWorkspace', path => /^\/app\/analytics-reports(?:\/|$)/.test(path), () => <AnalyticsReportsWorkspace />],

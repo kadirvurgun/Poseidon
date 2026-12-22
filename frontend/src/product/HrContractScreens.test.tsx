@@ -217,7 +217,7 @@ it('keeps an empty notice setting empty', async () => {
   const user = userEvent.setup(); open('contracts/types')
   expect(await screen.findByText('Notice days not configured')).toBeTruthy()
   const f = await form('Add contract type')
-  await user.selectOptions(f.getByLabelText(/^Company/), companyId); await user.type(f.getByLabelText(/^Code/), 'NEW'); await user.type(f.getByLabelText(/^Name/), 'FICTIONAL')
+  await user.selectOptions(f.getByLabelText(/^Company/), companyId); await user.type(f.getByLabelText(/^Code/), 'NEW'); await user.type(f.getByLabelText(/^Name(?! –)/), 'FICTIONAL')
   await user.click(f.getByRole('button', { name: 'Save draft', hidden: true }))
   await waitFor(() => expect(writes).toHaveLength(1))
   expect(body()).toEqual({ legalEntityId: companyId, code: 'NEW', name: 'FICTIONAL', noticeDays: null })

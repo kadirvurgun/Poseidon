@@ -4881,6 +4881,47 @@
         "x-poseidon-profile": "NATIVE-CREDENTIAL-COMMAND-1"
       }
     },
+    "/api/v1/identity/accounts/sign-in-security": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Sign-in security of every local credential of the tenant (status, lockout, authenticator app, e-mail code, last sign-in); at most 2000 rows, no e-mail or secret. Accounts without a row sign in through an external provider. Requires identity.account.read or identity.account.manage with tenant-wide scope.",
+        "operationId": "ListIdentityAccountSignInSecurity",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountSignInSecurityDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/identity/impersonation": {
       "post": {
         "tags": [
@@ -6615,6 +6656,36 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/usage-health": {
+      "get": {
+        "tags": [
+          "UsageHealthEndpoints"
+        ],
+        "operationId": "GetUsageHealth",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageHealthDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/vessels/{vessel}/crew/{assignment}/personal-files": {
       "get": {
         "tags": [
@@ -7765,6 +7836,679 @@
           }
         },
         "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/integration/profiles": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "CreateIntegrationProfile",
+        "description": "Create a profile as a draft (name unique per company ⇒ 409 duplicate_name). A draft may be incomplete. Integration administrator (connector write right, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Secret values are never accepted: only the name of an operator secret store entry.",
+        "operationId": "CreateIntegrationProfile",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationProfileCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationProfileDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "get": {
+        "tags": [
+          "IntegrationProfileEndpoints"
+        ],
+        "description": "Profile grid: q searches name and address; status DRAFT|ENABLED|DISABLED|all; connectorType; direction; sort name|connectorType|direction|status|lastTestAt|updatedAt.",
+        "operationId": "ListIntegrationProfiles",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "connectorType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dir",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationProfilePageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/integration/profiles/{id}": {
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "UpdateIntegrationProfile",
+        "description": "Edit a draft or switched-off profile; an enabled profile ⇒ 409 profile_enabled (switch it off first). The company does not change. Integration administrator (connector write right, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Secret values are never accepted: only the name of an operator secret store entry.",
+        "operationId": "UpdateIntegrationProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationProfileCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationProfileDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "delete": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "DeleteIntegrationProfile",
+        "description": "Delete a draft or switched-off profile with its delivery history; an enabled profile ⇒ 409 profile_enabled (Pasifleştir first). Integration administrator (connector write right, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Secret values are never accepted: only the name of an operator secret store entry.",
+        "operationId": "DeleteIntegrationProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationProfileVersionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "get": {
+        "tags": [
+          "IntegrationProfileEndpoints"
+        ],
+        "operationId": "GetIntegrationProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationProfileDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/integration/profiles/{id}/status": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "ChangeIntegrationProfileStatus",
+        "description": "ENABLED needs a complete profile (409 profile_incomplete, errors.missing) and a successful connection test of the current revision (409 profile_test_required); an HTTP profile's address must be an operator allow-list entry of its company (422 endpoint_not_allowed); DISABLED switches it off. Integration administrator (connector write right, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Secret values are never accepted: only the name of an operator secret store entry.",
+        "operationId": "ChangeIntegrationProfileStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationProfileStatusCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationProfileDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/profiles/{id}/test": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "TestIntegrationProfile",
+        "description": "Real outbound connection test from the server: HTTPS GET (REST API, ERP) or a signed PROFILE_TEST webhook POST (Webhook). SSRF guarded (public addresses only unless the operator allowed a company network; no redirect; 10 s). A profile that signs in (auth other than NONE) is tested only when its address is an operator allow-list entry of its company (Integration:EndpointPolicies) ⇒ otherwise 422 endpoint_not_allowed, nothing is called. The result (status code, duration, closed error code) is recorded on the profile and audited. At most one test per profile every 5 s ⇒ 429 test_too_frequent. File and e-mail profiles ⇒ 409 test_not_supported.",
+        "operationId": "TestIntegrationProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
       }
     },
     "/api/v1/recommendation-inbox": {
@@ -35814,6 +36558,37 @@
         "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
       }
     },
+    "/api/v1/copilot/chat": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CopilotChat",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopilotChatCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopilotChatReplyDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
+      }
+    },
     "/api/v1/company-rules": {
       "get": {
         "tags": [
@@ -35908,6 +36683,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/company-rules/{id}/discard": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CompanyRuleDiscard",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyRuleDiscardCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyRuleDto"
                 }
               }
             }
@@ -36482,6 +37299,133 @@
           }
         },
         "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/tenant-branding/logo": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TenantLogoSave",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantLogoCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantBrandingDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TenantLogoRead",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/ai-settings": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "The tenant switches ai.translation.enabled (\"Yapay zekâ ile çeviri\") and ai.chat.enabled (\"Yapay zekâ asistanı (sohbet)\"): effective value, the stored company choice (null = product default: on while an AI service is configured) and whether the caller may change it or translate.",
+        "operationId": "AiSettingsRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "config.approve with write attribution; antiforgery. chatEnabled (optional, null = unchanged) is the switch ai.chat.enabled of the Copilot conversation. expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict).",
+        "operationId": "AiSettingsSave",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiSettingCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-STATE-COMMAND-1"
+      }
+    },
+    "/api/v1/translations": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Translates one definition text (tr⇄en, at most 2000 characters) with the configured AI service. Write-class permission, antiforgery, rate limited. 422 translation_disabled while the tenant switch is off; 503 translation_unavailable without a service. Nothing is stored.",
+        "operationId": "AiTranslate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
       }
     },
     "/api/v1/governance/reviews": {
@@ -37978,6 +38922,93 @@
           }
         },
         "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/profiles/options": {
+      "get": {
+        "tags": [
+          "IntegrationProfileEndpoints"
+        ],
+        "operationId": "IntegrationProfileOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationProfileOptionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/integration/profiles/{id}/deliveries": {
+      "get": {
+        "tags": [
+          "IntegrationProfileEndpoints"
+        ],
+        "operationId": "ListIntegrationProfileDeliveries",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationProfileDeliveryPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
     "/api/v1/recommendation-reviews/{id}": {
@@ -45359,7 +46390,7 @@
         "tags": [
           "ParameterEndpoints"
         ],
-        "description": "config.read. Visible parameter roots (25 per page). Optional query key, state PENDING|SCHEDULED, offset; or the exact context key+scopeKind+scopeId+applicability. Pending, current and future approved selections; no hidden total.",
+        "description": "config.read. Visible parameter roots (25 per page). Optional query key, state PENDING|SCHEDULED|PLANNED (pending or approved-future), offset; or the exact context key+scopeKind+scopeId+applicability. Pending, current and future approved selections; no hidden total.",
         "operationId": "ListParameterChanges",
         "responses": {
           "200": {
@@ -45638,6 +46669,121 @@
         ],
         "description": "config.reject. Independent reviewer only; REJECTED is terminal and never selectable.",
         "operationId": "RejectParameterChange",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideParameterChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterCommandDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-STORED-OUTCOME-1"
+      }
+    },
+    "/api/v1/parameter-changes/{id}/commands/withdraw": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "config.draft. UXF-03: the author takes back an own open proposal (WITHDRAWN, never selectable). Approved selections are never withdrawn.",
+        "operationId": "WithdrawParameterChange",
         "parameters": [
           {
             "name": "id",
@@ -59453,6 +60599,42 @@
           }
         }
       },
+      "AccountSignInSecurityDto": {
+        "required": [
+          "accountId",
+          "status",
+          "locked",
+          "totpEnabled",
+          "emailOtpEnabled",
+          "lastSignInAt"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "totpEnabled": {
+            "type": "boolean"
+          },
+          "emailOtpEnabled": {
+            "type": "boolean"
+          },
+          "lastSignInAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "AdminCredentialDto": {
         "required": [
           "accountId",
@@ -59538,6 +60720,98 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "AiSettingCommand": {
+        "required": [
+          "translationEnabled",
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "translationEnabled": {
+            "type": "boolean"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "chatEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "AiSettingsDto": {
+        "required": [
+          "key",
+          "translationEnabled",
+          "providerReady",
+          "tenantChoice",
+          "source",
+          "canManage",
+          "canTranslate",
+          "version",
+          "maxText",
+          "chatEnabled",
+          "chatChoice",
+          "chatSource"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "translationEnabled": {
+            "type": "boolean"
+          },
+          "providerReady": {
+            "type": "boolean"
+          },
+          "tenantChoice": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "canTranslate": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "maxText": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "chatEnabled": {
+            "type": "boolean"
+          },
+          "chatChoice": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "chatSource": {
+            "type": "string"
           }
         }
       },
@@ -66123,6 +67397,23 @@
         },
         "additionalProperties": false
       },
+      "CompanyRuleDiscardCommand": {
+        "required": [
+          "expectedVersion",
+          "contentHash"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "contentHash": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "CompanyRuleDto": {
         "required": [
           "id",
@@ -69881,6 +71172,92 @@
             ]
           }
         }
+      },
+      "CopilotChatCommand": {
+        "required": [
+          "turns",
+          "vesselId"
+        ],
+        "type": "object",
+        "properties": {
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopilotChatTurnDto"
+            }
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CopilotChatReplyDto": {
+        "required": [
+          "status",
+          "provider",
+          "model",
+          "text",
+          "sources",
+          "recordsUsed",
+          "recordsLimited",
+          "answeredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopilotSourceDto"
+            }
+          },
+          "recordsUsed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recordsLimited": {
+            "type": "boolean"
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CopilotChatTurnDto": {
+        "required": [
+          "role",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "CopilotClaimDto": {
         "required": [
@@ -82850,6 +84227,18 @@
                 "$ref": "#/components/schemas/DynamicFieldCondition"
               }
             ]
+          },
+          "labelEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "helpEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -82934,6 +84323,18 @@
           },
           "state": {
             "$ref": "#/components/schemas/DynamicFieldState"
+          },
+          "labelEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "helpEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -82956,6 +84357,12 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "labelEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -84395,6 +85802,18 @@
               "null",
               "string"
             ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -84428,7 +85847,8 @@
           "revision",
           "version",
           "canManage",
-          "canDelete"
+          "canDelete",
+          "nameEn"
         ],
         "type": "object",
         "properties": {
@@ -84483,6 +85903,18 @@
           },
           "canDelete": {
             "type": "boolean"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -84578,6 +86010,18 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -85467,6 +86911,18 @@
               "null",
               "string"
             ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -85483,7 +86939,8 @@
           "version",
           "vesselCount",
           "canManage",
-          "canDelete"
+          "canDelete",
+          "nameEn"
         ],
         "type": "object",
         "properties": {
@@ -85532,6 +86989,18 @@
           },
           "canDelete": {
             "type": "boolean"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -85597,6 +87066,18 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -88248,6 +89729,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -88320,6 +89807,12 @@
             "items": {
               "$ref": "#/components/schemas/HrStateChangeDto"
             }
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -90047,6 +91540,12 @@
               "null",
               "string"
             ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -90115,6 +91614,12 @@
             "items": {
               "$ref": "#/components/schemas/HrStateChangeDto"
             }
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -97737,6 +99242,598 @@
           }
         }
       },
+      "IntegrationProfileCommand": {
+        "required": [
+          "name",
+          "companyId",
+          "connectorType",
+          "direction",
+          "endpointUrl",
+          "authType",
+          "secretId",
+          "secretVersion",
+          "events",
+          "schedule",
+          "catalogConnectorId",
+          "notes",
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "companyId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "connectorType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "direction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "endpointUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "authType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "secretId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "secretVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "events": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "schedule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "catalogConnectorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IntegrationProfileCompanyDto": {
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "IntegrationProfileConnectorDto": {
+        "required": [
+          "id",
+          "companyId",
+          "code",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "IntegrationProfileDeliveryDto": {
+        "required": [
+          "id",
+          "eventType",
+          "sourceId",
+          "occurredAt",
+          "state",
+          "attempts",
+          "lastAttemptAt",
+          "nextAttemptAt",
+          "statusCode",
+          "durationMs",
+          "errorCode"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventType": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "nextAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "statusCode": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "durationMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "errorCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "IntegrationProfileDeliveryPageDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntegrationProfileDeliveryDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "IntegrationProfileDto": {
+        "required": [
+          "id",
+          "companyId",
+          "companyName",
+          "name",
+          "connectorType",
+          "direction",
+          "endpointUrl",
+          "authType",
+          "secretId",
+          "secretVersion",
+          "secretAvailable",
+          "events",
+          "schedule",
+          "catalogConnectorId",
+          "catalogConnectorCode",
+          "notes",
+          "status",
+          "statusChangedAt",
+          "revision",
+          "version",
+          "lastTest",
+          "missing",
+          "deliveries",
+          "canManage",
+          "canEdit",
+          "canDelete",
+          "canTest",
+          "provenance",
+          "createdAt",
+          "updatedAt",
+          "endpointListed"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "connectorType": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "endpointUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "authType": {
+            "type": "string"
+          },
+          "secretId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "secretVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "secretAvailable": {
+            "type": "boolean"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "schedule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "catalogConnectorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "catalogConnectorCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusChangedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "lastTest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IntegrationProfileTestDto"
+              }
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deliveries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canDelete": {
+            "type": "boolean"
+          },
+          "canTest": {
+            "type": "boolean"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endpointListed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IntegrationProfileEventDto": {
+        "required": [
+          "code",
+          "delivered"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "delivered": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IntegrationProfileOptionsDto": {
+        "required": [
+          "companies",
+          "connectors",
+          "events",
+          "allowPrivateAddresses"
+        ],
+        "type": "object",
+        "properties": {
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntegrationProfileCompanyDto"
+            }
+          },
+          "connectors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntegrationProfileConnectorDto"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntegrationProfileEventDto"
+            }
+          },
+          "allowPrivateAddresses": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IntegrationProfilePageDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total",
+          "canManage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntegrationProfileDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canManage": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IntegrationProfileStatusCommand": {
+        "required": [
+          "status",
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IntegrationProfileTestDto": {
+        "required": [
+          "at",
+          "outcome",
+          "statusCode",
+          "durationMs",
+          "errorCode",
+          "current"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "statusCode": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "durationMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "errorCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "current": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IntegrationProfileVersionCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
       "IntegrationReplayCommand": {
         "required": [
           "id",
@@ -98827,6 +100924,12 @@
           "order": {
             "type": "integer",
             "format": "int32"
+          },
+          "labelEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -108078,7 +110181,9 @@
           "writable",
           "managedAt",
           "effectiveState",
-          "effective"
+          "effective",
+          "lastChangedAt",
+          "pendingChangeId"
         ],
         "type": "object",
         "properties": {
@@ -108179,6 +110284,20 @@
                 "$ref": "#/components/schemas/ParameterEffectiveSummaryDto"
               }
             ]
+          },
+          "lastChangedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "pendingChangeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -108382,6 +110501,18 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notesEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -108500,6 +110631,18 @@
           },
           "equipmentTypeLinkState": {
             "type": "string"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notesEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -108630,6 +110773,18 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notesEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -114583,6 +116738,13 @@
               "null",
               "string"
             ]
+          },
+          "replacesRevisionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -126024,6 +128186,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "textEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -134470,6 +136638,26 @@
           },
           "logoState": {
             "type": "string"
+          },
+          "logo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TenantLogoDto"
+              }
+            ]
+          },
+          "logoLimits": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TenantLogoLimitsDto"
+              }
+            ]
           }
         }
       },
@@ -134540,6 +136728,12 @@
             "items": {
               "$ref": "#/components/schemas/SeverityRule"
             }
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -134750,6 +136944,105 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "TenantLogoCommand": {
+        "required": [
+          "expectedVersion",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "TenantLogoDto": {
+        "required": [
+          "url",
+          "type",
+          "width",
+          "height",
+          "bytes"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TenantLogoLimitsDto": {
+        "required": [
+          "types",
+          "maxBytes",
+          "minPixels",
+          "maxWidth",
+          "maxHeight",
+          "wideWidth",
+          "wideHeight",
+          "square"
+        ],
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxBytes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minPixels": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxWidth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxHeight": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "wideWidth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "wideHeight": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "square": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -138085,6 +140378,18 @@
               "null",
               "string"
             ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notesEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -138119,7 +140424,8 @@
           "revision",
           "version",
           "canManage",
-          "canDelete"
+          "canDelete",
+          "nameEn"
         ],
         "type": "object",
         "properties": {
@@ -138178,6 +140484,18 @@
           },
           "canDelete": {
             "type": "boolean"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notesEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -138312,6 +140630,18 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notesEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -138337,6 +140667,49 @@
           }
         },
         "additionalProperties": false
+      },
+      "TranslationCommand": {
+        "required": [
+          "text",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TranslationDto": {
+        "required": [
+          "text",
+          "from",
+          "to",
+          "provider"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        }
       },
       "TugAssignmentDto": {
         "required": [
@@ -143692,6 +146065,182 @@
           }
         }
       },
+      "UsageHealthDto": {
+        "required": [
+          "asOf",
+          "accounts",
+          "activeUsers7",
+          "activeUsers30",
+          "signIns7",
+          "signIns30",
+          "created30",
+          "modulesUsed30",
+          "modulesNeverUsed",
+          "neverSignedIn",
+          "hasData",
+          "modules",
+          "users"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accounts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeUsers7": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeUsers30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "signIns7": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "signIns30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "created30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modulesUsed30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modulesNeverUsed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "neverSignedIn": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasData": {
+            "type": "boolean"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageModuleDto"
+            }
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageUserDto"
+            }
+          }
+        }
+      },
+      "UsageModuleDto": {
+        "required": [
+          "module",
+          "created30",
+          "changes30",
+          "activeUsers30",
+          "lastActivityAt",
+          "everUsed",
+          "privateActors"
+        ],
+        "type": "object",
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "created30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "changes30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeUsers30": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "lastActivityAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "everUsed": {
+            "type": "boolean"
+          },
+          "privateActors": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UsageUserDto": {
+        "required": [
+          "accountId",
+          "login",
+          "lastSignInAt",
+          "lastSeenAt",
+          "signIns30",
+          "changes30",
+          "modules30",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "login": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastSignInAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "signIns30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "changes30": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "modules30": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "UserGroupDetailDto": {
         "required": [
           "group",
@@ -145068,6 +147617,12 @@
               "null",
               "string"
             ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -145084,7 +147639,8 @@
           "version",
           "vesselCount",
           "canManage",
-          "canDelete"
+          "canDelete",
+          "nameEn"
         ],
         "type": "object",
         "properties": {
@@ -145130,6 +147686,12 @@
           },
           "canDelete": {
             "type": "boolean"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -145188,6 +147750,12 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -149598,6 +152166,19 @@
           },
           "href": {
             "type": "string"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "vesselName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -151527,6 +154108,9 @@
       "name": "DailyReferenceEndpoints"
     },
     {
+      "name": "UsageHealthEndpoints"
+    },
+    {
       "name": "CrewPositionPolicyEndpoints"
     },
     {
@@ -151561,6 +154145,9 @@
     },
     {
       "name": "DataTrustEndpoints"
+    },
+    {
+      "name": "IntegrationProfileEndpoints"
     },
     {
       "name": "TugOperationHistoryEndpoints"

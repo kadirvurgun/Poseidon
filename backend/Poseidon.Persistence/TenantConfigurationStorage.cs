@@ -120,6 +120,11 @@ public sealed class TenantBranding : ITenantEntity
     public long Revision { get; set; } = 1;
     public Guid SavedBy { get; set; }
     public DateTimeOffset SavedAt { get; set; }
+    // UXF-04: an optional PNG/JPEG logo checked by TenantLogoPolicy (type read from the bytes, size limits); all four are set or none.
+    public byte[]? Logo { get; set; }
+    public string? LogoType { get; set; }
+    public int? LogoWidth { get; set; }
+    public int? LogoHeight { get; set; }
     public uint Version { get; set; }
 }
 
@@ -205,6 +210,11 @@ internal static class TenantConfigurationStorage
             b.HasKey(r => r.TenantId); b.Property(r => r.Version).IsRowVersion();
             b.HasOne<Tenant>().WithMany().HasForeignKey(r => r.TenantId).OnDelete(DeleteBehavior.Restrict);
             b.Property(r => r.DisplayName).HasMaxLength(80); b.Property(r => r.ShortName).HasMaxLength(4); b.Property(r => r.Palette).HasMaxLength(16); b.Property(r => r.Mode).HasMaxLength(16);
+            b.Property(r => r.LogoType).HasMaxLength(16);
+            b.ToTable(t => t.HasCheckConstraint("CK_TenantBranding_Logo",
+                $"(\"Logo\" IS NULL)=(\"LogoType\" IS NULL) AND (\"Logo\" IS NULL)=(\"LogoWidth\" IS NULL) AND (\"Logo\" IS NULL)=(\"LogoHeight\" IS NULL) AND " +
+                $"(\"Logo\" IS NULL OR octet_length(\"Logo\") BETWEEN 1 AND {TenantLogoPolicy.MaxBytes} AND \"LogoType\" IN ({In(TenantLogoPolicy.Types)}) AND " +
+                $"\"LogoWidth\" BETWEEN {TenantLogoPolicy.MinPixels} AND {TenantLogoPolicy.MaxWidth} AND \"LogoHeight\" BETWEEN {TenantLogoPolicy.MinPixels} AND {TenantLogoPolicy.MaxHeight})"));
         });
     }
 

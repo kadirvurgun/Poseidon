@@ -8,7 +8,10 @@ namespace Poseidon.Domain;
 public sealed record RuleItem([property: JsonRequired] string Key, string? Text, string? Area, bool? Required, bool? AllowNotApplicable,
     // Required evidence only: the title of the control the evidence belongs to.
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Control = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? IntervalDays = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? IntervalDays = null,
+    // UXF-08: company lists only (ports, suppliers, permit work types, certificates...): the optional English wording of Text. Omitted when null,
+    // so stored content without it reads and writes exactly as before.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? TextEn = null)
 { public override string ToString() => nameof(RuleItem); }
 // Exactly one of Role (a role bundle code, or PERMISSION_HOLDER for everybody with the approval permission) and PersonId.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -126,7 +129,8 @@ public static class CompanyRulePolicy
         c.Items.Length <= (IsList(kind) ? MaxListItems : HasItems(kind) ? MaxItems : kind == CyberInventory ? 1 : 0) && c.Items.All(i => i != null && ManagementReviewPolicy.Key(i.Key) && (i.Text == null || RiskPolicy.TextShort(i.Text)) &&
             (i.Area == null || Areas(kind)?.Contains(i.Area) == true) && (i.AllowNotApplicable == null || MayNotApply(kind)) && (i.Required == null || Asked(kind)) && (i.Control == null || kind == Evidence && RiskPolicy.TextShort(i.Control)) &&
             (i.IntervalDays == null || kind is Drills or RiskReview or CyberInventory && i.IntervalDays is >= 1 and <= MaxIntervalDays) &&
-            (kind != PtwGasLimits || i.Text == null || PermitToWorkPolicy.Decimal(i.Text, out _))) && Unique(c.Items.Select(i => i.Key)) &&
+            (kind != PtwGasLimits || i.Text == null || PermitToWorkPolicy.Decimal(i.Text, out _)) &&
+            (i.TextEn == null || IsList(kind) && RiskPolicy.TextShort(i.TextEn))) && Unique(c.Items.Select(i => i.Key)) &&
         c.AcceptableAreas.Length <= Covered(kind).Length && c.AcceptableAreas.All(Covered(kind).Contains) && Unique(c.AcceptableAreas) &&
         (c.ValidityMinutes == null || Validity(kind, c.ValidityMinutes.Value)) && (c.RequireDeparture == null || kind == VoyageClosure) &&
         (c.MinimumPresent == null || Minimum(kind, c.MinimumPresent.Value)) && (c.PeriodMonths == null || Aged(kind) && Periods.Contains(c.PeriodMonths.Value)) && Objective(kind, c.RecoveryMinutes) && Objective(kind, c.DataLossMinutes) &&
@@ -181,6 +185,13 @@ public static class CompanyRulePolicy
     public static string? Decide(string state, string decision, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, string[] missing, bool selfApproval = false) =>
         decision is not ("APPROVE" or "WITHDRAW") || !RiskPolicy.Reason(reason) ? "invalid_request" : decision == "WITHDRAW" ? state is Draft or Approved ? null : "invalid_state" :
         state != Draft ? "invalid_state" : actor == Guid.Empty || authors.Contains(actor) && !selfApproval ? "separation_of_duties" : missing.Length > 0 ? "rule_incomplete" : null;
+
+    // UXF-04: a draft that nobody wants is discarded by a person who may enter rules. It is never erased (the guard keeps every revision and its
+    // writers for separation of duties): it ends as WITHDRAWN with this reason code. An approved or ended revision is never discarded.
+    public const string DiscardedReason = "DRAFT_DISCARDED";
+    // QA PR #82: only the person who saved the draft last, or a holder of the approval right (config.approve), discards it; anyone else is refused.
+    public static string? Discard(string state, Guid actor, Guid draftAuthor, bool approver) => actor == Guid.Empty ? "separation_of_duties" : state != Draft ? "invalid_state" :
+        actor == draftAuthor || approver ? null : "permission_denied";
 
     // Exactly one answer for every item. A "no", an effect and "not applicable" are explained; "not applicable" only where the rule allows it.
     public static bool ValidAnswers(RuleItem[] items, RuleAnswer[]? answers, string[] allowed) => answers != null && answers.Length == items.Length && answers.All(a => a != null && allowed.Contains(a.Answer) &&

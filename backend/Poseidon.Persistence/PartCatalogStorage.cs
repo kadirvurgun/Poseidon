@@ -15,6 +15,9 @@ public sealed class PartCatalogItem : ITenantEntity
     public Guid Id { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
+    // UXF-08: optional English wording of the name and the notes; null = not recorded.
+    public string? NameEn { get; set; }
+    public string? NotesEn { get; set; }
     public string? Maker { get; set; }
     public string? MakerPartNumber { get; set; }
     public required string Unit { get; set; }
@@ -51,6 +54,8 @@ public static class PartCatalogStorage
         // 200 = EquipmentTypePolicy.NameLimit: a linked part stores its type's name.
         b.Property(x => x.EquipmentType).HasMaxLength(200);
         b.Property(x => x.Notes).HasMaxLength(1000);
+        b.Property(x => x.NameEn).HasMaxLength(200);
+        b.Property(x => x.NotesEn).HasMaxLength(1000);
         b.Property(x => x.Status).HasMaxLength(16).HasDefaultValue("Active");
         b.Property(x => x.StatusReason).HasMaxLength(500);
         b.Property(x => x.Version).IsRowVersion();

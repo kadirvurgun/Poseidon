@@ -872,6 +872,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/identity/accounts/sign-in-security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sign-in security of every local credential of the tenant (status, lockout, authenticator app, e-mail code, last sign-in); at most 2000 rows, no e-mail or secret. Accounts without a row sign in through an external provider. Requires identity.account.read or identity.account.manage with tenant-wide scope. */
+        get: operations["ListIdentityAccountSignInSecurity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/identity/impersonation": {
         parameters: {
             query?: never;
@@ -1491,6 +1508,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/usage-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetUsageHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/crew/{assignment}/personal-files": {
         parameters: {
             query?: never;
@@ -1926,6 +1959,91 @@ export interface paths {
         get: operations["GetDataTrust"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Profile grid: q searches name and address; status DRAFT|ENABLED|DISABLED|all; connectorType; direction; sort name|connectorType|direction|status|lastTestAt|updatedAt. */
+        get: operations["ListIntegrationProfiles"];
+        put?: never;
+        /**
+         * CreateIntegrationProfile
+         * @description Create a profile as a draft (name unique per company ⇒ 409 duplicate_name). A draft may be incomplete. Integration administrator (connector write right, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Secret values are never accepted: only the name of an operator secret store entry.
+         */
+        post: operations["CreateIntegrationProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetIntegrationProfile"];
+        /**
+         * UpdateIntegrationProfile
+         * @description Edit a draft or switched-off profile; an enabled profile ⇒ 409 profile_enabled (switch it off first). The company does not change. Integration administrator (connector write right, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Secret values are never accepted: only the name of an operator secret store entry.
+         */
+        put: operations["UpdateIntegrationProfile"];
+        post?: never;
+        /**
+         * DeleteIntegrationProfile
+         * @description Delete a draft or switched-off profile with its delivery history; an enabled profile ⇒ 409 profile_enabled (Pasifleştir first). Integration administrator (connector write right, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Secret values are never accepted: only the name of an operator secret store entry.
+         */
+        delete: operations["DeleteIntegrationProfile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/profiles/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * ChangeIntegrationProfileStatus
+         * @description ENABLED needs a complete profile (409 profile_incomplete, errors.missing) and a successful connection test of the current revision (409 profile_test_required); an HTTP profile's address must be an operator allow-list entry of its company (422 endpoint_not_allowed); DISABLED switches it off. Integration administrator (connector write right, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Secret values are never accepted: only the name of an operator secret store entry.
+         */
+        post: operations["ChangeIntegrationProfileStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/profiles/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * TestIntegrationProfile
+         * @description Real outbound connection test from the server: HTTPS GET (REST API, ERP) or a signed PROFILE_TEST webhook POST (Webhook). SSRF guarded (public addresses only unless the operator allowed a company network; no redirect; 10 s). A profile that signs in (auth other than NONE) is tested only when its address is an operator allow-list entry of its company (Integration:EndpointPolicies) ⇒ otherwise 422 endpoint_not_allowed, nothing is called. The result (status code, duration, closed error code) is recorded on the profile and audited. At most one test per profile every 5 s ⇒ 429 test_too_frequent. File and e-mail profiles ⇒ 409 test_not_supported.
+         */
+        post: operations["TestIntegrationProfile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12164,6 +12282,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/copilot/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CopilotChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/company-rules": {
         parameters: {
             query?: never;
@@ -12190,6 +12324,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["CompanyRuleDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/company-rules/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CompanyRuleDiscard"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12400,6 +12550,57 @@ export interface paths {
         get: operations["TenantBrandingRead"];
         put?: never;
         post: operations["TenantBrandingSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenant-branding/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TenantLogoRead"];
+        put?: never;
+        post: operations["TenantLogoSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The tenant switches ai.translation.enabled ("Yapay zekâ ile çeviri") and ai.chat.enabled ("Yapay zekâ asistanı (sohbet)"): effective value, the stored company choice (null = product default: on while an AI service is configured) and whether the caller may change it or translate. */
+        get: operations["AiSettingsRead"];
+        /** @description config.approve with write attribution; antiforgery. chatEnabled (optional, null = unchanged) is the switch ai.chat.enabled of the Copilot conversation. expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict). */
+        put: operations["AiSettingsSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/translations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Translates one definition text (tr⇄en, at most 2000 characters) with the configured AI service. Write-class permission, antiforgery, rate limited. 422 translation_disabled while the tenant switch is off; 503 translation_unavailable without a service. Nothing is stored. */
+        post: operations["AiTranslate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12976,6 +13177,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["IntegrationRunReplay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/profiles/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["IntegrationProfileOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/profiles/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListIntegrationProfileDeliveries"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -15844,7 +16077,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description config.read. Visible parameter roots (25 per page). Optional query key, state PENDING|SCHEDULED, offset; or the exact context key+scopeKind+scopeId+applicability. Pending, current and future approved selections; no hidden total. */
+        /** @description config.read. Visible parameter roots (25 per page). Optional query key, state PENDING|SCHEDULED|PLANNED (pending or approved-future), offset; or the exact context key+scopeKind+scopeId+applicability. Pending, current and future approved selections; no hidden total. */
         get: operations["ListParameterChanges"];
         put?: never;
         /** @description config.draft. Proposes one typed value revision (IN_REVIEW). expectedVersion 0 creates the root. Owner fields, invariants, aliases and family references are rejected with 422. No approval, schedule or activation. */
@@ -15883,6 +16116,23 @@ export interface paths {
         put?: never;
         /** @description config.reject. Independent reviewer only; REJECTED is terminal and never selectable. */
         post: operations["RejectParameterChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parameter-changes/{id}/commands/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description config.draft. UXF-03: the author takes back an own open proposal (WITHDRAWN, never selectable). Approved selections are never withdrawn. */
+        post: operations["WithdrawParameterChange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17874,6 +18124,16 @@ export interface components {
             mustChangePassword: boolean;
             policy: components["schemas"]["PasswordPolicySummaryDto"];
         };
+        AccountSignInSecurityDto: {
+            /** Format: uuid */
+            accountId: string;
+            status: string;
+            locked: boolean;
+            totpEnabled: boolean;
+            emailOtpEnabled: boolean;
+            /** Format: date-time */
+            lastSignInAt: null | string;
+        };
         AdminCredentialDto: {
             /** Format: uuid */
             accountId: string;
@@ -17896,6 +18156,28 @@ export interface components {
             passwordChangedAt: null | string;
             /** Format: date-time */
             lastSignInAt: null | string;
+        };
+        AiSettingCommand: {
+            translationEnabled: boolean;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            chatEnabled?: null | boolean;
+        };
+        AiSettingsDto: {
+            key: string;
+            translationEnabled: boolean;
+            providerReady: boolean;
+            tenantChoice: null | boolean;
+            source: string;
+            canManage: boolean;
+            canTranslate: boolean;
+            /** Format: uint32 */
+            version: null | number;
+            /** Format: int32 */
+            maxText: number;
+            chatEnabled: boolean;
+            chatChoice: null | boolean;
+            chatSource: string;
         };
         ApplicabilityOverrideCommand: {
             /** Format: uuid */
@@ -19584,6 +19866,11 @@ export interface components {
             decision: string;
             reason: string;
         };
+        CompanyRuleDiscardCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+        };
         CompanyRuleDto: {
             /** Format: uuid */
             id: string;
@@ -20505,6 +20792,27 @@ export interface components {
             provider: null | string;
             models: string[];
             defaultModel: null | string;
+        };
+        CopilotChatCommand: {
+            turns: components["schemas"]["CopilotChatTurnDto"][];
+            /** Format: uuid */
+            vesselId: null | string;
+        };
+        CopilotChatReplyDto: {
+            status: string;
+            provider: string;
+            model: null | string;
+            text: string;
+            sources: components["schemas"]["CopilotSourceDto"][];
+            /** Format: int32 */
+            recordsUsed: number;
+            recordsLimited: boolean;
+            /** Format: date-time */
+            answeredAt: string;
+        };
+        CopilotChatTurnDto: {
+            role: string;
+            text: string;
         };
         CopilotClaimDto: {
             text: string;
@@ -23810,6 +24118,8 @@ export interface components {
             help: null | string;
             visibleWhen?: null | components["schemas"]["DynamicFieldCondition"];
             requiredWhen?: null | components["schemas"]["DynamicFieldCondition"];
+            labelEn?: null | string;
+            helpEn?: null | string;
         };
         DynamicFieldDto: {
             key: string;
@@ -23826,11 +24136,14 @@ export interface components {
             visibleWhen: null | components["schemas"]["DynamicFieldCondition"];
             requiredWhen: null | components["schemas"]["DynamicFieldCondition"];
             state: components["schemas"]["DynamicFieldState"];
+            labelEn?: null | string;
+            helpEn?: null | string;
         };
         DynamicFieldOptionDto: {
             code: string;
             label: null | string;
             active: boolean;
+            labelEn?: null | string;
         };
         DynamicFieldState: {
             visible: boolean;
@@ -24176,6 +24489,8 @@ export interface components {
             name: null | string;
             category: null | string;
             description: null | string;
+            nameEn?: null | string;
+            descriptionEn?: null | string;
         };
         EquipmentTypeDeleteCommand: {
             /** Format: uint32 */
@@ -24198,6 +24513,8 @@ export interface components {
             version: number;
             canManage: boolean;
             canDelete: boolean;
+            nameEn: null | string;
+            descriptionEn?: null | string;
         };
         EquipmentTypePageDto: {
             items: components["schemas"]["EquipmentTypeDto"][];
@@ -24220,6 +24537,8 @@ export interface components {
             description: null | string;
             /** Format: uint32 */
             expectedVersion: null | number;
+            nameEn?: null | string;
+            descriptionEn?: null | string;
         };
         EvaluateCommand: {
             /** Format: uuid */
@@ -24456,6 +24775,8 @@ export interface components {
             code: null | string;
             name: null | string;
             description: null | string;
+            nameEn?: null | string;
+            descriptionEn?: null | string;
         };
         FleetGroupDto: {
             /** Format: uuid */
@@ -24473,6 +24794,8 @@ export interface components {
             vesselCount: number;
             canManage: boolean;
             canDelete: boolean;
+            nameEn: null | string;
+            descriptionEn?: null | string;
         };
         FleetGroupPageDto: {
             items: components["schemas"]["FleetGroupDto"][];
@@ -24489,6 +24812,8 @@ export interface components {
             description: null | string;
             /** Format: uint32 */
             expectedVersion: null | number;
+            nameEn?: null | string;
+            descriptionEn?: null | string;
         };
         FleetSafetyView: {
             state: string;
@@ -25157,6 +25482,7 @@ export interface components {
             name: null | string;
             /** Format: int32 */
             noticeDays: null | number;
+            nameEn?: null | string;
         };
         HrContractTypeDto: {
             /** Format: uuid */
@@ -25176,6 +25502,7 @@ export interface components {
             version: number;
             allowedActions: string[];
             stateChanges?: null | components["schemas"]["HrStateChangeDto"][];
+            nameEn?: null | string;
         };
         HrContractUpdateCommand: {
             /** Format: uint32 */
@@ -25590,6 +25917,7 @@ export interface components {
             code: null | string;
             name: null | string;
             balanceMode: null | string;
+            nameEn?: null | string;
         };
         HrLeaveTypeDto: {
             /** Format: uuid */
@@ -25608,6 +25936,7 @@ export interface components {
             version: number;
             allowedActions: string[];
             stateChanges?: null | components["schemas"]["HrStateChangeDto"][];
+            nameEn?: null | string;
         };
         HrLegalEntityDto: {
             /** Format: uuid */
@@ -27447,6 +27776,150 @@ export interface components {
             revision: number;
             targetSchema: string;
         };
+        IntegrationProfileCommand: {
+            name: null | string;
+            /** Format: uuid */
+            companyId: null | string;
+            connectorType: null | string;
+            direction: null | string;
+            endpointUrl: null | string;
+            authType: null | string;
+            secretId: null | string;
+            secretVersion: null | string;
+            events: null | string[];
+            schedule: null | string;
+            /** Format: uuid */
+            catalogConnectorId: null | string;
+            notes: null | string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+        };
+        IntegrationProfileCompanyDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+        };
+        IntegrationProfileConnectorDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            state: string;
+        };
+        IntegrationProfileDeliveryDto: {
+            /** Format: uuid */
+            id: string;
+            eventType: string;
+            /** Format: uuid */
+            sourceId: string;
+            /** Format: date-time */
+            occurredAt: string;
+            state: string;
+            /** Format: int32 */
+            attempts: number;
+            /** Format: date-time */
+            lastAttemptAt: null | string;
+            /** Format: date-time */
+            nextAttemptAt: null | string;
+            /** Format: int32 */
+            statusCode: null | number;
+            /** Format: int32 */
+            durationMs: null | number;
+            errorCode: null | string;
+        };
+        IntegrationProfileDeliveryPageDto: {
+            items: components["schemas"]["IntegrationProfileDeliveryDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+        };
+        IntegrationProfileDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            companyName: string;
+            name: string;
+            connectorType: string;
+            direction: string;
+            endpointUrl: null | string;
+            authType: string;
+            secretId: null | string;
+            secretVersion: null | string;
+            secretAvailable: boolean;
+            events: string[];
+            schedule: null | string;
+            /** Format: uuid */
+            catalogConnectorId: null | string;
+            catalogConnectorCode: null | string;
+            notes: null | string;
+            status: string;
+            /** Format: date-time */
+            statusChangedAt: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            lastTest: null | components["schemas"]["IntegrationProfileTestDto"];
+            missing: string[];
+            /** Format: int32 */
+            deliveries: number;
+            canManage: boolean;
+            canEdit: boolean;
+            canDelete: boolean;
+            canTest: boolean;
+            provenance: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            endpointListed: boolean;
+        };
+        IntegrationProfileEventDto: {
+            code: string;
+            delivered: boolean;
+        };
+        IntegrationProfileOptionsDto: {
+            companies: components["schemas"]["IntegrationProfileCompanyDto"][];
+            connectors: components["schemas"]["IntegrationProfileConnectorDto"][];
+            events: components["schemas"]["IntegrationProfileEventDto"][];
+            allowPrivateAddresses: boolean;
+        };
+        IntegrationProfilePageDto: {
+            items: components["schemas"]["IntegrationProfileDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+            canManage: boolean;
+        };
+        IntegrationProfileStatusCommand: {
+            status: null | string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+        };
+        IntegrationProfileTestDto: {
+            /** Format: date-time */
+            at: string;
+            outcome: string;
+            /** Format: int32 */
+            statusCode: null | number;
+            /** Format: int32 */
+            durationMs: null | number;
+            errorCode: null | string;
+            current: boolean;
+        };
+        IntegrationProfileVersionCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+        };
         IntegrationReplayCommand: {
             /** Format: uuid */
             id: string;
@@ -27726,6 +28199,7 @@ export interface components {
             active: boolean;
             /** Format: int32 */
             order: number;
+            labelEn?: null | string;
         };
         MaintenanceCommand: {
             /** Format: uuid */
@@ -30026,6 +30500,10 @@ export interface components {
             managedAt: null | string;
             effectiveState: string;
             effective: null | components["schemas"]["ParameterEffectiveSummaryDto"];
+            /** Format: date-time */
+            lastChangedAt: null | string;
+            /** Format: uuid */
+            pendingChangeId: null | string;
         };
         ParameterRevisionDto: {
             /** Format: uuid */
@@ -30073,6 +30551,8 @@ export interface components {
             notes: null | string;
             /** Format: uuid */
             equipmentTypeId?: null | string;
+            nameEn?: null | string;
+            notesEn?: null | string;
         };
         PartCatalogDeleteCommand: {
             /** Format: uint32 */
@@ -30101,6 +30581,8 @@ export interface components {
             /** Format: uuid */
             equipmentTypeId: null | string;
             equipmentTypeLinkState: string;
+            nameEn?: null | string;
+            notesEn?: null | string;
         };
         PartCatalogPageDto: {
             items: components["schemas"]["PartCatalogItemDto"][];
@@ -30129,6 +30611,8 @@ export interface components {
             expectedVersion: null | number;
             /** Format: uuid */
             equipmentTypeId?: null | string;
+            nameEn?: null | string;
+            notesEn?: null | string;
         };
         PassportSourceDto: {
             /** Format: uuid */
@@ -31668,6 +32152,8 @@ export interface components {
             /** Format: date-time */
             effectiveTo: null | string;
             reason: null | string;
+            /** Format: uuid */
+            replacesRevisionId?: null | string;
         };
         QualificationCommand: {
             /** Format: uint32 */
@@ -34531,6 +35017,7 @@ export interface components {
             control?: null | string;
             /** Format: int32 */
             intervalDays?: null | number;
+            textEn?: null | string;
         };
         RuleMandate: {
             role: null | string;
@@ -36657,6 +37144,8 @@ export interface components {
             modes: string[];
             canEdit: boolean;
             logoState: string;
+            logo?: null | components["schemas"]["TenantLogoDto"];
+            logoLimits?: null | components["schemas"]["TenantLogoLimitsDto"];
         };
         TenantDefinitionCommand: {
             /** Format: uuid */
@@ -36672,6 +37161,7 @@ export interface components {
             items: components["schemas"]["LookupItem"][];
             fields: components["schemas"]["DynamicFieldDefinition"][];
             severities?: null | components["schemas"]["SeverityRule"][];
+            nameEn?: null | string;
         };
         TenantDefinitionDecisionCommand: {
             /** Format: uint32 */
@@ -36723,6 +37213,38 @@ export interface components {
             };
             severities: string[];
             severityOutcomes: string[];
+        };
+        TenantLogoCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            data: null | string;
+        };
+        TenantLogoDto: {
+            url: string;
+            type: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            /** Format: int32 */
+            bytes: number;
+        };
+        TenantLogoLimitsDto: {
+            types: string[];
+            /** Format: int32 */
+            maxBytes: number;
+            /** Format: int32 */
+            minPixels: number;
+            /** Format: int32 */
+            maxWidth: number;
+            /** Format: int32 */
+            maxHeight: number;
+            /** Format: int32 */
+            wideWidth: number;
+            /** Format: int32 */
+            wideHeight: number;
+            /** Format: int32 */
+            square: number;
         };
         TenantRoleAssignCommand: {
             /** Format: uuid */
@@ -37562,6 +38084,8 @@ export interface components {
             /** Format: int32 */
             validityMonths: null | number;
             notes: null | string;
+            nameEn?: null | string;
+            notesEn?: null | string;
         };
         TrainingTypeDeleteCommand: {
             /** Format: uint32 */
@@ -37586,6 +38110,8 @@ export interface components {
             version: number;
             canManage: boolean;
             canDelete: boolean;
+            nameEn: null | string;
+            notesEn?: null | string;
         };
         TrainingTypePageDto: {
             items: components["schemas"]["TrainingTypeDto"][];
@@ -37618,10 +38144,23 @@ export interface components {
             notes: null | string;
             /** Format: uint32 */
             expectedVersion: null | number;
+            nameEn?: null | string;
+            notesEn?: null | string;
         };
         TransitionEvidence: {
             sourceLocator: null | string;
             note: null | string;
+        };
+        TranslationCommand: {
+            text: string;
+            from: string;
+            to: string;
+        };
+        TranslationDto: {
+            text: string;
+            from: string;
+            to: string;
+            provider: string;
         };
         TugAssignmentDto: {
             /** Format: uuid */
@@ -39039,6 +39578,59 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
         };
+        UsageHealthDto: {
+            /** Format: date-time */
+            asOf: string;
+            /** Format: int32 */
+            accounts: number;
+            /** Format: int32 */
+            activeUsers7: number;
+            /** Format: int32 */
+            activeUsers30: number;
+            /** Format: int32 */
+            signIns7: number;
+            /** Format: int32 */
+            signIns30: number;
+            /** Format: int32 */
+            created30: number;
+            /** Format: int32 */
+            modulesUsed30: number;
+            /** Format: int32 */
+            modulesNeverUsed: number;
+            /** Format: int32 */
+            neverSignedIn: number;
+            hasData: boolean;
+            modules: components["schemas"]["UsageModuleDto"][];
+            users: components["schemas"]["UsageUserDto"][];
+        };
+        UsageModuleDto: {
+            module: string;
+            /** Format: int32 */
+            created30: number;
+            /** Format: int32 */
+            changes30: number;
+            /** Format: int32 */
+            activeUsers30: null | number;
+            /** Format: date-time */
+            lastActivityAt: null | string;
+            everUsed: boolean;
+            privateActors: boolean;
+        };
+        UsageUserDto: {
+            /** Format: uuid */
+            accountId: string;
+            login: null | string;
+            /** Format: date-time */
+            lastSignInAt: null | string;
+            /** Format: date-time */
+            lastSeenAt: null | string;
+            /** Format: int32 */
+            signIns30: number;
+            /** Format: int32 */
+            changes30: number;
+            modules30: string[];
+            status: string;
+        };
         UserGroupDetailDto: {
             group: components["schemas"]["UserGroupSummaryDto"];
             members: components["schemas"]["UserGroupMemberDto"][];
@@ -39378,6 +39970,7 @@ export interface components {
             code: null | string;
             name: null | string;
             kind: null | string;
+            nameEn?: null | string;
         };
         VesselTypeDto: {
             /** Format: uuid */
@@ -39395,6 +39988,7 @@ export interface components {
             vesselCount: number;
             canManage: boolean;
             canDelete: boolean;
+            nameEn: null | string;
         };
         VesselTypePageDto: {
             items: components["schemas"]["VesselTypeDto"][];
@@ -39410,6 +40004,7 @@ export interface components {
             name: null | string;
             /** Format: uint32 */
             expectedVersion: null | number;
+            nameEn?: null | string;
         };
         VesselUpdateCommand: {
             code: null | string;
@@ -40506,6 +41101,9 @@ export interface components {
             /** Format: date-time */
             at: null | string;
             href: string;
+            /** Format: uuid */
+            vesselId?: null | string;
+            vesselName?: null | string;
         };
         WorkflowWorkday: {
             /** Format: int32 */
@@ -45149,6 +45747,49 @@ export interface operations {
             };
         };
     };
+    ListIdentityAccountSignInSecurity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountSignInSecurityDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     StartImpersonation: {
         parameters: {
             query?: never;
@@ -46667,6 +47308,47 @@ export interface operations {
             };
         };
     };
+    GetUsageHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageHealthDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CrewPersonalFileVersions: {
         parameters: {
             query?: never;
@@ -47549,6 +48231,539 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ListIntegrationProfiles: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+                q?: string;
+                status?: string;
+                connectorType?: string;
+                direction?: string;
+                sort?: string;
+                dir?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationProfilePageDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreateIntegrationProfile: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationProfileCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationProfileDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetIntegrationProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationProfileDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UpdateIntegrationProfile: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationProfileCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationProfileDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteIntegrationProfile: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationProfileVersionCommand"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChangeIntegrationProfileStatus: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationProfileStatusCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationProfileDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TestIntegrationProfile: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationProfileDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
         };
     };
@@ -67218,6 +68433,30 @@ export interface operations {
             };
         };
     };
+    CopilotChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopilotChatCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopilotChatReplyDto"];
+                };
+            };
+        };
+    };
     CompanyRuleList: {
         parameters: {
             query?: never;
@@ -67293,6 +68532,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    CompanyRuleDiscard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyRuleDiscardCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyRuleDto"];
                 };
             };
         };
@@ -67712,6 +68977,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantBrandingDto"];
+                };
+            };
+        };
+    };
+    TenantLogoRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TenantLogoSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantLogoCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantBrandingDto"];
+                };
+            };
+        };
+    };
+    AiSettingsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+        };
+    };
+    AiSettingsSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSettingCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsDto"];
+                };
+            };
+        };
+    };
+    AiTranslate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationDto"];
                 };
             };
         };
@@ -68773,6 +70148,93 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RiskFailure"];
                 };
+            };
+        };
+    };
+    IntegrationProfileOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationProfileOptionsDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListIntegrationProfileDeliveries: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationProfileDeliveryPageDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -74301,6 +75763,94 @@ export interface operations {
         };
     };
     RejectParameterChange: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideParameterChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParameterCommandDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WithdrawParameterChange: {
         parameters: {
             query?: never;
             header: {

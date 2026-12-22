@@ -67,6 +67,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // MD-03 tenant equipment type catalog and its receipts (a delete receipt outlives its row).
             EquipmentType => "Tenant",
             CommandReceipt r when EquipmentTypeReceiptActions.Contains(r.Action) => "Tenant",
+            // UXF-05 integration profiles, their deliveries and their receipts (a delete receipt outlives its row).
+            IntegrationProfile or IntegrationProfileDelivery => "Tenant",
+            CommandReceipt r when IntegrationProfileReceiptActions.Contains(r.Action) => "Tenant",
             // IDENTITY-LOCAL-01 WP-D: identity administration receipts (job titles, account profiles, user groups, identity policy, tenancy).
             CommandReceipt r when IdentityReceiptActions.Contains(r.Action) => "Tenant",
             CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
@@ -76,6 +79,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             TenantDefinition or ReportDefinition or ReportSchedule or ReportRun or TenantBranding => "Tenant",
             // OFF-09: tenant offline policy setting revisions.
             OfflinePolicySetting => "Tenant",
+            // UXF-02: tenant AI feature switches.
+            TenantAiSetting => "Tenant",
             InboxNotice { VesselId: null } => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod or CompanyRule or LearningCard or LearningCardStep or SafetyCultureSnapshot or ValueMeasurement or ManagementReviewStep => "Tenant",
             ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or IntegrationActivation or IntegrationRun or IntegrationRunEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision or RewardDefinition or RewardProgramSetting or RewardReview or RewardLedgerEntry or RewardBudget or RewardStock or RewardAward or RewardAppeal or RewardEvent or IdeaRecord or IdeaEvent or IdeaEvaluation => "Tenant",
@@ -115,6 +120,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
 
     internal static readonly string[] TrainingTypeReceiptActions = ["TrainingTypeCreate", "TrainingTypeUpdate", "TrainingTypeStatusChange", "TrainingTypeDelete"];
 
+    internal static readonly string[] IntegrationProfileReceiptActions = ["IntegrationProfileCreate", "IntegrationProfileUpdate", "IntegrationProfileStatusChange", "IntegrationProfileDelete", "IntegrationProfileTest"];
+
     internal static readonly string[] EquipmentTypeReceiptActions = ["EquipmentTypeCreate", "EquipmentTypeUpdate", "EquipmentTypeStatusChange", "EquipmentTypeDelete"];
 
     internal static readonly string[] FleetClassificationReceiptActions = ["FleetGroupCreate", "FleetGroupUpdate", "FleetGroupStatusChange", "FleetGroupDelete",
@@ -132,6 +139,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     private static string? TrainingTypeRef(object? value) => value is Guid id ? id.ToString("D") : null;
     private static string? EquipmentTypeRef(object? value) => value is Guid id ? id.ToString("D") : null;
     private static string Number(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private static string? Switch(bool? value) => value switch { true => "true", false => "false", null => null };
 
     // IDENTITY-LOCAL-01: identity rows expose closed states, counts and owner ids only. Password hashes, TOTP secrets, token and
     // recovery hashes, login names, e-mail addresses, provider secrets/endpoints, avatars and mail payloads are always withheld.
@@ -636,7 +644,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                     Field("Value", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld")));
         if (entry.Entity is ParameterDecision parameterDecision)
             return new(null, parameterDecision.RootId, "ParameterDecision", null, parameterDecision.Sequence,
-                Fields(Field("Decision", null, Closed(parameterDecision.Outcome, "APPROVED", "REJECTED")),
+                Fields(Field("Decision", null, Closed(parameterDecision.Outcome, "APPROVED", "REJECTED", Poseidon.Domain.ParameterGovernance.Withdrawn)),
                     Field("RevisionId", null, parameterDecision.RevisionId.ToString("D")), Field("Reason", null, null, "ValuesWithheld")));
         if (entry.Entity is ParameterCommandReceipt parameterReceipt)
             return new(null, parameterReceipt.RootId, "ParameterCommandReceipt", null, parameterReceipt.RootRevision,
@@ -1322,6 +1330,13 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Revision", null, Number(o.Revision)),
                 Field("State", BeforeState(Poseidon.Domain.OfflinePolicySettingsPolicy.States), Closed(o.State, Poseidon.Domain.OfflinePolicySettingsPolicy.States)),
                 Field("ContentJson", null, null, "RevisionReference"))),
+            // UXF-02: the closed switch value only.
+            TenantAiSetting s => new(null, s.TenantId, "TenantAiSetting", entry.State == EntityState.Added ? null : (long?)entry.Property(nameof(TenantAiSetting.Revision)).OriginalValue, s.Revision, Fields(
+                Field("Revision", entry.State == EntityState.Added ? null : Number((long)entry.Property(nameof(TenantAiSetting.Revision)).OriginalValue!), Number(s.Revision)),
+                Field("TranslationEnabled", entry.State == EntityState.Added ? null : (bool)entry.Property(nameof(TenantAiSetting.TranslationEnabled)).OriginalValue! ? "true" : "false",
+                    s.TranslationEnabled ? "true" : "false"),
+                // QA PR #82: the assistant consent switch (null = product default).
+                Field("ChatEnabled", entry.State == EntityState.Added ? null : Switch((bool?)entry.Property(nameof(TenantAiSetting.ChatEnabled)).OriginalValue), Switch(s.ChatEnabled)))),
             TenantDefinition d => new(null, d.Id, "TenantDefinition", entry.State == EntityState.Added ? null : d.Revision, d.Revision, Fields(
                 Field("Kind", null, Closed(d.Kind, Poseidon.Domain.TenantDefinitionPolicy.Kinds)), Field("Revision", null, Number(d.Revision)),
                 Field("State", BeforeState(Poseidon.Domain.TenantDefinitionPolicy.States), Closed(d.State, Poseidon.Domain.TenantDefinitionPolicy.States)), Field("ContentJson", null, null, "RevisionReference"),
@@ -1563,6 +1578,18 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Trigger", null, Closed(x.Trigger, Poseidon.Domain.IntegrationRuntime.Triggers)), Field("TotalRows", null, Number(x.TotalRows)), Field("MappedRows", null, Number(x.MappedRows)), Field("Binding", null, null, "ValuesWithheld"))),
             IntegrationRunEvent x => new(null, x.RunId, "IntegrationRunEvent", null, x.Revision, Fields(
                 Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.IntegrationRuntime.RunStates)), Field("Reason", null, null, "ValuesWithheld"))),
+            // UXF-05: closed codes, revision and test outcome only; name, address, secret entry name, events and notes are never copied.
+            // CI gate (DeleteIntegrationProfile, AUDIT_BEFORE_AFTER_UNPROVEN): a deleted profile carries its last revision on both sides, like PilotMetricBatch.
+            IntegrationProfile x => new(null, x.Id, "IntegrationProfile", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, entry.State == EntityState.Deleted ? null : Number(x.Revision)),
+                Field("Status", BeforeState("Status", Poseidon.Domain.IntegrationProfilePolicy.Statuses), entry.State == EntityState.Deleted ? null : Closed(x.Status, Poseidon.Domain.IntegrationProfilePolicy.Statuses)),
+                Field("ConnectorType", null, Closed(x.ConnectorType, Poseidon.Domain.IntegrationProfilePolicy.ConnectorTypes)), Field("AuthType", null, Closed(x.AuthType, Poseidon.Domain.IntegrationProfilePolicy.AuthTypes)),
+                Field("LastTestOutcome", null, x.LastTestOutcome == null ? null : Closed(x.LastTestOutcome, Poseidon.Domain.IntegrationProfilePolicy.TestOk, Poseidon.Domain.IntegrationProfilePolicy.TestFailed)),
+                Field("Content", null, null, "ValuesWithheld"))),
+            IntegrationProfileDelivery x => new(null, x.ProfileId, "IntegrationProfileDelivery", null, null, Fields(
+                Field("State", BeforeState("State", Poseidon.Domain.IntegrationProfilePolicy.DeliveryStates), Closed(x.State, Poseidon.Domain.IntegrationProfilePolicy.DeliveryStates)),
+                Field("EventType", null, Closed(x.EventType, [.. Poseidon.Domain.IntegrationProfilePolicy.Events.Select(e => e.Code)])), Field("Attempts", null, Number(x.Attempts)),
+                Field("ErrorCode", null, x.ErrorCode == null ? null : Closed(x.ErrorCode, Poseidon.Domain.IntegrationProfilePolicy.ResultCodes)))),
             RiskCommandReceipt c => new(c.VesselId, c.ResourceId, "RiskCommandReceipt", null, c.Revision, Fields(
                 Field("Operation", null, Closed(c.Action, RiskOperations)), Field("Revision", null, Number(c.Revision)), Field("Binding", null, "CommittedResource"))),
             _ => null
@@ -2011,7 +2038,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
         "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodUpdate", "RiskMethodPublish", "InboxNoticeMarkRead",
-        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "TenantDefinitionSave", "OfflinePolicyPropose", "OfflinePolicyDecide", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "PermitSimopsReview", "SimopsReviewCreate", "SimopsReviewUpdate", "SimopsReviewSubmit", "SimopsReviewDecide", "SimopsReviewRevise", "SimopsReviewWithdraw", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
+        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "CompanyRuleDiscard", "TenantDefinitionSave", "OfflinePolicyPropose", "OfflinePolicyDecide", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "TenantLogoSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "PermitSimopsReview", "SimopsReviewCreate", "SimopsReviewUpdate", "SimopsReviewSubmit", "SimopsReviewDecide", "SimopsReviewRevise", "SimopsReviewWithdraw", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw", "RewardRubricCreate", "RewardRubricDraftSave", "RewardRubricCommand", "RewardCatalogCreate", "RewardCatalogDraftSave", "RewardCatalogCommand", "RewardProgramSettingsSave", "RewardReviewOpen", "RewardReviewCommand", "RewardLedgerReverse", "RewardAwardCreate", "RewardAwardCommand", "RewardAppealCreate", "RewardAppealCommand", "IdeaSave", "IdeaSubmit", "IdeaEvaluate", "IdeaBenefitRecord", "IdeaImplement", "IdeaWithdraw", "RiskReviewDecide",

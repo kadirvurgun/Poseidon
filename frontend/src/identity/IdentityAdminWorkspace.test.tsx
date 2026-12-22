@@ -48,7 +48,8 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceSt
 
 it('reads the tab from the address and decodes the server shapes strictly', () => {
   expect(readIdentityAdminTab('/app/identity-admin?tab=policy')).toBe('policy')
-  expect(readIdentityAdminTab('/app/identity-admin?tab=unknown')).toBe('users')
+  expect(readIdentityAdminTab('/app/identity-admin?tab=unknown')).toBe('groups')
+  expect(readIdentityAdminTab('/app/identity-admin')).toBe('groups')
   expect(() => decodePolicy(policy({ source: 'guessed' }))).toThrow()
   expect(() => decodePolicy(policy({ effective: { ...defaultPolicy, mfaMode: 'Sometimes' } }))).toThrow()
   expect(validatePolicy({ ...defaultPolicy, passwordMinLength: 6 })).toContain('password_min_length_range')
@@ -58,15 +59,20 @@ it('reads the tab from the address and decodes the server shapes strictly', () =
 })
 
 // DESIGN-02: the former tab row is a list of sub-page links in the sidebar (each its own address); no in-page tab row.
-it('opens on the users sub-page, links to the single user list and moves between sub-pages from the sidebar', async () => {
-  routes = { 'identity/policy': () => json(policy()) }
+it('UXF-07: opens on the groups grid, keeps the users sub-page and moves between sub-pages from the sidebar', async () => {
+  routes = { 'identity/policy': () => json(policy()), 'identity/groups': () => json(groupList), 'access/roles': () => json({}, 403) }
   history.replaceState(null, '', '/app/identity-admin')
   render(<IdentityAdminWorkspace/>)
-  expect(await screen.findByRole('button', { name: t.openUsers })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Deck officers' })).toBeInTheDocument()
+  expect(screen.getByRole('table')).toBeInTheDocument()
   expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 2, name: t.tab_users })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 2, name: t.tab_groups })).toBeInTheDocument()
   const nav = screen.getByRole('navigation', { name: 'POSEIDON' })
-  expect(within(nav).getByRole('link', { name: t.tab_users })).toHaveAttribute('aria-current', 'page')
+  expect(within(nav).getByRole('link', { name: t.tab_groups })).toHaveAttribute('aria-current', 'page')
+  expect(within(nav).getByRole('link', { name: t.tab_groups })).toHaveAttribute('href', '/app/identity-admin')
+  expect(within(nav).getByRole('link', { name: t.tab_users })).toHaveAttribute('href', '/app/identity-admin?tab=users')
+  await userEvent.click(within(nav).getByRole('link', { name: t.tab_users }))
+  expect(await screen.findByRole('button', { name: t.openUsers })).toBeInTheDocument()
   expect(within(nav).getByRole('link', { name: t.tab_policy })).toHaveAttribute('href', '/app/identity-admin?tab=policy')
   await userEvent.click(within(nav).getByRole('link', { name: t.tab_policy }))
   expect(window.location.search).toBe('?tab=policy')

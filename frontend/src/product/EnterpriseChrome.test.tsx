@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import type { Session } from './directory-contract'
 import { changeAppLanguage } from '../i18n'
+import { resetAiSettingsCache } from './ai-translation-api'
 
 vi.mock('./WorkspaceContextBar', () => ({ WorkspaceContextBar: () => <div>Scoped context</div> }))
 vi.mock('./WorkspaceRoleNavigation', () => ({ WorkspaceRoleNavigation: () => <div>Scoped work view<button>Hidden work-view action</button></div> }))
@@ -37,7 +38,8 @@ it('translates the brand caption without replacing the tenant, navigation grant 
   expect(within(trigger).getByText('Utente connesso')).toBeVisible()
   expect(document.querySelector('.user-menu__tenant')!.textContent).toBe('FICTIONAL workspace')
   // One menu read; the UAT4 badge counts (workspace/badges) and the notice bell (/me/notices) are separate reads.
-  expect((fetcher.mock.calls as unknown[][]).filter(([url]) => !String(url).endsWith('workspace/badges') && !String(url).includes('/me/notices'))).toHaveLength(1)
+  // UXF-04: the tenant branding is its own read once a person is signed in.
+  expect((fetcher.mock.calls as unknown[][]).filter(([url]) => !String(url).endsWith('workspace/badges') && !String(url).includes('/me/notices') && !String(url).includes('tenant-branding'))).toHaveLength(1)
   expect(props.onNavigate).not.toHaveBeenCalled()
   await userEvent.click(brand)
   expect(props.onNavigate).toHaveBeenCalledWith('/app', expect.any(Function))
@@ -172,14 +174,15 @@ it.each([[true, true], [true, false], [false, true]])('keeps one language, page 
   const inMenu = phone && signedIn, guide = { name: 'Open page guide' }
   if (signedIn) await screen.findByRole('button', { name: 'Fleet area' })
   if (inMenu) {
-    for (const role of ['combobox', 'link'] as const) expect(screen.queryByRole(role, { name: role === 'link' ? 'Copilot' : 'Choose language' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Choose language' })).not.toBeInTheDocument(); expect(screen.queryByRole('button', { name: /Copilot|Open assistant/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', guide)).not.toBeInTheDocument()
     await user.click(document.querySelector('.user-menu__trigger')!)
   }
   const language = screen.getByRole('combobox', { name: 'Choose language' })
   expect(!!language.closest('.user-menu__panel')).toBe(inMenu)
   await user.selectOptions(language, 'tr'); expect(onLanguageChange).toHaveBeenCalledWith('tr')
-  if (signedIn) expect(!!screen.getByRole('link', { name: 'Copilot' }).closest('.user-menu__panel')).toBe(inMenu)
+  // UXF-01: the control opens the assistant side panel instead of leaving the page.
+  if (signedIn) { const chat = screen.getByRole('button', { name: inMenu ? 'Copilot' : 'Open assistant' }); expect(!!chat.closest('.user-menu__panel')).toBe(inMenu); expect(chat.getAttribute('aria-controls')).toBe('copilot-drawer') }
   const help = screen.getByRole('button', guide)
   expect(!!help.closest('.user-menu__panel')).toBe(inMenu)
   if (inMenu) {
@@ -202,4 +205,32 @@ it('gives the focus of a closed drawer to the menu button of the page it opened,
   await user.click(await screen.findByRole('button', { name: 'Today' }))
   second.unmount(); render(view())
   expect(screen.getByRole('button', { name: 'Menu' })).not.toHaveFocus()
+})
+
+// UXF-04 (PO 21.12.2026): the saved company name stands in the top bar instead of the product subtitle, and an uploaded logo replaces the short mark.
+it('shows the saved company name and logo of the tenant in the top bar after sign-in', async () => {
+  const { resetTenantBranding } = await import('./tenant-branding'); resetTenantBranding()
+  const branding = { configured: true, displayName: 'FICTIONAL Liman A.Ş.', shortName: 'FL', palette: 'ocean', mode: 'system', revision: 3, version: 9, savedAt: '2026-12-05T08:00:00Z',
+    palettes: ['harbor', 'emerald', 'ocean', 'graphite'], modes: ['system', 'light', 'dark'], canEdit: false, logoState: 'PRESENT',
+    logo: { url: '/api/v1/tenant-branding/logo?v=3', type: 'image/png', width: 240, height: 64, bytes: 2048 },
+    logoLimits: { types: ['image/png', 'image/jpeg'], maxBytes: 131072, minPixels: 16, maxWidth: 1024, maxHeight: 512, wideWidth: 240, wideHeight: 64, square: 64 } }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => response(String(url).includes('tenant-branding') ? branding : menu)))
+  // main.tsx reads the branding once per page; the shell itself only retries a refused read.
+  const { loadTenantBranding } = await import('./tenant-branding'); loadTenantBranding()
+  render(view())
+  const brand = await screen.findByRole('link', { name: /^POSEIDON\b/ })
+  await waitFor(() => expect(within(brand).getByText('FICTIONAL Liman A.Ş.')).toBeInTheDocument())
+  expect(within(brand).getByTestId('tenant-logo')).toHaveAttribute('src', '/api/v1/tenant-branding/logo?v=3')
+  resetTenantBranding()
+})
+// QA PR #82: the company switch ai.chat.enabled hides the assistant control and panel (the server refuses the chat as well).
+it('hides the assistant control while the company switched the AI assistant off', async () => {
+  history.replaceState(null, '', '/app/fleet'); resetAiSettingsCache()
+  const ai = { key: 'ai.translation.enabled', translationEnabled: true, providerReady: true, tenantChoice: null, source: 'DEFAULT', canManage: false, canTranslate: false, version: 3, maxText: 2000,
+    chatEnabled: false, chatChoice: false, chatSource: 'TENANT' }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => response(String(url).endsWith('/ai-settings') ? ai : { ...menu, destinations: [...menu.destinations, { key: 'poseidon-copilot', href: '/app/poseidon-copilot' }] })))
+  render(view())
+  await screen.findByRole('button', { name: 'Fleet area' })
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Open assistant' })).not.toBeInTheDocument())
+  resetAiSettingsCache()
 })

@@ -21,6 +21,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddCertificateExtraction(configuration);
         services.AddSingleton(configuration.GetSection("TugPlanning").Get<TugPlanningPolicy>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddSingleton<TimeProvider>(TimeProvider.System);
+        services.AddAiTranslation(); // UXF-02: "AI ile çevir" of definition texts (uses the Copilot service settings)
         // S11 WP-B DEV-072: operator retention configuration; unset = no pilot telemetry is collected.
         services.AddSingleton(configuration.GetSection("PilotTelemetry").Get<PilotTelemetrySettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         // RATE-LIMIT-01: shared (PostgreSQL) or in-process technical rate limiting for invitation and pilot telemetry.
@@ -46,6 +47,11 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddSingleton<IIntegrationTransport>(sp => new IntegrationTransport(integrationTestPartner, sp.GetRequiredService<ILogger<IntegrationTransport>>()));
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<IntegrationRunWorker>(sp));
         services.AddHostedService(sp => sp.GetRequiredService<IntegrationRunWorker>());
+        // UXF-05 integration profiles: SSRF-guarded connection test and the webhook delivery of INTEGRATION_RUN_FINISHED (Integration:Profiles).
+        services.AddSingleton(configuration.GetSection("Integration:Profiles").Get<IntegrationProfileSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
+        services.AddSingleton<IIntegrationProfileTransport>(sp => new IntegrationProfileTransport(sp.GetRequiredService<IntegrationProfileSettings>(), sp.GetRequiredService<ILogger<IntegrationProfileTransport>>()));
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<IntegrationProfileDeliveryWorker>(sp));
+        services.AddHostedService(sp => sp.GetRequiredService<IntegrationProfileDeliveryWorker>());
         services.AddSingleton(configuration.GetSection("Notifications").Get<NotificationSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddScoped<NotificationEngine>();
         services.AddSingleton(configuration.GetSection("DailyOffline").Get<DailyOfflineSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
@@ -315,6 +321,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapRecordReferences();
             endpoints.MapDailyEngineReferences();
             endpoints.MapAuditHistory();
+            endpoints.MapUsageHealth();
             endpoints.MapSecureFiles();
             endpoints.MapDocuments();
             endpoints.MapControlledDocuments();
@@ -389,9 +396,11 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapTenantDefinitions(); // v6 system-lookups and dynamic-fields
             endpoints.MapReportDesigns(); // v6 report-builder, saved-reports, scheduled-reports
             endpoints.MapTenantBranding(); // v6 system-branding
+            endpoints.MapAiTranslation(); // UXF-02: tenant switch ai.translation.enabled and tr/en translation of definition texts
             endpoints.MapManagementReviews(); // 63.04 s4-10
             endpoints.MapIntegrationDefinitions(); // 63.02 s3-7
             endpoints.MapIntegrationRuns(); // 63.02 s9-14
+            endpoints.MapIntegrationProfiles(); // UXF-05 integration profiles
             endpoints.MapRecommendations(); // 17.01 s34
             endpoints.MapRecognition(); // 57.01
             endpoints.MapReward(); // 57.01 Rev3 reward and incentive

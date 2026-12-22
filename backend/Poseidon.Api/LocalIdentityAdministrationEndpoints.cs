@@ -14,6 +14,8 @@ namespace Poseidon.Api;
 public sealed record AdminCredentialDto(Guid AccountId, bool Exists, string? Email, string? Status, bool EmailVerified, bool PasswordSet, bool Locked,
     DateTimeOffset? LockoutEndsAt, int FailedAttempts, bool TotpEnabled, bool EmailOtpEnabled, int RecoveryCodesRemaining, bool MustChangePassword,
     DateTimeOffset? PasswordChangedAt, DateTimeOffset? LastSignInAt);
+// UXF-07 users-mfa grid: one row per local credential of the tenant; no e-mail, no secret, no code count.
+public sealed record AccountSignInSecurityDto(Guid AccountId, string Status, bool Locked, bool TotpEnabled, bool EmailOtpEnabled, DateTimeOffset? LastSignInAt);
 public sealed record CredentialCreateCommand(string? Email, bool? MustChangePassword = null);
 public sealed record CredentialStatusCommand(string? Status);
 public sealed record ImpersonationStartCommand(Guid? TargetAccountId, string? ReasonCode, string? Reference, int? Minutes);
@@ -25,6 +27,9 @@ public static partial class LocalIdentityEndpoints
 
     private static void MapIdentityAdministration(IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/v1/identity/accounts/sign-in-security", (HttpContext h, CancellationToken _) => AccountSignInSecurity(h)).RequireAuthorization().WithName("ListIdentityAccountSignInSecurity")
+            .WithSummary("Sign-in security of every local credential of the tenant (status, lockout, authenticator app, e-mail code, last sign-in); at most 2000 rows, no e-mail or secret. Accounts without a row sign in through an external provider. Requires identity.account.read or identity.account.manage with tenant-wide scope.")
+            .Produces<AccountSignInSecurityDto[]>().Produces(401).ProducesProblem(403).Produces(503);
         var accounts = app.MapGroup("/api/v1/identity/accounts/{accountId:guid}").RequireAuthorization();
         accounts.MapGet("/credential", (Guid accountId, HttpContext h) => AdminCredential(accountId, h)).WithName("GetIdentityAccountCredential")
             .WithSummary("Credential state of a tenant account (status, lockout, second factors). Requires identity.account.read or identity.account.manage with tenant-wide scope.")
@@ -107,6 +112,25 @@ public static partial class LocalIdentityEndpoints
         if (c.Credential == null && !await TenantAccount(h, c.Db, c.Actor, accountId)) { await Audit(h, AdminAction, "resource_not_found", resource: accountId); return IdentityHttp.Problem(h, 404, "resource_not_found"); }
         await Audit(h, AdminAction, "Success", resource: accountId);
         return Results.Ok(await CredentialView(h, c.Db, accountId, c.Credential));
+    }
+
+    // UXF-07 (PO 21.12.2026 users-mfa: "a grid of users with their MFA state"): the tenant's local credentials in one read (tenant query filter).
+    internal const int SignInSecurityLimit = 2000;
+    private static async Task<IResult> AccountSignInSecurity(HttpContext h)
+    {
+        var actor = Service<ActorResolver>(h).Resolve(h.User);
+        if (actor == null) return IdentityHttp.Problem(h, 401, "authentication_required");
+        if (!new[] { "identity.account.read", "identity.account.manage" }.Any(actor.Permissions.Contains) || !TenantWide(actor))
+        {
+            await Audit(h, AdminAction, "permission_denied");
+            return IdentityHttp.Problem(h, 403, "permission_denied");
+        }
+        await using var db = Service<IdentityDatabase>(h).As(actor.TenantId, IdentityHttp.UserActor(h, actor, AdminAction));
+        var rows = await db.LocalCredentials.AsNoTracking().OrderBy(c => c.AccountId).Take(SignInSecurityLimit)
+            .Select(c => new { c.AccountId, c.Status, c.LockoutEndsAt, Totp = c.TotpEnabledAt != null, c.EmailOtpEnabled, c.LastSignInAt }).ToListAsync(h.RequestAborted);
+        await Audit(h, AdminAction, "Success");
+        var now = Now(h);
+        return Results.Ok(rows.Select(r => new AccountSignInSecurityDto(r.AccountId, r.Status, LocalIdentityPolicy.IsLockedOut(r.LockoutEndsAt, now), r.Totp, r.EmailOtpEnabled, r.LastSignInAt)).ToArray());
     }
 
     private static async Task<IResult> AdminDone(HttpContext h, AdminContext c, string result = "Success")

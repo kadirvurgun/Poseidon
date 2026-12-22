@@ -13,6 +13,7 @@ import './hr.css'
 import { problemText, businessProblemMessage, isVersionConflict } from './request-problem'
 import { PersonRef } from './person-directory'
 import { formWanted, showForm } from './form-target'
+import { BilingualTextField } from './BilingualTextField'
 
 // SCREENS-HR: parts shared by /app/people-workspace and /app/crew-assignments.
 export const hrCopy = localizedCopy('Hr_tsx_copy')
@@ -132,17 +133,21 @@ export function Facts({ items, page }: { items: [string, ReactNode, FieldSize?, 
 // A text/date/zone form. `zone` is the zone the wall-clock fields are written in; an impossible or repeated hour is refused.
 export type Field = {
   // Stored instant behind `initial`: an untouched time field is sent back exactly, without losing its seconds.
-  iso?: string | null; size?: FieldSize; rowStart?: boolean; name: string; label?: string; kind?: 'text' | 'time' | 'zone' | 'select' | 'date' | 'number' | 'area'; options?: readonly (readonly [string, string])[]; required?: boolean; max?: number; min?: number; initial?: string; hint?: string }
+  iso?: string | null; size?: FieldSize; rowStart?: boolean; name: string; label?: string; kind?: 'text' | 'time' | 'zone' | 'select' | 'date' | 'number' | 'area'; options?: readonly (readonly [string, string])[]; required?: boolean; max?: number; min?: number; initial?: string; hint?: string
+  // UXF-08: a definition text with its optional English wording next to it (BilingualTextField with "AI ile çevir"); the English value is sent as `en.name`.
+  en?: Readonly<{ name: string; initial?: string; max?: number }> }
 const kindSize = (f: Field): FieldSize => f.size ?? (f.kind === 'area' ? 'full' : f.kind === 'time' || f.kind === 'date' || f.kind === 'number' || f.kind === 'zone' ? 'short' : 'medium')
-export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled, onSubmit, children, after, open, page = false, onCancel, sections }: {
+export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled, onSubmit, children, after, open, page = false, onCancel, sections, language = 'tr' }: {
   t: HrCopy; id: string; label: string; submit: string; fields: Field[]; zone?: string; disabled: boolean; children?: ReactNode; after?: ReactNode; open?: boolean
+  /** UXF-08: the screen language of a bilingual field (Field.en). */
+  language?: AppLocale
   /** DESIGN-06: the form is the page: the shared column layout, the action bar with Cancel and Save, the error summary and the question before unsaved values are left. */
   page?: boolean; onCancel?: () => void
   /** Titled groups of a page form by field name; fields that no group names follow under the last one. */
   sections?: readonly Readonly<{ title?: string; fields: readonly string[] }>[]
   // Empty optional values arrive as null; time values arrive as UTC instants.
   onSubmit: (values: Record<string, string | null>) => void }) {
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map(f => [f.name, f.initial ?? ''])))
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.flatMap(f => [[f.name, f.initial ?? ''], ...(f.en ? [[f.en.name, f.en.initial ?? '']] : [])])))
   const [invalid, setInvalid] = useState<string[]>([]), [attempt, setAttempt] = useState(0)
   const zoneField = fields.find(f => f.kind === 'zone'), zone = fixedZone ?? (zoneField ? values[zoneField.name] : 'UTC')
   const send = (e: FormEvent) => {
@@ -154,6 +159,7 @@ export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled
       if (f.kind === 'time' && raw) { const iso = f.iso && raw === f.initial ? f.iso : zonedToIso(raw, zone); if (iso) out[f.name] = iso; else bad.push(f.name) }
       else if (f.kind === 'zone' && raw && !validZone(raw) || f.required && !raw) bad.push(f.name)
       else out[f.name] = raw || null
+      if (f.en) out[f.en.name] = (values[f.en.name] ?? '').trim() || null
     }
     setInvalid(bad); if (bad.length) setAttempt(n => n + 1)
     if (bad.length === 0) onSubmit(out)
@@ -163,9 +169,15 @@ export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled
   const [wanted] = useState(() => formWanted(id)), box = useRef<HTMLDetailsElement>(null)
   useEffect(() => { if (wanted) showForm(box.current) }, [wanted])
   // What was typed and not saved: the page form asks before it is left.
-  const leaving = useLeaveGuard(page && fields.some(f => (values[f.name] ?? '') !== (f.initial ?? '')))
+  const leaving = useLeaveGuard(page && fields.some(f => (values[f.name] ?? '') !== (f.initial ?? '') || !!f.en && (values[f.en.name] ?? '') !== (f.en.initial ?? '')))
   const badText = (f: Field) => f.kind === 'time' ? t.badTime : f.kind === 'zone' ? t.badZone : t.required
   const control = (f: Field) => { const fid = `${id}-${f.name}`, bad = invalid.includes(f.name), set = (v: string) => setValues(x => ({ ...x, [f.name]: v }))
+        if (f.en) { const en = f.en
+          return <BilingualTextField key={f.name} label={f.label ?? word(t, 'f_' + f.name)} language={language} disabled={disabled} multiline={f.kind === 'area'} size={f.size ?? (f.kind === 'area' ? 'full' : 'medium')}
+            csrf={async () => (await readSession(new AbortController().signal)).csrfToken ?? ''}
+            tr={{ id: fid, value: values[f.name] ?? '', onChange: set, maxLength: f.max ?? 200, required: f.required, error: bad ? badText(f) : undefined, describedBy: f.hint ? fid + '-hint' : undefined }}
+            en={{ id: `${id}-${en.name}`, value: values[en.name] ?? '', onChange: v => setValues(x => ({ ...x, [en.name]: v })), maxLength: en.max ?? f.max ?? 200 }}
+            renderError={(eid, message) => <>{eid === fid + '-error' && f.hint && <small id={fid + '-hint'}>{f.hint}</small>}{message && <small id={eid} data-invalid>{message}</small>}</>}/> }
         const aria = { id: fid, 'aria-invalid': bad, 'aria-describedby': f.hint || bad ? fid + '-hint' : undefined, required: f.required }
         return <EnterpriseField key={f.name} size={kindSize(f)} rowStart={f.rowStart} required={f.required} label={<>{f.label ?? word(t, 'f_' + f.name)}{f.kind === 'time' && <small> ({zone || '?'})</small>}</>} htmlFor={fid}>
           {f.kind === 'select' ? <select {...aria} value={values[f.name] ?? ''} onChange={e => set(e.target.value)}><option value="">{f.required ? t.choose : t.none}</option>

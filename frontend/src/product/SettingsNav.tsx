@@ -9,6 +9,7 @@ import { session as readSession, type Session } from './api'
 import { useEnterpriseNavigation } from './enterprise-navigation'
 import { matchesSearch } from '../components/patterns/DefinitionGrid'
 import { SettingsPublication } from './SettingsPublication'
+import { AiTranslationSettingCard } from './AiTranslationSettingCard'
 
 /**
  * DESIGN-D6-20261206 (Ayarlar.dc.html): the settings centre. Categories group existing administration screens; an item is listed
@@ -64,7 +65,7 @@ function useSettingsAccess(given: Session | null | undefined) {
   const navigation = useEnterpriseNavigation(current)
   const granted = useMemo(() => new Set(navigation.destinations.map(d => d.key)), [navigation.destinations])
   // No session yet reads as loading, never as "nothing granted".
-  return { granted, actorId: current?.actorId ?? null, loading: !current || navigation.loading, failed: navigation.failed }
+  return { granted, actorId: current?.actorId ?? null, csrf: current?.csrfToken ?? null, loading: !current || navigation.loading, failed: navigation.failed }
 }
 
 const go = (onNavigate: (href: string) => void) => (event: MouseEvent<HTMLAnchorElement>) => {
@@ -116,6 +117,8 @@ export function SettingsHub({ session, language, onNavigate }: { session?: Sessi
             </li> })}</ul>}
         {!access.loading && !access.failed && access.granted.has('tenant-configuration') &&
           <SettingsPublication actorId={access.actorId} language={language} onNavigate={onNavigate} canOpenAudit={access.granted.has('audit')}/>}
+        {/* UXF-02: the company switch ai.translation.enabled ("Yapay zekâ ile çeviri"). */}
+        {!access.loading && !access.failed && access.granted.has('tenant-configuration') && <AiTranslationSettingCard language={language} csrf={access.csrf}/>}
       </div>
     </div>
   </section>

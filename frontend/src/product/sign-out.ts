@@ -2,6 +2,7 @@ import { purgeQualificationRecovery } from './use-qualification-recovery';
 import { rememberSessionHint } from './session-hint';
 import { forgetOfflineReader } from './offline-reader-binding';
 import { forgetRiskOutboxBinding } from './risk-outbox-binding';
+import { forgetCopilotChats } from './copilot-chat-store';
 
 // Ends the BFF session: a normal form POST (CSRF token in the body) so the browser follows the
 // API's redirect to the identity provider's end-session endpoint and back to /app.
@@ -15,6 +16,8 @@ export function submitSignOut(csrfToken: string): boolean {
     forgetOfflineReader();
     // Waiting risk commands are never offered to the next person of this terminal (QA OFF-06 #6).
     forgetRiskOutboxBinding();
+    // A Copilot conversation can quote company records: it ends with the session (QA PR #82).
+    forgetCopilotChats();
     const form = document.createElement('form');
     form.method = 'POST';
     form.action = '/api/v1/auth/logout';

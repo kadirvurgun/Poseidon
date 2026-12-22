@@ -16,14 +16,15 @@ import './identity.css'
 // IDENTITY-LOCAL-01 WP-E "Kimlik yönetimi" (/app/identity-admin?tab=…). Users stay on /app/user-admin (one list, the member
 // panel shows the login side); this page holds groups, job titles, the identity policy (maker-checker) and sign-in
 // providers. Every tab reads and writes through the server, which re-checks identity.* permissions on each request.
-export const identityAdminTabs = ['users', 'groups', 'titles', 'roles', 'policy', 'providers'] as const
+// UXF-07 (PO 21.12.2026 "every screen opens on a grid"): the page opens on the groups grid (New / View / Edit / Retire); users keep their own list.
+export const identityAdminTabs = ['groups', 'users', 'titles', 'roles', 'policy', 'providers'] as const
 export type IdentityAdminTab = typeof identityAdminTabs[number]
 export function readIdentityAdminTab(href: string): IdentityAdminTab {
   const tab = new URL(href, 'http://local').searchParams.get('tab')
-  return (identityAdminTabs as readonly string[]).includes(tab ?? '') ? tab as IdentityAdminTab : 'users'
+  return (identityAdminTabs as readonly string[]).includes(tab ?? '') ? tab as IdentityAdminTab : 'groups'
 }
 
-function identityAdminHref(tab: IdentityAdminTab) { return tab === 'users' ? '/app/identity-admin' : `/app/identity-admin?tab=${tab}` }
+function identityAdminHref(tab: IdentityAdminTab) { return tab === 'groups' ? '/app/identity-admin' : `/app/identity-admin?tab=${tab}` }
 
 export function IdentityAdminWorkspace() {
   const [lang, setLanguage] = useAppLanguage(), t = identityAdminCopy[lang]
@@ -50,7 +51,7 @@ export function IdentityAdminWorkspace() {
   const views = identityAdminTabs.map(k => ({ key: k, label: t[`tab_${k}`], href: identityAdminHref(k), current: tab === k }))
   const move = (href: string) => { if (/^\/app\/identity-admin(?:[/?]|$)/.test(href)) select(readIdentityAdminTab(href)); else navigateTo(href) }
   return <div className="product-shell enterprise-shell identity-admin-workspace">
-    <EnterpriseChrome session={session} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="identity-admin-main" localViews={views} record={tab === 'users' ? null : t[`tab_${tab}`]}/>
+    <EnterpriseChrome session={session} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="identity-admin-main" localViews={views} record={tab === 'groups' ? null : t[`tab_${tab}`]}/>
     <main id="identity-admin-main" tabIndex={-1} data-testid="identity-admin">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.intro}</span>}/>
       <section className="erp-section-card identity-admin-section" id={`ia-panel-${tab}`} aria-labelledby={`ia-heading-${tab}`} data-tab={tab}>

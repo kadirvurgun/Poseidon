@@ -26,7 +26,7 @@ public static class SecurityEventCodes
         "ProfileRead", "ProfileSave", "RegisterHistory", "RegisterList", "RequirementList", "RequirementRead",
         "RegisterRead", "RegisterSave", "RegulatoryQualification", "RegulatoryQualificationRead",
         "RegulatorySourceBytesRead", "RuleCapabilities", "RulesRead", "Session",
-        "TodayRead", "TodayWhyRead", "MetricCatalogRead", "MetricScalarRead", "ExecutiveDashboardRead", "CommandDashboardRead", "RegulatoryScreenRead", "StandardReportRead", "StandardReportExport", "TenantDefinitionRead", "TenantDefinitionCommand", "DynamicFieldValuesRead", "DynamicFieldValuesCommand", "ReportDefinitionRead", "ReportDefinitionCommand", "ReportDefinitionExport", "TenantBrandingRead", "TenantBrandingCommand", "TugRead", "TugSave",
+        "TodayRead", "TodayWhyRead", "MetricCatalogRead", "MetricScalarRead", "ExecutiveDashboardRead", "CommandDashboardRead", "RegulatoryScreenRead", "StandardReportRead", "StandardReportExport", "TenantDefinitionRead", "TenantDefinitionCommand", "DynamicFieldValuesRead", "DynamicFieldValuesCommand", "ReportDefinitionRead", "ReportDefinitionCommand", "ReportDefinitionExport", "TenantBrandingRead", "TenantBrandingCommand", "TenantLogoRead", "TugRead", "TugSave",
         "VesselCreate", "VesselUpdate", "VesselsRead", "VesselStatusChange", "VesselDelete", "VesselRegistryRead", "WorkspaceRead",
         // MD-03 company registry grid (read-only; the status change is the HR legal-entity command).
         "CompanyRegistryRead",
@@ -103,6 +103,12 @@ public static class SecurityEventCodes
         "AccountProfile", "UserGroupAdministration", "TenantAdministration",
         // IDENTITY-LOCAL-01 WP-C: the signed-in user links / unlinks an external identity.
         "ExternalLink",
+        // UXF-06 usage health (counts of sign-ins and audited changes; no record content).
+        "UsageHealthRead",
+        // UXF-02: AI translation of definition texts and its tenant switch.
+        "AiSettingRead", "AiSettingCommand", "AiTranslation",
+        // UXF-05 integration profiles (grid, form, connection test).
+        "IntegrationProfileRead", "IntegrationProfileCreate", "IntegrationProfileUpdate", "IntegrationProfileStatusChange", "IntegrationProfileDelete", "IntegrationProfileTest",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static IReadOnlySet<string> Results { get; } = ((string[])
     [
@@ -279,6 +285,14 @@ public static class SecurityEventCodes
         "decision_authority_not_groupable", "single_tenant_mode", "tenancy_multiple_tenants",
         // MD-01 vessel registry: retire/reactivate asked for the status the vessel already has.
         "status_unchanged",
+        // UXF-04: a logo is set only on a saved tenant name and mark.
+        "branding_not_configured",
+        // UXF-03: only the author replaces or withdraws an own open parameter proposal.
+        "not_author",
+        // UXF-02: AI translation refusals (never the text).
+        .. Poseidon.Domain.AiTranslationPolicy.Codes,
+        // UXF-05 integration profile refusals and connection test results (closed codes, never a message of the other side).
+        .. Poseidon.Domain.IntegrationProfilePolicy.AuditCodes, .. Poseidon.Domain.IntegrationProfilePolicy.ResultCodes,
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

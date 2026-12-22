@@ -48,6 +48,13 @@
     },
     "business": "Bu işlem kaydın şu anki durumunda yapılamaz.",
     "codes": {
+      "duplicate_name": "Bu adla bir kayıt zaten var; başka bir ad girin.",
+      "profile_enabled": "Profil etkin; değiştirmek veya silmek için önce pasife alın.",
+      "test_not_supported": "Bu entegrasyon tipi için bağlantı testi henüz yok.",
+      "branding_not_configured": "Önce şirket adını ve kısaltmasını kaydedin, sonra logo yükleyin.",
+      "profile_incomplete": "Profilde zorunlu alanlar eksik; etkinleştirmeden önce tamamlayın.",
+      "profile_test_required": "Etkinleştirmeden önce profilin son hali ile bağlantıyı başarıyla test edin.",
+      "missing": "Gerekli bilgiler eksik.",
       "crew_assignment_not_eligible": "Bu kişi atama için uygun değil: her etken (STCW, sağlık, gemi tipi, eğitim, dinlenme süresi, pozisyon yetkinliği) uygun olmalıdır. Planlanan veya taslak olarak kaydedin, eksik kayıtları tamamlayıp yeniden deneyin.",
       "crew_assignment_position_required": "Gemideki bir atamanın pozisyonu olmalıdır: pozisyon olmadan hiçbir gereksinim denetlenemez, bu yüzden uygun olamaz. Pozisyonu seçin ya da atamayı planlanan veya taslak olarak kaydedin.",
       "tug_assignment_active_exists": "Bu iş için zaten etkin bir römorkör atama önerisi var. Yeni öneri vermeden önce mevcut öneriyi geri çekin veya sonuçlandırın.",

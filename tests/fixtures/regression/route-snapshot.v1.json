@@ -463,6 +463,7 @@
     "/api/v1/controls/{id}/versions",
     "/api/v1/copilot",
     "/api/v1/copilot/answers",
+    "/api/v1/copilot/chat",
     "/api/v1/critical-spares",
     "/api/v1/critical-spares/{id}",
     "/api/v1/customer-value",

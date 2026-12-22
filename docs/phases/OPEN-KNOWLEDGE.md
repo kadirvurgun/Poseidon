@@ -33,7 +33,7 @@ Migration'lar: `CargoRuleDecisions`, `SafetyCultureMeasures`, `CustomerValueMeas
 | `Copilot__Enabled` | `true` |
 | `Copilot__Provider` | `TEST_EXTRACT` (yapay zekâ yok, dışarıya veri gitmez) veya `ANTHROPIC` |
 | `Copilot__ApiKeyReference` | Yalnız `ANTHROPIC`: anahtarı tutan ortam değişkeninin **adı** |
-| `Copilot__Model`, `Copilot__TimeoutSeconds`, `Copilot__MaxOutputTokens`, `Copilot__QuestionsPerHour`, `Copilot__CompanyQuestionsPerHour`, `Copilot__ParallelQuestions` | İsteğe bağlı; varsayılan `claude-opus-5-5`, 90, 16000, 30, 300, 4 |
+| `Copilot__Model`, `Copilot__TimeoutSeconds`, `Copilot__MaxOutputTokens`, `Copilot__QuestionsPerHour`, `Copilot__CompanyQuestionsPerHour`, `Copilot__ParallelQuestions` | İsteğe bağlı; varsayılan `claude-sonnet-5-6` (23.12.2026; önce `claude-opus-5-5`), 90, 16000, 30, 300, 4 |
 
 Eksik ayarın adı ekranda yazar. Soru ve yanıt saklanmaz, günlüğe yazılmaz. Güvenlik sınırları: `docs/security-baseline.md`.
 

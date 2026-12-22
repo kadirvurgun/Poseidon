@@ -48,6 +48,13 @@
     },
     "business": "This action is not possible in the record's current state.",
     "codes": {
+      "duplicate_name": "A record with this name already exists; enter another name.",
+      "profile_enabled": "The profile is enabled; switch it off before changing or deleting it.",
+      "test_not_supported": "A connection test is not available for this integration type yet.",
+      "branding_not_configured": "Save the company name and short mark first, then upload a logo.",
+      "profile_incomplete": "Required fields of the profile are missing; complete them before enabling it.",
+      "profile_test_required": "Test the connection successfully with the current version of the profile before enabling it.",
+      "missing": "Required information is missing.",
       "crew_assignment_not_eligible": "Táto osoba nie je spôsobilá na pridelenie: každý faktor (STCW, zdravotná spôsobilosť, typ plavidla, školenie, doby odpočinku, kompetencia pozície) musí byť splnený. Uložte ju ako plánovanú alebo koncept, doplňte chýbajúce záznamy a skúste to znova.",
       "crew_assignment_position_required": "Pridelenie na palube potrebuje pozíciu: bez nej nemožno overiť žiadnu požiadavku, takže nemôže byť spôsobilé. Zvoľte pozíciu alebo uložte pridelenie ako plánované alebo koncept.",
       "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",

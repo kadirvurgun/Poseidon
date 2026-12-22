@@ -49,7 +49,8 @@ public sealed class ParameterRegistryTests
             var productDefault = json.GetProperty("approvedProductDefault");
             Assert.Equal(productDefault.ValueKind == JsonValueKind.Null ? null : productDefault.GetString(), code.ApprovedProductDefault);
             Assert.Equal(json.GetProperty("productDefaultDeploymentAccepted").GetBoolean(), code.ProductDefaultDeploymentAccepted);
-            Assert.False(code.ProductDefaultDeploymentAccepted); // No deployment acceptance record exists.
+            // UXF-03: only the PO-accepted source default of a non-SAFETY definition is in effect without a company value.
+            Assert.Equal(code.ApprovedProductDefault != null && code.Risk != "SAFETY" && code.Fallback == "APPROVED_DEFAULT", code.ProductDefaultDeploymentAccepted);
             var alias = json.GetProperty("aliasTarget");
             Assert.Equal(alias.ValueKind == JsonValueKind.Null ? null : alias.GetString(), code.AliasTarget);
             Assert.Equal(json.GetProperty("sensitivity").GetString(), code.Sensitivity);
@@ -89,10 +90,10 @@ public sealed class ParameterRegistryTests
         }
     }
 
-    [Fact] // P5401-AC-03
+    [Fact] // P5401-AC-03 (UXF-03: a SAFETY source default stays a proposal)
     public void Product_defaults_without_deployment_acceptance_remain_unconfigured()
     {
-        var d = Def("rpt.export.rows");
+        var d = Def("rpt.export.rows") with { ProductDefaultDeploymentAccepted = false };
         var result = ParameterResolver.Resolve(d, [new("TENANT", Tenant), new("GLOBAL", null)], ParameterValuePolicy.Hash("{}"), [], Now, Now);
         Assert.Equal("UNCONFIGURED", result.Status); Assert.Null(result.ValueJson);
         Assert.Contains("PRODUCT_DEFAULT_NOT_DEPLOYMENT_ACCEPTED", result.ReasonCodes);

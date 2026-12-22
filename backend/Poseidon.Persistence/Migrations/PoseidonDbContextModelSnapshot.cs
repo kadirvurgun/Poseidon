@@ -7347,8 +7347,16 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<string>("DescriptionEn")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NameEn")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
@@ -7827,8 +7835,16 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("DescriptionEn")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("NameEn")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
@@ -8481,6 +8497,10 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<int?>("NoticeDays")
                         .HasColumnType("integer");
 
@@ -8946,6 +8966,10 @@ namespace Poseidon.Persistence.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NameEn")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
@@ -11840,6 +11864,208 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("DefinitionRevisions", "integration", t =>
                         {
                             t.HasCheckConstraint("CK_IntegrationDefinitionRevision_State", "\"Revision\">0 AND \"VersionNo\">0 AND \"State\" IN ('DRAFT','IN_REVIEW','RETURNED','REJECTED','APPROVED','RETIRED') AND \"ReasonCode\" IN ('CREATE','EDIT','SUBMIT','APPROVE','RETURN','REJECT','REVISE','RETIRE','SYNTHETIC_INCOMPLETE_DRAFT')");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.IntegrationProfile", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthType")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid?>("CatalogConnectorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ConnectorType")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeliveryCursor")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("EndpointUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("EventsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("LastTestAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("LastTestDurationMs")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LastTestErrorCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("LastTestOutcome")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<long?>("LastTestRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("LastTestStatusCode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Schedule")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("SecretId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("SecretVersion")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Status")
+                        .HasDatabaseName("IX_IntegrationProfiles_Status");
+
+                    b.HasIndex("TenantId", "CompanyId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("IX_IntegrationProfiles_Name");
+
+                    b.ToTable("Profiles", "integration", t =>
+                        {
+                            t.HasCheckConstraint("CK_IntegrationProfile_Codes", "\"Status\" IN ('DRAFT','ENABLED','DISABLED') AND \"ConnectorType\" IN ('WEBHOOK_OUT','REST_API','SFTP_CSV','EMAIL','ERP') AND \"Direction\" IN ('OUTBOUND','INBOUND') AND \"AuthType\" IN ('NONE','BEARER_TOKEN','BASIC','HMAC_SIGNATURE') AND (\"Schedule\" IS NULL OR \"Schedule\" IN ('ON_EVENT','HOURLY','DAILY','MANUAL')) AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified')");
+
+                            t.HasCheckConstraint("CK_IntegrationProfile_Secret", "(\"SecretId\" IS NULL) = (\"SecretVersion\" IS NULL) AND (\"AuthType\" <> 'NONE' OR \"SecretId\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_IntegrationProfile_Synthetic", "\"Provenance\" <> 'SyntheticUnverified' OR \"Status\" <> 'ENABLED'");
+
+                            t.HasCheckConstraint("CK_IntegrationProfile_Test", "(\"LastTestOutcome\" IS NULL OR \"LastTestOutcome\" IN ('OK','FAILED')) AND (\"LastTestOutcome\" IS NULL) = (\"LastTestAt\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_IntegrationProfile_Text", "length(btrim(\"Name\")) BETWEEN 2 AND 120 AND \"Revision\" >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.IntegrationProfileDelivery", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DurationMs")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int?>("StatusCode")
+                        .HasColumnType("integer");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "State", "NextAttemptAt")
+                        .HasDatabaseName("IX_IntegrationProfileDeliveries_Due");
+
+                    b.HasIndex("TenantId", "ProfileId", "EventType", "SourceId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_IntegrationProfileDeliveries_Event");
+
+                    b.ToTable("ProfileDeliveries", "integration", t =>
+                        {
+                            t.HasCheckConstraint("CK_IntegrationProfileDelivery_State", "\"State\" IN ('PENDING','DELIVERED','FAILED') AND \"Attempts\" >= 0 AND (\"State\" <> 'PENDING' OR \"NextAttemptAt\" IS NOT NULL)");
                         });
                 });
 
@@ -14866,7 +15092,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("ParameterCommandReceipts", "config", t =>
                         {
-                            t.HasCheckConstraint("CK_ParameterCommandReceipts_Action", "\"Action\" IN ('ParameterPropose','ParameterApprove','ParameterReject') AND \"RootRevision\" > 0 AND \"Fingerprint\" ~ '^[0-9a-f]{64}$'");
+                            t.HasCheckConstraint("CK_ParameterCommandReceipts_Action", "\"Action\" IN ('ParameterPropose','ParameterApprove','ParameterReject','ParameterWithdraw') AND \"RootRevision\" > 0 AND \"Fingerprint\" ~ '^[0-9a-f]{64}$'");
                         });
                 });
 
@@ -14921,7 +15147,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("ParameterDecisions", "config", t =>
                         {
-                            t.HasCheckConstraint("CK_ParameterDecisions_Outcome", "\"Outcome\" IN ('APPROVED','REJECTED') AND ((\"Outcome\" = 'APPROVED') = (\"SelectedFrom\" IS NOT NULL)) AND \"Sequence\" > 0 AND char_length(\"Reason\") BETWEEN 10 AND 2000 AND \"DeciderId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+                            t.HasCheckConstraint("CK_ParameterDecisions_Outcome", "\"Outcome\" IN ('APPROVED','REJECTED','WITHDRAWN') AND ((\"Outcome\" = 'APPROVED') = (\"SelectedFrom\" IS NOT NULL)) AND \"Sequence\" > 0 AND char_length(\"Reason\") BETWEEN 10 AND 2000 AND \"DeciderId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
                         });
                 });
 
@@ -15095,7 +15321,15 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("NotesEn")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
@@ -22257,6 +22491,39 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.TenantAiSetting", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("ChatEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("Revision")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
+                    b.Property<bool>("TranslationEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId");
+
+                    b.ToTable("TenantAiSettings", "core");
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.TenantBranding", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -22266,6 +22533,19 @@ namespace Poseidon.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
+
+                    b.Property<byte[]>("Logo")
+                        .HasColumnType("bytea");
+
+                    b.Property<int?>("LogoHeight")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LogoType")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int?>("LogoWidth")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Mode")
                         .IsRequired()
@@ -22301,6 +22581,8 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("TenantBrandings", "config", t =>
                         {
+                            t.HasCheckConstraint("CK_TenantBranding_Logo", "(\"Logo\" IS NULL)=(\"LogoType\" IS NULL) AND (\"Logo\" IS NULL)=(\"LogoWidth\" IS NULL) AND (\"Logo\" IS NULL)=(\"LogoHeight\" IS NULL) AND (\"Logo\" IS NULL OR octet_length(\"Logo\") BETWEEN 1 AND 131072 AND \"LogoType\" IN ('image/png','image/jpeg') AND \"LogoWidth\" BETWEEN 16 AND 1024 AND \"LogoHeight\" BETWEEN 16 AND 512)");
+
                             t.HasCheckConstraint("CK_TenantBranding_Values", "\"Revision\">0 AND \"Palette\" IN ('harbor','emerald','ocean','graphite') AND \"Mode\" IN ('system','light','dark') AND char_length(\"ShortName\") BETWEEN 1 AND 4 AND char_length(\"DisplayName\") BETWEEN 1 AND 80");
                         });
                 });
@@ -23436,7 +23718,15 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("NotesEn")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
@@ -25987,6 +26277,10 @@ namespace Poseidon.Persistence.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("NameEn")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
@@ -30991,6 +31285,26 @@ namespace Poseidon.Persistence.Migrations
                         .HasConstraintName("FK_IntegrationDefinitionRevision_Head");
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.IntegrationProfile", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_IntegrationProfiles_Company");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.IntegrationProfileDelivery", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.IntegrationProfile", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_IntegrationProfileDeliveries_Profile");
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.IntegrationRun", b =>
                 {
                     b.HasOne("Poseidon.Persistence.IntegrationActivation", null)
@@ -32971,6 +33285,16 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_AccessRecoveries_Membership");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.TenantAiSetting", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_TenantAiSettings_Tenant");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.TenantBranding", b =>
