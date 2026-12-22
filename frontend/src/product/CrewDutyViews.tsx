@@ -14,7 +14,7 @@ export function RestBadge({ t, state }: { t: PlanCopy; state: string }) {
 }
 function RuleNote({ t, data, language }: { t: PlanCopy; data: WorkRest; language: string }) {
   return <section aria-label={t.ruleTitle}><h2>{t.ruleTitle}</h2>
-    <ul className="hr-list">{data.statedMinimums.map(r => <li key={r.code}>{say(t, 'rule_' + r.code)}: {t.minimum} {hours(r.minimumRestSeconds, t)} · {t.f_sourceReference}: <bdi dir="ltr">{r.source}</bdi></li>)}</ul>
+    <ul className="hr-list">{data.statedMinimums.map(r => <li key={r.code}>{say(t, 'rule_' + r.code)}: {t.minimum} {hours(r.minimumRestSeconds, t)}</li>)}</ul>
     <p data-state={data.ruleState === 'APPROVED' ? 'rule-approved' : 'rule-review'}>{data.ruleState === 'APPROVED' ? t.ruleApproved : t.ruleReview}</p>
     <p>{t.dates}: {showInstant(language, data.periodStart, t)} – {showInstant(language, data.periodEnd, t)} · {t.assessedAt}: {showInstant(language, data.assessedAt, t)}</p></section>
 }

@@ -7,7 +7,9 @@ import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
-import { emissionApi, factorKinds, type FactorContent, type FactorSet, type FactorSets, type Proposal } from './emission-api'
+import { ListGrid } from './ListGrid'
+import type { GridColumn } from '../components/patterns'
+import { emissionApi, factorKinds, factorStates, type FactorContent, type FactorSet, type FactorSetRow, type FactorSets, type Proposal } from './emission-api'
 import { useOffline, usePageRoute } from './follow-up-view'
 import { Facts, hrCopy, HrNotice, HrState, useHrCommand, useHrData, type HrCopy } from './hr-shared'
 import { isGuid } from './identifiers'
@@ -54,15 +56,20 @@ export function EmissionFactorsWorkspace() {
 function SetList({ language, w, go }: { language: Locale; w: Words; go: (href: string) => void }) {
   const t = hrCopy[language], [reload, setReload] = useState(0), data = useHrData<FactorSets>(`sets:${reload}`, signal => emissionApi.sets(signal)), list = data.data
   if (data.loading || data.error || !list) return <HrState t={t} loading={data.loading} error={data.error} retry={() => setReload(n => n + 1)}/>
+  // UX-LIST-GRID: each kind is a standard grid (filter, New, View, Edit); a kind takes one draft at a time, so New is off while one is open.
+  const columns: GridColumn<FactorSetRow>[] = [{ key: 'number', header: w('number'), value: r => r.number, sortable: true, align: 'end' },
+    { key: 'title', header: w('titleCol'), value: r => r.title ?? '', cell: r => r.title ?? t.notRecorded, sortable: true },
+    { key: 'state', header: w('status'), value: r => r.state, cell: r => <Mark w={w} state={r.state}/>, filter: { kind: 'select', options: factorStates.map(value => ({ value, label: w('st_' + value) })) } },
+    { key: 'missing', header: w('missing'), value: r => r.missingCount, align: 'end', sortable: true },
+    { key: 'approvedAt', header: w('approvedAt'), value: r => r.approvedAt ?? '', cell: r => r.approvedAt ? <DateTimeText value={r.approvedAt}/> : t.notRecorded, sortable: true },
+    { key: 'savedAt', header: w('savedAt'), value: r => r.savedAt, cell: r => <DateTimeText value={r.savedAt}/>, sortable: true }]
   return <>{factorKinds.map(kind => {
     const rows = list.items.filter(r => r.kind === kind), approved = rows.find(r => r.state === 'APPROVED'), draft = rows.some(r => r.state === 'DRAFT')
     return <section key={kind} aria-label={w('kind_' + kind)} data-kind={kind}><h2>{w('kind_' + kind)}</h2><p>{w('about_' + kind)}</p>
       {!approved && <p role="note" data-state="NO_APPROVED_SET">{w('noApproved')}</p>}
-      {rows.length === 0 ? <p>{t.empty}</p> : <div className="record-scroll" role="region" aria-label={w('kind_' + kind)} tabIndex={0}><table className="ir-table">
-        <thead><tr>{['number', 'titleCol', 'status', 'missing', 'approvedAt', 'savedAt'].map(k => <th key={k} scope="col">{w(k)}</th>)}</tr></thead>
-        <tbody>{rows.map(r => <tr key={r.id} data-set={r.id}><td><a href={`${base}?set=${r.id}`} onClick={e => { e.preventDefault(); go(`${base}?set=${r.id}`) }}>{r.number}</a></td><td>{r.title ?? t.notRecorded}</td><td><Mark w={w} state={r.state}/></td>
-          <td>{r.missingCount}</td><td>{r.approvedAt ? <DateTimeText value={r.approvedAt}/> : t.notRecorded}</td><td><DateTimeText value={r.savedAt}/></td></tr>)}</tbody></table></div>}
-      {list.canDraft && !draft && <EnterpriseActions aria-label={w('kind_' + kind)}><Button type="button" size="sm" onClick={() => go(`${base}?new=${kind}`)}>{w('newDraft')}</Button></EnterpriseActions>}
+      <ListGrid id={`emission-factors-${kind.toLowerCase()}`} label={w('kind_' + kind)} language={language} rows={rows} columns={columns} rowKey={r => r.id} rowLabel={r => `${r.number} ${r.title ?? ''}`.trim()}
+        emptyText={t.empty} onOpen={r => go(`${base}?set=${r.id}`)} create={list.canDraft && !draft ? { label: w('newDraft'), run: () => go(`${base}?new=${kind}`) } : null}
+        commands={[{ key: 'edit', kind: 'edit', disabledReason: picked => picked[0]?.canEdit ? null : w('st_' + (picked[0]?.state ?? 'DRAFT')), run: picked => go(`${base}?set=${picked[0].id}&mode=edit`) }]}/>
     </section> })}</>
 }
 

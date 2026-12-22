@@ -135,4 +135,9 @@ describe('emission factors', () => {
     history.replaceState(null, '', '/app/emission-factors'); render(<EmissionFactorsWorkspace/>)
     expect((await screen.findAllByText('No approved set of this kind: the figures that need it stay unknown.')).length).toBe(5)
   })
+  it('lists each kind on the standard grid, with New only for a kind without an open draft', async () => {
+    history.replaceState(null, '', '/app/emission-factors'); render(<EmissionFactorsWorkspace/>)
+    expect(await screen.findByText('FICTIONAL title')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'New draft from the proposal' }).length).toBe(4)
+  })
 })

@@ -153,7 +153,13 @@ class PrePilotSecurityGateTests(unittest.TestCase):
             _, findings = gate.route_matrix({**profiles, 'endpoints': list(endpoints)}, {})
             return {(x['rule'], x['subject']) for x in findings if x['severity'] == 'critical'}
         self.assertEqual(set(), critical(endpoint('POST', '/api/v1/auth/password', 'NATIVE-ANONYMOUS-COMMAND-1', True, (), 'PasswordSignIn'),
-                                         endpoint('GET', '/api/v1/auth/sign-in-options', 'NATIVE-SESSION-1', True, ())))
+                                         endpoint('GET', '/api/v1/auth/sign-in-options', 'NATIVE-SESSION-1', True, ()),
+                                         endpoint('POST', '/api/v1/supplier-portal/quotes', 'NATIVE-ANONYMOUS-COMMAND-1', True, (), 'SupplierPortalQuote')))
+        # A supplier portal route under another operation or profile is no exception either.
+        portal = critical(endpoint('POST', '/api/v1/supplier-portal/invoices', 'NATIVE-ANONYMOUS-COMMAND-1', True, (), 'SupplierPortalQuote'),
+                          endpoint('POST', '/api/v1/supplier-portal/view', 'NATIVE-PUBLIC-1', True, (), 'SupplierPortalView'))
+        self.assertTrue({('ANONYMOUS_IDENTITY_COMMAND_MISMATCH', 'POST /api/v1/supplier-portal/invoices'),
+                         ('ANONYMOUS_IDENTITY_COMMAND_MISMATCH', 'POST /api/v1/supplier-portal/view')} <= portal)
         # Another operation, another profile or a deviation on a listed route, and any unlisted anonymous command, stay critical.
         drift = critical(endpoint('POST', '/api/v1/auth/password', 'NATIVE-ANONYMOUS-COMMAND-1', True, (), 'ResetPassword'),
                          endpoint('POST', '/api/v1/auth/password/reset', 'NATIVE-COMMAND-1', True, (), 'ResetPassword'),

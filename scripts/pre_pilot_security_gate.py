@@ -67,6 +67,13 @@ ANONYMOUS_IDENTITY_COMMANDS = {
     ('POST', '/api/v1/auth/ldap'): 'LdapSignIn',
     ('POST', '/api/v1/auth/invitation/accept'): 'MembershipInvitationAccept',
     ('POST', '/api/v1/invitations/preview'): 'MembershipInvitationPreview',
+    # NP-13 supplier portal (docs/phases/NP-13.md): an external supplier has no session; a revocable, time-limited link whose
+    # secret travels in the body (only its SHA-256 hash is stored) is the credential. Same exact operation + anonymous command
+    # profile (CSRF) rule, per-network rate limit, every request security-audited; a submission changes nothing until a company
+    # user accepts it. Not a human security review: a pilot or production release still needs one.
+    ('POST', '/api/v1/supplier-portal/view'): 'SupplierPortalView',
+    ('POST', '/api/v1/supplier-portal/quotes'): 'SupplierPortalQuote',
+    ('POST', '/api/v1/supplier-portal/invoices'): 'SupplierPortalInvoice',
 }
 MEANING = ('Aggregated pre-pilot security evidence. PASS means 0 unresolved critical/high for the checked '
            'scope with every required check run; it is not a pilot GO, penetration test or human sign-off.')

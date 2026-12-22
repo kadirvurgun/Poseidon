@@ -134,3 +134,11 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - NP-01/02: QA5 düzeltmesi ajanda (np-readiness 007fc9dc), kendi CI'ını bekliyor. Sonra emniyet QA 6.
 - Üç pakette ayrı kişi karşılaştırma yardımcıları var (EmissionSecondPerson, FinanceSecondPerson, readiness PersonAccounts.Distinct): NP-01/02 birleşince tek yardımcıya indir.
 - Sırada: NP-04 (dinlenme formu/imza, NP-01/02 sonrası), NP-07 PWA/kamera/push; dalga 3: NP-14, NP-10, NP-08, NP-15.
+
+## 23.12.2026 — CI d8969907 teşhisi ve düzeltme
+
+- Koşu 50906770077 (push, d8969907): tek kırmızı iş `persistence-and-security`, adım "Document import tests". API kapısı (3 parça, kritik yazım kapsamı) bu kez PASS. Kırmızı test: `scripts/test_pre_pilot_security_gate.py:233` `test_current_repository_registry_has_no_static_critical_or_high` — NP-13 tedarikçi portalının 3 anonim ucu (`POST /api/v1/supplier-portal/{view,quotes,invoices}`) için 3x UNEXPECTED_ANONYMOUS_ROUTE + 3x ANONYMOUS_MUTATION (6 critical). Yerelde birebir yeniden üretildi.
+- Düzeltme: `scripts/pre_pilot_security_gate.py` ANONYMOUS_IDENTITY_COMMANDS kümesine bu 3 uç, kesin S1 operasyonu (SupplierPortalView/Quote/Invoice) ve NATIVE-ANONYMOUS-COMMAND-1 (CSRF) şartıyla eklendi; başka operasyon/profil/sapma veya listede olmayan anonim uç hâlâ CRITICAL (yeni test vakası). Bu bir insan güvenlik incelemesi değildir; pilot/üretim öncesi portalın anonim yüzeyi insan tarafından incelenmeli.
+- Aynı commit: DESIGN-06 sonrası küçük işler — "(61.02)" katalogda zaten yoktu (yalnız eski yardım ekran görüntüsü JSON'larında); `CrewDutyViews.tsx` "90.01 paragraph:371" kaynak belirteci artık ekranda gösterilmiyor; `ShipRecordsPanel` tank seçimi `known={false}`. Satın alma/finans/bordro/stok/tedarikçi formlarının ortak `FormActions`'ı `RecordFormActions` oldu (Vazgeç + Kaydet, tam formda yapışkan çubuk; adım formları yerinde). Emisyon faktör setleri listesi her tür için standart grid (filtre, Yeni, Görüntüle, Düzenle).
+- Yerel: gate testi 15/15 OK; tsc -b 0 hata; vitest Purchasing/Finance/Payroll/Emissions/CrewPlanning/ShipRecords + patterns 121 test PASS; eslint temiz.
+- Açık: "Kaydet her zaman açık + useFormAttempt" deseni yalnız RecordForm kullanan ekranlarda; nozzle formlarında Kaydet zaten yalnız gönderim sırasında kapalı, hatalar sunucudan alan bazında geliyor (useFormAttempt'e taşınmadı).

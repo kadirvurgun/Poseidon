@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { FormField, fieldProps, patternText, usePatternText } from '../components/patterns'
+import { FormField, RecordFormActions, fieldProps, patternText, usePatternText } from '../components/patterns'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { DateTimeText } from '../components/DateTimeText'
@@ -122,9 +122,13 @@ export const Check = ({ label, checked, onChange, disabled }: { label: string; c
 export function currencyOptions(codes: readonly string[], language: Locale): (readonly [string, string])[] {
   const names = new Intl.DisplayNames(language, { type: 'currency' }); return codes.map(code => [code, `${code} · ${names.of(code) ?? code}`] as const)
 }
-export function FormActions({ c, language, busy, onCancel, label }: { c: PurchasingCopy; language: Locale; busy: boolean; onCancel?: () => void; label?: string }) {
+/** DESIGN-06 action bar: Cancel, then the save of the form at the end. A whole record form (no own label, with Cancel) keeps the bar at the bottom of the screen;
+ * a step inside a record (Reverse, Record payment, Issue link...) keeps its row in place. */
+export function FormActions({ c, language, busy, onCancel, label, sticky }: { c: PurchasingCopy; language: Locale; busy: boolean; onCancel?: () => void; label?: string; sticky?: boolean }) {
   const pt = usePatternText(language)
-  return <div className="vessel-registry__actions"><Button type="submit" disabled={busy}>{label ?? c.save}</Button>{onCancel && <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}</div>
+  return <RecordFormActions sticky={sticky ?? (label === undefined && onCancel !== undefined)} language={language} label={label ?? c.save}
+    start={onCancel && <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
+    submit={<Button type="submit" disabled={busy}>{label ?? c.save}</Button>}/>
 }
 
 /** A command of the list toolbar that needs a reason opens the record with the reason field in focus. */
