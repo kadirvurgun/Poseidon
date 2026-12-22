@@ -53,7 +53,7 @@ public static class DemoFixtureCommand
         // FICTIONAL connector and mapping drafts for the fictional partner and for files; a tester completes them and a second account approves.
         await IntegrationFixtures.AddMissingSamplesAsync(db, seed.Companies, ct);
         // UXF-05: three FICTIONAL integration profiles per company (draft / switched off, ".invalid" addresses, invented secret entry names, never enabled).
-        await IntegrationProfileFixtures.AddMissingAsync(db, seed.Companies, DateTimeOffset.UtcNow, ct);
+        await IntegrationProfileFixtures.AddMissingAsync(db, seed.Companies, db.Clock.GetUtcNow(), ct);
         // One FICTIONAL muster list draft without people per ship; a tester completes it and a second account approves it.
         await SafetyRecordFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // U-13: FICTIONAL, unverified vessel particulars (flag, type, GT, class, build date, trading area, cargo) on untouched synthetic profiles.
