@@ -25,6 +25,8 @@ export const accessTab = (pathname: string): Tab | null => {
   return m ? m[1] === 'permission-matrix' ? 'matrix' : m[1] === 'user-groups' ? 'groups' : 'mfa' : null
 }
 const admin = localizedCopy('UserAdmin_tsx_copy')
+// UXF-09: the groups a company edits itself are managed in identity administration (the fixed role groups here stay read-only).
+const uxf09 = localizedCopy('AccessMatrixWorkspaceUxf09_copy')
 type Loaded = { catalog: Catalog; counts?: Record<string, number>; roles?: RoleEditorData; mfa?: MfaRow[] | ApiError }
 export type Level = 'none' | 'read' | 'write' | 'decide'
 
@@ -116,6 +118,8 @@ function Groups({ catalog, counts, view, onNavigate }: { catalog: Catalog; count
         <dl className="config-facts">{modules.map(m => ({ m, level: moduleLevel(catalog, open.code, m) })).filter(x => x.level !== 'none').map(({ m, level }) => <div key={m} style={{ display: 'contents' }}><dt>{word(t, 'mod_', m)}</dt><dd><Badge tone={levelTone[level]}>{word(t, 'level_', level)}</Badge></dd></div>)}</dl>
       </DefinitionPanel>}/>
     <p className="config-hint">{fill(t.groupsSource, { count: catalog.bundles.length })}</p>
+    <p className="config-hint" data-testid="editable-groups">{uxf09[language]?.editableGroupsHint}{uxf09[language]?.editableGroupsHint && ' '}
+      <a href="/app/identity-admin" onClick={e => { e.preventDefault(); onNavigate('/app/identity-admin') }}>{localizedText(language, 'pairs.m_1d0c1a0000000002')}</a></p>
   </section>
 }
 

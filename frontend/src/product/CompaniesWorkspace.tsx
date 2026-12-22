@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { EntityGrid, RecordForm, RecordFormActions, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy, localizedText } from '../i18n/messages'
@@ -116,22 +116,21 @@ function CompanyForm({ record, csrf, onDirty, onCancel, onSaved }: {
       setFailure(failureText(c, apiError))
     } finally { setBusy(false) }
   }
-  const field = (name: keyof CompanyDraft, label: string, max: number) => <div className="classification-form__field">
+  const field = (name: keyof CompanyDraft, label: string, max: number) => <div className="form-field classification-form__field">
     <label htmlFor={`co-${name}`}>{label}</label>
     <input id={`co-${name}`} value={draft[name]} maxLength={max} autoComplete="off" aria-invalid={!!errors[name] || undefined}
       aria-describedby={errors[name] ? `co-${name}-error` : undefined} onChange={e => set(name, e.target.value)}/>
     {errors[name] && <p id={`co-${name}-error`} role="alert">{errors[name]}</p>}
   </div>
-  return <form className="vessel-registry__section classification-form" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
-    {failure && <p role="alert">{failure}</p>}
-    {field('code', c.colCode, 64)}
-    {field('name', c.colName, 200)}
+  const label = record ? c.editTitle : newCopy[language].newTitle
+  return <RecordForm columns label={label}>{failure && <p role="alert">{failure}</p>}
+  <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
+    <div className="form-grid">{field('code', c.colCode, 64)}
+    {field('name', c.colName, 200)}</div>
     {!record && <p className="vessel-registry__hint">{c.draftHint}</p>}
-    <div className="vessel-registry__actions">
-      <Button type="submit" disabled={busy}>{c.save}</Button>
-      <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>
-    </div>
-  </form>
+    <RecordFormActions sticky label={label} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
+  </form></RecordForm>
 }
 
 function CompanyRecord({ id, edit, action, session, go, onDirty }: {
@@ -202,10 +201,9 @@ function CompanyRecord({ id, edit, action, session, go, onDirty }: {
       <textarea id="co-reason" value={reason} maxLength={500} aria-invalid={reasonError || undefined} aria-describedby={reasonError ? 'co-reason-error' : undefined}
         onChange={e => { setReason(e.target.value); setReasonError(false); onDirty(e.target.value.trim() !== '') }}/>
       {reasonError && <p id="co-reason-error" role="alert">{c.reasonRequired}</p>}
-      <div className="vessel-registry__actions">
-        <Button variant={chosen === 'Inactive' ? 'destructive' : 'default'} disabled={busy} onClick={() => void changeStatus(r, chosen)}>{chosen === 'Inactive' ? c.actInactive : c.actActive}</Button>
-        <Button variant="outline" disabled={busy} onClick={() => { setTarget(null); setReason(''); onDirty(false); if (action) history.replaceState(null, '', `${base}/${r.id}`) }}>{pt('entity.cancel')}</Button>
-      </div>
+      <RecordFormActions label={chosen === 'Inactive' ? c.actInactive : c.actActive}
+        start={<Button variant="outline" disabled={busy} onClick={() => { setTarget(null); setReason(''); onDirty(false); if (action) history.replaceState(null, '', `${base}/${r.id}`) }}>{pt('entity.cancel')}</Button>}
+        submit={<Button variant={chosen === 'Inactive' ? 'destructive' : 'default'} disabled={busy} onClick={() => void changeStatus(r, chosen)}>{chosen === 'Inactive' ? c.actInactive : c.actActive}</Button>}/>
     </section>}
   </>
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { ConfirmAction, DefinitionFacts, DefinitionGrid, DefinitionPanel, FormField, fieldProps, patternText, type GridCommand } from '../components/patterns'
+import { ConfirmAction, DefinitionFacts, DefinitionGrid, DefinitionPanel, FormField, RecordFormActions, fieldProps, patternText, type GridCommand } from '../components/patterns'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { formatInstant } from '../lib/datetime'
@@ -115,7 +115,8 @@ function EntryForm({ item, taken, areas, rc, title, onClose, onSave }: { item: R
         en={{ id: 'company-entry-nameEn', value: textEn, onChange: setTextEn, maxLength: 200 }}/>
       {areas && <FormField id="company-entry-area" label={rc.vessels} required language={language}><select {...fieldProps('company-entry-area')} value={area} onChange={e => setArea(e.target.value)}>
         <option value="">{rc.p.choose}</option>{areas.map(a => <option key={a} value={a}>{ruleWord(rc, 'ar_' + a)}</option>)}</select></FormField>}
-      <div className="definition-panel__actions"><Button type="submit" disabled={!ready}>{rc.r.save}</Button><Button type="button" variant="outline" onClick={onClose}>{patternText('entity.cancel', undefined, language)}</Button></div>
+      <RecordFormActions label={label} start={<Button type="button" variant="outline" onClick={onClose}>{patternText('entity.cancel', undefined, language)}</Button>}
+        submit={<Button type="submit" disabled={!ready}>{rc.r.save}</Button>}/>
     </form>
   </DefinitionPanel>
 }

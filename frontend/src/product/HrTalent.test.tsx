@@ -109,7 +109,10 @@ describe('HR talent screens', () => {
     const sent = serve('/app/training-plan', route => route === 'hr/training-plan' ? plan({ items: [], gapState: 'Value', gaps: [gap] })
       : route.startsWith('training-types?') ? catalog : undefined), user = userEvent.setup()
     render(<HrTalentWorkspace/>)
-    await user.click(await screen.findByRole('button', { name: 'Put on the plan' }))
+    // UXF-09: the open gaps are a standard grid (search, sort, CSV); "Put on the plan" is the row command.
+    const gapRow = (await screen.findByText('FIC-BST')).closest('tr')!
+    expect(gapRow.closest('[data-slot], section')!.querySelector('[data-command="export"]')).not.toBeNull()
+    await rowAction(gapRow, 'Put on the plan')
     expect(screen.queryByLabelText('Requirement code')).toBeNull()
     const select = screen.getByLabelText('Training type')
     await vi.waitFor(() => expect(select).toBeEnabled())

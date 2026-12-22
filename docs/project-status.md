@@ -1,5 +1,8 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## UXF-09 — Kalan ekranlarda grid ve düğme düzeni; yerel alt paket, push edildi, QA bekliyor (23.12.2026)
+- 19 ekran/ekran grubu ortak EntityGrid ve RecordFormActions düzenine geçti (çakışma merkezi, rol UAT, pilot kapısı, veri güven merkezi, içe aktarma geçmişi, çevrimdışı politika, kullanıcı yönetimi sunucu grid'i + CSV, kod listeleri, entegrasyon teslimatları, rapor sonuçları, İK eğitim açıkları, eğitim tipleri, şirket listeleri, şirketler, kimlik yönetimi sekmeleri, platform yönetimi, marka). Yerel: tsc 0, eslint 0, vitest 5575/5575. Ayrıntı: `docs/phases/UXF-09-GRID-FINISH.md`.
+
 
 
 ## PRODUCT-UX-DESIGN-07 — Karar formları ortak düzende, "önce taslağı kaydedin" kalan ekranlarda; PR #80 birleştirildi `4d09e3d8`, QA ACCEPT WITH NOTES, UAT `uat-20261216-cf0458f` (21.12.2026)

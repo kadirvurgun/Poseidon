@@ -60,6 +60,9 @@ it('asks for confirmation, then saves with an idempotency key and shows a server
   await user.click(await screen.findByRole('radio', { name: /Single tenant/ }))
   await user.click(screen.getByRole('button', { name: 'Review change' }))
   const confirm = screen.getByRole('alertdialog')
+  // UXF-09: the confirmation row is the shared RecordFormActions, Cancel first and the save last.
+  expect(within(confirm).getByRole('group').className).toContain('record-form-actions')
+  expect(within(within(confirm).getByRole('group')).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Confirm and save'])
   expect(within(confirm).getByText(/all sign-ins go to the one tenant/)).toBeTruthy()
   await user.click(within(confirm).getByRole('button', { name: 'Confirm and save' }))
   await waitFor(() => expect(calls.some(c => c.init?.method === 'PUT')).toBe(true))
@@ -94,4 +97,11 @@ it('lists the tenants in the standard grid: the record opens read-only and has n
   expect(commands).not.toContain('delete')
   expect(screen.getByRole('button', { name: 'New' })).toBeEnabled()
   expect(screen.queryByRole('textbox', { name: /name/i })).toBeNull()
+  // UXF-09: the rename form ends with the shared action row, Cancel first and Save last.
+  await user.click(line.getByRole('button', { name: 'Edit' }))
+  const save = await screen.findByRole('button', { name: 'Save' })
+  expect(save.closest('[role="group"]')).toHaveClass('record-form-actions')
+  expect(within(save.closest('[role="group"]') as HTMLElement).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Save'])
+  // The mode choice stands in the shared column section.
+  expect(document.querySelector('fieldset.form-section .form-grid')).not.toBeNull()
 })

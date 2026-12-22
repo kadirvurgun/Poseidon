@@ -13414,6 +13414,9 @@
       "noneHint": "Bu kullanıcı henüz ikinci adım kurmadı. Kimlik politikası ikinci adımı zorunlu kılıyorsa bir sonraki girişte kurması istenir.",
       "localHint": "İkinci adımı sıfırlamak veya hesabın kilidini açmak için kullanıcı kaydını açın.",
       "externalHint": "Bu kullanıcı şirketin kimlik sağlayıcısıyla giriş yapar. İkinci adım o sağlayıcıda yönetilir; POSEIDON bu durumu görmez."
+    },
+    "AccessMatrixWorkspaceUxf09_copy": {
+      "editableGroupsHint": "Şirketinizin kendi oluşturduğu ve düzenleyebildiği gruplar kimlik yönetiminde yönetilir:"
     }
   },
   "pairs": {

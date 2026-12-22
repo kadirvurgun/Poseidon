@@ -22,6 +22,7 @@ import './offline-enterprise.css'
 import './product.css'
 import './conflict-center.css'
 import { SystemValue } from '../components/CodeLabel'
+import { EntityGrid, type GridColumn, type GridCommand } from '../components/patterns'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
 
@@ -184,27 +185,32 @@ function ConflictList({ vessel, language, refresh, online }: { vessel: string; l
   }, [vessel, offset, key, online])
   const current = page?.key === key ? page : null
   const label = (item: SyncConflictItem) => sourceLabel(t, item)
+  const stateFilter = { kind: 'select' as const, options: conflictStates.map(value => ({ value, label: t.states[value] })) }
+  const ownColumns: GridColumn<SyncConflictItem>[] = [
+    { key: 'source', header: t.columns.source, value: label, sortable: true, filter: { kind: 'text' }, keep: true },
+    { key: 'resource', header: t.columns.resource, value: item => item.resourceId, cell: item => <SystemValue value={item.resourceId}/> },
+    { key: 'versions', header: t.columns.versions, value: item => `${t.baseVersion} ${item.baseVersion} → ${t.serverVersion} ${item.serverVersionAtConflict}` },
+    { key: 'captured', header: t.columns.captured, value: item => item.capturedAt, cell: item => when(item.capturedAt, t, language), sortable: true },
+    { key: 'received', header: t.columns.received, value: item => item.receivedAt, cell: item => when(item.receivedAt, t, language), sortable: true },
+    { key: 'state', header: t.columns.state, value: item => item.state, text: item => t.states[item.state], sortable: true, filter: stateFilter, keep: true,
+      cell: item => <Badge tone={item.state === 'Open' ? 'warning' : 'neutral'}>{t.states[item.state]}</Badge> },
+  ]
+  // Review stays the explicit human command of an open conflict; it never resolves anything by itself.
+  const ownCommands: GridCommand<SyncConflictItem>[] = [{ key: 'review', kind: 'custom', label: t.review, selection: 'one', hidden: item => item.state !== 'Open',
+    disabledReason: rows => !online ? t.offline : review !== null ? t.reviewHeading : rows.some(item => item.state !== 'Open') ? t.noAction : null,
+    run: rows => { if (rows[0]) setReview(rows[0]) } }]
   if (!current) return <p role="status" aria-live="polite">{t.loading}</p>
   if (!current.data) return <div role="alert"><p>{[401, 403, 404].includes(current.error ?? 0) ? t.listDenied : t.listError}</p><Button variant="outline" disabled={!online} onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>
   const data = current.data, excluded = data.sources.filter(s => s.state !== 'Included')
   return <section aria-label={t.listLabel} className="conflict-center">
     <p className="conflict-center__meta">{t.readAt}: {when(data.readAt, t, language)}</p>
     {excluded.length > 0 && <p role="note">{t.notIncluded} {excluded.map(s => `${t.sources[s.source]} (${t.sourceStates[s.state]})`).join(', ')}</p>}
-    {data.items.length === 0 ? <p role="status">{offset ? t.emptyPage : t.empty}</p> : <div className="conflict-center__table" tabIndex={0}><table>
-      <caption className="sr-only">{t.listLabel}</caption>
-      <thead><tr><th scope="col">{t.columns.source}</th><th scope="col">{t.columns.resource}</th><th scope="col">{t.columns.versions}</th><th scope="col">{t.columns.captured}</th><th scope="col">{t.columns.received}</th><th scope="col">{t.columns.state}</th><th scope="col">{t.columns.action}</th></tr></thead>
-      <tbody>{data.items.map(item => <tr key={`${item.enrollmentId}/${item.commandId}`} data-state={item.state}>
-        <th scope="row">{label(item)}</th>
-        <td><SystemValue value={item.resourceId}/></td>
-        <td>{t.baseVersion} {item.baseVersion} → {t.serverVersion} {item.serverVersionAtConflict}</td>
-        <td>{when(item.capturedAt, t, language)}</td>
-        <td>{when(item.receivedAt, t, language)}</td>
-        <td><Badge tone={item.state === 'Open' ? 'warning' : 'neutral'}>{t.states[item.state]}</Badge></td>
-        <td>{item.state === 'Open' ? <Button variant="outline" size="sm" disabled={!online || review !== null} aria-label={`${t.review}: ${label(item)} ${item.commandId}`} onClick={() => setReview(item)}>{t.review}</Button> : <span>{t.noAction}</span>}</td>
-      </tr>)}</tbody>
-    </table></div>}
-    <EnterprisePagination label={t.pages} previous={t.previous} next={t.next} previousDisabled={!offset || review !== null} nextDisabled={!data.hasMore || offset >= 1000 || review !== null}
-      onPrevious={() => setOffset(n => Math.max(0, n - conflictPageSize))} onNext={() => setOffset(n => n + conflictPageSize)}/>
+    {/* UXF-09: the standard record grid over the server page (search, column filters, sort and CSV act on this page; the server pages it). */}
+    <EntityGrid id="conflict-center-own" label={t.listLabel} columns={ownColumns} rows={data.items} rowKey={item => `${item.enrollmentId}/${item.commandId}`}
+      rowLabel={item => `${label(item)} ${item.commandId}`} selection="single" commands={ownCommands} language={language} exportName="material-conflicts"
+      onOpen={item => { if (item.state === 'Open' && online && review === null) setReview(item) }} emptyText={offset ? t.emptyPage : t.empty}
+      footer={<EnterprisePagination label={t.pages} previous={t.previous} next={t.next} previousDisabled={!offset || review !== null} nextDisabled={!data.hasMore || offset >= 1000 || review !== null}
+        onPrevious={() => setOffset(n => Math.max(0, n - conflictPageSize))} onNext={() => setOffset(n => n + conflictPageSize)}/>}/>
     {review && <ConflictReviewPane key={`${review.enrollmentId}/${review.commandId}`} vessel={vessel} item={review} language={language} online={online}
       onClose={changed => { setReview(null); if (changed) setReload(n => n + 1) }}/>}
   </section>
@@ -247,6 +253,20 @@ function ReviewList({ vessel, language, refresh, online }: { vessel: string; lan
   }, [vessel, state, offset, key, online])
   const current = page?.key === key ? page : null
   const label = (item: SyncConflictReviewItem) => sourceLabel(t, item)
+  const actorText = (item: SyncConflictReviewItem) => item.actorNameState === 'Visible' && item.actorName ? item.actorName : `${t.actorNameStates[item.actorNameState]} ${item.actorId}`
+  const reviewColumns: GridColumn<SyncConflictReviewItem>[] = [
+    { key: 'source', header: t.columns.source, value: label, sortable: true, filter: { kind: 'text' }, keep: true },
+    { key: 'resource', header: t.columns.resource, value: item => item.resourceId, cell: item => <SystemValue value={item.resourceId}/> },
+    { key: 'actor', header: t.columns.actor, value: actorText, sortable: true, filter: { kind: 'text' },
+      cell: item => item.actorNameState === 'Visible' && item.actorName ? item.actorName : <><span>{t.actorNameStates[item.actorNameState]}</span> <SystemValue value={item.actorId}/></> },
+    { key: 'captured', header: t.columns.captured, value: item => item.capturedAt, cell: item => when(item.capturedAt, t, language), sortable: true },
+    { key: 'received', header: t.columns.received, value: item => item.receivedAt, cell: item => when(item.receivedAt, t, language), sortable: true },
+    { key: 'age', header: t.columns.age, value: item => current?.data ? conflictAge(current.data.readAt, item.receivedAt, t) : '' },
+    { key: 'state', header: t.columns.state, value: item => item.state, text: item => t.states[item.state], keep: true,
+      cell: item => <Badge tone={item.state === 'Open' ? 'warning' : 'neutral'}>{t.states[item.state]}</Badge> },
+    { key: 'detail', header: t.columns.detail, searchable: false, exported: false, cell: item => { const href = conflictSourceHref(item, vessel)
+      return href ? <a href={href} onClick={event => { event.preventDefault(); navigateTo(href) }} aria-label={`${t.openSource}: ${label(item)} ${item.resourceId}`}>{t.openSource}</a> : <span>{t.noAction}</span> } },
+  ]
   const filter = <EnterpriseToolbar role="group" aria-label={t.stateFilter}>{conflictStates.map(value =>
     <Button key={value} size="sm" variant={value === state ? 'default' : 'outline'} aria-pressed={value === state} onClick={() => { setState(value); setOffset(0) }}>{t.stateFilters[value]}</Button>)}</EnterpriseToolbar>
   if (!current) return <section aria-label={t.reviewListLabel}>{filter}<p role="status" aria-live="polite">{t.loading}</p></section>
@@ -258,23 +278,11 @@ function ReviewList({ vessel, language, refresh, online }: { vessel: string; lan
     <p role="note">{t.reviewNote}</p>
     <p className="conflict-center__meta">{t.readAt}: {when(data.readAt, t, language)}</p>
     {excluded.length > 0 && <p role="note">{t.notIncluded} {excluded.map(s => `${t.sources[s.source]} (${t.sourceStates[s.state]})`).join(', ')}</p>}
-    {data.items.length === 0 ? <p role="status">{offset ? t.emptyPage : t.reviewEmpty[state]}</p> : <div className="conflict-center__table" tabIndex={0}><table>
-      <caption className="sr-only">{t.reviewListLabel}</caption>
-      <thead><tr><th scope="col">{t.columns.source}</th><th scope="col">{t.columns.resource}</th><th scope="col">{t.columns.actor}</th><th scope="col">{t.columns.captured}</th>
-        <th scope="col">{t.columns.received}</th><th scope="col">{t.columns.age}</th><th scope="col">{t.columns.state}</th><th scope="col">{t.columns.detail}</th></tr></thead>
-      <tbody>{data.items.map(item => { const href = conflictSourceHref(item, vessel); return <tr key={`${item.source}/${item.commandId}`} data-state={item.state}>
-        <th scope="row">{label(item)}</th>
-        <td><SystemValue value={item.resourceId}/></td>
-        <td>{item.actorNameState === 'Visible' && item.actorName ? item.actorName : <><span>{t.actorNameStates[item.actorNameState]}</span> <SystemValue value={item.actorId}/></>}</td>
-        <td>{when(item.capturedAt, t, language)}</td>
-        <td>{when(item.receivedAt, t, language)}</td>
-        <td>{conflictAge(data.readAt, item.receivedAt, t)}</td>
-        <td><Badge tone={item.state === 'Open' ? 'warning' : 'neutral'}>{t.states[item.state]}</Badge></td>
-        <td>{href ? <a href={href} onClick={event => { event.preventDefault(); navigateTo(href) }} aria-label={`${t.openSource}: ${label(item)} ${item.resourceId}`}>{t.openSource}</a> : <span>{t.noAction}</span>}</td>
-      </tr> })}</tbody>
-    </table></div>}
-    <EnterprisePagination label={t.pages} previous={t.previous} next={t.next} previousDisabled={!offset} nextDisabled={!data.hasMore || offset >= 1000}
-      onPrevious={() => setOffset(n => Math.max(0, n - conflictPageSize))} onNext={() => setOffset(n => n + conflictPageSize)}/>
+    <EntityGrid id="conflict-center-review" label={t.reviewListLabel} columns={reviewColumns} rows={data.items} rowKey={item => `${item.source}/${item.commandId}`}
+      rowLabel={item => `${label(item)} ${item.resourceId}`} selection="none" language={language} exportName="material-conflicts-review"
+      emptyText={offset ? t.emptyPage : t.reviewEmpty[state]}
+      footer={<EnterprisePagination label={t.pages} previous={t.previous} next={t.next} previousDisabled={!offset} nextDisabled={!data.hasMore || offset >= 1000}
+        onPrevious={() => setOffset(n => Math.max(0, n - conflictPageSize))} onNext={() => setOffset(n => n + conflictPageSize)}/>}/>
   </section>
 }
 

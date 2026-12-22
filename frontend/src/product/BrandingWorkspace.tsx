@@ -4,6 +4,7 @@ import { Button } from '../components/ui/button'
 import { hasPersonalAppearance, resetToTenantAppearance } from '../theme/appearance-store'
 import { ApiError } from './api'
 import { EnterpriseActions } from './EnterprisePatterns'
+import { RecordFormActions, RecordFormSection } from '../components/patterns/RecordForm'
 import { configApi, modes, palettes, type Branding } from './config-reports-api'
 import { ConfigShell, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigView } from './ConfigShell'
 import { publishTenantBranding } from './tenant-branding'
@@ -49,7 +50,7 @@ function BrandingForm({ data, view, saved, onSaved }: { data: Branding; view: Co
       <h2 id="branding-title">{t.brandingForm}</h2>
       <p className="config-meta">{data.configured ? fill(t.brandingRevision, { revision: data.revision, date: when(data.savedAt, language)! }) : t.brandingDefault}</p>
       {message && <p role={Object.keys(errors).length || message !== t.brandingSaved ? 'alert' : 'status'}>{message}</p>}
-      <fieldset className="form-grid" disabled={!data.canEdit || busy || view.offline}>
+      <RecordFormSection fieldset columns disabled={!data.canEdit || busy || view.offline}>
         <div className="form-field"><label htmlFor="brand-name">{t.displayName}</label>
         <input id="brand-name" value={displayName} maxLength={80} required aria-describedby="brand-name-hint" aria-invalid={!!err('displayName') || undefined} onChange={e => setDisplayName(e.target.value)}/>
         <p id="brand-name-hint" className="config-hint">{t.displayNameHint}</p>
@@ -62,9 +63,9 @@ function BrandingForm({ data, view, saved, onSaved }: { data: Branding; view: Co
           <input type="radio" name="brand-palette" value={p} checked={palette === p} onChange={() => setPalette(p)}/>{word(t, 'palette_', p)}</label>)}</fieldset>
         <fieldset className="form-choices"><legend>{t.defaultMode}</legend>{modes.map(m => <label key={m} className="config-check">
           <input type="radio" name="brand-mode" value={m} checked={mode === m} onChange={() => setMode(m)}/>{word(t, 'mode_', m)}</label>)}</fieldset>
-      </fieldset>
+      </RecordFormSection>
       {!data.canEdit && <p className="config-hint">{t.brandingNeedsRight}</p>}
-      {data.canEdit && <EnterpriseActions><Button type="submit" disabled={busy || view.offline || !displayName.trim() || !shortName.trim() || markInvalid}>{t.saveBranding}</Button></EnterpriseActions>}
+      {data.canEdit && <RecordFormActions label={t.brandingForm} submit={<Button type="submit" disabled={busy || view.offline || !displayName.trim() || !shortName.trim() || markInvalid}>{t.saveBranding}</Button>}/>}
     </form>
     <section className="config-panel" aria-labelledby="branding-preview">
       <h2 id="branding-preview">{t.preview}</h2>
@@ -145,10 +146,8 @@ function LogoPanel({ data, view, saved, onSaved }: { data: Branding; view: Confi
         {picked && <img src={picked.preview} alt={t.logoPreview} height={32} className="config-logo-preview"/>}
         {problem && <p className="config-error" role="alert">{problem}</p>}
         {message && <p role="status">{message}</p>}
-        <EnterpriseActions align="start">
-          <Button type="button" disabled={disabled || !picked || !!problem} onClick={() => picked && void send(picked.data)}>{t.logoSave}</Button>
-          {data.logo && <Button type="button" variant="outline" disabled={disabled} onClick={() => void send(null)}>{t.logoRemove}</Button>}
-        </EnterpriseActions></>}
+        <RecordFormActions label={t.logoUpload} start={data.logo ? <Button type="button" variant="outline" disabled={disabled} onClick={() => void send(null)}>{t.logoRemove}</Button> : undefined}
+          submit={<Button type="button" disabled={disabled || !picked || !!problem} onClick={() => picked && void send(picked.data)}>{t.logoSave}</Button>}/></>}
     </div>
   </details>
 }

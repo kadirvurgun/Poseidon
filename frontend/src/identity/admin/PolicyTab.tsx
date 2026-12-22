@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/button'
 import { Badge } from '../../components/ui/badge'
 import { DateTimeText } from '../../components/DateTimeText'
 import { ConfirmAction } from '../../components/patterns/DefinitionGrid'
+import { RecordForm, RecordFormActions, RecordFormSection } from '../../components/patterns/RecordForm'
 import type { Locale } from '../../i18n'
 import { booleanSettings, identityAdminApi, mfaModes, numberSettings, settingRanges, validatePolicy, type MfaMode, type PolicySettings, type PolicyView } from '../identity-admin-api'
 import type { IdentitySession } from '../identity-http'
@@ -74,16 +75,12 @@ function PolicyBody({ v, t, language, actorId, reload }: { v: PolicyView; t: Adm
       {ownDraft && !selfApproval && <p className="identity-alert" data-state="own-draft">{t.ownDraftBlocked}</p>}
       {selfApproval && <p className="identity-note" data-state="self-approval">{t.ownDraftSelfApproval}</p>}
       {!ownDraft && !v.canDecide && <p className="identity-hint" data-state="no-decide">{word(t, 'blocked_' + v.decisionBlockedReason) ?? t.cannotDecide}</p>}
-      <div className="identity-actions">
-        <Button type="button" disabled={cmd.busy || ownDraft && !selfApproval || !v.canDecide} onClick={() => void decide(true)}>{t.approve}</Button>
-        <ConfirmAction variant="destructive" language={language} disabled={cmd.busy || ownDraft && !selfApproval || !v.canDecide} label={t.reject} description={t.rejectConfirm} onConfirm={() => void decide(false)}/>
-      </div>
+      <RecordFormActions label={t.policyDraft}
+        start={<ConfirmAction variant="destructive" language={language} disabled={cmd.busy || ownDraft && !selfApproval || !v.canDecide} label={t.reject} description={t.rejectConfirm} onConfirm={() => void decide(false)}/>}
+        submit={<Button type="button" disabled={cmd.busy || ownDraft && !selfApproval || !v.canDecide} onClick={() => void decide(true)}>{t.approve}</Button>}/>
     </section>}
-    {editable ? <form className="form-sheet identity-form" aria-label={t.policyForm} onSubmit={e => { e.preventDefault(); void save() }}>
-      <h3>{draft ? t.policyEditDraft : t.policyNewDraft}</h3>
-      {groups.map(g => <fieldset key={g.key} className="form-grid">
-        <legend><strong>{word(t, 'g_' + g.key)}</strong></legend>
-        <p className="identity-hint">{word(t, 'gh_' + g.key)}</p>
+    {editable ? <RecordForm columns label={t.policyForm} title={draft ? t.policyEditDraft : t.policyNewDraft}><form className="form-sheet identity-form" aria-label={t.policyForm} onSubmit={e => { e.preventDefault(); void save() }}>
+      {groups.map(g => <RecordFormSection key={g.key} fieldset columns title={word(t, 'g_' + g.key)} description={word(t, 'gh_' + g.key)}>
         {g.mfa && <div className="form-field identity-field"><label htmlFor="pol-mfaMode">{t.f_mfaMode}</label>
           <select id="pol-mfaMode" value={form.mfaMode} onChange={e => set('mfaMode', e.target.value as MfaMode)} aria-describedby="pol-mfaMode-hint">
             {mfaModes.map(m => <option key={m} value={m}>{word(t, 'mfa_' + m)}</option>)}</select>
@@ -94,13 +91,13 @@ function PolicyBody({ v, t, language, actorId, reload }: { v: PolicyView; t: Adm
           <small id={`pol-${k}-hint`} className="identity-hint">{word(t, 'h_' + k)} {t.range.replace('{{min}}', String(settingRanges[k][0])).replace('{{max}}', String(settingRanges[k][1]))}</small></div>)}
         {g.flags.map(k => <div key={k} className="form-field identity-field"><label><input type="checkbox" checked={form[k]} onChange={e => set(k, e.target.checked)} aria-describedby={`pol-${k}-hint`}/> {word(t, 'f_' + k)}</label>
           <small id={`pol-${k}-hint`} className="identity-hint">{word(t, 'h_' + k)}</small></div>)}
-      </fieldset>)}
-      <div className="form-grid"><div className="form-field identity-field"><label htmlFor="pol-reason">{t.policyReason}</label>
+      </RecordFormSection>)}
+      <RecordFormSection columns><div className="form-field identity-field"><label htmlFor="pol-reason">{t.policyReason}</label>
         <textarea id="pol-reason" required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} aria-describedby="pol-reason-hint"/>
-        <small id="pol-reason-hint" className="identity-hint">{t.policyReasonHint}</small></div></div>
+        <small id="pol-reason-hint" className="identity-hint">{t.policyReasonHint}</small></div></RecordFormSection>
       {invalid.length > 0 && <ul role="alert" className="identity-alert">{invalid.map(code => <li key={code} data-code={code}>{word(t, 'err_' + code) ?? code}</li>)}</ul>}
-      <div className="identity-actions"><Button type="submit" disabled={cmd.busy || invalid.length > 0 || !reason.trim()}>{t.saveDraft}</Button></div>
-    </form> : !draft && <p className="identity-hint" data-state="read-only">{t.policyReadOnly}</p>}
+      <RecordFormActions sticky label={t.policyForm} draft={<Button type="submit" disabled={cmd.busy || invalid.length > 0 || !reason.trim()}>{t.saveDraft}</Button>}/>
+    </form></RecordForm> : !draft && <p className="identity-hint" data-state="read-only">{t.policyReadOnly}</p>}
     <section aria-label={t.policyHistory} className="identity-section">
       <h3>{t.policyHistory}</h3>
       {v.history.length === 0 ? <p data-state="empty">{t.policyHistoryEmpty}</p> : <ol reversed>{v.history.map(h => <li key={h.revision} data-revision={h.revision}>

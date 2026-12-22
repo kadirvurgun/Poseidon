@@ -85,6 +85,10 @@ describe('company list pages', () => {
     await user.click(within(view).getByRole('button', { name: 'Düzenle' }))
     // UXF-08: the name comes with its English wording; the first text box is the Turkish name.
     const form = within(screen.getByTestId('company-entry-form')), [name, nameEn] = form.getAllByRole('textbox')
+    // UXF-09: the shared RecordFormActions row, Vazgeç first and the save last.
+    const bar = form.getByRole('button', { name: 'Taslağı kaydet' }).closest('[role="group"]') as HTMLElement
+    expect(bar).toHaveClass('record-form-actions')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Vazgeç', 'Taslağı kaydet'])
     expect(nameEn).toHaveValue('')
     expect(name).toHaveValue('FICTIONAL North Harbour')
     await user.clear(name); await user.type(name, 'FICTIONAL North Port'); await user.click(form.getByRole('button', { name: 'Taslağı kaydet' }))

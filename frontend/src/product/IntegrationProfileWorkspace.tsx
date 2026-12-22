@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { DeleteRecord, EntityGrid, RecordFormActions, defaultGridQuery, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
 import { Button } from '../components/ui/button'
-import { useAppLanguage } from '../i18n'
+import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
@@ -9,7 +9,7 @@ import { EnterprisePageHeader } from './EnterprisePatterns'
 import {
   deleteProfile, draftOf, emptyDraft, httpTypes, listProfiles, profileAuthTypes, profileBody, profileDeliveries, profileDirections, profileOptions,
   profileSchedules, profileStatuses, profileTypes, readProfile, saveProfile, setProfileStatus, testProfile,
-  type DeliveryPage, type IntegrationProfile, type ProfileDraft, type ProfileOptions,
+  type DeliveryPage, type IntegrationProfile, type ProfileDelivery, type ProfileDraft, type ProfileOptions,
 } from './integration-profiles-api'
 
 // UXF-05 (docs/tasks/ux-feedback-20261221.md, user feedback 21.12.2026 "Entegrasyonlar ekranı … profil tanımlanmalı gridde gözükmeli
@@ -265,10 +265,9 @@ function ProfileForm({ record, csrf, onDirty, onCancel, onSaved }: {
         {errors.events && <p id="ip-events-error" role="alert">{errors.events}</p>}
       </div> : <p className="vessel-registry__hint">{c.inboundNoEvents}</p>}
     </fieldset>
-    <div className="vessel-registry__actions">
-      <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>
-      <Button type="submit" disabled={busy}>{c.save}</Button>
-    </div>
+    <RecordFormActions label={record ? c.editTitle : c.newProfile} language={language}
+      start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
   </form>
 }
 
@@ -377,24 +376,28 @@ function ProfileRecord({ id, edit, session, go, onDirty }: {
   </>
 }
 
-function DeliveryList({ id, c, language, go }: { id: string; c: Copy; language: string; go: (href: string) => void }) {
+function DeliveryList({ id, c, language, go }: { id: string; c: Copy; language: Locale; go: (href: string) => void }) {
+  // UXF-09: the deliveries of the profile in the standard grid (server mode: the server pages, newest first; page size and CSV of the page).
+  const [query, setQuery] = useState<GridQuery>(defaultGridQuery)
   const [page, setPage] = useState<DeliveryPage | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    profileDeliveries(id, 0, controller.signal).then(setPage).catch(() => { if (!controller.signal.aborted) setFailed(true) })
+    profileDeliveries(id, (query.page - 1) * query.pageSize, controller.signal, query.pageSize).then(next => { setFailed(false); setPage(next) }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
-  }, [id])
-  if (failed) return <p role="alert">{c.loadError}</p>
-  if (!page) return <p role="status">…</p>
+  }, [id, query.page, query.pageSize, attempt])
+  const columns = useMemo<GridColumn<ProfileDelivery>[]>(() => [
+    { key: 'eventType', header: c.colEvent, value: d => label(c, 'event', d.eventType) },
+    { key: 'occurredAt', header: c.colOccurred, value: d => d.occurredAt, cell: d => date(d.occurredAt, language) },
+    { key: 'state', header: c.colState, value: d => label(c, 'delivery', d.state) },
+    { key: 'attempts', header: c.colAttempts, value: d => d.attempts, align: 'end' },
+    { key: 'lastResult', header: c.colLastResult, value: d => d.errorCode ? label(c, 'result', d.errorCode) : d.statusCode != null ? `HTTP ${d.statusCode}` : '' },
+  ], [c, language])
   return <>
     <p className="vessel-registry__hint">{c.deliveriesHint} <a href="/app/integration-events" onClick={e => { e.preventDefault(); go('/app/integration-events') }}>{c.linkEvents}</a></p>
-    {page.items.length === 0 ? <p>{c.noDeliveries}</p> : <table className="data-table">
-      <thead><tr><th>{c.colEvent}</th><th>{c.colOccurred}</th><th>{c.colState}</th><th>{c.colAttempts}</th><th>{c.colLastResult}</th></tr></thead>
-      <tbody>{page.items.map(d => <tr key={d.id}>
-        <td>{label(c, 'event', d.eventType)}</td><td>{date(d.occurredAt, language)}</td><td>{label(c, 'delivery', d.state)}</td><td>{d.attempts}</td>
-        <td>{d.errorCode ? label(c, 'result', d.errorCode) : d.statusCode != null ? `HTTP ${d.statusCode}` : '—'}</td>
-      </tr>)}</tbody>
-    </table>}
+    <EntityGrid id="integration-profile-deliveries" label={c.tabEvents} mode="server" columns={columns} rows={page?.items ?? []} total={page?.total ?? 0}
+      rowKey={d => d.id} rowLabel={d => `${label(c, 'event', d.eventType)} · ${date(d.occurredAt, language)}`} query={query} onQueryChange={setQuery} selection="none" searchable={false}
+      loading={!page && !failed} error={failed ? c.loadError : null} onRetry={() => { setFailed(false); setAttempt(n => n + 1) }} emptyText={c.noDeliveries}
+      exportName={`integration-deliveries-${id}`} language={language}/>
   </>
 }
