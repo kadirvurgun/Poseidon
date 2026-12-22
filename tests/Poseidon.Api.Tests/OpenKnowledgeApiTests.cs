@@ -267,7 +267,7 @@ public sealed partial class DirectoryWorkspaceTests
         try
         {
             var service = new RecordingCopilot(name: CopilotPolicy.Anthropic); await using var host = CopilotHost(Host(), service); using var c = Client(host);
-            var copilot = host.Services.GetRequiredService<CopilotSettings>(); copilot.Provider = CopilotPolicy.Anthropic; copilot.ApiKeyReference = key;
+            var copilot = host.Services.GetRequiredService<CopilotSettings>(); copilot.Provider = CopilotPolicy.Anthropic; copilot.ApiKeyReference = key; copilot.Model = "claude-opus-5-5";
             await using (var db = Db()) { db.LearningCards.Add(PublishedCard("FICTIONAL lesson", "FICTIONAL text", DateTimeOffset.UtcNow)); await db.SaveChangesAsync(Ct); }
             var federation = host.Services.GetRequiredService<FederationSettings>(); var before = federation.Memberships[0];
             async Task As(Guid actor) { federation.Memberships[0] = before with { ActorId = actor, ActorKind = "Human", Permissions = [.. before.Permissions.Except(RulePermissions), .. RulePermissions] }; await Token(c); }
@@ -275,7 +275,7 @@ public sealed partial class DirectoryWorkspaceTests
 
             // The editor gets the service and its catalogue; a model outside it is refused on save, also as a draft.
             await As(Guid.NewGuid()); var list = await Read<CompanyRuleListDto>(c, "company-rules");
-            Assert.Equal((CopilotPolicy.Anthropic, (string?)CopilotSettings.DefaultModel), (list.Copilot.Provider, list.Copilot.DefaultModel)); Assert.Equal(CopilotPolicy.AnthropicModels, list.Copilot.Models);
+            Assert.Equal((CopilotPolicy.Anthropic, (string?)"claude-opus-5-5"), (list.Copilot.Provider, list.Copilot.DefaultModel)); Assert.Equal(CopilotPolicy.AnthropicModels, list.Copilot.Models);
             await AssertCode(await Send(c, "company-rules", new CompanyRuleCommand(Guid.NewGuid(), CompanyRulePolicy.Copilot, null, content with { Model = "fictional-unlisted-model" })), HttpStatusCode.Conflict, "copilot_model_unavailable");
             Assert.Equal(HttpStatusCode.BadRequest, (await Send(c, "company-rules", new CompanyRuleCommand(Guid.NewGuid(), CompanyRulePolicy.Copilot, null, content with { Model = "not a model" }))).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await Send(c, "company-rules", new CompanyRuleCommand(Guid.NewGuid(), CompanyRulePolicy.Arrival, null, CompanyRuleFixtures.Example(CompanyRulePolicy.Arrival) with { Model = "claude-opus-5-5" }))).StatusCode);

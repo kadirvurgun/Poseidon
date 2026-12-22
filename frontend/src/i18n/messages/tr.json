@@ -13107,6 +13107,8 @@
       "incomplete": "Yanıt uzunluk sınırında kesildi; daha dar bir soru sormayı deneyin.",
       "blocked": "Asistan bu soruyu yanıtlamadı. Farklı sözcüklerle yeniden deneyin.",
       "empty": "Bu soruyla eşleşen bir kayıt bulunamadı.",
+      "emptyAi": "Asistan bu kez yanıt metni döndürmedi. Yeniden deneyin ya da farklı sözcüklerle sorun.",
+      "general": "Genel bilgi: bu yanıt şirketinizin kayıtlarından hiçbirine dayanmıyor.",
       "limited": "Okuyabildiğiniz kayıtların yalnızca bir kısmına bakıldı.",
       "cancelled": "Durduruldu.",
       "retry": "Yeniden dene",

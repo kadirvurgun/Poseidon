@@ -11,7 +11,10 @@ public static class CopilotPolicy
     public const string Anthropic = "ANTHROPIC", TestExtract = "TEST_EXTRACT";
     public static readonly string[] Providers = [Anthropic, TestExtract];
     // The current Claude 5 family: the catalogue of ANTHROPIC when the operator names none. TEST_EXTRACT is built in and has no model.
-    public static readonly string[] AnthropicModels = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
+    // 23.12.2026: Sonnet 5.6 and Opus 5.6 added (platform models overview); the 5.5 models stay, so that an operator setting or an approved rule that names one keeps working.
+    public static readonly string[] AnthropicModels = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-sonnet-5-6", "claude-opus-5-6"];
+    // The family accepts the effort setting; a model the operator added outside it may refuse it.
+    public static bool TakesEffort(string? model) => model != null && AnthropicModels.Contains(model);
     public const int MaxModel = 128, MaxModels = 20;
     // Why a model answers: the approved rule chose it, the rule chose none, or the rule chose one that is no longer in the catalogue.
     public const string FromRule = "RULE", ServerDefault = "SERVER_DEFAULT", RuleModelUnavailable = "RULE_MODEL_UNAVAILABLE";
@@ -133,5 +136,6 @@ public static class CopilotChat
     }
     // What the records are ranked with: the last question and the one before it, so that a short follow-up ("and the second one?") keeps its subject.
     public static string Subject(IReadOnlyList<Turn> turns) => string.Join('\n', turns.Where(t => t.Role == User).TakeLast(2).Select(t => t.Text));
-    public static string Status(bool blocked, bool cut, string text) => blocked ? Blocked : text.Trim().Length == 0 ? Empty : cut ? Incomplete : Answer;
+    // A reply the length limit stopped before any text (the thinking of the model shares the limit) is INCOMPLETE, never EMPTY: EMPTY tells the person that no record matched.
+    public static string Status(bool blocked, bool cut, string text) => blocked ? Blocked : cut ? Incomplete : text.Trim().Length == 0 ? Empty : Answer;
 }

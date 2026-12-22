@@ -18,7 +18,7 @@
   python3 manage.py copilot-secrets                      # secrets/copilot.env with the built-in test provider (deploy.sh runs it)
   python3 manage.py copilot-key                          # the operator types the Anthropic API key (hidden); restarts the API
   python3 manage.py copilot-key --remove                 # back to the built-in test provider; restarts the API
-  python3 manage.py copilot-model claude-haiku-5-5       # the Claude model of the assistant; restarts the API
+  python3 manage.py copilot-model claude-sonnet-5-6      # the Claude model of the assistant; restarts the API
 
 SYNTHETIC UAT ONLY. The admin/po/viewer profiles never include human-authority permissions
 (verify/approve/decide/attest/sign...) and never create appointments. The admin-onay and onay
@@ -487,7 +487,7 @@ def copilot_key(args) -> None:
     restart_api()
 
 
-COPILOT_MODELS = ('claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5')
+COPILOT_MODELS = ('claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6')
 
 
 def copilot_model(args) -> None:

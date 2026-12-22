@@ -40,7 +40,7 @@ export function CopilotChatPanel({ owner, language, vessel, variant, onNavigate,
       {variant === 'page' && <p className="copilot-chat__note">{t.pageIntro}</p>}
       <p className="copilot-chat__bubble copilot-chat__bubble--assistant">{t.intro}</p>
       {state.messages.map(m => <Message key={m.id} message={m} t={t} onNavigate={onNavigate}
-        retry={m === last && m.role === 'error' && lastQuestion && !state.pending ? () => { setDraft(''); void copilotChat.send(owner, lastQuestion.text, vessel) } : undefined}/>)}
+        retry={m === last && (m.role === 'error' || m.role === 'assistant' && unanswered(m)) && lastQuestion && !state.pending ? () => { setDraft(''); void copilotChat.send(owner, lastQuestion.text, vessel) } : undefined}/>)}
       {state.pending && <div className="copilot-chat__waiting" role="status" data-testid="copilot-waiting">
         <span className="copilot-chat__thinking-icon" aria-hidden="true"><Sparkles/></span>
         <span className="copilot-chat__dots" aria-hidden="true"><i/><i/><i/></span>
@@ -67,18 +67,25 @@ function Message({ message: m, t, onNavigate, retry }: { message: ChatMessage; t
   if (m.role === 'note') return <p className="copilot-chat__note" data-role="note">{t.cancelled}</p>
   if (m.role === 'error') return <div className="copilot-chat__error" role="alert" data-code={m.code}><p>{errorText(t, m.code)}</p>
     {retry && <Button type="button" variant="outline" size="sm" onClick={retry}>{t.retry}</Button>}</div>
-  const r = m.reply, status = r.status
+  const r = m.reply, status = r.status, ai = r.provider === 'ANTHROPIC'
+  // A reply of the AI service without a quoted record is general information, never a fact from the records of the company (UXF-01 policy, 17.01 §32).
+  const general = ai && !!m.text && r.sources.length === 0
   return <div className="copilot-chat__bubble copilot-chat__bubble--assistant" data-role="assistant" data-status={status} data-provider={r.provider}>
     <span className="sr-only">{t.assistant}: </span>
     {m.text && <p className="copilot-chat__text"><bdi>{m.text}</bdi></p>}
     {status === 'BLOCKED' && <p>{t.blocked}</p>}
-    {status === 'EMPTY' && <p>{t.empty}</p>}
+    {status === 'EMPTY' && <p>{ai ? t.emptyAi : t.empty}</p>}
     {status === 'INCOMPLETE' && <p className="copilot-chat__note">{t.incomplete}</p>}
+    {general && <p className="copilot-chat__note" data-testid="copilot-general">{t.general}</p>}
     {r.sources.length > 0 && <div className="copilot-chat__sources"><strong>{t.sources}</strong><ol>{r.sources.map((s, i) =>
       <li key={i}><a href={s.href} onClick={event => { event.preventDefault(); onNavigate(s.href) }}><bdi>{s.title}</bdi></a></li>)}</ol></div>}
-    <small className="copilot-chat__label">{r.provider === 'ANTHROPIC' ? t.aiLabel : t.testLabel}{r.recordsLimited && ` · ${t.limited}`}</small>
+    <small className="copilot-chat__label">{ai ? t.aiLabel : t.testLabel}{r.recordsLimited && ` · ${t.limited}`}</small>
+    {retry && <Button type="button" variant="outline" size="sm" onClick={retry}>{t.retry}</Button>}
   </div>
 }
+
+// A reply without text (declined, cut before any text, or nothing said) can be asked again with one click.
+const unanswered = (m: Extract<ChatMessage, { role: 'assistant' }>) => !m.text.trim() && m.reply.status !== 'ANSWER'
 
 // The side panel of every page. It does not cover the page: the content moves aside on a wide screen and the panel stays until it is closed.
 export function CopilotChatDrawer({ owner, language, vessel, onNavigate, onClose, onExpand }: Omit<PanelProps, 'variant'>) {

@@ -130,3 +130,28 @@ it('says in Turkish that the company switched the assistant off', async () => {
   ask('Sertifikalar ne zaman bitiyor?')
   expect((await screen.findByRole('alert')).textContent).toContain('Yapay zekâ asistanı şirketiniz için kapalı')
 })
+
+
+// UAT 22.12.2026: the panel said "no record matches" when the AI service returned no text. An AI reply without a quoted record is shown with its own label.
+it('labels an AI reply without a quoted record as general information', async () => {
+  answer = async () => json(reply({ sources: [], text: 'FICTIONAL general explanation' }))
+  render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={() => {}} onClose={() => {}}/>)
+  ask('Genel soru'); await screen.findByText(/FICTIONAL general explanation/)
+  expect(screen.getByTestId('copilot-general').textContent).toBe('Genel bilgi: bu yanıt şirketinizin kayıtlarından hiçbirine dayanmıyor.')
+  expect(screen.queryByRole('button', { name: 'Yeniden dene' })).toBeNull()
+})
+
+it('tells that the AI service returned no text, not that no record matched, and offers a retry', async () => {
+  answer = async () => json(reply({ status: 'EMPTY', text: '', sources: [] }))
+  render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={() => {}} onClose={() => {}}/>)
+  ask('Soru'); expect(await screen.findByText('Asistan bu kez yanıt metni döndürmedi. Yeniden deneyin ya da farklı sözcüklerle sorun.')).toBeTruthy()
+  expect(screen.queryByText('Bu soruyla eşleşen bir kayıt bulunamadı.')).toBeNull(); expect(screen.queryByTestId('copilot-general')).toBeNull()
+  answer = async () => json(reply()); fireEvent.click(screen.getByRole('button', { name: 'Yeniden dene' }))
+  await screen.findByText(/FICTIONAL reply line one/); expect(sent.at(-1)).toEqual({ turns: [{ role: 'user', text: 'Soru' }], vesselId: null })
+})
+
+it('keeps the record wording for the test service without a match', async () => {
+  answer = async () => json(reply({ status: 'EMPTY', provider: 'TEST_EXTRACT', model: null, text: '', sources: [] }))
+  render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={() => {}} onClose={() => {}}/>)
+  ask('Soru'); expect(await screen.findByText('Bu soruyla eşleşen bir kayıt bulunamadı.')).toBeTruthy()
+})

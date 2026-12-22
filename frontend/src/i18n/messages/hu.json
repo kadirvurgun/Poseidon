@@ -13107,6 +13107,8 @@
       "incomplete": "The reply was cut at the length limit; a narrower question may help.",
       "blocked": "The assistant did not answer this question. Try other words.",
       "empty": "No record matches this question.",
+      "emptyAi": "Az asszisztens ezúttal nem adott vissza szöveget. Próbálja újra, vagy kérdezzen más szavakkal.",
+      "general": "Általános információ: ez a válasz nem idézi a vállalat egyetlen nyilvántartását sem.",
       "limited": "Only part of the readable records was looked at.",
       "cancelled": "Stopped.",
       "retry": "Try again",

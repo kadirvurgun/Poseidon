@@ -43,7 +43,8 @@ internal sealed class UnavailableTranslationProvider : ITranslationProvider
 // Claude through the official SDK, with the HTTP client and header handler of the Copilot (CopilotHeaders sets the key and removes the rest).
 internal sealed class AnthropicTranslationProvider(IHttpClientFactory clients, CopilotSettings settings) : ITranslationProvider
 {
-    internal const int MaxOutputTokens = 4096;
+    // The thinking of a Claude 5 model shares this limit with the translation (at most 2000 characters of text).
+    internal const int MaxOutputTokens = 8192;
     internal static string Instructions(string from, string to) => $"""
         You translate one short text of a ship and tug operations and safety management software from {Language(from)} to {Language(to)}.
         Return only the translation: no quotes, notes, alternatives, explanations or markup.
@@ -64,8 +65,8 @@ internal sealed class AnthropicTranslationProvider(IHttpClientFactory clients, C
         {
             var request = new MessageCreateParams { Model = settings.Model, MaxTokens = Math.Min(settings.MaxOutputTokens, MaxOutputTokens), System = Instructions(from, to),
                 Messages = [new UserMessageParam { Content = text }] };
-            // A translation needs no deliberation; the setting is sent only to the model it was chosen for.
-            if (settings.Model == CopilotSettings.DefaultModel) request = request with { OutputConfig = new OutputConfig { Effort = Effort.Low } };
+            // A translation needs no deliberation; the setting is sent only to the Claude 5 family (another model may refuse it).
+            if (CopilotPolicy.TakesEffort(settings.Model)) request = request with { OutputConfig = new OutputConfig { Effort = Effort.Low } };
             var message = await client.Messages.Create(request, deadline.Token);
             // A declined or cut translation is never shown in part.
             if (message.StopReason != StopReason.EndTurn) throw new TranslationUnavailableException(AiTranslationPolicy.Refused);

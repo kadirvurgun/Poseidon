@@ -13107,6 +13107,8 @@
       "incomplete": "The reply was cut at the length limit; a narrower question may help.",
       "blocked": "The assistant did not answer this question. Try other words.",
       "empty": "No record matches this question.",
+      "emptyAi": "لم يُرجع المساعد أي نص هذه المرة. حاول مرة أخرى أو اطرح السؤال بكلمات أخرى.",
+      "general": "معلومات عامة: هذا الرد لا يستشهد بأي سجل من سجلات شركتك.",
       "limited": "Only part of the readable records was looked at.",
       "cancelled": "Stopped.",
       "retry": "Try again",

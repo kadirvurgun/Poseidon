@@ -22,3 +22,20 @@ The UAT service answered (Anthropic 200), but `POST /api/v1/copilot/answers` sho
 
 ## Verification
 See the final report of the package for exact commands and exit codes. `contracts/openapi.v1.json` and `frontend/src/generated/api.d.ts` regeneration DEFERRED to the bundle gate.
+
+## UAT follow-up 23.12.2026 — "Copilot does not answer"
+- Cause: the Claude 5 models always think, and `max_tokens` covers the thinking and the text together. The chat sent `max_tokens` 4096
+  (`Math.Min(MaxOutputTokens, 4096)`); the thinking could use it all, so Anthropic returned 200 with `stop_reason: max_tokens` and no text. `CopilotChat.Status`
+  turned that into `EMPTY`, and the drawer showed "Bu soruyla eşleşen bir kayıt bulunamadı" although no record search had failed. The effort setting was sent
+  only to the server default, so a model chosen with `manage.py copilot-model` thought at the API default (medium). The translation (UXF-02) had the same 4096 limit.
+- Fix: the chat gets the whole operator limit (`Copilot:MaxOutputTokens`, default 16000) and `effort: low` for every Claude 5 family model
+  (`CopilotPolicy.TakesEffort`; an operator-defined model still gets none). A reply cut before any text is `INCOMPLETE`, never `EMPTY`. Translation:
+  `MaxOutputTokens` 8192, effort low for the family.
+- Model IDs (platform models overview, 23.12.2026): server default `claude-sonnet-5-6` (fast, not a covered model with its own 30-day retention requirement;
+  `claude-opus-5-6` is, and returns 400 for an organization without retention). Catalogue: `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`,
+  `claude-sonnet-5-6`, `claude-opus-5-6`; the 5.5 models stay so that an operator setting or an approved rule naming one keeps working (`CopilotSettings.Validate`
+  would otherwise stop the API at start). New audit codes `MODEL_CLAUDE_SONNET_5_6`, `MODEL_CLAUDE_OPUS_5_6`. `infra/uat/manage.py copilot-model` accepts them.
+- Policy decision (17.01 §32, this document): the one-shot answer (`/copilot/answers`) stays citation-only (ABSTAIN without sources). The conversation shows an
+  uncited reply, but labelled "Genel bilgi: bu yanıt şirketinizin kayıtlarından hiçbirine dayanmıyor" (`general`), so it is never presented as a fact from the
+  records; the guardrails (no safety decision, no approval, UNKNOWN stays unknown) are unchanged. An AI reply without text says so (`emptyAi`) and offers a retry;
+  the "no record matches" wording stays for the test provider. TR/EN + 15 other catalogs translated.

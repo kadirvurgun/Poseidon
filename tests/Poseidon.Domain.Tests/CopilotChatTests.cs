@@ -47,6 +47,7 @@ public sealed class CopilotChatTests
     [InlineData(true, false, "text", CopilotChat.Blocked)]
     [InlineData(false, false, "  ", CopilotChat.Empty)]
     [InlineData(false, true, "half", CopilotChat.Incomplete)]
+    [InlineData(false, true, " ", CopilotChat.Incomplete)]
     [InlineData(false, false, "whole", CopilotChat.Answer)]
     public void The_status_of_a_reply(bool blocked, bool cut, string text, string status) => Assert.Equal(status, CopilotChat.Status(blocked, cut, text));
 

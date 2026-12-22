@@ -10,7 +10,8 @@ namespace Poseidon.Api;
 // Operator section "Copilot". The key itself is never here: ApiKeyReference names an environment variable of the server.
 public sealed class CopilotSettings
 {
-    public const string DefaultModel = "claude-opus-5-5";
+    // 23.12.2026: Sonnet 5.6, fast and current for a conversation and not a covered model with its own retention requirement (Opus 5.6 is).
+    public const string DefaultModel = "claude-sonnet-5-6";
     public bool Enabled { get; set; }
     public string? Provider { get; set; }
     // The server default. It must stand in the catalogue; a company rule may choose another model of the catalogue.
@@ -116,8 +117,8 @@ internal sealed class AnthropicCopilotProvider(IHttpClientFactory clients, Copil
         try
         {
             var request = new MessageCreateParams { Model = model, MaxTokens = settings.MaxOutputTokens, System = Instructions, Messages = [new UserMessageParam { Content = content }] };
-            // Other models can refuse the effort setting, so it is sent only to the one it was chosen for.
-            if (model == CopilotSettings.DefaultModel) request = request with { OutputConfig = new OutputConfig { Effort = Effort.Medium } };
+            // Other models can refuse the effort setting, so it is sent only to the Claude 5 family.
+            if (CopilotPolicy.TakesEffort(model)) request = request with { OutputConfig = new OutputConfig { Effort = Effort.Medium } };
             var message = await client.Messages.Create(request, deadline.Token);
             // A declined or cut answer is not shown in part.
             if (message.StopReason != StopReason.EndTurn) return new(true, []);
@@ -150,8 +151,10 @@ internal sealed class AnthropicCopilotProvider(IHttpClientFactory clients, Copil
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
         try
         {
-            var request = new MessageCreateParams { Model = model, MaxTokens = Math.Min(settings.MaxOutputTokens, 4096), System = ChatInstructions, Messages = ChatMessages(turns, records) };
-            if (model == CopilotSettings.DefaultModel) request = request with { OutputConfig = new OutputConfig { Effort = Effort.Low } };
+            // The Claude 5 models always think, and max_tokens covers the thinking and the text together. A limit of 4096 let the thinking use it all on UAT:
+            // the reply ended at max_tokens without text and the panel said that no record matched. The whole operator limit is given instead.
+            var request = new MessageCreateParams { Model = model, MaxTokens = settings.MaxOutputTokens, System = ChatInstructions, Messages = ChatMessages(turns, records) };
+            if (CopilotPolicy.TakesEffort(model)) request = request with { OutputConfig = new OutputConfig { Effort = Effort.Low } };
             var message = await client.Messages.Create(request, deadline.Token);
             if (message.StopReason != StopReason.EndTurn && message.StopReason != StopReason.MaxTokens) return new(true, false, "", []);
             var blocks = message.Content.Select(b => b.Value).OfType<TextBlock>().ToArray();
