@@ -804,6 +804,8 @@
     "savedAt": "تم الحفظ",
     "nothingToSave": "لم يتغير شيء بعد",
     "saveDraftFirst": "احفظ المسودة أولًا",
+    "discardChangesFirst": "تجاهل التغييرات المحلية أولاً",
+    "discardChanges": "تجاهل التغييرات",
     "minText": "اكتب {{count}} أحرف على الأقل.",
     "unsaved": "توجد تغييرات غير محفوظة",
     "notSaved": "لم يُحفظ بعد",

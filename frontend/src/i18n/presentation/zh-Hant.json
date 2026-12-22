@@ -804,6 +804,8 @@
     "savedAt": "已儲存",
     "nothingToSave": "尚無變更",
     "saveDraftFirst": "請先儲存草稿",
+    "discardChangesFirst": "請先放棄本機變更",
+    "discardChanges": "放棄變更",
     "minText": "請至少輸入 {{count}} 個字元。",
     "unsaved": "有未儲存的變更",
     "notSaved": "尚未儲存",

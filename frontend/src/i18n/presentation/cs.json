@@ -804,6 +804,8 @@
     "savedAt": "Uloženo",
     "nothingToSave": "Zatím se nic nezměnilo",
     "saveDraftFirst": "Nejprve uložte koncept",
+    "discardChangesFirst": "Nejprve zahoďte místní změny",
+    "discardChanges": "Zahodit změny",
     "minText": "Napište alespoň {{count}} znaků.",
     "unsaved": "Neuložené změny",
     "notSaved": "Zatím neuloženo",

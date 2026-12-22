@@ -66,7 +66,7 @@ async function actualDraftGuard(page: Page) {
     await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const draftName = 'SYNTHETIC-UNSAVED-' + crypto.randomUUID();
-    await page.getByLabel('Name *', { exact: true }).fill(draftName);
+    await page.getByLabel('Name (required)', { exact: true }).fill(draftName);
     await page.getByRole('button', { name: /Search workspace/ }).click();
     const search = page.getByRole('dialog', { name: 'Search workspace', exact: true });
     await search.getByRole('searchbox').fill('tug-job-board');
@@ -77,7 +77,7 @@ async function actualDraftGuard(page: Page) {
     await expect(page).toHaveURL(new RegExp(`/app/fleet/${vessel.id}$`));
     await guard.getByRole('button', { name: 'Keep editing', exact: true }).click();
     await search.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(page.getByLabel('Name *', { exact: true })).toHaveValue(draftName);
+    await expect(page.getByLabel('Name (required)', { exact: true })).toHaveValue(draftName);
     const current = await page.request.get(`/api/v1/vessels/${vessel.id}`);
     expect(current.status()).toBe(200);
     expect((await current.json()).name).toBe(vessel.name);

@@ -1,25 +1,34 @@
 import { useEffect, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { patternText } from '../components/patterns'
 import type { Locale } from '../i18n'
 import { ApiError } from './api'
 import { configApi, type DynamicField, type DynamicValues } from './config-reports-api'
 import { configCopy, failureText, fieldError, fill, word, type ConfigCopy } from './ConfigShell'
 import { attributePrefix, evaluateFields, isAttribute, missingValues, type FieldState } from './dynamic-field-conditions'
+import { useLeaveGuard } from './use-leave-guard'
 
 // v6 dynamic-fields on a host form. The tenant's published added fields of one record type, stored with the record and editable while the
 // host's draft is open. A required field without a value stops the host's submission (the server adds "extra_field:<key>" to its missing
 // list); a draft is saved without it. Extension: render this section with another record type once the server registers its host.
 // UAT4-FIELDS-ATTR-20261207: `attributes` are the host form's live values of its registered attributes (e.g. the change type); without them the
 // server's values (the stored record) are used. Types come from the server.
-export function DynamicFieldsSection({ recordType, recordId, vessel, csrf, language, offline, onSaved, attributes }: {
+// DESIGN-07: typed values not yet saved are unsaved edits of the page. The host hears of them (`onDirty`), so that its steps on the saved
+// version wait; leaving the page asks first.
+export function DynamicFieldsSection({ recordType, recordId, vessel, csrf, language, offline, onSaved, onDirty, attributes }: {
   recordType: string; recordId: string; vessel: string; csrf: string | null; language: Locale; offline: boolean; onSaved?: () => void
+  onDirty?: (dirty: boolean) => void
   attributes?: Readonly<Record<string, string | null>>
 }) {
   const t = configCopy[language]
   const [data, setData] = useState<DynamicValues | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
   const [draft, setDraft] = useState<Record<string, string | null>>({}), [errors, setErrors] = useState<Record<string, string[]>>({})
   const [message, setMessage] = useState<string | null>(null), [busy, setBusy] = useState(false)
+  const dirty = !!data && !failed && Object.keys({ ...data.values, ...draft }).some(key => (draft[key] ?? null) !== (data.values[key] ?? null))
+  const leaving = useLeaveGuard(dirty)
+  useEffect(() => { onDirty?.(dirty) }, [dirty, onDirty])
+  useEffect(() => () => onDirty?.(false), [onDirty])
   useEffect(() => {
     const controller = new AbortController()
     configApi.values(recordType, recordId, vessel, controller.signal)
@@ -56,6 +65,9 @@ export function DynamicFieldsSection({ recordType, recordId, vessel, csrf, langu
       dependsOn={[...(f.visibleWhen?.clauses ?? []), ...(f.requiredWhen?.clauses ?? [])].map(c => labelOf(c.field)).filter((x, i, all) => all.indexOf(x) === i).join(', ')}
       onChange={value => setDraft(d => ({ ...d, [f.key]: value }))}/>)}</div>
     {editable && <Button disabled={busy} onClick={() => void save()}>{t.saveValues}</Button>}
+    {/* QA PR #80 L5: typed added-field values can be dropped in place, back to the saved ones, without leaving the page. */}
+    {editable && dirty && <Button variant="outline" disabled={busy} onClick={() => { setDraft(data.values); setErrors({}); setMessage(null) }}>{patternText('discardChanges', undefined, language)}</Button>}
+    {leaving}
   </section>
 }
 

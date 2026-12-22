@@ -199,3 +199,55 @@ describe('one vessel (UX-SAFETY-GRID)', () => {
     expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull(); expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
   })
 })
+
+// DESIGN-07: added field values typed but not saved are unsaved edits of the change page. The steps on the saved change wait and say so; cancel never waits.
+describe('steps on the saved change (DESIGN-07)', () => {
+  const extra = (values: Record<string, string | null> = {}) => ({ recordType: 'MOC', recordId: change, vesselId: techVessel, fieldSetRevision: 1, values, missing: [], version: 2, revision: 1, editable: true,
+    fields: [{ key: 'fic_note', label: 'FICTIONAL note', type: 'TEXT', required: false, active: true, help: null, order: 1, listCode: null, systemList: false, options: [],
+      visibleWhen: null, requiredWhen: null, state: { visible: true, required: false, review: false, hiddenValue: false } }] })
+  function openWithExtra(record: unknown, search = `?id=${change}`) {
+    window.history.replaceState(null, '', `/app/management-of-change/${techVessel}${search}`)
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      const route = new URL(url, 'https://synthetic.invalid').pathname.replace('/api/v1/', '')
+      if (route === 'auth/session') return json({ authenticated: true, canRead: true, actorId: techActor, tenantId: techTenant, csrfToken: 'synthetic-csrf' })
+      if (route.startsWith('dynamic-field-values/')) return init?.method === 'PUT' ? json(extra((JSON.parse(String(init.body)) as { values: Record<string, string | null> }).values)) : json(extra())
+      if (init?.method === 'POST' || init?.method === 'PUT') return json(record)
+      return route === 'hse/mocs' ? json(page()) : route === 'hse/mocs/' + change ? json(record) : json({ code: 'permission_denied' }, 403)
+    })
+    vi.stubGlobal('fetch', fetch)
+    render(<ManagementOfChangeWorkspace/>)
+    return {
+      steps: () => fetch.mock.calls.filter(([url, init]) => init?.method === 'POST' && String(url).includes('hse/mocs')).map(([url, init]) => ({ url: String(url), body: JSON.parse(String(init!.body)) as Record<string, unknown> })),
+      saves: () => fetch.mock.calls.filter(([url, init]) => init?.method === 'PUT' && String(url).includes('dynamic-field-values')),
+    }
+  }
+  it('holds a review while added values are unsaved, names the reason, and sends it after the save', async () => {
+    const sent = openWithExtra(inReview({ canReview: true, reviewTypes: ['SAFETY'] })), user = userEvent.setup()
+    await user.type(await screen.findByRole('textbox', { name: /FICTIONAL note/ }), 'FICTIONAL value')
+    await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL review reason')
+    const approve = screen.getByRole('button', { name: 'Approve' })
+    expect(approve).toHaveAttribute('aria-disabled', 'true'); expect(approve).toHaveAccessibleDescription('Save the draft first')
+    expect(screen.getByRole('button', { name: 'Return' })).toHaveAttribute('aria-disabled', 'true')
+    await user.click(approve); expect(sent.steps()).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Save added fields' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Approve' })).not.toHaveAttribute('aria-disabled'))
+    expect(sent.saves()).toHaveLength(1); expect(screen.queryByText('Save the draft first')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
+    await waitFor(() => expect(sent.steps()).toHaveLength(1))
+    expect(sent.steps()[0].url).toContain(`hse/mocs/${change}/reviews`); expect(sent.steps()[0].body).toMatchObject({ reviewType: 'SAFETY', decision: 'APPROVE' })
+  })
+  it('cancels the change while added values are unsaved', async () => {
+    const sent = openWithExtra(moc(), `?id=${change}&mode=remove`), user = userEvent.setup()
+    await user.type(await screen.findByRole('textbox', { name: /FICTIONAL note/ }), 'FICTIONAL value')
+    const form = screen.getByRole('form', { name: 'Cancel change' })
+    await user.type(within(form).getByRole('textbox'), 'FICTIONAL cancel reason'); await user.click(within(form).getByRole('button', { name: 'Cancel change' }))
+    await waitFor(() => expect(sent.steps()).toHaveLength(1))
+    expect(sent.steps()[0].url).toContain(`hse/mocs/${change}/cancel`); expect(sent.saves()).toHaveLength(0)
+  })
+  it('asks before leaving the change with unsaved added values', async () => {
+    openWithExtra(inReview({ canReview: true, reviewTypes: ['SAFETY'] })); const user = userEvent.setup()
+    await user.type(await screen.findByRole('textbox', { name: /FICTIONAL note/ }), 'FICTIONAL value')
+    await user.click(screen.getByRole('link', { name: /Back to list/ }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument(); expect(window.location.search).toBe(`?id=${change}`)
+  })
+})

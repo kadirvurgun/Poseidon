@@ -15,6 +15,7 @@ import './import-workspace.css';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { useSavedSteps } from './FormField';
 export function ImportWorkspace({ vessel }: {
     vessel: string;
 }) {
@@ -133,6 +134,9 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
         preview: api.Preview;
     } | null>(null), operation = useRef<AbortController | null>(null), mounted = useRef(true);
     const mc = useManageCopy(language);
+    // DESIGN-07: commit imports the saved, previewed mapping. A mapping edit withdraws the preview; until it is saved and previewed again the commit
+    // step stays in view, waits and says so.
+    const saved = useSavedSteps(dirty, undefined, language);
     const requestedAssignment = query.get('assignment');
     const selectedTemplate = batch?.template ?? templates.find(t => t.category === category);
     const contextKey = `${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${batch?.id ?? 'new'}:${selectedTemplate?.version}:${selectedTemplate?.fingerprint}`;
@@ -374,8 +378,8 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
       {preview && !outcome && batch.state !== 'Committed' && <ImportValidationResults language={language} contextKey={contextKey} state={state === 'ready' ? 'ready' : 'unavailable'} page={resultPage} fieldLabels={batch.template.fields.map(f => api.label(f.key, language))} busy={busy || uncertain} canDownloadRejectReport={!dirty} onPage={offset => { if (!busy && !uncertain)
                 navigate(route(batch, preview, offset)); }} onDownloadRejectReport={() => void download(true)}/>}
       {uncertain && <p role="alert">{localizedText(en, "pairs.m_8d3be7060bddc2fb")}</p>}
-      {preview && !outcome && batch.state !== 'Committed' && <><p>{localizedText(en, "pairs.m_d60acf62e409d707")}</p>
-        <button disabled={busy || dirty || !resultPage || preview.rejectedRows > 0 || preview.totalRows === 0} onClick={() => void commit()}>{uncertain ? (localizedText(en, "pairs.m_6747f6624c82009a")) : (localizedText(en, "pairs.m_1fc6421e74cd42ce"))}</button></>}
+      {(preview || dirty) && !outcome && batch.state !== 'Committed' && <><p>{localizedText(en, "pairs.m_d60acf62e409d707")}</p>
+        <button {...saved.step(busy || !preview || !resultPage || preview.rejectedRows > 0 || preview.totalRows === 0, () => void commit())}>{uncertain ? (localizedText(en, "pairs.m_6747f6624c82009a")) : (localizedText(en, "pairs.m_1fc6421e74cd42ce"))}</button>{saved.note}</>}
       <p>{localizedText(en, "pairs.m_5a238a8bb4947bf3")}</p>
       {!outcome && batch.state === 'Committed' && <p role="status">{localizedText(en, "pairs.m_1711996faa5ba3d5")}: {batch.rowCount} · {localizedText(en, "pairs.m_d866166a42c4849e")}</p>}
       {outcome && <p role="status">{localizedText(en, "pairs.m_1711996faa5ba3d5")}: {outcome.importedRows} · {localizedText(en, "pairs.m_d866166a42c4849e")}</p>}

@@ -183,8 +183,8 @@ jobs:
 
   frontend-and-browser:
     runs-on: ubuntu-latest
-    # Component tests (~5-7 min) + build + 184 desktop/mobile browser specs (~5 min, one worker) exceeded 20 min on slower runners with no failing spec.
-    timeout-minutes: 30
+    # Component tests (~6-8 min) + build + 386 desktop/mobile browser specs (~8 min, one worker) took 26 min on a slow runner (PR #80) with no failing spec.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -252,8 +252,12 @@ jobs:
       - name: Install Chromium
         working-directory: tests/Poseidon.Browser.Tests
         run: npx playwright install --with-deps chromium
-      - name: Real API browser smoke (desktop and mobile)
-        run: python3 scripts/browser_gate.py
+      # One owned gate per project: each gets its own fresh database and the reviewed 600 s budget of browser_gate.py,
+      # which the whole 386-test suite outgrew on a slow runner (PR #80) with no failing spec.
+      - name: Real API browser smoke (desktop)
+        run: python3 scripts/browser_gate.py --project=chromium
+      - name: Real API browser smoke (mobile)
+        run: python3 scripts/browser_gate.py --project=mobile-chromium
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: frontend-development-build

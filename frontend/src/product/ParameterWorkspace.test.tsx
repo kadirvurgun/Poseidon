@@ -130,8 +130,13 @@ it('sends a checked proposal once with CSRF, idempotency key and the exact recor
   open(`/new/${key}`)
   await user.type(await screen.findByLabelText(/New value/), '45')
   const check = screen.getByRole('button', { name: 'Check' })
-  expect(check).toBeDisabled() // a reason is required
-  await user.type(screen.getByLabelText('Reason'), 'Synthetic change reason')
+  // DESIGN-07: Check stays open; a press without a reason names it, reads nothing, and the bar is the shared sticky one.
+  expect(screen.getByRole('group', { name: 'Propose a value: Actions' })).toHaveClass('record-form-actions--sticky')
+  await user.click(check)
+  expect(within(screen.getByRole('group', { name: 'Fix 1 field' })).getByRole('link', { name: /^Reason: / })).toBeInTheDocument()
+  expect(screen.getByLabelText('Reason (required)')).toHaveAttribute('aria-invalid', 'true')
+  expect(screen.queryByRole('region', { name: 'Compare before sending' })).toBeNull()
+  await user.type(screen.getByLabelText('Reason (required)'), 'Synthetic change reason')
   expect(screen.queryByRole('button', { name: 'Send for decision' })).toBeNull()
   await user.click(check)
   const send = await screen.findByRole('button', { name: 'Send for decision' })
@@ -151,11 +156,11 @@ it('drops the comparison when the form changes and blocks a second waiting propo
   const user = userEvent.setup()
   open(`/new/${key}`)
   await user.type(await screen.findByLabelText(/New value/), '45')
-  await user.type(screen.getByLabelText('Reason'), 'Synthetic change reason')
+  await user.type(screen.getByLabelText('Reason (required)'), 'Synthetic change reason')
   await user.click(screen.getByRole('button', { name: 'Check' }))
   expect(await screen.findByText(/already waiting/)).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Send for decision' })).toBeNull()
-  await user.type(screen.getByLabelText('Reason'), ' edited')
+  await user.type(screen.getByLabelText('Reason (required)'), ' edited')
   expect(screen.queryByText(/already waiting/)).toBeNull()
   expect(posts).toHaveLength(0)
 })
@@ -163,7 +168,7 @@ it('drops the comparison when the form changes and blocks a second waiting propo
 it('keeps the same idempotency key when an uncertain outcome is retried', async () => {
   const user = userEvent.setup()
   open(`/changes/${changeId}`)
-  await user.type(await screen.findByLabelText('Decision reason'), 'Synthetic independent decision')
+  await user.type(await screen.findByLabelText('Decision reason (required)'), 'Synthetic independent decision')
   postReply = () => json({}, 503)
   await user.click(screen.getByRole('button', { name: 'Reject' }))
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reject' }))
@@ -177,8 +182,12 @@ it('lets an independent person decide the exact pending revision', async () => {
   const user = userEvent.setup()
   open(`/changes/${changeId}`)
   const approve = await screen.findByRole('button', { name: 'Approve' })
-  expect(approve).toBeDisabled()
-  await user.type(screen.getByLabelText('Decision reason'), 'Synthetic independent decision')
+  // DESIGN-07: Approve without a reason names the reason and opens no confirmation.
+  await user.click(approve)
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(within(screen.getByRole('group', { name: 'Fix 1 field' })).getByRole('link', { name: /^Decision reason: / })).toBeInTheDocument()
+  expect(screen.getByRole('group', { name: 'Decision: Actions' })).toHaveClass('record-form-actions--sticky')
+  await user.type(screen.getByLabelText('Decision reason (required)'), 'Synthetic independent decision')
   await user.click(approve)
   // UAT2-DEFS: an approval is confirmed in place before anything is sent.
   expect(posts).toHaveLength(0)
@@ -201,7 +210,7 @@ it('closes the decision for the proposer, for synthetic fixtures and without dec
   const fixture = revision({ authorId: '00000000-0000-0000-0000-000000000000', provenance: 'SyntheticFixture' })
   detail = change({ revisions: [approved, fixture] }); list = [summary({ pending: fixture })]
   view = open(`/changes/${changeId}`)
-  await user.type(await screen.findByLabelText('Decision reason'), 'Synthetic independent decision')
+  await user.type(await screen.findByLabelText('Decision reason (required)'), 'Synthetic independent decision')
   expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled()
   view.unmount()
@@ -222,7 +231,7 @@ it('shows the immutable history and offers an old value only as a new proposal',
   await user.click(within(history).getByRole('button', { name: 'Propose this value again' }))
   expect(window.location.pathname + window.location.search).toBe(`${base}/new/${key}?change=${changeId}&revision=${approvedId}`)
   expect(await screen.findByLabelText(/New value/)).toHaveValue('30')
-  expect(screen.getByLabelText('Reason')).toHaveValue('') // neither the old reason nor the old approval is carried over
+  expect(screen.getByLabelText('Reason (required)')).toHaveValue('') // neither the old reason nor the old approval is carried over
   expect(posts).toHaveLength(0)
 })
 

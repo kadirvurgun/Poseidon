@@ -9,10 +9,13 @@
   - PG senaryoları 500 döndü, çünkü VDR işlemleri denetimin kapalı listesinde (`RiskOperations`) yoktu.
   - Yardım sayfası ve 409 cümleleri eksikti.
   - Hepsi düzeltildi ve bir koruma testi eklendi.
-- Bağımsız QA ilk turda REJECT verdi; bulgular düzeltildi. Son durum: CI 50785591723 (3d929984) 6/6 yeşil, bağımsız QA ACCEPT. UAT için önce PR #78, sonra PR #79 main'e birleşmeli. Ayrıntı: `docs/phases/VDR-PHASE1-20261221.md`.
+- Bağımsız QA ilk turda REJECT verdi; bulgular düzeltildi. Son durum: CI 50785591723 (3d929984) 6/6 yeşil, bağımsız QA ACCEPT. PR #79'un tabanı 23.12.2026'da `integration/po-uat2-20261207` yapıldı ve dal bu tabanla birleştirildi; yeni CI bekliyor. Ayrıntı: `docs/phases/VDR-PHASE1-20261221.md`.
 
-## PRODUCT-UX-DESIGN-06 — Ortak form düzeni, QA bulgularının düzeltmesi; CI bekliyor (20.12.2026)
-- PR #76 (1e246ce4) bağımsız QA ile notlu kabul edildi, birleşti, UAT `uat-20261216-1e246ce`. DESIGN-06 yerelde doğrulandı (vitest 5453/5453, sunucu birim testleri yeşil); tam PostgreSQL paketi CI'de, bağımsız QA bekliyor. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-06.md`.
+## PRODUCT-UX-DESIGN-07 — Karar formları ortak düzende, "önce taslağı kaydedin" kalan ekranlarda; PR #80 birleştirildi `4d09e3d8`, QA ACCEPT WITH NOTES, UAT `uat-20261216-cf0458f` (21.12.2026)
+- Pilot, UAT, İK, parametre ve mürettebat uyum karar formları ortak düzende; MOC, SOF, içe aktarma ve kontrol kanıtında kaydedilmiş sürüm adımları kaydedilmemiş değişiklikte bekler; DESIGN-06 QA notları L1–L3 kapandı. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-07.md`. Açık sorun (önceden var): `VoyageRecordsPanel.test.tsx:209` geri dönüş yarışı.
+
+## PRODUCT-UX-DESIGN-06 — Ortak form düzeni; birleşti, UAT'ta (21.12.2026)
+- PR #78 (7687b367) CI iki koşuda yeşil, bağımsız QA 7597e04a ve 7687b367 için notlu kabul (ACCEPT WITH NOTES); `59f6818f` ile birleşti, UAT `uat-20261216-7687b36`. Açık notlar: L3 siber sorgu maliyeti, imzalı lab `register-specs` içinde eski "Name *" etiketi (DEFERRED), L1/L2 için regresyon testi eksik. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-06.md`.
 
 ## PRODUCT-UX-DESIGN-02..05 — Tek grid yapısı, sade menü, gerekçeli iptal; DESIGN-04 UAT'ta, DESIGN-05 CI bekliyor (16.12.2026)
 - DESIGN-04: PR #75 CI yeşil (7f3b2722), integration'a birleşti, UAT `uat-20261216-7f3b272`. DESIGN-05 yerelde; PostgreSQL testleri CI'ye DEFERRED, bağımsız QA yapılmadı. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-02-05.md`.

@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
 import { DefinitionGrid, DefinitionPanel, matchesSearch, type GridCommand } from '../components/patterns'
-import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
+import type { FieldSize } from '../components/patterns/RecordFacts'
+import { DecisionForm, openField, useDecisionForm, type DecisionFormState } from './decision-form'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ListGrid, occurring } from './ListGrid'
 import { ContextLine, PageActions } from './ContextLine'
@@ -156,12 +158,14 @@ function StateFilter({ t, route, values, prefix, go }: { t: HrTalentCopy; route:
     <option value="">{t.state}: {t.all}</option>{values.map(s => <option key={s} value={s}>{word(t, prefix, s)}</option>)}</select>
 }
 const lines = (value: readonly string[]) => value.length ? value.join(', ') : null
-function TextArea({ id, label, value, onChange, hint }: { id: string; label: string; value: string; onChange: (v: string) => void; hint?: string }) {
-  return <EnterpriseField label={label} htmlFor={id}><textarea id={id} rows={3} value={value} onChange={e => onChange(e.target.value)} aria-describedby={hint ? id + '-hint' : undefined}/>
-    {hint && <small id={id + '-hint'}>{hint}</small>}</EnterpriseField>
+function TextArea({ id, label, value, onChange, hint, required = false, form }: { id: string; label: string; value: string; onChange: (v: string) => void; hint?: string; required?: boolean; form?: DecisionFormState }) {
+  return <EnterpriseField required={required} label={label} htmlFor={id}><textarea {...form ? form.input(id, hint ? id + '-hint' : undefined) : { id, 'aria-describedby': hint ? id + '-hint' : undefined }} rows={3} value={value} onChange={e => onChange(e.target.value)}/>
+    {hint && <small id={id + '-hint'}>{hint}</small>}{form?.error(id)}</EnterpriseField>
 }
-function Input({ id, label, value, onChange, type = 'text', required = false }: { id: string; label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean }) {
-  return <EnterpriseField label={label} htmlFor={id}><input id={id} type={type} value={value} required={required} onChange={e => onChange(e.target.value)}/></EnterpriseField>
+/** DESIGN-07: `required` adds the shared "(required)" word; inside a form its message stands under the field after a failed press. */
+function Input({ id, label, value, onChange, type = 'text', required = false, form, size }: { id: string; label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean
+  form?: DecisionFormState; size?: FieldSize }) {
+  return <EnterpriseField size={size ?? (type === 'date' ? 'short' : undefined)} required={required} label={label} htmlFor={id}><input {...form ? form.input(id) : { id }} type={type} value={value} onChange={e => onChange(e.target.value)}/>{form?.error(id)}</EnterpriseField>
 }
 const orNull = (v: string) => v.trim() === '' ? null : v.trim()
 
@@ -204,29 +208,28 @@ function PositionForm({ t, record, busy, onCancel, send }: { t: HrTalentCopy; re
       requiredCertificates: splitRefs(certs), requiredCompetences: splitRefs(comps), reason: record ? orNull(reason) : null }
     if (record) send('PUT', `position-definitions/${record.id}`, body); else send('POST', 'position-definitions', body)
   }
-  const ready = title.trim() !== '' && (record ? reason.trim() !== '' : code.trim() !== '')
-  return <form className="form-sheet form-sheet--card" aria-label={record ? t.editPosition : t.newPosition} onSubmit={e => { e.preventDefault(); if (ready) submit() }}>
-    <EnterpriseFormGrid columns>
-      {!record && <Input id="hr-position-code" label={t.code} value={code} onChange={setCode} required/>}
-      <Input id="hr-position-title" label={t.titleField} value={title} onChange={setTitle} required/>
-      <Input id="hr-position-department" label={t.department} value={department} onChange={setDepartment}/>
-      <Input id="hr-position-rank" label={t.rankLevel} value={rank} onChange={setRank}/>
-      <TextArea id="hr-position-certs" label={t.requiredCertificates} value={certs} onChange={setCerts} hint={t.refsHint}/>
-      <TextArea id="hr-position-comps" label={t.requiredCompetences} value={comps} onChange={setComps} hint={t.refsHint}/>
-      {record && <Input id="hr-position-reason" label={t.reason} value={reason} onChange={setReason} required/>}
-    </EnterpriseFormGrid>
-    <EnterpriseActions><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={busy || !ready}>{t.save}</Button></EnterpriseActions>
-  </form>
+  const form = useDecisionForm({ code, title, department, rank, certs, comps, reason }, [!record && !code.trim() && openField('hr-position-code', t.code), !title.trim() && openField('hr-position-title', t.titleField),
+    !!record && !reason.trim() && openField('hr-position-reason', t.reason)])
+  const label = record ? t.editPosition : t.newPosition
+  return <DecisionForm label={label} form={form} onSubmit={() => { if (!busy) submit() }}
+    start={<Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button>} submit={<Button type="submit" disabled={busy}>{t.save}</Button>}>
+    {!record && <Input id="hr-position-code" size="short" label={t.code} value={code} onChange={setCode} required form={form}/>}
+    <Input id="hr-position-title" label={t.titleField} value={title} onChange={setTitle} required form={form}/>
+    <Input id="hr-position-department" label={t.department} value={department} onChange={setDepartment}/>
+    <Input id="hr-position-rank" size="short" label={t.rankLevel} value={rank} onChange={setRank}/>
+    <TextArea id="hr-position-certs" label={t.requiredCertificates} value={certs} onChange={setCerts} hint={t.refsHint}/>
+    <TextArea id="hr-position-comps" label={t.requiredCompetences} value={comps} onChange={setComps} hint={t.refsHint}/>
+    {record && <Input id="hr-position-reason" size="full" label={t.reason} value={reason} onChange={setReason} required form={form}/>}
+  </DecisionForm>
 }
 
 function PositionSide({ startEditing, t, language, data, position, me, busy, send, onClose }: { startEditing: boolean; t: HrTalentCopy; language: string; data: PositionCatalog; position: PositionDefinition; me: string | null; busy: boolean; send: Send; onClose: () => void }) {
-  const [editing, setEditing] = useState(startEditing && position.allowedActions.includes('Edit')), [reason, setReason] = useState(''), [revisions, setRevisions] = useState<PositionRevision[] | null>(null), [revisionsFailed, setRevisionsFailed] = useState(false)
+  const [editing, setEditing] = useState(startEditing && position.allowedActions.includes('Edit')), [revisions, setRevisions] = useState<PositionRevision[] | null>(null), [revisionsFailed, setRevisionsFailed] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
     talentApi.revisions(position.id, controller.signal).then(setRevisions).catch(() => { if (!controller.signal.aborted) setRevisionsFailed(true) })
     return () => controller.abort()
   }, [position.id])
-  const step = (action: 'Retire' | 'Reactivate') => send('POST', `position-definitions/${position.id}/status`, { expectedVersion: position.version, action, reason: orNull(reason) })
   const writable = data.capabilities.positionWrite
   return <DefinitionPanel title={position.title} code={position.code} onClose={onClose} language={language as Locale} testId="hr-position-side"
       stage={position.state === 'Active' ? 'published' : 'unknown'}>
@@ -235,12 +238,8 @@ function PositionSide({ startEditing, t, language, data, position, me, busy, sen
       [t.requiredCompetences, lines(position.requiredCompetences)], [t.revision, String(position.revision)], [t.updatedAt, showInstant(language, position.updatedAt)]]}/>
     {editing ? <PositionForm t={t} record={position} busy={busy} onCancel={() => setEditing(false)} send={send}/>
       : position.allowedActions.length > 0 && <>
-        <Input id="hr-position-step-reason" label={t.reason} value={reason} onChange={setReason}/>
-        <EnterpriseActions align="start">
-          {position.allowedActions.includes('Edit') && <Button variant="outline" onClick={() => setEditing(true)} disabled={busy}>{t.editPosition}</Button>}
-          {position.allowedActions.includes('Retire') && <Button variant="outline" onClick={() => step('Retire')} disabled={busy || reason.trim() === ''}>{t.retire}</Button>}
-          {position.allowedActions.includes('Reactivate') && <Button onClick={() => step('Reactivate')} disabled={busy || reason.trim() === ''}>{t.reactivate}</Button>}
-        </EnterpriseActions></>}
+        {position.allowedActions.includes('Edit') && <EnterpriseActions align="start"><Button variant="outline" onClick={() => setEditing(true)} disabled={busy}>{t.editPosition}</Button></EnterpriseActions>}
+        {(position.allowedActions.includes('Retire') || position.allowedActions.includes('Reactivate')) && <PositionStatusForm t={t} position={position} busy={busy} send={send}/>}</>}
     <h3>{t.vesselPositions}</h3>
     {data.vesselPositions.length === 0 ? <p className="ir-note">{t.noVesselPositions}</p>
       : <table className="ir-table"><thead><tr><th scope="col">{t.vessel}</th><th scope="col">{t.crewPosition}</th><th scope="col">{t.linkedTo}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></tr></thead>
@@ -259,8 +258,23 @@ function PositionSide({ startEditing, t, language, data, position, me, busy, sen
   </DefinitionPanel>
 }
 
+// DESIGN-07: retiring or reactivating a position is a step with a stated reason, on the shared form layout.
+function PositionStatusForm({ t, position, busy, send }: { t: HrTalentCopy; position: PositionDefinition; busy: boolean; send: Send }) {
+  const [reason, setReason] = useState('')
+  const form = useDecisionForm({ reason }, [!reason.trim() && openField('hr-position-step-reason', t.reason)])
+  const step = (action: 'Retire' | 'Reactivate') => { if (!busy && form.pass()) send('POST', `position-definitions/${position.id}/status`, { expectedVersion: position.version, action, reason: orNull(reason) }) }
+  const retire = position.allowedActions.includes('Retire'), reactivate = position.allowedActions.includes('Reactivate')
+  // Enter in the reason field takes the one step offered; with both offered it only checks the reason.
+  return <DecisionForm label={retire && reactivate ? `${t.retire} / ${t.reactivate}` : retire ? t.retire : t.reactivate} form={form}
+    onSubmit={() => { if (retire !== reactivate) step(retire ? 'Retire' : 'Reactivate') }}
+    start={retire && reactivate ? <Button type="button" variant="outline" onClick={() => step('Retire')} disabled={busy}>{t.retire}</Button> : undefined}
+    submit={retire && !reactivate ? <Button type="submit" variant="outline" disabled={busy}>{t.retire}</Button> : <Button type={retire ? 'button' : 'submit'} onClick={retire ? () => step('Reactivate') : undefined} disabled={busy}>{t.reactivate}</Button>}>
+    <Input id="hr-position-step-reason" size="full" label={t.reason} value={reason} onChange={setReason} required form={form}/>
+  </DecisionForm>
+}
+
 // ---- Training plan -------------------------------------------------------------------------------------------------------------
-function PersonPicker({ t, value, onChange }: { t: HrTalentCopy; value: string | null; onChange: (id: string | null) => void }) {
+function PersonPicker({ t, value, onChange, error }: { t: HrTalentCopy; value: string | null; onChange: (id: string | null) => void; error?: ReactNode }) {
   const [query, setQuery] = useState(''), [people, setPeople] = useState<PersonItem[] | null>(null), [denied, setDenied] = useState(false)
   const search = useCallback(() => {
     const controller = new AbortController()
@@ -268,10 +282,11 @@ function PersonPicker({ t, value, onChange }: { t: HrTalentCopy; value: string |
       .catch(error => { setPeople([]); setDenied(error instanceof ApiError && error.status === 403) })
   }, [query])
   return <div className="ir-person-picker">
-    <EnterpriseField label={t.personSearch} htmlFor="hr-talent-person-q"><input id="hr-talent-person-q" value={query} onChange={e => setQuery(e.target.value)}/></EnterpriseField>
+    {/* DESIGN-07: the person is required; a failed press names it here, at the search that finds people. */}
+    <EnterpriseField label={t.personSearch} htmlFor="hr-talent-person-q"><input id="hr-talent-person-q" aria-invalid={error ? true : undefined} aria-describedby={error ? 'hr-talent-person-q-error' : undefined} value={query} onChange={e => setQuery(e.target.value)}/>{error}</EnterpriseField>
     <Button type="button" size="sm" variant="outline" onClick={search}>{t.search}</Button>
     {denied ? <p className="ir-note">{t.personDenied}</p> : people !== null && (people.length === 0 ? <p className="ir-note">{t.noPeople}</p>
-      : <EnterpriseField label={t.person} htmlFor="hr-talent-person"><select id="hr-talent-person" value={value ?? ''} onChange={e => onChange(e.target.value || null)}>
+      : <EnterpriseField required label={t.person} htmlFor="hr-talent-person"><select id="hr-talent-person" value={value ?? ''} onChange={e => onChange(e.target.value || null)}>
         <option value="">{t.choose}</option>{people.map(p => <option key={p.id} value={p.id}>{personName(t, p)}</option>)}</select></EnterpriseField>)}
   </div>
 }
@@ -320,6 +335,18 @@ type TrainingStep = typeof trainingSteps[number]
 /** One item beside the list: what is recorded, the step the reader chose (the server offers it) and the history. A verified item has no step. */
 function TrainingPanel({ t, language, item, me, busy, send, form: open, onForm, onClose, onPerson }: { t: HrTalentCopy; language: string; item: TrainingItem; me: string | null; busy: boolean; send: Send; form: TrainingStep | null
   onForm: (form: TrainingStep | null) => void; onClose: () => void; onPerson: () => void }) {
+  const recorded = !!item.plannedDate && !!item.provider, allowed = open && item.allowedActions.includes(open) ? open : null
+  return <DefinitionPanel title={item.title} eyebrow={t.view_trainingList} onClose={onClose} language={language as Locale} testId="training-item"
+    actions={!allowed && item.allowedActions.length > 0 ? trainingSteps.filter(a => item.allowedActions.includes(a)).map(a => <Button key={a} size="sm" variant={a === 'Edit' ? 'default' : 'outline'} disabled={busy} onClick={() => onForm(a)}>{word(t, 'act_', a)}</Button>) : undefined}>
+    <Facts rows={[[t.person, <Button key="p" variant="link" onClick={onPerson}>{personName(t, item.person)}</Button>], [t.state, <Status key="s" t={t} prefix="tst_" code={item.state}/>], [t.dueDate, showDay(language, item.dueDate)], [t.plannedDate, showDay(language, item.plannedDate)],
+      [t.provider, item.provider], [t.completedLabel, item.completedOn ? showDay(language, item.completedOn) : t.notCompleted], [t.verifiedLabel, <Status key="v" t={t} prefix="ver_" code={item.verificationState}/>], [t.fitnessLabel, <Status key="f" t={t} prefix="fit_" code={item.fitnessForDuty}/>]]}/>
+    {allowed && <TrainingStepForm t={t} item={item} allowed={allowed} recorded={recorded} busy={busy} onClose={() => onForm(null)} send={send}/>}
+    <h3>{t.history}</h3>
+    <ol className="ir-history">{item.history.map(e => <li key={e.revision}><strong>{word(t, 'act_', e.action)}</strong> · {word(t, 'tst_', e.state)} · {word(t, 'ver_', e.verificationState)} · {who(t, e.actorId, me)} · {showInstant(language, e.recordedAt)}{e.reason && <> · {e.reason}</>}</li>)}</ol>
+  </DefinitionPanel>
+}
+// DESIGN-07: the step the reader chose, on the shared form layout. Verify records the verification of a person; nothing is preset.
+function TrainingStepForm({ t, item, allowed, recorded, busy, onClose, send }: { t: HrTalentCopy; item: TrainingItem; allowed: TrainingStep; recorded: boolean; busy: boolean; onClose: () => void; send: Send }) {
   const [planned, setPlanned] = useState(item.plannedDate ?? ''), [provider, setProvider] = useState(item.provider ?? ''), [completedOn, setCompletedOn] = useState(''), [reason, setReason] = useState('')
   const [due, setDue] = useState(item.dueDate ?? ''), [title, setTitle] = useState(item.title), [type, setType] = useState<TrainingTypeRef | null>(item.trainingType)
   const step = (path: 'status' | 'completion' | 'verification', action: string, extra: Record<string, unknown> = {}) =>
@@ -327,34 +354,30 @@ function TrainingPanel({ t, language, item, me, busy, send, form: open, onForm, 
   // MD-03: the edit replaces the item with its training type; without a chosen type the recorded code text is kept as it was.
   const save = () => send('PUT', `training-plan/${item.id}`, { expectedVersion: item.version, requirementCode: type ? null : item.requirementCode, ...type ? { trainingTypeId: type.id } : {},
     title: orNull(title), dueDate: orNull(due), plannedDate: orNull(planned), provider: orNull(provider) })
-  const recorded = !!item.plannedDate && !!item.provider, allowed = open && item.allowedActions.includes(open) ? open : null
-  return <DefinitionPanel title={item.title} eyebrow={t.view_trainingList} onClose={onClose} language={language as Locale} testId="training-item"
-    actions={!allowed && item.allowedActions.length > 0 ? trainingSteps.filter(a => item.allowedActions.includes(a)).map(a => <Button key={a} size="sm" variant={a === 'Edit' ? 'default' : 'outline'} disabled={busy} onClick={() => onForm(a)}>{word(t, 'act_', a)}</Button>) : undefined}>
-    <Facts rows={[[t.person, <Button key="p" variant="link" onClick={onPerson}>{personName(t, item.person)}</Button>], [t.state, <Status key="s" t={t} prefix="tst_" code={item.state}/>], [t.dueDate, showDay(language, item.dueDate)], [t.plannedDate, showDay(language, item.plannedDate)],
-      [t.provider, item.provider], [t.completedLabel, item.completedOn ? showDay(language, item.completedOn) : t.notCompleted], [t.verifiedLabel, <Status key="v" t={t} prefix="ver_" code={item.verificationState}/>], [t.fitnessLabel, <Status key="f" t={t} prefix="fit_" code={item.fitnessForDuty}/>]]}/>
-    {allowed && <form className="form-sheet" aria-label={word(t, 'act_', allowed)} onSubmit={e => { e.preventDefault()
-        if (allowed === 'Edit' || allowed === 'Schedule' && !recorded) save()
-        else if (allowed === 'Schedule') step('status', 'Schedule')
-        else if (allowed === 'Complete') step('completion', 'Complete', { completedOn: orNull(completedOn) })
-        else if (allowed === 'Verify') step('verification', 'Verify')
-        else step('status', 'Cancel', { reason: orNull(reason) })
-        onForm(null) }}>
-      <EnterpriseFormGrid columns>
-        {allowed === 'Edit' && <><Input id={`tp-title-${item.id}`} label={t.titleField} value={title} onChange={setTitle} required/><Input id={`tp-due-${item.id}`} label={t.dueDate} type="date" value={due} onChange={setDue}/>
-          {/* QA MD-03 #1: a gap item of a certificate/medical/endorsement/competence requirement names no training type. */}
-          {!(item.requirementId && item.trainingTypeState === 'None' && !item.trainingType) && <TrainingTypeField id={`tp-type-${item.id}`} value={type} current={item.trainingType} onChange={setType}/>}</>}
-        {(allowed === 'Edit' || allowed === 'Schedule' && !recorded) && <><Input id={`tp-planned-${item.id}`} label={t.plannedDate} type="date" value={planned} onChange={setPlanned}/><Input id={`tp-provider-${item.id}`} label={t.provider} value={provider} onChange={setProvider}/></>}
-        {allowed === 'Complete' && <Input id={`tp-done-${item.id}`} label={t.completedOn} type="date" value={completedOn} onChange={setCompletedOn} required/>}
-        {allowed === 'Cancel' && <Input id={`tp-reason-${item.id}`} label={t.reason} value={reason} onChange={setReason} required/>}
-      </EnterpriseFormGrid>
-      {allowed === 'Schedule' && !recorded && <p className="ir-note">{t.scheduleHint}</p>}
-      {allowed === 'Complete' && <p className="ir-note">{t.completeHint}</p>}
-      <EnterpriseActions><Button type="button" variant="outline" onClick={() => onForm(null)}>{t.cancel}</Button>
-        <Button type="submit" disabled={busy || allowed === 'Complete' && completedOn === '' || allowed === 'Cancel' && reason.trim() === '' || allowed === 'Schedule' && !recorded && (planned === '' || provider.trim() === '')}>{['Edit', 'Complete'].includes(allowed) || allowed === 'Schedule' && !recorded ? t.save : word(t, 'act_', allowed)}</Button></EnterpriseActions>
-    </form>}
-    <h3>{t.history}</h3>
-    <ol className="ir-history">{item.history.map(e => <li key={e.revision}><strong>{word(t, 'act_', e.action)}</strong> · {word(t, 'tst_', e.state)} · {word(t, 'ver_', e.verificationState)} · {who(t, e.actorId, me)} · {showInstant(language, e.recordedAt)}{e.reason && <> · {e.reason}</>}</li>)}</ol>
-  </DefinitionPanel>
+  const plan = allowed === 'Edit' || allowed === 'Schedule' && !recorded, id = (name: string) => `tp-${name}-${item.id}`
+  const form = useDecisionForm({ planned, provider, completedOn, reason, due, title, type }, [allowed === 'Edit' && !title.trim() && openField(id('title'), t.titleField),
+    allowed === 'Schedule' && !recorded && planned === '' && openField(id('planned'), t.plannedDate), allowed === 'Schedule' && !recorded && !provider.trim() && openField(id('provider'), t.provider),
+    allowed === 'Complete' && completedOn === '' && openField(id('done'), t.completedOn), allowed === 'Cancel' && !reason.trim() && openField(id('reason'), t.reason)])
+  const submit = () => {
+    if (allowed === 'Edit' || allowed === 'Schedule' && !recorded) save()
+    else if (allowed === 'Schedule') step('status', 'Schedule')
+    else if (allowed === 'Complete') step('completion', 'Complete', { completedOn: orNull(completedOn) })
+    else if (allowed === 'Verify') step('verification', 'Verify')
+    else step('status', 'Cancel', { reason: orNull(reason) })
+    onClose()
+  }
+  return <DecisionForm label={word(t, 'act_', allowed)} form={form} onSubmit={() => { if (!busy) submit() }}
+    after={<>{allowed === 'Schedule' && !recorded && <p className="ir-note">{t.scheduleHint}</p>}{allowed === 'Complete' && <p className="ir-note">{t.completeHint}</p>}</>}
+    start={<Button type="button" variant="outline" onClick={onClose}>{t.cancel}</Button>}
+    submit={<Button type="submit" disabled={busy}>{['Edit', 'Complete'].includes(allowed) || plan ? t.save : word(t, 'act_', allowed)}</Button>}>
+    {allowed === 'Edit' && <><Input id={id('title')} label={t.titleField} value={title} onChange={setTitle} required form={form}/><Input id={id('due')} label={t.dueDate} type="date" value={due} onChange={setDue}/>
+      {/* QA MD-03 #1: a gap item of a certificate/medical/endorsement/competence requirement names no training type. */}
+      {!(item.requirementId && item.trainingTypeState === 'None' && !item.trainingType) && <TrainingTypeField id={id('type')} value={type} current={item.trainingType} onChange={setType}/>}</>}
+    {plan && <><Input id={id('planned')} label={t.plannedDate} type="date" value={planned} onChange={setPlanned} required={allowed === 'Schedule'} form={form}/>
+      <Input id={id('provider')} label={t.provider} value={provider} onChange={setProvider} required={allowed === 'Schedule'} form={form}/></>}
+    {allowed === 'Complete' && <Input id={id('done')} label={t.completedOn} type="date" value={completedOn} onChange={setCompletedOn} required form={form}/>}
+    {allowed === 'Cancel' && <Input id={id('reason')} size="full" label={t.reason} value={reason} onChange={setReason} required form={form}/>}
+  </DecisionForm>
 }
 // Scheduling needs a planned date and a provider on the item (server rule): without them the Schedule button first opens the form that
 // saves both on the item; the Schedule step itself is sent only when both are already recorded.
@@ -368,23 +391,36 @@ function TrainingTypeField({ id, value, current, onChange }: { id: string; value
 function TrainingForm({ t, gap, vessel, busy, onCancel, send }: { t: HrTalentCopy; gap: TrainingGap | null; vessel: string | null; busy: boolean; onCancel: () => void; send: Send }) {
   const [person, setPerson] = useState<string | null>(gap?.personId ?? null), [title, setTitle] = useState(gap ? gap.reference : ''), [type, setType] = useState<TrainingTypeRef | null>(null)
   const [due, setDue] = useState(''), [planned, setPlanned] = useState(''), [provider, setProvider] = useState('')
-  const ready = person !== null && title.trim() !== ''
-  return <form className="form-sheet form-sheet--card" aria-label={t.newItem} onSubmit={e => { e.preventDefault(); if (ready) send('POST', 'training-plan', { personId: person, vesselId: gap ? vessel : null,
+  const form = useDecisionForm({ person, title, type, due, planned, provider }, [person === null && openField('hr-talent-person-q', t.person), !title.trim() && openField('tp-new-title', t.titleField)])
+  return <DecisionForm label={t.newItem} form={form} onSubmit={() => { if (!busy) send('POST', 'training-plan', { personId: person, vesselId: gap ? vessel : null,
     // A gap item keeps the matrix reference as its code (the server links the requirement's own training type); a chosen type gives its code.
-    requirementId: gap?.requirementId ?? null, requirementCode: type ? null : gap?.reference ?? null, ...type ? { trainingTypeId: type.id } : {}, title: orNull(title), dueDate: orNull(due), plannedDate: orNull(planned), provider: orNull(provider) }) }}>
-    {gap ? <p>{t.person}: <strong>{personName(t, gap.person)}</strong> · {t.source}: {t.src_MatrixGap}</p> : <PersonPicker t={t} value={person} onChange={setPerson}/>}
-    <EnterpriseFormGrid columns>
-      <Input id="tp-new-title" label={t.titleField} value={title} onChange={setTitle} required/>
-      {(!gap || ['TRAINING', 'FAMILIARIZATION'].includes(gap.requirementType)) && <TrainingTypeField id="tp-new-type" value={type} current={null} onChange={setType}/>}
-      <Input id="tp-new-due" label={t.dueDate} type="date" value={due} onChange={setDue}/>
-      <Input id="tp-new-planned" label={t.plannedDate} type="date" value={planned} onChange={setPlanned}/>
-      <Input id="tp-new-provider" label={t.provider} value={provider} onChange={setProvider}/>
-    </EnterpriseFormGrid>
-    <EnterpriseActions><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={busy || !ready}>{t.save}</Button></EnterpriseActions>
-  </form>
+    requirementId: gap?.requirementId ?? null, requirementCode: type ? null : gap?.reference ?? null, ...type ? { trainingTypeId: type.id } : {}, title: orNull(title), dueDate: orNull(due), plannedDate: orNull(planned), provider: orNull(provider) }) }}
+    intro={gap ? <p>{t.person}: <strong>{personName(t, gap.person)}</strong> · {t.source}: {t.src_MatrixGap}</p> : <PersonPicker t={t} value={person} onChange={setPerson} error={form.error('hr-talent-person-q')}/>}
+    start={<Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button>} submit={<Button type="submit" disabled={busy}>{t.save}</Button>}>
+    <Input id="tp-new-title" label={t.titleField} value={title} onChange={setTitle} required form={form}/>
+    {(!gap || ['TRAINING', 'FAMILIARIZATION'].includes(gap.requirementType)) && <TrainingTypeField id="tp-new-type" value={type} current={null} onChange={setType}/>}
+    <Input id="tp-new-due" label={t.dueDate} type="date" value={due} onChange={setDue}/>
+    <Input id="tp-new-planned" label={t.plannedDate} type="date" value={planned} onChange={setPlanned}/>
+    <Input id="tp-new-provider" label={t.provider} value={provider} onChange={setProvider}/>
+  </DecisionForm>
 }
 
 // ---- Qualification review ------------------------------------------------------------------------------------------------------
+// DESIGN-07: the qualification decision of another person, on the shared form layout. No decision is preselected; Accepted needs evidence.
+function ReviewDecisionForm({ t, review, busy, send }: { t: HrTalentCopy; review: QualificationReview; busy: boolean; send: Send }) {
+  const [decision, setDecision] = useState(''), [reason, setReason] = useState(''), [evidence, setEvidence] = useState('')
+  const refs = splitRefs(evidence)
+  const form = useDecisionForm({ decision, reason, evidence }, [!decision && openField('qr-decision', t.decision), !reason.trim() && openField('qr-reason', t.reason),
+    decision === 'Accepted' && refs.length === 0 && openField('qr-evidence', t.evidenceRefs)])
+  return <DecisionForm label={t.decide} form={form} onSubmit={() => { if (!busy) send('POST', `qualification-reviews/${review.id}/decision`,
+      { expectedVersion: review.version, decision, reason: orNull(reason), evidenceRefs: refs.length ? refs : null }) }}
+    submit={<Button type="submit" disabled={busy}>{t.decide}</Button>}>
+    <EnterpriseField size="short" required label={t.decision} htmlFor="qr-decision"><select {...form.input('qr-decision')} value={decision} onChange={e => setDecision(e.target.value)}>
+      <option value="">{t.choose}</option>{reviewDecisions.map(d => <option key={d} value={d}>{word(t, 'dec_', d)}</option>)}</select>{form.error('qr-decision')}</EnterpriseField>
+    <Input id="qr-reason" label={t.reason} value={reason} onChange={setReason} required form={form}/>
+    <TextArea id="qr-evidence" label={t.evidenceRefs} value={evidence} onChange={setEvidence} hint={t.evidenceHint} required={decision === 'Accepted'} form={form}/>
+  </DecisionForm>
+}
 function Reviews({ t, language, data, route, me, go, busy, send }: ViewProps<QualificationList>) {
   const chosen = data.items.find(x => x.id === route.id) ?? null, [opening, setOpening] = useState(false)
   const show = (x: QualificationReview) => go(talentHref('crew-qualification-review', { id: x.id, state: route.state }))
@@ -406,31 +442,21 @@ function Reviews({ t, language, data, route, me, go, busy, send }: ViewProps<Qua
 
 function OpenReviewForm({ t, busy, onCancel, send }: { t: HrTalentCopy; busy: boolean; onCancel: () => void; send: Send }) {
   const [person, setPerson] = useState<string | null>(null), [subject, setSubject] = useState('')
-  const ready = person !== null && subject.trim() !== ''
-  return <form className="form-sheet form-sheet--card" aria-label={t.openReview} onSubmit={e => { e.preventDefault(); if (ready) send('POST', 'qualification-reviews', { personId: person, vesselId: null, positionDefinitionId: null, subject: orNull(subject) }) }}>
-    <PersonPicker t={t} value={person} onChange={setPerson}/>
-    <EnterpriseFormGrid columns><Input id="qr-subject" label={t.subject} value={subject} onChange={setSubject} required/></EnterpriseFormGrid>
-    <EnterpriseActions><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={busy || !ready}>{t.save}</Button></EnterpriseActions>
-  </form>
+  const form = useDecisionForm({ person, subject }, [person === null && openField('hr-talent-person-q', t.person), !subject.trim() && openField('qr-subject', t.subject)])
+  return <DecisionForm label={t.openReview} form={form} onSubmit={() => { if (!busy) send('POST', 'qualification-reviews', { personId: person, vesselId: null, positionDefinitionId: null, subject: orNull(subject) }) }}
+    intro={<PersonPicker t={t} value={person} onChange={setPerson} error={form.error('hr-talent-person-q')}/>}
+    start={<Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button>} submit={<Button type="submit" disabled={busy}>{t.save}</Button>}>
+    <Input id="qr-subject" size="full" label={t.subject} value={subject} onChange={setSubject} required form={form}/>
+  </DecisionForm>
 }
 
 function ReviewSide({ t, language, review, me, busy, send }: { t: HrTalentCopy; language: string; review: QualificationReview; me: string | null; busy: boolean; send: Send }) {
-  const [decision, setDecision] = useState(''), [reason, setReason] = useState(''), [evidence, setEvidence] = useState('')
-  const refs = splitRefs(evidence), ready = decision !== '' && reason.trim() !== '' && (decision !== 'Accepted' || refs.length > 0)
   return <aside className="ir-panel ir-side" aria-labelledby="qr-side-title">
     <h2 id="qr-side-title">{personName(t, review.person)} · {review.subject}</h2>
     <p><Status t={t} prefix="rst_" code={review.state}/></p>
     <Facts rows={[[t.positionDefinition, review.positionCode], [t.openedBy, who(t, review.openedBy, me)], [t.openedAt, showInstant(language, review.openedAt)]]}/>
-    {review.allowedActions.includes('Decide') ? <form className="form-sheet" aria-label={t.decide} onSubmit={e => { e.preventDefault(); if (ready) send('POST', `qualification-reviews/${review.id}/decision`,
-        { expectedVersion: review.version, decision, reason: orNull(reason), evidenceRefs: refs.length ? refs : null }) }}>
-      <EnterpriseFormGrid columns>
-        <EnterpriseField label={t.decision} htmlFor="qr-decision"><select id="qr-decision" value={decision} onChange={e => setDecision(e.target.value)}>
-          <option value="">{t.choose}</option>{reviewDecisions.map(d => <option key={d} value={d}>{word(t, 'dec_', d)}</option>)}</select></EnterpriseField>
-        <Input id="qr-reason" label={t.reason} value={reason} onChange={setReason} required/>
-        <TextArea id="qr-evidence" label={t.evidenceRefs} value={evidence} onChange={setEvidence} hint={t.evidenceHint}/>
-      </EnterpriseFormGrid>
-      <EnterpriseActions><Button type="submit" disabled={busy || !ready}>{t.decide}</Button></EnterpriseActions>
-    </form> : (review.state === 'Open' || review.state === 'NeedsInfo') && <p className="ir-note">{review.openedBy === me ? t.notYourDecision : t.noDecideRight}</p>}
+    {review.allowedActions.includes('Decide') ? <ReviewDecisionForm t={t} review={review} busy={busy} send={send}/>
+ : (review.state === 'Open' || review.state === 'NeedsInfo') && <p className="ir-note">{review.openedBy === me ? t.notYourDecision : t.noDecideRight}</p>}
     <h3>{t.decisions}</h3>
     {review.decisions.length === 0 ? <p className="ir-note">{t.noDecisions}</p>
       : <ol className="ir-history">{review.decisions.map(d => <li key={d.sequence}><strong>{word(t, 'dec_', d.decision)}</strong> · {who(t, d.reviewerId, me)} · {showInstant(language, d.decidedAt)}

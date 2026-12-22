@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { FieldError, usePatternText, type FieldSize } from '../components/patterns'
+import type { Locale } from '../i18n'
 import './form-field.css'
 
 export type ControlProps = { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }
@@ -34,8 +35,8 @@ export function SaveNotice({ children, seen, className, code }: { children: Reac
  * the focus (aria-disabled) and `note`, shown beside it, says why. Nothing is saved for the person. `step` gives the props of the button; a screen that
  * keeps its own onClick leaves `run` out and asks `held` first.
  */
-export function useSavedSteps(unsaved: boolean, reason?: string) {
-  const id = useId(), t = usePatternText()
+export function useSavedSteps(unsaved: boolean, reason?: string, /** The page language where the screen gets one. */ language?: Locale) {
+  const id = useId(), t = usePatternText(language)
   return { held: unsaved, note: unsaved ? <span id={id} className="step-held-note" data-state="save-first">{reason ?? t('saveDraftFirst')}</span> : null,
     step: (disabled: boolean, run?: () => void) => unsaved ? { 'aria-disabled': true as const, 'aria-describedby': id, ...run && { onClick: () => {} } } : { disabled, ...run && { onClick: run } } }
 }
