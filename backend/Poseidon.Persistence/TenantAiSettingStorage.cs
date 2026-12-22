@@ -12,6 +12,8 @@ public sealed class TenantAiSetting : ITenantEntity
     public bool? ChatEnabled { get; set; }
     public Guid UpdatedBy { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    // CI gate (AUDIT_BEFORE_AFTER_UNPROVEN): an application revision, 1 on the first save and +1 on every later one, so each audit row proves before/after.
+    public long Revision { get; set; }
     public uint Version { get; set; }
 }
 
@@ -23,6 +25,7 @@ public static class TenantAiSettingStorage
         {
             b.ToTable("TenantAiSettings", "core");
             b.HasKey(x => x.TenantId);
+            b.Property(x => x.Revision).HasDefaultValue(1L);
             b.Property(x => x.Version).IsRowVersion();
             b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).HasConstraintName("FK_TenantAiSettings_Tenant").OnDelete(DeleteBehavior.Restrict);
         });

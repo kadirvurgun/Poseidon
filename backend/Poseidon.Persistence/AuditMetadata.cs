@@ -1331,7 +1331,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("State", BeforeState(Poseidon.Domain.OfflinePolicySettingsPolicy.States), Closed(o.State, Poseidon.Domain.OfflinePolicySettingsPolicy.States)),
                 Field("ContentJson", null, null, "RevisionReference"))),
             // UXF-02: the closed switch value only.
-            TenantAiSetting s => new(null, s.TenantId, "TenantAiSetting", null, null, Fields(
+            TenantAiSetting s => new(null, s.TenantId, "TenantAiSetting", entry.State == EntityState.Added ? null : (long?)entry.Property(nameof(TenantAiSetting.Revision)).OriginalValue, s.Revision, Fields(
+                Field("Revision", entry.State == EntityState.Added ? null : Number((long)entry.Property(nameof(TenantAiSetting.Revision)).OriginalValue!), Number(s.Revision)),
                 Field("TranslationEnabled", entry.State == EntityState.Added ? null : (bool)entry.Property(nameof(TenantAiSetting.TranslationEnabled)).OriginalValue! ? "true" : "false",
                     s.TranslationEnabled ? "true" : "false"),
                 // QA PR #82: the assistant consent switch (null = product default).

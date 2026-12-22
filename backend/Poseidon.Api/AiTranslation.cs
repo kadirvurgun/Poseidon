@@ -158,8 +158,8 @@ public static class AiTranslationEndpoints
         {
             var row = await db.TenantAiSettings.SingleOrDefaultAsync(ct);
             if (row == null && x.ExpectedVersion != null || row != null && row.Version != x.ExpectedVersion) return await RiskCommands.Fail(h, Command, 409, "version_conflict", a.TenantId);
-            if (row == null) db.TenantAiSettings.Add(row = new TenantAiSetting { TenantId = a.TenantId });
-            else db.Entry(row).Property(r => r.Version).OriginalValue = x.ExpectedVersion!.Value;
+            if (row == null) db.TenantAiSettings.Add(row = new TenantAiSetting { TenantId = a.TenantId, Revision = 1 });
+            else { db.Entry(row).Property(r => r.Version).OriginalValue = x.ExpectedVersion!.Value; row.Revision = checked(row.Revision + 1); }
             row.TranslationEnabled = x.TranslationEnabled; if (x.ChatEnabled is { } chat) row.ChatEnabled = chat; row.UpdatedBy = a.Id; row.UpdatedAt = RiskCommands.Now(h);
             await db.SaveChangesAsync(ct);
         }

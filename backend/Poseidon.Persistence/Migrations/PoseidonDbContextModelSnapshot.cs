@@ -22499,6 +22499,11 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<bool?>("ChatEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<long>("Revision")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
                     b.Property<bool>("TranslationEnabled")
                         .HasColumnType("boolean");
 

@@ -344,7 +344,7 @@ for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }
             await reachable('.app-topbar :is(.workspace-menu, .user-menu__trigger, .enterprise-search-trigger, .context-summary-toggle, .menu-v2-copilot, .help-trigger, .notice-bell > button, select)');
             const bar = page.locator('.app-topbar'), tools = page.locator('.user-menu__panel');
             // One instance of language, page guide and Copilot at any width: in the bar, or on a phone in the person's menu.
-            const language = page.locator('.enterprise-shell .language-selector select'), guide = page.locator('[aria-keyshortcuts="Shift+?"]'), copilot = page.locator('.app-topbar a[href="/app/poseidon-copilot"]');
+            const language = page.locator('.enterprise-shell .language-selector select'), guide = page.locator('[aria-keyshortcuts="Shift+?"]'), copilot = page.locator('.app-topbar :is(.copilot-chat__toggle, .user-menu__item[aria-controls="copilot-drawer"])'); // UXF-01: the assistant opens as a side panel
             await expect(language).toHaveCount(1); await expect(guide).toHaveCount(1); await expect(copilot).toHaveCount(1);
             if (phone) {
                 const height = (await bar.boundingBox())!.height;
@@ -361,7 +361,7 @@ for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }
                 const reached = new Set<string>();
                 for (let step = 0; step < 12; step++) {
                     await page.keyboard.press('Tab');
-                    reached.add(await page.evaluate(() => { const node = document.activeElement!; return node.matches('.language-selector select') ? 'language' : node.matches('[aria-keyshortcuts="Shift+?"]') ? 'guide' : node.matches('a[href="/app/poseidon-copilot"]') ? 'copilot' : ''; }));
+                    reached.add(await page.evaluate(() => { const node = document.activeElement!; return node.matches('.language-selector select') ? 'language' : node.matches('[aria-keyshortcuts="Shift+?"]') ? 'guide' : node.matches('.copilot-chat__toggle, .user-menu__item[aria-controls="copilot-drawer"]') ? 'copilot' : ''; }));
                 }
                 expect([...reached].filter(Boolean).sort()).toEqual(['copilot', 'guide', 'language']);
                 await reachable('.user-menu__panel :is(a, button, select, summary)');
