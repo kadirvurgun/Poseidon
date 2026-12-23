@@ -15527,7 +15527,22 @@
       "person": "Persona",
       "createdAt": "Creado",
       "daysLeft": "Días restantes",
-      "requestTitle": "Solicitud de corrección"
+      "requestTitle": "Solicitud de corrección",
+      "unknownState": "Desconocido",
+      "assignStatus_Draft": "Borrador",
+      "assignDeclared": "Estado declarado: {{status}}",
+      "rotationState_APPROVED": "Aprobado",
+      "rotationState_APPLIED": "Aplicado",
+      "restState_DRAFT": "Borrador",
+      "restState_SUBMITTED": "Enviado",
+      "restState_RETURNED": "Devuelto",
+      "restState_VERIFIED": "Verificado",
+      "restState_WITHDRAWN": "Retirado",
+      "appraisalState_DRAFT": "Borrador",
+      "appraisalState_SHARED": "Compartido",
+      "appraisalState_ACKNOWLEDGED": "Registrado como visto",
+      "appraisalState_CLOSED": "Cerrado",
+      "appraisalState_WITHDRAWN": "Retirado"
     },
     "Uxf10CRiskStarters": {
       "starter": "Plantilla",
@@ -15561,7 +15576,8 @@
       "err_role_system": "Los roles fijos del sistema no se pueden retirar.",
       "err_role_synthetic": "Los roles de ejemplo (sintéticos) no se pueden retirar.",
       "err_role_draft_exists": "El rol tiene un borrador abierto; descártelo primero.",
-      "err_version_conflict": "El rol cambió mientras tanto; la lista se actualizó, inténtelo de nuevo."
+      "err_version_conflict": "El rol cambió mientras tanto; la lista se actualizó, inténtelo de nuevo.",
+      "blockedPublisher": "La retirada no se puede deshacer; requiere el derecho de publicación de roles (role.publish)."
     },
     "Uxf10BeEscalationRules": {
       "title": "Reglas de escalado de notificaciones",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "Escalas salariales",
     "m_a140000000000005": "Nóminas",
     "m_7d4c000000000001": "Registrador de datos de la travesía (VDR)",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "Reglas de escalado de notificaciones"
   }
 }

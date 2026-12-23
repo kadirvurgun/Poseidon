@@ -28,6 +28,12 @@ const copy = localizedCopy('CrewSelfServiceWorkspace_tsx_copy'), more = localize
 export type SelfCopy = typeof more['tr'] & typeof copy['tr'] & { daysColumn: string }
 const words = (language: Locale): SelfCopy => ({ ...more[language], ...copy[language], daysColumn: more[language].daysLeft })
 const say = (c: SelfCopy, key: string) => (c as Record<string, string>)[key] ?? key
+// QA-UXF-10: a record state reads its own word; a code this page does not know reads "Unknown", never the raw code.
+const stateWord = (c: SelfCopy, prefix: 'assignStatus_' | 'rotationState_' | 'restState_' | 'appraisalState_', value: string) =>
+  (Object.hasOwn(c, prefix + value) ? (c as Record<string, string>)[prefix + value] : undefined) ?? c.unknownState
+// An assignment is a draft or carries one of the company's own declared status names (CrewAssignmentPolicy, configured per company): the
+// name is the company's word, shown as an unverified declaration; an empty one reads "Unknown".
+const assignmentWord = (c: SelfCopy, value: string) => value === 'Draft' ? c.assignStatus_Draft : value.trim() ? fill(c.assignDeclared, { status: value.trim() }) : c.unknownState
 // A refusal with its own code reads its own sentence (problem.codes); anything else the general text of its kind.
 const refusal = (e: unknown, fallback: string) => e instanceof ApiError && e.code !== 'request_failed' && [403, 409, 422].includes(e.status) && !isVersionConflict(e.status, e.code) ? businessProblemMessage(e.code) : problemText(e, fallback)
 const fill = (template: string, values: Record<string, string | number>) => Object.entries(values).reduce((s, [k, v]) => s.replace(`{{${k}}}`, () => String(v)), template)
@@ -102,13 +108,15 @@ function ProfileBody({ c, language, p, csrf, reload }: { c: SelfCopy; language: 
     { key: 'vessel', header: c.vessel, value: a => `${a.vesselCode} · ${a.vesselName}`, sortable: true, keep: true },
     { key: 'rank', header: c.rank, value: a => a.rank ?? a.positionCode ?? c.notRecorded, sortable: true },
     { key: 'from', header: c.period, value: a => a.from, cell: a => `${a.from ?? '?'} – ${a.to ?? '…'}`, sortable: true },
-    { key: 'status', header: c.state, value: a => a.status, filter: occurring(p.assignments, a => a.status, v => v) },
+    { key: 'status', header: c.state, value: a => a.status, text: a => assignmentWord(c, a.status), cell: a => assignmentWord(c, a.status),
+      filter: occurring(p.assignments, a => a.status, v => assignmentWord(c, v)) },
   ]
   const rotationColumns: GridColumn<Rotation>[] = [
     { key: 'vessel', header: c.vessel, value: r => r.vesselCode, sortable: true, keep: true },
     { key: 'relief', header: c.plannedRelief, value: r => r.plannedReliefOn, cell: r => shown(c, r.plannedReliefOn), sortable: true },
     { key: 'proposed', header: c.proposed, value: r => r.proposedFrom, cell: r => `${r.proposedFrom ?? '?'} – ${r.proposedTo ?? '?'}`, sortable: true },
-    { key: 'state', header: c.state, value: r => r.state, filter: occurring(p.rotation, r => r.state, v => v) },
+    { key: 'state', header: c.state, value: r => r.state, text: r => stateWord(c, 'rotationState_', r.state), cell: r => stateWord(c, 'rotationState_', r.state),
+      filter: occurring(p.rotation, r => r.state, v => stateWord(c, 'rotationState_', v)) },
   ]
   const restColumns: GridColumn<Rest>[] = [
     { key: 'vessel', header: c.vessel, value: r => r.vesselCode, sortable: true, keep: true },
@@ -117,11 +125,13 @@ function ProfileBody({ c, language, p, csrf, reload }: { c: SelfCopy; language: 
     { key: 'rest', header: c.restHours, value: r => r.restSeconds, cell: r => hours(c, r.restSeconds), text: r => hours(c, r.restSeconds), sortable: true, align: 'end' },
     { key: 'unknown', header: c.unknownHours, value: r => r.unknownSeconds, text: r => hours(c, r.unknownSeconds), sortable: true, align: 'end',
       cell: r => r.unknownSeconds > 0 ? <Badge tone="unknown">{hours(c, r.unknownSeconds)}</Badge> : hours(c, 0) },
-    { key: 'state', header: c.state, value: r => r.state, filter: occurring(p.rest, r => r.state, v => v) },
+    { key: 'state', header: c.state, value: r => r.state, text: r => stateWord(c, 'restState_', r.state), cell: r => stateWord(c, 'restState_', r.state),
+      filter: occurring(p.rest, r => r.state, v => stateWord(c, 'restState_', v)) },
   ]
   const appraisalColumns: GridColumn<Appraisal>[] = [
     { key: 'period', header: c.period, value: a => a.periodFrom, cell: a => `${a.periodFrom} – ${a.periodTo}`, sortable: true, keep: true },
-    { key: 'state', header: c.state, value: a => a.state, filter: occurring(p.appraisals, a => a.state, v => v) },
+    { key: 'state', header: c.state, value: a => a.state, text: a => stateWord(c, 'appraisalState_', a.state), cell: a => stateWord(c, 'appraisalState_', a.state),
+      filter: occurring(p.appraisals, a => a.state, v => stateWord(c, 'appraisalState_', v)) },
   ]
   return <div className="self-service" data-testid="my-profile-body">
     <section className="technical-panel" aria-labelledby="self-personal">
@@ -409,6 +419,7 @@ function DraftReview({ c, language, d, csrf, reload, onFile, onDone }: { c: Self
         </RecordFormSection>
         {error && <p role="alert">{error}</p>}
         <RecordFormActions label={c.review} language={language} problems={rules.shown}
+          start={<Button type="button" variant="outline" disabled={busy} onClick={onDone}>{c.cancel}</Button>}
           draft={<Button type="button" variant="outline" disabled={busy} onClick={() => void decide('REJECT')}>{c.reject}</Button>}
           submit={<Button type="submit" disabled={busy}>{c.verify}</Button>}/>
       </form>
@@ -437,6 +448,7 @@ function RequestDecision({ c, language, r, csrf, reload, onDone }: { c: SelfCopy
         </RecordFormSection>
         {error && <p role="alert">{error}</p>}
         <RecordFormActions label={c.decide} language={language} problems={rules.shown}
+          start={<Button type="button" variant="outline" disabled={busy} onClick={onDone}>{c.cancel}</Button>}
           draft={<Button type="button" variant="outline" disabled={busy} onClick={() => void decide('DECLINED')}>{c.decline}</Button>}
           submit={<Button type="submit" disabled={busy}>{c.markDone}</Button>}/>
       </form>

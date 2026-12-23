@@ -15527,7 +15527,22 @@
       "person": "व्यक्ति",
       "createdAt": "बनाया गया",
       "daysLeft": "शेष दिन",
-      "requestTitle": "सुधार अनुरोध"
+      "requestTitle": "सुधार अनुरोध",
+      "unknownState": "अज्ञात",
+      "assignStatus_Draft": "मसौदा",
+      "assignDeclared": "घोषित स्थिति: {{status}}",
+      "rotationState_APPROVED": "स्वीकृत",
+      "rotationState_APPLIED": "लागू",
+      "restState_DRAFT": "मसौदा",
+      "restState_SUBMITTED": "जमा किया गया",
+      "restState_RETURNED": "लौटाया गया",
+      "restState_VERIFIED": "सत्यापित",
+      "restState_WITHDRAWN": "वापस लिया गया",
+      "appraisalState_DRAFT": "मसौदा",
+      "appraisalState_SHARED": "साझा किया गया",
+      "appraisalState_ACKNOWLEDGED": "देखा गया के रूप में दर्ज",
+      "appraisalState_CLOSED": "बंद",
+      "appraisalState_WITHDRAWN": "वापस लिया गया"
     },
     "Uxf10CRiskStarters": {
       "starter": "टेम्पलेट",
@@ -15561,7 +15576,8 @@
       "err_role_system": "निश्चित सिस्टम भूमिकाएँ सेवानिवृत्त नहीं की जा सकतीं।",
       "err_role_synthetic": "नमूना (सिंथेटिक) भूमिकाएँ सेवानिवृत्त नहीं की जा सकतीं।",
       "err_role_draft_exists": "भूमिका का एक खुला ड्राफ़्ट है; पहले उसे हटाएँ।",
-      "err_version_conflict": "इस बीच भूमिका बदल गई; सूची ताज़ा की गई, फिर से प्रयास करें।"
+      "err_version_conflict": "इस बीच भूमिका बदल गई; सूची ताज़ा की गई, फिर से प्रयास करें।",
+      "blockedPublisher": "सेवानिवृत्ति पूर्ववत नहीं की जा सकती; इसके लिए भूमिका प्रकाशन अधिकार (role.publish) आवश्यक है।"
     },
     "Uxf10BeEscalationRules": {
       "title": "सूचना एस्केलेशन नियम",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "वेतन तालिकाएँ",
     "m_a140000000000005": "वेतन",
     "m_7d4c000000000001": "यात्रा डेटा रिकॉर्डर (VDR)",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "सूचना एस्केलेशन नियम"
   }
 }

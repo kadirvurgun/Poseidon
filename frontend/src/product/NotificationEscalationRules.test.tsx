@@ -41,6 +41,11 @@ describe('escalation rule contract', () => {
     expect(decodeEscalationRule(rule()).targetCode).toBe('master')
     expect(() => decodeEscalationRule(rule({ sourceKind: 'EVERYTHING' }))).toThrow()
     expect(() => decodeEscalationRule(rule({ targetKind: 'PERSON' }))).toThrow()
+    // QA-UXF-10: a reader gets a person rule without the person; a manager's answer must name the membership.
+    const withheld = { targetKind: 'PERSON', targetRoleId: null, targetMembershipId: null, targetCode: null, targetName: null }
+    expect(decodeEscalationRule(rule({ ...withheld, canManage: false })).targetMembershipId).toBeNull()
+    expect(() => decodeEscalationRule(rule({ ...withheld, canManage: true }))).toThrow()
+    expect(() => decodeEscalationRule(rule({ ...withheld, canManage: false, targetName: 'FICTIONAL Deniz Kaptan' }))).toThrow()
     expect(() => decodeEscalationRule({ ...rule(), engineReadsRules: true })).toThrow()
     expect(decodeEscalationOptions(options()).people[0].membershipId).toBe(person)
     expect(() => decodeEscalationOptions(options({ severities: ['URGENT'] }))).toThrow()
@@ -126,5 +131,28 @@ describe('escalation rule grid and form', () => {
     expect(menu.queryByRole('button', { name: 'Edit' })).toBeNull()
     expect(menu.queryByRole('button', { name: 'Delete' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'New' })).toBeNull()
+  })
+
+  it('shows a reader only that a rule targets a person, and never exports the named target', async () => {
+    const reader = rule({ canManage: false, targetKind: 'PERSON', targetRoleId: null, targetMembershipId: null, targetCode: null, targetName: null })
+    const named = rule({ id: '66666666-6666-4666-8666-666666666666', name: 'FICTIONAL drill to person', targetKind: 'PERSON', targetRoleId: null, targetMembershipId: person,
+      targetCode: null, targetName: 'FICTIONAL Deniz Kaptan' })
+    replies = { 'notification-escalation-rules?': () => json(page({ canManage: false, items: [reader] })) }
+    const view = render(<NotificationEscalationRules session={session} language="en"/>)
+    const row = await gridRow('FICTIONAL overdue certificate to master')
+    expect(row).toHaveTextContent('Person')
+    expect(row).not.toHaveTextContent('Target not found')
+    view.unmount()
+    // A manager sees the person's name on screen, but the CSV export carries the target kind only.
+    replies = { 'notification-escalation-rules?': () => json(page({ items: [named] })) }
+    render(<NotificationEscalationRules session={session} language="en"/>)
+    expect(await gridRow('FICTIONAL drill to person')).toHaveTextContent('FICTIONAL Deniz Kaptan')
+    let csv = ''
+    Object.assign(URL, { createObjectURL: vi.fn((blob: Blob) => { void blob.text().then(text => { csv = text }); return 'blob:escalation' }), revokeObjectURL: vi.fn() })
+    await userEvent.click(screen.getByRole('button', { name: /Export/ }))
+    await vi.waitFor(() => expect(csv).toContain('FICTIONAL drill to person'))
+    expect(csv).toContain('Person')
+    expect(csv).not.toContain('FICTIONAL Deniz Kaptan')
+    expect(csv).not.toContain(person)
   })
 })

@@ -15527,7 +15527,22 @@
       "person": "Kişi",
       "createdAt": "Oluşturulma",
       "daysLeft": "Kalan gün",
-      "requestTitle": "Düzeltme talebi"
+      "requestTitle": "Düzeltme talebi",
+      "unknownState": "Bilinmiyor",
+      "assignStatus_Draft": "Taslak",
+      "assignDeclared": "Beyan edilen durum: {{status}}",
+      "rotationState_APPROVED": "Onaylandı",
+      "rotationState_APPLIED": "Uygulandı",
+      "restState_DRAFT": "Taslak",
+      "restState_SUBMITTED": "Gönderildi",
+      "restState_RETURNED": "İade edildi",
+      "restState_VERIFIED": "Doğrulandı",
+      "restState_WITHDRAWN": "Geri çekildi",
+      "appraisalState_DRAFT": "Taslak",
+      "appraisalState_SHARED": "Paylaşıldı",
+      "appraisalState_ACKNOWLEDGED": "Görüldü olarak kaydedildi",
+      "appraisalState_CLOSED": "Kapatıldı",
+      "appraisalState_WITHDRAWN": "Geri çekildi"
     },
     "Uxf10CRiskStarters": {
       "starter": "Şablon",
@@ -15561,7 +15576,8 @@
       "err_role_system": "Sabit sistem rolleri emekliye ayrılamaz.",
       "err_role_synthetic": "Örnek (sentetik) roller emekliye ayrılamaz.",
       "err_role_draft_exists": "Rolün açık bir taslağı var; önce taslağı silin.",
-      "err_version_conflict": "Rol bu arada değişti; liste yenilendi, yeniden deneyin."
+      "err_version_conflict": "Rol bu arada değişti; liste yenilendi, yeniden deneyin.",
+      "blockedPublisher": "Emekliye ayırma geri alınamaz; rol yayınlama yetkisi (role.publish) gerekir."
     },
     "Uxf10BeEscalationRules": {
       "title": "Bildirim yükseltme kuralları",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "Ücret skalaları",
     "m_a140000000000005": "Bordro",
     "m_7d4c000000000001": "Seyir kayıtları (VDR)",
-    "m_c7ed000000000001": "Belge türü kataloğu"
+    "m_c7ed000000000001": "Belge türü kataloğu",
+    "m_e5c1000000000001": "Bildirim yükseltme kuralları"
   }
 }

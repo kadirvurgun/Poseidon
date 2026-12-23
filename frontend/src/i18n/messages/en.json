@@ -15527,7 +15527,22 @@
       "person": "Person",
       "createdAt": "Created",
       "daysLeft": "Days left",
-      "requestTitle": "Correction request"
+      "requestTitle": "Correction request",
+      "unknownState": "Unknown",
+      "assignStatus_Draft": "Draft",
+      "assignDeclared": "Declared status: {{status}}",
+      "rotationState_APPROVED": "Approved",
+      "rotationState_APPLIED": "Applied",
+      "restState_DRAFT": "Draft",
+      "restState_SUBMITTED": "Submitted",
+      "restState_RETURNED": "Returned",
+      "restState_VERIFIED": "Verified",
+      "restState_WITHDRAWN": "Withdrawn",
+      "appraisalState_DRAFT": "Draft",
+      "appraisalState_SHARED": "Shared",
+      "appraisalState_ACKNOWLEDGED": "Recorded as seen",
+      "appraisalState_CLOSED": "Closed",
+      "appraisalState_WITHDRAWN": "Withdrawn"
     },
     "Uxf10CRiskStarters": {
       "starter": "Starter",
@@ -15561,7 +15576,8 @@
       "err_role_system": "Fixed system roles cannot be retired.",
       "err_role_synthetic": "Sample (synthetic) roles cannot be retired.",
       "err_role_draft_exists": "The role has an open draft; discard it first.",
-      "err_version_conflict": "The role changed in the meantime; the list was refreshed, try again."
+      "err_version_conflict": "The role changed in the meantime; the list was refreshed, try again.",
+      "blockedPublisher": "Retiring cannot be undone; it needs the role publication right (role.publish)."
     },
     "Uxf10BeEscalationRules": {
       "title": "Notification escalation rules",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "Wage scales",
     "m_a140000000000005": "Payroll",
     "m_7d4c000000000001": "Voyage data recorder (VDR)",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "Notification escalation rules"
   }
 }

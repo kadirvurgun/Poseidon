@@ -15527,7 +15527,22 @@
       "person": "Person",
       "createdAt": "Erstellt",
       "daysLeft": "Verbleibende Tage",
-      "requestTitle": "Korrekturantrag"
+      "requestTitle": "Korrekturantrag",
+      "unknownState": "Unbekannt",
+      "assignStatus_Draft": "Entwurf",
+      "assignDeclared": "Erklärter Status: {{status}}",
+      "rotationState_APPROVED": "Genehmigt",
+      "rotationState_APPLIED": "Angewendet",
+      "restState_DRAFT": "Entwurf",
+      "restState_SUBMITTED": "Eingereicht",
+      "restState_RETURNED": "Zurückgegeben",
+      "restState_VERIFIED": "Verifiziert",
+      "restState_WITHDRAWN": "Zurückgezogen",
+      "appraisalState_DRAFT": "Entwurf",
+      "appraisalState_SHARED": "Geteilt",
+      "appraisalState_ACKNOWLEDGED": "Als gesehen erfasst",
+      "appraisalState_CLOSED": "Abgeschlossen",
+      "appraisalState_WITHDRAWN": "Zurückgezogen"
     },
     "Uxf10CRiskStarters": {
       "starter": "Vorlage",
@@ -15561,7 +15576,8 @@
       "err_role_system": "Feste Systemrollen können nicht außer Dienst gestellt werden.",
       "err_role_synthetic": "Beispielrollen (synthetisch) können nicht außer Dienst gestellt werden.",
       "err_role_draft_exists": "Die Rolle hat einen offenen Entwurf; verwerfen Sie ihn zuerst.",
-      "err_version_conflict": "Die Rolle wurde inzwischen geändert; die Liste wurde aktualisiert, bitte erneut versuchen."
+      "err_version_conflict": "Die Rolle wurde inzwischen geändert; die Liste wurde aktualisiert, bitte erneut versuchen.",
+      "blockedPublisher": "Die Stilllegung kann nicht rückgängig gemacht werden; sie erfordert das Recht zur Rollenveröffentlichung (role.publish)."
     },
     "Uxf10BeEscalationRules": {
       "title": "Eskalationsregeln für Benachrichtigungen",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "Heuertabellen",
     "m_a140000000000005": "Heuer",
     "m_7d4c000000000001": "Fahrtdatenschreiber (VDR)",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "Eskalationsregeln für Benachrichtigungen"
   }
 }

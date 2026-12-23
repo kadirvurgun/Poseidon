@@ -1,4 +1,12 @@
 {
+  "uxf_10_forms": {
+    "state": "AUTHORED_LOCALLY_VERIFIED_NOT_ACCEPTED",
+    "branch": "feature/uxf-10-forms-20261223",
+    "report": "docs/phases/UXF-10.md",
+    "verification": { "tsc": "PASS_EXIT_0", "eslint_changed": "PASS_EXIT_0", "vitest_full_local": "5777_OF_5788_TIMEOUTS_UNCHANGED_FILES", "ci_frontend": "PASS_51316434525", "api_uxf10_pg": "PASS_3_OF_3", "domain_uxf10": "PASS_25_OF_25", "playwright": "DEFERRED", "independent_qa": "ACCEPT_WITH_FIXES_7_MINOR_FIXED" },
+    "accepted_tasks_added": 0,
+    "accepted_story_points_added": 0
+  },
   "uxf_09_grid_finish": {
     "state": "AUTHORED_LOCALLY_VERIFIED_NOT_ACCEPTED",
     "branch": "feature/uxf-09-grid-finish",

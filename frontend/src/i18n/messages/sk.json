@@ -15527,7 +15527,22 @@
       "person": "Osoba",
       "createdAt": "Vytvorené",
       "daysLeft": "Zostávajúce dni",
-      "requestTitle": "Žiadosť o opravu"
+      "requestTitle": "Žiadosť o opravu",
+      "unknownState": "Neznáme",
+      "assignStatus_Draft": "Koncept",
+      "assignDeclared": "Deklarovaný stav: {{status}}",
+      "rotationState_APPROVED": "Schválené",
+      "rotationState_APPLIED": "Uplatnené",
+      "restState_DRAFT": "Koncept",
+      "restState_SUBMITTED": "Odoslané",
+      "restState_RETURNED": "Vrátené",
+      "restState_VERIFIED": "Overené",
+      "restState_WITHDRAWN": "Stiahnuté",
+      "appraisalState_DRAFT": "Koncept",
+      "appraisalState_SHARED": "Zdieľané",
+      "appraisalState_ACKNOWLEDGED": "Zaznamenané ako videné",
+      "appraisalState_CLOSED": "Uzavreté",
+      "appraisalState_WITHDRAWN": "Stiahnuté"
     },
     "Uxf10CRiskStarters": {
       "starter": "Šablóna",
@@ -15561,7 +15576,8 @@
       "err_role_system": "Pevné systémové roly sa nedajú vyradiť.",
       "err_role_synthetic": "Ukážkové (syntetické) roly sa nedajú vyradiť.",
       "err_role_draft_exists": "Rola má otvorený koncept; najprv ho zahoďte.",
-      "err_version_conflict": "Rola sa medzitým zmenila; zoznam bol obnovený, skúste to znova."
+      "err_version_conflict": "Rola sa medzitým zmenila; zoznam bol obnovený, skúste to znova.",
+      "blockedPublisher": "Vyradenie nemožno vrátiť späť; vyžaduje právo publikovať roly (role.publish)."
     },
     "Uxf10BeEscalationRules": {
       "title": "Pravidlá eskalácie oznámení",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "Mzdové tabuľky",
     "m_a140000000000005": "Mzdy",
     "m_7d4c000000000001": "Zapisovač údajov o plavbe (VDR)",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "Pravidlá eskalácie oznámení"
   }
 }

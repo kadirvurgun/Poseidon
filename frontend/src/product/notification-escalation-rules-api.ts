@@ -43,8 +43,11 @@ export function decodeEscalationRule(v: unknown): EscalationRule {
     !int(v.waitMinutes, 1) || !oneOf(escalationTargetKinds, v.targetKind) || !optGuid(v.targetRoleId) || !optGuid(v.targetMembershipId) || !optText(v.targetCode) ||
     !optText(v.targetName) || !bool(v.targetAvailable) || !bool(v.active) || !optText(v.notes) || !int(v.revision, 1) || !int(v.version) || typeof v.provenance !== 'string' ||
     typeof v.createdAt !== 'string' || typeof v.updatedAt !== 'string' || !bool(v.canManage)) return bad()
-  // The target matches its kind: a role rule names a role, a person rule a membership.
-  if ((v.targetKind === 'ROLE') !== (v.targetRoleId !== null) || (v.targetKind === 'PERSON') !== (v.targetMembershipId !== null)) return bad()
+  // The target matches its kind: a role rule names a role, a person rule a membership. A reader without manage gets a person rule without the person:
+  // no membership id and no name (the server withholds both), so only the kind is shown.
+  const withheldPerson = v.targetKind === 'PERSON' && !v.canManage && v.targetMembershipId === null && v.targetName === null
+  if ((v.targetKind === 'ROLE') !== (v.targetRoleId !== null) || (v.targetKind === 'ROLE' && v.targetMembershipId !== null) ||
+    (v.targetKind === 'PERSON' && v.targetMembershipId === null && !withheldPerson)) return bad()
   return { id: v.id, name: v.name, sourceKind: v.sourceKind, minSeverity: v.minSeverity, waitMinutes: v.waitMinutes, targetKind: v.targetKind, targetRoleId: v.targetRoleId,
     targetMembershipId: v.targetMembershipId, targetCode: v.targetCode, targetName: v.targetName, targetAvailable: v.targetAvailable, active: v.active, notes: v.notes,
     revision: v.revision, version: v.version, provenance: v.provenance, createdAt: v.createdAt, updatedAt: v.updatedAt, canManage: v.canManage }

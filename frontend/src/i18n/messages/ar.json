@@ -15527,7 +15527,22 @@
       "person": "الشخص",
       "createdAt": "تاريخ الإنشاء",
       "daysLeft": "الأيام المتبقية",
-      "requestTitle": "طلب تصحيح"
+      "requestTitle": "طلب تصحيح",
+      "unknownState": "غير معروف",
+      "assignStatus_Draft": "مسودة",
+      "assignDeclared": "الحالة المعلنة: {{status}}",
+      "rotationState_APPROVED": "معتمد",
+      "rotationState_APPLIED": "مطبق",
+      "restState_DRAFT": "مسودة",
+      "restState_SUBMITTED": "مُرسل",
+      "restState_RETURNED": "مُعاد",
+      "restState_VERIFIED": "تم التحقق",
+      "restState_WITHDRAWN": "مسحوب",
+      "appraisalState_DRAFT": "مسودة",
+      "appraisalState_SHARED": "تمت المشاركة",
+      "appraisalState_ACKNOWLEDGED": "سُجّل على أنه شوهد",
+      "appraisalState_CLOSED": "مغلق",
+      "appraisalState_WITHDRAWN": "مسحوب"
     },
     "Uxf10CRiskStarters": {
       "starter": "القالب",
@@ -15561,7 +15576,8 @@
       "err_role_system": "لا يمكن إيقاف أدوار النظام الثابتة.",
       "err_role_synthetic": "لا يمكن إيقاف الأدوار التجريبية (الاصطناعية).",
       "err_role_draft_exists": "للدور مسودة مفتوحة؛ احذفها أولًا.",
-      "err_version_conflict": "تغيّر الدور في الأثناء؛ تم تحديث القائمة، حاول مجددًا."
+      "err_version_conflict": "تغيّر الدور في الأثناء؛ تم تحديث القائمة، حاول مجددًا.",
+      "blockedPublisher": "لا يمكن التراجع عن الإيقاف؛ ويتطلب صلاحية نشر الأدوار (role.publish)."
     },
     "Uxf10BeEscalationRules": {
       "title": "قواعد تصعيد الإشعارات",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "جداول الأجور",
     "m_a140000000000005": "الأجور",
     "m_7d4c000000000001": "مسجّل بيانات الرحلة (VDR)",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "قواعد تصعيد الإشعارات"
   }
 }

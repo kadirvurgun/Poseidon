@@ -48,14 +48,16 @@ export function AccessRoleEditor({ data, view }: { data: RoleEditorData; view: C
   const editable = roles.canDraft || roles.canPublish || roles.canAssign, locked = (key: string) => patternText('entity.' + key, undefined, language)
   const rows: Row[] = [...roles.roles.map(r => ({ key: r.id, name: r.name, system: null, role: r, levels: r.publishedRevision === null ? emptyLevels() : r.published })),
     ...roles.systemRoles.map(s => ({ key: 'system:' + s.code, name: bundleName(language, s.code), system: s.code, role: null, levels: s.levels }))]
-  const commands: GridCommand<Row>[] = roles.canDraft ? [
+  const commands: GridCommand<Row>[] = [...(roles.canDraft ? [
     { key: 'new', kind: 'new', disabledReason: () => view.offline ? t.offline : null, run: () => setSelected({ kind: 'new' }) },
     { key: 'edit', kind: 'edit', disabledReason: picked => !picked[0] ? null : picked[0].system ? locked('systemLocked') : view.offline ? t.offline : picked[0].role!.draftRevision === null ? locked('versionLocked') : null,
       run: picked => setSelected({ kind: 'role', id: picked[0].key, editing: true }) },
-    // UXF-10: a retired role has no command; every other row shows it, disabled with the reason the server would give.
-    { key: 'retire', kind: 'retire', label: retireCopy[language].retire, selection: 'one', hidden: row => !!row.role?.retiredAt,
-      disabledReason: picked => picked[0] ? retireBlocked(retireCopy[language], picked[0], view.offline) : null, run: picked => setSelected({ kind: 'retire', id: picked[0].key }) },
-  ] : []
+  ] satisfies GridCommand<Row>[] : []),
+    // UXF-10: retiring is irreversible, so it needs the publication right (role.publish). A retired role has no command; every other row shows it,
+    // disabled with the reason the server would give (a role drafter without the publication right is told so).
+    ...(roles.canDraft || roles.canPublish ? [{ key: 'retire', kind: 'retire', label: retireCopy[language].retire, selection: 'one', hidden: (row: Row) => !!row.role?.retiredAt,
+      disabledReason: (picked: readonly Row[]) => !picked[0] ? null : !roles.canPublish ? retireCopy[language].blockedPublisher : retireBlocked(retireCopy[language], picked[0], view.offline),
+      run: (picked: readonly Row[]) => setSelected({ kind: 'retire', id: picked[0].key }) }] satisfies GridCommand<Row>[] : [])]
   const retiring = selected?.kind === 'retire' ? roles.roles.find(r => r.id === selected.id) ?? null : null
   const open = (key: string) => setSelected(key.startsWith('system:') ? { kind: 'system', code: key.slice(7) } : { kind: 'role', id: key }), close = () => setSelected(null)
   return <section className="config-panel access-roles" aria-labelledby="roles-title">

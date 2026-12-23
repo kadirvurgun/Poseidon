@@ -15527,7 +15527,22 @@
       "person": "Personne",
       "createdAt": "Créé le",
       "daysLeft": "Jours restants",
-      "requestTitle": "Demande de correction"
+      "requestTitle": "Demande de correction",
+      "unknownState": "Inconnu",
+      "assignStatus_Draft": "Brouillon",
+      "assignDeclared": "Statut déclaré : {{status}}",
+      "rotationState_APPROVED": "Approuvé",
+      "rotationState_APPLIED": "Appliqué",
+      "restState_DRAFT": "Brouillon",
+      "restState_SUBMITTED": "Soumis",
+      "restState_RETURNED": "Renvoyé",
+      "restState_VERIFIED": "Vérifié",
+      "restState_WITHDRAWN": "Retiré",
+      "appraisalState_DRAFT": "Brouillon",
+      "appraisalState_SHARED": "Partagé",
+      "appraisalState_ACKNOWLEDGED": "Enregistré comme vu",
+      "appraisalState_CLOSED": "Clôturé",
+      "appraisalState_WITHDRAWN": "Retiré"
     },
     "Uxf10CRiskStarters": {
       "starter": "Modèle",
@@ -15561,7 +15576,8 @@
       "err_role_system": "Les rôles système fixes ne peuvent pas être retirés.",
       "err_role_synthetic": "Les rôles d'exemple (synthétiques) ne peuvent pas être retirés.",
       "err_role_draft_exists": "Le rôle a un brouillon ouvert ; supprimez-le d'abord.",
-      "err_version_conflict": "Le rôle a changé entre-temps ; la liste a été actualisée, réessayez."
+      "err_version_conflict": "Le rôle a changé entre-temps ; la liste a été actualisée, réessayez.",
+      "blockedPublisher": "Le retrait est irréversible ; il nécessite le droit de publication des rôles (role.publish)."
     },
     "Uxf10BeEscalationRules": {
       "title": "Règles d'escalade des notifications",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "Barèmes de salaire",
     "m_a140000000000005": "Paie",
     "m_7d4c000000000001": "Enregistreur de données de voyage (VDR)",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "Règles d'escalade des notifications"
   }
 }

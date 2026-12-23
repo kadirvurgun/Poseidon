@@ -41,6 +41,8 @@ export function escalationFailureText(c: Copy, error: api.ApiError | null) {
 export function targetText(c: Copy, language: Locale, r: EscalationRule) {
   if (!r.targetAvailable) return c.targetMissing
   if (r.targetKind === 'ROLE') return r.targetName ?? (r.targetCode ? bundle(language, r.targetCode) : c.targetMissing)
+  // A reader without manage gets no person (no name, no membership id): only the kind is shown.
+  if (!r.canManage && r.targetMembershipId === null) return code(c, 'tk_', r.targetKind)
   return r.targetName ?? r.targetMembershipId?.slice(0, 8) ?? c.targetMissing
 }
 const stateBadge = (c: Copy, r: EscalationRule) => <>
@@ -80,7 +82,9 @@ function RuleList({ c, language, session, list, query, setQuery, setMode, onNoti
       filter: { kind: 'select', options: escalationSourceKinds.map(value => ({ value, label: code(c, 'src_', value) })) } },
     { key: 'minSeverity', header: c.colSeverity, value: r => code(c, 'sev_', r.minSeverity), sortable: true },
     { key: 'waitMinutes', header: c.colWait, value: r => r.waitMinutes, sortable: true, align: 'end' },
-    { key: 'target', header: c.colTarget, value: r => `${code(c, 'tk_', r.targetKind)} · ${targetText(c, language, r)}` },
+    // The target kind is exported; the named target (a role or a person's name) is not written to the CSV export.
+    { key: 'targetKind', header: c.targetKind, value: r => code(c, 'tk_', r.targetKind) },
+    { key: 'target', header: c.colTarget, value: r => targetText(c, language, r), exported: false },
     { key: 'active', header: c.colActive, value: r => r.active ? c.active : c.inactive, sortable: true, cell: r => stateBadge(c, r),
       filter: { kind: 'select', options: [{ value: 'true', label: c.active }, { value: 'false', label: c.inactive }] } },
     { key: 'updatedAt', header: c.colUpdated, value: r => r.updatedAt, cell: r => date(r.updatedAt, language), sortable: true },
@@ -251,7 +255,8 @@ function RuleRecord({ id, edit, session, language, onMode, onDone }: { id: strin
     {failure && <p role="alert">{failure}</p>}
     <dl className="vessel-registry__facts" data-testid="escalation-rule-view">
       {fact(c.source, code(c, 'src_', r.sourceKind))}{fact(c.severity, code(c, 'sev_', r.minSeverity))}{fact(c.wait, String(r.waitMinutes))}
-      {fact(c.colTarget, `${code(c, 'tk_', r.targetKind)} · ${targetText(c, language, r)}`)}{fact(c.colActive, stateBadge(c, r))}
+      {fact(c.colTarget, r.targetKind === 'PERSON' && !r.canManage && r.targetMembershipId === null ? code(c, 'tk_', r.targetKind)
+        : `${code(c, 'tk_', r.targetKind)} · ${targetText(c, language, r)}`)}{fact(c.colActive, stateBadge(c, r))}
       {fact(c.notes, r.notes ?? '—')}{fact(c.colUpdated, date(r.updatedAt, language))}
     </dl>
     {r.canManage && <div className="record-form-actions" role="group" aria-label={r.name}>

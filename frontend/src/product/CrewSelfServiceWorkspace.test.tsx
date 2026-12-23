@@ -147,6 +147,22 @@ describe('Profilim', () => {
   })
 })
 
+describe('Profilim record states (QA-UXF-10)', () => {
+  it('reads every state in words and an unknown code as "Bilinmiyor", never the raw code', async () => {
+    history.replaceState(null, '', '/app/my-profile')
+    routes['/me/profile'] = () => json({ ...linked,
+      assignments: [{ id: id(70), vesselCode: 'FIC-1', vesselName: 'FICTIONAL Vessel', positionCode: null, rank: null, from: '2026-01-01', to: null, status: 'Draft' }],
+      rotation: [{ id: id(71), vesselCode: 'FIC-1', planningReason: 'ROTATION', plannedReliefOn: null, proposedFrom: '2027-01-01', proposedTo: '2027-02-01', state: 'APPLIED' }],
+      rest: [{ id: id(72), vesselCode: 'FIC-1', coverageStart: '2026-12-01T00:00:00Z', coverageEnd: '2026-12-02T00:00:00Z', state: 'VERIFIED', workSeconds: 3600, restSeconds: 3600, unknownSeconds: 0 }],
+      appraisals: [{ id: id(73), vesselId: id(74), periodFrom: '2026-01-01', periodTo: '2026-06-30', state: 'MYSTERY_STATE', acknowledgement: null }] })
+    render(<MyProfileWorkspace/>)
+    await screen.findByTestId('my-profile-body')
+    const body = screen.getByTestId('my-profile-body')
+    for (const word of ['Taslak', 'Uygulandı', 'Doğrulandı', 'Bilinmiyor']) expect(within(body).getAllByText(word).length, word).toBeGreaterThan(0)
+    for (const raw of ['APPLIED', 'VERIFIED', 'MYSTERY_STATE', 'Draft']) expect(within(body).queryByText(raw), raw).toBeNull()
+  })
+})
+
 describe('Personel self-servis incelemeleri', () => {
   it('needs a reason, verifies another person\'s draft and shows a refusal as a sentence', async () => {
     history.replaceState(null, '', '/app/self-service-reviews'); routes['/crew-self-service/reviews'] = () => json(reviewPage)
@@ -157,7 +173,10 @@ describe('Personel self-servis incelemeleri', () => {
     expect(within(section('Doğrulama bekleyen belgeler')).getByText('FICTIONAL Ali Kaya')).toBeTruthy()
     noExport()
     await command('Doğrulama bekleyen belgeler', 'İncele')
-    await userEvent.click(await screen.findByRole('button', { name: 'Doğrula' }))
+    // Cancel at the start, Reject beside the main action Verify.
+    const verify = await screen.findByRole('button', { name: 'Doğrula' })
+    expect([...verify.closest('.record-form-actions')!.querySelectorAll('button')].map(b => b.textContent)).toEqual(['Vazgeç', 'Reddet', 'Doğrula'])
+    await userEvent.click(verify)
     expect(document.querySelector('.form-error-summary')?.textContent).toContain('10')
     expect(sent).toHaveLength(0)
     await userEvent.type(screen.getByLabelText(/^Gerekçe \(en az 10 karakter\)/), 'FICTIONAL compared with the original')

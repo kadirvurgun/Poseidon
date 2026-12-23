@@ -15527,7 +15527,22 @@
       "person": "人员",
       "createdAt": "创建时间",
       "daysLeft": "剩余天数",
-      "requestTitle": "更正申请"
+      "requestTitle": "更正申请",
+      "unknownState": "未知",
+      "assignStatus_Draft": "草稿",
+      "assignDeclared": "声明的状态：{{status}}",
+      "rotationState_APPROVED": "已批准",
+      "rotationState_APPLIED": "已应用",
+      "restState_DRAFT": "草稿",
+      "restState_SUBMITTED": "已提交",
+      "restState_RETURNED": "已退回",
+      "restState_VERIFIED": "已核实",
+      "restState_WITHDRAWN": "已撤回",
+      "appraisalState_DRAFT": "草稿",
+      "appraisalState_SHARED": "已共享",
+      "appraisalState_ACKNOWLEDGED": "已记录为已查看",
+      "appraisalState_CLOSED": "已关闭",
+      "appraisalState_WITHDRAWN": "已撤回"
     },
     "Uxf10CRiskStarters": {
       "starter": "模板",
@@ -15561,7 +15576,8 @@
       "err_role_system": "固定系统角色不能停用。",
       "err_role_synthetic": "示例（合成）角色不能停用。",
       "err_role_draft_exists": "该角色有未完成的草稿；请先放弃。",
-      "err_version_conflict": "角色在此期间已更改；列表已刷新，请重试。"
+      "err_version_conflict": "角色在此期间已更改；列表已刷新，请重试。",
+      "blockedPublisher": "停用无法撤销；需要角色发布权限（role.publish）。"
     },
     "Uxf10BeEscalationRules": {
       "title": "通知升级规则",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "工资标准表",
     "m_a140000000000005": "工资",
     "m_7d4c000000000001": "航行数据记录仪（VDR）",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "通知升级规则"
   }
 }

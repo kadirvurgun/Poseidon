@@ -15527,7 +15527,22 @@
       "person": "Pessoa",
       "createdAt": "Criado em",
       "daysLeft": "Dias restantes",
-      "requestTitle": "Pedido de correção"
+      "requestTitle": "Pedido de correção",
+      "unknownState": "Desconhecido",
+      "assignStatus_Draft": "Rascunho",
+      "assignDeclared": "Status declarado: {{status}}",
+      "rotationState_APPROVED": "Aprovado",
+      "rotationState_APPLIED": "Aplicado",
+      "restState_DRAFT": "Rascunho",
+      "restState_SUBMITTED": "Enviado",
+      "restState_RETURNED": "Devolvido",
+      "restState_VERIFIED": "Verificado",
+      "restState_WITHDRAWN": "Retirado",
+      "appraisalState_DRAFT": "Rascunho",
+      "appraisalState_SHARED": "Compartilhado",
+      "appraisalState_ACKNOWLEDGED": "Registrado como visto",
+      "appraisalState_CLOSED": "Encerrado",
+      "appraisalState_WITHDRAWN": "Retirado"
     },
     "Uxf10CRiskStarters": {
       "starter": "Modelo",
@@ -15561,7 +15576,8 @@
       "err_role_system": "Funções fixas do sistema não podem ser aposentadas.",
       "err_role_synthetic": "Funções de exemplo (sintéticas) não podem ser aposentadas.",
       "err_role_draft_exists": "A função tem um rascunho aberto; descarte-o primeiro.",
-      "err_version_conflict": "A função mudou nesse meio tempo; a lista foi atualizada, tente novamente."
+      "err_version_conflict": "A função mudou nesse meio tempo; a lista foi atualizada, tente novamente.",
+      "blockedPublisher": "A desativação não pode ser desfeita; exige o direito de publicação de funções (role.publish)."
     },
     "Uxf10BeEscalationRules": {
       "title": "Regras de escalonamento de notificações",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "Tabelas salariais",
     "m_a140000000000005": "Folha de pagamento",
     "m_7d4c000000000001": "Gravador de dados de viagem (VDR)",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "Regras de escalonamento de notificações"
   }
 }

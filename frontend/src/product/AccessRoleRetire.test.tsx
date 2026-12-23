@@ -75,6 +75,22 @@ describe('role retire', () => {
     expect(posts()).toHaveLength(0)
   })
 
+  it('needs the role publication right: a drafter sees the command disabled with the reason, a publisher without the drafting right can retire', async () => {
+    replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': () => json(catalog({ canPublish: false, roles: [unbound()] })) }
+    const view = render(<AccessMatrixWorkspace/>)
+    const drafter = within(await rowMenu(await gridRow('FICTIONAL harbour view')))
+    expect(drafter.getByRole('button', { name: 'Retire' })).toBeDisabled()
+    expect(drafter.getByText('Retiring cannot be undone; it needs the role publication right (role.publish).')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    view.unmount()
+    replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': () => json(catalog({ canDraft: false, canPublish: true, roles: [unbound()] })) }
+    render(<AccessMatrixWorkspace/>)
+    const publisher = within(await rowMenu(await gridRow('FICTIONAL harbour view')))
+    expect(publisher.getByRole('button', { name: 'Retire' })).toBeEnabled()
+    expect(publisher.queryByRole('button', { name: 'Edit' })).toBeNull()
+    expect(posts()).toHaveLength(0)
+  })
+
   it('asks for a reason and a confirmation, then retires the unbound role with its version', async () => {
     let sent: unknown = null
     replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': () => json(catalog({ roles: [sent ? summary({ draftRevision: null, retiredAt: at }) : unbound()] })),

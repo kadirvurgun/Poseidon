@@ -11771,7 +11771,7 @@
           "Poseidon.Api"
         ],
         "summary": "TenantRoleRetire",
-        "description": "Retires a company (tenant) role (role.draft). expectedVersion is the role's version (stale ⇒ 409 version_conflict); reason 1-1000 characters. A fixed system role ⇒ 409 role_system; a synthetic fixture role ⇒ 409 role_synthetic; already retired ⇒ 409 role_retired; an open draft ⇒ 409 role_draft_exists (discard it first). A role that is still bound ⇒ 409 role_in_use with assignedCount (active member assignments) and groupCount (user-group links): each binding is removed first as its own act, nothing is removed implicitly. A retired role keeps its history, grants nothing and cannot be revised, published or assigned again (409 role_retired).",
+        "description": "Retires a company (tenant) role (role.publish: retiring is irreversible, so it needs the publication right, not only drafting). expectedVersion is the role's version (stale ⇒ 409 version_conflict); reason 1-1000 characters. A fixed system role ⇒ 409 role_system; a synthetic fixture role ⇒ 409 role_synthetic; already retired ⇒ 409 role_retired; an open draft ⇒ 409 role_draft_exists (discard it first). A role that is still bound ⇒ 409 role_in_use with assignedCount (active member assignments) and groupCount (user-group links): each binding is removed first as its own act, nothing is removed implicitly. A retired role keeps its history, grants nothing and cannot be revised, published or assigned again (409 role_retired).",
         "operationId": "TenantRoleRetire",
         "parameters": [
           {

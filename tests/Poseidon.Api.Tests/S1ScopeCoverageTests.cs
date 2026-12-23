@@ -146,9 +146,10 @@ public sealed partial class DirectoryWorkspaceTests
         // PS-VDR-AN-01 adds 15: device save, applicability, test task, test, preservation task, statement, package, package check, copy, chunk, seal, entry, tug link, review save and decision.
         // STCW-01 adds 9: person credential create/update/submit/renew/cancel/verify, file stage/upload (8 critical) and the file access
         // observation. STCW-02 adds 4 critical: document type create/update/status and the candidate load.
-        Assert.Equal(773, observed.Count);
-        Assert.Equal(727, observed.Count(x => x.IsCritical));
-        Assert.Equal(762, S1SecurityContract.CriticalOperationIds.Count);
+        // UXF-10 adds 4 critical: custom tenant role retire and notification escalation rule create/update/delete.
+        Assert.Equal(777, observed.Count);
+        Assert.Equal(731, observed.Count(x => x.IsCritical));
+        Assert.Equal(766, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(46, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

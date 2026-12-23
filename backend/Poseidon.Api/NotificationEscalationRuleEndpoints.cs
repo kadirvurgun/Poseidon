@@ -77,33 +77,44 @@ public static class NotificationEscalationRuleEndpoints
 
     private sealed record Targets(Dictionary<Guid, (string Code, string? Name)> Roles, Dictionary<Guid, string?> People);
 
-    // Role targets: the fixed system bundles and the published, not retired, operator tenant roles. Person targets: active memberships.
-    private static async Task<Targets> TargetsAsync(PoseidonDbContext db, CancellationToken ct)
+    // Option list size for the person picker of an administrator. Validation and display never depend on it: they look up the exact memberships by id.
+    private const int PersonOptionLimit = 1000;
+
+    // Role targets: the fixed system bundles and the published, not retired, operator tenant roles. Person targets: the active memberships among
+    // personIds (looked up by id, so a valid person is never missed); with listPeople the first PersonOptionLimit active people by name instead.
+    private static async Task<Targets> TargetsAsync(PoseidonDbContext db, IReadOnlyCollection<Guid> personIds, CancellationToken ct, bool listPeople = false)
     {
         var roles = MembershipRoleBundles.All.ToDictionary(b => b.RoleId, b => (b.Code, (string?)null));
         foreach (var r in await db.TenantRoles.AsNoTracking().Where(r => r.PublishedRevision != null && r.RetiredAt == null && r.Provenance == "Operator")
             .OrderBy(r => r.Code).Take(TenantRolePolicy.MaximumRolesPerTenant).Select(r => new { r.Id, r.Code, r.Name }).ToArrayAsync(ct))
             roles[r.Id] = (r.Code, r.Name);
-        var people = await db.AccountMemberships.AsNoTracking().Where(m => m.Status == "Active")
-            .GroupJoin(db.AccountProfiles.AsNoTracking(), m => m.AccountId, p => p.AccountId, (m, p) => new { m, p })
-            .SelectMany(x => x.p.DefaultIfEmpty(), (x, p) => new { x.m.Id, Name = p == null ? null : p.DisplayName })
-            .OrderBy(x => x.Name).ThenBy(x => x.Id).Take(1000).ToArrayAsync(ct);
+        if (!listPeople && personIds.Count == 0) return new(roles, []);
+        var ids = personIds.Distinct().ToArray();
+        var active = db.AccountMemberships.AsNoTracking().Where(m => m.Status == "Active");
+        if (!listPeople) active = active.Where(m => ids.Contains(m.Id));
+        var named = active.GroupJoin(db.AccountProfiles.AsNoTracking(), m => m.AccountId, p => p.AccountId, (m, p) => new { m, p })
+            .SelectMany(x => x.p.DefaultIfEmpty(), (x, p) => new { x.m.Id, Name = p == null ? null : p.DisplayName });
+        var people = listPeople ? await named.OrderBy(x => x.Name).ThenBy(x => x.Id).Take(PersonOptionLimit).ToArrayAsync(ct) : await named.ToArrayAsync(ct);
         return new(roles, people.GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First().Name));
     }
 
+    private static Guid[] PersonIds(IEnumerable<NotificationEscalationRule> rules) =>
+        [.. rules.Where(r => r.TargetMembershipId != null).Select(r => r.TargetMembershipId!.Value).Distinct()];
+
+    // A reader without manage sees only that a rule targets a person: no display name and no membership id (the people list is hidden from readers too).
     private static NotificationEscalationRuleDto Dto(NotificationEscalationRule r, Targets targets, bool manage)
     {
         string? code = null, name = null; var available = false;
         if (r.TargetRoleId is { } role && targets.Roles.TryGetValue(role, out var found)) { (code, name, available) = (found.Code, found.Name, true); }
-        if (r.TargetMembershipId is { } person && targets.People.TryGetValue(person, out var display)) { (name, available) = (display, true); }
-        return new(r.Id, r.Name, r.SourceKind, r.MinSeverity, r.WaitMinutes, r.TargetKind, r.TargetRoleId, r.TargetMembershipId, code, name, available, r.Active, r.Notes,
+        if (r.TargetMembershipId is { } person && targets.People.TryGetValue(person, out var display)) { (name, available) = (manage ? display : null, true); }
+        return new(r.Id, r.Name, r.SourceKind, r.MinSeverity, r.WaitMinutes, r.TargetKind, r.TargetRoleId, manage ? r.TargetMembershipId : null, code, name, available, r.Active, r.Notes,
             r.Revision, r.Version, r.Provenance, r.CreatedAt, r.UpdatedAt, manage);
     }
 
     private static async Task<NotificationEscalationRuleDto?> ReadOne(HttpContext http, PoseidonDbContext db, Guid id, CancellationToken ct)
     {
         var row = await db.NotificationEscalationRules.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        return row == null ? null : Dto(row, await TargetsAsync(db, ct), CanManage(http, Actor(http)));
+        return row == null ? null : Dto(row, await TargetsAsync(db, PersonIds([row]), ct), CanManage(http, Actor(http)));
     }
 
     private static async Task<IResult> Get(Guid id, HttpContext http, PoseidonDbContext db, SecurityAudit audit)
@@ -118,13 +129,14 @@ public static class NotificationEscalationRuleEndpoints
     {
         var actor = Actor(http);
         if (!CanRead(actor)) { await audit.WriteAsync(http, ReadAction, "Denied"); return Results.Json(new { code = "permission_denied" }, statusCode: 403); }
-        var targets = await TargetsAsync(db, http.RequestAborted);
+        var manage = CanManage(http, actor);
+        var targets = await TargetsAsync(db, [], http.RequestAborted, listPeople: manage);
         await audit.WriteAsync(http, ReadAction, "Success");
         return Results.Ok(new NotificationEscalationRuleOptionsDto(NotificationEscalationRulePolicy.SourceKinds, NotificationEscalationRulePolicy.Severities,
             NotificationEscalationRulePolicy.TargetKinds, NotificationEscalationRulePolicy.MinimumWaitMinutes, NotificationEscalationRulePolicy.MaximumWaitMinutes,
             [.. targets.Roles.Select(r => new EscalationRoleOptionDto(r.Key, r.Value.Code, r.Value.Name, r.Value.Name == null)).OrderBy(r => !r.System).ThenBy(r => r.Code, StringComparer.Ordinal)],
             // People are listed to an administrator who can choose them; a reader sees the chosen person on the rule only.
-            CanManage(http, actor) ? [.. targets.People.Select(p => new EscalationPersonOptionDto(p.Key, p.Value))] : [], CanManage(http, actor), EngineReadsRules));
+            manage ? [.. targets.People.Select(p => new EscalationPersonOptionDto(p.Key, p.Value))] : [], manage, EngineReadsRules));
     }
 
     private static async Task<IResult> List(HttpContext http, PoseidonDbContext db, SecurityAudit audit, int? offset, int? limit, string? q, string? active, string? sourceKind,
@@ -148,7 +160,9 @@ public static class NotificationEscalationRuleEndpoints
         var ordered = (sort ?? "name") switch
         {
             "sourceKind" => descending ? query.OrderByDescending(x => x.SourceKind) : query.OrderBy(x => x.SourceKind),
-            "minSeverity" => descending ? query.OrderByDescending(x => x.MinSeverity) : query.OrderBy(x => x.MinSeverity),
+            // Severity order (NotificationEscalationRulePolicy.Rank: Info < Warning < Critical), not the text of the code.
+            "minSeverity" => descending ? query.OrderByDescending(x => x.MinSeverity == NotificationEscalationRulePolicy.Critical ? 2 : x.MinSeverity == NotificationEscalationRulePolicy.Warning ? 1 : 0)
+                : query.OrderBy(x => x.MinSeverity == NotificationEscalationRulePolicy.Critical ? 2 : x.MinSeverity == NotificationEscalationRulePolicy.Warning ? 1 : 0),
             "waitMinutes" => descending ? query.OrderByDescending(x => x.WaitMinutes) : query.OrderBy(x => x.WaitMinutes),
             "active" => descending ? query.OrderByDescending(x => x.Active) : query.OrderBy(x => x.Active),
             "updatedAt" => descending ? query.OrderByDescending(x => x.UpdatedAt) : query.OrderBy(x => x.UpdatedAt),
@@ -157,7 +171,7 @@ public static class NotificationEscalationRuleEndpoints
         var total = await query.CountAsync(http.RequestAborted);
         var page = await ordered.ThenBy(x => x.Name).ThenBy(x => x.Id).Skip(skip).Take(take).ToArrayAsync(http.RequestAborted);
         var manage = CanManage(http, actor);
-        var targets = await TargetsAsync(db, http.RequestAborted);
+        var targets = await TargetsAsync(db, PersonIds(page), http.RequestAborted);
         await audit.WriteAsync(http, ReadAction, "Success");
         return Results.Ok(new NotificationEscalationRulePageDto([.. page.Select(r => Dto(r, targets, manage))], skip, take, total, manage, EngineReadsRules));
     }
@@ -258,7 +272,7 @@ public static class NotificationEscalationRuleEndpoints
         if (content != null)
         {
             // The target must exist in this tenant now: a published, not retired role (or a fixed system bundle), or an active membership.
-            var targets = await TargetsAsync(db, ct);
+            var targets = await TargetsAsync(db, content.TargetMembershipId is { } person ? [person] : [], ct);
             var exists = content.TargetKind == NotificationEscalationRulePolicy.RoleTarget ? targets.Roles.ContainsKey(content.TargetRoleId!.Value) : targets.People.ContainsKey(content.TargetMembershipId!.Value);
             if (!exists) return await Fail(422, NotificationEscalationRulePolicy.TargetUnavailable,
                 new() { [content.TargetKind == NotificationEscalationRulePolicy.RoleTarget ? "targetRoleId" : "targetMembershipId"] = [NotificationEscalationRulePolicy.TargetUnavailable] });

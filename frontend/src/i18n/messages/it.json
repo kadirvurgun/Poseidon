@@ -15527,7 +15527,22 @@
       "person": "Persona",
       "createdAt": "Creato",
       "daysLeft": "Giorni rimanenti",
-      "requestTitle": "Richiesta di correzione"
+      "requestTitle": "Richiesta di correzione",
+      "unknownState": "Sconosciuto",
+      "assignStatus_Draft": "Bozza",
+      "assignDeclared": "Stato dichiarato: {{status}}",
+      "rotationState_APPROVED": "Approvato",
+      "rotationState_APPLIED": "Applicato",
+      "restState_DRAFT": "Bozza",
+      "restState_SUBMITTED": "Inviato",
+      "restState_RETURNED": "Restituito",
+      "restState_VERIFIED": "Verificato",
+      "restState_WITHDRAWN": "Ritirato",
+      "appraisalState_DRAFT": "Bozza",
+      "appraisalState_SHARED": "Condiviso",
+      "appraisalState_ACKNOWLEDGED": "Registrato come visto",
+      "appraisalState_CLOSED": "Chiuso",
+      "appraisalState_WITHDRAWN": "Ritirato"
     },
     "Uxf10CRiskStarters": {
       "starter": "Modello",
@@ -15561,7 +15576,8 @@
       "err_role_system": "I ruoli di sistema fissi non possono essere ritirati.",
       "err_role_synthetic": "I ruoli di esempio (sintetici) non possono essere ritirati.",
       "err_role_draft_exists": "Il ruolo ha una bozza aperta; eliminarla prima.",
-      "err_version_conflict": "Il ruolo è cambiato nel frattempo; l'elenco è stato aggiornato, riprovare."
+      "err_version_conflict": "Il ruolo è cambiato nel frattempo; l'elenco è stato aggiornato, riprovare.",
+      "blockedPublisher": "Il ritiro non può essere annullato; richiede il diritto di pubblicazione dei ruoli (role.publish)."
     },
     "Uxf10BeEscalationRules": {
       "title": "Regole di escalation delle notifiche",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "Tabelle salariali",
     "m_a140000000000005": "Paghe",
     "m_7d4c000000000001": "Registratore dati di viaggio (VDR)",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "Regole di escalation delle notifiche"
   }
 }

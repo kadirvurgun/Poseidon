@@ -15527,7 +15527,22 @@
       "person": "Henkilö",
       "createdAt": "Luotu",
       "daysLeft": "Päiviä jäljellä",
-      "requestTitle": "Korjauspyyntö"
+      "requestTitle": "Korjauspyyntö",
+      "unknownState": "Tuntematon",
+      "assignStatus_Draft": "Luonnos",
+      "assignDeclared": "Ilmoitettu tila: {{status}}",
+      "rotationState_APPROVED": "Hyväksytty",
+      "rotationState_APPLIED": "Toteutettu",
+      "restState_DRAFT": "Luonnos",
+      "restState_SUBMITTED": "Lähetetty",
+      "restState_RETURNED": "Palautettu",
+      "restState_VERIFIED": "Vahvistettu",
+      "restState_WITHDRAWN": "Peruttu",
+      "appraisalState_DRAFT": "Luonnos",
+      "appraisalState_SHARED": "Jaettu",
+      "appraisalState_ACKNOWLEDGED": "Kirjattu nähdyksi",
+      "appraisalState_CLOSED": "Suljettu",
+      "appraisalState_WITHDRAWN": "Peruttu"
     },
     "Uxf10CRiskStarters": {
       "starter": "Pohja",
@@ -15561,7 +15576,8 @@
       "err_role_system": "Kiinteitä järjestelmärooleja ei voi poistaa käytöstä.",
       "err_role_synthetic": "Esimerkkirooleja (synteettisiä) ei voi poistaa käytöstä.",
       "err_role_draft_exists": "Roolilla on avoin luonnos; hylkää se ensin.",
-      "err_version_conflict": "Rooli muuttui välillä; luettelo päivitettiin, yritä uudelleen."
+      "err_version_conflict": "Rooli muuttui välillä; luettelo päivitettiin, yritä uudelleen.",
+      "blockedPublisher": "Poistoa käytöstä ei voi perua; se vaatii roolien julkaisuoikeuden (role.publish)."
     },
     "Uxf10BeEscalationRules": {
       "title": "Ilmoitusten eskalointisäännöt",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "Palkkataulukot",
     "m_a140000000000005": "Palkanlaskenta",
     "m_7d4c000000000001": "Matkatietojen tallennin (VDR)",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "Ilmoitusten eskalointisäännöt"
   }
 }

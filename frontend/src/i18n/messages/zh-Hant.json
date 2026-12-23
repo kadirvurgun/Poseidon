@@ -15527,7 +15527,22 @@
       "person": "人員",
       "createdAt": "建立時間",
       "daysLeft": "剩餘天數",
-      "requestTitle": "更正申請"
+      "requestTitle": "更正申請",
+      "unknownState": "未知",
+      "assignStatus_Draft": "草稿",
+      "assignDeclared": "聲明的狀態：{{status}}",
+      "rotationState_APPROVED": "已核准",
+      "rotationState_APPLIED": "已套用",
+      "restState_DRAFT": "草稿",
+      "restState_SUBMITTED": "已提交",
+      "restState_RETURNED": "已退回",
+      "restState_VERIFIED": "已核實",
+      "restState_WITHDRAWN": "已撤回",
+      "appraisalState_DRAFT": "草稿",
+      "appraisalState_SHARED": "已共享",
+      "appraisalState_ACKNOWLEDGED": "已記錄為已查看",
+      "appraisalState_CLOSED": "已關閉",
+      "appraisalState_WITHDRAWN": "已撤回"
     },
     "Uxf10CRiskStarters": {
       "starter": "範本",
@@ -15561,7 +15576,8 @@
       "err_role_system": "固定系統角色不能停用。",
       "err_role_synthetic": "範例（合成）角色不能停用。",
       "err_role_draft_exists": "此角色有未完成的草稿；請先捨棄。",
-      "err_version_conflict": "角色在此期間已變更；清單已重新整理，請重試。"
+      "err_version_conflict": "角色在此期間已變更；清單已重新整理，請重試。",
+      "blockedPublisher": "停用無法復原；需要角色發布權限（role.publish）。"
     },
     "Uxf10BeEscalationRules": {
       "title": "通知升級規則",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "薪資標準表",
     "m_a140000000000005": "薪資",
     "m_7d4c000000000001": "航行資料記錄器（VDR）",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "通知升級規則"
   }
 }

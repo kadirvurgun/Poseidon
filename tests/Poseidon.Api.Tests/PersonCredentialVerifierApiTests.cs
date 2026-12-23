@@ -52,7 +52,7 @@ public sealed partial class DirectoryWorkspaceTests
 
         await using var db = Db();
         var rows = await db.PersonCredentials.AsNoTracking().Where(c => c.PersonId == holder).ToArrayAsync(Ct);
-        Assert.Equal([passes, lapses], (await PersonCredentialFacts.AuthorizedAsync(db, settings, rows, now, Ct)).Order());
+        Assert.Equal(new[] { passes, lapses }.Order(), (await PersonCredentialFacts.AuthorizedAsync(db, settings, rows, now, Ct)).Order()); // random ids: compare as sets
         var later = await PersonCredentialFacts.AuthorizedAsync(db, settings, rows, now.AddMinutes(2), Ct);
         Assert.Equal([passes], later);
         // The appointment taken away from the settings also ends the verification.

@@ -15527,7 +15527,22 @@
       "person": "Személy",
       "createdAt": "Létrehozva",
       "daysLeft": "Hátralévő napok",
-      "requestTitle": "Javítási kérelem"
+      "requestTitle": "Javítási kérelem",
+      "unknownState": "Ismeretlen",
+      "assignStatus_Draft": "Piszkozat",
+      "assignDeclared": "Bejelentett állapot: {{status}}",
+      "rotationState_APPROVED": "Jóváhagyva",
+      "rotationState_APPLIED": "Alkalmazva",
+      "restState_DRAFT": "Piszkozat",
+      "restState_SUBMITTED": "Beküldve",
+      "restState_RETURNED": "Visszaküldve",
+      "restState_VERIFIED": "Ellenőrizve",
+      "restState_WITHDRAWN": "Visszavonva",
+      "appraisalState_DRAFT": "Piszkozat",
+      "appraisalState_SHARED": "Megosztva",
+      "appraisalState_ACKNOWLEDGED": "Megtekintettként rögzítve",
+      "appraisalState_CLOSED": "Lezárva",
+      "appraisalState_WITHDRAWN": "Visszavonva"
     },
     "Uxf10CRiskStarters": {
       "starter": "Sablon",
@@ -15561,7 +15576,8 @@
       "err_role_system": "A rögzített rendszerszerepkörök nem vonhatók ki.",
       "err_role_synthetic": "A minta (szintetikus) szerepkörök nem vonhatók ki.",
       "err_role_draft_exists": "A szerepkörnek nyitott piszkozata van; először vesse el.",
-      "err_version_conflict": "A szerepkör közben megváltozott; a lista frissült, próbálja újra."
+      "err_version_conflict": "A szerepkör közben megváltozott; a lista frissült, próbálja újra.",
+      "blockedPublisher": "A kivezetés nem vonható vissza; ehhez szerepkör-közzétételi jog (role.publish) szükséges."
     },
     "Uxf10BeEscalationRules": {
       "title": "Értesítés-eszkalációs szabályok",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "Bértáblák",
     "m_a140000000000005": "Bérszámfejtés",
     "m_7d4c000000000001": "Úti adatrögzítő (VDR)",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "Értesítési eszkalációs szabályok"
   }
 }

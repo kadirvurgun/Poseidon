@@ -1,12 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Poseidon.Persistence;
+using Poseidon.Persistence.Seeding;
 using Xunit;
 
 namespace Poseidon.Api.Tests;
@@ -89,6 +92,81 @@ public sealed partial class DirectoryWorkspaceTests
         var audits = await db.AuditEvents.AsNoTracking().Where(a => a.ResourceId == role && a.ResourceKind == "TenantRole").ToArrayAsync(Ct);
         Assert.Contains(audits, a => a.ChangeSummary != null && a.ChangeSummary.Contains("Withdrawn", StringComparison.Ordinal) && a.ChangeSummary.Contains("IN_FORCE", StringComparison.Ordinal));
         Assert.DoesNotContain(audits, a => a.ChangeSummary != null && a.ChangeSummary.Contains("No longer used", StringComparison.Ordinal));
+        // QA-UXF-10: the retire audit row names the person who retired the role.
+        var actorId = (await admin.GetFromJsonAsync<SessionDto>("/api/v1/auth/session", Ct))!.ActorId;
+        Assert.False(string.IsNullOrEmpty(actorId));
+        Assert.Equal(actorId, row.RetiredBy);
+        var retireAudit = Assert.Single(audits, a => a.ChangeSummary != null && a.ChangeSummary.Contains("Withdrawn", StringComparison.Ordinal));
+        Assert.Equal(actorId, retireAudit.ActorId);
+    }
+
+    [Fact]
+    [Trait("Requirement", "UXF-10")]
+    public async Task A_role_is_retired_only_with_the_publication_right_is_never_linked_to_a_group_again_and_grants_nothing_through_a_leftover_binding()
+    {
+        var config = new Dictionary<string, string?>();
+        for (var i = 0; i < IdentityAdminRights.Length; i++)
+        {
+            config[$"Authentication:Oidc:Memberships:0:Permissions:{200 + i}"] = IdentityAdminRights[i];
+            config[$"Authentication:Oidc:Memberships:2:Permissions:{200 + i}"] = IdentityAdminRights[i];
+        }
+        await using var host = RoleHost().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(config)));
+        using var admin = await Member(host, "synthetic");
+        using var publisher = await Member(host, "admin-c");
+        await Imported(admin);
+        var tenant = seed.Tenants[0].Id;
+        object Retire(long version) => new { expectedVersion = version, reason = "No longer used in UXF-10" };
+
+        var created = await Ok<TenantRoleDetailDto>(await Post(admin, "access/roles", new { code = "RETIRE_GROUP", name = "Retire group", grants = RoleLevels((RoleModuleX, "View")), reason = "UXF-10 role" }));
+        var role = created.Role.Id;
+        await Ok<TenantRoleDetailDto>(await Post(publisher, $"access/roles/{role}/publish",
+            new { expectedVersion = (long)created.Draft!.Version, revision = created.Draft.Revision, contentHash = created.Draft.ContentHash }));
+        var current = (await admin.GetFromJsonAsync<TenantRoleDetailDto>($"/api/v1/access/roles/{role}", Ct))!;
+
+        // A person who may draft roles but not publish them cannot retire one: retiring is irreversible (role.publish).
+        var drafter = await Created(host, admin, Create("retire-drafter-d", ["read-only"], manage: true,
+            permissions: [.. ModuleView(RoleModuleX).Except(MembershipRoleBundles.Find("read-only")!.Permissions), "membership.read", "role.draft"]));
+        using (var drafterClient = await Provisioned(host, "retire-drafter-d", tenant, drafter.Membership.AccountId))
+        using (var refused = await Post(drafterClient, $"access/roles/{role}/retire", Retire(current.Role.Version)))
+            Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+
+        // A group link binds the role: retire is refused with the group count until the link is removed as its own act.
+        var group = (await Ok<UserGroupDetailDto>(await Post(admin, "identity/groups", new { code = "FIC_RETIRE_GROUP", name = "Fictional retire group" }))).Group;
+        await Ok<UserGroupDetailDto>(await Post(admin, $"identity/groups/{group.Id}/roles", new { roleId = role }));
+        using (var inUse = await Post(admin, $"access/roles/{role}/retire", Retire(current.Role.Version)))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, inUse.StatusCode);
+            var body = await inUse.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal(TenantRolePolicy.RoleInUse, body.GetProperty("code").GetString());
+            Assert.Equal((0, 1), (body.GetProperty("assignedCount").GetInt32(), body.GetProperty("groupCount").GetInt32()));
+        }
+        await Ok<UserGroupDetailDto>(await Post(admin, $"identity/groups/{group.Id}/roles/{role}/remove", new { }));
+        await using (var before = Db(tenant))
+            Assert.NotEmpty((await TenantRoleStorage.PublishedPermissionsAsync(before, [role], Ct))[role]);
+
+        current = (await admin.GetFromJsonAsync<TenantRoleDetailDto>($"/api/v1/access/roles/{role}", Ct))!;
+        await Ok<TenantRoleDetailDto>(await Post(admin, $"access/roles/{role}/retire", Retire(current.Role.Version)));
+
+        // The retired role is never linked to a group again (409 role_retired).
+        using (var relink = await Post(admin, $"identity/groups/{group.Id}/roles", new { roleId = role }))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, relink.StatusCode);
+            Assert.Equal(TenantRolePolicy.RoleRetired, await MembershipCode(relink));
+        }
+
+        // A leftover binding (an active assignment that outlived the role, written here directly) grants nothing: both readers exclude a retired role.
+        var holder = await Created(host, admin, Create("retire-holder-h", ["read-only"]));
+        await using (var db = Db(tenant))
+        {
+            db.TenantRoleAssignments.Add(new TenantRoleAssignment { TenantId = tenant, Id = Guid.NewGuid(), RoleId = role, MembershipId = holder.Membership.Id,
+                Status = TenantRolePolicy.AssignmentActive, AssignedBy = Guid.NewGuid().ToString("D"), AssignedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync(Ct);
+        }
+        await using (var after = Db(tenant))
+        {
+            Assert.Empty(await TenantRoleStorage.EffectivePermissionsAsync(after, holder.Membership.Id, Ct));
+            Assert.Empty((await TenantRoleStorage.PublishedPermissionsAsync(after, [role], Ct))[role]);
+        }
     }
 
     private const string EscalationRoute = "notification-escalation-rules";
@@ -134,6 +212,42 @@ public sealed partial class DirectoryWorkspaceTests
 
         var page = (await c.GetFromJsonAsync<NotificationEscalationRulePageDto>($"/api/v1/{EscalationRoute}?q=maintenance&active=true&sort=waitMinutes", Ct))!;
         Assert.Contains(page.Items, r => r.Id == created.Id); Assert.False(page.EngineReadsRules);
+
+        // QA-UXF-10: minSeverity sorts by severity rank (INFO < WARNING < CRITICAL), not by the text of the code.
+        foreach (var (name, severity) in new[] { ("FICTIONAL sort critical", NotificationEscalationRulePolicy.Critical), ("FICTIONAL sort info", NotificationEscalationRulePolicy.Info) })
+            await RiskOk<NotificationEscalationRuleDto>(await Send(c, EscalationRoute, new NotificationEscalationRuleCommand(name, DueNoticePolicy.Drill, severity, 60,
+                NotificationEscalationRulePolicy.RoleTarget, chief, null, true, null, null)));
+        var bySeverity = (await c.GetFromJsonAsync<NotificationEscalationRulePageDto>($"/api/v1/{EscalationRoute}?q=FICTIONAL&sort=minSeverity", Ct))!.Items.Select(r => r.MinSeverity).ToArray();
+        Assert.Equal(bySeverity.OrderBy(NotificationEscalationRulePolicy.Rank).ToArray(), bySeverity);
+        Assert.Equal([NotificationEscalationRulePolicy.Info, NotificationEscalationRulePolicy.Warning, NotificationEscalationRulePolicy.Critical], bySeverity.Distinct().ToArray());
+        var descending = (await c.GetFromJsonAsync<NotificationEscalationRulePageDto>($"/api/v1/{EscalationRoute}?q=FICTIONAL&sort=minSeverity&dir=desc", Ct))!.Items;
+        Assert.Equal(NotificationEscalationRulePolicy.Critical, descending[0].MinSeverity);
+
+        // A person target is checked and shown by its membership id (not limited to the first people of a name-ordered list); the manager sees the
+        // person, a reader without manage sees only that the rule targets a person (no name, no membership id).
+        await using (var import = new PoseidonDbContext(SeedImporter.Options(postgres.GetConnectionString(), seed), Guid.Empty, ActorContext.SeedImport(), true))
+        {
+            await using var tx = await import.Database.BeginTransactionAsync(Ct);
+            await AccountMembershipFixtures.AddMissingAsync(import, seed.Tenants.Where(t => t.Id == SeedVessel.TenantId), Ct);
+            await import.SaveChangesAsync(Ct);
+            await tx.CommitAsync(Ct);
+        }
+        var person = AccountMembershipFixtures.MembershipId(SeedVessel.TenantId);
+        await using (var lookup = Db(SeedVessel.TenantId))
+            Assert.Equal("Active", (await lookup.AccountMemberships.AsNoTracking().SingleAsync(m => m.Id == person, Ct)).Status);
+        var personRule = await RiskOk<NotificationEscalationRuleDto>(await Send(c, EscalationRoute, new NotificationEscalationRuleCommand("FICTIONAL person escalation",
+            DueNoticePolicy.Drill, NotificationEscalationRulePolicy.Warning, 60, NotificationEscalationRulePolicy.PersonTarget, null, person, true, null, null)));
+        Assert.Equal((person, true), (personRule.TargetMembershipId!.Value, personRule.TargetAvailable));
+        await AssertCode(await Send(c, EscalationRoute, new NotificationEscalationRuleCommand("FICTIONAL unknown person", DueNoticePolicy.Drill,
+            NotificationEscalationRulePolicy.Warning, 60, NotificationEscalationRulePolicy.PersonTarget, null, Guid.NewGuid(), true, null, null)), (HttpStatusCode)422, NotificationEscalationRulePolicy.TargetUnavailable);
+        await EscalationActor(host, c, ["notification.read"]);
+        var asReader = (await c.GetFromJsonAsync<NotificationEscalationRuleDto>($"/api/v1/{EscalationRoute}/{personRule.Id}", Ct))!;
+        Assert.Equal((NotificationEscalationRulePolicy.PersonTarget, (Guid?)null, (string?)null, true, false),
+            (asReader.TargetKind, asReader.TargetMembershipId, asReader.TargetName, asReader.TargetAvailable, asReader.CanManage));
+        var readerPage = (await c.GetFromJsonAsync<NotificationEscalationRulePageDto>($"/api/v1/{EscalationRoute}?q=person", Ct))!;
+        var listed = Assert.Single(readerPage.Items, r => r.Id == personRule.Id);
+        Assert.Null(listed.TargetMembershipId); Assert.Null(listed.TargetName);
+        await EscalationActor(host, c, ["notification.read", "notification.manage"]);
 
         var changed = await RiskOk<NotificationEscalationRuleDto>(await Send(c, $"{EscalationRoute}/{created.Id}", EscalationRule("FICTIONAL maintenance escalation", chief, created.Version, active: false, minutes: 240), update: true));
         Assert.Equal((false, 240, 2L), (changed.Active, changed.WaitMinutes, changed.Revision));

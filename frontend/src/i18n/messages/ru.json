@@ -15527,7 +15527,22 @@
       "person": "Лицо",
       "createdAt": "Создано",
       "daysLeft": "Осталось дней",
-      "requestTitle": "Запрос на исправление"
+      "requestTitle": "Запрос на исправление",
+      "unknownState": "Неизвестно",
+      "assignStatus_Draft": "Черновик",
+      "assignDeclared": "Заявленный статус: {{status}}",
+      "rotationState_APPROVED": "Утверждено",
+      "rotationState_APPLIED": "Применено",
+      "restState_DRAFT": "Черновик",
+      "restState_SUBMITTED": "Отправлено",
+      "restState_RETURNED": "Возвращено",
+      "restState_VERIFIED": "Проверено",
+      "restState_WITHDRAWN": "Отозвано",
+      "appraisalState_DRAFT": "Черновик",
+      "appraisalState_SHARED": "Предоставлено",
+      "appraisalState_ACKNOWLEDGED": "Отмечено как просмотренное",
+      "appraisalState_CLOSED": "Закрыто",
+      "appraisalState_WITHDRAWN": "Отозвано"
     },
     "Uxf10CRiskStarters": {
       "starter": "Шаблон",
@@ -15561,7 +15576,8 @@
       "err_role_system": "Фиксированные системные роли нельзя вывести.",
       "err_role_synthetic": "Примерные (синтетические) роли нельзя вывести.",
       "err_role_draft_exists": "У роли есть открытый черновик; сначала удалите его.",
-      "err_version_conflict": "Роль изменилась; список обновлён, повторите попытку."
+      "err_version_conflict": "Роль изменилась; список обновлён, повторите попытку.",
+      "blockedPublisher": "Вывод из обращения необратим; требуется право публикации ролей (role.publish)."
     },
     "Uxf10BeEscalationRules": {
       "title": "Правила эскалации уведомлений",
@@ -19023,6 +19039,7 @@
     "m_a140000000000004": "Тарифные сетки",
     "m_a140000000000005": "Заработная плата",
     "m_7d4c000000000001": "Регистратор данных рейса (VDR)",
-    "m_c7ed000000000001": "Document type catalog"
+    "m_c7ed000000000001": "Document type catalog",
+    "m_e5c1000000000001": "Правила эскалации уведомлений"
   }
 }
