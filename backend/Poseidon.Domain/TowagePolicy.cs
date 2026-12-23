@@ -52,7 +52,8 @@ public static class TowagePlanPolicy
         if (c.Tugs.Length > MaxTugs || c.Limits.Length > MaxLimits || c.Contingencies.Length > MaxContingencies || c.SnapBack.Controls.Length > MaxControls) return false;
         if (!OptLong(c.InformationExchange)) return false;
         if (c.Tugs.Any(t => t == null || t.TugId == Guid.Empty || t.Position != null && !Positions.Contains(t.Position) || t.Method != null && !Methods.Contains(t.Method) ||
-            t.LineSource != null && !LineSources.Contains(t.LineSource) || !OptShort(t.ConnectionPoint) || t.TowlineItemId == Guid.Empty || t.EmergencyReleaseItemId == Guid.Empty)) return false;
+            t.LineSource != null && !LineSources.Contains(t.LineSource) || !OptShort(t.ConnectionPoint) || t.TowlineItemId == Guid.Empty || t.EmergencyReleaseItemId == Guid.Empty ||
+            t.RequiredEquipment is { } r && (r.Distinct(StringComparer.Ordinal).Count() != r.Length || r.Any(k => !TowEquipmentPolicy.Kinds.Contains(k, StringComparer.Ordinal))))) return false;
         if (c.Tugs.Select(t => t.TugId).Distinct().Count() != c.Tugs.Length) return false;
         if (c.Limits.Any(l => l == null || !LimitParameters.Contains(l.Parameter) || l.Value != null && !TryValue(l.Value, out _) || !OptShort(l.SourceRef))) return false;
         if (c.Limits.Select(l => l.Parameter).Distinct(StringComparer.Ordinal).Count() != c.Limits.Length) return false;
@@ -121,6 +122,15 @@ public static class TowagePlanPolicy
         return new("communication", TugReadinessEngine.Pass, "ApprovedTowagePlanCommunication", true, plan.Id, plan.Revision);
     }
 
+    // The equipment roles the approved plan needs from this tug. Null: no current approved plan for this request says it. A method on a line always needs the emergency release,
+    // and the towline when the line is the tug's. When such a plan names neither winch nor hook, it does not say how the line is held, so nothing can be called not required.
+    public static string[]? RequiredEquipment(TowagePlanFacts? plan, Guid tug, long jobRevision) {
+        if (Communication(plan, tug, jobRevision).Result != TugReadinessEngine.Pass || plan!.Content.Tugs.Single(t => t.TugId == tug) is not { RequiredEquipment: { } named } role) return null;
+        if (!NeedsLine(role.Method)) return named;
+        if (!named.Contains(TowEquipmentPolicy.Winch) && !named.Contains(TowEquipmentPolicy.TowHook)) return null;
+        return [.. named.Append(TowEquipmentPolicy.EmergencyRelease).Concat(role.LineSource == "SHIP_LINE" ? [] : new[] { TowEquipmentPolicy.Towline }).Distinct(StringComparer.Ordinal)];
+    }
+
     public static string Hash(string kind, Guid vessel, Guid id, long revision, string state, long jobRevision, string contentJson) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', "poseidon." + kind + ".v1", vessel.ToString("D"), id.ToString("D"),
             revision.ToString(CultureInfo.InvariantCulture), state, jobRevision.ToString(CultureInfo.InvariantCulture), contentJson))));
@@ -131,7 +141,10 @@ public sealed record TowagePlanFacts(Guid Id, long Revision, string State, long?
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TowageTugRole([property: JsonRequired] Guid TugId, string? Position, string? Method, [property: JsonRequired] bool Coordinating,
     string? LineSource, string? ConnectionPoint, Guid? TowlineItemId, Guid? EmergencyReleaseItemId)
-{ public override string ToString() => nameof(TowageTugRole); }
+{
+    // 60.02 paragraph 196: the equipment roles this plan needs from the tug. Null: the plan does not say it. Left out when null, so the hash of an older plan stays the same.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string[]? RequiredEquipment { get; init; }
+    public override string ToString() => nameof(TowageTugRole); }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TowageLimit([property: JsonRequired] string Parameter, string? Value, string? SourceRef)
 { public override string ToString() => nameof(TowageLimit); }
@@ -166,7 +179,14 @@ public sealed record TowageParticipant([property: JsonRequired] Guid ActorId, [p
 public sealed record TowageBriefingContent(string? Weather, string? Current, string? Visibility, [property: JsonRequired] TowageItem[] Hazards,
     [property: JsonRequired] TowageItem[] PreventiveBarriers, [property: JsonRequired] TowageItem[] MitigatingBarriers, string? StopWorkAuthority,
     [property: JsonRequired] TowageItem[] StopWorkTriggers, string? EmergencyArrangements, Guid? RiskAssessmentId, [property: JsonRequired] TowageParticipant[] Participants)
-{ public override string ToString() => nameof(TowageBriefingContent); }
+{
+    // 10.01 paragraph 101-102. Left out when empty, so the stored text and the hash of a briefing from before these fields stay the same.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Wind { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? SeaState { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Traffic { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? CommunicationCheck { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Notes { get; init; }
+    public override string ToString() => nameof(TowageBriefingContent); }
 
 public sealed record TowageBriefingFacts(Guid Id, long Revision, string State, long? PlanRevision, long? RiskRevision, TowageBriefingContent Content,
     (Guid Actor, string Choice)[] CurrentAcknowledgements);
@@ -186,7 +206,7 @@ public static class TowageBriefingPolicy
     public static bool ValidDraft(TowageBriefingContent? c) {
         if (c?.Hazards == null || c.PreventiveBarriers == null || c.MitigatingBarriers == null || c.StopWorkTriggers == null || c.Participants == null) return false;
         bool Opt(string? v) => v == null || TowagePlanPolicy.Long(v);
-        if (!Opt(c.Weather) || !Opt(c.Current) || !Opt(c.Visibility) || !Opt(c.StopWorkAuthority) || !Opt(c.EmergencyArrangements) || c.RiskAssessmentId == Guid.Empty) return false;
+        if (!Opt(c.Weather) || !Opt(c.Current) || !Opt(c.Visibility) || !Opt(c.StopWorkAuthority) || !Opt(c.EmergencyArrangements) || !Opt(c.Wind) || !Opt(c.SeaState) || !Opt(c.Traffic) || !Opt(c.CommunicationCheck) || !Opt(c.Notes) || c.RiskAssessmentId == Guid.Empty) return false;
         var lists = new[] { c.Hazards, c.PreventiveBarriers, c.MitigatingBarriers, c.StopWorkTriggers };
         if (lists.Any(l => l.Length > MaxItems) || c.Participants.Length > MaxParticipants) return false;
         var ids = new HashSet<Guid>();

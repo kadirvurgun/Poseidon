@@ -17,7 +17,7 @@ Menüde **Römorkör merkezi** olarak görünen bu sayfa, seçili römorkörün 
 
 ## Başlamadan önce
 - Römorkör modu ve römorkör okuma yetkisi gerekir. Yetkiniz yoksa sayfa "Erişim kullanılamıyor." gösterir.
-- Bağlam seçili değilse sayfa **Römorkör seç** başlığıyla yetkili römorkörleri listeler; birini açın.
+- Bağlam seçili değilse sayfa görebildiğiniz römorkörleri bir liste (grid) olarak açar; satırı çift tıklayın veya seçip **Görüntüle** ile açın.
 - Ekipman listesi ayrıca ekipman okuma yetkisi ister; yoksa ekipman kaynağı "kullanılamıyor veya yetki verilmemiş" olarak görünür.
 
 ## Adım adım
@@ -26,7 +26,7 @@ Menüde **Römorkör merkezi** olarak görünen bu sayfa, seçili römorkörün 
 3. **Mod görünürlüğü** alanında Gemi Modu ekranlarının açık olup olmadığını görün. **Gemi Modu ekranları** bölümü yalnız size yetkilendirilmiş ekranlara bağlantı verir.
 4. **Römorkör tipi**, **Tip kaynağı / sürümü** ve **Tip kaynak gözlemi / politikası** alanlarından tipin hangi kaynak ve sürümden geldiğini kontrol edin.
 5. **Profil BP (doğrulanmamış)**, **BP kaynağı / sürümü / niteliği** ve **BP güncelliği / gözlemi** alanlarını okuyun. Bu değer beyan edilmiş bir değerdir, ölçülmüş değildir.
-6. **Ekipman bağlamı** bölümünde ekipman beyanlarını, seviyelerini, revizyonlarını ve kaynak niteliklerini görün.
+6. **Ekipman bağlamı** bölümünde ekipman beyanlarını, seviyelerini, revizyonlarını ve kaynak niteliklerini görün. **Kayıtların şu an gösterdiği** bölümü açık işleri, sıradaki işi, son günlük jurnaldeki yakıt kullanımını, gemideki personeli ve römorkörden alınan son kaydı gösterir. Eksik kayıt eksik olarak görünür, sıfır sayılmaz.
 7. Sayfadaki sekmelerden **İş panosu** veya (yazma yetkiniz varsa) **İş talebi** ekranına geçin ya da (yazma yetkiniz varsa) **Yeni talep** düğmesini kullanın.
 
 ## Durumlar ne anlama gelir

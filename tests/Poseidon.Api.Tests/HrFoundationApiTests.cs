@@ -18,27 +18,29 @@ namespace Poseidon.Api.Tests;
 public sealed partial class DirectoryWorkspaceTests
 {
     private static readonly Guid HrApprover = Guid.Parse("5201a0b0-5201-4201-8201-520100000002");
+    private static readonly Guid HrEditor = Guid.Parse("5201a0b0-5201-4201-8201-520100000003");
+    private static Guid HrSecondApprover => HrEditor;
     private static readonly string[] HrPermissions = ["directory.read", "directory.write", "mode.tug", "mode.cross",
         "hr.legal_entity.read", "hr.legal_entity.write", "hr.person.read", "hr.person.write", "hr.person.verify",
         "hr.employment.read", "hr.employment.write", "hr.employment.approve", "hr.assignment.read", "hr.assignment.write",
         "hr.assignment.approve", "hr.actual.record"];
 
-    // Two genuinely separate synthetic humans in the same tenant; HR grants are explicit, no admin fallback.
-    private WebApplicationFactory<Program> HrHost(bool approver = false, bool hr = true, string[]? extra = null, string[]? drop = null) =>
+    // Three genuinely separate synthetic people in the same tenant; HR grants are explicit, no admin fallback.
+    private WebApplicationFactory<Program> HrHost(bool approver = false, bool hr = true, string[]? extra = null, string[]? drop = null, bool editor = false, string kind = "Human", bool second = false) =>
         Host().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => {
             var config = new Dictionary<string, string?> {
                 ["Authentication:Oidc:Issuer"] = "https://directory-test.example",
                 ["Authentication:Oidc:Authority"] = "https://directory-test.example",
                 ["Authentication:Oidc:ClientId"] = "synthetic-hr"
             };
-            for (var i = 0; i < 2; i++)
+            for (var i = 0; i < 3; i++)
             {
                 var prefix = $"Authentication:Oidc:Memberships:{i}:";
                 config[prefix + "Issuer"] = "https://directory-test.example";
-                config[prefix + "Subject"] = i == 0 ? "synthetic" : "hr-approver";
-                config[prefix + "ActorId"] = (i == 0 ? actorId : HrApprover).ToString();
+                config[prefix + "Subject"] = i switch { 0 => "synthetic", 1 => "hr-approver", _ => "hr-editor" };
+                config[prefix + "ActorId"] = (i switch { 0 => actorId, 1 => HrApprover, _ => HrEditor }).ToString();
                 config[prefix + "TenantId"] = seed.Tenants[0].Id.ToString();
-                config[prefix + "ActorKind"] = "Human";
+                config[prefix + "ActorKind"] = kind;
                 config[prefix + "RoleReferences:0"] = "91c26eb5-cf16-4553-981d-1c275358c535";
                 config[prefix + "TenantWideRead"] = "true"; config[prefix + "TenantWideManage"] = "true";
                 var permissions = (hr ? HrPermissions : HrPermissions.Where(p => !p.StartsWith("hr.", StringComparison.Ordinal)).ToArray())
@@ -48,13 +50,15 @@ public sealed partial class DirectoryWorkspaceTests
             c.AddInMemoryCollection(config);
         }).ConfigureTestServices(s => s.AddAuthentication(o => {
             o.DefaultAuthenticateScheme = "CatalogSynthetic"; o.DefaultChallengeScheme = "CatalogSynthetic"; o.DefaultForbidScheme = "CatalogSynthetic";
-        }).AddScheme<CatalogAuthenticationOptions, CatalogTestHandler>("CatalogSynthetic", o => o.Subject = approver ? "hr-approver" : "synthetic")));
+        }).AddScheme<CatalogAuthenticationOptions, CatalogTestHandler>("CatalogSynthetic", o => o.Subject = editor || second ? "hr-editor" : approver ? "hr-approver" : "synthetic")));
 
     private static DateTimeOffset HrNow() { var now = DateTimeOffset.UtcNow; return new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second, TimeSpan.Zero); }
     private async Task<JsonElement> HrJson(HttpResponseMessage response, HttpStatusCode expected = HttpStatusCode.OK)
     {
         var text = await response.Content.ReadAsStringAsync(Ct);
-        Assert.True(response.StatusCode == expected, $"Expected {(int)expected}, actual {(int)response.StatusCode}: {text}");
+        // Assert.Equal on the status enum: the CI gate keeps "Expected: <status> / Actual: <status>" (api_test_gate.assertion_values),
+        // which a free-text Assert.True message never reaches. The body stays out of CI evidence.
+        if (response.StatusCode != expected) Assert.Equal(expected, response.StatusCode);
         return JsonDocument.Parse(text).RootElement.Clone();
     }
     private static string HrCode(JsonElement problem) => problem.GetProperty("code").GetString()!;
@@ -173,11 +177,17 @@ public sealed partial class DirectoryWorkspaceTests
         foreach (var forbidden in new[] { "wage", "salary", "payroll", "bankAccount", "bonus" })
             Assert.False(employment.TryGetProperty(forbidden, out _));
         var employmentId = employment.GetProperty("id").GetGuid();
+        // UAT5 T18: the preparer is never offered the approval; the independent approver is (list and detail read the same flag).
+        Assert.False(employment.GetProperty("canApprove").GetBoolean());
+        Assert.False((await HrGet(author, $"hr/employments/{employmentId}")).GetProperty("canApprove").GetBoolean());
+        Assert.True((await HrGet(approver, $"hr/employments/{employmentId}")).GetProperty("canApprove").GetBoolean());
+        Assert.True((await HrGet(approver, $"hr/employments?personId={person}")).GetProperty("items").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == employmentId).GetProperty("canApprove").GetBoolean());
         Assert.Equal("separation_of_duties", HrCode(await HrJson(await HrSend(author, $"hr/employments/{employmentId}/status",
             new { expectedVersion = employment.GetProperty("version").GetUInt32(), targetState = "Active", reason = "Self activation" }), HttpStatusCode.Forbidden)));
         employment = await HrJson(await HrSend(approver, $"hr/employments/{employmentId}/status",
             new { expectedVersion = employment.GetProperty("version").GetUInt32(), targetState = "Active", reason = "Independent activation" }));
         Assert.Equal("Active", employment.GetProperty("state").GetString());
+        Assert.False(employment.GetProperty("canApprove").GetBoolean());
 
         // P5201-AC-07: approved plan occupancy never overlaps; the planner cannot approve.
         var plan = await HrJson(await HrSend(author, "hr/assignments", new { employmentId, kind = "Vessel", vesselId = SeedVessel.Id, positionId = (Guid?)null,
@@ -185,6 +195,8 @@ public sealed partial class DirectoryWorkspaceTests
         var planId = plan.GetProperty("id").GetGuid();
         Assert.Equal("Planned", plan.GetProperty("plan").GetProperty("state").GetString());
         Assert.Equal("NotStarted", plan.GetProperty("actual").GetProperty("status").GetString());
+        Assert.False(plan.GetProperty("canApprove").GetBoolean());
+        Assert.True((await HrGet(approver, $"hr/assignments/{planId}")).GetProperty("canApprove").GetBoolean());
         Assert.Equal("separation_of_duties", HrCode(await HrJson(await HrSend(author, $"hr/assignments/{planId}/status",
             new { expectedVersion = plan.GetProperty("version").GetUInt32(), targetState = "Approved", reason = "Self approval" }), HttpStatusCode.Forbidden)));
         plan = await HrJson(await HrSend(approver, $"hr/assignments/{planId}/status",

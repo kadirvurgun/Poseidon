@@ -14,7 +14,7 @@ const props = { vessel, assignment, language: 'en' as const, onDirty: vi.fn() }
 const row = (commandId: string, capturedAt: string) => ({ commandId, revision: 1, body: JSON.stringify({ commandId, baseVersion: 7, capturedAt }) })
 let app: ReturnType<typeof application>
 function application() {
-  return { context: { id: enrollment, watchGroups: ['SYNTHETIC-A'] }, active: vi.fn(() => true), remaining: vi.fn(() => 3600000), close: vi.fn(), onWithdraw: vi.fn(),
+  return { context: { id: enrollment, watchGroups: ['SYNTHETIC-A'], authority: { grants: ['crew.read', 'crew.write', 'read', 'vessel.edit', 'write.attribution'], vesselId: '11111111-1111-4111-8111-111111111111', issuedAt: '2026-11-04T12:00:00Z', notAfter: '2026-11-04T13:00:00Z', policyVersion: 'synthetic', digest: 'A'.repeat(64) } }, leaseState: vi.fn(() => 'active'), active: vi.fn(() => true), remaining: vi.fn(() => 3600000), close: vi.fn(), onWithdraw: vi.fn(),
     captures: vi.fn().mockResolvedValue([row(second, '2026-11-19T10:01:00Z'), row(first, '2026-11-19T10:00:00Z')]),
     snapshot: vi.fn().mockResolvedValue({ watchGroup: null, baseVersion: 7, revision: 1 }),
     reconcile: vi.fn().mockResolvedValue(new Map([[first, 'NotReceived'], [second, 'NotReceived']])),

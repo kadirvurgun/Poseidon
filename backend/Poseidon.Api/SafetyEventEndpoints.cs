@@ -39,6 +39,16 @@ public sealed record SafetyEventFollowUpMessageCommand([property: JsonRequired] 
 public sealed record SafetyEventIdentityDto(Guid AccessId, Guid EventId, Guid ReporterActorId, string ContactPreference, string Purpose, DateTimeOffset AccessedAt);
 public sealed record SafetyEventFollowUpDto(string EventNo, string State, DateTimeOffset? SubmittedAt, SafetyEventMessageDto[] Messages);
 
+// 61.01 §41: the channel names its modes and what is not recorded for it. Notice and procedure are texts
+// of the company: they come from its approved rule with the version, or they are not configured.
+public sealed record ConfidentialReportingChannelDto(string SchemaVersion, Guid VesselId, string State, string[] SupportedIdentityModes, string[] SubmitRouteKeys,
+    string[] ContactPreferences, string AnonymousChannel, string PrivacyNotice, string Procedure, CompanyRuleRefDto? Rule)
+{
+    internal const string Version = "INCIDENT_CHANNEL_V1", NotConfigured = "NOT_CONFIGURED";
+    internal static ConfidentialReportingChannelDto For(Guid vessel, bool open, CompanyRuleRefDto? rule = null) => new(Version, vessel, open ? "AVAILABLE" : "UNAVAILABLE",
+        open ? [SafetyEventPolicy.Confidential] : [], open ? ["AUTHENTICATED_PROTECTED"] : [], open ? ["IN_APP_FOLLOW_UP", "NONE"] : [], "UNAVAILABLE", rule == null ? NotConfigured : "AVAILABLE", rule == null ? NotConfigured : "AVAILABLE", rule);
+}
+
 // DEV-060 / T-S9-003 /api/v1/safety-events. Capture (normal or CONFIDENTIAL), draft edit, submit (POL-DEFAULT-01),
 // withdraw, human triage/return, restricted identity vault access with purpose, team/reporter messages and the
 // pseudonymous follow-up channel. No endpoint closes, classifies or decides anything automatically.
@@ -48,9 +58,13 @@ public static class SafetyEventEndpoints
 
     public static void MapSafetyEvents(this IEndpointRouteBuilder app)
     {
+        // 61.01 §41 ChannelMetadata: facts about the protected channel only. It reads no report, so it can hold no list, count or person.
+        app.MapGet("/api/v1/confidential-reporting", Channel).RequireAuthorization("DirectoryRead").WithName("ConfidentialReportingChannelRead").Produces<ConfidentialReportingChannelDto>()
+            .WithSummary("State of the confidential reporting channel for one vessel. Contains no report, number of reports or person.");
         var g = app.MapGroup("/api/v1/safety-events").RequireAuthorization("DirectoryRead");
         g.MapGet("", List).WithName("SafetyEventList").Produces<SafetyEventPageDto>();
         g.MapGet("/{id:guid}", Detail).WithName("SafetyEventRead").Produces<SafetyEventDto>();
+        g.MapGet("/actions", SafetyActionRegisterEndpoints.List).WithName("SafetyActionRegisterRead").Produces<SafetyActionRegisterDto>();
         g.MapGet("/follow-up", FollowUp).WithName("SafetyEventFollowUpRead").Produces<SafetyEventFollowUpDto>();
         g.MapPost("/follow-up/messages", FollowUpMessage).WithName("SafetyEventFollowUpMessage").Accepts<SafetyEventFollowUpMessageCommand>("application/json")
             .Produces<SafetyEventFollowUpDto>();
@@ -186,6 +200,9 @@ public static class SafetyEventEndpoints
             return SafetyOutcome.Fail(409, "invalid_transition");
         c.Db.SafetyEventTriages.Add(new() { TenantId = e.TenantId, VesselId = e.VesselId, Id = Guid.NewGuid(), EventId = e.Id, Revision = e.Revision, ResultRevision = e.Revision + 1,
             Decision = cmd.Decision, Severity = cmd.Severity, InvestigationRequired = cmd.InvestigationRequired, Reason = cmd.Reason, ActorId = c.Actor.Id, DecidedAt = c.Now });
+        // A severity below the one before, or below what the reporter claimed, waits for a second person. The claim is named without the reporter.
+        if (cmd.Decision != "RETURN" && (e.State == SafetyEventPolicy.Triaged ? e.Severity : SafetyEventReader.Fields(e.ContentJson).SeverityClaim) is { } severity && ReadinessEasingPolicy.SeverityRank(severity) > ReadinessEasingPolicy.SeverityRank(cmd.Severity))
+            await ReadinessEasing.Note(c.Db, ReadinessEasingPolicy.SafetyEvent, e.VesselId, e.Id, new SafetyEventBefore(severity), c.Actor.Id, c.Now, c.Ct);
         e.Revision++; e.SavedAt = c.Now;
         if (cmd.Decision == "RETURN") e.State = SafetyEventPolicy.Returned;
         else { e.State = SafetyEventPolicy.Triaged; e.Severity = cmd.Severity; e.InvestigationRequired = cmd.InvestigationRequired; }
@@ -234,6 +251,13 @@ public static class SafetyEventEndpoints
         return SafetyOutcome.Ok(e.Id, e.Revision);
     }
 
+    private static bool Group(HttpContext h, out string[]? group)
+    {
+        group = null; if (!h.Request.Query.TryGetValue("group", out var g)) return true;
+        if (!SafetyEventPolicy.CategoryGroups.TryGetValue(g.ToString(), out var categories)) return false;
+        group = categories; return true;
+    }
+
     private static bool Paging(HttpContext h, out string? state, out bool mine, out int offset, out int limit)
     {
         state = null; mine = false; offset = 0; limit = 25;
@@ -251,32 +275,64 @@ public static class SafetyEventEndpoints
         "UNAVAILABLE_GATEWAY_UNCONFIGURED", SafetyEventOfflineEndpoints.Capability(h, a, vessel), SafetyEventPolicy.Categories, SafetyEventPolicy.ReportingModes,
         SafetyEventPolicy.OperationContexts, SafetyEventPolicy.Severities, SafetyEventPolicy.SourceVersion);
 
+    // The audit row is the one of every safety event read: it does not show that a person opened the confidential channel.
+    private static async Task<IResult> Channel(HttpContext h, PoseidonDbContext db)
+    {
+        h.Response.Headers.CacheControl = "no-store";
+        var a = SafetyEventCommands.Actor(h);
+        if (!SafetyEventAccess.Reporter(a)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 403, "permission_denied");
+        if (!SafetyEventCommands.Query(h, out var vessel)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 400, "invalid_query");
+        if (!await SafetyEventCommands.Vessels(db, a!, vessel).AnyAsync(h.RequestAborted)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 404, "resource_not_found");
+        await SafetyEventCommands.Audit(h, SafetyEventCommands.ReadAction, "Success", vessel);
+        // The command that creates a report needs write attribution; without it the channel is closed for this session.
+        return Results.Json(ConfidentialReportingChannelDto.For(vessel, a!.HasWriteAttribution, CompanyRuleEndpoints.Ref(await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Reporting, h.RequestAborted))), SafetyEventCommands.Json);
+    }
+
+    // The create right of a report on a vessel of the reader's scope: the same predicate SafetyEventCommands.Run checks for SafetyEventCreate.
+    internal static bool CanReport(TrustedActor a) => a.HasWriteAttribution && SafetyEventAccess.Reporter(a);
+
+    // OP-01: vesselId is optional. Given, the read is the vessel-scoped one of before (403, 400, 404 in that order); absent, the reports of
+    // every vessel in a.Scope(db.Vessels) are read. Visibility is decided per row by the same predicate in both cases: other people's
+    // drafts and withdrawn reports stay hidden, severity is a reader's field, "mine" includes a vaulted (confidential) report of the actor.
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
         h.Response.Headers.CacheControl = "no-store"; var ct = h.RequestAborted;
         var a = SafetyEventCommands.Actor(h);
         if (!SafetyEventAccess.Any(a)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 403, "permission_denied");
-        if (!SafetyEventCommands.Query(h, out var vessel, "state", "mine", "offset", "limit") || !Paging(h, out var state, out var mineOnly, out var offset, out var limit))
+        if (!OperationVesselList.KnownKeys(h.Request.Query, "state", "mine", "offset", "limit", "group") || !OperationVesselList.OptionalVessel(h.Request.Query, out var filter) ||
+            !Paging(h, out var state, out var mineOnly, out var offset, out var limit) || !Group(h, out var group))
             return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 400, "invalid_query");
-        if (!await SafetyEventCommands.Vessels(db, a!, vessel).AnyAsync(ct)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 404, "resource_not_found");
+        var wanted = filter is { } f ? await SafetyEventCommands.Vessels(db, a!, f).SingleOrDefaultAsync(ct) : null;
+        if (filter != null && wanted == null) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 404, "resource_not_found");
+        var (scoped, limited) = await OperationVesselList.Scoped(db, a!, ct);
+        var names = scoped.ToDictionary(v => v.Id); if (wanted != null) names[wanted.Id] = wanted;
+        var ids = wanted != null ? [wanted.Id] : names.Keys.ToArray();
         var actor = a!.Id; var reader = SafetyEventAccess.Reader(a);
-        var vaulted = db.SafetyEventIdentities.Where(i => i.VesselId == vessel && i.ReporterId == actor).Select(i => i.EventId);
-        var query = db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel);
+        var vaulted = db.SafetyEventIdentities.Where(i => ids.Contains(i.VesselId) && i.ReporterId == actor).Select(i => i.EventId);
+        var query = db.SafetyEvents.AsNoTracking().Where(e => ids.Contains(e.VesselId));
         // Not a reader (or "mine"): only the actor's own reports. Readers never see other people's drafts.
         query = !reader || mineOnly ? query.Where(e => e.ReportedBy == actor || vaulted.Contains(e.Id))
             : query.Where(e => e.ReportedBy == actor || vaulted.Contains(e.Id) || e.State != SafetyEventPolicy.Draft && e.State != SafetyEventPolicy.Withdrawn);
         if (state != null) query = query.Where(e => e.State == state);
+        // A register tab: only the categories of the group. A report without a category yet is never put into a register.
+        if (group != null) query = query.Where(e => e.Category != null && group.Contains(e.Category));
         var rows = await query.OrderByDescending(e => e.SavedAt).ThenBy(e => e.Id).Skip(offset).Take(limit + 1)
-            .Select(e => new { e.Id, e.EventNo, e.State, e.ReportingMode, e.Category, e.ContentJson, e.Severity, e.Origin, e.SavedAt, Mine = e.ReportedBy == actor || vaulted.Contains(e.Id) })
+            .Select(e => new { e.Id, e.VesselId, e.EventNo, e.State, e.ReportingMode, e.Category, e.ContentJson, e.Severity, e.Origin, e.SavedAt, Mine = e.ReportedBy == actor || vaulted.Contains(e.Id) })
             .ToArrayAsync(ct);
+        var waiting = new HashSet<Guid>(); if (reader) foreach (var v in rows.Select(r => r.VesselId).Distinct()) waiting.UnionWith((await ReadinessEasing.SafetyEvents(db, v, ct)).Keys);
         var items = rows.Take(limit).Select(r => {
-            var f = SafetyEventReader.Fields(r.ContentJson);
+            var f = SafetyEventReader.Fields(r.ContentJson); var v = names[r.VesselId];
             return new SafetyEventListItemDto(r.Id, r.EventNo, r.State, r.ReportingMode, r.Category, f.Summary, f.OccurrencePrecision, f.OccurredAt, f.OccurrenceDate,
-                reader ? r.Severity : null, r.Mine, r.Origin, r.SavedAt);
+                reader ? r.Severity : null, r.Mine, r.Origin, r.SavedAt, v.Id, v.Code, v.Name,
+                // The reporter's own steps, by the rule of the record page.
+                SafetyEventPolicy.Edit(r.State, r.Mine).Ok && SafetyEventAccess.Reporter(a), SafetyEventPolicy.Withdraw(r.State, r.Mine).Ok && SafetyEventAccess.Reporter(a), waiting.Contains(r.Id));
         }).ToArray();
-        var blockers = await h.RequestServices.GetRequiredService<ISafetyEventBlockerSource>().ForVessel(db, a, vessel, SafetyEventCommands.Now(h), ct);
-        await SafetyEventCommands.Audit(h, SafetyEventCommands.ReadAction, "Success", vessel);
-        return Results.Json(new SafetyEventPageDto(items, offset, limit, rows.Length > limit, blockers, Capabilities(h, a, vessel)), SafetyEventCommands.Json);
+        // Blockers and capabilities are facts of one vessel; without a filter they are not computed (null), never reported as clear.
+        var blockers = wanted != null ? await h.RequestServices.GetRequiredService<ISafetyEventBlockerSource>().ForVessel(db, a, wanted.Id, SafetyEventCommands.Now(h), ct) : null;
+        var vessels = OperationVesselList.Describe(scoped, _ => CanReport(a));
+        await SafetyEventCommands.Audit(h, SafetyEventCommands.ReadAction, "Success", filter);
+        return Results.Json(new SafetyEventPageDto(items, offset, limit, rows.Length > limit, blockers, wanted != null ? Capabilities(h, a, wanted.Id) : null, vessels,
+            limited && wanted == null ? [OperationVesselList.VesselLimitExceeded] : []), SafetyEventCommands.Json);
     }
 
     private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db)

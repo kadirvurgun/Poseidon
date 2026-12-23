@@ -81,7 +81,13 @@ public sealed partial class DirectoryWorkspaceTests
         var parent = new MeasurementPointSaveCommand(Guid.NewGuid(), null, asset, "FICTIONAL-RH-" + asset.ToString("N")[..6], "RUNNING_HOURS", "HOUR", "MANUAL", 1);
         await PmsCode(await Send(client, PointsUrl, parent), HttpStatusCode.Forbidden, "permission_denied");
         PmsActor(host.Services, engineer, "maintenance.measurement.write"); await Token(client);
-        await PmsCode(await Send(client, PointsUrl, parent with { Unit = "BAR" }), HttpStatusCode.UnprocessableEntity, "measurement_definition_invalid");
+        // U-14: a definition error is a field error (400), not a 422 business refusal.
+        await PmsCode(await Send(client, PointsUrl, parent with { Unit = "BAR" }), HttpStatusCode.BadRequest, "validation_failed");
+        using (var inverted = await Send(client, PointsUrl, parent with { RangeMin = "600", RangeMax = "200" })) {
+            Assert.Equal(HttpStatusCode.BadRequest, inverted.StatusCode);
+            var body = await inverted.Content.ReadFromJsonAsync<PmsFailure>(Ct);
+            Assert.Equal(new[] { "range_min_not_below_max" }, body!.Errors!["rangeMax"]);
+        }
         var parentPoint = (await PmsOk<MeasurementPointOutcome>(await Send(client, PointsUrl, parent))).Point;
         // No reading yet: the counter state is UNKNOWN, never a positive state.
         Assert.Equal(("UNKNOWN", "UNCONFIGURED"), (parentPoint.Band, parentPoint.PolicyState));

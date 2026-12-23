@@ -36,7 +36,7 @@ describe('T-OPS2-004/005 strict ordinary declaration contracts (source only)', (
   it('cannot invent catalog availability, file mappings, unit conventions or review capabilities', () => {
     const caps = shipOpsCapsFixture()
     expect(decodeShipOpsCapabilities(caps, shipOpsVessel, 'Fuel').canSubmit).toBe(false)
-    for (const schema of [caps.schema.map(field => field.key === 'evidence_ref' ? { ...field, referenceUnavailable: false } : field), caps.schema.map(field => field.key === 'viscosity' ? { ...field, unit: 'cSt' } : field)]) expect(() => decodeShipOpsCapabilities({ ...caps, schema }, shipOpsVessel, 'Fuel')).toThrow()
+    for (const schema of [caps.schema.map(field => field.key === 'evidence_ref' ? { ...field, referenceUnavailable: true } : field), caps.schema.map(field => field.key === 'viscosity' ? { ...field, unit: 'cSt' } : field)]) expect(() => decodeShipOpsCapabilities({ ...caps, schema }, shipOpsVessel, 'Fuel')).toThrow()
     expect(() => decodeShipOpsCapabilities({ ...caps, canReview: true }, shipOpsVessel, 'Fuel')).toThrow()
     const fields = emptyShipOpsFields('Fuel'); fields.supplier = { state: 'Known', value: shipOpsRecordId }
     expect(() => freezeShipOpsCommand('Fuel', shipOpsVessel, shipOpsRecordId, shipOpsTenant + '/' + shipOpsActor, fields, null, null)).toThrow()

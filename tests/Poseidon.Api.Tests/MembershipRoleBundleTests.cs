@@ -36,13 +36,15 @@ public sealed class MembershipRoleBundleTests
         Assert.Null(new ProvisionedGrant(1, [], [], ["directory.read"], true, false, null, []).RoleContext);
     }
 
+    // IDENTITY-LOCAL-01: new accounts belong to the built-in issuer; the issuer may be omitted, nothing else is trusted.
     [Theory]
-    [InlineData("https://idp.example/realms/poseidon", null, true)]
-    [InlineData("http://idp.example", null, false)]
-    [InlineData("https://idp.example/realms/poseidon", "https://idp.example/realms/other", false)]
-    [InlineData("", null, false)]
-    public void Provisioned_issuer_must_be_https_and_the_trusted_issuer(string issuer, string? trusted, bool valid) =>
-        Assert.Equal(valid, MembershipEndpoints.ValidIssuer(issuer, new FederationSettings { Issuer = trusted }));
+    [InlineData(null, true)]
+    [InlineData("urn:poseidon:local", true)]
+    [InlineData("https://idp.example/realms/poseidon", false)]
+    [InlineData("URN:POSEIDON:LOCAL", false)]
+    [InlineData("", false)]
+    public void Provisioned_issuer_is_the_built_in_issuer(string? issuer, bool valid) =>
+        Assert.Equal(valid, MembershipEndpoints.ValidIssuer(issuer, new FederationSettings { Issuer = "https://idp.example/realms/poseidon" }));
 
     [Theory]
     [InlineData("f81d4fae-7dec-11d0-a765-00a0c91e6bf6", true)]

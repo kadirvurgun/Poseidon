@@ -4,6 +4,8 @@ import { useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import './equipment-hierarchy-tree.css';
 import { pmsCopy } from './PmsPanels';
+import { WaitingBadge } from './ReadinessChangePanel';
+import { EquipmentStateBadge } from './EquipmentLifecyclePanel';
 const criticalityOf = (value: string | null | undefined) => value === 'CRITICAL' || value === 'IMPORTANT' || value === 'STANDARD' ? value : 'UNKNOWN';
 // Presentation projection of the complete authorized vessel snapshot. The containing
 // workspace maps its generated API DTOs here; this component grants no permissions.
@@ -13,6 +15,10 @@ export type EquipmentHierarchyItem = Readonly<{
     label: string | null;
     // DEV-052 closed criticality; absent/null renders the neutral UNKNOWN marker, never "not critical".
     criticality?: string | null;
+    // The criticality was lowered by one person and waits for a second one.
+    waiting?: boolean;
+    // MD-04 lifecycle state; absent renders nothing, an unrecognised value renders the unknown chip (never active).
+    status?: string | null;
 }>;
 type Props = {
     scopeKey: string;
@@ -215,7 +221,8 @@ function ScopedTree({ language, nodes, selectedId, onSelect, onRetry }: Props & 
           </button> : <span className="equipment-hierarchy-marker" aria-hidden="true">·</span>}
           <span>{label(row.id)}</span>
           {index!.items.get(row.id)!.criticality !== undefined && <span className="equipment-hierarchy-criticality" data-criticality={criticalityOf(index!.items.get(row.id)!.criticality)}>
-            {pmsCopy[language][`crit_${criticalityOf(index!.items.get(row.id)!.criticality)}`]}</span>}
+            {pmsCopy[language][`crit_${criticalityOf(index!.items.get(row.id)!.criticality)}`]}</span>}{index!.items.get(row.id)!.waiting && <WaitingBadge language={language}/>}
+          {index!.items.get(row.id)!.status !== undefined && <EquipmentStateBadge status={index!.items.get(row.id)!.status} language={language}/>}
         </div>
         {open && <div role="group" id={groupId} aria-owns={children.map(id => ids.get(id)!).join(' ')}/>}
       </div>;

@@ -6,7 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 // Synthetic transport proves browser behavior only, never server authorization.
 const tenantId = '10000000-0000-0000-0000-000000000098';
 const actorId = '10000000-0000-0000-0000-000000000099';
-const vessel = { id: '30000000-0000-0000-0000-000000000001', companyId: tenantId, code: 'SYN-A', name: 'FICTIONAL Alpha with a deliberately long synthetic vessel name', kind: 'Ship', version: 1, canEdit: true };
+const vessel = { id: '30000000-0000-0000-0000-000000000001', companyId: tenantId, code: 'SYN-A', name: 'FICTIONAL Alpha with a deliberately long synthetic vessel name', kind: 'Ship', status: 'Active', version: 1, canEdit: true };
 const roles = [
     { reference: '20000000-0000-0000-0000-000000000001', tr: 'KURGUSAL kaptan', en: 'FICTIONAL Master' },
     { reference: '20000000-0000-0000-0000-000000000002', tr: 'KURGUSAL başmühendis', en: 'FICTIONAL Engineer' },
@@ -39,7 +39,7 @@ async function mockShell(page: Page) {
             const selected = path.endsWith('/' + vessel.id);
             await route.fulfill({ json: { tenantId, actorId, roleContext: { state: 'Configured', catalogVersion: 'synthetic-a11y-v1', roles },
                     company: selected ? { id: vessel.companyId, code: 'SYN-CO', name: 'FICTIONAL company' } : null,
-                    vessel: selected ? { id: vessel.id, companyId: vessel.companyId, code: vessel.code, name: vessel.name, kind: vessel.kind } : null } });
+                    vessel: selected ? { id: vessel.id, companyId: vessel.companyId, code: vessel.code, name: vessel.name, kind: vessel.kind, status: 'Active' } : null } });
             return;
         }
         if (path.startsWith('/api/v1/workspace/lenses')) {
@@ -124,6 +124,7 @@ test.describe('DEV-025 axe-core WCAG gate', () => {
     test('theme builder dialog open', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 800 });
         await open(page);
+        await page.locator('.user-menu__trigger').click();
         await page.locator('.appearance-controls > summary').click();
         await page.getByRole('button', { name: 'Customize…' }).click();
         await expect(page.getByRole('dialog', { name: 'Theme builder' })).toBeVisible();

@@ -15,13 +15,13 @@ The Voice event draft page turns a short spoken or typed note into **draft sugge
 - **DPA / HSEQ:** watch **Measured usability (this vessel)**. These figures are an operational observation, not an accuracy claim.
 
 ## Before you start
-- Choose a vessel in your scope. Creating a draft needs the voice draft write permission and edit scope on that vessel.
+- The page opens with the drafts of every vessel in your scope. Filter by **Vessel** or open a row to go to that vessel's draft; **New** first asks which vessel the note is for. **Measured usability (this vessel)** is shown on the page of one vessel. Creating a draft needs the voice draft write permission and edit scope on that vessel.
 - Handing a confirmed draft over to a safety event draft also needs the safety event report permission.
 - Privacy: audio is not stored. Speech uses only a local engine on this installation; if none is installed, type or paste the note. Avoid names and personal health details.
 - While offline nothing is sent.
 
 ## Step by step
-1. Press **New voice or typed note**.
+1. Press **New** and choose the vessel. A draft in the list opens to read; **Edit** opens its form and the reject command its reject step. A confirmed or rejected draft can only be viewed.
 2. If a local engine is configured press **Record with local engine**, then **Stop and transcribe**. Otherwise type a short note in **Note transcript**: what, where, when, what you did.
 3. Check **Date of the note**. It is used only to resolve words like "today" or "yesterday".
 4. Press **Create draft suggestions**.

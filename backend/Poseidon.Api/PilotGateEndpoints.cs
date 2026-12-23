@@ -59,7 +59,7 @@ public static class PilotGateEndpoints
         return Results.Ok(new PilotGateView(review,
             PilotGatePolicy.SupportItems.Select(i => new PilotSupportItemView(i, support.FirstOrDefault(s => s.Item == i) is { } row ? Dto(row) : null)).ToArray(),
             decisions.Select(d => Dto(d, d.ReviewHash == review.Hash ? CurrentValidity : StaleValidity)).ToArray(), decisions.FirstOrDefault()?.Sequence ?? 0,
-            PilotAccess.Dto(grants), grants.Length > 0, PilotAccess.SupportRecord(a) && PilotAccess.Human(Settings(h), a), Allowed(review), now));
+            PilotAccess.Dto(grants), grants.Length > 0, PilotAccess.SupportRecord(a) && PilotAccess.Human(h, a), Allowed(review), now));
     }
 
     // Human support/on-call readiness mark (append-only per item). READY requires an evidence reference (DB CHECK).
@@ -67,7 +67,7 @@ public static class PilotGateEndpoints
         h.Response.Headers.CacheControl = "no-store";
         var a = TugReadinessHttp.Actor(h);
         if (!PilotAccess.SupportRecord(a)) return await TugReadinessHttp.Fail(h, CommandAction, 403, "permission_denied");
-        if (!PilotAccess.Human(Settings(h), a)) return await TugReadinessHttp.Fail(h, CommandAction, 403, "human_actor_required");
+        if (!PilotAccess.Human(h, a)) return await TugReadinessHttp.Fail(h, CommandAction, 403, "human_actor_required");
         if (h.Request.Query.Count > 0) return await TugReadinessHttp.Fail(h, CommandAction, 400, "invalid_request");
         var (c, key, failure) = await TugReadinessHttp.Read<PilotSupportCheckCommand>(h, CommandAction);
         if (failure != null) return failure;

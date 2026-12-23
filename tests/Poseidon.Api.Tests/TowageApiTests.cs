@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Poseidon.Persistence;
@@ -31,6 +32,40 @@ public sealed partial class DirectoryWorkspaceTests
         "FICTIONAL every participant may stop the job", [new(Guid.NewGuid(), "FICTIONAL line under load near crew")], "FICTIONAL muster and VHF 16", risk,
         [new(crew, "DECK_CREW", Tug.Id)]);
 
+    // Other accounts of the company that can read this tug. A participant of a briefing must be one of them; without names the list is empty again,
+    // because the caller of these tests is always the first membership and a person with two memberships takes no part.
+    private static void OtherTugReaders(IServiceProvider services, params Guid[] actors)
+    {
+        var settings = services.GetRequiredService<FederationSettings>(); var first = settings.Memberships[0];
+        settings.Memberships = [first, .. actors.Select(a => first with { ActorId = a, Subject = "synthetic-" + a.ToString("N"), ActorKind = "Human", TugOperationsAuthorities = [] })];
+    }
+    // QA M4: a person invited by the administrator, with an accepted invitation, an active membership and the right to read this tug. Test arrangement of the
+    // rows the invitation flow writes (test database only), in its two saves: the administrator invites (account without subject, membership invited at
+    // access revision zero, pending invitation), then acceptance binds the subject, activates the membership one revision later and closes the invitation.
+    // Accepted false leaves the invitation pending, so the account is no person yet.
+    private async Task<Guid> InvitedTugReader(bool accepted)
+    {
+        Guid account = Guid.NewGuid(), membership = Guid.NewGuid(); var now = DateTimeOffset.UtcNow; await using var db = Db(Tug.TenantId);
+        var user = new UserAccount { TenantId = Tug.TenantId, Id = account, Issuer = "https://fictional-invited.example", Subject = null, Source = ProvisionedGrants.Source, CreatedAt = now };
+        var member = new AccountMembership { TenantId = Tug.TenantId, Id = membership, AccountId = account, Status = "Invited", StatusReason = "AdminInvitation",
+            StatusChangedAt = now, AccessRevision = 0, Source = ProvisionedGrants.Source, CreatedAt = now };
+        db.UserAccounts.Add(user); db.AccountMemberships.Add(member);
+        db.MembershipGrantRevisions.Add(new() { TenantId = Tug.TenantId, MembershipId = membership, Revision = 1, Bundles = "read-only", IndividualPermissions = "mode.tug,tug.read",
+            // Effective rights as the administration composes them: the read-only bundle (directory.read among them) plus the individual tug rights.
+            Permissions = MembershipGrantPolicy.Canonical([.. MembershipRoleBundles.Find("read-only")!.Permissions, "mode.tug", "tug.read"]),
+            GrantedBy = "synthetic-admin", CreatedAt = now });
+        db.MembershipGrantVessels.Add(new() { TenantId = Tug.TenantId, MembershipId = membership, Revision = 1, VesselId = Tug.Id, CanEdit = false });
+        var invitation = new MembershipInvitation { TenantId = Tug.TenantId, Id = Guid.NewGuid(), MembershipId = membership, TokenHash = new string('a', 48) + membership.ToString("N")[..16], Status = "Pending",
+            CreatedAt = now, ExpiresAt = now.AddDays(1), CreatedBy = "synthetic-admin" };
+        db.MembershipInvitations.Add(invitation);
+        await db.SaveChangesAsync(Ct);
+        if (!accepted) return account;
+        user.Subject = "fictional-" + account.ToString("N");
+        member.Status = "Active"; member.StatusReason = "InvitationAccepted"; member.StatusChangedAt = now; member.AccessRevision += 1;
+        invitation.Status = "Accepted"; invitation.ClosedAt = now;
+        await db.SaveChangesAsync(Ct);
+        return account;
+    }
     private async Task<TugReadinessView> TowageReadiness(HttpClient c, Guid assignment) =>
         (await c.GetFromJsonAsync<TugReadinessView>($"/api/v1/tug-readiness?vessel={Tug.Id}&assignment={assignment}", Ct))!;
 
@@ -94,6 +129,15 @@ public sealed partial class DirectoryWorkspaceTests
 
         RiskActor(host.Services, planner, RiskPermissions); await Token(c);
         var briefingCreate = new TowageBriefingCreateCommand(Guid.NewGuid(), job.Id, TowageBriefing(ra.Id, crew) with { Weather = null });
+        // A participant is a person of this company who can read the job, never a typed number.
+        await AssertCode(await Send(c, TowagePath("towage-risk-briefings"), briefingCreate), (HttpStatusCode)422, "linked_resource_unavailable");
+        OtherTugReaders(host.Services, crew);
+        var people = (await c.GetFromJsonAsync<TugDirectoryDto>($"/api/v1/tug-directory?vesselId={Tug.Id}", Ct))!;
+        Assert.Contains(people.People, p => p.Id == crew); Assert.Contains(people.Tugs, t => t.Id == Tug.Id);
+        // An invited person who accepted is a person of the company; a pending invitation is not yet.
+        Guid invited = await InvitedTugReader(true), pending = await InvitedTugReader(false);
+        people = (await c.GetFromJsonAsync<TugDirectoryDto>($"/api/v1/tug-directory?vesselId={Tug.Id}", Ct))!;
+        Assert.Contains(people.People, p => p.Id == invited && p.Roles.SequenceEqual(["read-only"])); Assert.DoesNotContain(people.People, p => p.Id == pending);
         var draft = await RiskOk<TowageBriefingDto>(await Send(c, TowagePath("towage-risk-briefings"), briefingCreate));
         Assert.Equal(("DRAFT", 1L), (draft.State, draft.Revision));
         var view = (await c.GetFromJsonAsync<TowageBriefingView>($"/api/v1/towage-risk-briefings?vessel={Tug.Id}&job={job.Id}", Ct))!;
@@ -110,22 +154,22 @@ public sealed partial class DirectoryWorkspaceTests
         // The Tug Master is not a listed participant and cannot acknowledge for the crew member.
         var ack = new TowageBriefingAcknowledgeCommand(issued.Revision, issued.Hash, "ACK");
         await AssertCode(await Send(c, TowagePath("towage-risk-briefings", $"/{draft.Id}/acknowledgements"), ack), HttpStatusCode.Forbidden, "acknowledgment_role_required");
-        RiskActor(host.Services, crew, "hse.risk.read"); await Token(c);
+        OtherTugReaders(host.Services); RiskActor(host.Services, crew, "hse.risk.read"); await Token(c);
         await RiskOk<TowageBriefingDto>(await Send(c, TowagePath("towage-risk-briefings", $"/{draft.Id}/acknowledgements"), ack));
         await AssertCode(await Send(c, TowagePath("towage-risk-briefings", $"/{draft.Id}/acknowledgements"), ack), HttpStatusCode.Conflict, "version_conflict");
         var acknowledged = await TowageReadiness(c, proposal.Id);
         Assert.Contains(acknowledged.Checks, x => x.Category == "briefing" && x.Result == TugReadinessEngine.Pass);
         Assert.NotEqual(TugReadinessEngine.Ready, acknowledged.State); // weather stays UNKNOWN; the engine never issues GO
 
-        // DEV-107 fleet projection: the job row carries every dimension, permit UNKNOWN, and the linked RA is not duplicated.
+        // DEV-107 fleet projection: the job row carries every dimension, permit UNKNOWN (this reader has no PTW read right), and the linked RA is not duplicated.
         RiskActor(host.Services, planner, [.. RiskPermissions, "hse.high_risk_work.read"]); await Token(c);
         var page = (await c.GetFromJsonAsync<HighRiskWorkPage>($"/api/v1/hse/high-risk-work?vesselId={Tug.Id}&workType=TOWAGE", Ct))!;
         var row = Assert.Single(page.Items, i => i.WorkId == job.Id);
         Assert.Equal(("TugJob", "UNKNOWN", "TOWAGE"), (row.WorkKind, row.PermitState, row.WorkType));
         Assert.NotEqual("NONE", row.NextAction.Kind);
-        Assert.Contains(row.Why, d => d.Dimension == "permit" && d.Reason == "PermitToWorkSourceUnavailable");
+        Assert.Contains(row.Why, d => d.Dimension == "permit" && d.State == "UNKNOWN" && d.Reason == "PermitRequiresPtwRead");
         Assert.DoesNotContain(page.Items, i => i.WorkId == ra.Id);
-        Assert.Contains("PermitToWorkSourceUnavailable", page.Coverage);
+        Assert.Contains("PermitsRequirePtwRead", page.Coverage);
         Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/v1/hse/high-risk-work?score=1", Ct)).StatusCode);
         // Fleet (company) filter: only the company's vessels; ranking is worst-first over the complete dimension set
         // (live crew/equipment readiness included); an unknown company is indistinguishable from an empty one.
@@ -160,6 +204,36 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains(audit, e => e.EntityType == nameof(TowageBriefingAcknowledgement) && e.ActorId == crew.ToString() && e.VesselId == Tug.Id);
         var history = await db.TowagePlanRevisions.FirstAsync(r => r.PlanId == created.Id && r.State == "APPROVED", Ct);
         history.ContentJson = "{}"; await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
+    }
+
+    // A writes, B submits without an edit, the master approves. C amends: the plan text is carried over, so neither A nor B approves it
+    // later, although each of them holds the same synthetic Tug Master appointment. A non-human identity holds none.
+    [Fact]
+    [Trait("Requirement", "DECISION-ACTORS-01")]
+    public async Task Earlier_authors_and_submitters_of_a_towage_plan_do_not_decide_an_amendment()
+    {
+        using var host = ReadinessHost(true); using var c = Client(host); Guid a = Guid.NewGuid(), b = Guid.NewGuid(), later = Guid.NewGuid(), master = Guid.NewGuid(); const string why = "FICTIONAL recorded reason";
+        async Task As(Guid actor, string kind = "Human") { RiskActorOfKind(host.Services, actor, kind, RiskPermissions); await Token(c); }
+        await As(a); var job = await SubmittedJob(c); await RiskOk<TugAssignmentDto>(await Send(c, $"tug-assignments?vessel={Tug.Id}", Proposal(job)));
+        var release = await RiskOk<TowEquipmentDto>(await Send(c, $"tug-tow-equipment?vessel={Tug.Id}", new TowEquipmentSaveCommand(Guid.NewGuid(), null,
+            new TowEquipmentInputs("EmergencyRelease", "FICTIONAL release", null, null, null, "Serviceable", true, null, null, null))));
+        var current = await RiskOk<TowagePlanDto>(await Send(c, TowagePath("towage-plans"), new TowagePlanCreateCommand(Guid.NewGuid(), job.Id, TowagePlan(release.Id))));
+        async Task Submit() => current = await RiskOk<TowagePlanDto>(await Send(c, TowagePath("towage-plans", $"/{current.Id}/submit"), new TowageSubmitCommand(current.Version, current.Hash)));
+        Task<HttpResponseMessage> Decide(string decision) => Send(c, TowagePath("towage-plans", $"/{current.Id}/decisions"), new TowagePlanDecisionCommand(current.Version, current.Hash, decision, why, TugMasterGrant));
+        async Task<bool> Offered() => (await c.GetFromJsonAsync<TowagePlanView>($"/api/v1/towage-plans?vessel={Tug.Id}&job={job.Id}", Ct))!.CanDecide;
+        await As(b); await Submit(); await As(master); current = await RiskOk<TowagePlanDto>(await Decide("APPROVE"));
+        await As(later); current = await RiskOk<TowagePlanDto>(await Send(c, TowagePath("towage-plans", $"/{current.Id}/amend"), new TowageAmendCommand(current.Version, why))); await Submit();
+        // The list an earlier version of the software left behind after an amendment: the append-only revisions still exclude A and B.
+        await using (var db = Db()) {
+            Assert.Equal(1, await db.TowagePlans.Where(p => p.Id == current.Id).ExecuteUpdateAsync(u => u.SetProperty(p => p.AuthorsJson, TowageReader.WithAuthor("[]", later)), Ct));
+            current = current with { Version = await db.TowagePlans.Where(p => p.Id == current.Id).Select(p => p.Version).SingleAsync(Ct) };
+        }
+        foreach (var excluded in new[] { a, b, later }) {
+            await As(excluded); Assert.False(await Offered());
+            await AssertCode(await Decide("APPROVE"), HttpStatusCode.Forbidden, "separation_of_duties"); await AssertCode(await Decide("RETURN"), HttpStatusCode.Forbidden, "separation_of_duties");
+        }
+        foreach (var kind in new[] { "AI", "Service" }) { await As(Guid.NewGuid(), kind); Assert.False(await Offered()); await AssertCode(await Decide("APPROVE"), HttpStatusCode.Forbidden, "tug_authority_required"); }
+        await As(master); Assert.True(await Offered()); Assert.Equal("APPROVED", (await RiskOk<TowagePlanDto>(await Decide("APPROVE"))).State);
     }
 
     [Fact]

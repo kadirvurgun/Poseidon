@@ -15,12 +15,12 @@ This page records and lists the **reports of service and engineer visits** on th
 - **Engineer:** to enter a report as a draft after a service and submit it for verification (13.03 §6).
 
 ## Before you start
-- If no vessel is selected, the page says **Choose a vessel.** and lists the vessels in your scope. Select the right vessel.
+- The page opens on the reports of every vessel in your scope; narrow it with the **Vessel** column and filter. **New** asks for the vessel of the report.
 - You need service report and equipment read access to see reports. The **New report** button is shown only with write access and while online.
 - Have the equipment, work order, defect and evidence file IDs ready. The work order, defect and evidence fields are shown only if you can read those records.
 
 ## Step by step
-1. Open a report from the **Reports** list, or start a new draft with **New report**.
+1. Open a report from the list to read it, or start a new draft with **New**. **Edit** appears only on a draft or a returned report.
 2. Fill in **Report no.**, **Service provider**, **Engineer**, **Service date**, **Reason and scope** and **Work performed**.
 3. If needed, use **Add part** and **Add measurement** to enter the parts used and the measurements. If you do not know a measurement result, leave it as **Unknown**.
 4. Under **Links**, enter the **Equipment ID**, **Work order ID** and the linked defect and evidence file IDs (one per line).
@@ -39,7 +39,7 @@ This page records and lists the **reports of service and engineer visits** on th
 - An **Unknown** measurement result does not mean "Within limits".
 
 ## What you cannot do / caution
-- You cannot verify a report you authored or submitted; the server rejects it.
+- You cannot verify or return a report that you wrote, amended or submitted at any time. An amendment carries the earlier text over, so this also applies to later revisions.
 - A verified report does not close a defect or a work order, and it does not show that the equipment is safe.
 - Evidence originals are not changed; an amendment opens a new revision and the old revision stays in history (13.03 §1).
 - Nothing is recorded while offline. When the connection returns, **Retry the same command** sends the same command again.

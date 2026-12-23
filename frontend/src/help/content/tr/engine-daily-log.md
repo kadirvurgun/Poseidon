@@ -15,13 +15,16 @@ Makine günlük kaydı, seçili geminin **makine vardiya kayıtlarını** kayıt
 - **Başmühendis (Chief Engineer):** kayıtlı jurnali incelemek, iş emri ve arızalarla ilişkilendirmek ve incelemeyi insan eylemi olarak kaydetmek için (13.03 §5). Makine kaydı incelemesini yalnız Başmühendis görevli bir görevlendirme kaydedebilir.
 
 ## Başlamadan önce
-- Üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin.
+- **Başka bir kayda bağlanan alanlar** (vardiya mühendisi, iş emirleri, kanıt) listeden adıyla seçilir. O modülün okuma yetkisi gerekir; yoksa form bunu söyler ve alan Bilinmiyor kalabilir.
+- Vardiya mühendisi, kayıt tarihinde geçerli mürettebat atamalarından gelir. Önce tarihi girin. Adları görmek için mürettebat kimlik yetkisi gerekir.
+- Gemi seçmeden açtığınızda sayfa, görebildiğiniz tüm gemilerin makine jurnali kayıtlarını gemi sütunu ve filtresiyle bir listede gösterir. Satırlar gemide beyan edilen taslaklardır; kaydedilen inceleme doğrulama değildir. Bir satırı açmak o geminin kaydını açar; **Yeni**, kayıt açabileceğiniz gemiyi sorar.
+- Tek gemi görünümü için üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin.
 - Okumak için `daily.engine.read`, kaydetmek için `daily.engine.write` ve bu gemide düzenleme hakkı gerekir. İnceleme kaydetmek için bu gemide düzenleme hakkıyla `daily.engine.write`, `daily.engine.review` ve bu kesin kayıt için geçerli Başmühendis görevlendirmesi gerekir.
 - İş emri veya arıza bağlamak için o kayıtları okuma yetkisi de gerekir.
 
 ## Adım adım
-1. Gemiyi seçin. **Kayıtlı taslaklar** her kaydı tarih ve sürümle, "Taslak · inceleme gerekli" etiketiyle listeler.
-2. **Yeni taslak** düğmesine basın veya listedeki kaydı açarak **Kayıtlı taslağı düzenle** formuna geçin.
+1. Sayfa, görebildiğiniz tüm gemilerin kayıtlarını listeler; tek gemi için listenin üstündeki **Gemi** alanını kullanın. Liste tarihi, sürümü ve inceleme durumunu gösterir. Bir satır kaydı okunur hâlde açar.
+2. **Yeni** ile **Yeni günlük taslak** formunu açın. Kayıtlı bir taslağı değiştirmek için **Düzenle** düğmesini kullanın; **Kayıtlı taslağı düzenle** formu açılır. **Kaydı iptal et** (gerekçeyle) yalnız inceleme kaydedilmemişken çıkar; kayıt iptal edilmiş olarak görünür kalır ve rapor sayılmaz. Kullanımdaki başka bir kaydın bağlı olduğu kayıt iptal edilemez; önce oradaki bağlantıyı kaldırın.
 3. **Makine vardiya bağlamı**, **Makine durumu ve saatleri**, **Tüketim ve üretim**, **Ölçümler, alarmlar ve kusurlar** ve **İş ve çevre bağlamı** gruplarını doldurun. Her alan için **Biliniyor**, **Bilinmiyor** veya **Eksik** seçin.
 4. **Taslağı kaydet** düğmesine basın. Her kayıt **Kayıtlı sürüm geçmişi** altına yeni sürüm ekler.
 5. Kayıtlı jurnalde **İş emirleri ve arızalar** bölümünü kullanın: **Kayıt türü** ve **Kayıt** seçip **Bağla** düğmesine basın. Bağlantı tek bir kesin revizyonu sabitler; **Bağlantıyı kaldır** onu kaldırır.

@@ -2,12 +2,17 @@ import { useCallback, useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Locale } from '../i18n'
 import { Button } from '../components/ui/button'
+import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
+import { useSavedSteps } from './form-rules'
 import { ApiError } from './api'
 import { loadProfileSession } from './profile-api'
 import { profileFields } from './profile-contract'
 import { declareFieldSource, loadFieldHistory, loadProfileFields, sourceKinds } from './profile-field-api'
 import type { DeclareFieldSource, FieldFreshness, FieldHistory, FieldSource, ProfileField, ProfileFields } from './profile-field-api'
 import './profile-field-provenance.css'
+import { DateTimeText } from '../components/DateTimeText'
+import { businessProblemMessage, isVersionConflict } from './request-problem'
+import { PersonRef } from './person-directory'
 
 // DEV-020 / T-S2-001. Saved field value versions, declared sources and server-computed
 // freshness. Declared sources are never verification; FRESH is never shown as a green
@@ -90,7 +95,7 @@ function FreshnessBadge({ value, t }: { value: FieldFreshness; t: Copy }) {
   return <span className="field-freshness" data-state={value.state}>
     <strong>{t.states[value.state] ?? t.states.UNKNOWN}</strong>
     <span>{t.reasons[value.reasonCode] ?? value.reasonCode}</span>
-    {value.observedAt && <span>{t.observedLabel}: <time dateTime={value.observedAt}>{value.observedAt}</time></span>}
+    {value.observedAt && <span>{t.observedLabel}: <DateTimeText value={value.observedAt}/></span>}
     {typeof value.ageSeconds === 'number' && <span>{t.age(value.ageSeconds)}</span>}
   </span>
 }
@@ -99,17 +104,20 @@ function SourceText({ source, t }: { source: FieldSource; t: Copy }) {
   const observed = source.observedAt.state === 'Known' ? source.observedAt.value : t.valueStates[source.observedAt.state]
   return <span className="field-source">
     <strong>{t.kinds[source.sourceKind] ?? source.sourceKind}</strong> · {ref}
-    <span> · {t.observedLabel}: {observed} · {t.recorded}: <time dateTime={source.recordedAt}>{source.recordedAt}</time> · {t.declaredBy}: {source.declaredBy}</span>
+    <span> · {t.observedLabel}: {observed} · {t.recorded}: <DateTimeText value={source.recordedAt}/> · {t.declaredBy}: <PersonRef id={source.declaredBy}/></span>
   </span>
 }
 
 export function ProfileFieldProvenance({ vessel, language, revision, dirty = false, onDenied }: Props) {
+  const steps = useSavedSteps(dirty, language)
   const tr = language === 'tr', t = tr ? copy.tr : copy.en
   const [open, setOpen] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft>({ kind: 'DOCUMENT', refState: 'Known', ref: '', obsState: 'Known', obs: '' })
   const [pending, setPending] = useState<Pending | null>(null)
   const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<number | null>(null)
+  const [failure, setFailure] = useState<number | null>(null), [failureCode, setFailureCode] = useState('')
+  // UAT4 item 1: only a version conflict asks for a reload; a business 409 reads its own sentence.
+  const versionConflict = failure === 409 && isVersionConflict(409, failureCode)
   const [notice, setNotice] = useState(false)
   // Each history request owns an AbortController; only the request that is still current may update the panel.
   const [historyState, setHistory] = useState<{ vessel: string; path: string; offset: number; abort: AbortController; data: FieldHistory | null; status?: number } | null>(null)
@@ -177,7 +185,7 @@ export function ProfileFieldProvenance({ vessel, language, revision, dirty = fal
       const status = error instanceof ApiError ? error.status : 0
       const unknownOutcome = status === 0 || status >= 500
       setPending(unknownOutcome ? { ...attempt, uncertain: true } : null)
-      setFailure(unknownOutcome ? -1 : status)
+      setFailure(unknownOutcome ? -1 : status); setFailureCode(error instanceof ApiError ? error.code : '')
       if (status === 403 && error instanceof ApiError) onDenied?.(error)
     } finally { setBusy(false) }
   }
@@ -221,33 +229,33 @@ export function ProfileFieldProvenance({ vessel, language, revision, dirty = fal
               </td>
             </tr>,
             open === field.fieldPath && <tr key={field.fieldPath + '-form'}><td colSpan={7}>
-              <form className="field-source-form" aria-label={`${t.declare}: ${name}`} noValidate onSubmit={event => void submit(event, field)}>
-                <label htmlFor={`${formId}-kind`}>{t.kind}</label>
+              <form className="form-sheet" aria-label={`${t.declare}: ${name}`} noValidate onSubmit={event => void submit(event, field)}>
+                <div className="form-grid"><EnterpriseField htmlFor={`${formId}-kind`} label={t.kind}>
                 <select id={`${formId}-kind`} value={draft.kind} disabled={busy || !!pending?.uncertain} onChange={e => setDraft(d => ({ ...d, kind: e.target.value }))}>
-                  {sourceKinds.map(kind => <option key={kind} value={kind}>{t.kinds[kind]}</option>)}</select>
-                <label htmlFor={`${formId}-ref`}>{t.reference}</label>
+                  {sourceKinds.map(kind => <option key={kind} value={kind}>{t.kinds[kind]}</option>)}</select></EnterpriseField>
+                <EnterpriseField htmlFor={`${formId}-ref`} label={t.reference}>
                 <div className="field-source-pair">
                   <select aria-label={`${t.reference} — ${t.state}`} value={draft.refState} disabled={busy || !!pending?.uncertain} onChange={e => setDraft(d => ({ ...d, refState: e.target.value as Draft['refState'] }))}>
                     <option value="Known">{t.valueStates.Known}</option><option value="Unknown">{t.valueStates.Unknown}</option><option value="Missing">{t.valueStates.Missing}</option></select>
                   <input id={`${formId}-ref`} maxLength={500} value={draft.ref} disabled={busy || draft.refState !== 'Known' || !!pending?.uncertain} onChange={e => setDraft(d => ({ ...d, ref: e.target.value }))}/>
-                </div>
-                <label htmlFor={`${formId}-obs`}>{t.observed}</label>
+                </div></EnterpriseField>
+                <EnterpriseField htmlFor={`${formId}-obs`} label={t.observed}>
                 <div className="field-source-pair">
                   <select aria-label={`${t.observed} — ${t.state}`} value={draft.obsState} disabled={busy || !!pending?.uncertain} onChange={e => setDraft(d => ({ ...d, obsState: e.target.value as Draft['obsState'] }))}>
                     <option value="Known">{t.valueStates.Known}</option><option value="Unknown">{t.valueStates.Unknown}</option><option value="Missing">{t.valueStates.Missing}</option></select>
                   <input id={`${formId}-obs`} placeholder="2026-01-01T00:00:00Z" value={draft.obs} disabled={busy || draft.obsState !== 'Known' || !!pending?.uncertain}
                     aria-invalid={failure === 400} onChange={e => setDraft(d => ({ ...d, obs: e.target.value }))}/>
-                </div>
-                {failure !== null && <div role="alert"><p>{errorText(failure)}</p>{failure === 409 && <Button variant="outline" onClick={() => { setOpen(null); reload() }}>{t.reload}</Button>}</div>}
-                <div className="field-source-buttons">
-                  <Button type="submit" disabled={busy || failure === 409}>{busy ? t.saving : pending?.uncertain ? t.retry : t.submit}</Button>
+                </div></EnterpriseField></div>
+                {failure !== null && <div role="alert"><p>{failure === 409 && !versionConflict ? businessProblemMessage(failureCode, language) : errorText(failure)}</p>{versionConflict && <Button variant="outline" onClick={() => { setOpen(null); reload() }}>{t.reload}</Button>}</div>}
+                <EnterpriseActions layout="form" aria-label={t.declare}>{steps.reason}
                   {!pending?.uncertain && <Button variant="outline" type="button" disabled={busy} onClick={() => { setOpen(null); setFailure(null) }}>{t.cancel}</Button>}
-                </div>
+                  <Button type="submit" disabled={busy || versionConflict} {...steps.step()}>{busy ? t.saving : pending?.uncertain ? t.retry : t.submit}</Button>
+                </EnterpriseActions>
               </form></td></tr>,
             history?.path === field.fieldPath && <tr key={field.fieldPath + '-history'}><td colSpan={7}>
               {history.status !== undefined ? <p role="alert">{errorText(history.status)}</p> : !history.data ? <p role="status">{t.loading}</p> :
                 history.data.items.length === 0 ? <p>{t.noHistory}</p> : <><ol className="field-history">{history.data.items.map(item => <li key={item.valueRevision}>
-                  <strong>{t.revision} {item.valueRevision}</strong> · <time dateTime={item.recordedAt}>{item.recordedAt}</time> · {item.value.state === 'Known' ? item.value.value : t.valueStates[item.value.state]}
+                  <strong>{t.revision} {item.valueRevision}</strong> · <DateTimeText value={item.recordedAt}/> · {item.value.state === 'Known' ? item.value.value : t.valueStates[item.value.state]}
                   {item.sources.length > 0 && <ul>{item.sources.map(source => <li key={source.sequence}><SourceText source={source} t={t}/></li>)}</ul>}
                   {item.moreSources && <p className="field-provenance-note">{t.more}</p>}
                 </li>)}</ol>

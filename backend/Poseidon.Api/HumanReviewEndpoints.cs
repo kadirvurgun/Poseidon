@@ -47,7 +47,7 @@ public static class HumanReviewEndpoints
     private static HumanTraceReader? Reader(HttpContext h, TrustedActor a, Guid vessel, Guid evidence, Guid control)
     {
         if (!a.CanRead || !a.Permissions.Contains("human.trace.read") || !a.CanReadAudit || a.RoleContext == null) return null;
-        var members = h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
+        var members = h.RequestServices.GetRequiredService<FederationSettings>().Appointees().Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
         if (members.Length != 1 || members[0].ActorKind != "Human") return null;
         var now = h.UtcNow();
         var grants = members[0].HumanTraceReaders.Where(g => g.Id != Guid.Empty && members[0].HumanTraceReaders.Count(x => x.Id == g.Id) == 1 &&
@@ -78,7 +78,7 @@ public static class HumanReviewEndpoints
     {
         if (!Read(a) || !a.CanEditVessel(vessel)) return [];
         var settings = h.RequestServices.GetRequiredService<FederationSettings>();
-        var matches = settings.Memberships.Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
+        var matches = settings.Appointees().Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
         if (matches.Length != 1 || matches[0].ActorKind != "Human" || a.RoleContext == null) return [];
         return (matches[0].HumanAuthorities ?? []).Where(g => g.Id != Guid.Empty && g.OperationId != Guid.Empty && g.RoleId != Guid.Empty &&
             matches[0].HumanAuthorities.Count(other => other.Id == g.Id) == 1 &&
@@ -93,6 +93,28 @@ public static class HumanReviewEndpoints
             db.TugCapabilityBindings.Any(b => b.VesselId == vessel && b.Kind == edge.TargetKind && b.Id == edge.TargetId && b.Revision == edge.TargetRevision))) &&
         (r.FileId == null || db.StoredFiles.Any(f => f.Id == r.FileId && f.VesselId == vessel && f.Revision == r.FileRevision && f.Checksum == r.Checksum &&
             db.FileStages.Any(s => s.Id == f.Id && s.VesselId == vessel && s.PersonId == null && s.DocumentId == null && s.State == "CleanTransport"))));
+    // Every account that wrote the evidence up to this revision; null is an unattributed revision (it never counts as a known person).
+    // Like the control authors below: an earlier unattributed revision without a file (the seeded SYNTHETIC_INCOMPLETE_DRAFT) is superseded content, because every
+    // revision replaces the whole content. An unattributed revision that carried a file stays null (the file reference is immutable and survives into later revisions),
+    // and the verified revision itself must have a known author.
+    internal static async Task<Guid?[]> EvidenceWriters(PoseidonDbContext db, Guid vessel, Guid evidence, long revision, CancellationToken ct)
+    {
+        var rows = await db.ControlEvidenceRevisions.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == "Evidence" && e.Id == evidence && e.Revision <= revision)
+            .Select(e => new { e.Revision, e.ActorId, e.FileId }).ToArrayAsync(ct);
+        var unknown = rows.Length == 0 || rows.Any(x => x.ActorId == null && (x.Revision == revision || x.FileId != null)) || !rows.Any(x => x.Revision == revision);
+        Guid?[] writers = [.. rows.Where(x => x.ActorId != null).Select(x => x.ActorId).Distinct(), .. unknown ? [null] : Array.Empty<Guid?>()];
+        return writers;
+    }
+    // NP-01/02 safety QA7, finding 5: everyone a verification is compared with, at the step and in every reader: the submitter of the review, every writer of the
+    // evidence up to its revision and every author of the control up to its revision. null stands for an unattributed revision (no known person: never counts).
+    internal static async Task<Guid?[]> VerificationInvolved(PoseidonDbContext db, Guid vessel, Guid submitter, Guid evidence, long evidenceRevision, Guid control, long controlRevision, CancellationToken ct)
+    {
+        // Earlier unattributed (seeded draft) revisions of the control are superseded content; the revision verified against must itself have a known author.
+        var authors = await db.ControlEvidenceRevisions.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == "Control" && e.Id == control && e.Revision <= controlRevision)
+            .Select(e => new { e.Revision, e.ActorId }).ToArrayAsync(ct);
+        Guid?[] controlAuthors = [.. authors.Where(x => x.ActorId != null).Select(x => x.ActorId).Distinct(), .. authors.Any(x => x.Revision == controlRevision && x.ActorId != null) ? Array.Empty<Guid?>() : [null]];
+        return [submitter, .. await EvidenceWriters(db, vessel, evidence, evidenceRevision, ct), .. controlAuthors];
+    }
     public static void MapHumanReviews(this IEndpointRouteBuilder app)
     {
         foreach (var (route, kind) in new[] { ("verifications", "Verification"), ("decisions", "Decision") }) {
@@ -112,7 +134,7 @@ public static class HumanReviewEndpoints
     private static HumanAuthority[] ReviewAppointments(HttpContext h, TrustedActor a, Guid vessel, DateTimeOffset now)
     {
         if (!Read(a) || a.RoleContext == null) return [];
-        var matches = h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
+        var matches = h.RequestServices.GetRequiredService<FederationSettings>().Appointees().Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
         if (matches.Length != 1 || matches[0].ActorKind != "Human") return [];
         return (matches[0].HumanAuthorities ?? []).Where(g => g.Id != Guid.Empty && g.OperationId != Guid.Empty && g.RoleId != Guid.Empty &&
             matches[0].HumanAuthorities.Count(other => other.Id == g.Id) == 1 && g.VesselId == vessel && g.ValidFrom <= now && now < g.ValidUntil &&
@@ -230,6 +252,7 @@ public static class HumanReviewEndpoints
         foreach (var pin in pins.Take(32)) {
             var qualification = pin.RuleId == null ? null : await db.RegulatoryQualificationEvents.AsNoTracking().Where(q => q.RuleId == pin.RuleId && q.RuleRevision == pin.RuleRevision && q.SavedAt <= asOf)
                 .OrderByDescending(q => q.Revision).FirstOrDefaultAsync(ct);
+            // RAD-015: IN_REVIEW and IN_PRINCIPLE are not an admitted source; they read as DRAFT in the trace.
             var qualifiedState = qualification?.State is "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE" or "IN_FORCE" or "SUPERSEDED" ? qualification.State : "DRAFT";
             var qualificationWhy = qualifiedState == "DRAFT" ? "SOURCE_ADMISSION_UNAVAILABLE" : "RECORDED_QUALIFICATION";
             foreach (var (kind, id, rev) in new[] { ("Source", pin.SourceId, pin.SourceRevision), ("Requirement", pin.RequirementId, pin.RequirementRevision) }) {
@@ -360,7 +383,7 @@ public static class HumanReviewEndpoints
         }
         var grant = Grant(); if (grant == null) return await Fail(h, 403, "human_authority_required");
         // DEV-031: AI/automation/service principals and tenant-wide admins never create a final decision.
-        if (HumanDecisionAuthority.IsFinal(kind, capability) && HumanDecisionAuthority.FinalDecisionDenial(h.RequestServices.GetRequiredService<FederationSettings>().Memberships,
+        if (HumanDecisionAuthority.IsFinal(kind, capability) && HumanDecisionAuthority.FinalDecisionDenial(h.RequestServices.GetRequiredService<FederationSettings>().Appointees(),
             a, grant, scopedVessel.Kind, cmd.State, h.UtcNow()) != null) return await Fail(h, 403, "human_authority_required");
         var authorizedHash = AuthorityHash(grant, a);
         if (kind == "Decision" && cmd.State == "RECORDED") {
@@ -439,6 +462,7 @@ public static class HumanReviewEndpoints
             var eh = await db.ControlEvidenceHeads.SingleAsync(x => x.VesselId == vessel && x.Kind == "Evidence" && x.Id == ev.Id, ct);
             var ch = await db.ControlEvidenceHeads.SingleAsync(x => x.VesselId == vessel && x.Kind == "Control" && x.Id == co.Id, ct);
             if (eh.Version != cmd.EvidenceVersion || ch.Version != cmd.ControlVersion) return await Fail(h, 409, "input_version_conflict");
+            if (eh.WithdrawnAt != null) return await Fail(h, 409, "evidence_withdrawn");
             // DEV-028: a retired control has no current implementation; it cannot be newly verified.
             if (cmd.State == "VERIFIED" && ch.ControlState == "RETIRED") return await Fail(h, 409, "control_retired");
             var content = JsonSerializer.Deserialize<ControlEvidenceContent>(ev.ContentJson, Json)!; var now = h.UtcNow();
@@ -460,6 +484,16 @@ public static class HumanReviewEndpoints
             // PLAN-1511-5402 dynamic SoD helper: unknown submitter/author fails closed, same record only.
             var independent = prior != null && SeparationOfDuties.Independent(a.Id, prior.SubmitterId, ev.ActorId, co.ActorId);
             if (cmd.State == "VERIFIED" && !independent) return await Fail(h, 409, "separation_of_duties");
+            // NP-01/02 safety QA6: a verification is what lets minimum manning, crew role, tow equipment and capability documents count for RELEASE and GO. It compares
+            // persons both ways (PersonAccounts.Distinct): the verifier with an active person link, the submitter and every writer of the evidence up to this revision resolved
+            // to persons, none of them the verifier; the author of the control is compared by person as well. The readers count only such a verification (PersonAccounts.Counted).
+            if (cmd.State == "VERIFIED" && kind == "Verification") {
+                // NP-01/02 safety QA7, finding 5: the control authors are compared both ways like every other writer (one list, VerificationInvolved, also used by the readers).
+                var involved = await VerificationInvolved(db, vessel, prior!.SubmitterId, ev.Id, ev.Revision, co.Id, co.Revision, ct);
+                var distinct = await PersonAccounts.Distinct(db, a.Id, involved, ct);
+                if (distinct == null && involved.Contains(null)) distinct = PersonAccounts.WriterLinkRequired; // an unattributed revision is no known person
+                if (distinct != null) return await Fail(h, 409, distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
+            }
             if (cmd.State == "VERIFIED" && cmd.EvaluationId == null) return await Fail(h, 409, "authoritative_evaluation_unavailable");
             var qualified = await QualifiedControlContext.Resolve(db, vessel, requirementPins, "Evidence", content, ev.FileId != null, now, ct, h.RequestServices.GetRequiredService<FederationSettings>());
             var fresh = qualified.Blockers.Length == 0;

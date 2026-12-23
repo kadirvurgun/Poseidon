@@ -9,5 +9,5 @@
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
-  <ItemGroup><None Include="../../backend/seed/synthetic-demo.json" Link="synthetic-demo.json" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup><None Include="../../backend/seed/synthetic-demo.json" Link="synthetic-demo.json" CopyToOutputDirectory="PreserveNewest" /><None Include="../../backend/seed/synthetic-fleet.json" Link="synthetic-fleet.json" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
 </Project>

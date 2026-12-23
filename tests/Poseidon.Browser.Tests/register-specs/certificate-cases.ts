@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { certificateFixture, certificateLane, certificateSession, prepareCertificate } from './certificate-fixture.ts';
 // Source-only genuine disposable-host cases. Real signed principal and scoped
@@ -5,8 +6,8 @@ import { certificateFixture, certificateLane, certificateSession, prepareCertifi
 // result, invented owner or external activation. Missing setup fails, not skips.
 async function declarationExactReceipt(page: Page) {
     const fixture = certificateFixture(), lane = certificateLane(page), { id, base, row } = await prepareCertificate(page, fixture, lane, 'declaration');
-    await page.goto('/app/certificate-command-center/' + fixture.vesselId + '?id=' + id);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await page.goto('/app/certificate-command-center/' + fixture.vesselId + '?id=' + id + '&mode=edit');
+    await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Certificate declaration form', exact: true });
     await expect(form).toBeVisible();
     await expect(form.getByLabel('Issue date', { exact: true })).toHaveValue('');
@@ -30,7 +31,7 @@ async function declarationExactReceipt(page: Page) {
         await route.abort('connectionfailed');
         await page.unroute('**/certificates/' + id);
     });
-    await form.getByRole('button', { name: 'Save unverified draft', exact: true }).click();
+    await form.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Outcome unknown.' })).toBeVisible();
     expect(writes).toBe(1);
     expect(JSON.parse(originalBody)).toMatchObject({ id, expectedVersion: row.version, content: { metadata: { declaration: { issueDate: null, expiryDate: null }, renewalLeadDaysNumeric: '9007199254740993.123456789' } } });
@@ -79,7 +80,7 @@ async function renewalRetainsOriginal(page: Page) {
             roleId: string;
         }) => option.roleId === fixture.ownerRoleId)).toBe(true);
     await page.goto('/app/certificate-command-center/' + fixture.vesselId + '?id=' + original.id);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Prepare renewal', exact: true }).click();
     const form = page.getByRole('form', { name: 'Certificate renewal form', exact: true });
     await expect(form).toBeVisible();
@@ -104,7 +105,7 @@ async function renewalRetainsOriginal(page: Page) {
     await expect(form.getByLabel('Declared replacement issue date', { exact: true })).toHaveValue('');
     await expect(form.getByLabel('Declared replacement expiry date', { exact: true })).toHaveValue('');
     const saving = page.waitForResponse(response => response.url().includes('/api/v1/renewal-workflow?vesselId=') && response.request().method() === 'POST');
-    await form.getByRole('button', { name: 'Save unverified draft', exact: true }).click();
+    await form.getByRole('button', { name: 'Save draft', exact: true }).click();
     const response = await saving;
     expect(response.status()).toBe(200);
     const saved = await response.json();

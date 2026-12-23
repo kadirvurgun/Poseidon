@@ -32,8 +32,13 @@ public static partial class HrSourcePolicy
 // 52.01 paragraph:50: every state decision on an HR record keeps who/when/why as an append-only state-change row.
 public static class HrStateChangePolicy
 {
-    public static readonly string[] SubjectKinds = ["LegalEntityIdentifier", "LegalEntityRole", "Employment", "PlannedAssignment"];
-    public static readonly string[] States = ["Current", "Retired", "Recorded", "Ended", "Cancelled", "Draft", "Active", "Planned", "Approved"];
+    public static readonly string[] SubjectKinds = ["LegalEntityIdentifier", "LegalEntityRole", "Employment", "PlannedAssignment", "Department",
+        "LeaveType", "LeaveRequest", "LeaveBalanceEntry", "Absence", "ContractType", "Contract", "ContractEvidence", "ExitPlan", "Transfer",
+        "ShiftTemplate", "ShiftRoster", "ShiftAttendance", "RuleSet", "ShiftClosing", "ShiftCase", "AccountLink", "Placement"];
+    public static readonly string[] States = ["Current", "Retired", "Recorded", "Ended", "Cancelled", "Draft", "Active", "Planned", "Approved",
+        "Submitted", "CancelRequested", "Rejected", "Proposed", "Verified", "ReturnRecorded",
+        "InReview", "EndRequested", "Terminated", "Superseded", "PartlyApproved", "Applied",
+        "Published", "Returned", "Annulled", "Open", "Requested", "Closed", "Accepted", "Declined", "Reported", "Confirmed"];
 }
 
 public static partial class HrLegalEntityPolicy
@@ -147,6 +152,62 @@ public static class HrPersonPolicy
     public static string? VerifyRejection(string state, string personType, string? lastCoreFieldActor, string verifier) =>
         state != "Draft" ? "invalid_transition" : personType == "Unknown" ? "hr_reference_incomplete" :
         lastCoreFieldActor is null || lastCoreFieldActor == verifier ? "separation_of_duties" : null;
+}
+
+// 52.01 paragraph:28-30, 124-129, 1005-1025. A department is a functional unit of exactly one legal entity. Drafts are
+// editable; an active department is never edited in place: structural change needs an OrganizationChangeSet
+// (paragraph:206), which is a later slice. Codes are never reused, including those of retired or cancelled units.
+public static partial class HrDepartmentPolicy
+{
+    public static readonly string[] States = ["Draft", "Active", "Retired", "Cancelled"];
+    public sealed record Node(Guid Id, Guid? ParentId);
+    [GeneratedRegex("^[A-Z0-9][A-Z0-9._\\-]{0,63}$", RegexOptions.CultureInvariant)] private static partial Regex CodePattern();
+
+    public static string NormalizeCode(string code) => code.Trim().ToUpperInvariant();
+
+    public static Dictionary<string, string[]> Validate(string? code, bool codeRequired, string? name, Guid? parentId)
+    {
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        if (codeRequired && (code is null || !CodePattern().IsMatch(NormalizeCode(code)))) errors["code"] = ["department_code_required"];
+        if (!HrSourcePolicy.ValidText(name, 200)) errors["name"] = ["text_1_200_required"];
+        if (parentId == Guid.Empty) errors["parentId"] = ["invalid"];
+        return errors;
+    }
+
+    // Self or descendant as parent is refused; an already broken chain is refused as well instead of looping.
+    public static bool CreatesCycle(Guid id, Guid? parentId, IEnumerable<Node> company)
+    {
+        var parents = company.ToDictionary(x => x.Id, x => x.ParentId);
+        var seen = new HashSet<Guid> { id };
+        for (var current = parentId; current is { } node; current = parents.GetValueOrDefault(node))
+            if (!seen.Add(node)) return true;
+        return false;
+    }
+
+    public static bool CanTransition(string from, string to) => (from, to) is ("Draft", "Active") or ("Draft", "Cancelled") or ("Active", "Retired");
+
+    // paragraph:1014-1016: independent approval; every reference must be valid for the whole start. There is no scheduled
+    // activation yet, so a future start stays a draft instead of becoming active early.
+    public static string? ActivationRejection(DateTimeOffset? effectiveFrom, string legalEntityStatus, HrPeriod? legalEntity,
+        bool hasParent, string? parentState, DateTimeOffset? parentFrom, IReadOnlyCollection<string> authors, string approver, DateTimeOffset now)
+    {
+        if (!HrAuthorship.Independent(authors, approver)) return "separation_of_duties";
+        if (effectiveFrom is not { } from) return "hr_reference_incomplete";
+        if (from > now) return "hr_effective_in_future";
+        if (legalEntityStatus != "Active" || legalEntity is not { } entity || !entity.Contains(from)) return "hr_legal_entity_inactive";
+        if (hasParent && (parentState != "Active" || parentFrom is not { } parent || parent > from)) return "hr_department_parent_inactive";
+        return null;
+    }
+}
+
+// Every account that created or edited a draft stays an author of it, also after somebody else saved it again. No author decides.
+public static class HrAuthorship
+{
+    public static string[] Add(IEnumerable<string> authors, string actor) => [.. authors.Append(actor).Distinct(StringComparer.Ordinal)];
+    // A record without authors is damaged, never free for everybody.
+    public static bool Independent(IReadOnlyCollection<string> authors, string actor, string? submitter = null) =>
+        authors.Count > 0 && !authors.Contains(actor, StringComparer.Ordinal) && actor != submitter;
+    public static bool Kept(IEnumerable<string> before, IEnumerable<string> after) => !before.Except(after, StringComparer.Ordinal).Any();
 }
 
 public static class HrEmploymentPolicy

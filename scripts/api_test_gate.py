@@ -8,6 +8,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from http import HTTPStatus
 import hashlib
 import json
 import os
@@ -113,6 +114,31 @@ def failure_locations(output, root):
     return [{'file': name, 'line': line} for name, line in sorted(locations)][:100]
 
 
+def assertion_values(output, discovered, root):
+    """Expected/actual of a failed assertion, only when both are HTTP status names or listed result codes."""
+    statuses = {re.sub(r'[^A-Za-z]', '', s.phrase).lower() for s in HTTPStatus} | {'unprocessableentity', 'requestentitytoolarge'}
+    source = (root / 'backend/Poseidon.Persistence/SecurityEventCodes.cs').read_text(encoding='utf-8')
+    codes = set(re.findall(r'"([a-z][a-z0-9_]{2,79})"', source))
+    names = {name.split('.')[-1] for name in discovered}
+
+    def closed(value):
+        value = value.strip()
+        if value.lower() in statuses:
+            return value
+        return value[1:-1] if value[:1] == value[-1:] == '"' and value[1:-1] in codes else 'UNLISTED'
+    found, test, expected = [], None, None
+    for line in normalized(output).splitlines():
+        if re.match(r'\s*failed\b', line, re.I):
+            test = next((word for word in re.findall(r'[A-Za-z0-9_]+', line) if word in names), None)
+            expected = None
+        elif match := re.match(r'\s*Expected:(.*)$', line):
+            expected = closed(match[1])
+        elif (match := re.match(r'\s*Actual:(.*)$', line)) and expected is not None:
+            found.append({'test': test, 'expected': expected, 'actual': closed(match[1])})
+            expected = None
+    return found[:100]
+
+
 def command(scope):
     args = [root_tool('dotnet'), 'test', '--project', 'tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj',
             '--configuration', 'Release', '--no-build']
@@ -137,6 +163,26 @@ def partition_methods(discovered, shards):
     for name, count in sorted(counts.items(), key=lambda item: (-item[1], item[0])):
         target = min(range(len(groups)), key=lambda i: (groups[i].total(), i))
         groups[target][name] = count
+    return groups
+
+
+MAX_PARTS = 4
+PART_PASS = 'PASS_EXACT_PART_PENDING_MERGE'
+
+
+def discovered_sha256(discovered):
+    """Order-independent digest of the discovered method multiset."""
+    return hashlib.sha256('\n'.join(sorted(discovered)).encode('utf-8')).hexdigest()
+
+
+def part_methods(discovered, parts):
+    """Deterministic split of the discovered multiset into runner parts (before shards).
+
+    Every runner discovers the full set itself and computes the same split; a part
+    then shards only its own methods. The merge recomputes and compares the split."""
+    groups = partition_methods(discovered, parts)
+    if len(groups) != parts:
+        raise ValueError('fewer-methods-than-parts')
     return groups
 
 
@@ -166,6 +212,7 @@ def execution_evidence(execution, discovered, root):
               'output_sha256': hashlib.sha256(execution.stdout).hexdigest()}
     if execution.returncode:
         report['failure_source_locations'] = failure_locations(execution.stdout, root)
+        report['failure_assertion_values'] = assertion_values(execution.stdout, discovered, root)
     static_names = {name.split('.')[-1] for name in discovered}
     failed_lines = [line for line in normalized(execution.stdout).splitlines()
                     if re.match(r'\s*(?:failed\b|\[FAIL\])', line, re.I)]
@@ -176,13 +223,17 @@ def execution_evidence(execution, discovered, root):
     return report, execution.returncode == 0 and complete
 
 
-def run(scope, root=ROOT, timeout=3000, shards=1):
-    if (scope not in ('all', 'unit', 'integration') or type(timeout) is not int or not 1 <= timeout <= 3000
-            or type(shards) is not int or not 1 <= shards <= 4 or (shards != 1 and scope != 'integration')):
+def run(scope, root=ROOT, timeout=4200, shards=1, part=None, parts=1):
+    if (scope not in ('all', 'unit', 'integration') or type(timeout) is not int or not 1 <= timeout <= 4200
+            or type(shards) is not int or not 1 <= shards <= 5 or (shards != 1 and scope != 'integration')
+            or type(parts) is not int or not 1 <= parts <= MAX_PARTS or (parts != 1 and scope != 'integration')
+            or (parts == 1) != (part is None) or (part is not None and (type(part) is not int or not 0 <= part < parts))):
         raise ValueError('invalid-gate-input')
     args = command(scope)
     evidence = {'scope': scope, 'status': 'FAILED_OR_UNPROVEN', 'raw_output_persisted': False,
                 'started_at': datetime.now(timezone.utc).isoformat()}
+    if part is not None:
+        evidence['part'] = {'index': part, 'count': parts}
     started = time.monotonic()
     deadline = started + timeout
     stage, discovered, markers = 'discovery', [], []
@@ -220,9 +271,23 @@ def run(scope, root=ROOT, timeout=3000, shards=1):
             return 2, evidence
         shard_commands = None
         groups = None
-        if shards > 1:
+        scope_methods = discovered
+        if part is not None:
+            # A part always runs through the method filter, even with one shard, so a
+            # part can never execute methods outside its assignment.
+            stage = 'part-partition'
+            evidence['discovered_sha256'] = discovered_sha256(discovered)
+            evidence['discovered_methods'] = sorted(discovered)
+            try:
+                assigned = part_methods(discovered, parts)[part]
+            except ValueError:
+                evidence['status'] = 'PART_PARTITION_FAILED'
+                return 2, evidence
+            scope_methods = sorted(assigned.elements())
+            evidence['assigned_methods'] = scope_methods
+        if shards > 1 or part is not None:
             stage = 'shard-discovery'
-            groups = partition_methods(discovered, shards)
+            groups = partition_methods(scope_methods, shards)
             shard_commands = [method_command(args, group) for group in groups]
             results = parallel([[*cmd, '--list-tests'] for cmd in shard_commands], [child_environment] * len(shard_commands), True)
             evidence['shard_discovery'] = []
@@ -236,7 +301,7 @@ def run(scope, root=ROOT, timeout=3000, shards=1):
                 actual.append(Counter(names))
                 evidence['shard_discovery'].append({'exit_code': result.returncode, 'cases': len(names),
                     'output_sha256': hashlib.sha256(result.stdout).hexdigest()})
-            if any(r.returncode for r in results) or not valid_partition(discovered, groups, actual):
+            if any(r.returncode for r in results) or not valid_partition(scope_methods, groups, actual):
                 evidence['status'] = 'SHARD_DISCOVERY_PARTITION_FAILED'
                 return 2, evidence
             evidence['partition'] = {'status': 'EXACT_DISJOINT_COMPLETE_MULTISET', 'shards': len(groups),
@@ -251,7 +316,7 @@ def run(scope, root=ROOT, timeout=3000, shards=1):
         if shard_commands is None:
             path, environment = marked(child_environment, 0); markers.append(path)
             execution = capture([*args, '--output', 'Detailed'], root, remaining(), env=environment)
-            report, complete = execution_evidence(execution, discovered, root)
+            report, complete = execution_evidence(execution, scope_methods, root)
             evidence.update(report)
             native_code = execution.returncode or 2
         else:
@@ -299,6 +364,21 @@ def run(scope, root=ROOT, timeout=3000, shards=1):
                 evidence['status'] = 'INTERRUPTED_DEADLINE' if interrupted else 'GATE_EXECUTION_FAILED'
                 evidence['interrupted_stage'] = stage
                 return 2, evidence
+        if complete and part is not None:
+            # The coverage verdict needs the union of every part's observations; the
+            # merge (scripts/api_gate_merge.py) evaluates it. This part only proves
+            # its target did not change and pins exactly which captures it wrote.
+            remaining()
+            stage = 'critical-write-capture-manifest'
+            critical_write_coverage.verify_target(coverage_run)
+            evidence['critical_write_capture'] = {
+                'run_id': coverage_run.run_id, 'contract_sha256': coverage_run.contract_sha256,
+                'target': {'commit': coverage_run.commit, 'tree': coverage_run.tree}, 'scope': coverage_run.scope,
+                'directory': coverage_run.directory.name,
+                'capture_report_hashes': critical_write_coverage.capture_manifest(coverage_run)}
+            remaining()
+            evidence['status'] = PART_PASS
+            return 0, evidence
         if complete:
             remaining()
             if coverage_run is not None:
@@ -324,6 +404,7 @@ def run(scope, root=ROOT, timeout=3000, shards=1):
         return 2, evidence
     except Exception:
         evidence['status'] = 'GATE_EXECUTION_FAILED'
+        evidence['interrupted_stage'] = stage
         return 2, evidence
     finally:
         evidence['elapsed_seconds'] = round(time.monotonic() - started, 3)
@@ -333,13 +414,21 @@ def run(scope, root=ROOT, timeout=3000, shards=1):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scope', choices=('all', 'unit', 'integration'), required=True)
-    parser.add_argument('--shards', type=int, choices=range(1, 5), default=None)
+    parser.add_argument('--shards', type=int, choices=range(1, 6), default=None)
+    # Multi-runner CI: this runner executes only part --part of --parts; the merged
+    # verdict comes from scripts/api_gate_merge.py over every part's evidence.
+    parser.add_argument('--part', type=int, choices=range(0, MAX_PARTS), default=None)
+    parser.add_argument('--parts', type=int, choices=range(1, MAX_PARTS + 1), default=1)
     args = parser.parse_args()
     shards = args.shards if args.shards is not None else int(os.environ.get('POSEIDON_API_GATE_SHARDS', '1')) if args.scope == 'integration' else 1
-    code, evidence = run(args.scope, shards=shards)
+    part = args.part if args.parts > 1 else None
+    if args.parts > 1 and args.part is None or args.parts == 1 and args.part not in (None, 0):
+        parser.error('--part is required with --parts > 1')
+    code, evidence = run(args.scope, shards=shards, part=part, parts=args.parts)
     directory = ROOT / '.runtime/api-gate'
     directory.mkdir(parents=True, exist_ok=True)
-    (directory / (args.scope + '.json')).write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
+    name = args.scope if part is None else f'{args.scope}-part{part}'
+    (directory / (name + '.json')).write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(evidence))
     return code
 

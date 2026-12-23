@@ -5,7 +5,7 @@ using Poseidon.Persistence;
 
 namespace Poseidon.Api;
 
-internal sealed record DailyApplyResult(DailyRecordDto? Record, int Status = 200, string? Code = null);
+internal sealed record DailyApplyResult(DailyRecordDto? Record, int Status = 200, string? Code = null, string? Field = null);
 
 // Transaction-owning ordinary/offline adapters validate live trusted actor,
 // vessel, mode and command authority before and after this awaited apply. This
@@ -29,7 +29,7 @@ internal static class DailyOperationsWriter
         // before any business row changes, against the actor's current scope.
         var previous=row==null?new SortedDictionary<string,DailyValue>(StringComparer.Ordinal)
             :JsonSerializer.Deserialize<SortedDictionary<string,DailyValue>>(row.FieldsJson)??new(StringComparer.Ordinal);
-        if (!await references.VerifyChanged(new(db,actor,vessel,kind,now,fields),fields,previous,ct)) return new(null,400,"linked_resource_unavailable");
+        if (await references.RefusedLink(new(db,actor,vessel,kind,now,fields),fields,previous,ct) is { } refused) return new(null,400,"linked_resource_unavailable",refused);
         if (row==null) { row=new(){TenantId=db.TenantId,VesselId=vessel,Id=command.Id,Kind=kind,SourceVersion=DailyOperationsPolicy.SourceVersion}; db.DailyOperations.Add(row); }
         else row.Revision++;
         var fieldsJson=JsonSerializer.Serialize(fields);

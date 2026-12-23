@@ -73,9 +73,9 @@ public static class PmsCommandCenterEndpoints
                 foreach (var p in rows)
                 {
                     var inputs = p.Row.Inputs;
-                    var classified = PmsCommandCenterPolicy.Classify(p.Row.Id, p.Row.Revision, p.Row.AssetId, p.Row.Due, inputs.Criticality, p.Row.AssetCriticality,
+                    var classified = PmsCommandCenterPolicy.Classify(p.Row.Id, p.Row.Revision, p.Row.AssetId, p.Row.Due, p.Held?.Critical == true ? EquipmentCriticality.Critical : inputs.Criticality, p.Row.AssetCriticality,
                         inputs.TimeZone, p.SourceObservedAt, now);
-                    if (classified == null) { if (PmsCommandCenterPolicy.IsCritical(inputs.Criticality, p.Row.AssetCriticality)) quietCritical++; else quiet++; continue; }
+                    if (classified == null) { if (p.Held?.Critical == true || PmsCommandCenterPolicy.IsCritical(inputs.Criticality, p.Row.AssetCriticality)) quietCritical++; else quiet++; continue; }
                     (classified.Value.Section == "critical_overdue_jobs" ? critical : other).Add(classified.Value.Item);
                 }
                 sections.Add(PmsCommandCenterPolicy.Section("critical_overdue_jobs", critical, quietCritical, now));
@@ -96,7 +96,7 @@ public static class PmsCommandCenterEndpoints
         if (!DefectEndpoints.CanRead(actor)) sections.Add(PmsCommandCenterPolicy.Unavailable("condition_alerts", "DEFECT_ACCESS_REQUIRED", true));
         else
         {
-            var defects = await db.Defects.AsNoTracking().Where(d => d.VesselId == vessel).OrderBy(d => d.Id).Take(DefectLimit + 1)
+            var defects = await db.Defects.AsNoTracking().Kept(db).Where(d => d.VesselId == vessel).OrderBy(d => d.Id).Take(DefectLimit + 1)
                 .Select(d => new { d.Id, d.Revision, d.FieldsJson, d.SavedAt }).ToArrayAsync(ct);
             if (defects.Length > DefectLimit) sections.Add(PmsCommandCenterPolicy.Unavailable("condition_alerts", "DEFECT_PROJECTION_LIMIT_EXCEEDED"));
             else
@@ -106,6 +106,9 @@ public static class PmsCommandCenterEndpoints
                 var records = (await db.DefectLifecycleRecords.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.DefectId)).ToArrayAsync(ct))
                     .GroupBy(r => r.DefectId).ToDictionary(g => g.Key, g => g.Select(r => new DefectLifecycleEntry(r.Id, r.Sequence, r.Kind, r.StageAfter, r.DefectRevision,
                         r.Criticality, r.MeasureKind, r.Temporary, r.ExpiresAt, r.MeasureId, r.Outcome, r.ActorId, r.RecordedAt)).ToArray());
+                var rated = await DefectLifecycleReader.Criticality(db, vessel, ids, ct);
+                // NP-01 safety QA7, finding 2: a closure counts for RELEASE only as GO counts it: through the person-checked reader (DefectLifecycleReader.ClosedRevisions).
+                var counted = await DefectLifecycleReader.ClosedRevisions(db, vessel, ids, ct);
                 var items = new List<PmsCommandItem>(); var quiet = 0;
                 foreach (var d in defects)
                 {
@@ -114,9 +117,15 @@ public static class PmsCommandCenterEndpoints
                     catch (InvalidDataException) { items.Add(new("Defect", d.Id, d.Revision, "REVIEW", [new("DEFECT_FIELDS_UNAVAILABLE")], d.SavedAt, PmsCommandCenterPolicy.FreshnessUnknown)); continue; }
                     var lifecycle = heads.Contains(d.Id) ? DefectLifecyclePolicy.Evaluate(records.GetValueOrDefault(d.Id) ?? [], declared, d.Revision, now) : null;
                     var closedAt = records.GetValueOrDefault(d.Id)?.LastOrDefault(r => r.Kind == "CLOSE");
+                    var closedCounts = counted.TryGetValue(d.Id, out var closedRevision) && closedRevision == d.Revision;
                     var item = lifecycle?.Stage == DefectLifecyclePolicy.Closed && closedAt != null && closedAt.DefectRevision != d.Revision
                         ? new PmsCommandItem("Defect", d.Id, d.Revision, "REVIEW", [new("DECLARATION_CHANGED_AFTER_CLOSURE")], d.SavedAt, PmsCommandCenterPolicy.Current)
+                        // A lifecycle closed by persons the reader cannot tell apart (an old single-person closure, an unlinked account) is not closed: it needs review.
+                        : lifecycle?.Stage == DefectLifecyclePolicy.Closed && !closedCounts
+                        ? new PmsCommandItem("Defect", d.Id, d.Revision, lifecycle!.Critical || declared is not ("High" or "Medium" or "Low") ? "CRITICAL" : "REVIEW", [new(PmsCommandCenterPolicy.ClosureUnconfirmed)], d.SavedAt, PmsCommandCenterPolicy.Current)
                         : PmsCommandCenterPolicy.DefectAlert(d.Id, d.Revision, lifecycle, declared, d.SavedAt);
+                    // One person lowered the criticality: it stays on the list until another person has assessed it.
+                    if (item == null && rated[d.Id].Lowered && !closedCounts) item = new("Defect", d.Id, d.Revision, "REVIEW", [new("CRITICALITY_LOWERED_UNCONFIRMED")], d.SavedAt, PmsCommandCenterPolicy.Current);
                     if (item == null) quiet++; else items.Add(item);
                 }
                 sections.Add(PmsCommandCenterPolicy.Section("condition_alerts", items, quiet, now));

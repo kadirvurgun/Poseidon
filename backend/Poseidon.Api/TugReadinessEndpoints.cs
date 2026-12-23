@@ -13,7 +13,7 @@ public sealed record TowEquipmentSaveCommand(Guid ClientId, uint? BaseVersion, T
 public sealed record TowEquipmentVerifyCommand(uint ExpectedVersion, long ExpectedRevision, string Outcome, Guid AuthorityId, string? Reason = null);
 
 public sealed record TugReadinessDecisionDto(Guid Id, Guid AssignmentId, long AssignmentRevision, string Decision, string AssessedState, string AssessmentHash,
-    string Reason, string Duty, DateTimeOffset RecordedAt, bool Replayed = false);
+    string Reason, string Duty, DateTimeOffset RecordedAt, Guid ActorId, bool Replayed = false);
 public sealed record TugReadinessView(TugAssignmentDto Assignment, string State, TugReadinessCategoryState[] Categories, string[] CriticalBlockers,
     string[] ReviewReasons, string[] Conditions, string AssessmentHash, string? RequiredBollardPull, string? AvailableBollardPull, string? BollardPullMargin,
     TugReadinessCheck[] Checks, TugConflictReason[] Conflicts, TugReadinessDecisionDto[] Decisions, TugAuthorityDto[] Authorities, bool CanDecide,
@@ -42,7 +42,7 @@ public static class TugReadinessEndpoints
     }
 
     private static TugReadinessDecisionDto Dto(TugReadinessDecision d, bool replayed = false) => new(d.Id, d.AssignmentId, d.AssignmentRevision, d.Decision, d.AssessedState,
-        d.AssessmentHash, d.Reason, d.Duty, d.RecordedAt, replayed);
+        d.AssessmentHash, d.Reason, d.Duty, d.RecordedAt, d.ActorId, replayed);
 
     // Resolves an assignment the actor may see through both the request context and the assigned tug.
     private static async Task<(TugAssignmentProposal? P, TugJob? Job, IResult? Failure)> Assignment(HttpContext h, PoseidonDbContext db, TrustedActor a, string action, Guid vessel, Guid id, CancellationToken ct) {
@@ -110,6 +110,7 @@ public static class TugReadinessEndpoints
             if (assessment.Outcome.Hash != command.ExpectedAssessmentHash) return await TugReadinessHttp.Fail(h, Decide, 409, "assessment_stale", p.Id);
             var refusal = TugReadinessDecisionPolicy.Refusal(command.Decision, assessment.Outcome.State, command.Reason);
             if (refusal != null) return await TugReadinessHttp.Fail(h, Decide, refusal == "tug_go_not_permitted" ? 422 : 400, refusal, p.Id);
+            if (command.Decision == "GO" && await TugWeatherReader.TookAdverseAway(db, p, a.Id, ct) is { } removed) return await TugReadinessHttp.Fail(h, Decide, removed == TugWeatherReader.RemovedByDecider ? 403 : 409, removed, p.Id);
             var decision = new TugReadinessDecision { TenantId = a.TenantId, VesselId = vessel, Id = Guid.NewGuid(), AssignmentId = p.Id, AssignmentRevision = p.Revision,
                 TugId = p.TugId, Decision = command.Decision, AssessedState = assessment.Outcome.State, AssessmentHash = assessment.Outcome.Hash, Reason = command.Reason,
                 ActorId = a.Id, AuthorityId = grant.Id, Duty = grant.Duty, RecordedAt = now };
@@ -148,7 +149,7 @@ public static class TugReadinessEndpoints
         var grants = TugOperationsAuthorities.Resolve(h, a, tug, TugOperationsAuthorities.EngineDuties);
         await TugReadinessHttp.Observe(h, EquipmentRead, "Success", tug);
         return Results.Ok(new TowEquipmentView(assessment, EquipmentWrite(a, tug), grants.Length > 0 && TugReadinessHttp.Write(a, tug), TugOperationsAuthorities.Dto(grants),
-            TowEquipmentPolicy.Kinds, TowEquipmentPolicy.Conditions));
+            TowEquipmentPolicy.Recordable, TowEquipmentPolicy.Conditions));
     }
 
     private static TowEquipmentDto ItemDto(TowEquipmentRevision r, uint version, bool replayed) => new(r.ItemId, r.VesselId, r.Revision, version, r.Inputs(), r.Provenance, r.SavedAt, replayed);
@@ -231,10 +232,12 @@ public static class TugReadinessEndpoints
                     return await TugReadinessHttp.Fail(h, EquipmentCommand, 409, "idempotency_key_reused", id);
                 var saved = await db.TowEquipmentVerifications.AsNoTracking().SingleAsync(v => v.Id == receipt.RecordId && v.VesselId == tug, ct);
                 await TugReadinessHttp.Observe(h, EquipmentCommand, "Success", id);
-                return Results.Ok(new TowEquipmentVerificationDto(saved.Id, saved.ItemRevision, saved.Outcome, saved.Reason, saved.Duty, saved.RecordedAt));
+                return Results.Ok(new TowEquipmentVerificationDto(saved.Id, saved.ItemRevision, saved.Outcome, saved.Reason, saved.Duty, saved.RecordedAt, saved.ActorId));
             }
             if (item.Version != command.ExpectedVersion || item.Revision != command.ExpectedRevision) return await TugReadinessHttp.Fail(h, EquipmentCommand, 409, "version_conflict", id);
-            if (item.ActorId == a.Id) return await TugReadinessHttp.Fail(h, EquipmentCommand, 403, "separation_of_duties", id);
+            // NP-02 QA5: compared both ways; the verifier and every writer of the item must be linked to persons (PersonAccounts.Distinct).
+            if (await PersonAccounts.Distinct(db, a.Id, [item.ActorId, .. await db.TowEquipmentRevisions.Where(r => r.ItemId == id && r.VesselId == tug).Select(r => (Guid?)r.ActorId).Distinct().ToArrayAsync(ct)], ct) is { } distinct)
+                return await TugReadinessHttp.Fail(h, EquipmentCommand, PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct, id);
             var now = TugReadinessHttp.Now(h);
             var verification = new TowEquipmentVerification { TenantId = a.TenantId, VesselId = tug, Id = Guid.NewGuid(), ItemId = item.Id, ItemRevision = item.Revision,
                 Outcome = command.Outcome, Reason = command.Reason, ActorId = a.Id, AuthorityId = grant.Id, Duty = grant.Duty, RecordedAt = now };
@@ -243,7 +246,7 @@ public static class TugReadinessEndpoints
                 ResourceId = item.Id, RecordId = verification.Id, Revision = item.Revision, Version = item.Version, CommittedAt = now });
             await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
             await TugReadinessHttp.Observe(h, EquipmentCommand, "Success", item.Id);
-            return Results.Ok(new TowEquipmentVerificationDto(verification.Id, verification.ItemRevision, verification.Outcome, verification.Reason, verification.Duty, verification.RecordedAt));
+            return Results.Ok(new TowEquipmentVerificationDto(verification.Id, verification.ItemRevision, verification.Outcome, verification.Reason, verification.Duty, verification.RecordedAt, verification.ActorId));
         } catch (Exception e) when (PostgresFailure.IsDatabase(e)) {
             return await TugReadinessHttp.Database(h, db, tx, EquipmentCommand, e, id);
         }

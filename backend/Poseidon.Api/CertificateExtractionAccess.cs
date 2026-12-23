@@ -18,10 +18,7 @@ internal static class CertificateExtractionAccess
     internal static bool Permission(TrustedActor? a)=>a?.HasWriteAttribution==true && CertificateReader.Read(a) && a.Permissions.Contains("file.read") && a.Permissions.Contains("certificate.extract");
     private static string Storage(HttpContext h)=>RegisterStorage.Hash(JsonSerializer.Serialize(h.RequestServices.GetRequiredService<SecureFileSettings>().Snapshot()));
     private static string Personal(HttpContext h)=>RegisterStorage.Hash(JsonSerializer.Serialize(CrewFilePolicy.Current(h)));
-    internal static bool Human(HttpContext h,TrustedActor actor) {
-        var members=h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m=>m.TenantId==actor.TenantId && m.ActorId==actor.Id).Take(2).ToArray();
-        return members.Length==1 && members[0].ActorKind=="Human";
-    }
+    internal static bool Human(HttpContext h,TrustedActor actor)=>HumanMembership.Is(h,actor);
     internal static async Task<CertificateExtractionSource?> Read(PoseidonDbContext db,HttpContext h,Guid vessel,Guid certificate,Guid? assignment,uint expected,string? purpose,CancellationToken ct)
     {
         var a=Actor(h);if(!Permission(a) || db.TenantId!=a!.TenantId || !await a.Scope(db.Vessels.AsNoTracking()).AnyAsync(v=>v.Id==vessel,ct))return null;

@@ -137,5 +137,7 @@
   "complianceAssessmentTo": "Ende des Bewertungszeitraums (ausschließlich)",
   "complianceSourceCriterion": "Code des Quellenkriteriums",
   "complianceAssessmentSource": "Quellenreferenz der qualifizierten Bewertung",
-  "complianceCriterionOutcome": "Ergebnis des Quellenkriteriums"
+  "complianceCriterionOutcome": "Ergebnis des Quellenkriteriums",
+  "yes": "Ja",
+  "no": "Nein"
 }

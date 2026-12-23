@@ -53,14 +53,6 @@
 .enterprise-nav-item[aria-current="page"] svg { color: var(--sidebar-primary); }
 .enterprise-nav-indicator { width: 5px; height: 5px; margin-inline-start: auto; border-radius: 50%; background: var(--sidebar-primary); }
 .enterprise-nav-loading { color: var(--muted-foreground); padding: 12px; font-size: 12px; }
-.enterprise-role-settings { margin:0 0 6px; border-bottom: 1px solid var(--sidebar-border); color: var(--sidebar-foreground); padding-bottom:6px; }
-.enterprise-shell .enterprise-sidebar .enterprise-role-settings > summary { color:var(--sidebar-foreground); min-height:40px; box-sizing:border-box; cursor:pointer; font-size:12px; padding:9px 10px; }
-.enterprise-role-settings .workspace-role-navigation { display: flex; flex-direction: column; align-items: stretch; border: 0; padding: 8px 4px; gap: 9px; background: transparent; font-size: 11px; color: var(--sidebar-muted-foreground); }
-.enterprise-role-settings .workspace-role-navigation p { font-size: 10px; color: var(--muted-foreground); }
-.enterprise-role-settings .workspace-role-navigation nav > div { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
-.enterprise-role-settings .workspace-role-navigation button, .enterprise-role-settings .workspace-role-navigation select { background: var(--sidebar-accent); border-color: var(--sidebar-border); color: var(--sidebar-foreground); font-size: 11px; padding: 8px; }
-.enterprise-role-settings .workspace-role-navigation label { display:grid; gap:6px; color:var(--sidebar-foreground); }
-.enterprise-role-settings .workspace-role-navigation select { width:100%; min-width:0; }
 .enterprise-sidebar-footer { flex:0 0 auto; display: flex; align-items: center; gap: 10px; padding:12px 16px; border-top:1px solid var(--sidebar-border); min-height:64px; }
 .enterprise-workspace-avatar { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: max(0px, calc(9px + var(--radius-delta))); background: var(--sidebar-accent); color: var(--sidebar-primary); font-size: 10px; font-weight: 700; }
 .enterprise-sidebar-footer > div { min-width: 0; flex: 1; }
@@ -109,7 +101,7 @@
 .enterprise-shell .product-session p { margin: 0; }
 .enterprise-shell .product-session strong { color: var(--foreground); font-weight: 550; }
 .enterprise-shell .product-session .primary-button { margin: 0; }
-.enterprise-shell .product-detail, .enterprise-shell .regulatory-profile, .enterprise-shell .directory-editor, .enterprise-shell .control-evidence article, .enterprise-shell .regulatory-qualification { border: 1px solid var(--border); border-radius: max(0px, calc(11px + var(--radius-delta))); background: var(--card); box-shadow: 0 2px 6px color-mix(in srgb, var(--shadow-color) 2%, transparent); padding: 22px; margin: 20px 0; }
+.enterprise-shell .product-detail, .enterprise-shell .regulatory-profile, .enterprise-shell .control-evidence article, .enterprise-shell .regulatory-qualification { border: 1px solid var(--border); border-radius: max(0px, calc(11px + var(--radius-delta))); background: var(--card); box-shadow: 0 2px 6px color-mix(in srgb, var(--shadow-color) 2%, transparent); padding: 22px; margin: 20px 0; }
 .enterprise-shell .product-detail > h2, .enterprise-shell .product-detail > h3 { margin-bottom: 12px; }
 .enterprise-shell .product-detail > button { margin-block:8px; margin-inline:0 8px; }
 .enterprise-shell dl { color: var(--foreground); font-size: 12px; }
@@ -141,7 +133,6 @@
 .enterprise-shell .profile-draft-note { background: var(--warning-surface); border-color: var(--warning-border); font-size: 12px; border-radius: 5px; }
 .enterprise-shell .profile-context { background: var(--muted); border: 1px solid var(--border); border-radius: max(0px, calc(8px + var(--radius-delta))); }
 .enterprise-shell .required-data-controls { gap: 8px; }
-.enterprise-shell .directory-editor fieldset { padding: 0; }
 .enterprise-shell .crew-shell nav, .enterprise-shell main > nav, .enterprise-shell main > section > nav { gap: 6px; padding: 9px 0; }
 .enterprise-shell main nav a { display: inline-flex; align-items: center; padding: 7px 12px; margin: 2px; border: 1px solid var(--border); border-radius: max(0px, calc(7px + var(--radius-delta))); font-size: 12px; background: var(--card); }
 .enterprise-shell main nav a[aria-current="page"] { background: var(--accent); color: var(--primary); border-color: var(--border); }
@@ -244,11 +235,12 @@
   .enterprise-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .enterprise-shell .enterprise-topbar { gap: 0 9px; padding-inline: 12px; }
   .enterprise-breadcrumb strong { font-size: 11px; }
-  .enterprise-topbar-actions { gap: 8px; }
+  /* UAT4 added the notice bell: at narrow widths the actions wrap instead of pushing sign-out off screen (axe target-size, 320 px reflow). */
+  .enterprise-topbar-actions { gap: 8px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; max-width: 100%; }
   .enterprise-shell .enterprise-search-trigger[data-slot="button"] { width:var(--button-height); min-width:var(--button-height); padding:0; }
   .enterprise-topbar .workspace-global-context { flex-direction:row; align-items:center; gap:8px 12px; font-size:11px; }
   .enterprise-topbar .workspace-global-context .context-role { flex-basis:100%; }
-  .enterprise-shell .product-detail, .enterprise-shell .regulatory-profile, .enterprise-shell .directory-editor { padding: 17px; }
+  .enterprise-shell .product-detail, .enterprise-shell .regulatory-profile { padding: 17px; }
   .enterprise-shell .product-table th, .enterprise-shell .product-table td { padding: 11px 12px; }
   .enterprise-shell .directory-search { align-items: stretch; flex-direction: column; }
   .enterprise-shell .directory-search .form-actions { max-width: none; flex: auto; }

@@ -10,10 +10,14 @@ export type LedgerReviewState = 'REVIEW_REQUIRED' | 'UNKNOWN' | 'NO_DISCREPANCY_
 export type FuelLedgerCheck = { state: LedgerReviewState; differenceMt: string | null; reason: string | null }
 export type FuelLedgerAssessment = { recordId: string; reviewState: LedgerReviewState; balance: FuelLedgerCheck; continuity: FuelLedgerCheck; previousRecordId: string | null; flags: string[]; basis: string[] }
 export type FuelLedgerEntry = { record: ShipOpsRecord; assessment: FuelLedgerAssessment }
-export type FuelLedger = { vesselId: string; entries: FuelLedgerEntry[]; unplaced: ShipOpsRecord[]; window: number; truncated: boolean; unit: 'mt'; grouping: string; qualifications: string[]; sourceVersion: string }
+export type FuelLedger = { vesselId: string; entries: FuelLedgerEntry[]; unplaced: ShipOpsRecord[]; window: number; truncated: boolean; unit: 'mt'; grouping: string; qualifications: string[]; sourceVersion: string
+  /** Cancelled records of the same period, left out of the entries and of every figure. */
+  cancelled: number }
 export type PortTimelineAssessment = { recordId: string; reviewState: LedgerReviewState; durationState: 'KNOWN' | 'UNKNOWN'; durationTicks: string | null; flags: string[] }
 export type PortTimelineEntry = { record: ShipOpsRecord; assessment: PortTimelineAssessment }
-export type PortTimeline = { vesselId: string; entries: PortTimelineEntry[]; unplaced: ShipOpsRecord[]; window: number; truncated: boolean; durationUnit: 'tick'; qualifications: string[]; sourceVersion: string }
+export type PortTimeline = { vesselId: string; entries: PortTimelineEntry[]; unplaced: ShipOpsRecord[]; window: number; truncated: boolean; durationUnit: 'tick'; qualifications: string[]; sourceVersion: string
+  /** Cancelled records of the same period, left out of the entries and of every figure. */
+  cancelled: number }
 
 const states: readonly string[] = ['REVIEW_REQUIRED', 'UNKNOWN', 'NO_DISCREPANCY_DETECTED']
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -34,17 +38,17 @@ function overall(state: unknown, flags: string[], parts: string[]) {
   if (state !== expected) fail()
 }
 function common(value: unknown, vessel: string, keys: readonly string[]) {
-  if (!isGuid(vessel) || !exact(value, keys) || value.vesselId !== vessel || value.window !== 100 || typeof value.truncated !== 'boolean' || value.sourceVersion !== shipOpsSourceVersion || !codes(value.qualifications) ||
+  if (!isGuid(vessel) || !exact(value, keys) || value.vesselId !== vessel || value.window !== 100 || typeof value.truncated !== 'boolean' || !Number.isInteger(value.cancelled) || (value.cancelled as number) < 0 || value.sourceVersion !== shipOpsSourceVersion || !codes(value.qualifications) ||
     !value.qualifications.includes('DERIVED_REVIEW_AID_NOT_VERIFICATION') || value.qualifications.includes('HISTORY_TRUNCATED') !== value.truncated || !Array.isArray(value.entries) || !Array.isArray(value.unplaced) || value.entries.length + value.unplaced.length > 100) fail()
   return value
 }
 export function decodeFuelLedger(input: unknown, vessel: string): FuelLedger {
-  const value = common(input, vessel, ['vesselId', 'entries', 'unplaced', 'window', 'truncated', 'unit', 'grouping', 'qualifications', 'sourceVersion'])
-  if (value.unit !== 'mt' || value.grouping !== 'FUEL_TYPE_ONLY_TANK_REFERENCE_UNAVAILABLE' || !(value.qualifications as string[]).includes('MISSING_TERM_NOT_ASSUMED_ZERO') || !(value.qualifications as string[]).includes('TANK_REFERENCE_UNAVAILABLE')) fail()
+  const value = common(input, vessel, ['vesselId', 'entries', 'unplaced', 'window', 'truncated', 'unit', 'grouping', 'qualifications', 'sourceVersion', 'cancelled'])
+  if (value.unit !== 'mt' || value.grouping !== 'FUEL_TYPE_ONLY_TANKS_NOT_SEPARATED' || !(value.qualifications as string[]).includes('MISSING_TERM_NOT_ASSUMED_ZERO') || !(value.qualifications as string[]).includes('TANKS_NOT_SEPARATED')) fail()
   const entries = (value.entries as unknown[]).map(entry => {
     if (!exact(entry, ['record', 'assessment']) || !exact(entry.assessment, ['recordId', 'reviewState', 'balance', 'continuity', 'previousRecordId', 'flags', 'basis'])) fail()
     const record = decodeShipOpsRecord(entry.record, vessel, 'Fuel'), a = entry.assessment
-    if (a.recordId !== record.id || !(a.previousRecordId === null || isGuid(a.previousRecordId)) || !codes(a.flags) || !codes(a.basis) || !a.basis.includes('TANK_REFERENCE_UNAVAILABLE') || record.canEdit && !record.currentRevision) fail()
+    if (a.recordId !== record.id || !(a.previousRecordId === null || isGuid(a.previousRecordId)) || !codes(a.flags) || !codes(a.basis) || !a.basis.includes('TANKS_NOT_SEPARATED') || record.canEdit && !record.currentRevision) fail()
     const balance = check(a.balance), continuity = check(a.continuity)
     overall(a.reviewState, a.flags, [balance.state, continuity.state])
     return { record, assessment: { ...a, balance, continuity } as FuelLedgerAssessment }
@@ -56,7 +60,7 @@ export function decodeFuelLedger(input: unknown, vessel: string): FuelLedger {
   return { ...(value as unknown as FuelLedger), entries, unplaced }
 }
 export function decodePortTimeline(input: unknown, vessel: string): PortTimeline {
-  const value = common(input, vessel, ['vesselId', 'entries', 'unplaced', 'window', 'truncated', 'durationUnit', 'qualifications', 'sourceVersion'])
+  const value = common(input, vessel, ['vesselId', 'entries', 'unplaced', 'window', 'truncated', 'durationUnit', 'qualifications', 'sourceVersion', 'cancelled'])
   if (value.durationUnit !== 'tick' || !(value.qualifications as string[]).includes('SOF_SIGNATURE_NOT_RECORDED')) fail()
   const entries = (value.entries as unknown[]).map(entry => {
     if (!exact(entry, ['record', 'assessment']) || !exact(entry.assessment, ['recordId', 'reviewState', 'durationState', 'durationTicks', 'flags'])) fail()

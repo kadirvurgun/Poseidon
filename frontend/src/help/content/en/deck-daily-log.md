@@ -15,13 +15,14 @@ The deck daily log keeps the selected ship's **deck watch records** as drafts wi
 - **Master or Chief Officer:** to review the saved log and record that review as a human act (13.03 §2). Only an appointment with the Master or Chief Officer duty can record a deck log review.
 
 ## Before you start
-- In the top context bar, select the **right company and ship**. If no ship is selected, the page shows "Select a ship".
+- Opened without a ship, the page lists the deck log records of every ship you can see, with a vessel column and filter. Rows are drafts as declared on board; a recorded review is not verification. Opening a row opens that ship's record; **New** asks which ship you open the record for.
+- For the one-ship view, select the **right company and ship** in the top context bar.
 - Reading needs `daily.deck.read`. Creating and saving needs `daily.deck.write` and edit rights on this ship; otherwise you see "Read-only access. Editing and saving are not granted."
 - Recording a review needs `daily.deck.write` with edit rights on this ship, `daily.deck.review`, plus a current Master or Chief Officer appointment for this exact record.
 
 ## Step by step
-1. Pick the ship. **Recorded drafts** lists each log by date and revision with "Draft · review required".
-2. Press **New draft** for a **New daily draft**, or open a listed log to **Edit recorded draft**.
+1. The page lists the records of every ship you can see; for one ship use the **Vessel** field above the list. The list shows the date, the revision and the review state. A row opens the record to read.
+2. Press **New** for a **New daily draft**. To change a recorded draft use **Edit**; the form **Edit recorded draft** opens. **Cancel record** (with a reason) is offered only while no review is recorded; the record stays visible as cancelled and counts as no report. A record that another record in use names cannot be cancelled; take the link out there first.
 3. Fill in **Watch context** first (**Log date**, **Watch / period**, **Officer of watch reference**). The officer list only offers people available for the declared log date.
 4. Fill in **Navigation and weather**, **Port and cargo activities** and **Deck work and handover**. For each field choose **Known**, **Unknown** or **Missing**.
 5. Press **Save draft** during or right after the watch. Each save adds a revision to **Recorded revision history**; earlier revisions stay unchanged.

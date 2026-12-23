@@ -21,18 +21,25 @@ public sealed record TugCrewReadinessView(Guid TugId, Guid AssignmentId, string 
 public sealed record TowEquipmentAssessment(Guid TugId, string State, TowEquipmentRow[] Items, TugReadinessCheck[] Checks, DateTimeOffset AssessedAt);
 public sealed record TowEquipmentRow(Guid Id, long Revision, uint Version, TowEquipmentInputs Inputs, string Provenance, DateTimeOffset SavedAt,
     TugReadinessCheck Check, TowEquipmentVerificationDto[] Verifications);
-public sealed record TowEquipmentVerificationDto(Guid Id, long ItemRevision, string Outcome, string? Reason, string Duty, DateTimeOffset RecordedAt);
+public sealed record TowEquipmentVerificationDto(Guid Id, long ItemRevision, string Outcome, string? Reason, string Duty, DateTimeOffset RecordedAt, Guid ActorId);
 public sealed record TugConflictReason(string Kind, string Result, string Reason, Guid? SourceId);
 
 internal static class TugReadinessAssessor
 {
     internal const int Limit = 128;
 
-    internal static async Task<TowEquipmentAssessment> Equipment(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid tug, DateTimeOffset asOf, CancellationToken ct) {
-        var items = await db.TowEquipmentItems.AsNoTracking().Where(x => x.VesselId == tug).OrderBy(x => x.Kind).ThenBy(x => x.Id).Take(Limit).ToArrayAsync(ct);
+    internal static async Task<TowEquipmentAssessment> Equipment(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid tug, DateTimeOffset asOf, CancellationToken ct, IReadOnlyCollection<string>? required = null) {
+        var items = await db.TowEquipmentItems.AsNoTracking().Where(x => x.VesselId == tug).OrderBy(x => x.Kind).ThenBy(x => x.Id).Take(Limit + 1).ToArrayAsync(ct);
+        // A cut list is never taken for the whole list.
+        var truncated = items.Length > Limit; if (truncated) items = items[..Limit];
         var ids = items.Select(x => x.Id).ToArray();
         var verifications = await db.TowEquipmentVerifications.AsNoTracking().Where(v => v.VesselId == tug && ids.Contains(v.ItemId))
             .OrderByDescending(v => v.RecordedAt).Take(Limit * 4).ToArrayAsync(ct);
+        // NP-02 safety QA7, finding 2: a verification counts for GO only when its verifier and every writer of the item (the item and all its revisions) are resolved to persons
+        // and the verifier is none of them (PersonAccounts.Counter), as the verification step itself demands since QA5. An older single-person verification is no evidence.
+        var writers = (await db.TowEquipmentRevisions.AsNoTracking().Where(r => r.VesselId == tug && ids.Contains(r.ItemId)).Select(r => new { r.ItemId, r.ActorId }).Distinct().ToArrayAsync(ct)).ToLookup(r => r.ItemId, r => (Guid?)r.ActorId);
+        var counts = await PersonAccounts.Counter(db, [.. verifications.Select(v => (Guid?)v.ActorId), .. items.Select(x => (Guid?)x.ActorId), .. writers.SelectMany(g => g)], ct);
+        bool Counts(TowEquipmentItem item, TowEquipmentVerification v) => counts(v.ActorId, [item.ActorId, .. writers[item.Id]]);
         // PMS and certificate links are read through their owning gates; without access they stay UNKNOWN.
         var pms = MaintenanceCurrentReader.Permitted(a) ? await MaintenanceCurrentReader.Read(tug, h, db, a, asOf, referenceAt: asOf) : null;
         var certificateIds = items.Where(x => x.CertificateId != null).Select(x => x.CertificateId!.Value).ToArray();
@@ -43,15 +50,18 @@ internal static class TugReadinessAssessor
         var rows = items.Select(x => {
             var own = verifications.Where(v => v.ItemId == x.Id).ToArray();
             var current = own.Where(v => v.ItemRevision == x.Revision).OrderByDescending(v => v.RecordedAt).FirstOrDefault();
-            string? due = x.AssetId == null || pms == null ? null : pms.Where(p => p.Row.AssetId == x.AssetId).Select(p => p.Row.Due.State).ToArray() switch {
-                { Length: 0 } => null, var states => states.Contains("Due") ? "Due" : "NotDue" };
+            string? due = x.AssetId == null || pms == null ? null : pms.Where(p => p.Row.AssetId == x.AssetId || p.Held?.AssetIds.Contains(x.AssetId.Value) == true).Select(p => p.Row.Due.State).ToArray() switch {
+                { Length: 0 } => null, var states => states.Contains("Due") ? "Due" : states.All(s => s == "NotDue") ? "NotDue" : null };
             var certificate = certificates?.SingleOrDefault(c => c.Id == x.CertificateId);
-            var evidence = new TowEquipmentEvidence(current?.Outcome, due, certificate != null, certificate?.ExpiryDate);
+            // The latest verification decides; a refusal always counts (stricter), any other outcome only when Counts holds, otherwise it is missing (UNKNOWN).
+            var outcome = current == null ? null : current.Outcome == TowEquipmentPolicy.NotVerified || Counts(x, current) ? current.Outcome : null;
+            var evidence = new TowEquipmentEvidence(outcome, due, certificate != null, certificate?.ExpiryDate);
             return new TowEquipmentRow(x.Id, x.Revision, x.Version, x.Inputs(), x.Provenance, x.SavedAt,
-                TowEquipmentPolicy.Assess(x.Id, x.Revision, x.Inputs(), evidence, date),
-                own.Take(8).Select(v => new TowEquipmentVerificationDto(v.Id, v.ItemRevision, v.Outcome, v.Reason, v.Duty, v.RecordedAt)).ToArray());
+                TowEquipmentPolicy.Assess(x.Id, x.Revision, x.Inputs(), evidence, date, required),
+                own.Take(8).Select(v => new TowEquipmentVerificationDto(v.Id, v.ItemRevision, v.Outcome, v.Reason, v.Duty, v.RecordedAt, v.ActorId)).ToArray());
         }).ToArray();
-        var checks = rows.Select(r => r.Check).Concat(TowEquipmentPolicy.Missing(items.Select(x => x.Kind))).ToArray();
+        var checks = rows.Select(r => r.Check).Concat(TowEquipmentPolicy.Missing(items.Select(x => x.Kind))).Concat(TowEquipmentPolicy.Contradictions(items.Select(x => (x.Kind, x.Condition)))).ToArray();
+        if (truncated) checks = [.. checks, new("tow_equipment", TugReadinessEngine.Unknown, "EquipmentRecordLimitExceeded")];
         // Open critical defects on the tug block positive readiness; undetermined criticality stays UNKNOWN.
         checks = [.. checks, .. await Defects(db, a, tug, ct)];
         var state = TugReadinessEngine.StateOf(checks);
@@ -60,18 +70,23 @@ internal static class TugReadinessAssessor
 
     internal static async Task<TugReadinessCheck[]> Defects(PoseidonDbContext db, TrustedActor a, Guid tug, CancellationToken ct) {
         if (!DefectAssetContextReader.CanRead(a)) return [new("pms", TugReadinessEngine.Unknown, "DefectAccessRequired")];
-        var defects = await db.Defects.AsNoTracking().Where(d => d.VesselId == tug).OrderBy(d => d.Id).Take(Limit + 1).ToArrayAsync(ct);
+        // A cancelled defect proves nothing, so it is no passed check. It takes no hold away either: only a defect declared Medium or Low, never
+        // Critical, High or unknown, can be cancelled (RecordCancellationPolicy.DefectRefusal).
+        var defects = await db.Defects.AsNoTracking().Kept(db).Where(d => d.VesselId == tug).OrderBy(d => d.Id).Take(Limit + 1).ToArrayAsync(ct);
         if (defects.Length > Limit) return [new("pms", TugReadinessEngine.Unknown, "DefectProjectionLimitExceeded")];
         var result = new List<TugReadinessCheck>();
         // DEV-055: only a human-closed lifecycle for the current declaration revision is not open.
         var closed = await DefectLifecycleReader.ClosedRevisions(db, tug, defects.Select(d => d.Id).ToArray(), ct);
+        var rated = await DefectLifecycleReader.Criticality(db, tug, [.. defects.Select(d => d.Id)], ct);
         foreach (var d in defects) {
             if (closed.TryGetValue(d.Id, out var closedRevision) && closedRevision == d.Revision) { result.Add(new("pms", TugReadinessEngine.Pass, "DefectClosed", false, d.Id, d.Revision)); continue; }
             SortedDictionary<string, DefectFact> fields;
             try { fields = DefectPolicy.ReadFields(d.FieldsJson); } catch (InvalidDataException) { result.Add(new("pms", TugReadinessEngine.Unknown, "DefectFieldsUnavailable", true, d.Id, d.Revision)); continue; }
+            if (rated[d.Id].Lowered) { result.Add(new("pms", TugReadinessEngine.Unknown, "DefectCriticalityLoweredUnconfirmed", true, d.Id, d.Revision)); continue; }
             // Not closed through the DEV-055 lifecycle: the declaration is treated as open.
-            var criticality = fields.TryGetValue("criticality", out var c) && c.State == "Known" ? c.Value : null;
-            result.Add(criticality switch {
+            var criticality = fields.TryGetValue("criticality", out var c) && c.State == "Known" ? c.Value : null; var assessed = rated[d.Id].Assessed;
+            result.Add((criticality == null ? null : DefectLifecyclePolicy.Worse(criticality, assessed)) switch {
+                "Critical" when criticality != "Critical" => new("pms", TugReadinessEngine.Fail, "AssessedCriticalDefectOpen", true, d.Id, d.Revision),
                 "Critical" => new("pms", TugReadinessEngine.Fail, "DeclaredCriticalDefectOpen", true, d.Id, d.Revision),
                 "High" => new("pms", TugReadinessEngine.Condition, "DeclaredHighDefectOpen", false, d.Id, d.Revision),
                 null => new("pms", TugReadinessEngine.Unknown, "DefectCriticalityUnknown", true, d.Id, d.Revision),
@@ -153,16 +168,25 @@ internal static class TugReadinessAssessor
             checks.Add(TugReadinessEngine.FromFact(Category(f.Source), f.State, f.Source + ":" + f.Why, f.Id, f.Revision));
         }
         var crew = await Crew(h, db, a, p, now, ct);
+        var towage = await TowageReader.Read(db, a, p.VesselId, p.JobId, ct);
+        var equipment = await Equipment(h, db, a, p.TugId, p.PlannedEnd, ct, TowagePlanPolicy.RequiredEquipment(towage.Plan, p.TugId, job.Revision));
+        // NP-02: the open questions of the crew and equipment readers are answered only by the qualified records of these two assessments.
+        var proven = TugReadinessEvidencePolicy.CrewProven(crew.EvaluatorState == "Observed", crew.Checks);
+        var changed = await (from x in db.Assets.AsNoTracking() join r in db.AssetRevisions.AsNoTracking() on new { x.VesselId, AssetId = x.Id, x.Revision } equals new { r.VesselId, r.AssetId, r.Revision }
+            where x.VesselId == p.TugId select new { x.Id, r.SavedAt }).ToDictionaryAsync(x => x.Id, x => (DateTimeOffset?)x.SavedAt, ct);
+        checks = [.. checks.Select(c => c.Category switch {
+            "crew" or "certificate" => TugReadinessEvidencePolicy.Crew(c, proven),
+            "equipment" when c.SourceId is { } asset => TugReadinessEvidencePolicy.Equipment(c, [.. equipment.Items.Where(i => i.Inputs.AssetId == asset).Select(i => (i.Inputs.Kind, i.Check.Result,
+                i.Verifications.Where(v => v.ItemRevision == i.Revision && v.Outcome == TowEquipmentPolicy.Verified).Max(v => (DateTimeOffset?)v.RecordedAt)))], changed.GetValueOrDefault(asset)),
+            _ => c })];
         checks.AddRange(crew.Checks.Where(c => c.Category == "crew_competence"));
-        var equipment = await Equipment(h, db, a, p.TugId, p.PlannedEnd, ct);
         checks.AddRange(equipment.Checks.Select(c => c.Category == "pms" ? c : c with { Category = "tow_equipment" }));
         // S8 DEV-087/088: the communication input comes only from a current approved towage plan that covers this
         // tug (otherwise UNKNOWN); an incomplete towage risk briefing is a FAIL that blocks READY.
-        var towage = await TowageReader.Read(db, a, p.VesselId, p.JobId, ct);
         checks.Add(TowagePlanPolicy.Communication(towage.Plan, p.TugId, job.Revision));
         checks.AddRange(TowageBriefingPolicy.Checks(towage.Briefing, towage.Plan, towage.Risk, towage.RiskReadable));
-        // No whole-window weather source exists yet (60.02 paragraph 196): UNKNOWN.
-        checks.Add(new("weather", TugReadinessEngine.Unknown, "WholeWindowWeatherSourceUnavailable"));
+        // NP-02 (60.02 paragraph 196): recorded weather over the whole planned window against the approved limits of the company.
+        checks.AddRange(await TugWeatherReader.Checks(h, db, a, job, p.TugId, p.PlannedStart, p.PlannedEnd, now, ct));
         var capacity = evidence.OwnedBp?.SingleOrDefault(c => c.TugId == p.TugId);
         decimal? available = capacity is { State: "CurrentPlanningCapacity", Tonnes: { } t } && decimal.TryParse(t, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var v) ? v : null;
         var (margin, bp) = TugReadinessEngine.BollardPullMargin(job.RequiredBollardPull, available);

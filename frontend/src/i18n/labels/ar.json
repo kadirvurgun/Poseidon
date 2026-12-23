@@ -137,5 +137,7 @@
   "complianceAssessmentTo": "نهاية فترة التقييم (غير شاملة)",
   "complianceSourceCriterion": "رمز معيار المصدر",
   "complianceAssessmentSource": "مرجع مصدر التقييم المؤهل",
-  "complianceCriterionOutcome": "نتيجة معيار المصدر"
+  "complianceCriterionOutcome": "نتيجة معيار المصدر",
+  "yes": "نعم",
+  "no": "لا"
 }

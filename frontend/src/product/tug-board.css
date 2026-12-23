@@ -52,3 +52,13 @@
 @media (max-width: 1250px) { .tug-board-row-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } }
 @media (max-width: 600px) { .tug-board-row-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 18px; gap: 20px 16px; } .tug-board-identity { grid-column: 1 / -1; } .tug-board-next { align-items: flex-start; padding: 12px 18px; flex-direction: column; gap: 12px; } .enterprise-shell .tug-board-toolbar form { flex-direction: column; align-items: stretch; } .enterprise-shell .tug-board-toolbar .tug-board-search { min-width: 0; max-width: none; } .enterprise-shell .tug-board-toolbar select { width: 100%; } .enterprise-shell .tug-board-toolbar > [data-slot="button"] { width: 100%; } }
 @media (pointer: coarse) { .enterprise-shell .tug-board-window summary, .enterprise-shell .tug-board-why > summary { min-height: 44px; } }
+/* DESIGN-WAVE3-20261206 list/board toggle and board card (IsPanosu.dc.html). */
+.tug-board-view-toggle { display: inline-flex; gap: 2px; margin-inline-start: auto; padding: 3px; border-radius: var(--radius-pill); background: var(--muted); }
+.tug-board-view-toggle.tug-board-view-toggle.tug-board-view-toggle button { min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted-foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.tug-board-view-toggle.tug-board-view-toggle.tug-board-view-toggle button[aria-pressed="true"] { background: var(--card); color: var(--foreground); font-weight: 600; box-shadow: var(--shadow-card); }
+.tug-board-view-toggle button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.tug-board-card { display: flex; flex-direction: column; gap: 6px; }
+.tug-board-card-title { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--primary); }
+.tug-board-card-body { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted-foreground); }
+.tug-board-card-body strong { font-size: 14px; color: var(--foreground); }
+.tug-board-card-badges { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Bugün – gece teması</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0F14;color-scheme:dark}
+summary::-webkit-details-marker{display:none}
+a{color:#F2A766}a:hover{color:#F5C08E}
+</style>
+</helmet>
+<div style="font-family:Geist,system-ui,sans-serif;color:#EADBC6;background:#0B0F14;min-height:1100px;display:flex;flex-wrap:wrap">
+<nav aria-label="Ana menü" style="flex:0 0 88px;background:#070A0E;border-right:1px solid #1C232B;display:flex;flex-direction:column;gap:4px;padding:16px 10px;box-sizing:border-box">
+<a href="Bugun.dc.html" aria-label="POSEIDON" style="align-self:center;width:44px;height:44px;border-radius:14px;background:#2A1C12;display:grid;place-items:center;margin-bottom:14px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F2A766" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9c2 0 2-2 4.5-2S10 9 12 9s2-2 4.5-2S19 9 21 9M3 15c2 0 2-2 4.5-2s2.5 2 4.5 2 2-2 4.5-2 2.5 2 4.5 2"></path></svg></a>
+<sc-for list="{{nav}}" as="item" hint-placeholder-count="7">
+<a href="{{item.href}}" title="{{item.title}}" aria-current="{{item.cur}}" style="{{item.style}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg><span>{{item.label}}</span><sc-if value="{{item.badge}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:6px;right:12px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#E59A1A;color:#2A1600;font-size:11px;font-weight:700;display:grid;place-items:center">{{item.badge}}</span></sc-if></a>
+</sc-for>
+<div style="height:1px;background:#1C232B;margin:8px 6px"></div>
+<sc-for list="{{nav2}}" as="item" hint-placeholder-count="2">
+<a href="{{item.href}}" title="{{item.title}}" aria-current="{{item.cur}}" style="{{item.style}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg><span>{{item.label}}</span></a>
+</sc-for>
+<div style="flex:1"></div>
+<a href="Ayarlar.dc.html" title="Ayarlar" style="{{setStyle}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"></path></svg><span>Ayarlar</span></a>
+<div title="E. Demir · Kaptan" style="align-self:center;margin-top:8px;width:40px;height:40px;border-radius:50%;background:#B4531A;color:#FFF4E6;display:grid;place-items:center;font-size:13px;font-weight:600">ED</div>
+</nav>
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 28px;background:#141A21;border-bottom:1px solid #26303B">
+<label style="display:flex;align-items:center;gap:8px;height:42px;box-sizing:border-box;padding:0 6px 0 14px;border-radius:999px;border:1px solid #26303B;background:#141A21"><span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:#E59A1A"></span><span style="font-size:12px;color:#B09C82">Gemi</span><select style="font:inherit;font-size:14px;font-weight:600;color:#EADBC6;border:0;background:transparent;padding:4px 2px"><option>MV ATLAS</option><option>MV MERIDIAN</option><option>TUG KORFEZ-1</option><option>TUG POSEIDON-2</option><option>Tüm filo</option></select></label>
+<a href="Arama.dc.html" style="flex:1 1 260px;max-width:480px;height:42px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;border-radius:999px;background:#0B0F14;color:#B09C82;text-decoration:none;font-size:14px;font-weight:500"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Ekran, kayıt veya kişi ara<span style="margin-left:auto;font-family:'Geist Mono',monospace;font-size:11px;padding:3px 8px;border-radius:999px;background:#141A21;color:#CFC4B3">⌘K</span></a>
+<div style="flex:1"></div>
+<a href="Asistan.dc.html" style="height:42px;display:flex;align-items:center;gap:8px;padding:0 16px;border-radius:999px;background:#241C38;color:#C4B2FF;text-decoration:none;font-size:14px;font-weight:600"><span aria-hidden="true">✦</span>Asistan<span style="font-family:'Geist Mono',monospace;font-size:11px;color:#C4B2FF">⌘J</span></a>
+<details style="position:relative">
+<summary aria-label="Görünüm ayarları" style="list-style:none;height:42px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:999px;border:1px solid #26303B;background:#141A21;color:#B09C82;font-size:14px;font-weight:500;cursor:pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.9 1.2-1.8l-.4-.9c-.5-1 .2-2.3 1.4-2.3H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"></path><circle cx="7.5" cy="11" r="1.2"></circle><circle cx="10" cy="7.5" r="1.2"></circle><circle cx="14.5" cy="7.5" r="1.2"></circle></svg>Görünüm</summary>
+<div style="position:absolute;right:0;top:50px;z-index:30;width:280px;box-sizing:border-box;background:#141A21;border:1px solid #26303B;border-radius:16px;box-shadow:0 16px 40px rgba(15,27,42,.18);padding:16px;display:flex;flex-direction:column;gap:12px;text-align:left">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#B09C82">Görünüm modu<select style="font:inherit;font-size:14px;font-weight:500;height:42px;padding:0 12px;border:1px solid #3A4654;border-radius:12px;background:#141A21;color:#EADBC6"><option>Sistem</option><option>Açık</option><option selected="">Koyu</option></select></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#B09C82">Renk teması<select style="font:inherit;font-size:14px;font-weight:500;height:42px;padding:0 12px;border:1px solid #3A4654;border-radius:12px;background:#141A21;color:#EADBC6"><option selected="">Deniz mavisi</option><option>Zümrüt</option></select></label>
+<button style="height:42px;border-radius:999px;border:1px solid #3A4654;background:#11161C;color:#B09C82;font:inherit;font-size:14px;font-weight:600;cursor:pointer">Özelleştir…</button>
+<a href="Bugun.dc.html" style="font-size:13px;font-weight:600;text-decoration:none;color:#F2A766">Açık görünüme dön →</a>
+</div>
+</details>
+<button aria-label="Bildirimler, 2 yeni" style="position:relative;width:42px;height:42px;border-radius:50%;border:1px solid #26303B;background:#141A21;color:#CFC4B3;display:grid;place-items:center;cursor:pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"></path></svg><span aria-hidden="true" style="position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:#E5484D;border:2px solid #141A21"></span></button>
+<a href="KayitForm.dc.html" style="height:42px;display:flex;align-items:center;gap:8px;padding:0 18px;border-radius:999px;background:#B4531A;color:#FFF4E6;text-decoration:none;font-size:14px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Yeni</a>
+</header>
+
+<main style="max-width:1300px;width:100%;box-sizing:border-box;margin:0 auto;padding:28px 32px 36px;display:flex;flex-direction:column;gap:20px">
+
+<div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px">
+<div style="flex:1 1 520px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;color:#B09C82">
+<span style="font-weight:600;color:#EADBC6">MV ATLAS</span><span aria-hidden="true">·</span>
+<span>İzmit Körfezi · Demirde</span><span aria-hidden="true">·</span><span style="font-family:'Geist Mono',monospace">Gece vardiyası 00–04 · 02:14 TSİ</span><span aria-hidden="true">·</span><span>Örnek veri</span>
+</div>
+<h1 style="margin:12px 0 0;font-size:38px;line-height:1.1;font-weight:600;letter-spacing:-1.2px">İyi vardiyalar Erkan. <span style="color:#B09C82">3 iş sizi bekliyor.</span></h1>
+</div>
+
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px">
+
+<section aria-label="Öncelikli iş" style="grid-column:span 8;background:#2A1C12;color:#FFF4E6;border-radius:24px;padding:26px 28px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span style="font-size:12px;font-weight:600;letter-spacing:.1em;color:#C9AE8A">ŞİMDİ SİZDE</span><span style="{{heroPill}}">{{heroStatus}}</span><span style="margin-left:auto;font-family:'Geist Mono',monospace;font-size:12px;color:#C9AE8A">PER-G1RKPIX3 · İş izni</span></div>
+<div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:24px">
+<h2 style="flex:1 1 360px;margin:0;font-size:30px;line-height:1.15;font-weight:600;letter-spacing:-.8px">Kapalı alana giriş:<br>Balast tankı 2P</h2>
+<div><div style="font-size:12px;color:#C9AE8A">Son onay</div><div style="font-family:'Geist Mono',monospace;font-size:34px;font-weight:500;letter-spacing:-1px">16:00</div><div style="font-size:13px;font-weight:600;color:{{heroNoteColor}}">{{heroNote}}</div></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div aria-hidden="true" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px"><sc-for list="{{steps}}" as="s" hint-placeholder-count="5"><span style="{{s.bar}}"></span></sc-for></div>
+<ol aria-label="İzin adımları" style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px"><sc-for list="{{steps}}" as="s" hint-placeholder-count="5"><li style="font-size:12px;font-weight:{{s.w}};color:{{s.c}}">{{s.label}}</li></sc-for></ol>
+</div>
+<sc-if value="{{pending}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-wrap:wrap;gap:10px"><button onClick="{{approve}}" style="height:46px;padding:0 22px;border-radius:999px;border:0;background:#F2A766;color:#1A1208;font:inherit;font-size:15px;font-weight:600;cursor:pointer">Onayla</button><a href="KayitListe.dc.html" style="height:46px;display:flex;align-items:center;padding:0 20px;border-radius:999px;border:1px solid #4A3826;color:#FFF4E6;text-decoration:none;font-size:15px;font-weight:500">İncele</a><button style="height:46px;padding:0 18px;border-radius:999px;border:0;background:transparent;color:#E0CCB0;font:inherit;font-size:15px;font-weight:500;cursor:pointer">Geri gönder</button></div>
+</sc-if>
+<sc-if value="{{approved}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display:flex;align-items:center;gap:12px;height:46px;padding:0 6px 0 18px;border-radius:999px;background:#1E3B2C;color:#9EE6BC;font-size:15px;font-weight:600;align-self:flex-start"><span aria-hidden="true">✓</span>Onaylandı · 14:33<button onClick="{{undo}}" style="height:36px;padding:0 14px;border-radius:999px;border:0;background:#2B4F3B;color:#FFF4E6;font:inherit;font-size:13px;font-weight:600;cursor:pointer">Geri al</button></div>
+</sc-if>
+</section>
+
+<section style="grid-column:span 4;background:#141A21;border:1px solid #26303B;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:8px"><h2 style="margin:0;font-size:16px;font-weight:600">Kalkış hazırlığı</h2><span style="margin-left:auto;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#3A2410;color:#F5B971">● İnceleme gerekli</span></div>
+<div style="display:flex;align-items:center;gap:16px">
+<div aria-hidden="true" style="width:88px;height:88px;border-radius:50%;background:conic-gradient(#E59A1A 0 25%,#1E252E 25% 100%);display:grid;place-items:center"><div style="width:68px;height:68px;border-radius:50%;background:#141A21;display:grid;place-items:center;text-align:center"><span style="font-size:22px;font-weight:600;line-height:1">2</span><span style="font-size:11px;color:#B09C82;margin-top:-10px">engel</span></div></div>
+<div style="display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45"><div>Gecikmiş kritik bakım (ana makine)</div><div>Eksik asgari mürettebat kaydı</div></div>
+</div>
+<div style="font-size:12px;color:#B09C82;margin-top:auto">Karar Kaptan’da; sistem yalnız öneri verir.</div>
+<a href="#" style="font-size:14px;font-weight:600;text-decoration:none">Karar kapısını aç →</a>
+</section>
+
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<a href="{{k.href}}" style="grid-column:span 3;text-decoration:none;color:inherit;background:#141A21;border:1px solid #26303B;border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:500;color:#B09C82">{{k.l}}</span><span aria-hidden="true" style="margin-left:auto;width:8px;height:8px;border-radius:50%;background:{{k.dot}}"></span></div>
+<span style="font-size:36px;font-weight:600;letter-spacing:-1px;line-height:1.1">{{k.v}}</span>
+<span style="font-size:12px;font-weight:500;color:{{k.c}}">{{k.s}}</span>
+</a>
+</sc-for>
+
+<section style="grid-column:span 7;background:#141A21;border:1px solid #26303B;border-radius:24px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><h2 style="margin:0;font-size:16px;font-weight:600">Sırada</h2><div style="flex:1"></div>
+<div role="tablist" style="display:flex;gap:6px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div></div>
+<sc-for list="{{tasks}}" as="task" hint-placeholder-count="3">
+<a href="KayitListe.dc.html" style="display:flex;align-items:center;gap:14px;padding:12px;margin:0 -10px;border-radius:16px;text-decoration:none;color:inherit;background:#11161C">
+<span style="{{task.tile}}">{{task.kind}}</span>
+<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">{{task.title}}</div><div style="font-size:13px;color:#B09C82;margin-top:1px">{{task.meta}}</div></div>
+<span style="{{task.pill}}">{{task.status}}</span>
+</a>
+</sc-for>
+</section>
+
+<div style="grid-column:span 5;display:flex;flex-direction:column;gap:16px">
+<section style="background:#241C38;border-radius:24px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#C4B2FF"><span aria-hidden="true" style="width:26px;height:26px;border-radius:8px;background:#141A21;display:grid;place-items:center">✦</span>Asistan önerisi · güven yüksek</div>
+<div style="font-size:16px;font-weight:600;line-height:1.35">Yakıt pompası contası için iş emri açın</div>
+<div style="font-size:13px;line-height:1.5;color:#CFC4B3">3 benzer kayma kaydı ve 400 saat geciken bakım. Kaynaklar: RK-2026-0088, RK-2026-0113, ME-FP-02.</div>
+<sc-if value="{{recOpen}}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:8px"><button onClick="{{accept}}" style="height:38px;padding:0 16px;border-radius:999px;border:0;background:#C4B2FF;color:#1A1230;font:inherit;font-size:13px;font-weight:600;cursor:pointer">Taslak oluştur</button><button style="height:38px;padding:0 14px;border-radius:999px;border:0;background:#141A21;color:#C4B2FF;font:inherit;font-size:13px;font-weight:600;cursor:pointer">Reddet…</button></div></sc-if>
+<sc-if value="{{recDone}}" hint-placeholder-val="{{ false }}"><div role="status" style="font-size:13px;font-weight:600;color:#7FD1A4">✓ İş emri taslağı oluşturuldu · onayınızı bekliyor</div></sc-if>
+</section>
+<section style="background:#141A21;border:1px solid #26303B;border-radius:24px;padding:18px 22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center"><h2 style="margin:0;font-size:16px;font-weight:600">Filom</h2><span style="margin-left:auto;font-size:12px;color:#B09C82">2 gemi · 2 römorkör</span></div>
+<sc-for list="{{fleet}}" as="v" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:12px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:{{v.dot}}"></span><div style="flex:1;min-width:0"><span style="font-weight:600;font-size:14px">{{v.name}}</span><span style="font-size:13px;color:#B09C82"> · {{v.where}}</span></div><span style="font-size:12px;font-weight:500;color:#B09C82">{{v.state}}</span></div>
+</sc-for>
+</section>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { tab:'Onay', approved:false, rec:false }; }
+  renderVals() {
+    const top=[];
+    const navBase='display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 2px;border-radius:14px;text-decoration:none;font-size:11px;font-weight:500;line-height:1.2;text-align:center;position:relative;';
+    const onS='background:#2A1C12;color:#F2D9BC;font-weight:600;box-shadow:inset 3px 0 0 #E08A3C', offS='color:#C9AE8A';
+    const mk=(a,active)=>a.map(i=>({...i,title:i.title||i.label,badge:i.badge||'',cur:i.label===active?'page':'false',style:navBase+(i.label===active?onS:offS)}));
+    const nav=mk([
+      {label:'Bugün',href:'Bugun.dc.html',d:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',badge:'3'},
+      {label:'Filo',href:'GemiKarti.dc.html',d:'M3 17l2 4h14l2-4M5 17v-7h14v7M9 10V5h6v5'},
+      {label:'Operasyon',href:'GunlukKayit.dc.html',d:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM15 9l-2 4-4 2 2-4z'},
+      {label:'Emniyet',href:'KayitListe.dc.html',d:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'},
+      {label:'Teknik',href:'EkipmanAgaci.dc.html',d:'M14 6a4 4 0 0 0 5 5l-8 8a2 2 0 0 1-3-3l8-8a4 4 0 0 0-2-2z'},
+      {label:'Personel',href:'PersonelKarti.dc.html',d:'M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 3a4 4 0 0 1 0 8M22 21c0-3-2-5-4-6'},
+      {label:'Uyum',title:'Uyum ve Denetim',href:'Matris.dc.html',d:'M6 3h9l4 4v14H6zM9 13l2 2 4-4'}],'Bugün');
+    const nav2=mk([
+      {label:'Panolar',href:'Panolar.dc.html',d:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'},
+      {label:'Raporlar',href:'Raporlar.dc.html',d:'M4 20V10M10 20V4M16 20v-7M2 20h20'}],'Bugün');
+    const setStyle=navBase+('Bugün'==='Ayarlar'?onS:offS);
+
+    const pill=(bg,fg)=>`font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;background:${bg};color:${fg}`;
+    const P={wait:pill('#3A2410','#F5B971'),info:pill('#2A2118','#E8B98C'),ok:pill('#12291E','#7FD1A4'),bad:pill('#3B1512','#F2867A'),neu:pill('#1E252E','#C6BBAA')};
+    const ap=this.state.approved;
+    const labels=['Başvuru','Risk / JSA','İzolasyon','Gaz ölçümü','Yetkili onayı'];
+    const cur=ap?5:4;
+    const steps=labels.map((l,i)=>({label:l+(i===4&&!ap?' · siz':''),bar:'height:6px;border-radius:999px;background:'+(i<cur?'#9EE6BC':i===cur?'#F2A766':'#4A3826'),w:i===cur?'600':'500',c:i<=cur?'#FFF4E6':'#C9AE8A'}));
+    const kpis=[
+      {l:'Onayımı bekleyen',v:ap?'2':'3',s:ap?'Bugün dolan yok':'1 tanesi bugün doluyor',c:ap?'#7FD1A4':'#F5B971',dot:ap?'#2FA36B':'#E59A1A',href:'KayitListe.dc.html'},
+      {l:'Açık iş izni',v:'2',s:'Kapalı alan · Elektrik',c:'#B09C82',dot:'#E08A3C',href:'KayitListe.dc.html'},
+      {l:'Gecikmiş kritik bakım',v:'1',s:'Kalkış öncesi kapatılmalı',c:'#F2867A',dot:'#E5484D',href:'#'},
+      {l:'30 günde dolan belge',v:'4',s:'2 sertifika · 2 STCW',c:'#B09C82',dot:'#9AA8B6',href:'#'}];
+    const tile=(bg,fg)=>`width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;font-family:Geist Mono,monospace;font-size:11px;font-weight:500;background:${bg};color:${fg}`;
+    const T={iz:tile('#2A2118','#E8B98C'),rk:tile('#3A2410','#F5B971'),ar:tile('#3B1512','#F2867A'),rm:tile('#1E252E','#C6BBAA')};
+    const all={
+      Onay:[{kind:'İZN',tile:T.iz,title:'Kapalı alan iş izni: Balast tankı 2P giriş',meta:'MV ATLAS · Son: bugün 16:00',status:ap?'✓ Onaylandı':'◷ Onay bekliyor',pill:ap?P.ok:P.wait},
+            {kind:'RSK',tile:T.rk,title:'Römorkör halat riski: kritik bariyer doğrulama',meta:'TUG KORFEZ-1 · Son: 06.12.2026',status:'◐ İncelemede',pill:P.info},
+            {kind:'ARZ',tile:T.ar,title:'Ana makine egzoz sıcaklığı yüksek (3 no’lu silindir)',meta:'MV ATLAS · Kritik',status:'◷ Karar bekliyor',pill:P.bad}],
+      Benim:[{kind:'RMK',tile:T.rm,title:'Ramak kala bildirimi: kök risk değerlendirmesi',meta:'MV ATLAS · Atanan: siz',status:'○ Taslak',pill:P.neu},
+             {kind:'ÖNR',tile:T.rm,title:'Öneri: emniyet faydasını değerlendir',meta:'Filo · Son: 10.12.2026',status:'◐ İncelemede',pill:P.info}],
+      Takip:[{kind:'İZN',tile:T.iz,title:'Jeneratör pano bakımı',meta:'TUG KORFEZ-1 · Başmühendis',status:'✓ Aktif',pill:P.ok}]};
+    const cb='height:32px;padding:0 12px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;';
+    const tabs=[['Onay','Onay bekleyen'],['Benim','Bana atanan'],['Takip','Takip ettiğim']].map(([k,l])=>{const on=this.state.tab===k;return {label:l,sel:on?'true':'false',pick:()=>this.setState({tab:k}),style:cb+(on?'border:0;background:#B4531A;color:#FFF4E6;font-weight:600':'border:1px solid #26303B;background:#141A21;color:#CFC4B3;font-weight:500')};});
+    const fleet=[
+      {name:'MV ATLAS',where:'İzmit Körfezi',state:'İnceleme gerekli',dot:'#E59A1A'},
+      {name:'MV MERIDIAN',where:'Ambarlı’ya seyirde',state:'Normal',dot:'#2FA36B'},
+      {name:'TUG KORFEZ-1',where:'Gebze',state:'Aktif iş',dot:'#E08A3C'},
+      {name:'TUG POSEIDON-2',where:'Dilovası',state:'Hazır',dot:'#2FA36B'}];
+    return { top, nav, nav2, setStyle, steps, kpis, tabs, fleet, tasks:all[this.state.tab],
+      pending:!ap, approved:ap, heroStatus:ap?'✓ Onaylandı':'◷ Onay bekliyor', heroPill:ap?pill('#1E3B2C','#9EE6BC'):pill('#3B2A10','#F5C46B'),
+      heroNote:ap?'Çalışma başlayabilir':'1 sa 28 dk kaldı', heroNoteColor:ap?'#9EE6BC':'#F5C46B',
+      approve:()=>this.setState({approved:true}), undo:()=>this.setState({approved:false}),
+      recOpen:!this.state.rec, recDone:this.state.rec, accept:()=>this.setState({rec:true}) };
+  }
+}
+</script>
+</body>
+</html>

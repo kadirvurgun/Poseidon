@@ -88,7 +88,8 @@ def check(name: str, ok: bool | None, detail: str, locator: str) -> dict:
     return {'check': name, 'result': 'NOT_RUN' if ok is None else 'PASS' if ok else 'FAIL', 'detail': detail, 'source': locator}
 
 
-def rehearse(backup_dir: Path, out_dir: Path, sample: int = 20, seed: int = 0, runner=subprocess.run, clock=utc_now, container=None) -> dict:
+def rehearse(backup_dir: Path, out_dir: Path, sample: int = 20, seed: int = 0, runner=subprocess.run, clock=utc_now, container=None,
+             identity: Path | None = None) -> dict:
     manifest = load_manifest(backup_dir)
     incident = clock()
     container = container or Container(runner)
@@ -97,7 +98,7 @@ def rehearse(backup_dir: Path, out_dir: Path, sample: int = 20, seed: int = 0, r
         env = container.start()
         with tempfile.TemporaryDirectory(prefix='poseidon-dr-objects-') as objects:
             restore_started = clock()
-            restored = restore(backup_dir, DATABASE, Path(objects) / 'restored', env=env, runner=runner)
+            restored = restore(backup_dir, DATABASE, Path(objects) / 'restored', env=env, runner=runner, identity=identity)
             opens = query('SELECT 1', env, runner) == '1'
             facts = {'migration': query('SELECT max("MigrationId") FROM "__EFMigrationsHistory"', env, runner) or None}
             healthy = opens and facts['migration'] == manifest['database'].get('migration')
@@ -164,9 +165,10 @@ def main(argv=None) -> int:
     parser.add_argument('--out-dir', type=Path, default=ROOT / '.runtime' / 'dr')
     parser.add_argument('--sample', type=int, default=20)
     parser.add_argument('--seed', type=int, default=0)
+    parser.add_argument('--identity', type=Path, help='age identity file for an encrypted backup (RAD-003).')
     args = parser.parse_args(argv)
     try:
-        print(json.dumps(rehearse(args.backup, args.out_dir, args.sample, args.seed)))
+        print(json.dumps(rehearse(args.backup, args.out_dir, args.sample, args.seed, identity=args.identity)))
         return 0
     except DrError as error:
         print(json.dumps({'status': 'FAILED', 'cause': str(error)}))

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { formatDay } from '../lib/datetime'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { NotificationInbox } from './NotificationWorkspace'
@@ -6,6 +7,7 @@ import * as service from './notification-inbox-api'
 import { ApiError } from './api'
 import { notificationInbox, notificationPreference, noticeVessel, noticeId } from './notification.test-fixture'
 import type { Session } from './directory-contract'
+import { formatInstant } from '../lib/datetime'
 
 vi.mock('./notification-inbox-api', async original => ({ ...await original<typeof import('./notification-inbox-api')>(), loadInbox: vi.fn(), loadPreference: vi.fn(), sendNoticeCommand: vi.fn() }))
 const session: Session = { authenticated: true, canRead: true, tenantId: noticeVessel, actorId: noticeId, tenantName: 'FICTIONAL tenant', csrfToken: 'synthetic-only', setupRequired: false, canCreate: false, canReadCompanies: false, canSearch: false }
@@ -16,17 +18,27 @@ afterEach(() => vi.resetAllMocks())
 it('shows scoped severity/source/due state and mandatory routing even when advisory notifications are muted', async () => {
   vi.mocked(service.loadPreference).mockResolvedValue({ ...notificationPreference(), mutedAdvisory: true })
   render(<NotificationInbox {...props()} />)
-  expect(await screen.findByText('Critical')).toBeVisible()
+  // UAT5: the notices are a grid; the first notice is open in the side panel with its rule and actions.
+  const detail = within(await screen.findByTestId('notification-detail'))
+  expect(detail.getByText('Critical')).toBeVisible()
   expect(screen.getByRole('heading', { name: 'Maintenance due' })).toBeVisible()
   expect(screen.getByText('Mandatory route · cannot be muted')).toBeVisible()
   expect(screen.getByRole('checkbox')).toBeChecked()
-  expect(screen.getByText('2026-11-05')).toBeVisible()
+  expect(detail.getByText(formatDay('2026-11-05'))).toBeVisible()
   expect(screen.getByText(/in-app delivery only/)).toBeVisible()
   expect(screen.queryByRole('button', { name: /mute critical/i })).not.toBeInTheDocument()
 })
+it('lists notices in a grid, filters them by state and closes the side panel on request', async () => {
+  const first = notificationInbox().items[0]
+  vi.mocked(service.loadInbox).mockResolvedValue({ ...notificationInbox(), items: [first, { ...first, id: '99999999-9999-4999-8999-999999999999', ruleKey: 'FICTIONAL_SECOND', state: 'Acknowledged' }] })
+  render(<NotificationInbox {...props()} />)
+  const grid = await screen.findByRole('table'); expect(within(grid).getAllByRole('row')).toHaveLength(3)
+  fireEvent.click(screen.getByRole('button', { name: /^Acknowledged/ })); expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
+  fireEvent.keyDown(screen.getByTestId('notification-detail'), { key: 'Escape' }); expect(screen.queryByTestId('notification-detail')).toBeNull()
+})
 it('does not infer acknowledgement or preference write authority from read access', async () => {
   vi.mocked(service.loadInbox).mockResolvedValue({ ...notificationInbox(), canAcknowledge: false, canWritePreference: false })
-  render(<NotificationInbox {...props()} />); await screen.findByText('Critical')
+  render(<NotificationInbox {...props()} />); await screen.findByTestId('notification-detail')
   expect(screen.queryByRole('button', { name: 'Acknowledge' })).not.toBeInTheDocument()
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   expect(service.loadPreference).not.toHaveBeenCalled(); expect(service.sendNoticeCommand).not.toHaveBeenCalled()
@@ -68,12 +80,22 @@ it('keeps unavailable policy explicit rather than describing an empty page as he
   render(<NotificationInbox {...props()} />)
   expect(await screen.findByText(/Notification policy unavailable/)).toHaveTextContent('does not mean all clear')
   expect(screen.getByText('No returned notifications on this page.')).toBeVisible()
+  // UAT2 T38: the page names what is missing and where returns and approvals show instead.
+  expect(screen.getByText(/What is missing: an approved notification rule for this vessel/)).toHaveTextContent('approval queue')
+})
+
+// PO navigation test 06.12 finding 1: no full browser load when leaving the notifications page.
+it('leaves the notifications page in place, never through a full browser load', async () => {
+  const { readFileSync } = await import('node:fs')
+  const source = readFileSync(`${process.cwd()}/src/product/NotificationWorkspace.tsx`, 'utf8') // vitest runs from frontend/
+  expect(source).not.toMatch(/location\.(assign|replace|reload)\(|location\.href\s*=/)
+  expect(source).toMatch(/navigateTo\(href\)/)
 })
 
 it('shows unavailable source as unresolved recorded history without acknowledgement or a fabricated clear', async () => {
   vi.mocked(service.loadInbox).mockResolvedValue({ ...notificationInbox(), items: [{ ...notificationInbox().items[0], state: 'SourceUnavailable' }] })
   render(<NotificationInbox {...props()} />)
-  expect(await screen.findByText('Source unavailable')).toBeVisible()
+  expect(within(await screen.findByTestId('notification-detail')).getAllByText('Source unavailable')[0]).toBeVisible()
   expect(screen.getByText(/does not clear or rearm/)).toBeVisible()
   expect(screen.queryByText('Source changed')).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Acknowledge' })).toBeDisabled()
@@ -108,8 +130,8 @@ it('DEV-036 clears quiet hours as an explicit all-null setting', async () => {
 it('DEV-036 shows the server quiet window while the mandatory notice stays visible and actionable', async () => {
   vi.mocked(service.loadInbox).mockResolvedValue({ ...notificationInbox(), quietHoursState: 'Active', quietUntil: '2026-11-20T04:00:00Z' })
   render(<NotificationInbox {...props()} />)
-  expect(await screen.findByText(/Optional notices raised during this period are deferred until/)).toHaveTextContent('2026-11-20T04:00:00Z')
-  expect(screen.getByText('Critical')).toBeVisible()
+  expect(await screen.findByText(/Optional notices raised during this period are deferred until/)).toHaveTextContent(formatInstant('2026-11-20T04:00:00Z'))
+  expect(within(screen.getByTestId('notification-detail')).getByText('Critical')).toBeVisible()
   expect(screen.getByRole('button', { name: 'Acknowledge' })).toBeEnabled()
 })
 it('DEV-036 states that unapplied quiet hours show every notice rather than hiding any', async () => {

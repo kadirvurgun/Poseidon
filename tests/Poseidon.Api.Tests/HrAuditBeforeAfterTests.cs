@@ -109,6 +109,11 @@ public sealed class HrAuditBeforeAfterTests
     [InlineData("LegalEntityRole", "Recorded", "Cancelled", "HrCancelLegalEntityRole")]
     [InlineData("Employment", "Draft", "Active", "HrChangeEmploymentStatus")]
     [InlineData("PlannedAssignment", "Planned", "Approved", "HrChangeAssignmentStatus")]
+    [InlineData("ContractType", "Draft", "Active", "HrChangeContractTypeStatus")]
+    [InlineData("Contract", "InReview", "Active", "HrDecideContract")]
+    [InlineData("ContractEvidence", "Proposed", "Verified", "HrDecideContractEvidence")]
+    [InlineData("ExitPlan", "Approved", "Applied", "HrChangeExitPlanStatus")]
+    [InlineData("Transfer", "InReview", "PartlyApproved", "HrDecideTransfer")]
     public void Append_only_state_changes_bind_to_their_owner_without_copying_the_reason(string kind, string from, string to, string command)
     {
         using var db = Db();

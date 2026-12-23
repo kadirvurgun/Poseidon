@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 // DEFERRED. Existing private HTTPS, strict TLS, signed-provider, isolated PostgreSQL host.
 // Coordinator provisions the disposable writer's mode.tug/mode.cross/tug.read/tug.write
@@ -12,7 +13,7 @@ async function context(page: Page) {
 async function intakeBoard(page: Page) {
     const vessel = await context(page);
     await page.goto(`/app/tug-job-intake?vessel=${vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const label = 'FICTIONAL-TUG-' + crypto.randomUUID();
     await page.getByLabel('Assisted vessel', { exact: true }).fill(label);
     await page.getByLabel('Required BP (tonnes, exact decimal)').fill('45.01');
@@ -29,6 +30,8 @@ async function intakeBoard(page: Page) {
     expect(row.inputs.requestedEnd).toBeNull();
     await expect(page).toHaveURL(new RegExp(`/tug-job-detail/${row.id}\\?vessel=${vessel}`));
     await page.getByRole('link', { name: 'Job board', exact: true }).click();
+    // The jobs of a tug open in the standard grid; the readiness board is its second view.
+    await page.getByRole('group', { name: 'View', exact: true }).getByRole('button', { name: 'Job board', exact: true }).click();
     await page.getByLabel('Search requests', { exact: true }).fill(label);
     await page.getByRole('button', { name: 'Apply filters', exact: true }).click();
     await expect(page.getByRole('link', { name: row.jobNumber, exact: true })).toBeVisible();
@@ -66,7 +69,7 @@ async function denied(page: Page) {
     expect(r.status()).toBe(403);
     expect(await r.text()).not.toContain('vessels');
     await page.goto('/app/tug-command');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByText('Access is not available.', { exact: true })).toBeVisible();
     await expect(page.getByRole('table')).toHaveCount(0);
     const workspace = await (await page.request.get('/api/v1/workspace')).json();
@@ -94,7 +97,7 @@ async function lossReplay(page: Page) {
         return route.continue();
     });
     await page.goto(`/app/tug-job-intake?vessel=${vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByLabel('Assisted vessel', { exact: true }).fill('FICTIONAL response loss');
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByText(/Save outcome uncertain/)).toBeVisible();
@@ -112,7 +115,7 @@ async function planningJourney(page: Page) {
     // current tug.plan.write + editable membership. Missing setup fails; never skip/fake it.
     const vessel = await context(page);
     await page.goto(`/app/tug-job-intake?vessel=${vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByLabel('Assisted vessel', { exact: true }).fill('FICTIONAL planning ' + crypto.randomUUID());
     const created = page.waitForResponse(r => r.url().includes('/api/v1/tug-jobs?') && r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
@@ -152,7 +155,7 @@ async function planningJourney(page: Page) {
     await panel.getByRole('button', { name: 'Remove from draft', exact: true }).click();
     await expect(panel.getByText(/r4 ·/).first()).toBeVisible();
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const detail = await (await page.request.get(`/api/v1/tug-jobs/${job.id}/plan?vessel=${vessel}`)).json();
     expect(detail.plan.revision).toBe(4);
     expect(detail.plan.inputs.plannedEnd).toBeNull();
@@ -163,6 +166,8 @@ async function planningJourney(page: Page) {
     expect(board.items[0].draftPlan.revision).toBe(4);
     expect(board.items[0].request.inputs.requestedStart).toBeNull();
     await page.getByRole('link', { name: 'Job board', exact: true }).click();
+    // The jobs of a tug open in the standard grid; the readiness board is its second view.
+    await page.getByRole('group', { name: 'View', exact: true }).getByRole('button', { name: 'Job board', exact: true }).click();
     await page.getByLabel('Search requests', { exact: true }).fill(job.jobNumber);
     await page.getByRole('button', { name: 'Apply filters', exact: true }).click();
     await expect(page.getByRole('article', { name: job.jobNumber, exact: true })).toContainText('Draft plan');
@@ -219,7 +224,7 @@ async function offlineWindowJourney(page: Page) {
     expect(await page.locator('body').innerText()).not.toContain(start);
     await page.context().setOffline(false);
     await page.goto(url);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const recovered = page.getByRole('region', { name: 'Offline tug draft window', exact: true });
     await expect(recovered.getByLabel('Recover enrollment').getByRole('option')).toHaveCount(2);
     const old = await recovered.getByLabel('Recover enrollment').getByRole('option').nth(1).getAttribute('value');

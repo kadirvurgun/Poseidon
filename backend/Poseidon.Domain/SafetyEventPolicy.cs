@@ -43,7 +43,10 @@ public sealed record SafetyBarrier([property: JsonRequired] Guid Id, [property: 
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SafetyInvestigationContent(string? Scope, [property: JsonRequired] SafetyFactor[] Factors, [property: JsonRequired] SafetyRootCause[] RootCauses,
-    [property: JsonRequired] SafetyBarrier[] Barriers, [property: JsonRequired] string[] Uncertainties, [property: JsonRequired] CertificateFilePin[] Evidence)
+    [property: JsonRequired] SafetyBarrier[] Barriers, [property: JsonRequired] string[] Uncertainties, [property: JsonRequired] CertificateFilePin[] Evidence,
+    // 61.01: the requirement, what the fleet changes because of it and remarks. Left out of the stored text while empty, so older content and its hash stay the same.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? RequirementReference = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FleetChange = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Notes = null)
 { public override string ToString() => nameof(SafetyInvestigationContent); }
 
 public sealed record SafetyActionView(Guid Id, string State, string Effectiveness, Guid OwnerId, Guid? CompletedBy, Guid? VerifiedBy, Guid? EffectivenessBy,
@@ -61,7 +64,15 @@ public static partial class SafetyEventPolicy
     public const string Draft = "DRAFT", Submitted = "SUBMITTED", Returned = "RETURNED", Triaged = "TRIAGED", Investigating = "INVESTIGATING",
         ActionTracking = "ACTION_TRACKING", Closed = "CLOSED", Withdrawn = "WITHDRAWN";
     public static readonly string[] States = [Draft, Submitted, Returned, Triaged, Investigating, ActionTracking, Closed, Withdrawn];
-    public static readonly string[] Categories = ["NEAR_MISS", "INCIDENT", "ACCIDENT", "AUDIT_FINDING", "DEFECT", "FATIGUE", "ENVIRONMENTAL", "CYBER", "OBSERVATION"];
+    // UNSAFE_ACT / UNSAFE_CONDITION (v6 INC unsafe-act, PO UAT 05.12.2026 U-01): an unsafe behaviour or an unsafe state reported on the same
+    // blame-free channel as every other report, so the confidential mode, the identity vault and the triage by a person apply unchanged.
+    // The category classifies what was seen; it never names a person as culpable and opens no disciplinary record.
+    public static readonly string[] Categories = ["NEAR_MISS", "INCIDENT", "ACCIDENT", "AUDIT_FINDING", "DEFECT", "FATIGUE", "ENVIRONMENTAL", "CYBER", "OBSERVATION", "UNSAFE_ACT", "UNSAFE_CONDITION"];
+    // Register tabs of the safety-event list (near-miss-register, incident-register, unsafe-act): a closed name for a closed set of categories.
+    public static readonly IReadOnlyDictionary<string, string[]> CategoryGroups = new Dictionary<string, string[]>(StringComparer.Ordinal)
+    {
+        ["NEAR_MISS"] = ["NEAR_MISS"], ["INCIDENT"] = ["INCIDENT", "ACCIDENT"], ["UNSAFE"] = ["UNSAFE_ACT", "UNSAFE_CONDITION"], ["OBSERVATION"] = ["OBSERVATION"],
+    };
     // NAMED: the reporter is visible to authorised readers. CONFIDENTIAL: the reporter identity lives only in the
     // identity vault (restricted permission + recorded purpose). ANONYMOUS needs the unauthenticated public intake
     // gateway (61.01 §11), which is not configured: an authenticated request can never be anonymous (422).
@@ -173,8 +184,8 @@ public static partial class SafetyEventPolicy
         state != Draft ? SafetyDecision.Fail(409, "invalid_state") : !reporter ? SafetyDecision.Fail(403, "permission_denied") : SafetyDecision.Allowed;
 
     // Triage (SUBMITTED, or a re-triage while TRIAGED) and RETURN (SUBMITTED only). The reporter never triages
-    // their own report. Severity is a human classification; no severity policy source exists, so the read model
-    // marks it SeverityPolicyUnconfigured and nothing derives a severity automatically.
+    // their own report. Severity is a human classification and nothing derives it automatically. Which severity blocks is the tenant's
+    // published SEVERITY_POLICY (UAT4-SEVERITY-POLICY-20261207); without one the read model reports SeverityPolicyUnconfigured.
     public static SafetyDecision Triage(string state, string decision, string? severity, string? investigationRequired, bool reporter)
     {
         if (!In(decision, TriageDecisions)) return SafetyDecision.Fail(400, "invalid_request");
@@ -188,7 +199,7 @@ public static partial class SafetyEventPolicy
     public static bool ValidInvestigation(SafetyInvestigationContent? c)
     {
         if (c == null || !Optional(c.Scope, MaxText) || c.Factors.Length > MaxItems || c.RootCauses.Length > MaxItems || c.Barriers.Length > MaxItems ||
-            c.Uncertainties.Length > MaxItems || !ValidPins(c.Evidence)) return false;
+            c.Uncertainties.Length > MaxItems || !ValidPins(c.Evidence) || !Optional(c.RequirementReference, 500) || !Optional(c.FleetChange, MaxText) || !Optional(c.Notes, MaxText)) return false;
         if (c.Factors.Any(f => f == null || f.Id == Guid.Empty || !In(f.Kind, FactorKinds) || !In(f.Category, FactorCategories) || !Text(f.Statement, 1, MaxText))) return false;
         var factors = c.Factors.Select(f => f.Id).ToHashSet();
         if (factors.Count != c.Factors.Length) return false;
@@ -292,15 +303,29 @@ public static partial class SafetyEventPolicy
         return "EFFECTIVE";
     }
 
-    // Read contract for other packages (ISafetyEventBlockerSource): an open HIGH/CRITICAL event is a blocker
-    // candidate; an untriaged/returned report or an UNASSESSED triage is REVIEW_REQUIRED; nothing is ever READY.
-    public static string? BlockerReason(string state, string? severity) => state switch
+    // Read contract for other packages (ISafetyEventBlockerSource): an untriaged/returned report or an UNASSESSED triage is REVIEW_REQUIRED;
+    // nothing is ever READY. UAT4-SEVERITY-POLICY-20261207: `policy` is the tenant's published severity → outcome mapping
+    // (SafetyEventSeverityPolicy). Without it an open HIGH/CRITICAL event stays a blocker candidate and any other triaged severity is
+    // SEVERITY_POLICY_UNCONFIGURED (review): an unmapped severity is never treated as harmless.
+    public static string? BlockerReason(string state, string? severity, IReadOnlyDictionary<string, string>? policy = null) => state switch
     {
         Submitted or Returned => "UNTRIAGED_EVENT",
         _ when !Open(state) => null,
-        _ when severity is "HIGH" or "CRITICAL" => "HIGH_SEVERITY_OPEN",
         _ when severity is null or "UNASSESSED" => "SEVERITY_UNASSESSED",
-        _ => null
+        _ when policy == null => severity is "HIGH" or "CRITICAL" ? "HIGH_SEVERITY_OPEN" : SafetyEventSeverityPolicy.UnconfiguredReason,
+        _ => policy.GetValueOrDefault(severity!) switch
+        {
+            SafetyEventSeverityPolicy.Blocking => SafetyEventSeverityPolicy.BlockingReason,
+            SafetyEventSeverityPolicy.Review => SafetyEventSeverityPolicy.ReviewReason,
+            SafetyEventSeverityPolicy.NotBlocking => null,
+            _ => SafetyEventSeverityPolicy.UnconfiguredReason,
+        },
     };
-    public static bool Blocking(string reason) => reason == "HIGH_SEVERITY_OPEN";
+    // NP-01 safety QA7, finding 1: an event that one person closed and that waits for a second person stays an item for readiness: the earlier severities count as
+    // if it were still triaged, and at least the closure itself needs review (never a quiet, closed event).
+    public const string ClosureWaitingReason = "CLOSURE_WAITING_SECOND_PERSON";
+    public static string?[] WaitingReasons(string state, IEnumerable<string> before, IReadOnlyDictionary<string, string>? policy = null) => Open(state)
+        ? [.. before.Select(s => BlockerReason(state, s, policy))]
+        : [.. before.Select(s => BlockerReason(Triaged, s, policy)), ClosureWaitingReason];
+    public static bool Blocking(string reason) => reason is "HIGH_SEVERITY_OPEN" or SafetyEventSeverityPolicy.BlockingReason;
 }

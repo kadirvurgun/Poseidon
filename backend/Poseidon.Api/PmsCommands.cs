@@ -7,11 +7,13 @@ using Poseidon.Persistence;
 
 namespace Poseidon.Api;
 
-public sealed record PmsFailure(string Code, string CorrelationId);
-internal sealed record PmsOutcome(int Status, string? Code, Guid ResourceId, long Revision)
+// U-14: Errors carries field path -> codes for validation_failed; null for every other refusal.
+public sealed record PmsFailure(string Code, string CorrelationId, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Dictionary<string, string[]>? Errors = null);
+internal sealed record PmsOutcome(int Status, string? Code, Guid ResourceId, long Revision, Dictionary<string, string[]>? Errors = null)
 {
     internal static PmsOutcome Ok(Guid id, long revision) => new(200, null, id, revision);
     internal static PmsOutcome Fail(int status, string code) => new(status, code, Guid.Empty, 0);
+    internal static PmsOutcome Invalid(Dictionary<string, string[]> errors) => new(400, "validation_failed", Guid.Empty, 0, errors);
 }
 internal sealed record PmsContext<T>(TrustedActor Actor, Guid Vessel, Guid? RouteId, Guid? SubId, T Command, DateTimeOffset Now, PoseidonDbContext Db,
     MaintenanceObservationSettings Settings, HttpContext Http, CancellationToken Ct);
@@ -30,11 +32,11 @@ internal static class PmsCommands
     internal static DateTimeOffset Now(HttpContext h) => h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
     internal static Task Audit(HttpContext h, string action, string result, Guid? id = null) =>
         h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, action, result, resourceId: id);
-    internal static async Task<IResult> Fail(HttpContext h, string action, int status, string code, Guid? id = null)
+    internal static async Task<IResult> Fail(HttpContext h, string action, int status, string code, Guid? id = null, Dictionary<string, string[]>? errors = null)
     {
         h.Response.Headers.CacheControl = "no-store";
         await Audit(h, action, code, id);
-        return Results.Json(new PmsFailure(code, h.TraceIdentifier), statusCode: status);
+        return Results.Json(new PmsFailure(code, h.TraceIdentifier, errors), statusCode: status);
     }
     internal static Task<bool> InScope(PoseidonDbContext db, TrustedActor actor, Guid vessel, CancellationToken ct) =>
         actor.Scope(db.Vessels.AsNoTracking()).AnyAsync(v => v.Id == vessel, ct);
@@ -119,7 +121,7 @@ internal static class PmsCommands
                 failure = PostgresFailure.IsConflict(ex) ? PmsOutcome.Fail(409, "version_conflict") : PmsOutcome.Fail(503, "service_unavailable");
             }
         }
-        if (failure != null) return await Fail(h, auditAction, failure.Status, failure.Code!, resource);
+        if (failure != null) return await Fail(h, auditAction, failure.Status, failure.Code!, resource, failure.Errors);
         try { return await Fresh(committed!.Value); }
         catch (Exception ex) when (ex is AuditUnavailableException || PostgresFailure.IsDatabase(ex))
         { return Results.Json(new PmsFailure("command_outcome_withheld", h.TraceIdentifier), statusCode: 503); }

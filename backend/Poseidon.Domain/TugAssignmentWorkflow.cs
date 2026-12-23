@@ -29,6 +29,12 @@ public static class TugAssignmentWorkflow
     public static readonly string[] Decisions = [Accept, Reject];
     public static readonly string[] Roles = ["Lead", "Support", "Escort"];
     public const int ReasonMax = 2000;
+    // 60.02 paragraph 885-902: assignment_owner is required for a new proposal, decision_reason has 10..2000 characters. The way to the job is an
+    // estimate of a person with its source (60.02 paragraph 114: unknown stays empty); nothing here calculates a route or an arrival.
+    public const int DecisionReasonMin = 10, DecisionReasonMax = 2000, EtaMinutesMax = 43200;
+    public static bool ValidDecisionReason(string? text) => text == null || text.Length <= DecisionReasonMax && text.Trim().Length >= DecisionReasonMin && !text.Any(c => char.IsControl(c) && c is not ('\r' or '\n' or '\t'));
+    public static bool ValidTransit(decimal? distance, int? minutes, string? source) => distance is null or (>= 0 and <= 99999) && (distance == null || decimal.Round(distance.Value, 2) == distance) &&
+        minutes is null or (>= 0 and <= EtaMinutesMax) && (distance == null && minutes == null ? source == null : source is { Length: > 0 and <= 200 } && source.Trim() == source && !source.Any(char.IsControl));
     public static readonly TimeSpan MaxWindow = TimeSpan.FromDays(31);
 
     public static bool ValidReason(string? reason) => reason != null && reason.Length is > 0 and <= ReasonMax &&

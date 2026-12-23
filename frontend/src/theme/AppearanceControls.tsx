@@ -30,6 +30,7 @@ export function AppearanceControls({ language }: { language: Locale }) {
       </select>
       <label htmlFor={`${id}-palette`}>{en ? 'Color theme' : 'Renk teması'}</label>
       <select id={`${id}-palette`} value={appearance.palette} onChange={event => setAppearance({ ...appearance, palette: event.target.value as Palette })}>
+        <option value="harbor">{en ? 'Harbor blue' : 'Deniz mavisi'}</option>
         <option value="emerald">{en ? 'Emerald' : 'Zümrüt'}</option>
         <option value="ocean">{en ? 'Ocean' : 'Okyanus'}</option>
         <option value="graphite">{en ? 'Graphite' : 'Grafit'}</option>

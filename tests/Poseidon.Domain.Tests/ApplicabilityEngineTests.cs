@@ -56,7 +56,8 @@ public sealed class ApplicabilityEngineTests
         Assert.Equal(expected, ApplicabilityEngine.Preview(r, new Dictionary<string, ContextFact> { ["vessel.gt"] = Fact("vessel.gt", JsonSerializer.Serialize(input)) }, Clock).Result);
     }
     [Theory]
-    [InlineData("DRAFT", "2026-11-02", "APPLICABLE")]
+    // RAD-015: a draft never previews as applicable.
+    [InlineData("DRAFT", "2026-11-02", "NOT_CURRENT")]
     [InlineData("ADOPTED", "2026-11-01", "NOT_CURRENT")]
     [InlineData("AWAITING", "2026-11-01", "NOT_CURRENT")]
     [InlineData("FUTURE_EFFECTIVE", "2026-11-01", "NOT_CURRENT")]

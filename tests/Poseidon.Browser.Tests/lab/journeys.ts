@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { labRuntimeFromEnvironment } from './lab-runtime.ts';
 import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -12,16 +13,15 @@ const profile = `/app/fleet/${ship}/profile`;
 const credentials = JSON.parse(readFileSync(resolve(process.env.POSEIDON_LAB_PRIVATE!, 'credentials.json'), 'utf8'));
 
 async function english(page: Page) {
-  await page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption('en');
+  await chooseLanguage(page, 'en');
   await expect(page.getByRole('combobox', { name: 'Choose language', exact: true })).toHaveValue('en');
 }
 export async function login(page: Page, account: string, destination: string) {
   const target = signedDestination(destination);
   // The signed entry owns the sign-in/out controls. Authenticate there first,
   // then open the exact requested workspace through a normal browser navigation.
+  // A signed-out visitor goes straight to the provider's sign-in form (no intermediate welcome page).
   await page.goto('/app/today');
-  await english(page);
-  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await page.waitForURL(url => url.origin === runtime.providerOrigin);
   // Check origin without emitting the full OIDC login URL in assertion errors.
   expect(new URL(page.url()).origin === runtime.providerOrigin).toBe(true);
@@ -30,7 +30,9 @@ export async function login(page: Page, account: string, destination: string) {
   await page.locator('#kc-login').click();
   await page.waitForURL(runtime.appOrigin + '/app/today');
   await english(page);
-  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+  // The shell header (banner) owns the sign-out control; a page may repeat it in its own session panel
+  // (for example Today's workspace summary), so the check is scoped to the header to stay unambiguous.
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
   if (target !== '/app/today') { await page.goto(target); await english(page); }
   expect(new URL(page.url()).origin === runtime.appOrigin && new URL(page.url()).pathname + new URL(page.url()).search === target).toBe(true);
   const session = await (await page.request.get('/api/v1/auth/session')).json();
@@ -48,15 +50,12 @@ export async function managerJourney(page: Page) {
   expect((await page.request.get('/api/v1/unknown-lab-resource')).status()).toBe(404);
   await login(page, 'lab-manager', '/app/companies');
   const suffix = Date.now().toString();
-  await page.getByRole('button', { name: 'New record', exact: true }).click();
-  await page.getByLabel('Code *', { exact: true }).fill('LAB-' + suffix);
-  await page.getByLabel('Name *', { exact: true }).fill('Synthetic Lab ' + suffix);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText('Record saved. You can open its current details.')).toBeVisible();
+  // One legal entity per tenant: the page has no New; the record is opened from the grid, renamed and shown with the new name.
+  await page.getByRole('table').getByRole('link').first().click();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await page.getByLabel('Name *', { exact: true }).fill('Synthetic Edited ' + suffix);
+  await page.getByLabel('Name', { exact: true }).fill('Synthetic Edited ' + suffix);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('.product-detail').getByText('Synthetic Edited ' + suffix, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: new RegExp('Synthetic Edited ' + suffix) })).toBeVisible();
   await page.goto(profile);
   await english(page);
   await expect(page.getByRole('heading', { name: 'Regulatory profile draft', exact: true })).toBeVisible();
@@ -103,19 +102,17 @@ export async function managerJourney(page: Page) {
   await page.goto(profile); await english(page);
   // Existing antiforgery pipeline also applies to real signed-provider sessions.
   expect((await page.request.post('/api/v1/auth/logout')).status()).toBe(403);
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Sign out', exact: true }).click();
   await page.waitForURL(url => url.origin === runtime.providerOrigin ||
     (url.origin === runtime.appOrigin && url.pathname === '/app'));
   // No ID-token hint is stored. Keycloak requires user confirmation for this flow.
   if (new URL(page.url()).origin === runtime.providerOrigin)
     await page.locator('#kc-logout').click();
-  await page.waitForURL(runtime.appOrigin + '/app');
-  expect((await (await page.request.get('/api/v1/auth/session')).json()).authenticated).toBe(false);
-  expect((await page.request.get('/api/v1/vessels')).status()).toBe(401);
-  // Provider session ended too: login returns to a credential prompt.
-  await english(page);
-  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+  // Provider session ended too: back on /app the signed-out visitor lands on the provider's credential prompt.
   await expect(page.locator('#password')).toBeVisible();
+  expect(new URL(page.url()).origin === runtime.providerOrigin).toBe(true);
+  expect((await (await page.request.get(runtime.appOrigin + '/api/v1/auth/session')).json()).authenticated).toBe(false);
+  expect((await page.request.get(runtime.appOrigin + '/api/v1/vessels')).status()).toBe(401);
 }
 
 export async function restrictedJourney(page: Page) {

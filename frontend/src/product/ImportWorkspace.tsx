@@ -1,3 +1,6 @@
+import { linearSteps, StepProgress } from '../components/patterns/StepProgress';
+import { signInPath } from '../identity/identity-http';
+import { useManageCopy } from '../components/manage';
 import { localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { EnterpriseChrome } from './EnterpriseChrome';
@@ -10,6 +13,10 @@ import { ImportMappingEditor, type ImportMappingBinding } from './ImportMappingE
 import { ImportValidationResults } from './ImportValidationResults';
 import './import-workspace.css';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
+import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { useSavedSteps } from './FormField';
+import { EntityGrid, type GridColumn, type GridCommand } from '../components/patterns';
 export function ImportWorkspace({ vessel }: {
     vessel: string;
 }) {
@@ -71,7 +78,7 @@ export function ImportWorkspace({ vessel }: {
     useEffect(() => { document.title = `POSEIDON · ${localizedText(en, "pairs.m_f1779f35acec39d7")}`; }, [language, en]);
     function commitNavigation(next: string) {
         if (!next.startsWith(`/app/excel-migration/${vessel}`)) {
-            window.location.assign(next);
+            navigateTo(next);
             return;
         }
         history.pushState(null, '', next);
@@ -92,7 +99,7 @@ export function ImportWorkspace({ vessel }: {
     <main id="import-main" tabIndex={-1}><h1>{localizedText(en, "pairs.m_f1779f35acec39d7")}</h1>
       <p>{localizedText(en, "pairs.m_d8a853fd0ec0a8bf")}</p>
       {error ? <div role="alert"><p>{error === 401 ? (localizedText(en, "pairs.m_48c324493374e672")) : (localizedText(en, "pairs.m_08b20099663c7a89"))}</p>
-        <button onClick={() => setGeneration(g => g + 1)}>{localizedText(en, "pairs.m_044bf27da41fda96")}</button>{error === 401 && <a href={`/api/v1/auth/login?returnUrl=${encodeURIComponent(window.location.pathname)}`}>{localizedText(en, "pairs.m_16505c0ee5e527ad")}</a>}</div>
+        <button onClick={() => setGeneration(g => g + 1)}>{localizedText(en, "pairs.m_044bf27da41fda96")}</button>{error === 401 && <a href={signInPath(window.location.pathname)}>{localizedText(en, "pairs.m_16505c0ee5e527ad")}</a>}</div>
             : !identity ? <p role="status">{localizedText(en, "pairs.m_a603212553b98958")}</p>
                 : <Importer key={`${generation}:${identity.tenantId}:${identity.actorId}:${identity.csrfToken}:${vessel}:${href}`} vessel={vessel} language={language} user={identity} href={href} navigate={navigate} savedNavigate={next => { setDirty(false); dirtyRef.current = false; history.pushState(null, '', next); location.current = window.location.href; setHref(window.location.href); }} onDirty={reportDirty}/>}
     </main>
@@ -103,6 +110,9 @@ export function ImportWorkspace({ vessel }: {
     </div>}
   </div>;
 }
+const importStages = ['template', 'upload', 'map', 'validate', 'commit'] as const;
+type ImportStage = typeof importStages[number];
+const stageWords = { template: 'stepTemplate', upload: 'stepUpload', map: 'stepMap', validate: 'stepValidate', commit: 'stepCommit' } as const;
 function Importer({ vessel, language, user, href, navigate, savedNavigate, onDirty }: {
     vessel: string;
     language: AppLocale;
@@ -117,13 +127,17 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
     const [assignment, setAssignment] = useState(query.get('assignment') ?? ''), [crew, setCrew] = useState<CrewPage | null>(null), [crewOffset, setCrewOffset] = useState(0);
     const [batch, setBatch] = useState<api.ImportBatch | null>(null), [bindings, setBindings] = useState<readonly ImportMappingBinding[]>([]);
     const [preview, setPreview] = useState<api.Preview | null>(null), [outcome, setOutcome] = useState<api.Committed | null>(null);
-    const [busy, setBusy] = useState(true), [error, setError] = useState(0), [failure, setFailure] = useState<'draft' | 'preview' | null>(null);
+    const [busy, setBusy] = useState(true), [error, setError] = useState(0), [errorCode, setErrorCode] = useState(''), [failure, setFailure] = useState<'draft' | 'preview' | null>(null);
     const [file, setFile] = useState<File | null>(null), [dirty, setDirty] = useState(false), [uncertain, setUncertain] = useState(false), [writing, setWriting] = useState(false);
     const [historyRows, setHistoryRows] = useState<Awaited<ReturnType<typeof api.history>> | null>(null), [historyOffset, setHistoryOffset] = useState(0);
     const attempt = useRef<{
         key: string;
         preview: api.Preview;
     } | null>(null), operation = useRef<AbortController | null>(null), mounted = useRef(true);
+    const mc = useManageCopy(language);
+    // DESIGN-07: commit imports the saved, previewed mapping. A mapping edit withdraws the preview; until it is saved and previewed again the commit
+    // step stays in view, waits and says so.
+    const saved = useSavedSteps(dirty, undefined, language);
     const requestedAssignment = query.get('assignment');
     const selectedTemplate = batch?.template ?? templates.find(t => t.category === category);
     const contextKey = `${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${batch?.id ?? 'new'}:${selectedTemplate?.version}:${selectedTemplate?.fingerprint}`;
@@ -200,6 +214,7 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
         if (!c.signal.aborted && mounted.current) {
             const status = e instanceof ApiError ? e.status : 503;
             setError(status);
+            setErrorCode(e instanceof ApiError ? e.code : '');
             if ([401, 403, 404].includes(status)) {
                 setBatch(null);
                 setPreview(null);
@@ -338,8 +353,24 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
     const categories: Record<string, string> = { vessel: localizedText(en, "pairs.m_e50c79dfa3d76f1e"), crew: localizedText(en, "pairs.m_9c7ff80bf1b60400"), certificate: localizedText(en, "pairs.m_02399e1be0969887"), equipment: localizedText(en, "pairs.m_77e9d3d4c2e4b44f") };
     const states: Record<string, string> = { Uploaded: localizedText(en, "pairs.m_6133f2807eb3bb7a"), MappingDraft: localizedText(en, "pairs.m_f85304d8cbfd1637"), Previewed: localizedText(en, "pairs.m_610b9a387569e88f"), Committed: localizedText(en, "pairs.m_7eec2adba8b1cdfb") };
     const unknown = localizedText(en, "pairs.m_49138f2831bf4262");
+    type HistoryRow = NonNullable<typeof historyRows>['items'][number];
+    const openBatch = (batchId: string) => navigate(`/app/excel-migration/${vessel}?batch=${batchId}`);
+    // An unknown category or state reads "unknown", never a finished import.
+    const historyColumns: GridColumn<HistoryRow>[] = [
+        { key: 'category', header: localizedText(en, "pairs.m_ef14a663489ac744"), value: r => categories[r.category] ?? unknown, sortable: true, keep: true,
+            filter: { kind: 'select', options: Object.values(categories).map(c => ({ value: c, label: c })) } },
+        { key: 'state', header: localizedText(en, "pairs.m_ac8b056f75c10eff"), value: r => states[r.state] ?? unknown, sortable: true, keep: true,
+            filter: { kind: 'select', options: Object.values(states).map(s => ({ value: s, label: s })) } },
+        { key: 'rows', header: localizedText(en, "pairs.m_274815d2f018c787"), value: r => r.rowCount, sortable: true, align: 'end' },
+    ];
+    const historyCommands: GridCommand<HistoryRow>[] = [{ key: 'view', kind: 'view', disabledReason: () => uncertain ? localizedText(en, "pairs.m_8d3be7060bddc2fb") : busy ? localizedText(en, "pairs.m_f48dadd623857e2a") : null, run: rows => { if (rows[0]) openBatch(rows[0].id); } }];
+    // DESIGN-D6-20261206 (IceAktarma): wizard position from the batch state the server returned; an unknown state leaves every step unknown.
+    const knownState = !batch || Object.hasOwn(states, batch.state);
+    const stage: ImportStage | null = !knownState ? null : !batch ? (file ? 'upload' : 'template') : batch.state === 'Committed' || outcome ? 'commit' : preview ? (preview.rejectedRows > 0 ? 'validate' : 'commit') : 'map';
+    const wizard = linearSteps(importStages, stage, key => mc[stageWords[key]], { blocked: preview && preview.rejectedRows > 0 && !outcome && batch?.state !== 'Committed' ? ['validate'] : [], finished: !!outcome || batch?.state === 'Committed' });
     return <>
-    {error > 0 && <p role="alert">{error === 409 ? (localizedText(en, "pairs.m_0006f134ef1319bb")) : state === 'denied' ? (localizedText(en, "pairs.m_99402e4a002adc93")) : (localizedText(en, "pairs.m_6cf513cc79d26986"))}</p>}
+    <div className="import-wizard"><StepProgress label={mc.importFlow} steps={wizard} language={language}/></div>
+    {error > 0 && <p role="alert">{error === 409 ? (isVersionConflict(error, errorCode) ? localizedText(en, "pairs.m_0006f134ef1319bb") : businessProblemMessage(errorCode, language)) : state === 'denied' ? (localizedText(en, "pairs.m_99402e4a002adc93")) : (localizedText(en, "pairs.m_6cf513cc79d26986"))}</p>}
     <button disabled={busy || uncertain} onClick={() => navigate(`/app/excel-migration/${vessel}`)}>{localizedText(en, "pairs.m_2a1f3f0b91db2b75")}</button>
     {!batch && <section aria-label={localizedText(en, "pairs.m_c68ef97480ced953")}>
       <label>{localizedText(en, "pairs.m_ef14a663489ac744")}<select value={category} disabled={busy} onChange={e => { setCategory(e.target.value); setFile(null); setBindings([]); setPreview(null); }}>{templates.map(t => <option key={t.category} value={t.category}>{({ vessel: localizedText(en, "pairs.m_e50c79dfa3d76f1e"), crew: localizedText(en, "pairs.m_9c7ff80bf1b60400"), certificate: localizedText(en, "pairs.m_02399e1be0969887"), equipment: localizedText(en, "pairs.m_77e9d3d4c2e4b44f") } as Record<string, string>)[t.category]}</option>)}</select></label>
@@ -359,15 +390,19 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
       {preview && !outcome && batch.state !== 'Committed' && <ImportValidationResults language={language} contextKey={contextKey} state={state === 'ready' ? 'ready' : 'unavailable'} page={resultPage} fieldLabels={batch.template.fields.map(f => api.label(f.key, language))} busy={busy || uncertain} canDownloadRejectReport={!dirty} onPage={offset => { if (!busy && !uncertain)
                 navigate(route(batch, preview, offset)); }} onDownloadRejectReport={() => void download(true)}/>}
       {uncertain && <p role="alert">{localizedText(en, "pairs.m_8d3be7060bddc2fb")}</p>}
-      {preview && !outcome && batch.state !== 'Committed' && <><p>{localizedText(en, "pairs.m_d60acf62e409d707")}</p>
-        <button disabled={busy || dirty || !resultPage || preview.rejectedRows > 0 || preview.totalRows === 0} onClick={() => void commit()}>{uncertain ? (localizedText(en, "pairs.m_6747f6624c82009a")) : (localizedText(en, "pairs.m_1fc6421e74cd42ce"))}</button></>}
+      {(preview || dirty) && !outcome && batch.state !== 'Committed' && <><p>{localizedText(en, "pairs.m_d60acf62e409d707")}</p>
+        <button {...saved.step(busy || !preview || !resultPage || preview.rejectedRows > 0 || preview.totalRows === 0, () => void commit())}>{uncertain ? (localizedText(en, "pairs.m_6747f6624c82009a")) : (localizedText(en, "pairs.m_1fc6421e74cd42ce"))}</button>{saved.note}</>}
       <p>{localizedText(en, "pairs.m_5a238a8bb4947bf3")}</p>
       {!outcome && batch.state === 'Committed' && <p role="status">{localizedText(en, "pairs.m_1711996faa5ba3d5")}: {batch.rowCount} · {localizedText(en, "pairs.m_d866166a42c4849e")}</p>}
       {outcome && <p role="status">{localizedText(en, "pairs.m_1711996faa5ba3d5")}: {outcome.importedRows} · {localizedText(en, "pairs.m_d866166a42c4849e")}</p>}
     </>}
     <section aria-label={localizedText(en, "pairs.m_31fde46f68bd6c52")}><h2>{localizedText(en, "pairs.m_e015b30e062ea3ac")}</h2>
-      {!historyRows ? <p>{localizedText(en, "pairs.m_fbed5be382131c38")}</p> : historyRows.items.length === 0 ? <p>{localizedText(en, "pairs.m_2e3c113f32294ec7")}</p> : <ul>{historyRows.items.map(r => <li key={r.id}><button disabled={busy || uncertain} onClick={() => navigate(`/app/excel-migration/${vessel}?batch=${r.id}`)}>{categories[r.category] ?? unknown} · {states[r.state] ?? unknown} · {r.rowCount}</button></li>)}</ul>}
-      <button disabled={busy || historyOffset === 0} onClick={() => setHistoryOffset(x => x - 25)}>{localizedText(en, "pairs.m_4491d86d2190518e")}</button><button disabled={busy || !historyRows?.hasMore} onClick={() => setHistoryOffset(x => x + 25)}>{localizedText(en, "pairs.m_2ed0722a8f770d97")}</button>
+      {/* UXF-09: the import history in the standard grid; View opens the batch. The server pages the history (25 per page). */}
+      <EntityGrid id="import-history" label={localizedText(en, "pairs.m_31fde46f68bd6c52")} columns={historyColumns} rows={historyRows?.items ?? []} rowKey={r => r.id}
+        rowLabel={r => `${categories[r.category] ?? unknown} · ${states[r.state] ?? unknown}`} selection="single" commands={historyCommands} language={language}
+        onOpen={r => { if (!busy && !uncertain) openBatch(r.id); }} loading={!historyRows} exportName="import-history"
+        emptyText={historyRows ? localizedText(en, "pairs.m_2e3c113f32294ec7") : localizedText(en, "pairs.m_fbed5be382131c38")}
+        footer={<div className="entity-grid__footer"><button disabled={busy || historyOffset === 0} onClick={() => setHistoryOffset(x => x - 25)}>{localizedText(en, "pairs.m_4491d86d2190518e")}</button><button disabled={busy || !historyRows?.hasMore} onClick={() => setHistoryOffset(x => x + 25)}>{localizedText(en, "pairs.m_2ed0722a8f770d97")}</button></div>}/>
     </section>
   </>;
 }

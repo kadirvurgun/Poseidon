@@ -15,15 +15,15 @@ Havuzlama planlaması, seçili geminin **havuzlama paketlerini** (proje, tersane
 - **Başmühendis:** kapsamın arıza ve iş emri kayıtlarıyla bağlantısını izlemek ve yetkisi varsa başkasının tamamladığı paketi doğrulamak için (13.03 §5).
 
 ## Başlamadan önce
-- Doğru gemiyi seçin. Gemi seçili değilse sayfa **Devam etmek için çalışma alanından bir gemi seçin.** der.
+- Sayfa, görebildiğiniz tüm gemilerin havuzlama paketlerini listeler. Gemi seçiliyken aynı liste yalnız onun paketlerini, altında zaman şeridiyle gösterir.
 - Paketleri görmek için havuzlama okuma yetkisi gerekir. Paket oluşturmak, düzenlemek ve durumu değiştirmek için yazma yetkisi, doğrulamak için doğrulama yetkisi gerekir.
 - Bağlayacağınız iş emri, arıza, sertifika ve sörvey kontrol listesi kayıtlarının tanımlayıcılarını ve revizyonlarını hazırlayın.
 
 ## Adım adım
-1. Listeden bir paketi açın ya da **Havuzlama paketi oluştur** ile boş bir taslak oluşturun.
+1. Bir paketi okumak için satıra basın; düzenlenebildiği sürece **Düzenle** formunu açar. Yeni paket için **Yeni** düğmesine basın, gemiyi seçin ve **Havuzlama paketi oluştur** düğmesini kullanın.
 2. **Havuzlama projesi**, **Tersane**, **Planlanan başlangıç** ve **Planlanan bitiş** alanlarını doldurun.
 3. **Kapsam kalemi ekle** ile kalem ekleyin; **Kapsam kalemi** türünü, **Başlık**, **İş paketi**, **Klas gerekliliği**, **Yasal gereklilik** ve **Öncelik** alanlarını girin.
-4. Her kalemde **Bağlantı ekle** ile **Kayıt türü**, **Kayıt tanımlayıcısı** ve **Sabitlenmiş revizyon** girin.
+4. Her kalemde **Bağlantı ekle** ile **Kayıt türü** ve ardından numara ve başlıkla **Kayıt** seçin. Kaydın o andaki revizyonu bağlantıyla saklanır. İlgili modülü okuma yetkiniz yoksa kayıt seçemezsiniz; kayıtlı bağlantı korunur.
 5. Tamamlama için **Tamamlama kanıtı** bölümüne **Ekle** ile kanıt referansı ekleyin. Ardından **Kaydet** düğmesine basın.
 6. **Planlama engelleri** veya **Tamamlama engelleri** listesini kontrol edin. **Durumu değiştir** bölümünde **İşlem** seçip (**Planla**, **Taslağa geri al**, **Havuzlamayı başlat**, **Havuzlamayı tamamla**, **Paketi iptal et**) onaylayın. İptal için not zorunludur. Yalnız mevcut duruma uygun işlemler sunulur; paket yalnız Taslak veya Planlandı durumundayken iptal edilebilir.
 7. Tamamlanmış ve sizin tamamlamadığınız bir pakette en az 10 karakterlik **Gerekçe** yazıp **Kaydı doğrula** ya da **Doğrulamayı reddet** düğmesini kullanın.

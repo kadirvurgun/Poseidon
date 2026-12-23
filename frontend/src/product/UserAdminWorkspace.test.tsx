@@ -26,11 +26,11 @@ const catalog = (patch: Record<string, unknown> = {}) => ({
 const summary = (patch: Record<string, unknown> = {}) => ({ id: memberId, accountId, status: 'Active', statusReason: 'AdminProvisioning', source: 'AdminProvisioned',
   managedBy: 'Database', bundles: ['read-only'], permissionCount: 2, tenantWideRead: false, tenantWideManage: false, vesselGrantCount: 1, administrator: false, self: false,
   statusChangedAt: at, version: 7, accessRevision: 0, grantRevision: 1, invitationState: null, invitationExpiresAt: null, invitationSubjectExpected: false,
-  invitationDeliveryState: null, ...patch })
+  invitationDeliveryState: null, displayName: null, nameState: 'Restricted', loginEmail: null, ...patch })
 const access = (patch: Record<string, unknown> = {}, member: Record<string, unknown> = {}) => ({ membership: summary(member), individualPermissions: [],
   permissions: ['crew.read', 'directory.read'], activeCompanyId: null, vesselGrants: [{ vesselId, canEdit: false }], editable: true, editBlockedReason: null,
   history: [{ revision: 1, bundles: ['read-only'], individualPermissions: [], permissionCount: 2, tenantWideRead: false, tenantWideManage: false, activeCompanyId: null,
-    vesselGrantCount: 1, grantedBy: actorId, createdAt: at }], ...patch })
+    vesselGrantCount: 1, grantedBy: actorId, createdAt: at }], people: null, ...patch })
 const fetcher = vi.fn()
 let posts: { url: string; init: RequestInit }[] = []
 // USER-ADMIN-03: tenant invitation settings (source default, no transport configured unless a test says so).
@@ -79,6 +79,36 @@ it('reads closed routes and builds the list query', () => {
   expect(readUserAdminRoute('/app/user-admin/new').view).toBe('new')
   expect(readUserAdminRoute('/app/user-admin/not-a-guid').invalid).toBe(true)
   expect(listPath({ status: 'Active', bundle: 'master', q: ' abc ', offset: 25 })).toBe('memberships/access?status=Active&bundle=master&q=abc&offset=25&limit=25')
+  // UXF-09: the grid page size travels as limit (10/25/50/100 only).
+  expect(readUserAdminRoute('/app/user-admin?limit=50')).toEqual({ view: 'list', query: { status: '', bundle: '', q: '', offset: 0, limit: 50 }, invalid: false })
+  expect(readUserAdminRoute('/app/user-admin?limit=7').invalid).toBe(true)
+  expect(listPath({ status: '', bundle: '', q: '', offset: 0, limit: 50 })).toBe('memberships/access?offset=0&limit=50')
+})
+
+// UXF-09: the member list is the standard grid in server mode: server count, page size and pager. QA-UXF-09: no CSV export (no export
+// permission and no server export audit record for the member list yet).
+it('pages the member grid on the server, changes the page size and offers no export', async () => {
+  const user = userEvent.setup()
+  render(<UserAdminWorkspace/>)
+  const list = await screen.findByRole('region', { name: 'Members' })
+  expect(list.querySelector('[data-slot=entity-grid]')).not.toBeNull()
+  await user.selectOptions(within(list).getByLabelText('Per page'), '50')
+  await waitFor(() => expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('memberships/access?offset=0&limit=50'))).toBe(true))
+  expect(window.location.search).toBe('?limit=50')
+  expect(within(await screen.findByRole('region', { name: 'Members' })).queryByRole('button', { name: /export/i })).toBeNull()
+  expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('limit=100'))).toBe(false)
+})
+
+it('puts Cancel first and Create last in the action bar of the invitation form', async () => {
+  const user = userEvent.setup()
+  history.replaceState(null, '', '/app/user-admin/new')
+  render(<UserAdminWorkspace/>)
+  const form = await screen.findByRole('form', { name: 'Create membership' })
+  const bar = within(form).getByRole('group', { name: 'Create membership' })
+  expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Create membership'])
+  await user.click(within(bar).getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect(window.location.pathname).toBe('/app/user-admin'))
+  expect(posts).toHaveLength(0)
 })
 
 it('shows only a forbidden message to a non-administrator and no permission names', async () => {
@@ -111,11 +141,18 @@ it('creates a membership with only grantable bundles, CSRF and an idempotency ke
   postReply = () => json({ code: 'validation_failed', errors: { permissions: ['exceeds_grantor_authority'] } }, 400)
   render(<UserAdminWorkspace/>)
   const form = await screen.findByRole('form', { name: 'Create membership' })
-  expect((within(form).getByLabelText('IdP issuer') as HTMLInputElement).value).toBe('https://idp.example.invalid')
+  // The account belongs to the product's own sign-in: no issuer and no subject is asked for, and no source locator is shown.
+  expect(within(form).queryByLabelText(/IdP|issuer|subject/i)).toBeNull()
+  expect(form.textContent).not.toMatch(/paragraph|§|13\.03/)
   expect((within(form).getByLabelText(/^Master/) as HTMLInputElement).disabled).toBe(true)
   expect((within(form).getByLabelText(/departure\.decide/) as HTMLInputElement).disabled).toBe(true)
-  await user.type(within(form).getByLabelText('Expected IdP subject (optional)'), 'synthetic-subject')
-  await user.click(within(form).getByLabelText(/^Read-only/))
+  const edit = () => within(form).getAllByLabelText('Can edit')[0] as HTMLInputElement
+  expect(edit()).toBeDisabled(); expect(edit()).toHaveAccessibleDescription(/DEMO-SHIP/)
+  // Save is open from the start; without a bundle it names the gap, takes the focus there and sends nothing.
+  expect(within(form).queryByText(/^Fix /)).toBeNull(); await user.click(within(form).getByRole('button', { name: 'Create membership' }))
+  expect(posts).toHaveLength(0); expect(within(form).getByRole('group', { name: 'Fix 1 field' })).toHaveFocus()
+  await user.click(within(form).getByRole('link', { name: /Role bundles/ })); expect(within(form).getByLabelText(/^Read-only/)).toHaveFocus()
+  await user.click(within(form).getByLabelText(/^Read-only/)); expect(within(form).queryByText(/^Fix /)).toBeNull()
   await user.click(within(form).getByLabelText(/DEMO-SHIP/))
   await user.click(within(form).getByRole('button', { name: 'Create membership' }))
   await waitFor(() => expect(posts).toHaveLength(1))
@@ -124,7 +161,7 @@ it('creates a membership with only grantable bundles, CSRF and an idempotency ke
   const headers = sent.init.headers as Record<string, string>
   expect(headers['X-CSRF-TOKEN']).toBe('synthetic-only')
   expect(headers['Idempotency-Key'].length).toBeGreaterThanOrEqual(16)
-  expect(JSON.parse(String(sent.init.body))).toEqual({ issuer: 'https://idp.example.invalid', subject: 'synthetic-subject', bundles: ['read-only'], permissions: [],
+  expect(JSON.parse(String(sent.init.body))).toEqual({ issuer: 'https://idp.example.invalid', subject: null, bundles: ['read-only'], permissions: [],
     tenantWideRead: false, tenantWideManage: false, activeCompanyId: null, vesselGrants: [{ vesselId, canEdit: false }] })
   await waitFor(() => expect(document.querySelector('[data-notice=refused]')).not.toBeNull())
   expect(document.querySelector('[data-notice]')!.textContent).toContain('Permissions: Exceeds your own authority')
@@ -152,6 +189,22 @@ it('shows a conflict with a reload action when the grant revision is stale', asy
   await waitFor(() => expect(document.querySelector('[data-notice=conflict]')).not.toBeNull())
   expect(document.querySelector('[data-code]')?.getAttribute('data-code')).toBe('version_conflict')
   expect(screen.getByRole('button', { name: 'Reload current state' })).toBeTruthy()
+})
+
+// UAT4 item 1: a business 409 reads its own sentence; only a version conflict offers the reload action. The raw code is never shown.
+it('shows a business 409 as its own sentence without the reload action', async () => {
+  const user = userEvent.setup()
+  history.replaceState(null, '', `/app/user-admin/${memberId}`)
+  postReply = () => json({ code: 'invalid_state' }, 409)
+  render(<UserAdminWorkspace/>)
+  await user.click(await screen.findByRole('button', { name: 'Edit grant' }))
+  await user.click(screen.getByRole('button', { name: 'Save grant' }))
+  await waitFor(() => expect(document.querySelector('[data-notice=business]')).not.toBeNull())
+  const notice = document.querySelector('[data-notice=business]') as HTMLElement
+  expect(notice.textContent).toContain("This action is not possible in the record's current state.")
+  expect(notice.textContent).not.toContain('invalid_state')
+  expect(notice.textContent).not.toContain('The record changed meanwhile')
+  expect(screen.queryByRole('button', { name: 'Reload current state' })).toBeNull()
 })
 
 // USER-ADMIN-02: invitation state, one-time link and reissue. The token below is synthetic and grants nothing.
@@ -298,7 +351,8 @@ it('sends the optional e-mail recipient with create and keeps the copy link when
   await user.type(email, 'not an address')
   await user.click(within(form).getByLabelText(/^Read-only/))
   await user.click(within(form).getByLabelText('Tenant-wide manage'))
-  expect((within(form).getByRole('button', { name: 'Create membership' }) as HTMLButtonElement).disabled).toBe(true)
+  await user.click(within(form).getByRole('button', { name: 'Create membership' })); expect(posts).toHaveLength(0)
+  expect(email).toHaveAttribute('aria-invalid', 'true'); expect(email).toHaveAccessibleDescription(/Invalid/i)
   await user.clear(email); await user.type(email, 'invitee@example.invalid')
   await user.click(within(form).getByRole('button', { name: 'Create membership' }))
   await waitFor(() => expect(posts).toHaveLength(1))
@@ -346,4 +400,98 @@ it('shows the lifetime read-only to a reader without manage authority', async ()
   render(<UserAdminWorkspace/>)
   expect(await screen.findByText(/source default \(24 h\)/)).toBeTruthy()
   expect(screen.queryByLabelText('Lifetime (hours)')).toBeNull()
+})
+
+// UAT5-SCREENS-20261207 (PO 021): members by person name in a grid with a side panel; an unnamed account is never shown by its id.
+it('decodes person labels strictly: a name only with Visible', () => {
+  expect(decodeSummary(summary({ displayName: 'Synthetic Person', nameState: 'Visible' })).displayName).toBe('Synthetic Person')
+  expect(() => decodeSummary(summary({ displayName: 'Synthetic Person', nameState: 'Restricted' }))).toThrow()
+  expect(() => decodeSummary(summary({ displayName: null, nameState: 'Visible' }))).toThrow()
+  expect(() => decodeSummary(summary({ nameState: 'Guessed' }))).toThrow()
+  expect(decodeAccess(access({ people: [{ accountId: actorId, displayName: null, nameState: 'NotLinked' }] })).people).toHaveLength(1)
+})
+
+it('shows members by name in the grid and opens one in the side panel with named grantors', async () => {
+  const user = userEvent.setup()
+  const other = '99999999-9999-4999-8999-999999999999', grantorAccount = '77777777-1111-4111-8111-777777777777'
+  fetcher.mockImplementation(async (url: string) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (url.endsWith('memberships/invitation-settings')) return json(settingsReply)
+    if (url.endsWith('memberships/catalog')) return json(catalog())
+    if (url.includes('memberships/access?')) return json({ items: [summary({ displayName: 'Synthetic Person', nameState: 'Visible' }),
+      summary({ id: other, accountId: '88888888-8888-4888-8888-888888888888', nameState: 'NotLinked' })], offset: 0, limit: 25, hasMore: false, total: 2 })
+    if (url.endsWith(`memberships/${memberId}/access`)) return json(access({ history: [{ revision: 1, bundles: ['read-only'], individualPermissions: [], permissionCount: 2,
+      tenantWideRead: false, tenantWideManage: false, activeCompanyId: null, vesselGrantCount: 1, grantedBy: grantorAccount, createdAt: at }],
+      people: [{ accountId: grantorAccount, displayName: null, nameState: 'Restricted' }] }, { displayName: 'Synthetic Person', nameState: 'Visible' }))
+    if (url.endsWith(`memberships/${memberId}/delegations`)) return json([])
+    return json({}, 404)
+  })
+  render(<UserAdminWorkspace/>)
+  const list = await screen.findByRole('region', { name: 'Members' })
+  expect(within(list).getByRole('button', { name: 'Synthetic Person' })).toBeTruthy()
+  expect(within(list).getByRole('button', { name: 'No linked person record' })).toBeTruthy()
+  expect(within(list).queryByRole('button', { name: /88888888/ })).toBeNull()
+  await user.click(within(list).getByRole('button', { name: 'Synthetic Person' }))
+  await waitFor(() => expect(window.location.pathname).toBe(`/app/user-admin/${memberId}`))
+  const panel = await screen.findByTestId('user-admin-panel')
+  expect(within(panel).getByRole('heading', { name: 'Synthetic Person' })).toBeTruthy()
+  expect(panel.querySelector(`[data-granted-by="${grantorAccount}"]`)?.textContent).toBe('Person with hidden name')
+  expect(screen.getByRole('region', { name: 'Members' })).toBeTruthy() // the grid stays beside the panel
+})
+
+// IDENTITY-ADOPT (PO 13.12.2026): nobody is invisible. A configuration-managed member is listed with the operator badge, an
+// account without a linked person reads by its sign-in e-mail, and a grant written by the operator command names no account.
+it('lists configuration-managed members with the operator badge and names accounts by their sign-in e-mail', async () => {
+  const user = userEvent.setup()
+  const configured = '99999999-9999-4999-8999-999999999999'
+  fetcher.mockImplementation(async (url: string) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (url.endsWith('memberships/invitation-settings')) return json(settingsReply)
+    if (url.endsWith('memberships/catalog')) return json(catalog())
+    if (url.includes('memberships/access?')) return json({ items: [summary({ nameState: 'NotLinked', loginEmail: 'adopted.admin@uat.invalid' }),
+      summary({ id: configured, accountId: '88888888-8888-4888-8888-888888888888', source: 'ConfigurationImport', statusReason: 'ConfigurationImport',
+        managedBy: 'Configuration', bundles: [], grantRevision: null, nameState: 'NotLinked', loginEmail: 'approver.onay@uat.invalid' })],
+      offset: 0, limit: 25, hasMore: false, total: 2 })
+    if (url.endsWith(`memberships/${memberId}/access`)) return json(access({ history: [{ revision: 1, bundles: ['read-only'], individualPermissions: [], permissionCount: 2,
+      tenantWideRead: false, tenantWideManage: false, activeCompanyId: null, vesselGrantCount: 1, grantedBy: null, createdAt: at }] },
+      { nameState: 'NotLinked', loginEmail: 'adopted.admin@uat.invalid' }))
+    if (url.endsWith(`memberships/${memberId}/delegations`)) return json([])
+    return json({}, 404)
+  })
+  render(<UserAdminWorkspace/>)
+  const list = await screen.findByRole('region', { name: 'Members' })
+  expect(within(list).getByRole('button', { name: 'adopted.admin@uat.invalid' })).toBeTruthy()
+  expect(within(list).getByRole('button', { name: 'approver.onay@uat.invalid' })).toBeTruthy()
+  expect(within(list).queryByRole('button', { name: 'No linked person record' })).toBeNull()
+  expect(within(list).getByText('Operator configuration').getAttribute('data-managed')).toBe('Configuration')
+  expect(within(list).getByText('Managed here').getAttribute('data-managed')).toBe('Database')
+  // QA-UXF-09: the member list offers no CSV export, so no sign-in e-mail can leave through one.
+  expect(within(list).queryByRole('button', { name: /export/i })).toBeNull()
+  await user.click(within(list).getByRole('button', { name: 'adopted.admin@uat.invalid' }))
+  const panel = await screen.findByTestId('user-admin-panel')
+  expect(panel.querySelector('[data-granted-by="operator"]')?.textContent).toBe('Operator command (adopted from configuration)')
+})
+
+it('decodes the sign-in e-mail strictly and a grant revision without a granting account', () => {
+  expect(decodeSummary(summary({ loginEmail: 'person@example.invalid' })).loginEmail).toBe('person@example.invalid')
+  expect(() => decodeSummary(summary({ loginEmail: '' }))).toThrow()
+  expect(() => decodeSummary(summary({ loginEmail: 'no-at-sign' }))).toThrow()
+  const withoutEmail: Record<string, unknown> = summary(); delete withoutEmail.loginEmail
+  expect(() => decodeSummary(withoutEmail)).toThrow()
+  expect(decodeAccess(access({ history: [{ ...access().history[0], grantedBy: null }] })).history[0].grantedBy).toBeNull()
+  expect(() => decodeAccess(access({ history: [{ ...access().history[0], grantedBy: 'system:operator-cli' }] }))).toThrow()
+})
+
+it('gives every member the standard row commands and never a delete; Edit opens the grant editor of the record', async () => {
+  const user = userEvent.setup()
+  render(<UserAdminWorkspace/>)
+  const list = await screen.findByRole('region', { name: 'Members' })
+  expect(within(list).getByRole('button', { name: 'New' })).toBeEnabled()
+  const line = within(list.querySelector(`tr[data-row-key="${memberId}"]`) as HTMLElement)
+  await user.click(line.getByRole('button', { name: /Actions for/ }))
+  expect(line.getAllByRole('listitem').map(i => i.querySelector('button')!.dataset.command)).toEqual(['view', 'edit', 'retire'])
+  await user.click(line.getByRole('button', { name: 'Edit' }))
+  expect(await screen.findByRole('form', { name: 'Edit grant' })).toBeInTheDocument()
 })

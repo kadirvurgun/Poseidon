@@ -23,7 +23,7 @@ public sealed record DailyDraftCommand([property:JsonRequired] Guid Id, [propert
     [property:JsonRequired] Dictionary<string,DailyValue> Fields, [property:JsonRequired] string ReasonCode);
 
 // These routes own declarations, never ship readiness, signatures or safety approval.
-public static class DailyOperationsEndpoints
+public static partial class DailyOperationsEndpoints
 {
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { PropertyNameCaseInsensitive = false, MaxDepth = 6, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
     private static readonly (string Kind,string Route,string Destination)[] Families = [
@@ -33,6 +33,7 @@ public static class DailyOperationsEndpoints
             var kind = family.Kind;
             var group = app.MapGroup("/api/v1/" + family.Route).RequireAuthorization("DirectoryRead");
             group.MapGet("", (HttpContext h, PoseidonDbContext db) => Read(kind,null,false,false,h,db)).WithName(kind + "DailyList").Produces<DailyPageDto>();
+            group.MapGet("/fleet", (HttpContext h, PoseidonDbContext db) => Fleet(kind,h,db)).WithName(kind + "DailyFleet").Produces<DailyFleetPageDto>(); // OP-05
             group.MapGet("/capabilities", (HttpContext h, PoseidonDbContext db) => Read(kind,null,false,true,h,db)).WithName(kind + "DailyCapabilities").Produces<DailyCapabilitiesDto>();
             group.MapGet("/{id:guid}", (Guid id,HttpContext h,PoseidonDbContext db) => Read(kind,id,false,false,h,db)).WithName(kind + "DailyRead").Produces<DailyRecordDto>();
             group.MapGet("/{id:guid}/history", (Guid id,HttpContext h,PoseidonDbContext db) => Read(kind,id,true,false,h,db)).WithName(kind + "DailyHistory").Produces<DailyHistoryDto>();
@@ -71,8 +72,8 @@ public static class DailyOperationsEndpoints
     }
     private static Task Audit(HttpContext h,string result,Guid? id = null) => h.RequestServices.GetRequiredService<SecurityAudit>()
         .WriteAsync(h,h.Request.Method == "GET" ? "DailyOperationsRead" : "DailyOperationsCommand",result,resourceId:id);
-    private static async Task<IResult> Fail(HttpContext h,int status,string code) {
-        await Audit(h,code); return Results.Json(new {code},statusCode:status);
+    private static async Task<IResult> Fail(HttpContext h,int status,string code,string? field=null) {
+        await Audit(h,code); return Results.Json(ReferenceText.Refusal(code,field),statusCode:status);
     }
     private static DailyOfflineDto Offline(HttpContext h,TrustedActor actor,string kind,Guid vessel) => DailyOfflineEndpoints.Capability(h,actor,kind,vessel);
     internal static DailyRecordDto Dto(DailyOperation row) => Dto(row.Id,row.VesselId,row.Kind,row.Revision,row.Version,row.FieldsJson,row.Provenance,row.SavedAt,row.Hash);
@@ -111,7 +112,7 @@ public static class DailyOperationsEndpoints
                 var row=await query.SingleOrDefaultAsync(r=>r.Id==id,h.RequestAborted);
                 if(row==null) return await Fail(h,404,"resource_not_found"); result=(await DailyReviewEndpoints.Decorate(db,vessel,kind,[Dto(row)],h.RequestAborted))[0];
             } else {
-                var rows=await query.OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
+                var rows=await query.Kept(db).OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 result=new DailyPageDto(await DailyReviewEndpoints.Decorate(db,vessel,kind,rows.Take(25).Select(Dto).ToArray(),h.RequestAborted),offset,25,rows.Length>25,CanWrite(a,kind,vessel),canReview,false,Offline(h,a!,kind,vessel));
             }
         }
@@ -164,7 +165,7 @@ public static class DailyOperationsEndpoints
             tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
             var now=h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
             var applied=await DailyOperationsWriter.Apply(db,a!,vessel,kind,command,routeId==null,now,References(h),ct);
-            if(applied.Record==null) return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!);
+            if(applied.Record==null) return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!,applied.Field);
             var outcome=JsonSerializer.Serialize(applied.Record,Json);
             db.DailyOperationReceipts.Add(new(){TenantId=a.TenantId,VesselId=vessel,ActorId=a.Id,Key=key,RecordId=command.Id,Kind=kind,Fingerprint=fingerprint,OutcomeJson=outcome,SavedAt=now});
             await db.SaveChangesAsync(ct);

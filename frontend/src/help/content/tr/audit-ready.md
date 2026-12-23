@@ -25,7 +25,7 @@ Denetime hazır iz sayfası, bir gemi için size atanmış iz zincirlerini aşam
 3. **İz aşamaları** bölümünde her aşamayı (Gereksinim, Kontrol, Kanıt, Doğrulama, Karar) açarak **Durum**, **Kayıt zamanı**, **Revizyon**, **İçerik özeti** ve **Kaynak konumu (beyan, doğrulanmamış)** bilgilerini inceleyin.
 4. **Açık maddeler** varsa listelenen kodları ilgili kayıt sahibine iletin.
 5. Okunabilir atanmış zincir varsa **Denetim paketi** bölümünde **Yeni paket derle** ile paket derleyin, **Derlenmiş paketler** listesinden açın ve gerekirse **JSON dışa aktar** düğmesini kullanın.
-6. Veriyi tazelemek için başlıktaki **Yeniden dene** düğmesine basın.
+6. Veriyi tazelemek için başlıktaki **Yenile** düğmesine basın.
 
 ## Durumlar ne anlama gelir
 - **Kaydedilmiş zincir — yalnızca insan kaydı, onay değildir:** tüm aşamalar kayıtlı. Bu, gemiyi veya işlemi hazır ya da uygun ilan etmez.

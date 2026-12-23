@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Reflection.Metadata;
@@ -73,10 +73,90 @@ public sealed partial class DirectoryWorkspaceTests
         // USER-ADMIN-01 adds 2 (membership create, membership grant revision).
         // USER-ADMIN-02 adds 3 (invitation reissue and acceptance as critical writes, invitation preview as a session observation).
         // USER-ADMIN-03 adds 1 (tenant invitation lifetime update).
-        Assert.Equal(304, observed.Count);
-        Assert.Equal(294, observed.Count(x => x.IsCritical));
-        Assert.Equal(319, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(10, observed.Count(x => !x.IsCritical));
+        // SCREENS-MOC adds 7 (50.01 Rev3 s14-15 change create/update/submit/review/approve/cancel/revise).
+        // SCREENS-HR-LEAVE adds 12 (leave type create/status; leave request create/update/status/decision/cancellation;
+        // balance entry create/decision; absence create/status/decision).
+        // SCREENS-VOYAGE: seven writes (watch handover save/state, voyage save/state/actual, arrival assessment, arrival decision).
+        // SCREENS-MGMT-REVIEW adds 4 (63.04 s6-10 review create/draft save/meeting fact/cancel).
+        // SCREENS-HR-CONTRACT adds 16 (contract type create/status; contract create/update/status/evidence/decision/end;
+        // exit plan create/update/status/decision; transfer create/update/status/decision).
+        // SCREENS-HR-SHIFT adds 12 (shift template create/update/status/decision; roster create/revise/amend/status/decision;
+        // attendance create/update/decision).
+        // SCREENS-CYBER adds 11 (vessel and company inventory save/state, control save/state/review, case save/decision, containment proposal/review).
+        // SCREENS-INTEGRATION adds 12 (63.02 s3-7 connector and mapping create/draft save/submit/decide/revise/retire) and one observation (mapping dry run).
+        // SCREENS-REMAINING-B adds 11 (17.01 s34 recommendation create/plan/step; 57.01 recognition program save/submit/decide/close and nomination save/submit/decide/withdraw).
+        // SCREENS-CARGO adds 6 (declaration file save/state, retraction review, classification review, observation record/review).
+        // SCREENS-WORKFLOW adds 6 definition commands (create, draft, submit, decide, revise, retire) and 1 observation (simulation).
+        // FIELDS adds 3: the port calls of a voyage, the content and the decision of a maintenance job.
+        // OPEN-KNOWLEDGE adds 5: culture refresh, learning card save/step, value measurement save/review; and one observation (assistant question).
+        // Open governance adds 6: company rule save/decide, change impact and steps, voyage closing, management review steps.
+        // OPEN-HR adds 5 (company HR setting create/update/status/decision; calculated leave credit).
+        // OPEN-HR: contract document stage, upload and access (access is an observation).
+        // OPEN-HR adds ten shift follow-up writes: own answers, swap and absence cases, attendance import and the person-account link.
+        // OPEN-HR: places, company checklist.
+        // OPEN-AUTOMATION workflow adds 14 (definition publish/unpublish; setting create/draft/submit/decide/revise/retire; run start/advance/cancel/assign; task vote/reassign).
+        // OPEN-AUTOMATION integration adds 7 (activation create/state; run start/file/review/cancel/replay).
+        // OPEN-CYBER-CREW: case step, authorisation on board, carried out containment, two restore test commands, approval and application of a rotation plan (+7).
+        // FIELDS-SAFETY adds 7 (safety event file stage/upload/withdraw/access; safety record create/save/step; file access is the non-critical observation).
+        // FIELDS-TUG-CREW adds 3: request, decision and withdrawal of closing a tug job.
+        // SHIP-RECORD-BOOKS adds 2: one typed save and one step command for every ship record book and record kind.
+        // PTW adds 5 (50.01 Rev3 N19-N39 permit create/draft save/step, isolation point step, gas reading).
+        // IDEAS-RISK (PO UAT 05.12.2026) adds 7: idea save/submit/evaluate/benefit/implement/withdraw and the periodic risk review decision.
+        // CONFIG-REPORTS adds 9: tenant definition save/decide, added-field values, saved report save/archive/schedule/run/due runs, tenant branding.
+        // HR-PARTIAL-SCREENS-20261207 adds 11: catalog position create/edit/status and position link; training item create/edit/status/completion/verification;
+        // qualification review open and decision.
+        // REWARD-INCENTIVE-20261207 adds 14: rubric and catalog create/draft/command (6), program reward settings, rubric review open/command,
+        // ledger reversal, award create/command and appeal create/command.
+        // UAT2-DEFS-T02 adds 1 (risk method draft correction); UAT3-PTW adds 1 (SIMOPS overlap review).
+        // UAT4-SIMOPS replaces that one with the six SIMOPS review record commands (create/draft/submit/review/revise/withdraw): +5.
+        // UAT4-NOTIFY adds 1 (own notice mark-read).
+        // UAT5-ACCESS adds 7: tenant role create/draft save/revise/publish/discard and role assignment/removal on a membership.
+        // IDENTITY-LOCAL-01 adds 54 routes (32 critical, 22 observations) and moves invitation acceptance from the OIDC-session route
+        // /api/v1/invitations/accept to the anonymous password route /api/v1/auth/invitation/accept (same operation id):
+        // 11 anonymous/session sign-in observations (password, MFA challenge/verify/enrol, forced change, forgot/reset, e-mail verify,
+        // LDAP sign-in, impersonation end); 10 own-account credential/second-factor/session/link-start observations; provider test;
+        // critical: own LDAP link and unlink, own profile and avatar save/delete, 7 identity administration (credential create/status,
+        // unlock, MFA reset, reset mail, session revoke-all, login-as), 3 job title / account profile, 3 identity policy, 8 user group,
+        // 3 identity provider (create, update, administrator unlink) and 3 platform tenancy commands.
+        // MD-01 adds 1: vessel retire/reactivate (POST /api/v1/vessels/{id}/status).
+        // MD-02 adds 9: fleet group and vessel type create/update/status/delete (8) and the vessel classification command.
+        // MD-04 adds 5: equipment activate/deactivate (POST /api/v1/equipment-hierarchy/{vessel}/{id}/status) and the tenant part
+        // catalog create/update/status/delete.
+        // MD-01 registry particulars adds 1 (POST /api/v1/vessels/{id}/registry-particulars).
+        // MD-03 adds 4: tenant training type create/update/status/delete.
+        // RAD-006 adds 1: vessel identity history entry (POST /api/v1/vessels/{id}/identity-history).
+        // MD-03 equipment types add 4: tenant equipment type create/update/status/delete.
+        // OFF-05/OFF-06 add 4 routes / 14 operations: permit-to-work and risk assessment offline enroll + action (6 variants each:
+        // key enroll, renew, revoke, key lost, cleanup, replay). OFF-09 adds 2: offline policy setting propose and decision (maker-checker).
+        // DEF-GRID-20261215 adds 4: delete of an unused vessel, job title, user group and identity provider.
+        // UX-OPS-REMOVE adds 1: cancellation of a draft or open operational record (nine record families, one command).
+        // UXF-20261221 adds 11: 8 critical (parameter change withdrawal, integration profile create/update/status/delete, AI settings save,
+        // company rule draft discard, tenant logo save) and 3 observations (integration profile connection test, Copilot chat, AI translation).
+        // NP-03 adds 3: due notice rule save and decision (maker-checker) and the own notice channel preference.
+        // NP-12 adds purchasing and stock.
+        // NP-11 adds the Master's SMS review and crew appraisal.
+        // NP-05 adds emission factor sets and fuel reports.
+        // NP-13 adds 10 finance writes (settings save/decision, budget save/step, invoice save/step, payment, portal link issue/revoke, portal
+        // submission decision) and 3 anonymous supplier portal observations (view, quotation, invoice draft) that change no business record.
+        // NP-06 adds 7 (crew self-service drafts, upload, withdrawal, correction requests, review, decision; the file access is an observation) and NP-09 adds 1 (starter copy). NP-05 adds 6 (emission factor sets and fuel reports).
+        // NP-02 adds 7 (towage weather record create/correct/review/withdraw and the readiness change steps).
+        // NP-07 adds 2: the own web push device registration and its removal.
+        // NP-14 adds 9 payroll writes (wage scale save/step, monthly account save/step, expense claim save/step, allotment decision, and the
+        // seafarer's own allotment request/end), and QA NP-14 the private receipt upload of an expense claim (stage and bytes; the access is an observation).
+        // PS-VDR-AN-01 adds 15: device save, applicability, test task, test, preservation task, statement, package, package check, copy, chunk, seal, entry, tug link, review save and decision.
+        // STCW-01 adds 9: person credential create/update/submit/renew/cancel/verify, file stage/upload (8 critical) and the file access
+        // observation. STCW-02 adds 4 critical: document type create/update/status and the candidate load.
+        Assert.Equal(773, observed.Count);
+        Assert.Equal(727, observed.Count(x => x.IsCritical));
+        Assert.Equal(762, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(46, observed.Count(x => !x.IsCritical));
+        // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
+        // from the server-located invitation row (Startup S1 gate exemption).
+        var anonymous = S1AnonymousIdentityOperations(host.Services);
+        Assert.Equal(["ChangeRequiredPassword", "ConfirmSignInTotp", "EnrollSignInTotp", "ForgotPassword", "LdapSignIn",
+            "MembershipInvitationAccept", "MembershipInvitationPreview", "PasswordSignIn", "ResetPassword", "SendSignInEmailCode",
+            "SupplierPortalInvoice", "SupplierPortalQuote", "SupplierPortalView", "VerifyEmail", "VerifySignInSecondFactor"], anonymous.Select(x => x.OperationId).Order(StringComparer.Ordinal));
+        Assert.Equal(["MembershipInvitationAccept"], anonymous.Where(x => x.IsCritical).Select(x => x.OperationId));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
         Assert.Throws<InvalidOperationException>(() => S1SecurityContract.ValidateEndpointInventory(endpoints.Append(extra)));
@@ -103,7 +183,10 @@ public sealed partial class DirectoryWorkspaceTests
         { Permissions = [], RoleReferences = [], TenantWideRead = false, TenantWideManage = false, VesselGrants = [] };
         using var client = Client(host, false);
         var before = await S1BusinessSnapshot();
-        foreach (var operation in S1SecurityContract.Operations)
+        var anonymousIdentity = S1AnonymousIdentityOperations(host.Services);
+        // IDENTITY-LOCAL-01: anonymous sign-in/recovery/invitation commands are anonymous by design (no 401/403 identity gate); their
+        // CSRF, token and rate-limit refusals are covered by the local identity integration tests.
+        foreach (var operation in S1SecurityContract.Operations.Where(x => !anonymousIdentity.Contains(x)))
         {
             var path = S1ConcretePath(operation);
             using var request = new HttpRequestMessage(new HttpMethod(operation.Method), path)
@@ -139,11 +222,13 @@ public sealed partial class DirectoryWorkspaceTests
     [Fact]
     public async Task Every_current_critical_write_requires_a_real_server_role_even_when_read_scope_is_valid()
     {
+        PersonLinks.Off(); // denied probes must persist nothing; the HR link precondition belongs to decisions, which these probes never reach
         await using var host = Host();
         host.Services.GetRequiredService<FederationSettings>().Memberships[0].RoleReferences = [];
         using var client = Client(host); await Token(client);
         var before = await S1BusinessSnapshot();
-        foreach (var operation in S1SecurityContract.Operations.Where(x => x.IsCritical))
+        var anonymousIdentity = S1AnonymousIdentityOperations(host.Services);
+        foreach (var operation in S1SecurityContract.Operations.Where(x => x.IsCritical && !anonymousIdentity.Contains(x)))
         {
             using var request = new HttpRequestMessage(new HttpMethod(operation.Method), S1ConcretePath(operation))
             { Content = S1AdversarialContent(host.Services, operation,
@@ -156,6 +241,15 @@ public sealed partial class DirectoryWorkspaceTests
                 e.ActorId == actorId.ToString() && e.Result == "Denied", Ct));
         }
         S1AssertSameBusinessSnapshot(before, await S1BusinessSnapshot());
+    }
+
+    private static IReadOnlySet<SecurityOperation> S1AnonymousIdentityOperations(IServiceProvider services)
+    {
+        var routes = services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(route => route.Metadata.GetMetadata<AnonymousIdentityOperation>() != null).ToArray();
+        return S1SecurityContract.Operations.Where(operation => routes.Any(route =>
+            route.RoutePattern.RawText?.TrimEnd('/') == operation.RoutePattern.TrimEnd('/') &&
+            route.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Contains(operation.Method, StringComparer.Ordinal) == true)).ToHashSet();
     }
 
     private static StringContent S1AdversarialContent(IServiceProvider services, SecurityOperation operation, string body)

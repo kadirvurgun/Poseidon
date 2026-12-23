@@ -2,11 +2,16 @@ import { localizedText } from '../i18n/messages'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError, session } from './api'
 import { Button } from '../components/ui/button'
-import { EnterpriseActions } from './EnterprisePatterns'
+import { FormErrorSummary } from '../components/a11y/FormErrorSummary'
+import { RecordFormActions, fixFieldsText, patternText, useFormAttempt } from '../components/patterns'
+import { fieldCodeMessage } from './request-problem'
+import { EnterpriseActions, EnterpriseFormGrid } from './EnterprisePatterns'
+import { FormField, useSavedSteps } from './FormField'
 import { useWorkspaceRevalidation } from './use-workspace-revalidation'
 import { isGuid } from './identifiers'
 import { observationOwner, observationPath, readObservations, sendObservation, validObservationScope,
   type ObservationAttempt, type ObservationScope, type ObservationSnapshot } from './observation-api'
+import { SystemValue } from '../components/CodeLabel'
 
 type Source = { scope: string; kind: 'ready'; snapshot: ObservationSnapshot } | { scope: string; kind: 'loading' | 'denied' | 'unavailable' | 'other-owner' }
 export function MaintenanceObservations({ vessel, asset, owner, en, onDirty, onUncertain, onBusy, onAccessLost, suspended = false }: {
@@ -134,6 +139,8 @@ export function MaintenanceObservations({ vessel, asset, owner, en, onDirty, onU
       if (mounted.current) { setBusy(false); callbacks.current.onBusy?.(false) }
     }
   }
+  const saved = useSavedSteps(dirty), check = useFormAttempt([...source ? [] : [{ fieldId: 'observation-source', label: localizedText(en, 'pairs.m_aa06fe636f46b76e'), message: fieldCodeMessage('required') }],
+    ...revision ? /^[1-9][0-9]*$/.test(revision) ? [] : [{ fieldId: 'observation-revision', label: localizedText(en, 'pairs.m_b307fec7870b283f'), message: fieldCodeMessage('invalid') }] : [{ fieldId: 'observation-revision', label: localizedText(en, 'pairs.m_b307fec7870b283f'), message: fieldCodeMessage('required') }]])
   const reload = () => { if (!running.current && available) setRefresh(n => n + 1) }
   const discard = () => {
     if (running.current || uncertain.current || !available) return
@@ -159,16 +166,18 @@ export function MaintenanceObservations({ vessel, asset, owner, en, onDirty, onU
   // clearing a confirmed form is an explicit action, never a fresh POST.
   return <section aria-label={localizedText(en, 'pairs.m_e08597ac7f99df73')}><h3>{localizedText(en, 'pairs.m_e08597ac7f99df73')}</h3>
     <p>{localizedText(en, 'pairs.m_be21a46099a0c3f2')}</p>
-    {confirmed && <div role="status"><p>{localizedText(en, 'pairs.m_79054af08f971230')}</p><code>{confirmed.id}</code></div>}
+    {confirmed && <div role="status"><p>{localizedText(en, 'pairs.m_79054af08f971230')}</p><SystemValue value={confirmed.id}/></div>}
     {!snapshot.sources.length && <p>{localizedText(en, 'pairs.m_0c6beadce286b699')}</p>}
+    {snapshot.items.some(item => !item.revoked) && saved.note && <p>{saved.note}</p>}
     <ul>{snapshot.items.map(item => <li key={item.id}>{item.source} · {localizedText(en, item.kind === 'Meter' ? 'pairs.m_896af24280cadb66' : 'pairs.m_6867907ad1d51eb8')} · {item.value ?? localizedText(en, 'pairs.m_a5bd35d90de7c160')} {item.unit} · {item.observedAt ?? localizedText(en, 'pairs.m_691ebb5fec500494')} · {localizedText(en, item.revoked ? 'pairs.m_ed83bf5770ddaa2a' : 'pairs.m_b980704b1fa89cd9')}
-      <code>{item.id}</code>{snapshot.canWrite && !item.revoked && <Button variant="outline" size="sm" disabled={!editable} onClick={() => void run(item.id)}>{localizedText(en, 'pairs.m_3c2e6369288f5c4c')}</Button>}</li>)}</ul>
-    {snapshot.canWrite && snapshot.sources.length > 0 && <form onSubmit={event => { event.preventDefault(); void run() }}><fieldset disabled={!editable}>
-      <label>{localizedText(en, 'pairs.m_aa06fe636f46b76e')}<select required value={source} onChange={event => { setSource(event.target.value); setValue(''); changeDirty(true) }}><option value="">{localizedText(en, 'pairs.m_01b23fcd15621f8f')}</option>{snapshot.sources.map(item => <option key={item.source} value={item.source}>{item.source} · {item.unit} · {item.version}</option>)}</select></label>
-      <label>{localizedText(en, 'pairs.m_b307fec7870b283f')}<input required inputMode="numeric" value={revision} onChange={event => { setRevision(event.target.value); changeDirty(true) }}/></label>
-      <label>{localizedText(en, 'pairs.m_fb01fb6b8a066134')}{selected?.kind === 'Condition' ? <select value={value} onChange={event => { setValue(event.target.value); changeDirty(true) }}><option value="">{localizedText(en, 'pairs.m_a5a7675bd7000dbd')}</option><option value="True">{localizedText(en, 'pairs.m_129a7406352aa95e')}</option><option value="False">{localizedText(en, 'pairs.m_f2b1c53b82a3e806')}</option></select> : <input maxLength={1024} value={value} onChange={event => { setValue(event.target.value); changeDirty(true) }}/>}</label>
-      <label>{localizedText(en, 'pairs.m_1ba7a501acd86ead')}<input value={time} onChange={event => { setTime(event.target.value); changeDirty(true) }}/></label>
-    </fieldset><EnterpriseActions layout="form" aria-label={localizedText(en, 'pairs.m_79b34eda155292bd')}><Button type="submit" disabled={!editable}>{localizedText(en, 'pairs.m_c57f0b5c072259d7')}</Button></EnterpriseActions></form>}
+      <SystemValue value={item.id}/>{snapshot.canWrite && !item.revoked && <Button variant="outline" size="sm" {...saved.step(!editable)} onClick={() => { if (!saved.held) void run(item.id) }}>{localizedText(en, 'pairs.m_3c2e6369288f5c4c')}</Button>}</li>)}</ul>
+    {snapshot.canWrite && snapshot.sources.length > 0 && <form className="form-sheet" noValidate onSubmit={event => { event.preventDefault(); if (check.pass()) void run() }}>
+      <FormErrorSummary title={fixFieldsText(patternText, check.shown.length)} errors={check.shown} attempt={check.attempt}/><EnterpriseFormGrid columns disabled={!editable}>
+      <FormField id="observation-source" error={check.of('observation-source')} required label={localizedText(en, 'pairs.m_aa06fe636f46b76e')}>{c => <select {...c} required value={source} onChange={event => { setSource(event.target.value); setValue(''); changeDirty(true) }}><option value="">{localizedText(en, 'pairs.m_01b23fcd15621f8f')}</option>{snapshot.sources.map(item => <option key={item.source} value={item.source}>{item.source} · {item.unit} · {item.version}</option>)}</select>}</FormField>
+      <FormField id="observation-revision" error={check.of('observation-revision')} size="short" required label={localizedText(en, 'pairs.m_b307fec7870b283f')}>{c => <input {...c} required inputMode="numeric" value={revision} onChange={event => { setRevision(event.target.value); changeDirty(true) }}/>}</FormField>
+      <FormField size="short" label={localizedText(en, 'pairs.m_fb01fb6b8a066134')}>{c => selected?.kind === 'Condition' ? <select {...c} value={value} onChange={event => { setValue(event.target.value); changeDirty(true) }}><option value="">{localizedText(en, 'pairs.m_a5a7675bd7000dbd')}</option><option value="True">{localizedText(en, 'pairs.m_129a7406352aa95e')}</option><option value="False">{localizedText(en, 'pairs.m_f2b1c53b82a3e806')}</option></select> : <input {...c} maxLength={1024} value={value} onChange={event => { setValue(event.target.value); changeDirty(true) }}/>}</FormField>
+      <FormField label={localizedText(en, 'pairs.m_1ba7a501acd86ead')}>{c => <input {...c} value={time} onChange={event => { setTime(event.target.value); changeDirty(true) }}/>}</FormField>
+    </EnterpriseFormGrid><RecordFormActions label={localizedText(en, 'pairs.m_79b34eda155292bd')} submit={<Button type="submit" disabled={!editable}>{localizedText(en, 'pairs.m_c57f0b5c072259d7')}</Button>}/></form>}
     {unknown && <p role="alert">{localizedText(en, 'pairs.m_62930366e47b200e')}</p>}
     {denied && <p role="alert">{localizedText(en, 'pairs.m_c12f4ab7b5b4e04d')}</p>}
     {unknown && <EnterpriseActions align="start" aria-label={localizedText(en, 'pairs.m_79b34eda155292bd')}><Button variant="outline" disabled={busy || !snapshot.canWrite} onClick={() => void run()}>{localizedText(en, 'pairs.m_7231b768ded13bd5')}</Button></EnterpriseActions>}

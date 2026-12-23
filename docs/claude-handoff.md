@@ -1,9 +1,36 @@
 # Claude handoff
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-11-18 (Claude Opus 5.5, Codex'ten devralma oturumu)
+Güncelleme: 2026-12-21 (Claude Opus 5.5)
 
-## Aktif çalışma
+## Aktif çalışma (21.12.2026) — STCW kişi belgeleri (PO UAT 19.12.2026)
+- Dal `feature/stcw-person-credentials-20261221`, worktree `.runtime/worktrees/stcw-person` (taban `origin/feature/product-ux-20261211`). `frontend/node_modules` npm ci ile kurulu (junction değil).
+- Biten: STCW-01 (kişi belgesi) ve STCW-02 (belge türü kataloğu, dört göz, 30 aday STCW türü, kişi formunda katalogdan seçim). Raporlar: `docs/phases/STCW-PERSON-CREDENTIALS-01.md`, `-02.md`. Plan: `docs/analysis/stcw-person-credentials-20261221.md`.
+- CI: 4829d41b koşusu (50691872860) kırmızıydı. Teşhis: 405 test yardımcısı, eski OpenAPI, S1 sabit sayıları, taslak tarih kısıtı (409), 409 metinleri. Düzeltmeler 6124eaa7, 79bc6547 ve 3736836a ile push edildi. Yeni koşunun sonucunu oku (protokol: 2 başarısız düzeltmeden sonra dur). RiskAssessmentWorkspace iki test CI'da bir kez kırmızı, yerelde yeşil; değişiklikle ilgisiz, tekrar ederse ayrıca teşhis et.
+- Sıradaki: matris gereksinimi ve pozisyon "Gerekli sertifikalar"ın katalog koduna bağlanması (+ uygunlukta yerine geçme); STCW-03 (bildirim kademeleri, alıcılar, haftalık e-posta), STCW-04 (Advisory'de aşılamayan yasal kapı, römorkör haftalık plan), STCW-05; düzenleyici girdi zinciri kişiye taşınacak; 15 dilin çevirisi; CI yeşilse entegrasyon PR'ı + bağımsız QA + UAT.
+
+## VDR faz 1 (21.12.2026) — tamam, birleşme bekliyor
+- PO talebi: test-po/5 (PS-VDR-AN-01). Dal `feature/vdr-20261221` (taban product-ux @7687b367 = PR #78 head), worktree `.runtime/worktrees/vdr`.
+- Teslim: backend + migration `VdrPhase1` + seed + sözleşmeler + `/app/vdr` + 17 dil. Rapor `docs/phases/VDR-PHASE1-20261221.md`.
+- Yerel: Domain 2877/2877, API birim 853/853, Persistence 360/360, tsc/lint temiz; PostgreSQL `VdrApiTests` CI'de.
+- CI 50689153394 kırmızıydı (VDR işlemleri `AuditMetadata.RiskOperations` listesinde yoktu; yardım ve 409 cümleleri eksikti). Düzeltildi, push 1/2.
+- PR #79 açıldı (taban product-ux). QA yeniden kontrol (ajan a81d8a931f281a6bb) istendi.
+- CI 50701056335: yalnız VdrApiTests.cs:204 (092bbaca ile düzeltildi, push 2/2). CI 50709554682: 1703/1703 test PASS, kritik yazma kapsamı 663/664 RED (VdrApplicabilityAssess gözlenmedi + VDR satırlarında before/after kanıtı yok). Düzeltme yerel commit'te, PUSH EDİLMEDİ: CI protokolü durma sınırı (3 kırmızı koşu), kullanıcı onayı bekleniyor. Kullanıcı onayıyla 25782b46 push edildi; CI 50742939586: kapsam PASS, istemci denetim sözlüğü (VDR) ve kararsız VoyageRecordsPanel testi RED. Sözlük düzeltmesi yerel commit, push edilmedi. Kullanıcı onayıyla 3d929984 push edildi: CI 50785591723 6/6 YEŞİL, bağımsız QA ACCEPT. STATUS: DONE_AWAITING_MERGE (önce #78, sonra #79; UAT main push ile otomatik). Worktree kaldırıldı.
+- Sıradaki (onaydan sonra): push, CI sonucunu oku (CI hata protokolü), PR (taban product-ux; #78 birleşince yeniden hedefle), UAT dağıtımı, worktree temizliği (önce node_modules junction).
+
+## Durduruldu (11.12.2026, kullanıcı isteği) — kaldığın yer
+- Dal `feature/local-identity-20261209` (PR #72), worktree `.runtime/worktrees/local-identity`.
+- Son push c550fdb9 (CI sonucu henüz okunmadı). Yerelde push edilmemiş: 63c82dd0 (TenantRole testi Ok<T> yardımcısı durum/kodu kapı formatında raporlar).
+- CI ilerleme: PG 9→3 kırmızı. c550fdb9 düzeltmeleri: external-logins sorgusu (EF çeviri 500), impersonation testinde operatör yetkisi, istemci gizli bilgi taraması için çeviri anahtarları (yerel tarama 0 bulgu).
+- Kalan: `A_tenant_role_is_published...` (base'de de kırmızı; 63c82dd0 ile neden görünecek), repo gizli bilgi taraması insan pini (`POSEIDON_SOURCE_REVIEW_SHA256`).
+- Devam: c550fdb9 CI sonucunu oku → `api-gate-part-*` artefaktı + `endpoint-profile-failures.json` → 63c82dd0 ile birlikte tek push → yeşilse docs + bağımsız QA + UAT (`manage.py migrate-local`).
+- Kota bekçisi durduruldu; devamda yeniden kur.
+
+## Aktif çalışma (10.12.2026)
+- Dal: `feature/local-identity-20261209` (worktree `.runtime/worktrees/local-identity`) — IDENTITY-LOCAL-01, Keycloak kaldırıldı, yerleşik kimlik.
+- Yerel kapı geçti (bkz. `docs/phases/IDENTITY-LOCAL-01.md`); sıradaki: PR + CI (PostgreSQL) + bağımsız QA + UAT dağıtımı (`manage.py migrate-local` bir kez).
+
+## Önceki aktif çalışma (18.11.2026)
 - Dal: `foundation/s2-integration-20261118`
 - Worktree: `.runtime/worktrees/s2-integration-20261118`
 - İçerik: PR16 head `32ff1d0` + continuation dalı (141 commit: 17 dil i18n, 15.11 analiz kaynak importu, aktif şirket bağlamı, onboarding blocker) + tema/filo katalog/profil paketi (eski `1af08e5`, şimdi `387b5d4`) + entegrasyon düzeltmeleri.

@@ -83,6 +83,7 @@ public static partial class MembershipEndpoints
             .Accepts<MembershipTransitionCommand>("application/json").Produces<DelegationDto>();
         MapMembershipAdministration(app); // USER-ADMIN-01
         MapMembershipInvitations(app); // USER-ADMIN-02
+        MapTenantRoles(app); // UAT5-ACCESS
     }
 
     private static RouteHandlerBuilder Command(RouteHandlerBuilder route, string name, string description) =>
@@ -95,8 +96,7 @@ public static partial class MembershipEndpoints
 
     private static TrustedActor Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User)!;
 
-    internal static Guid MembershipIdFor(Guid tenant, Guid actor) =>
-        new(SHA256.HashData(tenant.ToByteArray().Concat(actor.ToByteArray()).Concat(Encoding.UTF8.GetBytes("POSEIDON-MEMBERSHIP-v1")).ToArray()).AsSpan(0, 16));
+    internal static Guid MembershipIdFor(Guid tenant, Guid actor) => AccountMembershipIds.For(tenant, actor);
 
     // Current active tenant identity administrators: operator grant (membership.manage, tenant-wide
     // manage, trusted role, directory.read) AND a persisted Active state when one exists.
@@ -302,8 +302,10 @@ public static partial class MembershipEndpoints
                 : await body(db);
             if (outcome == "Success")
             {
-                // Business change, receipt and EF write audit commit together; no fallible write after commit.
+                // Business change, receipt and EF write audit commit together; no fallible write after commit (the self-approval
+                // event is additional: the committed row already records SelfApproved).
                 await transaction.CommitAsync(h.RequestAborted);
+                await SystemAdministration.AuditCommittedAsync(h, "MembershipCommand", resource);
                 return result;
             }
             await Rollback(transaction); db.ChangeTracker.Clear();

@@ -301,3 +301,85 @@ class CriticalWriteTargetBindingTests(unittest.TestCase):
         with patch.object(coverage.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, b'private-source', b'private-diagnostic')):
             with self.assertRaisesRegex(coverage.CoverageInputError, '^TARGET_BINDING_UNAVAILABLE$'):
                 coverage.verify_target(fixture.run)
+
+
+class UnionCoverageTests(unittest.TestCase):
+    """One verdict over the captures of several runner parts of the same target."""
+
+    def setUp(self):
+        self.fixture = CoverageFixture(); self.addCleanup(self.fixture.close)
+        target = patch.object(coverage, 'verify_target'); target.start(); self.addCleanup(target.stop)
+        self.second = self.part_run()
+
+    def part_run(self, **changes):
+        run_id = uuid.uuid4().hex
+        directory = self.fixture.root / ('critical-write-' + run_id); directory.mkdir()
+        values = dict(directory=directory, contract=self.fixture.contract, contract_sha256=self.fixture.run.contract_sha256,
+                      run_id=run_id, commit=self.fixture.run.commit, tree=self.fixture.run.tree, scope='integration', root=self.fixture.root)
+        values.update(changes)
+        return coverage.CoverageRun(**values)
+
+    def write(self, run, operations, **changes):
+        report = self.fixture.report(operations); report.update(runId=run.run_id, **changes)
+        path = run.directory / (report['instanceId'] + '.json')
+        path.write_bytes((json.dumps(report) + '\n').encode())
+        return report
+
+    def test_operations_split_between_runs_pass_only_as_a_union(self):
+        self.write(self.fixture.run, ['SyntheticCreate'])
+        self.write(self.second, ['SyntheticRenew', 'SyntheticRevoke'])
+        self.assertIn('CRITICAL_OPERATIONS_UNOBSERVED', coverage.evaluate(self.fixture.run, True)['errors'])
+        self.assertIn('CRITICAL_OPERATIONS_UNOBSERVED', coverage.evaluate(self.second, True)['errors'])
+        result = coverage.evaluate_union([self.fixture.run, self.second], True)
+        self.assertEqual('PASS_ACTUAL_CURRENT_CRITICAL_SCOPE', result['status'], result['errors'])
+        self.assertEqual([self.fixture.run.run_id, self.second.run_id], result['run_ids'])
+        self.assertNotIn('run_id', result)
+        self.assertEqual(2, result['capture_instances'])
+
+    def test_union_still_missing_an_operation_fails(self):
+        self.write(self.fixture.run, ['SyntheticCreate'])
+        self.write(self.second, ['SyntheticRenew'])
+        result = coverage.evaluate_union([self.fixture.run, self.second], True)
+        self.assertIn('CRITICAL_OPERATIONS_UNOBSERVED', result['errors'])
+        self.assertEqual(['SyntheticRevoke'], result['missing_operation_ids'])
+
+    def test_violation_or_unavailable_in_any_run_fails_the_union(self):
+        self.write(self.fixture.run, ['SyntheticCreate', 'SyntheticRenew', 'SyntheticRevoke'])
+        self.write(self.second, [], status='UNAVAILABLE', rowCount=None, excludedDirectFixtureRows=None,
+                   unavailableCause='OWNED_AUDIT_QUERY_UNAVAILABLE', violations=['AUDIT_QUERY_UNAVAILABLE'])
+        result = coverage.evaluate_union([self.fixture.run, self.second], True)
+        self.assertIn('AUDIT_OBSERVATION_UNAVAILABLE', result['errors'])
+        self.assertNotEqual('PASS_ACTUAL_CURRENT_CRITICAL_SCOPE', result['status'])
+
+    def test_capture_of_another_run_or_duplicate_instance_is_rejected(self):
+        self.write(self.fixture.run, ['SyntheticCreate', 'SyntheticRenew', 'SyntheticRevoke'])
+        foreign = self.fixture.report(['SyntheticCreate'])  # bound to the first run, placed in the second
+        (self.second.directory / (foreign['instanceId'] + '.json')).write_bytes(json.dumps(foreign).encode())
+        self.assertIn('STALE_OR_WRONG_SCOPE_CAPTURE', coverage.evaluate_union([self.fixture.run, self.second], True)['errors'])
+        for path in self.second.directory.iterdir(): path.unlink()
+        first = next(self.fixture.directory.iterdir())
+        (self.second.directory / first.name).write_bytes(first.read_bytes().replace(self.fixture.run.run_id.encode(), self.second.run_id.encode()))
+        self.assertIn('DUPLICATE_OR_INVALID_INSTANCE', coverage.evaluate_union([self.fixture.run, self.second], True)['errors'])
+
+    def test_runs_with_different_binding_or_the_same_run_twice_are_rejected(self):
+        self.write(self.fixture.run, ['SyntheticCreate', 'SyntheticRenew', 'SyntheticRevoke'])
+        for other in (self.part_run(commit='c' * 40), self.part_run(contract_sha256='0' * 64), self.part_run(scope='all')):
+            self.write(other, ['SyntheticCreate'])
+            self.assertIn('INCONSISTENT_RUN_BINDING', coverage.evaluate_union([self.fixture.run, other], True)['errors'])
+        self.assertIn('INCONSISTENT_RUN_BINDING', coverage.evaluate_union([self.fixture.run, self.fixture.run], True)['errors'])
+
+    def test_empty_part_directory_cannot_count_as_evidence(self):
+        self.write(self.fixture.run, ['SyntheticCreate', 'SyntheticRenew', 'SyntheticRevoke'])
+        self.assertIn('MISSING_OR_EXCESSIVE_CAPTURE_REPORTS', coverage.evaluate_union([self.fixture.run, self.second], True)['errors'])
+
+    def test_native_failure_cannot_pass_the_union(self):
+        self.write(self.fixture.run, ['SyntheticCreate'])
+        self.write(self.second, ['SyntheticRenew', 'SyntheticRevoke'])
+        self.assertIn('NATIVE_SCOPE_NOT_PROVEN', coverage.evaluate_union([self.fixture.run, self.second], False)['errors'])
+
+    def test_capture_manifest_pins_names_and_digests(self):
+        report = self.write(self.second, ['SyntheticCreate'])
+        manifest = coverage.capture_manifest(self.second)
+        path = self.second.directory / (report['instanceId'] + '.json')
+        self.assertEqual([{'file': path.name, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}], manifest)
+        self.assertEqual([], coverage.capture_manifest(self.part_run()))

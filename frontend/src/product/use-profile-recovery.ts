@@ -4,6 +4,7 @@ import * as api from './profile-api'
 import type { Profile, ProfileContent, ProfileHistory } from './profile-contract'
 import { filePage } from './file-api'
 import { useWorkspaceRevalidation } from './use-workspace-revalidation'
+import { isVersionConflict } from './request-problem'
 
 type Binding = Readonly<{ owner: string; vessel: string }>
 type DraftBinding = Binding & Readonly<{ baseVersion: number; baseRevision: number }>
@@ -169,7 +170,8 @@ export function useProfileRecovery({ id, journey = 'profile', owner: hint, offli
       }
       if (wasUnknown || received || dispatched && (!valid(captured, c.signal) || ![400, 401, 403, 404, 409].includes(failure.status))) keep({ ...value, unknown: true })
       else keep(null)
-      if (failure.status === 409) setConflict(true)
+      // UAT4: only a version conflict locks the draft for reload; a business 409 keeps it editable.
+      if (failure.status === 409 && isVersionConflict(failure.status, failure.code)) setConflict(true)
       // A definite first rejection did not save a revision. Restore history via
       // its authorized read, without resetting the retained field errors/draft.
       if (!wasUnknown && !received && dispatched && failure.status === 400 &&

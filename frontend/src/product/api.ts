@@ -1,5 +1,5 @@
-import type { Company, Vessel, Page, Session, CompanyCommand, VesselCommand } from './directory-contract'
-export type { Company, Vessel, Page, Session, DirectoryRecord } from './directory-contract'
+import { isVesselStatus, type Company, type Vessel, type Page, type Session, type CompanyCommand, type VesselCommand } from './directory-contract'
+export type { Company, Vessel, Page, Session, DirectoryRecord, VesselStatus } from './directory-contract'
 
 export class ApiError extends Error {
   constructor(public status: number, public code = 'request_failed', public errors: Record<string, string[]> = {}, public correlationId?: string) {
@@ -23,10 +23,10 @@ function decodeCompany(value: unknown): Company {
 }
 function decodeVessel(value: unknown): Vessel {
   if (!value || typeof value !== 'object' || !('kind' in value) || !('id' in value) || !('companyId' in value) || !('code' in value) || !('name' in value) ||
-      !('version' in value) || !('canEdit' in value) || typeof value.version !== 'number' || !Number.isInteger(value.version) || value.version < 1 || typeof value.canEdit !== 'boolean' ||
+      !('version' in value) || !('canEdit' in value) || !('status' in value) || !isVesselStatus(value.status) || typeof value.version !== 'number' || !Number.isInteger(value.version) || value.version < 1 || typeof value.canEdit !== 'boolean' ||
       typeof value.id !== 'string' || typeof value.companyId !== 'string' || typeof value.code !== 'string' || typeof value.name !== 'string' ||
       (value.kind !== 'Ship' && value.kind !== 'Tug')) throw new ApiError(502, 'invalid_contract')
-  return { id: value.id, companyId: value.companyId, code: value.code, name: value.name, kind: value.kind, version: value.version, canEdit: value.canEdit }
+  return { id: value.id, companyId: value.companyId, code: value.code, name: value.name, kind: value.kind, version: value.version, canEdit: value.canEdit, status: value.status }
 }
 function decodeVessels(value: unknown): Page<Vessel> {
   if (!value || typeof value !== 'object' || !('items' in value) || !Array.isArray(value.items) || !('offset' in value) || !('limit' in value) || !('hasMore' in value) ||

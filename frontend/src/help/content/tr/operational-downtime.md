@@ -16,19 +16,20 @@ Bu sayfa, bir geminin **beyan edilen operasyon kesintilerini** (duruşlarını) 
 - **Atanmış inceleyici (Master, Birinci Zabit, Başmühendis, Filo Müdürü, DPA):** duruşu doğrulamak, düzeltmeye iade etmek veya kapatmak için.
 
 ## Başlamadan önce
+- **Başka bir kayda bağlanan alanlar** (sefer, arıza, iş emri, olay, talep kanıtı) listeden adıyla seçilir. O modülün okuma yetkisi gerekir; yoksa form bunu söyler ve alan Bilinmiyor kalabilir.
 - Üst bağlam çubuğunda **doğru şirketin** seçili olduğunu doğrulayın; sayfa yalnız yetki alanınızdaki gemileri listeler.
 - Okumak için duruş okuma, taslak açmak için yazma yetkisi gerekir. İnceleme işlemleri için ayrıca inceleme yetkisi ve bu gemi için güncel bir görev ataması gerekir.
 - Bağlı bir duruş açmak için arıza veya iş emri sayfasındaki **Bağlı duruş taslağı aç** düğmesini kullanabilirsiniz.
 
 ## Adım adım
-1. "Gemi seçin" listesinden gemiyi seçin. **Kayıtlı operasyon kesintileri** listesi açılır.
-2. Bu sayfadaki kayıtları daraltmak için **Bu sayfadaki nedenlerde ara** alanını kullanın.
-3. Yeni kayıt için **Yeni operasyon kesintisi taslağı** düğmesine basın.
+1. Sayfa, görebildiğiniz tüm gemilerin kesinti kayıtlarını listeler; tek gemi için listenin üstündeki **Gemi** alanını kullanın. Bir satır kaydı okunur hâlde açar, **Düzenle** yalnız açık taslakta görünür. **Kaydı iptal et** (gerekçeyle) yalnız hiç doğrulanmamış, talep kanıtı olmayan açık taslakta çıkar. Kullanımdaki başka bir kaydın bağlı olduğu kayıt iptal edilemez; önce oradaki bağlantıyı kaldırın.
+2. Listeyi arama alanı ve sütun filtreleriyle daraltın.
+3. Yeni kayıt için **Yeni** düğmesine basın ve sorulursa gemiyi seçin.
 4. Her alan için önce değer durumunu seçin: **Eksik**, **Bilinmiyor** veya **Beyan edilen değer**. Değeri yalnız "Beyan edilen değer" seçiliyken girersiniz.
-5. "Kesinti başlangıcı" ve "Kesinti bitişi" alanlarına saniye ve açık UTC farkı içeren zaman damgası yazın.
-6. **Değerlendirilmemiş taslağı kaydet** düğmesine basın. Eksik taslak kaydedilebilir.
-7. **Duruş inceleme ve kapanışı** bölümünde gerekirse **Kanıt seç** ile talep kanıtı bağlayın ve **İncelemeye gönder** düğmesine basın.
-8. Atanmış inceleyici iseniz "Atama" seçip **Doğrula**, **Düzeltmeye iade et** veya **Kapat** işlemini yapın.
+5. "Kesinti başlangıcı" ve "Kesinti bitişi" alanlarında tarihi ve saati yerel saatinizle seçin; saat dilimi alanın altında yazar. Daha önce saniyeli veya başka bir saat farkıyla kaydedilmiş bir değer, alanın yanında kaydedildiği gibi gösterilir ve siz yeni bir saat seçene kadar öyle kalır.
+6. **Taslağı kaydet** düğmesine basın. Eksik taslak kaydedilebilir.
+7. Taslakta kaydedilmemiş değişiklik varken **Duruş inceleme ve kapanışı** düğmeleri bekler ve "Önce taslağı kaydedin" yazar. **Duruş inceleme ve kapanışı** bölümünde gerekirse **Kanıt seç** ile talep kanıtı bağlayın ve **İncelemeye gönder** düğmesine basın.
+8. Atanmış inceleyici iseniz "Atama" seçip **Doğrula**, **Düzeltmeye iade et** veya **Kapat** işlemini yapın. Doğrulanmış kayıt da iade edilebilir; örneğin seferi sonradan iptal edildiyse. Kayıt düzeltilir, yeniden gönderilir ve yeniden doğrulanır.
 9. **Değişmez taslak geçmişi** bölümünde önceki sürümleri inceleyin.
 
 ## Durumlar ne anlama gelir
@@ -36,18 +37,20 @@ Bu sayfa, bir geminin **beyan edilen operasyon kesintilerini** (duruşlarını) 
 - **Gönderilmedi / Açık / İncelemede:** kaydın yaşam döngüsü durumu.
 - **Doğrulandı (insan):** kaydı yazan kişiden farklı, atanmış bir kişi doğruladı. Tamamlandı ≠ Doğrulandı (13.03 §1).
 - **Kapatıldı:** duruş kapatıldı. Doğrulanmış kapanış emniyet serbest bırakması değildir.
-- **Bilinmiyor:** değer beyan edilmedi veya belirlenemedi. Bilinmiyor; "Hayır" ya da "Uygulanmaz" anlamına gelmez. Kira kaybı ve kapanış alanları bu nedenle "Bilinmiyor" olarak korunur.
-- **Kira kaybı (Loss of Hire) adayı:** yalnızca adaydır; hak veya tutar belirtmez.
+- **Bilinmiyor:** değer beyan edilmedi veya belirlenemedi. Bilinmiyor; "Hayır" ya da "Uygulanmaz" anlamına gelmez.
+- **Kira kaybı (Loss of Hire) adayı:** Evet veya Hayır, bir kişinin kayda yazdığı beyandır. Beyan yoksa sistem yalnız inceleme gerektiğini gösterir. Hak veya tutar belirtmez.
 - **Kayıtlı aralık:** değerlendirilmemiş mühendislik gözlemidir; beyan edilen dakikanın yerine geçmez.
 
 ## Yapamazsınız / dikkat
 - Duruşu kaydeden kişi onu doğrulayamaz ve kapatamaz; bunu başka bir atanmış kişi yapmalıdır.
 - Eksik zorunlu bilgi varken incelemeye gönderme, doğrulama ve kapatma yapılamaz.
 - Talep kanıtı bağlamak doğrulama değildir.
+- Olay olarak yalnız adıyla gönderilmiş emniyet bildirimleri bağlanabilir. Gizli bildirimler hiç sunulmaz.
 - Sahip kaynaktan (arıza, iş emri) açıklama, zaman veya kapanış kararı taslağa kopyalanmaz; yalnız kesin sürüm bağlantısı tutulur.
 - Çevrimdışıyken güncel kaynaklar okunamaz ve çevrimdışı depolama yoktur; girdiler yalnız açık sayfada kalır.
 
 ## Sorun olursa
+- **Bağlı kayda erişiminiz yok:** ileti alanın adıyla başlar. O bağlantıyı yeniden seçin; taslağın geri kalanı korunur.
 - **Kayıt sonucu bilinmiyor:** özgün komut korunur. Aynı hesapla "Aynı operasyon kesintisi komutunu tekrar dene" düğmesini kullanın.
 - **Kayıtlı taslak değişti:** başka biri kaydı değiştirmiş. Girdileriniz korunur; "Güncel taslağı oku" ile yeniden okuyun veya bırakın.
 - **Kayıtlar veya güncel erişim kullanılamıyor:** rol ve gemi bağlamınızı kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).

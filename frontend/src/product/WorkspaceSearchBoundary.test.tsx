@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -17,7 +18,7 @@ it('withdraws old search results immediately on focus before the current-session
   vi.stubGlobal('fetch', fetch)
   render(<WorkspaceSearch {...props} />)
   await screen.findByRole('link', { name: /Earlier private result/ })
-  act(() => window.dispatchEvent(new Event('focus')))
+  act(() => requestWorkspaceRevalidation())
   expect(screen.queryByRole('link')).not.toBeInTheDocument()
   await act(async () => finish(response({}, 403)))
   expect(await screen.findByRole('alert')).toHaveTextContent('not permitted')

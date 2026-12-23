@@ -2,6 +2,8 @@
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Poseidon.Persistence/Poseidon.Persistence.csproj" />
+    <ProjectReference Include="../Poseidon.Security/Poseidon.Security.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <InternalsVisibleTo Include="Poseidon.Persistence.Tests" />
   </ItemGroup>
 </Project>

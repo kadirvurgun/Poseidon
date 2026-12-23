@@ -23,7 +23,8 @@ public static class ShipOperationsPolicy
     public static readonly string[] Kinds=["Fuel","Port"];
     private static readonly JsonSerializerOptions Json=new(JsonSerializerDefaults.Web){PropertyNameCaseInsensitive=false,MaxDepth=4,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     private static ShipOpsFieldDefinition F(string key,string type,int row,bool required=false,string options="",bool readOnly=false,string? unit=null)=>
-        new(key,type,required,options.Length==0?[]:options.Split(';'),readOnly,type=="Reference"&&!readOnly,row,unit,required?null:ConditionalUnresolved);
+        new(key,type,required,options.Length==0?[]:options.Split(';'),readOnly,false,row,unit,required?null:ConditionalUnresolved);
+    // Every reference has an owning reader (RecordReferences); a Known value is an exact pin that the writer resolves.
     public static ShipOpsFieldDefinition[] Schema(string kind)=>kind switch {
         "Fuel"=>[
             F("record_date","Instant",2186,true),F("vessel_id","Reference",2187,true,readOnly:true),F("voyage_id","Reference",2188),
@@ -57,7 +58,7 @@ public static class ShipOperationsPolicy
             else if(fact.State=="Known") {
                 var text=fact.Value;
                 if(string.IsNullOrWhiteSpace(text)||text.Length>(field.Type=="Narrative"?4000:512)||text.Any(c=>char.IsControl(c)&&!(field.Type=="Narrative"&&c is '\r' or '\n' or '\t')))return false;
-                if(field.ReferenceUnavailable){error="lookup_source_unavailable";return false;}
+                if(field.Type=="Reference"&&!DailyReferencePin.TryParse(text,out _)){error="lookup_source_unavailable";return false;}
                 if(field.Type=="Code"&&!field.Options.Contains(text,StringComparer.Ordinal))return false;
                 if(field.Type=="Number"&&!LexicalNumber(text))return false;
                 if(field.Type=="Instant"&&!TryInstant(text,out _))return false;

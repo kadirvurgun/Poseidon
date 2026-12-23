@@ -6,6 +6,8 @@ import { maxSyncOperations, reconcileOperations, type SyncState } from './sync-o
 import { openOfflineRecord, sealOfflineRecord } from './offline-cipher'
 import { OfflineEncryptedRecordStore } from './offline-record-store'
 import { offlineKeys as exact, offlineInteger as integer } from './offline-capture-contract'
+import { envelopeRefusal, OfflineRefusedError, refusalGuard, type OfflineRefusalCode } from './offline-refusal'
+import { OfflineLeaseClock, type OfflineLeaseState } from './offline-lease-clock'
 
 export const tugOfflineSource = '14.02:2316:1951-1952;11.01:2316:1951-1952:v46.3'
 export const tugOfflineOperation = 'tug.draft.window.v1'
@@ -17,7 +19,7 @@ export type TugCapture = WindowValues & { commandId: string; keyId: string; devi
   operation: string; baseVersion: number; requestVersion: number; capturedAt: string; offsetMinutes: number;
   parentCommandId?: string; expectedServerVersion?: number; choice?: 'keepServer' | 'useCaptured'; reason?: string }
 export type TugOfflineResult = { commandId: string; result: 'Committed' | 'MaterialConflict'; serverVersion: number; revision: number; parentCommandId: string | null }
-export type TugPending = { commandId: string; revision: number; body: string; outcome?: TugOfflineResult }
+export type TugPending = { commandId: string; revision: number; body: string; outcome?: TugOfflineResult; refusal?: OfflineRefusalCode }
 export type TugConflict = { commandId: string; currentVersion: number; base: WindowValues; captured: WindowValues; server: WindowValues; choices: string[] }
 const bad = (): never => { throw new ApiError(502, 'invalid_tug_offline_contract') }
 const utc = (v: unknown) => typeof v === 'string' && timestamp(v) && /(?:Z|\+00:00)$/.test(v)
@@ -77,14 +79,14 @@ export class TugOfflineApplication {
   private closed = false
   private channel: BroadcastChannel
   private constructor(readonly context: TugOfflineContext, private keys: KeySlot, private slot: string,
-    private store: OfflineEncryptedRecordStore, private started: number, private boundary: string) {
+    private store: OfflineEncryptedRecordStore, private started: OfflineLeaseClock, private boundary: string) {
     this.channel = new BroadcastChannel('poseidon.offline.authorization.v1')
     this.channel.onmessage = e => { if (e.data?.boundary === boundary && e.data?.type === 'withdraw') this.close(false) }
     this.channel.postMessage({ boundary, type: 'withdraw' })
   }
   static async authorize(job: string, vessel: string, enrollment: string | null, signal: AbortSignal) {
     const user = await session(signal); if (!user.authenticated || !user.actorId || !user.tenantId) throw new ApiError(401)
-    const started = performance.now()
+    const started = OfflineLeaseClock.start()
     const ctx = decodeTugOfflineContext(await request<unknown>(tugOfflineRoot(job, vessel, enrollment ? `/${enrollment}/renew` : ''), signal,
       { method: 'POST', headers: { 'X-CSRF-TOKEN': user.csrfToken } }), job, vessel)
     if (ctx.actorId !== user.actorId || ctx.tenantId !== user.tenantId || signal.aborted) throw new ApiError(403)
@@ -116,7 +118,11 @@ export class TugOfflineApplication {
       app.requireActive(); return app
     } catch (e) { app.close(); throw e }
   }
-  active() { return !this.closed && performance.now() >= this.started && performance.now() - this.started < Date.parse(this.context.expiresAt) - Date.parse(this.context.serverTime) }
+  private lifetime() { return Date.parse(this.context.expiresAt) - Date.parse(this.context.serverTime) }
+  // OFF-01: monotonic AND wall elapsed time; a disagreement closes writes until online refresh.
+  leaseState(): OfflineLeaseState | 'closed' { return this.closed ? 'closed' : this.started.state(this.lifetime()) }
+  active() { return this.leaseState() === 'active' }
+  remaining() { return this.started.remaining(this.lifetime()) }
   private requireActive() { if (!this.active()) throw new Error('reauthorization_required_data_retained') }
   private async reserve() {
     this.requireActive()
@@ -126,9 +132,9 @@ export class TugOfflineApplication {
     } })
   }
   private aad(commandId: string) { return { ...this.context, sessionBinding: this.context.id, commandId } }
-  private async write(commandId: string, body: string, revision: number | null, result?: TugOfflineResult) {
+  private async write(commandId: string, body: string, revision: number | null, result?: TugOfflineResult, refusal?: OfflineRefusalCode) {
     await this.reserve()
-    const sealed = await sealOfflineRecord(crypto, this.keys.key, this.aad(commandId), new TextEncoder().encode(JSON.stringify({ body, ...(result ? { outcome: result } : {}) })), limits)
+    const sealed = await sealOfflineRecord(crypto, this.keys.key, this.aad(commandId), new TextEncoder().encode(JSON.stringify({ body, ...(result ? { outcome: result } : {}), ...(refusal ? { refusal } : {}) })), limits)
     this.requireActive(); await this.store.put(commandId, sealed, revision)
   }
   async captures(): Promise<TugPending[]> {
@@ -136,9 +142,10 @@ export class TugOfflineApplication {
     for (const row of await this.store.list(64)) {
       const stored = await this.store.read(row.commandId); if (!stored) continue
       const v: unknown = JSON.parse(new TextDecoder().decode(await openOfflineRecord(crypto, this.keys.key, this.aad(row.commandId), stored.sealed, limits)))
-      if (!exact(v, ['body'], ['outcome']) || typeof v.body !== 'string') return bad()
+      if (!exact(v, ['body'], ['outcome', 'refusal']) || typeof v.body !== 'string') return bad()
+      const refusal = envelopeRefusal(v)
       const body = decodeTugCapture(JSON.parse(v.body), this.context, row.commandId)
-      result.push({ commandId: row.commandId, revision: stored.revision, body: v.body, ...(v.outcome === undefined ? {} : { outcome: outcome(v.outcome, body) }) })
+      result.push({ commandId: row.commandId, revision: stored.revision, body: v.body, ...(v.outcome === undefined ? {} : { outcome: outcome(v.outcome, body) }), ...(refusal ? { refusal } : {}) })
     }
     this.requireActive(); return result
   }
@@ -156,14 +163,16 @@ export class TugOfflineApplication {
     this.requireActive()
     const stored = (await this.captures()).find(x => x.commandId === capture.commandId)
     if (!stored || stored.revision !== capture.revision || stored.body !== capture.body) return bad()
+    // OFF-01: a server refusal is terminal on this device; never re-sent, kept until an explicit keep/discard.
+    if (stored.refusal) throw new OfflineRefusedError(stored.refusal)
     const user = await session(signal)
     if (!user.authenticated || user.actorId !== this.context.actorId || user.tenantId !== this.context.tenantId) { this.close(); throw new ApiError(403) }
     await this.reserve(); const digest = (await hash(capture.body)).toUpperCase()
     const proof = base64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, this.keys.signing.privateKey,
       new TextEncoder().encode(`${this.context.id}/${capture.commandId}/${digest}`)))
     this.requireActive()
-    const result = outcome(await request<unknown>(tugOfflineRoot(this.context.jobId, this.context.vesselId, `/${this.context.id}/replay`), signal,
-      { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': user.csrfToken, 'X-Offline-Proof': proof }, body: capture.body }), decodeTugCapture(JSON.parse(capture.body), this.context, capture.commandId))
+    const result = outcome(await refusalGuard(stored, () => request<unknown>(tugOfflineRoot(this.context.jobId, this.context.vesselId, `/${this.context.id}/replay`), signal,
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': user.csrfToken, 'X-Offline-Proof': proof }, body: capture.body }), refusal => this.write(capture.commandId, capture.body, capture.revision, undefined, refusal)), decodeTugCapture(JSON.parse(capture.body), this.context, capture.commandId))
     if (signal.aborted) throw new Error('response_withdrawn')
     await this.write(capture.commandId, capture.body, capture.revision, result); return result
   }
@@ -171,7 +180,7 @@ export class TugOfflineApplication {
   // server's durable outcomes without re-signing or re-sending. Unproven captures stay pending.
   async reconcile(signal: AbortSignal): Promise<ReadonlyMap<string, SyncState>> {
     this.requireActive()
-    const pending = (await this.captures()).filter(row => !row.outcome).slice(0, maxSyncOperations)
+    const pending = (await this.captures()).filter(row => !row.outcome && !row.refusal).slice(0, maxSyncOperations)
     const states = new Map<string, SyncState>()
     if (pending.length === 0) return states
     const refs = await Promise.all(pending.map(async row => ({ operationId: row.commandId, domain: 'TugPlanWindow' as const,
@@ -194,6 +203,10 @@ export class TugOfflineApplication {
       !integer(v.currentVersion, 1, 4294967295) || !windowValues(v.base) || !windowValues(v.captured) || !windowValues(v.server) ||
       !Array.isArray(v.choices) || v.choices.length > 2 || new Set(v.choices).size !== v.choices.length || v.choices.some(x => !['keepServer', 'useCaptured'].includes(String(x)))) return bad()
     this.requireActive(); return v as TugConflict
+  }
+  async discard(capture: TugPending, confirmed: boolean) {
+    this.requireActive(); if (!confirmed) throw new Error('discard_confirmation_required')
+    await this.store.remove(capture.commandId, capture.revision)
   }
   async lifecycle(action: 'revoke' | 'lost', signal: AbortSignal) {
     const user = await session(signal)

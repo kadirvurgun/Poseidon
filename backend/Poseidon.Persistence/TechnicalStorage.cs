@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Poseidon.Domain;
 
 namespace Poseidon.Persistence;
@@ -16,6 +17,9 @@ public sealed class Asset : ITenantEntity
     public string Level { get; set; } = "Equipment";
     public string? SystemFamily { get; set; }
     public string? EquipmentType { get; set; }
+    // MD-03: the tenant catalog type (EquipmentTypeStorage, RESTRICT foreign key). Null with an EquipmentType text = review required
+    // (a person must choose the catalog type); null without a text = not recorded. Never derived by guessing.
+    public Guid? EquipmentTypeId { get; set; }
     public string? Criticality { get; set; }
     public string? Maker { get; set; }
     public string? Model { get; set; }
@@ -24,7 +28,13 @@ public sealed class Asset : ITenantEntity
     public DateOnly? CommissionDate { get; set; }
     public Guid? ResponsibleRoleId { get; set; }
     public string? Notes { get; set; }
+    // Null on records from before these facts existed: nothing is known then.
+    public AssetDetails? Details { get; set; }
+    // MD-04 lifecycle (Poseidon.Domain.EquipmentLifecyclePolicy): Draft → Active ⇄ Inactive. Changed only by the status
+    // command (when, why); the equipment save keeps it. Used equipment is deactivated, never deleted.
     public string Status { get; set; } = "Draft";
+    public DateTimeOffset? StatusChangedAt { get; set; }
+    public string? StatusReason { get; set; }
     public string Provenance { get; set; } = "UserDeclaredUnverified";
     public long Revision { get; set; } = 1;
     public uint Version { get; set; }
@@ -55,6 +65,22 @@ public sealed class MaintenanceJob : ITenantEntity
     public required string Code { get; set; }
     public required string Title { get; set; }
     public string Provenance { get; set; } = "UserDeclaredUnverified";
+}
+// Content of a job: one row per save, publication or retirement, from revision 2 on. Revision 1 is the declared name itself.
+public sealed class MaintenanceJobRevision : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid VesselId { get; set; }
+    public Guid JobId { get; set; }
+    public long Revision { get; set; }
+    public string Action { get; set; } = "SAVE";
+    public string State { get; set; } = MaintenanceJobDetails.Draft;
+    public string ContentJson { get; set; } = "{}";
+    // The person who wrote this content; the decision belongs to somebody else.
+    public Guid AuthorId { get; set; }
+    public Guid ActorId { get; set; }
+    public string? Reason { get; set; }
+    public DateTimeOffset SavedAt { get; set; }
 }
 public sealed class MaintenancePlan : ITenantEntity
 {
@@ -115,7 +141,10 @@ internal static class TechnicalStorage
             b.ToTable("Assets", "technical", t => {
                 t.HasCheckConstraint("CK_Asset_SelfParent", "\"ParentId\" IS NULL OR \"ParentId\" <> \"Id\"");
                 t.HasCheckConstraint("CK_Asset_Level", "\"Level\" IN ('System','Equipment','Component')");
-                t.HasCheckConstraint("CK_Asset_Draft", "\"Status\" = 'Draft'");
+                // MD-04: the closed lifecycle; a non-draft state records when it was set, an inactive one also why.
+                t.HasCheckConstraint("CK_Asset_Status", "\"Status\" IN ('Draft','Active','Inactive')");
+                t.HasCheckConstraint("CK_Asset_StatusChange", "\"Status\" = 'Draft' OR \"StatusChangedAt\" IS NOT NULL");
+                t.HasCheckConstraint("CK_Asset_Inactive", "\"Status\" <> 'Inactive' OR \"StatusReason\" IS NOT NULL");
             });
             b.HasKey(x => new { x.TenantId, x.Id }); b.HasAlternateKey(x => new { x.TenantId, x.VesselId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.VesselId, x.Code }).IsUnique();
@@ -124,6 +153,9 @@ internal static class TechnicalStorage
                 .HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<TechnicalOwner>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.ResponsibleRoleId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.Version).IsRowVersion();
+            b.Property(x => x.StatusReason).HasMaxLength(500);
+            b.Property(x => x.Details).HasColumnName("DetailsJson").HasColumnType("text").HasConversion(d => JsonSerializer.Serialize(d, JsonSerializerOptions.Web), s => JsonSerializer.Deserialize<AssetDetails>(s, JsonSerializerOptions.Web)!,
+                new ValueComparer<AssetDetails?>((l, r) => JsonSerializer.Serialize(l, JsonSerializerOptions.Web) == JsonSerializer.Serialize(r, JsonSerializerOptions.Web), d => d == null ? 0 : d.GetHashCode(), d => d));
         });
         model.Entity<AssetRevision>(b => {
             b.ToTable("AssetRevisions", "technical"); b.HasKey(x => new { x.TenantId, x.VesselId, x.AssetId, x.Revision });
@@ -135,6 +167,15 @@ internal static class TechnicalStorage
             b.ToTable("Jobs", "technical"); b.HasKey(x => new { x.TenantId, x.VesselId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.VesselId, x.Code }).IsUnique();
             b.HasOne<Vessel>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<MaintenanceJobRevision>(b => {
+            b.ToTable("MaintenanceJobRevisions", "technical", t => t.HasCheckConstraint("CK_MaintenanceJobRevision_Decision",
+                "\"Revision\" > 1 AND (\"Action\" = 'SAVE' AND \"State\" = 'DRAFT' AND \"ActorId\" = \"AuthorId\" AND \"Reason\" IS NULL OR " +
+                "\"Action\" = 'PUBLISH' AND \"State\" = 'PUBLISHED' AND \"ActorId\" <> \"AuthorId\" AND \"Reason\" IS NOT NULL OR " +
+                "\"Action\" = 'RETIRE' AND \"State\" = 'RETIRED' AND \"ActorId\" <> \"AuthorId\" AND \"Reason\" IS NOT NULL)"));
+            b.HasKey(x => new { x.TenantId, x.VesselId, x.JobId, x.Revision });
+            b.Property(x => x.Action).HasMaxLength(16); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.ContentJson).HasColumnType("text"); b.Property(x => x.Reason).HasMaxLength(1000);
+            b.HasOne<MaintenanceJob>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.JobId }).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<MaintenancePlan>(b => {
             b.HasOne<MaintenanceObservation>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.AssetId, x.ObservationId })

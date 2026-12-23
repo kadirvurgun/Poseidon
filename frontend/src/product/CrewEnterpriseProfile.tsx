@@ -1,3 +1,4 @@
+import { formatDay } from '../lib/datetime';
 import { localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { Badge } from '../components/ui/badge';
@@ -15,8 +16,8 @@ export function CrewEnterpriseProfileFields({ row, language }: {
       {field(localizedText(en, "pairs.m_e9b5c1a710bc9750"), row.employeeNo, true)}
       {field(localizedText(en, "pairs.m_9594e672a0050f4b"), `${row.rank ?? unknown} / ${row.capacity ?? unknown}`)}
       {field(localizedText(en, "pairs.m_3b1cbbb26d2a528c"), row.department)}
-      {field(localizedText(en, "pairs.m_20c8fd7c94a7ce75"), `${row.from ?? unknown} — ${row.to ?? unknown}`)}
-      {field(localizedText(en, "pairs.m_cc5be2f8aed1d1c7"), row.contractEndDate)}
+      {field(localizedText(en, "pairs.m_20c8fd7c94a7ce75"), `${row.from ? formatDay(row.from, { locale: language }) : unknown} — ${row.to ? formatDay(row.to, { locale: language }) : unknown}`)}
+      {field(localizedText(en, "pairs.m_cc5be2f8aed1d1c7"), row.contractEndDate && formatDay(row.contractEndDate, { locale: language }))}
       {field(localizedText(en, "pairs.m_5054e17e5335521e"), row.watchGroup)}
     </div>
     <details className="crew-enterprise-disclosure"><summary>{localizedText(en, "pairs.m_f34f2f54f8396f7f")} <Badge>{localizedText(en, "pairs.m_3d0e011ff9f5e792")}</Badge></summary>

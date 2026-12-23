@@ -1,11 +1,11 @@
 {
  "schemaVersion": "poseidon.help.screenshot-provenance.v2",
  "generator": "tests/Poseidon.Browser.Tests/screenshots/capture.ts",
- "commit": "d0aac6f6e6815fca0ab7c849c8fb5b0719fe11cf",
+ "commit": "92e09323b2b2b8801da4df8775697be0f3b8be84",
  "generatorBlobs": {
-  "tests/Poseidon.Browser.Tests/screenshots/capture.ts": "13161f5d298c7f210607aa34ae5a5b3d79d73e21",
+  "tests/Poseidon.Browser.Tests/screenshots/capture.ts": "e978fe5fb59800544a83247c797f7f412247c7b1",
   "tests/Poseidon.Browser.Tests/screenshots/png-palette.ts": "3a0f780074c6da126fc96cee0869800475e2709d",
-  "frontend/src/help/screenshots/steps.json": "5239b1cd352b1a5882e079f96e408f981587e66f"
+  "frontend/src/help/screenshots/steps.json": "b54095f099ddb118920a2ed40db7568acb9a901f"
  },
  "dirty": false,
  "key": "safety-events",
@@ -17,11 +17,11 @@
   "DemoFixtureCommand"
  ],
  "tenant": "Synthetic Fleet A",
- "fixedClock": "2026-11-23T00:00:00.000Z",
+ "fixedClock": "2026-12-06T00:00:00.000Z",
  "png": {
-  "sha256": "118e256ba760e83e85f9c2d5f12c36c655ffd0ede936cb8a1882c7fe5826a85e",
+  "sha256": "e2e35cc7e2aa367c52eb606f171dd20a135aaf65fdc74edc0280ec111a3861ae",
   "width": 1440,
   "height": 900
  },
- "domText": "Ana içeriğe geç\nPOSEIDON\nOlaylar ve ramak kala\nGörünüm\nÇalışma alanında ara\nDil seçin\nSynthetic Fleet A\nŞirket bağlamı:\nKullanılamıyor\nDEMO-SHIP · Synthetic Ship A\nGemi modu: Gemi\nRol bağlamı: Atanmamış\nAraç bağlamını değiştir\nÇevrimiçi\nPOSEIDON\nDENİZCİLİK OPERASYONLARI\nÇalışma görünümü\nMenüde ara\n\nYalnızca açmaya yetkili olduğunuz ekranlarda arar.\n\nGenel bakış\nGemi operasyonları\nTeknik ve bakım\nRömorkör operasyonları\nUyum ve güvence\nİşlem geçmişi\nOlaylar ve ramak kala\nSertifika merkezi\nSertifika yenileme\nSörvey öncesi kontrol listesi\nSörvey planlayıcı\nKaynaklar\nGereksinimler\nÇalışma alanı\nYardım merkezi\nSY\nSynthetic Fleet A\nYetkili çalışma alanı\nOlaylar ve ramak kala\n\nNe olduğunu hızlıca bildirin. Ön değerlendirme, inceleme onayı, doğrulama, etkinlik ve kapanış ayrı insan kayıtlarıdır; burada şiddet, kök neden veya kapanış otomatik belirlenmez. Kapalı, etkili demek değildir.\n\nAçık emniyet olayları Şiddet politikası yapılandırılmadı – inceleme gerekli\n\nŞiddet politikası yapılandırılmadığı için yüksek şiddetli olay olmadığı doğrulanamaz. Açık olayları elle gözden geçirin; bu bir hazır veya sorun yok durumu değildir.\n\nKaynak kapsamı: SeverityPolicyUnconfigured\n\nOlaylar\nYalnızca benim bildirimlerim\n\nGösterilecek olay yok."
+ "domText": "Ana içeriğe geç\nPOSEIDON\nOlaylar ve ramak kala\nGörünüm\nÇalışma alanında ara\nDil seçin\nÇıkış yap\nSynthetic Fleet A\nŞirket bağlamı:\nKullanılamıyor\nDEMO-SHIP · Synthetic Ship A\nGemi modu: Gemi\nRol bağlamı: Atanmamış\nAraç bağlamını değiştir\nÇevrimiçi\nEmniyet çalışma alanı\nOlaylar ve ramak kala\nAksiyon (DÖF) sicili\nKayıtlı emniyet durumu\nPOSEIDON\nDENİZCİLİK OPERASYONLARI\nBugün\nFilo\nOperasyon\nEmniyet\nTeknik\nPersonel\nUyum ve Denetim\nPanolar\nRaporlar\nAyarlar\nProje\nMenüyü daralt\nÇalışma görünümü\nMenüde ara\n\nYalnızca açmaya yetkili olduğunuz ekranlarda arar.\n\nEmniyet\n\nEMNİYET KAYITLARI\n\nEmniyet çalışma alanı\nOlaylar ve ramak kala\nAksiyon (DÖF) sicili\nKayıtlı emniyet durumu\n\nBARİYER, KÜLTÜR VE ACİL DURUM\n\nEmniyet bariyerleri\nEmniyet kültürü ölçümleri\nAcil durum hazırlığı\nYardım merkezi\nSY\nSynthetic Fleet A\nYetkili çalışma alanı\nOlaylar ve ramak kala\n\nNe olduğunu hızlıca bildirin. Ön değerlendirme, inceleme onayı, doğrulama, etkinlik ve kapanış ayrı insan kayıtlarıdır; burada şiddet, kök neden veya kapanış otomatik belirlenmez. Kapalı, etkili demek değildir.\n\nAçık emniyet olayları Şiddet politikası yapılandırılmadı – inceleme gerekli\n\nŞiddet politikası yapılandırılmadığı için yüksek şiddetli olay olmadığı doğrulanamaz. Açık olayları elle gözden geçirin; bu bir hazır veya sorun yok durumu değildir.\n\nKaynak kapsamı: SeverityPolicyUnconfigured\n\nOlaylar\nTümü\nRamak kala\nOlay ve kaza\nEmniyetsiz davranış/durum\nGözlem\nYalnızca benim bildirimlerim\n\nGösterilecek olay yok."
 }

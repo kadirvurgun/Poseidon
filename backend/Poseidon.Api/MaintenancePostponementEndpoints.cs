@@ -68,8 +68,7 @@ public static class MaintenancePostponementEndpoints
         var owners = TechnicalEndpoints.EligibleOwners(h.RequestServices.GetRequiredService<FederationSettings>(), db.TenantId, vessel);
         var current = (await MaintenanceCurrentReader.ReadOwned(vessel, db, owners, h.RequestServices.GetRequiredService<MaintenanceObservationSettings>(),
             now, ct, planId: id, withPostponements: false)).SingleOrDefault();
-        var criticality = EquipmentCriticality.Of(await db.Assets.AsNoTracking().Where(a => a.VesselId == vessel && a.Id == plan.AssetId)
-            .Select(a => a.Criticality).SingleOrDefaultAsync(ct));
+        var criticality = (await ReadinessEasing.Equipment(db, vessel, ct)).TryGetValue(plan.AssetId, out var equipment) ? equipment.Criticality : EquipmentCriticality.Unknown;
         var inputs = JsonSerializer.Deserialize<MaintenanceInputs>(plan.ContentJson);
         return new(plan, current?.Row.Due.NextDueDate, current?.Row.Due.State ?? "ReviewRequired", criticality, inputs?.PostponementAllowed == "False");
     }
@@ -142,8 +141,8 @@ public static class MaintenancePostponementEndpoints
         var plan = await Plan(db, c.Vessel, planId, c.Http, c.Now, c.Ct);
         if (plan == null) return PmsOutcome.Fail(404, "resource_not_found");
         // Read-only id references owned by other modules (WP: work orders, defects, risk); same vessel only.
-        if (cmd.WorkOrderId is { } wo && !await db.WorkOrders.AsNoTracking().AnyAsync(w => w.VesselId == c.Vessel && w.Id == wo, c.Ct) ||
-            defects.Length > 0 && await db.Defects.AsNoTracking().CountAsync(d => d.VesselId == c.Vessel && defects.Contains(d.Id), c.Ct) != defects.Length ||
+        if (cmd.WorkOrderId is { } wo && !await db.WorkOrders.AsNoTracking().Kept(db).AnyAsync(w => w.VesselId == c.Vessel && w.Id == wo, c.Ct) ||
+            defects.Length > 0 && await db.Defects.AsNoTracking().Kept(db).CountAsync(d => d.VesselId == c.Vessel && defects.Contains(d.Id), c.Ct) != defects.Length ||
             cmd.RiskAssessmentId is { } risk && !await db.RiskAssessments.AsNoTracking().AnyAsync(r => r.VesselId == c.Vessel && r.Id == risk, c.Ct))
             return PmsOutcome.Fail(400, "linked_resource_unavailable");
         if (await db.MaintenancePostponements.AnyAsync(x => x.VesselId == c.Vessel && x.PlanId == planId && x.State == MaintenancePostponementPolicy.Requested, c.Ct))
@@ -178,7 +177,10 @@ public static class MaintenancePostponementEndpoints
         if (row.Version != cmd.ExpectedVersion) return PmsOutcome.Fail(409, "version_conflict");
         if (row.State != MaintenancePostponementPolicy.Requested) return PmsOutcome.Fail(409, "invalid_state");
         // Separation of duties applies to both outcomes: the requester never decides own request.
-        if (row.RequestedBy == c.Actor.Id) return PmsOutcome.Fail(403, "separation_of_duties");
+        // NP-01 QA5: compared both ways; an approval also needs the decider and the requester linked to persons (PersonAccounts.Distinct).
+        var distinct = await PersonAccounts.Distinct(db, c.Actor.Id, [row.RequestedBy], c.Ct);
+        if (distinct == PersonAccounts.SamePerson) return PmsOutcome.Fail(403, "separation_of_duties");
+        if (distinct != null && cmd.Decision == MaintenancePostponementPolicy.Approve) return PmsOutcome.Fail(409, distinct);
         var rule = c.Settings.Postponement(c.Actor.TenantId);
         if (cmd.Decision == MaintenancePostponementPolicy.Approve)
         {

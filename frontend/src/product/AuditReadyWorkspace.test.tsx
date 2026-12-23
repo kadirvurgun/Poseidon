@@ -1,3 +1,4 @@
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -6,6 +7,7 @@ import { AuditReadyWorkspace } from './AuditReadyWorkspace'
 import { auditReadyTrace, chains } from './audit-ready-api'
 import { arChains, arControl, arEvidence, arTrace, arVessel } from './audit-ready.test-fixture'
 import { changeAppLanguage } from '../i18n'
+import { formatInstant } from '../lib/datetime'
 
 // DEV-032 / T-S3-007 (18.01 Backlog row:33). Mocked API verifies UI behavior only.
 vi.mock('./EnterpriseChrome', () => ({ EnterpriseChrome: () => <nav aria-label="chrome" /> }))
@@ -18,7 +20,7 @@ beforeEach(async () => {
   history.replaceState(null, '', `/app/audit-ready/${arVessel}`)
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
   vi.mocked(api.session).mockResolvedValue({ authenticated: true, canRead: true, actorId: tenant, tenantId: tenant, tenantName: 'FICTIONAL tenant', csrfToken: 'synthetic-only', setupRequired: false, canCreate: false, canReadCompanies: false, canSearch: false })
-  vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: arVessel, companyId: tenant, code: 'SYN-AR', name: 'FICTIONAL vessel', kind: 'Ship', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
+  vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: arVessel, companyId: tenant, code: 'SYN-AR', name: 'FICTIONAL vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
   vi.mocked(chains).mockResolvedValue(arChains())
   vi.mocked(auditReadyTrace).mockResolvedValue(arTrace())
 })
@@ -26,7 +28,7 @@ afterEach(() => { vi.resetAllMocks(); vi.restoreAllMocks(); history.replaceState
 
 it('drills down requirement to decision with keyboard, source locator, timestamps and no green/ready state', async () => {
   const user = userEvent.setup(); render(<AuditReadyWorkspace />)
-  await user.click(await screen.findByRole('button', { name: new RegExp(`Evidence ${arEvidence}`) }))
+  const row = await gridRow(arEvidence); expect(await rowActions(row)).toEqual(['View']); await rowAction(row, 'View')
   expect(window.location.pathname + window.location.search).toBe(chainHref)
   const trace = await screen.findByTestId('audit-ready-trace')
   expect(trace).toHaveAttribute('data-disposition', 'REVIEW_REQUIRED')
@@ -48,7 +50,7 @@ it('drills down requirement to decision with keyboard, source locator, timestamp
   const decided = screen.getByRole('region', { name: 'Decision · Details' })
   expect(within(decided).getByText('HUMAN_DECIDED')).toBeVisible(); expect(within(decided).getByText('DPA')).toBeVisible()
   expect(within(decided).getByText('2'.repeat(64))).toBeVisible()
-  expect(within(decided).getByText('2026-11-18T11:00:00+00:00').tagName).toBe('TIME')
+  expect(within(decided).getByText(formatInstant('2026-11-18T11:00:00+00:00')).tagName).toBe('TIME')
   // No element anywhere uses a success/green tone or a ready/approved label.
   expect(document.querySelector('[data-tone="success"], [data-tone="info"]')).toBeNull()
   expect(screen.queryByText(/^(ready|approved|compliant)$/i)).not.toBeInTheDocument()
@@ -109,7 +111,7 @@ it('flags stale superseded inputs and keeps prior data marked stale while offlin
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
   act(() => window.dispatchEvent(new Event('offline')))
   expect(within(screen.getByTestId('audit-ready-trace')).getByText(/You are offline/)).toHaveAttribute('data-state', 'offline-stale')
-  expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled()
 })
 
 it('shows loading then invalid route without requesting data', async () => {

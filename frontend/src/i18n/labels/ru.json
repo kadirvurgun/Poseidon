@@ -137,5 +137,7 @@
   "complianceAssessmentTo": "Конец периода оценки (не включается)",
   "complianceSourceCriterion": "Код критерия источника",
   "complianceAssessmentSource": "Ссылка на источник квалифицированной оценки",
-  "complianceCriterionOutcome": "Результат критерия источника"
+  "complianceCriterionOutcome": "Результат критерия источника",
+  "yes": "Да",
+  "no": "Нет"
 }

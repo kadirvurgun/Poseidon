@@ -51,10 +51,10 @@ internal static class DailyEngineReferenceReader
         string kind, int offset, CancellationToken ct) {
         if (!CanRead(actor, kind)) return ([], false);
         var heads = kind == "WorkOrder"
-            ? await db.WorkOrders.AsNoTracking().Where(r => r.VesselId == vessel && r.SourceVersion == WorkOrderPolicy.SourceVersion)
+            ? await db.WorkOrders.AsNoTracking().Kept(db).Where(r => r.VesselId == vessel && r.SourceVersion == WorkOrderPolicy.SourceVersion)
                 .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Skip(offset).Take(26)
                 .Select(r => new { r.Id, r.Revision, r.Version, r.Hash, r.SourceVersion, r.Provenance, r.SavedAt }).ToArrayAsync(ct)
-            : await db.Defects.AsNoTracking().Where(r => r.VesselId == vessel && r.SourceVersion == DefectPolicy.SourceVersion)
+            : await db.Defects.AsNoTracking().Kept(db).Where(r => r.VesselId == vessel && r.SourceVersion == DefectPolicy.SourceVersion)
                 .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Skip(offset).Take(26)
                 .Select(r => new { r.Id, r.Revision, r.Version, r.Hash, r.SourceVersion, r.Provenance, r.SavedAt }).ToArrayAsync(ct);
         var items = new List<DailyEngineReferenceCandidateDto>();
@@ -81,8 +81,8 @@ internal static class DailyEngineReferenceReader
             var label = await Label(db, vessel, pin, ct);
             if (label == null) { result.Add(new(pin.Kind, null, link.Sequence, "UNKNOWN", "REVIEW_REQUIRED", null, null, "REFERENCE_UNAVAILABLE")); continue; }
             var current = pin.Kind == "WorkOrder"
-                ? await db.WorkOrders.AsNoTracking().AnyAsync(h => h.VesselId == vessel && h.Id == pin.Id && h.Revision == pin.Revision && h.Version == pin.Version && h.Hash == pin.Hash, ct)
-                : await db.Defects.AsNoTracking().AnyAsync(h => h.VesselId == vessel && h.Id == pin.Id && h.Revision == pin.Revision && h.Version == pin.Version && h.Hash == pin.Hash, ct);
+                ? await db.WorkOrders.AsNoTracking().Kept(db).AnyAsync(h => h.VesselId == vessel && h.Id == pin.Id && h.Revision == pin.Revision && h.Version == pin.Version && h.Hash == pin.Hash, ct)
+                : await db.Defects.AsNoTracking().Kept(db).AnyAsync(h => h.VesselId == vessel && h.Id == pin.Id && h.Revision == pin.Revision && h.Version == pin.Version && h.Hash == pin.Hash, ct);
             result.Add(new(pin.Kind, pin, link.Sequence, current ? "LINKED_CURRENT" : "LINKED_SUPERSEDED", "REVIEW_REQUIRED",
                 label.Value.Label, Href(vessel, pin), current ? null : "REFERENCE_CHANGED_SINCE_LINK"));
         }

@@ -15,22 +15,23 @@ This page shows the selected tug's **tow equipment declarations** (towing winch,
 - **Chief Engineer:** to verify or not verify declarations and record the readiness effect of a critical defect (13.03 §5).
 
 ## Before you start
-- Open the tug from **Tug operations**; this screen needs no assignment.
+- Without a selected tug, the page lists the tugs you can see; open one. This screen needs no assignment.
 - Adding or editing a declaration needs tug write and equipment write access.
 - Recording a verification needs a server-recorded **Chief Engineer** appointment for that tug.
 
 ## Step by step
 1. Read the overall badge on the **Assessment** line.
-2. On each equipment card, check the result badge, reason code, **SWL (t)**, **Next test due**, **Condition** and **Critical**.
-3. For a new declaration, press **Add equipment**; fill in **Equipment type**, **Label**, **SWL (t)**, **Last test**, **Next test due**, **Condition**, **Critical**, **PMS asset ID**, **Certificate ID** and **Notes**, then press **Save declaration**.
-4. To change an existing declaration, use **Edit** on its card.
-5. As Chief Engineer, choose your **Appointment**, write a reason and use **Verified** or **Not verified** to **Record verification**. A reason is required for "Not verified".
-6. See the verification history with revision and time under **Chief Engineer verifications**, and the **Source checks** table at the bottom.
+2. In the list, check each item's result badge, reason, **SWL (t)**, **Next test due**, **Condition** and **Critical**.
+3. For a new declaration, press **Add equipment**; fill in **Equipment type**, **Label**, **SWL (t)**, **Last test**, **Next test due**, **Condition**, **Critical**, **Equipment** and **Certificate** (chosen by name) and **Notes**, then press **Save declaration**.
+4. To change an existing declaration, use **Edit** on its row.
+5. As Chief Engineer, open the row, choose your **Appointment**, write a reason and use **Verified** or **Not verified** to **Record verification**. A reason is required for "Not verified".
+6. See the verification history with revision and time under **Chief Engineer verifications** in the opened record, and the **Source checks** table at the bottom.
 
 ## What the states mean
 - **Ready / Conditional / Not ready / Review required:** the advisory assessment. Ready is not a GO decision.
 - **Pass / Fail / Unknown:** the check result for one item.
 - **Serviceable / Degraded / Failed / Unknown:** the declared condition. If no condition is chosen it stays "Unknown"; it is not counted as serviceable.
+- **Not fitted:** the tug does not have this equipment. It passes only when the Chief Engineer verified it and the approved towage plan says that the work does not need it. If the plan needs it, the check fails.
 - **Not assessed:** criticality has not been assessed. This does not mean "No".
 - **Verified / Not verified:** the Chief Engineer's human record.
 - **superseded by a later revision:** the verification belonged to an older revision of the declaration; the current revision needs a new verification.

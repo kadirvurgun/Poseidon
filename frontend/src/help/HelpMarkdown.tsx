@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { helpAnchorId, parseHelpBlocks, tokenizeHelpInline } from './help-markdown-blocks'
+import { SystemValue } from '../components/CodeLabel'
 
 // USER-GUIDE-01 UG-1: strict Markdown subset rendered to React elements.
 // There is no HTML path at all: no dangerouslySetInnerHTML, no raw HTML pass-through, no
@@ -27,7 +28,7 @@ function inline(text: string, policy: HelpLinkPolicy, prefix: string): ReactNode
     const key = `${prefix}-${index}`
     if (token.kind === 'text') return token.text
     if (token.kind === 'strong') return <strong key={key}>{token.text}</strong>
-    if (token.kind === 'code') return <code key={key}>{token.text}</code>
+    if (token.kind === 'code') return <SystemValue key={key} value={token.text}/>
     const { text: label, href } = token
     if (appRoute.test(href) && policy.allowedRoutes.has(href))
       return <a key={key} href={href} onClick={event => { event.preventDefault(); policy.onNavigate(href) }}>{label}</a>

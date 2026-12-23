@@ -44,6 +44,6 @@ public sealed class OperationEquipmentInputTests
         RegulatoryQualificationPolicy.Validate(c);
         Assert.Contains("OWNING_DOCUMENT_POLICY_MISSING", RegulatoryQualificationPolicy.Missing(c));
         Assert.Contains("OWNING_LITERAL_BINDING_MISSING", RegulatoryQualificationPolicy.Missing(c));
-        Assert.Equal("incomplete_qualification", RegulatoryQualificationPolicy.Transition("DRAFT", "IN_REVIEW", c, true, DateOnly.FromDateTime(DateTime.UtcNow), new("DRAFT", "2000-01-01")));
+        Assert.Equal("incomplete_qualification", RegulatoryQualificationPolicy.Transition("DRAFT", "IN_REVIEW", c, true, true, new("synthetic/locator", "FICTIONAL note"), DateOnly.FromDateTime(DateTime.UtcNow), new("DRAFT", "2000-01-01")));
     }
 }

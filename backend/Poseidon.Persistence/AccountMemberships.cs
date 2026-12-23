@@ -1,7 +1,17 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Poseidon.Persistence;
+
+// The deterministic membership id of an account in a tenant (one membership per account). Shared by the API (import,
+// provisioning) and the operator CLI (IDENTITY-ADOPT: identity adopt-configured), so both always derive the same id.
+public static class AccountMembershipIds
+{
+    public static Guid For(Guid tenant, Guid account) =>
+        new(SHA256.HashData(tenant.ToByteArray().Concat(account.ToByteArray()).Concat(Encoding.UTF8.GetBytes("POSEIDON-MEMBERSHIP-v1")).ToArray()).AsSpan(0, 16));
+}
 
 // PLAN-1511-5202 / 52.02. Federated account identity: issuer+subject only. No password,
 // hash, token, e-mail or display name is stored for a federated account.
@@ -169,7 +179,9 @@ public static class AccountMembershipStorage
     internal static readonly string[] Sources = ["ConfigurationImport", "SyntheticUnverified", "AdminProvisioned"];
     internal static readonly string[] Actions = ["MembershipImport", "MembershipSuspend", "MembershipResume", "MembershipRevoke",
         "MembershipSecuritySuspend", "DelegationCreate", "DelegationRevoke", "MembershipCreate", "MembershipGrantUpdate",
-        "MembershipInvitationReissue", "MembershipInvitationAccept", "InvitationLifetimeUpdate"];
+        "MembershipInvitationReissue", "MembershipInvitationAccept", "InvitationLifetimeUpdate",
+        // UAT5-ACCESS tenant role governance.
+        "TenantRoleCreate", "TenantRoleDraftSave", "TenantRoleRevise", "TenantRolePublish", "TenantRoleDiscard", "TenantRoleAssign", "TenantRoleUnassign"];
 
     internal static void Configure(ModelBuilder model)
     {
@@ -262,8 +274,9 @@ public static class AccountMembershipStorage
                 "\"Revision\" >= 1 AND length(\"Bundles\") > 0 AND length(\"Permissions\") > 0 AND length(\"GrantedBy\") > 0"));
             b.HasKey(x => new { x.TenantId, x.MembershipId, x.Revision });
             b.Property(x => x.Bundles).HasMaxLength(512);
-            b.Property(x => x.IndividualPermissions).HasMaxLength(8192);
-            b.Property(x => x.Permissions).HasMaxLength(8192);
+            // U-02: the full catalogue already joins to ~6.9k characters; a fixed cap would reject a full grant as it grows.
+            b.Property(x => x.IndividualPermissions).HasColumnType("text");
+            b.Property(x => x.Permissions).HasColumnType("text");
             b.Property(x => x.GrantedBy).HasMaxLength(200);
             b.HasOne<AccountMembership>().WithMany().HasForeignKey(x => new { x.TenantId, x.MembershipId }).HasConstraintName("FK_MembershipGrantRevisions_Membership").OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Company>().WithMany().HasForeignKey(x => new { x.TenantId, x.ActiveCompanyId }).HasConstraintName("FK_MembershipGrantRevisions_Company").OnDelete(DeleteBehavior.Restrict);
@@ -296,7 +309,8 @@ public static class AccountMembershipStorage
         {
             b.ToTable("MembershipCommandReceipts", IdentitySchema, t => t.HasCheckConstraint("CK_MembershipCommandReceipts_Action",
                 "\"Action\" IN ('MembershipImport','MembershipSuspend','MembershipResume','MembershipRevoke','MembershipSecuritySuspend','DelegationCreate','DelegationRevoke','MembershipCreate','MembershipGrantUpdate'," +
-                "'MembershipInvitationReissue','MembershipInvitationAccept','InvitationLifetimeUpdate')"));
+                "'MembershipInvitationReissue','MembershipInvitationAccept','InvitationLifetimeUpdate','TenantRoleCreate','TenantRoleDraftSave','TenantRoleRevise'," +
+                "'TenantRolePublish','TenantRoleDiscard','TenantRoleAssign','TenantRoleUnassign')"));
             b.HasKey(x => new { x.TenantId, x.ActorId, x.Key });
             b.Property(x => x.Key).HasMaxLength(80);
             b.Property(x => x.Action).HasMaxLength(32);
@@ -305,6 +319,25 @@ public static class AccountMembershipStorage
             b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).HasConstraintName("FK_MembershipCommandReceipts_Tenant").OnDelete(DeleteBehavior.Restrict);
         });
     }
+
+    // IDENTITY-ADOPT (operator CLI 'identity adopt-configured'): the one source change ever allowed. An account imported from
+    // the operator configuration becomes database-managed with its id, issuer and subject unchanged, so every recorded act
+    // keeps its attribution. Nothing else may change in the same write.
+    internal const string ImportedSource = "ConfigurationImport", ProvisionedSource = "AdminProvisioned";
+
+    internal static bool IsAccountAdoption(EntityEntry entry, UserAccount account) =>
+        entry.State == EntityState.Modified && (string?)entry.Property(nameof(UserAccount.Source)).OriginalValue == ImportedSource &&
+        account.Source == ProvisionedSource && account.Subject is { Length: > 0 } &&
+        Equals(entry.Property(nameof(UserAccount.Subject)).OriginalValue, account.Subject) &&
+        entry.Properties.All(p => !p.IsModified || p.Metadata.Name is nameof(UserAccount.Source) or nameof(UserAccount.Version));
+
+    // The membership keeps its status (a suspension stays a suspension) and advances exactly one access revision, so every
+    // session issued under the configuration grant ends and the next sign-in uses the database grant.
+    internal static bool IsMembershipAdoption(EntityEntry entry, AccountMembership m) =>
+        (string?)entry.Property(nameof(AccountMembership.Source)).OriginalValue == ImportedSource && m.Source == ProvisionedSource &&
+        (string?)entry.Property(nameof(AccountMembership.Status)).OriginalValue == m.Status && m.Status is "Active" or "Suspended" &&
+        m.AccessRevision == (long)entry.Property(nameof(AccountMembership.AccessRevision)).OriginalValue! + 1 &&
+        entry.Properties.All(p => !p.IsModified || p.Metadata.Name is nameof(AccountMembership.Source) or nameof(AccountMembership.AccessRevision) or nameof(AccountMembership.Version));
 
     // Application-level immutability: the database constraints above are the second line.
     internal static void Guard(IReadOnlyCollection<EntityEntry> changes)
@@ -320,7 +353,8 @@ public static class AccountMembershipStorage
                         throw new InvalidOperationException("Only an admin-provisioned invitation account starts without a subject.");
                     if (entry.State != EntityState.Added && !(entry.State == EntityState.Modified && account.Source == "AdminProvisioned" &&
                             entry.Property(nameof(UserAccount.Subject)).OriginalValue == null && account.Subject is { Length: > 0 } &&
-                            entry.Properties.All(p => !p.IsModified || p.Metadata.Name is nameof(UserAccount.Subject) or nameof(UserAccount.Version))))
+                            entry.Properties.All(p => !p.IsModified || p.Metadata.Name is nameof(UserAccount.Subject) or nameof(UserAccount.Version))) &&
+                        !IsAccountAdoption(entry, account))
                         throw new InvalidOperationException("Federated account identity is immutable.");
                     break;
                 case MembershipInvitation invitation:
@@ -359,6 +393,7 @@ public static class AccountMembershipStorage
                     if (entry.State == EntityState.Added && (m.AccessRevision != 0 || m.Status != "Active" &&
                             !(m.Status == "Invited" && m.Source == "AdminProvisioned" && m.StatusReason == "AdminInvitation")))
                         throw new InvalidOperationException("A membership starts active (or, admin-provisioned, invited) at access revision zero.");
+                    if (entry.State == EntityState.Modified && IsMembershipAdoption(entry, m)) break;
                     if (entry.State == EntityState.Modified)
                     {
                         if (entry.Properties.Any(p => p.IsModified && p.Metadata.Name is not (nameof(AccountMembership.Status) or nameof(AccountMembership.StatusReason) or

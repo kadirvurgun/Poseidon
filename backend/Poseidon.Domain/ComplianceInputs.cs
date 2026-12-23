@@ -6,7 +6,8 @@ namespace Poseidon.Domain;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ClassPackReference(string? PackReference = null, string? Edition = null, string? SurveyReference = null, bool? IacsM79 = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record MsmdReference(string? DocumentReference = null, string? IssuerReference = null, MsmdRoleRequirement[]? Roles = null);
+public sealed record MsmdReference(string? DocumentReference = null, string? IssuerReference = null, MsmdRoleRequirement[]? Roles = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? WatchPattern = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record MsmdRoleRequirement(Guid PositionId, int Count, string SourceLocator);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -34,7 +35,7 @@ public static class ComplianceInputs
     public static string Kind(ControlEvidenceContent c) => c.ClassPack != null ? "ClassPack" : c.Msmd != null ? "Msmd" : "CrewRoleAssessment";
     public static void Validate(ControlEvidenceContent c) {
         if (c.ClassPack is { } p && new[] { p.PackReference, p.Edition, p.SurveyReference }.Any(x => !OperationEquipmentInputs.Text(x)) ||
-            c.Msmd is { } m && new[] { m.DocumentReference, m.IssuerReference }.Any(x => !OperationEquipmentInputs.Text(x))) throw new ArgumentException("invalid_compliance_record");
+            c.Msmd is { } m && new[] { m.DocumentReference, m.IssuerReference, m.WatchPattern }.Any(x => !OperationEquipmentInputs.Text(x))) throw new ArgumentException("invalid_compliance_record");
         if (c.Msmd?.Roles is { } roles && (roles.Length > 128 || roles.Any(r => r == null || r.PositionId == Guid.Empty || r.Count is < 1 or > 1000 || !OperationEquipmentInputs.Text(r.SourceLocator) || r.SourceLocator == null) || roles.Select(r => r.PositionId).Distinct().Count() != roles.Length)) throw new ArgumentException("invalid_msmd_roles");
         if (c.CrewRoleAssessment is not { } a) return;
         if (a.Credential is { } credential && (credential.Id == Guid.Empty || credential.Revision <= 0 || credential.Version == 0)) throw new ArgumentException("invalid_credential_reference");

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
@@ -8,6 +8,10 @@ import { ApiError, session, vessels as listVessels, type Session, type Vessel } 
 import { isGuid } from './identifiers';
 import { assuranceApi, signalKinds, type TrustItem, type TrustPage } from './assurance-api';
 import './tug.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
+import { EntityGrid, defaultGridQuery, type GridColumn, type GridQuery } from '../components/patterns';
+import { navigateTo } from './app-navigation';
 
 // S10 WP-A DEV-065 / T-S10-002 (route data-trust-center). Shows missing / stale / conflicting / unverified / orphan
 // signals with source, provenance and freshness. Presentation only: there is no green or "ready" state on this screen;
@@ -54,7 +58,7 @@ export function DataTrustCenterWorkspace() {
   const go = (vessel: string, offset = 0) => { history.pushState(null, '', routeHref(vessel, offset)); setRoute(dataTrustRoute(window.location.href)); };
   const stale = now - loadedAt > 15 * 60000;
   return <div className="product-shell enterprise-shell tug-workspace data-trust">
-    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => window.location.assign(h)} title={t.title} mainId="data-trust-main"/>
+    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => navigateTo(h)} title={t.title} mainId="data-trust-main"/>
     <main id="data-trust-main" tabIndex={-1} aria-busy={loading} data-testid="data-trust">
       <div className="enterprise-page-heading"><div><h1>{t.title}</h1></div></div>
       <p className="tug-planning-boundary">{t.boundary}</p>
@@ -72,19 +76,30 @@ export function DataTrustCenterWorkspace() {
 
 function Signals({ item, t }: { item: TrustItem; t: Copy }) {
   if (item.signals.length === 0) return <Badge tone="neutral">{t.noSignal}</Badge>;
-  return <ul className="data-trust-signals">{item.signals.map(s => <li key={s.kind + s.reason}><Badge tone="warning" data-kind={s.kind}>{label(t, 'kind_' + s.kind)}</Badge> <code>{s.reason}</code></li>)}</ul>;
+  return <ul className="data-trust-signals">{item.signals.map(s => <li key={s.kind + s.reason}><Badge tone="warning" data-kind={s.kind}>{label(t, 'kind_' + s.kind)}</Badge> <SystemValue value={s.reason}/></li>)}</ul>;
 }
 
-function Rows({ items, t }: { items: TrustItem[]; t: Copy }) {
-  return <table><thead><tr><th scope="col">{t.subject}</th><th scope="col">{t.provenance}</th><th scope="col">{t.freshness}</th><th scope="col">{t.verification}</th>
-    <th scope="col">{t.signals}</th></tr></thead>
-    <tbody>{items.map(i => <tr key={i.subjectKind + (i.subjectId ?? i.fieldPath)} data-disposition={i.disposition}>
-      <td>{label(t, 'subject_' + i.subjectKind)} · {i.title ?? (i.fieldPath ? <code>{i.fieldPath}</code> : <bdi dir="ltr">{i.subjectId}</bdi>)} · r{i.revision}</td>
-      <td>{i.provenance ?? t.notRecorded}{i.sourceKind && <> · <code>{i.sourceKind}</code></>}</td>
-      <td><Badge tone={i.freshness === 'CURRENT' ? 'neutral' : 'warning'}>{label(t, 'fresh_' + i.freshness)}</Badge>
-        {i.observedAt ? <> <time dateTime={i.observedAt}>{i.observedAt}</time></> : <> {t.notRecorded}</>}</td>
-      <td><Badge tone={i.verification === 'VERIFIED' ? 'neutral' : 'warning'}>{label(t, 'ver_' + i.verification)}</Badge></td>
-      <td><Signals item={i} t={t}/></td></tr>)}</tbody></table>;
+const signalText = (t: Copy, item: TrustItem) => item.signals.length === 0 ? t.noSignal : item.signals.map(s => `${label(t, 'kind_' + s.kind)} ${s.reason}`).join(', ');
+
+// UXF-09: the subjects in the standard grid. `footer`: the server pages the list (search, filters, sort and CSV act on the page read).
+function Rows({ id, title, items, t, footer, empty }: { id: string; title: string; items: TrustItem[]; t: Copy; footer?: ReactNode; empty: ReactNode }) {
+  const [query, setQuery] = useState<GridQuery>(() => footer === undefined ? defaultGridQuery : { ...defaultGridQuery, pageSize: 100 });
+  const columns: GridColumn<TrustItem>[] = [
+    { key: 'subject', header: t.subject, keep: true, sortable: true, value: i => `${label(t, 'subject_' + i.subjectKind)} · ${i.title ?? i.fieldPath ?? i.subjectId ?? ''} · r${i.revision}`,
+      cell: i => <>{label(t, 'subject_' + i.subjectKind)} · {i.title ?? (i.fieldPath ? <SystemValue value={i.fieldPath}/> : <bdi dir="ltr">{i.subjectId}</bdi>)} · r{i.revision}</> },
+    { key: 'provenance', header: t.provenance, value: i => `${i.provenance ?? t.notRecorded}${i.sourceKind ? ' · ' + i.sourceKind : ''}`,
+      cell: i => <>{i.provenance ?? t.notRecorded}{i.sourceKind && <> · <SystemValue value={i.sourceKind}/></>}</> },
+    { key: 'freshness', header: t.freshness, value: i => i.freshness, text: i => label(t, 'fresh_' + i.freshness), sortable: true,
+      filter: { kind: 'select', options: [...new Set(items.map(i => i.freshness))].map(f => ({ value: f, label: label(t, 'fresh_' + f) })) },
+      cell: i => <><Badge tone={i.freshness === 'CURRENT' ? 'neutral' : 'warning'}>{label(t, 'fresh_' + i.freshness)}</Badge>
+        {i.observedAt ? <> <DateTimeText value={i.observedAt}/></> : <> {t.notRecorded}</>}</> },
+    { key: 'verification', header: t.verification, value: i => i.verification, text: i => label(t, 'ver_' + i.verification), sortable: true, keep: true,
+      filter: { kind: 'select', options: [...new Set(items.map(i => i.verification))].map(v => ({ value: v, label: label(t, 'ver_' + v) })) },
+      cell: i => <Badge tone={i.verification === 'VERIFIED' ? 'neutral' : 'warning'}>{label(t, 'ver_' + i.verification)}</Badge> },
+    { key: 'signals', header: t.signals, value: i => signalText(t, i), cell: i => <Signals item={i} t={t}/> },
+  ];
+  return <EntityGrid id={id} label={title} columns={columns} rows={items} rowKey={i => i.subjectKind + (i.subjectId ?? i.fieldPath)} rowLabel={i => i.title ?? i.fieldPath ?? i.subjectId ?? i.subjectKind}
+    selection="none" exportName={id} query={query} onQueryChange={setQuery} footer={footer} emptyText={empty}/>;
 }
 
 export function TrustView({ page, t, onPage }: { page: TrustPage; t: Copy; onPage: (offset: number) => void }) {
@@ -98,12 +113,12 @@ export function TrustView({ page, t, onPage }: { page: TrustPage; t: Copy; onPag
       {page.truncated && <p role="note">{t.truncated}</p>}
     </section>
     <section aria-labelledby="data-trust-subjects"><h2 id="data-trust-subjects">{t.subjects}</h2>
-      {page.items.length === 0 ? <p role="status" data-state="empty">{t.empty}</p> : <Rows items={page.items} t={t}/>}
-      <p>{page.offset > 0 && <Button type="button" variant="outline" onClick={() => onPage(Math.max(0, page.offset - page.limit))}>{t.previous}</Button>}
-        {page.hasMore && <Button type="button" variant="outline" onClick={() => onPage(page.offset + page.limit)}>{t.next}</Button>}</p>
+      <Rows id="data-trust-subject-grid" title={t.subjects} items={page.items} t={t} empty={<span data-state="empty">{t.empty}</span>}
+        footer={<p>{page.offset > 0 && <Button type="button" variant="outline" onClick={() => onPage(Math.max(0, page.offset - page.limit))}>{t.previous}</Button>}
+          {page.hasMore && <Button type="button" variant="outline" onClick={() => onPage(page.offset + page.limit)}>{t.next}</Button>}</p>}/>
     </section>
     <section aria-labelledby="data-trust-profile"><h2 id="data-trust-profile">{t.profileFields}</h2>
-      {page.profileFields.length === 0 ? <p role="status" data-state="empty">{t.empty}</p> : <Rows items={page.profileFields} t={t}/>}
+      <Rows id="data-trust-profile-grid" title={t.profileFields} items={page.profileFields} t={t} empty={<span data-state="empty">{t.empty}</span>}/>
     </section>
   </>;
 }

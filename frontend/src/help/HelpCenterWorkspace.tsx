@@ -17,6 +17,7 @@ import { isDraftTranslationLocale, type HelpDocument, type HelpLocale } from './
 import { formatManualSize, userManualDownloads, userManualOtherLocale, userManualReviewed } from './user-manual'
 import '../product/enterprise.css'
 import './help-panel.css'
+import { navigateTo } from '../product/app-navigation';
 
 // HELP-CENTER-01 (USER-GUIDE-01 UG-4 "/app/help"): searchable, grouped list of the page guides.
 // D3 / 65.03 p50: only guides of pages in the caller's own server-granted navigation are listed;
@@ -201,7 +202,7 @@ export function HelpCenterWorkspace() {
   const title = copy[language].title
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
   const access: HelpCenterAccess = identity?.error ? 'unavailable' : !user ? 'pending' : !user.authenticated ? 'signedOut' : user.canRead ? 'allowed' : 'denied'
-  const move = (href: string, committed?: () => void) => { committed?.(); window.location.assign(href) }
+  const move = (href: string, committed?: () => void) => { committed?.(); navigateTo(href) }
   return <div className="product-shell enterprise-shell"><EnterpriseChrome session={user} language={language} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="help-center-main"/>
     <main id="help-center-main" tabIndex={-1}>
       <EnterprisePageHeader title={title} eyebrow={copy[language].eyebrow} description={copy[language].description}/>

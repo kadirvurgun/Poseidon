@@ -35,6 +35,14 @@ describe('DEV-044 renewal workflow contract', () => {
 })
 
 describe('DEV-044 renewal workflow panel', () => {
+  it('asks for the step when pressed without one, and holds it while the renewal form has unsaved edits', async () => {
+    const send = vi.spyOn(certificatesApi, 'transitionRenewal'), user = userEvent.setup(), view = { vessel: certificateVessel, record: preparing(), enabled: true, language: 'en' as const, onDirty: () => undefined, onApplied: vi.fn() }
+    const { rerender } = render(<CertificateRenewalWorkflowPanel {...view}/>); const step = document.querySelector<HTMLButtonElement>('form button[type=submit]')!; await waitFor(() => expect(step).toBeEnabled())
+    await user.click(step); expect(screen.getByText('Fix 1 field')).toBeVisible(); expect(send).not.toHaveBeenCalled()
+    rerender(<CertificateRenewalWorkflowPanel {...view} unsaved/>)
+    expect(step).toBeEnabled(); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first')
+    await user.click(step); expect(send).not.toHaveBeenCalled()
+  })
   const online = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine')
   beforeEach(() => { vi.spyOn(crypto, 'randomUUID').mockReturnValue('00000000-0000-4000-8000-0000000000aa') })
   afterEach(() => { vi.restoreAllMocks(); if (online) Object.defineProperty(Navigator.prototype, 'onLine', online) })
@@ -84,7 +92,7 @@ describe('DEV-044 renewal workflow panel', () => {
     const step = await screen.findByLabelText('Step'); await waitFor(() => expect(step).toBeEnabled())
     await user.selectOptions(step, 'CANCEL'); await user.click(screen.getByRole('button', { name: 'Record step' }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(/separation of duties/); expect(alert).toHaveTextContent('separation_of_duties')
+    expect(alert).toHaveTextContent(/separation of duties/); expect(alert).toHaveTextContent('A different person has to do this step')
     expect(alert).not.toHaveTextContent(/changed after it was loaded/)
     // QA N3: the same code also refuses COMPLETE when no independent verifier is recorded (CertificateRenewalWorkflow.Separated),
     // so the copy must not claim the caller recorded an earlier step.

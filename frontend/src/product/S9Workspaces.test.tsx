@@ -1,11 +1,11 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
 import { ApiError } from './api'
 import { DocumentCompareWorkspace, readCompareRoute } from './DocumentCompareWorkspace'
 import { VoiceEventDraftWorkspace, readVoiceRoute } from './VoiceEventDraftWorkspace'
-import { compareRevisions, decodeDocument, decodeVoiceDraft, freezeS9Command } from './s9-wpc-api'
+import { compareRevisions, decodeDocument, decodeVoiceDraft, decodeVoicePage, freezeS9Command } from './s9-wpc-api'
 import { documentFixture, documentListFixture, s9Actor, s9Document, s9Draft, s9Tenant, s9Vessel, voiceCapsFixture, voiceDraftFixture, voiceMetricsFixture,
   voicePageFixture } from './s9-wpc-test-fixtures'
 
@@ -60,7 +60,38 @@ describe('S9 WP-C wire decoding', () => {
   })
   it('reads canonical routes', () => {
     expect(readVoiceRoute({ pathname: `/app/voice-event-draft/${s9Vessel}`, search: `?id=${s9Draft}` })).toEqual({ vessel: s9Vessel, id: s9Draft })
+    expect(readVoiceRoute({ pathname: `/app/voice-event-draft/${s9Vessel}`, search: '?new=1' })).toEqual({ vessel: s9Vessel, id: null, create: true })
+    expect(readVoiceRoute({ pathname: '/app/voice-event-draft', search: '?new=1' })).toEqual({ vessel: null, id: null })
     expect(readCompareRoute({ pathname: '/app/document-compare/not-a-guid', search: '' })).toEqual({ vessel: null, document: null })
+  })
+})
+
+const otherVessel = '00000000-0000-4000-8000-000000000966'
+const fleetPage = () => { const page = voicePageFixture(), item = page.items[0]
+  return { ...page, vessels: [...page.vessels, { id: otherVessel, code: 'FIC-S9-2', name: 'FICTIONAL S9 tug', kind: 'Tug', status: 'Active', canWrite: false }],
+    items: [item, { ...item, id: '00000000-0000-4000-8000-000000000967', eventType: 'INJURY', vesselId: otherVessel, vesselCode: 'FIC-S9-2', vesselName: 'FICTIONAL S9 tug' }] } }
+
+describe('OP-06 voice event drafts of every vessel', () => {
+  it('decodes the list exactly and refuses a row of a vessel the page does not name', () => {
+    expect(decodeVoicePage(voicePageFixture(), s9Vessel).items).toHaveLength(1)
+    expect(decodeVoicePage(fleetPage(), null).items.map(i => i.vesselId)).toEqual([s9Vessel, otherVessel])
+    expect(() => decodeVoicePage(fleetPage(), s9Vessel)).toThrow(ApiError)
+    expect(() => decodeVoicePage({ ...fleetPage(), vessels: voicePageFixture().vessels }, null)).toThrow(ApiError)
+    expect(() => decodeVoicePage({ ...voicePageFixture(), extra: 1 }, s9Vessel)).toThrow(ApiError)
+    const partial: Record<string, unknown> = { ...voicePageFixture().items[0] }; delete partial.vesselCode
+    expect(() => decodeVoicePage({ ...voicePageFixture(), items: [partial] }, s9Vessel)).toThrow(ApiError)
+  })
+
+  it('opens on a grid of every vessel with a vessel column, and a row opens its vessel record', async () => {
+    history.replaceState(null, '', '/app/voice-event-draft')
+    const fetch = transport((path, init) => path.endsWith('/voice-event-drafts') && !init?.method ? json(fleetPage()) : undefined)
+    render(<VoiceEventDraftWorkspace/>)
+    expect(await screen.findByRole('cell', { name: /FIC-S9-2 · FICTIONAL S9 tug/ })).toBeVisible(); expect(screen.getByRole('cell', { name: /FIC-S9 · FICTIONAL S9 ship/ })).toBeVisible()
+    expect(screen.getByRole('columnheader', { name: /Vessel/ })).toBeVisible()
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/capabilities') || String(url).includes('/metrics') || String(url).includes('/vessels'))).toBe(false)
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('vesselId='))).toBe(false)
+    await userEvent.setup().dblClick(screen.getByRole('cell', { name: /FIC-S9-2 · FICTIONAL S9 tug/ }))
+    await waitFor(() => expect(location.pathname + location.search).toBe(`/app/voice-event-draft/${otherVessel}?id=00000000-0000-4000-8000-000000000967&list=all`))
   })
 })
 
@@ -80,8 +111,11 @@ describe('DEV-062 voice event draft workspace', () => {
     expect(within(detail).getByRole('status')).toHaveTextContent('When it happened')
     // Nothing missing may be confirmed.
     expect(within(detail).getByRole('button', { name: 'Confirm draft' })).toBeDisabled()
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'New voice or typed note' }))
-    expect(screen.getByTestId('speech-unavailable')).toHaveTextContent('no local engine is configured')
+    // The record opens read only; its form and its rejection have their own address.
+    expect(within(detail).queryByRole('button', { name: 'Save' })).toBeNull(); expect(within(detail).queryByRole('textbox')).toBeNull()
+    await userEvent.click(within(detail).getByRole('button', { name: 'Edit' })); expect(location.search).toContain('mode=edit'); expect(await screen.findByLabelText(/^What happened/)).toBeEnabled()
+    history.replaceState(null, '', `/app/voice-event-draft/${s9Vessel}?new=1`); cleanup(); render(<VoiceEventDraftWorkspace/>)
+    expect(await screen.findByTestId('speech-unavailable')).toHaveTextContent('no local engine is configured')
     expect(screen.queryByRole('button', { name: 'Record with local engine' })).toBeNull()
   })
 
@@ -106,6 +140,20 @@ describe('DEV-062 voice event draft workspace', () => {
     expect(JSON.parse(String(call[1]!.body))).toEqual({ expectedVersion: 11, contentHash: 'a'.repeat(64) })
     // S9 integration: the confirmed candidate links the NAMED safety event draft it created (never a submitted event).
     expect(await screen.findByTestId('voice-handoff')).toHaveAttribute('data-handoff', 'EVENT_DRAFT_CREATED')
+  })
+
+  it('holds the confirmation while the draft has unsaved edits, and names the missing transcript only after a refused save', async () => {
+    const complete = voiceDraftFixture({ fields: { ...voiceDraftFixture().fields, occurredAt: '2026-11-19T09:15' }, missing: [], canConfirm: true, fieldOrigins: { ...voiceDraftFixture().fieldOrigins, occurredAt: 'USER_ENTERED' } })
+    history.replaceState(null, '', `/app/voice-event-draft/${s9Vessel}?id=${s9Draft}&mode=edit`)
+    const fetch = transport(handler(complete)), user = userEvent.setup(), posts = () => fetch.mock.calls.filter(([, init]) => init?.method === 'POST' || init?.method === 'PUT')
+    render(<VoiceEventDraftWorkspace/>)
+    await user.type(await screen.findByLabelText(/^What happened/), ' changed')
+    const confirm = screen.getByRole('button', { name: 'Confirm draft' }); expect(confirm).toHaveAttribute('aria-disabled', 'true'); expect(confirm).toHaveAccessibleDescription('Save the draft first')
+    await user.click(confirm); expect(posts()).toHaveLength(0)
+    history.replaceState(null, '', `/app/voice-event-draft/${s9Vessel}?new=1`); cleanup(); render(<VoiceEventDraftWorkspace/>)
+    const transcript = await waitFor(() => { const field = document.getElementById('voice-transcript'); expect(field).not.toBeNull(); return field! }); expect(transcript).not.toHaveAttribute('aria-invalid', 'true')
+    const save = transcript.closest('form')!.querySelector('button[type=submit]')!; expect(save).toBeEnabled()
+    await user.click(save); expect(posts()).toHaveLength(0); expect(transcript).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('shows the forbidden state without leaking data', async () => {

@@ -1,11 +1,11 @@
 {
  "schemaVersion": "poseidon.help.screenshot-provenance.v2",
  "generator": "tests/Poseidon.Browser.Tests/screenshots/capture.ts",
- "commit": "d0aac6f6e6815fca0ab7c849c8fb5b0719fe11cf",
+ "commit": "92e09323b2b2b8801da4df8775697be0f3b8be84",
  "generatorBlobs": {
-  "tests/Poseidon.Browser.Tests/screenshots/capture.ts": "13161f5d298c7f210607aa34ae5a5b3d79d73e21",
+  "tests/Poseidon.Browser.Tests/screenshots/capture.ts": "e978fe5fb59800544a83247c797f7f412247c7b1",
   "tests/Poseidon.Browser.Tests/screenshots/png-palette.ts": "3a0f780074c6da126fc96cee0869800475e2709d",
-  "frontend/src/help/screenshots/steps.json": "5239b1cd352b1a5882e079f96e408f981587e66f"
+  "frontend/src/help/screenshots/steps.json": "b54095f099ddb118920a2ed40db7568acb9a901f"
  },
  "dirty": false,
  "key": "certificate-command-center",
@@ -17,11 +17,11 @@
   "DemoFixtureCommand"
  ],
  "tenant": "Synthetic Fleet A",
- "fixedClock": "2026-11-23T00:00:00.000Z",
+ "fixedClock": "2026-12-06T00:00:00.000Z",
  "png": {
-  "sha256": "43aa41a683e9ba0b5e1014dfecd1a8117bb6d4e67fdf0d169a477d61df3ae9c2",
+  "sha256": "ac56656f72c74370eaa7f3fff98d742b6ade01de02a9a37b9f5f93efa13505cc",
   "width": 1440,
   "height": 900
  },
- "domText": "Ana içeriğe geç\nPOSEIDON\nSertifika merkezi\nGörünüm\nÇalışma alanında ara\nDil seçin\nSynthetic Fleet A\nŞirket bağlamı:\nKullanılamıyor\nAraç seçilmedi\nRol bağlamı: Atanmamış\nAraç bağlamını değiştir\nÇevrimiçi\nPOSEIDON\nDENİZCİLİK OPERASYONLARI\nÇalışma görünümü\nMenüde ara\n\nYalnızca açmaya yetkili olduğunuz ekranlarda arar.\n\nGenel bakış\nGemi operasyonları\nTeknik ve bakım\nRömorkör operasyonları\nUyum ve güvence\nİşlem geçmişi\nOlaylar ve ramak kala\nSertifika merkezi\nSertifika yenileme\nSörvey öncesi kontrol listesi\nSörvey planlayıcı\nKaynaklar\nGereksinimler\nÇalışma alanı\nYardım merkezi\nSY\nSynthetic Fleet A\nYetkili çalışma alanı\n\nSERTİFİKALAR VE GÜVENCE\n\nSertifika merkezi\n\nBeyan edilen takvim tarihlerini, kaynak bağını ve açık yetki durumunu ayrı inceleyin.\n\nAraç seçin\nDEMO-SHIP · Synthetic Ship A\nDEMO-TUG · Synthetic Tug A\nÖnceki araçlar\nDiğer araçlar\n\nDesteklenmeyen çevrimdışı kayıt, onay ve düzenleyen doğrulaması kullanılamaz durumda kalır."
+ "domText": "Ana içeriğe geç\nPOSEIDON\nSertifika merkezi\nGörünüm\nÇalışma alanında ara\nDil seçin\nÇıkış yap\nSynthetic Fleet A\nŞirket bağlamı:\nKullanılamıyor\nAraç seçilmedi\nRol bağlamı: Atanmamış\nAraç bağlamını değiştir\nÇevrimiçi\nSertifika merkezi\nSertifika yenileme\nSörvey öncesi kontrol listesi\nSörvey planlayıcı\nSertifika ve belge kaydı\nSörvey ve kanuni sertifikalar\nPSC hazırlık kayıtları\nISM sertifikaları\nMLC sertifikaları\nISPS sertifikaları\nPOSEIDON\nDENİZCİLİK OPERASYONLARI\nBugün\nFilo\nOperasyon\nEmniyet\nTeknik\nPersonel\nUyum ve Denetim\nPanolar\nRaporlar\nAyarlar\nProje\nMenüyü daralt\nÇalışma görünümü\nMenüde ara\n\nYalnızca açmaya yetkili olduğunuz ekranlarda arar.\n\nUyum ve Denetim\n\nSERTİFİKA VE SÖRVEY\n\nSertifika merkezi\nSertifika yenileme\nSörvey öncesi kontrol listesi\nSörvey planlayıcı\nSertifika ve belge kaydı\nSörvey ve kanuni sertifikalar\nPSC hazırlık kayıtları\nISM sertifikaları\nMLC sertifikaları\nISPS sertifikaları\n\nKANUNİ KAYITLAR\n\nBalast suyu kayıtları\nYükleme sınırı kayıtları\nMARPOL ve çevre kayıtları\n\nMEVZUAT\n\nUyum merkezi\nUyum çalışma alanı\nMevzuat kontrol merkezi\nBirleşik mevzuat kontrol merkezi\nMevzuat kapsama matrisi\nGereksinim ana kaydı\nMevzuat izlenebilirliği\nKaynaklar\nGereksinimler\nMevzuat kaynak yönetişimi\n\nUYGULANABİLİRLİK VE KURALLAR\n\nUygulanabilirlik\nUygulanabilirlik gerekçeleri\nDoğrulama adımları\nUygulanabilirlik kuralları\nOrtak mevzuat şeması\n\nKONTROL KÜTÜPHANESİ\n\nOperasyonel kontroller\nISM gereksinim kütüphanesi\nISM atomik kontrolleri\nISM tam ürün haritası\nSOLAS kontrol kütüphanesi\nSOLAS bölüm haritası\nSTCW kontrol kütüphanesi\nMLC kontrol kütüphanesi\nMARPOL kontrol kütüphanesi\n\nMEVZUAT DEĞİŞİKLİĞİ\n\nDenizcilik mevzuat külliyatı\nMevzuat değişiklik sicili\nMevzuat versiyonları\nMevzuat değişiklik etkisi\nMevzuat değişiklik radarı\n\nDENETİM VE KANIT\n\nDenetim ve bulgu inceleme\n\nSİBER GÜVENLİK\n\nSiber olaylar\nYardım merkezi\nSY\nSynthetic Fleet A\nYetkili çalışma alanı\n\nSERTİFİKALAR VE GÜVENCE\n\nSertifika merkezi\n\nBeyan edilen takvim tarihlerini, kaynak bağını ve açık yetki durumunu ayrı inceleyin.\n\nAraç seçin\nDEMO-SHIP · Synthetic Ship A\nDEMO-TUG · Synthetic Tug A\nÖnceki araçlar\nDiğer araçlar\n\nDesteklenmeyen çevrimdışı kayıt, onay ve düzenleyen doğrulaması kullanılamaz durumda kalır."
 }

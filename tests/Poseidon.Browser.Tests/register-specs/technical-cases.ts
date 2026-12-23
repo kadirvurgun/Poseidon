@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page, type Request, type Route } from '@playwright/test';
 import { requireObservationContext, requireObservationFixture } from './observation-fixture.ts';
 // Real private HTTPS/signed-provider/PostgreSQL runner. The explicitly named
@@ -14,8 +15,8 @@ async function context(page: Page) {
 async function hierarchyPlan(page: Page) {
     const vessel = await context(page);
     await page.goto(`/app/equipment-hierarchy/${vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
-    await page.getByRole('button', { name: 'Add draft', exact: true }).click();
+    await chooseLanguage(page, "en");
+    await page.getByRole('button', { name: /^(Add draft|New)$/ }).click();
     const label = 'FICTIONAL-EQUIPMENT-' + crypto.randomUUID();
     await page.getByLabel('Equipment name', { exact: true }).fill(label);
     const save = page.waitForResponse(r => r.url().endsWith(`/equipment-hierarchy/${vessel}`) && r.request().method() === 'POST');
@@ -24,7 +25,7 @@ async function hierarchyPlan(page: Page) {
     expect(response.status() === 200).toBe(true);
     const root = await response.json();
     await expect(page.getByRole('treeitem', { name: label, exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Add draft', exact: true }).click();
+    await page.getByRole('button', { name: /^(Add draft|New)$/ }).click();
     await page.getByLabel('Equipment name', { exact: true }).fill(label + '-CHILD');
     await page.getByRole('combobox', { name: 'Parent', exact: true }).selectOption(root.id);
     const childSave = page.waitForResponse(r => r.url().endsWith(`/equipment-hierarchy/${vessel}`) && r.request().method() === 'POST');
@@ -45,7 +46,7 @@ async function hierarchyPlan(page: Page) {
     await page.keyboard.type('F');
     await expect(page.locator('[role=treeitem]:focus')).toHaveCount(1);
     await page.getByRole('button', { name: 'Plans', exact: true }).click();
-    await page.getByRole('button', { name: 'Add draft', exact: true }).click();
+    await page.getByRole('button', { name: /^(Add draft|New)$/ }).click();
     await page.getByRole('combobox', { name: 'Equipment', exact: true }).selectOption(child.id);
     await page.getByRole('combobox', { name: 'Trigger', exact: true }).selectOption('Meter');
     await page.getByLabel('Interval value (exact decimal)', { exact: true }).fill('0.100000000000000002');
@@ -82,7 +83,7 @@ async function hierarchyPlan(page: Page) {
     await page.getByRole('button', { name: 'Equipment', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Stay', exact: true }).click();
     await expect(page.getByLabel('Interval value (exact decimal)', { exact: true })).toHaveValue('1.2');
-    await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Discard', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Maintenance plan', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -97,7 +98,7 @@ async function denied(page: Page) {
     const body = await r.text();
     expect(!body.includes('items') && !body.includes(vessel)).toBe(true);
     await page.goto(`/app/equipment-hierarchy/${vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByText('Access is not available.', { exact: true })).toBeVisible();
     await expect(page.getByRole('tree')).toHaveCount(0);
 }
@@ -144,8 +145,8 @@ async function controlledResponseLoss(page: Page) {
     try {
         await page.route(routeUrl, equipmentTransport);
         await page.goto(`/app/equipment-hierarchy/${vessel}`);
-        await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
-        await page.getByRole('button', { name: 'Add draft', exact: true }).click();
+        await chooseLanguage(page, "en");
+        await page.getByRole('button', { name: /^(Add draft|New)$/ }).click();
         await page.getByLabel('Equipment name', { exact: true }).fill(label);
         await page.getByRole('button', { name: 'Save draft', exact: true }).click();
         await expect(page.getByText('Result uncertain. Retry the same attempt before editing.', { exact: true })).toBeVisible();
@@ -166,7 +167,7 @@ async function controlledResponseLoss(page: Page) {
         // A receipt plus failed current read must not unlock editing or a new UUID.
         await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toHaveCount(0);
         await expect(page.getByRole('button', { name: 'Edit draft', exact: true })).toHaveCount(0);
-        await expect(page.getByRole('button', { name: 'Add draft', exact: true })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: /^(Add draft|New)$/ })).toHaveCount(0);
         const snapshot = await (await page.request.get(`/api/v1/equipment-hierarchy/${vessel}`)).json();
         expect(snapshot.items.filter((a: {
             id: string;
@@ -233,10 +234,10 @@ async function observationControlledResponseLoss(page: Page) {
     try {
         await page.route(routeUrl, observationTransport);
         await page.goto(`/app/equipment-hierarchy/${vessel}?id=${asset}`);
-        await page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption('en');
+        await chooseLanguage(page, 'en');
         const observations = page.getByRole('region', { name: 'Meter and condition observations', exact: true });
-        const configured = observations.getByLabel('Configured source', { exact: true });
-        const sourceRevision = observations.getByLabel('Source revision', { exact: true });
+        const configured = observations.getByLabel('Configured source (required)', { exact: true });
+        const sourceRevision = observations.getByLabel('Source revision (required)', { exact: true });
         const value = observations.getByLabel('Observed value (exact declaration)', { exact: true });
         const observedAt = observations.getByLabel('Observation instant (ISO with offset)', { exact: true });
         const record = observations.getByRole('button', { name: 'Record observation', exact: true });

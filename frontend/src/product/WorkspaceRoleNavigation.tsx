@@ -9,6 +9,9 @@ import { lensLabels, loadLenses, type Lenses, type LensItem } from './workspace-
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { WorkspaceSearch } from './WorkspaceSearch';
 import './workspace-role-navigation.css';
+import { localizedCopy } from '../i18n/messages';
+import { readLensChoice, writeLensChoice } from './menu-prefs';
+const v2Copy = localizedCopy('MenuV2_tsx_copy');
 export type RoleLensProjection = {
     owner: Session | null;
     vessel: string | null;
@@ -26,13 +29,19 @@ type Props = {
     primary?: boolean;
     scopeEpoch?: number;
     onProjection?: (value: RoleLensProjection | null) => void;
+    /** UAT2 menu v2: offer "Tüm menüler" (every server-authorized destination, no role view). Only for UAT and admin callers. */
+    allowAll?: boolean;
+    /** DESIGN-04: heading of the selector; the whole block is absent while there is only one view to choose. */
+    title?: string;
+    /** Owner digest (menu-prefs.ts) under which the chosen role view is remembered on this device. */
+    choiceOwner?: string | null;
 };
 export function WorkspaceRoleNavigation(props: Props) {
     const s = props.session;
     return s?.authenticated && s.canRead && s.tenantId && s.actorId
         ? <RoleNavigation key={`${s.tenantId}:${s.actorId}:${props.vessel ?? ''}`} {...props}/> : null;
 }
-function RoleNavigation({ session, vessel = null, language, onNavigate, onSearchOpen, embedded = false, primary = false, scopeEpoch, onProjection }: Props) {
+function RoleNavigation({ session, vessel = null, language, onNavigate, onSearchOpen, embedded = false, primary = false, scopeEpoch, onProjection, allowAll = false, title, choiceOwner = null }: Props) {
     const revalidationEpoch = useWorkspaceRevalidation();
     const epoch = scopeEpoch ?? revalidationEpoch;
     const [attempt, retry] = useState(0);
@@ -45,11 +54,14 @@ function RoleNavigation({ session, vessel = null, language, onNavigate, onSearch
     const [selection, select] = useState<{
         owner: Session | null;
         reference: string;
-    } | null>(null);
+    } | null>(() => { const stored = readLensChoice(choiceOwner); return stored ? { owner: session, reference: stored } : null; });
     const [search, showSearch] = useState<Session | null>(null);
     const en = language === 'en';
     const data = result?.owner === session && result.epoch === epoch ? result.data : null;
-    const chosen = selection && selection.owner === session ? data?.lenses.find(x => x.reference === selection.reference) : primary ? data?.lenses[0] : null;
+    // Role-based default: the first role view the server configured; "all" only when this caller may see every menu.
+    const all = allowAll && selection?.owner === session && selection.reference === 'all';
+    const picked = selection && selection.owner === session ? data?.lenses.find(x => x.reference === selection.reference) : undefined;
+    const chosen = all ? undefined : picked ?? (primary ? data?.lenses[0] : undefined);
     useEffect(() => {
         onProjection?.(chosen ? { owner: session, vessel, epoch, reference: chosen.reference, items: chosen.items } : null);
     }, [chosen, session, vessel, epoch, onProjection]);
@@ -70,7 +82,7 @@ function RoleNavigation({ session, vessel = null, language, onNavigate, onSearch
                 .then(value => {
                 if (active) {
                     setResult({ owner: session, epoch, data: value });
-                    select(old => old && old.owner === session && !value.lenses.some(l => l.reference === old.reference) ? null : old);
+                    select(old => old && old.owner === session && old.reference !== 'all' && !value.lenses.some(l => l.reference === old.reference) ? null : old);
                     if (!value.canSearch)
                         showSearch(null);
                 }
@@ -95,14 +107,19 @@ function RoleNavigation({ session, vessel = null, language, onNavigate, onSearch
         window.addEventListener('keydown', key);
         return () => window.removeEventListener('keydown', key);
     }, [data, onSearchOpen, session, embedded]);
+    // A single role view is applied as before (onProjection above); a selector with one entry would only take up space.
+    if (title && data?.state === 'Configured' && data.lenses.length + (allowAll ? 1 : 0) === 1)
+        return null;
     return <section className="workspace-role-navigation" aria-label={localizedText(en, "pairs.m_9a1cacfc4f37cf8c")}>
+    {title && <p className="workspace-role-navigation__title">{title}</p>}
     {!embedded && <p>{localizedText(en, "pairs.m_f5d4051a821a911b")}</p>}
     {!data ? <><span role={error ? 'alert' : 'status'}>{error ? (localizedText(en, "pairs.m_bf7db5d1ac826bde")) : (localizedText(en, "pairs.m_cdf92881bb2210f7"))}</span><Button variant="outline" size="sm" disabled={!navigator.onLine} onClick={() => { setResult(null); retry(x => x + 1); }}>{localizedText(en, "pairs.m_31836b857ab61d01")}</Button></>
             : <>
         <span>{data.mode === 'Fleet' ? (localizedText(en, "pairs.m_89983e56b8a35926")) : data.mode === 'Ship' ? (localizedText(en, "pairs.m_bb1dbfbac5d5c650")) : (localizedText(en, "pairs.m_306aaabcb4e04a9f"))}</span>
         {data.state === 'Configured' && data.lenses.length > 0 ? <>
-          <label>{localizedText(en, "pairs.m_4c1e847b1abe43df")} <select value={chosen?.reference ?? ''} onChange={e => select({ owner: session, reference: e.target.value })}>
+          <label>{localizedText(en, "pairs.m_4c1e847b1abe43df")} <select value={all ? 'all' : chosen?.reference ?? ''} onChange={e => { select({ owner: session, reference: e.target.value }); if (primary) writeLensChoice(choiceOwner, e.target.value || null); }}>
             {!primary && <option value="">{localizedText(en, "pairs.m_4b29a5ecd7257370")}</option>}
+            {primary && allowAll && <option value="all">{v2Copy[language].allMenus}</option>}
             {data.lenses.map(l => <option key={l.reference} value={l.reference}>{localizedLabel(l, en)}</option>)}
           </select></label>
           {chosen && !primary && <nav aria-label={localizedText(en, "pairs.m_55bf5f1c8238cf56")}>{(['daily', 'review'] as const).map(group => {

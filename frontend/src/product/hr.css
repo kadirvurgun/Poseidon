@@ -1,0 +1,19 @@
+/* SCREENS-HR: single-column, wrap-safe layout usable at 320px. Colours come only from theme tokens/components. */
+.hr-workspace main { min-width: 0; }
+.hr-workspace bdi,
+.hr-workspace code { overflow-wrap: anywhere; }
+.hr-list { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.hr-facts { display: grid; gap: 12px 24px; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(18.75rem, (100% - 48px) / 3)), 1fr)); max-inline-size: 1120px; }
+.hr-facts dt { font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); }
+.hr-facts dd { margin: 0; overflow-wrap: anywhere; }
+/* DESIGN-06: the forms of HrForm are a form-sheet (components/patterns/form-layout.css); the older layout holds only for forms that are not one yet. */
+.hr-form form.form-sheet { gap: 16px; padding-block: 12px; }
+.hr-form form:not(.form-sheet),
+.hr-filters { display: grid; gap: 0.75rem; max-width: 40rem; padding-block: 0.5rem; }
+.hr-form form:not(.form-sheet) :is(input, select, textarea),
+.hr-form > .enterprise-form-field :is(input, select, textarea),
+.hr-filters input,
+.hr-filters select { width: 100%; min-width: 0; }
+.hr-tree { padding-inline-start: 1.25rem; display: grid; gap: 0.5rem; }
+/* The chosen view of the people pages: the outline button keeps its surface, so the chosen one needs its own readable colours. */
+.enterprise-shell.hr-workspace button[data-slot="button"][aria-current="page"] { background: color-mix(in srgb, var(--primary) 12%, var(--card)); border-color: var(--primary); color: var(--primary); }

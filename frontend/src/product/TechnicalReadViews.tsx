@@ -4,12 +4,22 @@ import type { ReactNode } from 'react';
 import { Box, CalendarClock, CircleHelp, ClipboardList, Layers3, ListTree, Settings2, TriangleAlert, Wrench } from 'lucide-react';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { RecordFacts } from '../components/patterns';
 import { ScopeMetric } from './DirectoryOverview';
 import { dueReason, dueState } from './maintenance-copy';
 import { assetFields, planFields } from './technical-fields';
-import type { Asset, Plan, Plans, References, Snapshot } from './technical-api';
+import { technicalValue } from './technical-words';
+import type { Asset, OwnerRole, Plan, Plans, References, Snapshot } from './technical-api';
+import type { Locale } from '../i18n';
+import { ReferenceNames } from './RecordReferences';
+import { detailsCopy, ownerRoleName, type AssetDetails } from './technical-details';
+import { assetDetailRows, assetLinks } from './TechnicalDetailFields';
 import './technical-enterprise.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { presentTitle } from '../lib/synthetic-text';
+import { equipmentTypeSelectCopy } from './EquipmentTypeSelect';
+import { equipmentTypeLinkState } from './equipment-types-api';
+import { WaitingBadge } from './ReadinessChangePanel'
 function Field({ label, children }: {
     label: string;
     children: ReactNode;
@@ -52,9 +62,9 @@ export function TechnicalPlanList({ plans, assets, references, filter, selectedI
     <p className="technical-record-count">{rows.length} / {plans.length} {localizedText(en, "pairs.m_2f136b303fd1f968")}</p>
     {rows.length === 0 && <p className="technical-list-empty">{plans.length === 0 ? (localizedText(en, "pairs.m_dc6a831d7fb1c5ff")) : (localizedText(en, "pairs.m_da024c082d17a0b7"))}</p>}
     <ul>{rows.map(({ plan, asset, job }) => <li key={plan.id}><Button variant="ghost" className="technical-plan-item" aria-current={selectedId === plan.id ? 'true' : undefined} aria-label={`${job?.title ?? (localizedText(en, "pairs.m_b12309949fe76479"))} · ${dueState(plan.due.state, en)}`} onClick={() => onSelect(plan.id)}>
-      <span className="technical-plan-item-title"><Wrench aria-hidden="true"/><strong>{job?.title ?? (localizedText(en, "pairs.m_b12309949fe76479"))}</strong><Badge tone={plan.due.state === 'Due' ? 'danger' : plan.due.state === 'NotDue' ? 'neutral' : 'warning'}>{dueState(plan.due.state, en)}</Badge></span>
+      <span className="technical-plan-item-title"><Wrench aria-hidden="true"/><strong>{presentTitle(job?.title) ?? (localizedText(en, "pairs.m_b12309949fe76479"))}</strong><Badge tone={plan.due.state === 'Due' ? 'danger' : plan.due.state === 'NotDue' ? 'neutral' : 'warning'}>{dueState(plan.due.state, en)}</Badge>{!!plan.waiting?.length && <WaitingBadge language={locale}/>}</span>
       <span>{asset?.name || asset?.code || (localizedText(en, "pairs.m_1b5b48e0ca029fba"))}{job?.code ? ` · ${job.code}` : ''}</span>
-      <span>{localizedText(en, "pairs.m_79a3416028186e6c")}: {plan.due.nextDueDate ?? '—'} / {plan.due.nextDueMeter ?? '—'} · r{plan.revision}</span>
+      <span>{localizedText(en, "pairs.m_79a3416028186e6c")}: <DateTimeText value={plan.due.nextDueDate}/> / {plan.due.nextDueMeter ?? '—'} · r{plan.revision}</span>
     </Button></li>)}</ul>
   </div>;
 }
@@ -64,8 +74,14 @@ export function TechnicalEmptyDetail({ plan, en }: {
 }) {
     return <div className="technical-empty-detail"><ListTree aria-hidden="true"/><h2>{plan ? (localizedText(en, "pairs.m_8a9ce3308cdb33ed")) : (localizedText(en, "pairs.m_915b973ccffea420"))}</h2><p>{localizedText(en, "pairs.m_0115d3e4d24feee7")}</p></div>;
 }
-export function EquipmentSummary({ asset, en }: {
+export function AssetDetailsList({ vessel, details, language }: { vessel: string; details: AssetDetails | null | undefined; language: Locale }) {
+    return <ReferenceNames vessel={vessel} kind="Asset" records={assetLinks([details])}><dl>{assetDetailRows(details, language).map(([label, value]) => <Field key={label} label={label}>{value || localizedText(language, "pairs.m_a5a7675bd7000dbd")}</Field>)}</dl></ReferenceNames>;
+}
+export function EquipmentSummary({ asset, vessel, roles, language, en }: {
     asset: Asset;
+    vessel: string;
+    roles: OwnerRole[] | undefined;
+    language: Locale;
     en: boolean;
 }) {
     const unknown = localizedText(en, "pairs.m_a5a7675bd7000dbd");
@@ -73,12 +89,18 @@ export function EquipmentSummary({ asset, en }: {
         { title: localizedText(en, "pairs.m_11363e2c839c0d1e"), keys: ['maker', 'model', 'serialNumber', 'location', 'commissionDate'] }];
     return <div className="technical-read-detail" aria-label={localizedText(en, "pairs.m_233d9695574bc7ad")}>
     <div className="technical-detail-heading"><div><Badge>{asset.level === 'System' ? (localizedText(en, "pairs.m_0e986037a7ebffd5")) : asset.level === 'Component' ? (localizedText(en, "pairs.m_1015c6735bd0c910")) : (localizedText(en, "pairs.m_77e9d3d4c2e4b44f"))}</Badge><h2>{asset.name || asset.code || unknown}</h2><p>{asset.code ?? unknown} · {provenance(asset.provenance, en)}</p></div><Badge>r{asset.revision}</Badge></div>
-    <div className="technical-detail-cards">{groups.map(group => <Card key={group.title}><CardHeader><CardTitle>{group.title}</CardTitle></CardHeader><CardContent><dl>{assetFields.filter(([key]) => group.keys.includes(key)).map(([key, english, turkish]) => <Field key={key} label={localizedLabel({ en: english, tr: turkish }, en)}>{asset[key] ?? unknown}</Field>)}</dl></CardContent></Card>)}</div>
-    <Card className="technical-notes"><CardHeader><CardTitle>{localizedText(en, "pairs.m_9672c29ab351df60")}</CardTitle></CardHeader><CardContent><dl><Field label={localizedText(en, "pairs.m_4932250e7b636bb1")}>{asset.responsibleRoleId ?? unknown}</Field><Field label={localizedText(en, "pairs.m_0fb9c90ba8619153")}>{asset.notes ?? unknown}</Field></dl></CardContent></Card>
+    {/* The same sections and columns as the form. */}
+    <ReferenceNames vessel={vessel} kind="Asset" records={assetLinks([asset.details])}><RecordFacts groups={[...groups.map(group => ({ key: group.title, title: group.title, items: assetFields.filter(([key]) => group.keys.includes(key)).map(([key, english, turkish]) => ({ key, label: localizedLabel({ en: english, tr: turkish }, en),
+        value: <>{technicalValue(key, asset[key], language) ?? unknown}{key === 'equipmentType' && equipmentTypeLinkState(asset.equipmentTypeId, asset.equipmentType) === 'ReviewRequired' && <> <Badge tone="warning" data-equipment-type="review">{equipmentTypeSelectCopy[language].reviewRequiredShort}</Badge></>}</> })) })),
+      { key: 'responsibility', title: localizedText(en, "pairs.m_9672c29ab351df60"), items: [{ key: 'role', label: localizedText(en, "pairs.m_4932250e7b636bb1"), value: ownerRoleName(asset.responsibleRoleId, roles, language) ?? unknown }, { key: 'notes', label: localizedText(en, "pairs.m_0fb9c90ba8619153"), value: asset.notes ?? unknown, size: 'full' }] },
+      { key: 'facts', title: detailsCopy[language].assetFacts, items: assetDetailRows(asset.details, language).map(([label, value]) => ({ key: label, label, value: value || unknown })) }]}>
+      <p className="technical-note">{detailsCopy[language].assetNote}</p></RecordFacts></ReferenceNames>
     <details className="technical-lineage"><summary>{localizedText(en, "pairs.m_b1ea11227320f32e")}</summary><dl><Field label={localizedText(en, "pairs.m_8dd47e82f3b62583")}>{asset.id}</Field><Field label={localizedText(en, "pairs.m_706de0dcd6d6c4ae")}>{asset.parentId ?? (localizedText(en, "pairs.m_bb68aba6e277efbc"))}</Field><Field label={localizedText(en, "pairs.m_9063738166a73fc0")}>{asset.revision}</Field></dl></details>
   </div>;
 }
-export function MaintenancePlanSummary({ plan, asset, references, en }: {
+export function MaintenancePlanSummary({ plan, asset, references, roles, language, en }: {
+    roles: OwnerRole[] | undefined;
+    language: Locale;
     plan: Plan;
     asset: Asset | undefined;
     references: References | null;
@@ -86,17 +108,18 @@ export function MaintenancePlanSummary({ plan, asset, references, en }: {
 }) {
     const unknown = localizedText(en, "pairs.m_a5a7675bd7000dbd"), job = references?.jobs.find(job => job.id === plan.jobId);
     return <div className="technical-read-detail" aria-label={localizedText(en, "pairs.m_65d9eade09b7d268")}>
-    <div className="technical-detail-heading"><div><Badge>{localizedText(en, "pairs.m_ad56d6d2a6bc2942")} · r{plan.revision}</Badge><h2>{job?.title ?? (localizedText(en, "pairs.m_b12309949fe76479"))}</h2><p>{asset?.name || asset?.code || unknown}</p></div><Badge tone={plan.due.state === 'Due' ? 'danger' : plan.due.state === 'NotDue' ? 'neutral' : 'warning'}>{dueState(plan.due.state, en)}</Badge></div>
+    <div className="technical-detail-heading"><div><Badge>{localizedText(en, "pairs.m_ad56d6d2a6bc2942")} · r{plan.revision}</Badge><h2>{presentTitle(job?.title) ?? (localizedText(en, "pairs.m_b12309949fe76479"))}</h2><p>{asset?.name || asset?.code || unknown}</p></div><Badge tone={plan.due.state === 'Due' ? 'danger' : plan.due.state === 'NotDue' ? 'neutral' : 'warning'}>{dueState(plan.due.state, en)}</Badge></div>
     <div className="technical-calculation"><CalendarClock aria-hidden="true"/><div><strong>{localizedText(en, "pairs.m_c91d9e6aed0131ce")}</strong><p>{dueReason(plan.due.reason, en)}</p><p>{localizedText(en, "pairs.m_d2a2f9493c990f43")}</p></div></div>
-    <div className="technical-detail-cards"><Card><CardHeader><CardTitle>{localizedText(en, "pairs.m_b4261ffcaea607fb")}</CardTitle></CardHeader><CardContent><dl>
-      <Field label={localizedText(en, "pairs.m_647534047152a1ce")}>{plan.referenceAt}</Field><Field label={localizedText(en, "pairs.m_9b7abff02e4d5f73")}>{plan.inputs.timeZone ?? unknown}</Field>
-      <Field label={localizedText(en, "pairs.m_79a3416028186e6c")}>{plan.due.nextDueDate ?? unknown} / {plan.due.nextDueMeter ?? unknown}</Field>
-      <Field label={localizedText(en, "pairs.m_a5cc823a0879f240")}>{plan.inputs.provenance ?? unknown} / {plan.inputs.observationRevision ?? unknown}</Field><Field label={localizedText(en, "pairs.m_b38bd5b40d25214e")}>{plan.inputs.observedAt ?? unknown}</Field>
-    </dl>{plan.observationState && plan.observationState !== 'NotRequested' && <p className="technical-note">{localizedText(en, "pairs.m_b17b12b140003ab3")}: {dueReason(plan.observationState, en)} · {plan.observationAssessedAt}</p>}</CardContent></Card>
-    <Card><CardHeader><CardTitle>{localizedText(en, "pairs.m_73a694a0f8096511")}</CardTitle></CardHeader><CardContent><dl>
-      <Field label={localizedText(en, "pairs.m_519c4012eb685675")}>{job?.title ?? unknown}</Field><Field label={localizedText(en, "pairs.m_aad8c1474d4ec372")}>{plan.ownerRoleId ?? unknown}</Field><Field label={localizedText(en, "pairs.m_c1f94e966d28caa0")}>{plan.assetRevision}</Field><Field label={localizedText(en, "pairs.m_4153a47895768832")}>{provenance(plan.provenance, en)}</Field>
-    </dl></CardContent></Card></div>
-    <details className="technical-lineage"><summary>{localizedText(en, "pairs.m_dd420ce904eab5ff")}</summary><dl>{planFields.map(([key, english, turkish]) => <Field key={key} label={localizedLabel({ en: english, tr: turkish }, en)}>{plan.inputs[key] ?? unknown}</Field>)}</dl></details>
+    <RecordFacts groups={[{ key: 'owners', title: localizedText(en, "pairs.m_73a694a0f8096511"), items: [
+        { key: 'job', label: localizedText(en, "pairs.m_519c4012eb685675"), value: presentTitle(job?.title) ?? unknown }, { key: 'role', label: localizedText(en, "pairs.m_aad8c1474d4ec372"), value: ownerRoleName(plan.ownerRoleId, roles, language) ?? unknown },
+        { key: 'revision', label: localizedText(en, "pairs.m_c1f94e966d28caa0"), value: plan.assetRevision }, { key: 'provenance', label: localizedText(en, "pairs.m_4153a47895768832"), value: provenance(plan.provenance, en) }] },
+      { key: 'schedule', title: localizedText(en, "pairs.m_b4261ffcaea607fb"), items: [
+        { key: 'reference', label: localizedText(en, "pairs.m_647534047152a1ce"), value: <DateTimeText value={plan.referenceAt}/> }, { key: 'zone', label: localizedText(en, "pairs.m_9b7abff02e4d5f73"), value: plan.inputs.timeZone ?? unknown },
+        { key: 'next', label: localizedText(en, "pairs.m_79a3416028186e6c"), value: <>{technicalValue('nextDueDate', plan.due.nextDueDate, language) ?? unknown} / {plan.due.nextDueMeter ?? unknown}</> },
+        { key: 'source', label: localizedText(en, "pairs.m_a5cc823a0879f240"), value: <>{plan.inputs.provenance ? provenance(plan.inputs.provenance, en) : unknown} / {plan.inputs.observationRevision ?? unknown}</> },
+        { key: 'observed', label: localizedText(en, "pairs.m_b38bd5b40d25214e"), value: technicalValue('observedAt', plan.inputs.observedAt, language) ?? unknown }] }]}>
+      {plan.observationState && plan.observationState !== 'NotRequested' && <p className="technical-note">{localizedText(en, "pairs.m_b17b12b140003ab3")}: {dueReason(plan.observationState, en)} · <DateTimeText value={plan.observationAssessedAt}/></p>}</RecordFacts>
+    <details className="technical-lineage"><summary>{localizedText(en, "pairs.m_dd420ce904eab5ff")}</summary><dl>{planFields.map(([key, english, turkish]) => <Field key={key} label={localizedLabel({ en: english, tr: turkish }, en)}>{(key === 'provenance' && plan.inputs[key] ? provenance(plan.inputs[key], en) : technicalValue(key, plan.inputs[key], language)) ?? unknown}</Field>)}</dl></details>
     <p className="technical-note">{localizedText(en, "pairs.m_7d38376c12dac579")}</p>
   </div>;
 }

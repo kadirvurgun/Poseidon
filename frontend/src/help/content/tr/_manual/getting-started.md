@@ -30,10 +30,14 @@ Her kayıt bir şirkete (kiracı) ve çoğunlukla bir araca, yani bir gemiye vey
 Bağlam yanlışsa önce onu değiştirin. Yanlış bağlamda kaydedilen kayıt, bütün alanları doğru olsa bile yanlış bir kayıttır.
 
 ## Sayfa bulma
-1. Soldaki menüyü açın. Dar ekranda üstteki menü düğmesiyle açılır.
-2. Sayfalar gruplanmıştır: Genel bakış, Gemi operasyonları, Teknik, Mürettebat, Römorkör operasyonları, Uyum ve güvence, Çalışma alanı.
-3. Menüyü süzmek için **Menüde ara** alanına yazın. Yalnız açmaya yetkili olduğunuz sayfalar aranır; açamadığınız bir sayfa asla gösterilmez, adı veya sayısı söylenmez.
-4. Okuyabildiğiniz kayıtları aramak için **Çalışma alanında ara** (veya `Ctrl K`) kullanın.
+1. Sol kenardaki menü şeridini kullanın. Dar ekranda menü, üstteki menü düğmesiyle açılır.
+2. Şerit bölümleri gösterir: Bugün, Filo, Operasyon, Römorkör, Emniyet, Teknik, Personel, Uyum, Analiz; şeridin altında Ayarlar. Yalnız açmaya yetkili olduğunuz bir sayfası bulunan bölümler görünür.
+3. Bir bölüm seçin. Sayfanın üzerinde bir panel açılır ve o bölümün sayfalarını gruplarıyla listeler (örneğin Emniyet › İş izni ve risk). Bir sayfa seçince panel kapanır; `Escape` veya dışarıya tıklamak da kapatır. Raptiye düğmesi paneli şeridin yanında açık tutar; bu seçim yalnız bu cihazda saklanır.
+4. Üst çubuğun altındaki **Konum** satırı bölüm › grup › sayfa yolunu gösterir. Yanında sayfanın sekmeleri yer alır; en çok beşi görünür, kalanlar **Daha fazla** altındadır. Bazı sayfalar filtre, rol görünümü ve işlem düğmeleri de gösterir.
+5. Konumun yanındaki yıldız sayfayı şeritteki **Favoriler**e ekler. Favoriler ve son açılan sayfalar yalnız bu cihazda, kullanıcınıza özel saklanır.
+6. Şeritte bölümler arasında yukarı/aşağı ok tuşlarıyla, `Home` ve `End` ile geçebilirsiniz.
+7. Kullanıcı menünüzdeki (üst çubukta adınız) **Çalışma görünümü** menünün rol görünümünü seçer; yalnız birden çok görünümünüz varsa gösterilir. Yalnız zaten açabildiğiniz sayfaları düzenler; hiçbir sayfaya yetki vermez.
+8. Sayfaları, sekmeleri ve eski ekran adlarını bulmak ve okuyabildiğiniz kayıtları aramak için **Çalışma alanında ara** (veya `Ctrl K`) kullanın. Eski bir ekran adı, ekranın yeni yerini gösterir. **Tümü**, **Ekranlar** ve **Gemi ve römorkörler** düğmeleri sonuçları türe göre daraltır. Arama kutusu boşken **Son kullanılanlar** bu cihazda son açtığınız ekranları gösterir; yalnız ekran saklanır, kayıt veya kişi bilgisi saklanmaz. **Listeyi temizle** listeyi siler.
 
 ## Sayfa yardımını açma
 1. Herhangi bir sayfada başlığın yanındaki **?** düğmesine basın ya da bir alana yazmıyorken `Shift` + `?` tuşlarına basın.

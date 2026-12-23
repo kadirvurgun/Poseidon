@@ -1,7 +1,9 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Poseidon.Api;
@@ -15,12 +17,15 @@ namespace Poseidon.Api.Tests;
 // Actual API host + independently owned PostgreSQL, synthetic grants only. AUTHORED / NOT RUN.
 public sealed partial class DirectoryWorkspaceTests
 {
-    private WebApplicationFactory<Program> RosterDeclarationHost(string version = "synthetic-presence-v1", string onboard = "SyntheticOnboard", bool declare = true) =>
-        Host(crewRead: true, crewWrite: true).WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> {
+    // gate: false installs the setup-only RAD-004 gate (these tests are about the declaration itself); CrewSuitabilityTests use the real gate.
+    private WebApplicationFactory<Program> RosterDeclarationHost(string version = "synthetic-presence-v1", string onboard = "SyntheticOnboard", bool declare = true, bool gate = false, string? suitabilityGate = null) =>
+        Host(crewRead: true, crewWrite: true).WithWebHostBuilder(b => b.ConfigureTestServices(s => { if (!gate) s.AddScoped<ICrewAssignmentSuitability, SetupOnlySuitabilityGate>(); })
+            .ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> {
             ["CrewAssignmentPolicy:Version"] = version, ["CrewAssignmentPolicy:TimeZone"] = "UTC",
             ["CrewAssignmentPolicy:EffectiveStatuses:0"] = onboard, ["CrewAssignmentPolicy:PlannedStatuses:0"] = "SyntheticPlanned",
             ["CrewAssignmentPolicy:Provenances:0"] = "UserDeclaredUnverified", ["CrewAssignmentPolicy:RequireSourceObservation"] = "true",
-            ["Authentication:Oidc:Memberships:0:Permissions:44"] = declare ? "crew.assignment.declare" : "unused"
+            ["Authentication:Oidc:Memberships:0:Permissions:44"] = declare ? "crew.assignment.declare" : "unused",
+            ["CrewAssignmentPolicy:SuitabilityGate"] = suitabilityGate
         })));
 
     [Fact]
@@ -53,7 +58,8 @@ public sealed partial class DirectoryWorkspaceTests
     {
         using var host = RosterDeclarationHost(); using var client = Client(host); await Token(client);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var command = NewCrew() with { From = today, To = today.AddDays(2), DeclaredStatus = "SyntheticOnboard",
+        // RAD-004: an onboard declaration names its position (crew_assignment_position_required otherwise).
+        var command = NewCrew() with { From = today, To = today.AddDays(2), DeclaredStatus = "SyntheticOnboard", PositionId = SeedVessel.Id, PositionPolicyVersion = "synthetic-position-v1",
             AssignmentPolicyVersion = "synthetic-presence-v1", SourceObservedAt = DateTimeOffset.UtcNow.AddSeconds(-1) };
         Assert.Equal(HttpStatusCode.OK, (await Send(client, CrewUrl, command)).StatusCode);
         using var changedHost = RosterDeclarationHost(onboard: "ChangedSyntheticOnboard"); using var changed = Client(changedHost); await Token(changed);

@@ -14,7 +14,7 @@ const wire = () => ({ id, occurredAt: '2026-11-03T06:00:00Z', actorReference: ac
   capabilityContext: 'audit.read,directory.read,directory.write', roleContext: actor,
   changeSummary: JSON.stringify(summary()), beforeVersion: 3, afterVersion: 4,
   beforeRevision: null, afterRevision: null, reasonStatus: 'RecordedControlledCode',
-  correlationId: 'a'.repeat(32), metadataStatus: 'Recorded', revisionHref: null })
+  correlationId: 'a'.repeat(32), metadataStatus: 'Recorded', revisionHref: null, entityCode: 'vessel', actorDisplay: 'CurrentUser' })
 const invalid = { status: 502, code: 'invalid_audit_contract' }
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
@@ -45,7 +45,7 @@ describe('S1 current audit command context', () => {
     ]) expect(() => decodeAuditRecord({ ...wire(), changeSummary: JSON.stringify(list) })).toThrow(expect.objectContaining(invalid))
   })
   it('preserves tenant-level scope and honest old metadata without inventing a vessel or a command reason', () => {
-    const tenant = { ...wire(), entityType: 'Company', vesselId: null,
+    const tenant = { ...wire(), entityType: 'Company', entityCode: 'company', vesselId: null,
       changeSummary: JSON.stringify([change('CommandName', 'UpdateCompany'), change('TechnicalReasonCode', 'PREPARATION_COMMAND'), change('ScopeKind', 'Tenant')]) }
     expect(decodeAuditRecord(tenant)).toBe(tenant)
     const historical = { ...wire(), actorReference: null, roleContext: null, capabilityContext: null, correlationId: null,

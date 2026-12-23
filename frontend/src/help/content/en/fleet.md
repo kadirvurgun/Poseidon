@@ -20,14 +20,14 @@ reviewed: false
 - You need read access to see the list. "New record" and "Edit" appear only for vessels you have write access to.
 
 ## Step by step
-1. In the summary cards at the top, see the number of listed vessels, ships, tugs and editable records on this page. **Counts cover this page only**.
-2. Type in **Search by code or name**, choose "Ship" or "Tug" in **Vessel type** if needed, and press **Search**.
-3. Press a vessel's name in the table. **Details** shows its code, name and type; the selected vessel appears as "Current vessel".
+1. The page opens on the list of your vessels: code, name, type and status. A row, or **View**, opens the vessel.
+2. Type a code or a name in the search field above the list; choose the type in the **Vessel type** column filter if needed.
+3. On an opened vessel, **Details** shows its code, name and type; the selected vessel appears as "Current vessel".
 4. Open the vessel's profile with **Regulatory profile**, or its onboarding inputs with **Pilot vessel onboarding**.
 5. Use **Digital compliance passport** to review recorded requirements, sources, the applicability review and unresolved blockers. Use **Back to vessel** to return.
 6. Go to the vessel's workspaces with **Controlled import**, **Equipment and maintenance** or **Crew roster**.
 7. In the lower section, switch between **Vessel attachments** and **Document drafts**.
-8. If you have access, add a vessel with **New record** or change it with **Edit** and save. Use **Switch vessel** for another vessel.
+8. If you have access, add a vessel with **New record** or change it with **Edit** and save. A vessel is never deleted: **Retire** opens its definition record, where a reason is required.
 
 ## What the states mean
 - **Read-only / Editable records:** your current access on this page. "Edit" is not shown on a read-only record.

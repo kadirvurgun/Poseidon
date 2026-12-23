@@ -49,3 +49,24 @@ export async function loadSystemHealth(vessel: string, signal: AbortSignal) {
   if (!isGuid(vessel)) throw new ApiError(400, 'invalid_health_context')
   return decodeSystemHealth(await request<unknown>(`system-health?vesselId=${encodeURIComponent(vessel)}`, signal), vessel)
 }
+
+// U-25: tenant-wide services, queues and integrations. No vessel; an unknown key or state is a contract failure, never "up".
+export const serviceKeys = ['API', 'DATABASE', 'NOTIFICATION_SCHEDULER', 'INVITATION_EMAIL', 'INTEGRATION_RUNS', 'FILE_STORAGE', 'MALWARE_SCAN'] as const
+export const serviceStates = ['UP', 'DEGRADED', 'DOWN', 'DISABLED', 'NOT_CONFIGURED', 'CONFIGURED_UNPROBED', 'NOT_OBSERVED'] as const
+export type ServiceKey = typeof serviceKeys[number]
+export type ServiceState = typeof serviceStates[number]
+export type ServiceCheck = { key: ServiceKey; state: ServiceState; reasons: string[]; count: number | null; lastAt: string | null }
+export type SystemServices = { readAt: string; services: ServiceCheck[] }
+const reasonCode = (v: unknown) => typeof v === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(v)
+export function decodeSystemServices(value: unknown): SystemServices {
+  const ok = exact(value, ['readAt', 'services']) && timestamp(value.readAt) && Array.isArray(value.services) && value.services.length <= serviceKeys.length &&
+    new Set((value.services as unknown[]).map(s => object(s) ? s.key : null)).size === value.services.length &&
+    (value.services as unknown[]).every(s => exact(s, ['key', 'state', 'reasons', 'count', 'lastAt']) && typeof s.key === 'string' && (serviceKeys as readonly string[]).includes(s.key) &&
+      typeof s.state === 'string' && (serviceStates as readonly string[]).includes(s.state) && Array.isArray(s.reasons) && s.reasons.length <= 8 && s.reasons.every(reasonCode) &&
+      (s.count === null || count(s.count)) && optionalTime(s.lastAt))
+  if (!ok) throw new ApiError(502, 'invalid_health_contract')
+  return value as SystemServices
+}
+export async function loadSystemServices(signal: AbortSignal) {
+  return decodeSystemServices(await request<unknown>('system-health/services', signal))
+}

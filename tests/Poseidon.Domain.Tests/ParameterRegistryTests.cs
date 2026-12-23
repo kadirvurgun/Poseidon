@@ -49,7 +49,8 @@ public sealed class ParameterRegistryTests
             var productDefault = json.GetProperty("approvedProductDefault");
             Assert.Equal(productDefault.ValueKind == JsonValueKind.Null ? null : productDefault.GetString(), code.ApprovedProductDefault);
             Assert.Equal(json.GetProperty("productDefaultDeploymentAccepted").GetBoolean(), code.ProductDefaultDeploymentAccepted);
-            Assert.False(code.ProductDefaultDeploymentAccepted); // No deployment acceptance record exists.
+            // UXF-03: only the PO-accepted source default of a non-SAFETY definition is in effect without a company value.
+            Assert.Equal(code.ApprovedProductDefault != null && code.Risk != "SAFETY" && code.Fallback == "APPROVED_DEFAULT", code.ProductDefaultDeploymentAccepted);
             var alias = json.GetProperty("aliasTarget");
             Assert.Equal(alias.ValueKind == JsonValueKind.Null ? null : alias.GetString(), code.AliasTarget);
             Assert.Equal(json.GetProperty("sensitivity").GetString(), code.Sensitivity);
@@ -63,6 +64,16 @@ public sealed class ParameterRegistryTests
         Assert.True(implemented.SetEquals(ParameterRegistry.Definitions.Select(x => x.Key)));
         Assert.All(inventory, x => Assert.Contains(x.GetProperty("status").GetString(), new[] { "IMPLEMENTED_FOUNDATION", "NOT_IMPLEMENTED" }));
         Assert.All(inventory, x => Assert.StartsWith("paragraph:", x.GetProperty("sourceLocator").GetString()));
+        // CFG-S01/S06: every definition, implemented or not, carries its typed source shape and owner document. Two control.*
+        // rows name a function ("Security/Privacy", "Privacy+DPA") instead of a document in the source; nothing is invented for them.
+        Assert.Equal(new[] { "control.ai.narrativeEnabled", "control.security.purposePolicyRef" }, inventory
+            .Where(x => x.GetProperty("ownerDocument").ValueKind == JsonValueKind.Null).Select(x => x.GetProperty("key").GetString()).Order(StringComparer.Ordinal));
+        Assert.All(inventory, x =>
+        {
+            Assert.Equal(JsonValueKind.Array, x.GetProperty("allowedScopes").ValueKind);
+            Assert.Equal(JsonValueKind.Array, x.GetProperty("requiredSelectors").ValueKind);
+            Assert.Contains(x.GetProperty("fallback").GetString(), new[] { "APPROVED_DEFAULT", "BLOCK", "EXPLICIT_PUBLISHED_SOURCE_ONLY" });
+        });
     }
 
     [Fact] // P5401-AC-02: DEV-020 freshness policies have no default and resolve UNCONFIGURED.
@@ -79,10 +90,10 @@ public sealed class ParameterRegistryTests
         }
     }
 
-    [Fact] // P5401-AC-03
+    [Fact] // P5401-AC-03 (UXF-03: a SAFETY source default stays a proposal)
     public void Product_defaults_without_deployment_acceptance_remain_unconfigured()
     {
-        var d = Def("rpt.export.rows");
+        var d = Def("rpt.export.rows") with { ProductDefaultDeploymentAccepted = false };
         var result = ParameterResolver.Resolve(d, [new("TENANT", Tenant), new("GLOBAL", null)], ParameterValuePolicy.Hash("{}"), [], Now, Now);
         Assert.Equal("UNCONFIGURED", result.Status); Assert.Null(result.ValueJson);
         Assert.Contains("PRODUCT_DEFAULT_NOT_DEPLOYMENT_ACCEPTED", result.ReasonCodes);

@@ -16,7 +16,7 @@ const nextId = '10000000-0000-0000-0000-000000000002'
 const content = { ...Object.fromEntries(profileFields.map(([key]) => [key, { state: 'Missing', value: null }])), constructionRecord: null } as ProfileContent
 function profile(id = firstId): Profile {
   return { tenantId: '10000000-0000-0000-0000-000000000003', vessel: { id, companyId: nextId,
-    code: id === firstId ? 'FICTIONAL-OLD' : 'FICTIONAL-NEW', name: 'Synthetic vessel', kind: 'Ship', canEdit: true, version: 1 },
+    code: id === firstId ? 'FICTIONAL-OLD' : 'FICTIONAL-NEW', name: 'Synthetic vessel', kind: 'Ship', status: 'Active', canEdit: true, version: 1 },
     version: 1, revision: 1, savedAt: '2026-11-01T00:00:00Z', provenance: 'DeclaredUnverified',
     content: { ...content, sourceReference: { state: 'Known', value: id === firstId ? 'FICTIONAL OLD SOURCE' : 'FICTIONAL NEW SOURCE' } } }
 }

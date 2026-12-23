@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { TugProfileContext } from './TugProfileContext'
 import { decodeTugContext, type TugContext } from './tug-api'
+import { formatInstant } from '../lib/datetime'
 const vessel = '10000000-0000-4000-8000-000000000001', tenant = '10000000-0000-4000-8000-000000000002', other = '10000000-0000-4000-8000-000000000003'
 const source = (): TugContext => ({ vessel: { id: vessel, code: 'FICTIONAL', name: 'Synthetic tug' }, mode: 'Tug', crossMode: false, roleReferences: null, roleLens: { roleState: 'Missing', roleCatalogVersion: null, roles: [], lensState: 'Missing', lensVersion: null, lenses: [] }, shipModeDestinations: [], canWrite: false, owners: [], jobTypes: ['Harbour Towage'], priorities: ['Normal'], requestSources: ['Customer'], tugType: 'Unavailable', tugTypeContext: null, tugTypeOptions: [], tugTypePolicyVersion: null, bollardPull: { value: '45.01000000000000000000001', version: 7, provenance: 'LegacyMeasurementUnverified', freshness: 'Unknown', observedAt: null, source: 'TugProfile' }, equipment: null, equipmentCoverage: 'Unavailable', readiness: 'Unknown', reason: 'VerifiedMeasurementCertificateCrewAndAssignmentAdaptersUnavailable' })
 describe('T-TUG-001 scoped profile source (authored; execution deferred)', () => {
@@ -14,8 +15,8 @@ describe('T-TUG-001 scoped profile source (authored; execution deferred)', () =>
     expect(decodeTugContext(c, vessel, tenant).tugTypeContext?.sourceRevision).toBe(3)
     for (const binding of [{ ...c.tugTypeContext, vesselId: other }, { ...c.tugTypeContext, tenantId: other }, { ...c.tugTypeContext, sourceRevision: 0 }, { ...c.tugTypeContext, code: 'UNCONFIGURED' }]) expect(() => decodeTugContext({ ...c, tugTypeContext: binding }, vessel, tenant)).toThrow()
     render(<TugProfileContext context={decodeTugContext(c, vessel, tenant)} language="en" offline={false} />)
-    expect(screen.getByText('fixture/source / 3')).toBeVisible()
-    expect(screen.getByText('2026-11-04T08:00:00Z')).toHaveAttribute('datetime', '2026-11-04T08:00:00Z')
+    expect(screen.getByText('fixture/source / 3')).toBeInTheDocument() // U-06: folded under Technical details
+    expect(screen.getByText(formatInstant('2026-11-04T08:00:00Z'))).toHaveAttribute('datetime', '2026-11-04T08:00:00Z')
     expect(screen.getByText('Synthetic type')).toBeVisible()
     expect(screen.getByText(/Ship operations require an explicitly authorized cross-mode role/)).toBeVisible()
     expect(screen.queryByRole('link', { name: /Ship/ })).not.toBeInTheDocument()
@@ -39,7 +40,7 @@ describe('DEV-080 / T-TUG-001 role lens and Ship Mode visibility (authored)', ()
   it('shows the actual server role and lens labels instead of a literal unknown placeholder', () => {
     render(<TugProfileContext context={decodeTugContext(configured(false), vessel, tenant)} language="en" offline={false} />)
     expect(screen.getAllByText('FICTIONAL tug operations lead')).toHaveLength(2)
-    expect(screen.getByText(/synthetic-label-v1/)).toBeVisible()
+    expect(screen.getByText(/synthetic-label-v1/)).toBeInTheDocument() // U-06: folded under Technical details
     expect(screen.queryByText('Unknown — no role assignment')).not.toBeInTheDocument()
   })
   it('shows localized UNKNOWN only when the server reports no role assignment', () => {

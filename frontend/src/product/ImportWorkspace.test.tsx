@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { ImportWorkspace } from './ImportWorkspace';
 import * as api from './import-api';
 import { currentUnsavedState } from './unsaved-changes';
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper';
 const vessel = '11111111-1111-1111-1111-111111111111', id = '22222222-2222-2222-2222-222222222222', previewId = '33333333-3333-3333-3333-333333333333';
 const template: api.ImportTemplate = { category: 'equipment', version: 'v1/equipment', fingerprint: 'ABC', fields: [{ key: 'record_key', requiredInput: true, userWritable: true }, { key: 'level', requiredInput: true, userWritable: true }], allowSourceColumnReuse: false, format: 'xlsx-single-sheet', maxBytes: 2097152, maxRows: 500, maxColumns: 40, maxCellCharacters: 4096, numericPolicy: 'exact', commitPolicy: 'atomic trial' };
 const batch: api.ImportBatch = { id, category: 'equipment', revision: 2, version: 7, state: 'MappingDraft', template, headers: ['PRIVATE HEADER', 'Level'], bindings: [{ sourceColumn: 0, targetField: 'record_key' }, { sourceColumn: 1, targetField: 'level' }], rowCount: 26, sourceHash: 'HASH', createdAt: '2026-11-01T00:00:00Z', reviewerState: 'Unassigned', committedAt: null, committedPreviewId: null };
@@ -75,16 +76,17 @@ describe('DEV-069 connected importer (authored UI mocks; execution DEFERRED)', (
         await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         expect(await screen.findByText('Import access denied.')).toBeVisible();
         expect(screen.queryByText(/PRIVATE/)).not.toBeInTheDocument();
-        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        expect(screen.queryByRole('table', { name: 'Source row outcomes' })).not.toBeInTheDocument();
     });
     it('invalidates preview immediately when the parent-controlled mapping changes', async () => {
         render(<ImportWorkspace vessel={vessel}/>);
         await english();
         await userEvent.click(screen.getByRole('button', { name: 'Validate and preview' }));
-        await screen.findByRole('table');
+        await screen.findByRole('table', { name: 'Source row outcomes' });
         await userEvent.selectOptions(screen.getByLabelText('Record key (UUID) (required)'), '');
-        expect(screen.queryByRole('table')).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Commit atomic trial import' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('table', { name: 'Source row outcomes' })).not.toBeInTheDocument();
+        // DESIGN-07: the commit step stays in view and waits for the saved, previewed mapping.
+        expect(screen.getByRole('button', { name: 'Commit atomic trial import' })).toHaveAttribute('aria-disabled', 'true');
     });
     it('maps unknown codes to generic presentation and refuses schema substitution', () => {
         const p = page();
@@ -104,5 +106,47 @@ describe('DEV-069 connected importer (authored UI mocks; execution DEFERRED)', (
         await waitFor(() => expect(signals.length).toBeGreaterThan(0));
         view.unmount();
         expect(signals.every(s => s.aborted)).toBe(true);
+    });
+    // DESIGN-07: commit imports the saved, previewed mapping. While the mapping holds unsaved edits the step waits, names the reason and sends nothing.
+    it('holds the commit with the visible reason while the mapping is unsaved and commits after save and preview', async () => {
+        render(<ImportWorkspace vessel={vessel}/>);
+        await english();
+        await userEvent.click(screen.getByRole('button', { name: 'Validate and preview' }));
+        await screen.findByRole('table', { name: 'Source row outcomes' });
+        const key = screen.getByLabelText('Record key (UUID) (required)');
+        await userEvent.selectOptions(key, '');
+        await userEvent.selectOptions(key, '0');
+        const commitStep = screen.getByRole('button', { name: 'Commit atomic trial import' });
+        expect(commitStep).toHaveAttribute('aria-disabled', 'true');
+        expect(commitStep).toHaveAccessibleDescription('Save the draft first');
+        await userEvent.click(commitStep);
+        expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('/commit'))).toBe(false);
+        await userEvent.click(screen.getByRole('button', { name: 'Validate and preview' }));
+        await screen.findByRole('table', { name: 'Source row outcomes' });
+        expect(screen.queryByText('Save the draft first')).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Commit atomic trial import' }));
+        expect(await screen.findByText(/Committed rows/)).toHaveTextContent('26');
+        expect(fetcher.mock.calls.filter(([url]) => String(url).endsWith('/commit'))).toHaveLength(1);
+    });
+    it('asks before leaving the importer with an unsaved mapping', async () => {
+        render(<ImportWorkspace vessel={vessel}/>);
+        await english();
+        await userEvent.selectOptions(screen.getByLabelText('Record key (UUID) (required)'), '');
+        await userEvent.click(screen.getByRole('button', { name: 'New import / reload' }));
+        expect(await screen.findByRole('dialog', { name: 'Unsaved import changes' })).toBeInTheDocument();
+        expect(location.search).toBe(`?batch=${id}`);
+    });
+    it('UXF-09 lists the import history in the standard grid and View opens the batch', async () => {
+        history.replaceState(null, '', `/app/excel-migration/${vessel}`);
+        const other = '44444444-4444-4444-8444-444444444444';
+        const base = fetcher.getMockImplementation()!;
+        fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.includes('/imports?') ? json({ items: [{ id: other, category: 'equipment', state: 'Previewed', rowCount: 12 }], hasMore: false }) : base(url, init));
+        render(<ImportWorkspace vessel={vessel}/>);
+        await userEvent.selectOptions(await screen.findByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
+        const row = await gridRow('12');
+        expect(document.querySelector('[data-grid-id="import-history"] input[type="search"]')).not.toBeNull();
+        expect(await rowActions(row)).toEqual(['View']);
+        await rowAction(row, 'View');
+        await waitFor(() => expect(location.search).toBe(`?batch=${other}`));
     });
 });

@@ -48,7 +48,7 @@ public sealed class PilotGateAuthorityTests
     {
         var (settings, actor) = Context(kinds: kinds);
         Assert.Empty(PilotAccess.Resolve(settings, actor, Now));
-        Assert.False(PilotAccess.Human(settings, actor));
+        Assert.False(HumanMembership.Is(settings, null, actor));
     }
 
     [Fact]

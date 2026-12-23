@@ -42,7 +42,7 @@ internal static class DataOwnerAuthorities
         if (actor == null || !actor.CanRead || !actor.HasWriteAttribution || actor.RoleContext == null || !actor.Permissions.Contains("import.reconciliation.sign")) return [];
         // Identity/membership administrators never sign data acceptance (platform administration is not data ownership).
         if (actor.Permissions.Contains("membership.manage")) return [];
-        var members = settings.Memberships.Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).ToArray();
+        var members = settings.Appointees().Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).ToArray();
         if (members.Length != 1 || !string.Equals(members[0].ActorKind, "Human", StringComparison.Ordinal)) return [];
         var grants = members[0].DataOwnerAuthorities ?? [];
         if (grants.Length > 256) return [];

@@ -31,7 +31,7 @@ public sealed record DrydockView(DrydockPackageDto Package, DrydockReadiness Rea
 // (work orders, defects, certificates and pre-survey checklists) through exact revision pins; it never changes
 // those records. Readiness is linkage completeness (unlinked/overdue/stale/unavailable), not a survey result.
 // Completion needs evidence references; verification is a different person's human record.
-public static class DrydockEndpoints
+public static partial class DrydockEndpoints
 {
     private const string Read = "DrydockRead", Command = "DrydockCommand";
     internal static bool CanRead(TrustedActor? a) => a?.CanRead == true && a.Permissions.Contains("drydock.read");
@@ -42,6 +42,7 @@ public static class DrydockEndpoints
     public static void MapDrydock(this IEndpointRouteBuilder app) {
         var g = app.MapGroup("/api/v1/drydock-packages").RequireAuthorization("DirectoryRead");
         g.MapGet("", List).WithName("DrydockList").Produces<DrydockListView>();
+        g.MapGet("/fleet", Fleet).WithName("DrydockFleetList").Produces<OperationFleetPage<DrydockFleetRow>>();
         g.MapGet("/{id:guid}", Detail).WithName("DrydockRead").Produces<DrydockView>();
         g.MapPost("", (HttpContext h, PoseidonDbContext db) => Run<DrydockCreateCommand>(h, db, "DrydockCreate", null, CanWrite, c => c.Id, Create))
             .WithName("DrydockCreate").Accepts<DrydockCreateCommand>("application/json").Produces<DrydockView>();
@@ -83,7 +84,7 @@ public static class DrydockEndpoints
         var wo = Ids("WORK_ORDER");
         if (wo.Length > 0) {
             if (!WorkOrderEndpoints.CanRead(a)) unreadable.Add("WORK_ORDER");
-            else foreach (var w in await db.WorkOrders.AsNoTracking().Where(x => x.VesselId == vessel && wo.Contains(x.Id)).ToArrayAsync(ct))
+            else foreach (var w in await db.WorkOrders.AsNoTracking().Kept(db).Where(x => x.VesselId == vessel && wo.Contains(x.Id)).ToArrayAsync(ct))
                 facts[("WORK_ORDER", w.Id)] = new("WORK_ORDER", w.Id, true, w.Revision, Date(Known(w.FieldsJson, "due_date")), Known(w.FieldsJson, "actual_finish") != null, "WorkOrderDuePassed");
         }
         var defects = Ids("DEFECT");
@@ -92,7 +93,7 @@ public static class DrydockEndpoints
             else {
                 var closed = await db.DefectLifecycles.AsNoTracking().Where(x => x.VesselId == vessel && defects.Contains(x.DefectId) && x.Stage == DefectLifecyclePolicy.Closed)
                     .Select(x => x.DefectId).ToArrayAsync(ct);
-                foreach (var d in await db.Defects.AsNoTracking().Where(x => x.VesselId == vessel && defects.Contains(x.Id)).Select(x => new { x.Id, x.Revision }).ToArrayAsync(ct))
+                foreach (var d in await db.Defects.AsNoTracking().Kept(db).Where(x => x.VesselId == vessel && defects.Contains(x.Id)).Select(x => new { x.Id, x.Revision }).ToArrayAsync(ct))
                     facts[("DEFECT", d.Id)] = new("DEFECT", d.Id, true, d.Revision, null, closed.Contains(d.Id));
             }
         }
@@ -120,14 +121,14 @@ public static class DrydockEndpoints
         if (!DrydockPolicy.ValidDraft(c)) return TowageOutcome.Fail(400, "validation_failed");
         var (facts, unreadable) = await Targets(db, a, vessel, c, Today(now), ct);
         foreach (var l in c.Items.SelectMany(i => i.Links)) {
-            if (unreadable.Contains(l.Kind) || !facts.TryGetValue((l.Kind, l.TargetId), out var f)) return TowageOutcome.Fail(422, "linked_resource_unavailable");
+            if (unreadable.Contains(l.Kind) || !facts.TryGetValue((l.Kind, l.TargetId), out var f)) return TowageOutcome.Fail(422, "linked_resource_unavailable", [l.Kind]);
             if (f.CurrentRevision != l.PinnedRevision) return TowageOutcome.Fail(409, "version_conflict");
         }
         var equipment = c.Items.Where(i => i.EquipmentId != null).Select(i => i.EquipmentId!.Value).Distinct().ToArray();
         // QA S9 N9: the existence check is itself an equipment read; without equipment.read the link is unavailable.
         if (equipment.Length > 0 && (!a.Permissions.Contains("equipment.read") ||
             await db.Assets.CountAsync(e => e.VesselId == vessel && equipment.Contains(e.Id), ct) != equipment.Length))
-            return TowageOutcome.Fail(422, "linked_resource_unavailable");
+            return TowageOutcome.Fail(422, "linked_resource_unavailable", ["equipmentId"]);
         return null;
     }
 

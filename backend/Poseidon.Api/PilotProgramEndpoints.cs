@@ -108,7 +108,7 @@ public static class PilotProgramEndpoints
         h.Response.Headers.CacheControl = "no-store";
         var a = TugReadinessHttp.Actor(h);
         if (!permission(a)) return (null, await Fail(h, CommandAction, 403, "permission_denied"));
-        if (!PilotAccess.Human(Federation(h), a)) return (null, await Fail(h, CommandAction, 403, "human_actor_required"));
+        if (!PilotAccess.Human(h, a)) return (null, await Fail(h, CommandAction, 403, "human_actor_required"));
         if (h.Request.Query.Count > 0) return (null, await Fail(h, CommandAction, 400, "invalid_request"));
         return (a, null);
     }
@@ -122,7 +122,7 @@ public static class PilotProgramEndpoints
         var vessels = await a.Scope(db.Vessels).AsNoTracking().OrderBy(v => v.Code).Take(500)
             .Select(v => new PilotVesselOption(v.Id, v.Code, v.Name, v.Kind == VesselKind.Tug ? PilotProgramCatalog.Tug : PilotProgramCatalog.Ship)).ToArrayAsync(ct);
         await TugReadinessHttp.Observe(h, ReadAction, "Success");
-        return Results.Ok(new PilotProgramListView(programs.Select(Dto).ToArray(), vessels, PilotProgramAccess.Manage(a) && PilotAccess.Human(Federation(h), a), PilotProgramCatalog.Version));
+        return Results.Ok(new PilotProgramListView(programs.Select(Dto).ToArray(), vessels, PilotProgramAccess.Manage(a) && PilotAccess.Human(h, a), PilotProgramCatalog.Version));
     }
 
     private static async Task<IResult> Create(HttpContext h, PoseidonDbContext db) {
@@ -181,8 +181,8 @@ public static class PilotProgramEndpoints
             s.LatestMeasurements.OrderBy(m => m.MetricId, StringComparer.Ordinal).ThenBy(m => m.Phase, StringComparer.Ordinal).Select(Dto).ToArray(),
             new PilotReadoutView(s.Readout, s.TelemetryState, "DECLARED_UNVERIFIED", s.TelemetryRetention, s.TelemetryWindowDays, s.UatShip, s.UatTug, s.Defects, s.OpenP0),
             s.Review, decisions.Select(d => Dto(d, d.ProgramHash == s.Review.Hash ? CurrentValidity : StaleValidity)).ToArray(), decisions.FirstOrDefault()?.Sequence ?? 0,
-            PilotAccess.Dto(grants), PilotProgramAccess.Record(a) && PilotAccess.Human(Federation(h), a),
-            PilotProgramAccess.Triage(a) && PilotAccess.Human(Federation(h), a), grants.Length > 0 && !synthetic,
+            PilotAccess.Dto(grants), PilotProgramAccess.Record(a) && PilotAccess.Human(h, a),
+            PilotProgramAccess.Triage(a) && PilotAccess.Human(h, a), grants.Length > 0 && !synthetic,
             synthetic ? [] : PilotProgramPolicy.Decisions.Where(d => PilotProgramPolicy.DecisionRefusal(d, s.Review) == null).ToArray(),
             Settings(h).Configured ? "CONFIGURED" : "UNCONFIGURED", PilotProgramCatalog.ValueMetrics, PilotProgramCatalog.RecordTypes, now, duty.Decision(a.Id)));
     }

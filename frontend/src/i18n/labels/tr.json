@@ -137,5 +137,7 @@
   "complianceAssessmentTo": "Değerlendirme dönemi sonu (hariç)",
   "complianceSourceCriterion": "Kaynak kriter kodu",
   "complianceAssessmentSource": "Nitelikli değerlendirme kaynak referansı",
-  "complianceCriterionOutcome": "Kaynak kriter sonucu"
+  "complianceCriterionOutcome": "Kaynak kriter sonucu",
+  "yes": "Evet",
+  "no": "Hayır"
 }

@@ -15,13 +15,13 @@ The towage plan records, for a submitted tug job, the **tug roles and configurat
 - **Tug Master / Master:** to confirm configuration, line, BP/capability, communication, limits, contingency and stop-work conditions and approve or return the plan (13.03 §3).
 
 ## Before you start
-- Open the tug from **Tug operations** and choose the job from **Select a submitted tug job**.
+- The page lists the submitted jobs of every tug you can see; with a tug selected the same list shows only its jobs. The **Plan state** column shows how far the plan is. A row opens the plan to read; use **Edit** while it is a draft or returned.
 - Editing the plan needs tug write and plan write access. Tugs in the plan are chosen from tugs with a current assignment proposal for this job.
 - Approving or returning needs a server-recorded **Appointment** (Tug Master or Master) for the coordinating tug.
 
 ## Step by step
 1. Read **State** and **Revision**, then the **Missing before submission** list.
-2. In **Tug roles and configuration**, use **Add** for each tug; enter **Position**, **Towing method**, **Coordinating (lead) tug**, **Towline source**, **Connection point**, **Towline equipment id** and **Emergency release equipment id**.
+2. In **Tug roles and configuration**, use **Add** for each tug; enter **Position**, **Towing method**, **Coordinating (lead) tug**, **Towline source**, **Connection point**, **Towline equipment id** and **Emergency release equipment id**. In **Equipment this work needs from the tug**, tick everything the work needs; without an answer, equipment that is not fitted stays unknown.
 3. Write the **Master / pilot / Tug Master information exchange** text.
 4. In **Operating limits (plan inputs)**, enter a **Value** and **Source of the limit** for each **Parameter**. A new limit starts empty.
 5. Fill in **Communication plan** (primary and standby channel, working language, loss of communication procedure), **Emergency release**, **Contingency** and **Snap-back zone controls**.
@@ -38,7 +38,7 @@ The towage plan records, for a submitted tug job, the **tug roles and configurat
 - **The tug request changed after this plan was saved.:** the plan is based on an older request revision and must be reviewed.
 
 ## What you cannot do / caution
-- The person who authored or submitted the plan cannot approve it.
+- Everybody who wrote, amended or submitted the plan at any time cannot approve or return it, also not in a later revision.
 - A plan with missing required sections cannot be submitted; an incomplete draft can be saved.
 - The system proposes no limit, channel or threshold value; every value comes from the planner with its source.
 - An approved plan is not permission to start; starting needs current briefing acknowledgements and the Tug Master's GO record (13.03 §3).

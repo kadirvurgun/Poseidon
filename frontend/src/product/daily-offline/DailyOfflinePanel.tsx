@@ -6,11 +6,15 @@ import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { EnterpriseActions } from '../EnterprisePatterns';
 import { ApiError } from '../api';
+import { linkRefusal } from '../RecordReferences';
 import { dailyFields, type DailyFields, type DailyKind, type DailyValue } from '../daily-report-fields';
 import type { DailyRecord } from '../daily-operations-api';
 import { DailyOfflineApplication, dailyOfflineInventory, dailyOfflineLifecycle, discardDailyLostCaptures } from './daily-offline-application';
 import { replayGate, type SyncState } from '../sync-operations';
 import { SyncQueueNotice } from '../SyncQueueNotice';
+import { OfflineSyncStrip, offlineSyncCounts } from '../OfflineSyncStrip';
+import { OfflineRefusedError } from '../offline-refusal';
+import { OfflineRefusedRecords, offlineRefusalStatus, offlineRefusalTitle } from '../OfflineRefusalNotice';
 import { projectDailyQueue, type DailyPending, type DailyConflict, type DailyInventoryItem, type DailyOfflineContext } from './daily-offline-contract';
 import './daily-offline.css';
 type Props = {
@@ -31,7 +35,7 @@ export function DailyOfflinePanel({ vessel, kind, recordId, record, fields, enab
     const [context, setContext] = useState<DailyOfflineContext | null>(null), [active, setActive] = useState(false), [online, setOnline] = useState(navigator.onLine), [busy, setBusy] = useState(false);
     const [contexts, setContexts] = useState<DailyInventoryItem[]>([]), [selected, setSelected] = useState(''), [captures, setCaptures] = useState<DailyPending[]>([]);
     const [local, setLocal] = useState<DailyFields>({}), [dirty, setDirty] = useState(false), [retained, setRetained] = useState(false), [conflict, setConflict] = useState<DailyConflict | null>(null);
-    const [status, setStatus] = useState<'locked' | 'ready' | 'unavailable' | 'retained' | 'unknown' | 'keyLost'>('locked'), [confirmPurge, setConfirmPurge] = useState(false);
+    const [status, setStatus] = useState<'locked' | 'ready' | 'unavailable' | 'retained' | 'unknown' | 'keyLost' | 'refused'>('locked'), [confirmPurge, setConfirmPurge] = useState(false), [refused, setRefused] = useState<ApiError | null>(null);
     const callbacks = useRef({ onDirty, onSaving, onCommitted });
     const retainedDraft = useRef<{
         context: DailyOfflineContext;
@@ -101,11 +105,13 @@ export function DailyOfflinePanel({ vessel, kind, recordId, record, fields, enab
         const timer = setTimeout(withdraw, app.current.remaining());
         return () => clearTimeout(timer);
     }, [active, withdraw]);
+    const linkLabel = (problem: ApiError | null) => linkRefusal(problem, key => { const info = dailyFields(kind).find(f => f.key === key); return info && localizedLabel(info, language); }, language);
     async function run(work: (signal: AbortSignal, current: number) => Promise<void>, replay = false) {
         if (running.current || !enabled)
             return;
         running.current = true;
         setBusy(true);
+        setRefused(null);
         callbacks.current.onSaving(true);
         const current = ++epoch.current, controller = new AbortController();
         request.current?.abort();
@@ -117,10 +123,24 @@ export function DailyOfflinePanel({ vessel, kind, recordId, record, fields, enab
         catch (error) {
             if (current !== epoch.current)
                 return;
+            if (error instanceof OfflineRefusedError) {
+                // OFF-01: terminal refusal. Nothing applied; the record stays on the device for keep/discard.
+                setRetained(true);
+                try { const value = app.current; if (value) setCaptures(await value.captures()); }
+                catch { /* stays sealed on the device */ }
+                setStatus('refused');
+                return;
+            }
             if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
                 setRetained(true);
                 withdraw();
                 setStatus('unavailable');
+            }
+            else if (replay && error instanceof ApiError && linkLabel(error)) {
+                // The server answered: nothing was stored, and the capture stays on the device.
+                setRetained(true);
+                setRefused(error);
+                setStatus('retained');
             }
             else {
                 if (replay)
@@ -247,11 +267,14 @@ export function DailyOfflinePanel({ vessel, kind, recordId, record, fields, enab
     return <section className="daily-offline-panel" aria-label={localizedText(en, "pairs.m_5950600927ffd3a3")}>
     <header><h3>{localizedText(en, "pairs.m_993da089144c390b")}</h3><Badge tone={current ? 'info' : 'warning'}>{current ? (localizedText(en, "pairs.m_35c9eb665eb94b88")) : (localizedText(en, "pairs.m_bb4db3811f56c9db"))}</Badge></header>
     <p>{localizedText(en, "pairs.m_fad2badd34c2b29c")}</p>
+    {refused && <p role="alert">{linkLabel(refused)}</p>}
     {status === 'unavailable' && <p role="alert">{localizedText(en, "pairs.m_0a84480f39751cdf")}</p>}
     {status === 'keyLost' && <p role="alert">{localizedText(en, "pairs.m_2a3d2d437bee53b0")}</p>}
+    {status === 'refused' && <p role="alert">{offlineRefusalStatus(language)}</p>}
     {status === 'unknown' && <p role="alert">{localizedText(en, "pairs.m_4243c4ab8bfb53e2")}</p>}
     {memoryHeld && <p role="status">{localizedText(en, "pairs.m_9e3b4b576af68c9a")}</p>}
     {!online && <p role="status">{localizedText(en, "pairs.m_0818b3f7139034c8")}</p>}
+    <OfflineSyncStrip view={{ online, ...offlineSyncCounts(captures, queue.resolved), lastSyncAt: context?.serverTime ?? null }} language={language}/>
     <label>{localizedText(en, "pairs.m_15d4c36888498f0d")}<select value={selected} disabled={locked || !!current || memoryHeld} onChange={event => setSelected(event.target.value)}><option value="">{localizedText(en, "pairs.m_f01f704ae6e29dc7")}</option>{selected && !contexts.some(c => c.id === selected) && <option value={selected}>{localizedText(en, "pairs.m_954cfca6632f69a9")}</option>}{contexts.map((c, i) => <option key={c.id} value={c.id}>{localizedText(en, "pairs.m_20c3e8f064febfde")} {i + 1} · {c.revokedAt ? (localizedText(en, "pairs.m_e4b5dd2deec128b7")) : c.expiresAt}</option>)}</select></label>
     <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_f99f58bfa9e82d0d")}>
       <Button variant="outline" disabled={locked || !online} onClick={inventory}>{localizedText(en, "pairs.m_9b91db9e2565d151")}</Button>
@@ -267,7 +290,7 @@ export function DailyOfflinePanel({ vessel, kind, recordId, record, fields, enab
             })}</div>
       <EnterpriseActions align="start"><Button disabled={locked} onClick={capture}>{localizedText(en, "pairs.m_c81cedc503a88202")}</Button></EnterpriseActions>
       <p role="status">{localizedText(en, "pairs.m_11b6f5fa3d06cbe1", { value0: queue.pending })}</p>
-      <ul className="daily-offline-queue">{captures.map((row, i) => <li key={row.commandId}><strong>{localizedText(en, "pairs.m_78fd146a51f0c965")} {i + 1}</strong><span>{queue.resolved.has(row.commandId) ? (localizedText(en, "pairs.m_f5f55139c8e905b3")) : row.outcome?.result === 'Committed' ? (localizedText(en, "pairs.m_cc0248a386633984")) : row.outcome?.result === 'ServerRetained' ? (localizedText(en, "pairs.m_b532c1458119b91d")) : row.outcome ? (localizedText(en, "pairs.m_555548196da154f7")) : (localizedText(en, "pairs.m_dfbae211988617ec"))}</span><SyncQueueNotice state={replayOrder.get(row.commandId)?.state} en={en}/><EnterpriseActions align="start"><Button variant="outline" disabled={locked || !online || replayOrder.get(row.commandId)?.state === 'blocked' || replayOrder.get(row.commandId)?.state === 'rejected'} onClick={() => replay(row)}>{row.outcome ? (localizedText(en, "pairs.m_ce40179e4a307296")) : (localizedText(en, "pairs.m_7d7cc3db0f6a6ed5"))}</Button>{row.outcome?.result === 'MaterialConflict' && !queue.resolved.has(row.commandId) && <Button variant="outline" disabled={locked || !online} onClick={() => void run(async (signal, n) => {
+      <ul className="daily-offline-queue">{captures.map((row, i) => <li key={row.commandId}><strong>{localizedText(en, "pairs.m_78fd146a51f0c965")} {i + 1}</strong><span>{queue.resolved.has(row.commandId) ? (localizedText(en, "pairs.m_f5f55139c8e905b3")) : row.outcome?.result === 'Committed' ? (localizedText(en, "pairs.m_cc0248a386633984")) : row.outcome?.result === 'ServerRetained' ? (localizedText(en, "pairs.m_b532c1458119b91d")) : row.outcome ? (localizedText(en, "pairs.m_555548196da154f7")) : row.refusal ? offlineRefusalTitle(language) : (localizedText(en, "pairs.m_dfbae211988617ec"))}</span>{!row.refusal && <SyncQueueNotice state={replayOrder.get(row.commandId)?.state} en={en}/>}<EnterpriseActions align="start"><Button variant="outline" disabled={locked || !online || !!row.refusal || replayOrder.get(row.commandId)?.state === 'blocked' || replayOrder.get(row.commandId)?.state === 'rejected'} onClick={() => replay(row)}>{row.outcome ? (localizedText(en, "pairs.m_ce40179e4a307296")) : (localizedText(en, "pairs.m_7d7cc3db0f6a6ed5"))}</Button>{row.outcome?.result === 'MaterialConflict' && !queue.resolved.has(row.commandId) && <Button variant="outline" disabled={locked || !online} onClick={() => void run(async (signal, n) => {
                         const value = app.current;
                         if (!value?.active())
                             return;
@@ -275,6 +298,15 @@ export function DailyOfflinePanel({ vessel, kind, recordId, record, fields, enab
                         if (fresh(n, signal))
                             setConflict(detail);
                     })}>{localizedText(en, "pairs.m_f451d02b41d61b8f")}</Button>}</EnterpriseActions></li>)}</ul>
+      <OfflineRefusedRecords rows={captures} language={language} busy={locked} onDiscard={commandId => run(async (signal, n) => {
+                const value = app.current, row = captures.find(x => x.commandId === commandId);
+                if (!value?.active() || !row)
+                    return;
+                await value.discard(row, true);
+                const rows = await value.captures();
+                if (fresh(n, signal))
+                    setCaptures(rows);
+            })}/>
       {conflict && <section aria-label={localizedText(en, "pairs.m_305dcf4d7e5b57c9")}><h4>{localizedText(en, "pairs.m_ae78a6cb7ba00dd9")}</h4><p>{localizedText(en, "pairs.m_e00760d470f8ea89")}</p><table><thead><tr><th>{localizedText(en, "pairs.m_f06cb94166ed86f7")}</th><th>{localizedText(en, "pairs.m_45d6f687dabba870")}</th><th>{localizedText(en, "pairs.m_b9441f91545d6179")}</th><th>{localizedText(en, "pairs.m_20d3c06469870bdc")}</th></tr></thead><tbody>{conflict.fields.map(f => <tr key={f.key}><th>{label(f.key)}</th><td>{viewValue(f.base)}</td><td>{viewValue(f.captured)}</td><td>{viewValue(f.server)}</td></tr>)}</tbody></table>{!conflict.resolved && !conflict.choices.length && <p role="status">{localizedText(en, "pairs.m_baae5942fc9c89b5")}</p>}<EnterpriseActions align="start">{conflict.choices.map(choice => <Button key={choice} disabled={locked || !online} onClick={() => resolve(choice)}>{choice === 'keepServer' ? (localizedText(en, "pairs.m_28197c892d9b4de0")) : (localizedText(en, "pairs.m_1e932ae6f2b92d27"))}</Button>)}</EnterpriseActions></section>}
     </>}
     {selected && <details><summary>{localizedText(en, "pairs.m_34493e5b412400e5")}</summary><EnterpriseActions align="start">{(['revoke', 'lost'] as const).map(action => <Button key={action} variant="outline" disabled={locked || !online} onClick={() => void run(async (signal, n) => {

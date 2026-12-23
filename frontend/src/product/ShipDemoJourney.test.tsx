@@ -15,12 +15,12 @@ vi.mock('./ship-operations-api', async original => {
 })
 const vessel = '11111111-1111-4111-8111-111111111111', tenant = '10000000-0000-4000-8000-000000000002'
 const record = (origin: boolean) => ({ origin: origin ? { kind: 'Noon', id: '22222222-2222-4222-8222-222222222222', revision: 1, version: 1, hash: 'A'.repeat(64), sourceVersion: 'x' } : null }) as unknown as ShipOpsRecord
-const page = (items: ShipOpsRecord[]) => ({ items, offset: 0, limit: 25 as const, hasMore: false, canWrite: false, sourceVersion: 'x', offline: { supported: false as const, state: 'UNAVAILABLE' as const, operation: 'ShipOpsDraft' as const } })
+const page = (items: ShipOpsRecord[]) => ({ items, offset: 0, limit: 25 as const, hasMore: false, canWrite: false, sourceVersion: 'x', offline: { supported: false as const, state: 'UNAVAILABLE' as const, operation: 'ShipOpsDraft' as const }, fleet: [], coverage: [] })
 beforeEach(() => {
   history.replaceState(null, '', `/app/ship-demo/${vessel}`)
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
   vi.mocked(api.session).mockResolvedValue({ authenticated: true, canRead: true, actorId: tenant, tenantId: tenant, tenantName: 'FICTIONAL tenant', csrfToken: 'synthetic-only', setupRequired: false, canCreate: false, canReadCompanies: false, canSearch: false })
-  vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: vessel, companyId: tenant, code: 'SYN-1', name: 'FICTIONAL vessel', kind: 'Ship', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
+  vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: vessel, companyId: tenant, code: 'SYN-1', name: 'FICTIONAL vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
   vi.mocked(shipOperationsApi.list).mockImplementation(async kind => kind === 'Fuel' ? page([record(true), record(true), record(false)]) : page([record(true)]))
 })
 afterEach(() => { vi.resetAllMocks(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })

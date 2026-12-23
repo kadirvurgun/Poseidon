@@ -137,5 +137,7 @@
   "complianceAssessmentTo": "評估期間結束（不含）",
   "complianceSourceCriterion": "來源準則代碼",
   "complianceAssessmentSource": "經資格確認的評估來源引用",
-  "complianceCriterionOutcome": "來源準則結果"
+  "complianceCriterionOutcome": "來源準則結果",
+  "yes": "是",
+  "no": "否"
 }

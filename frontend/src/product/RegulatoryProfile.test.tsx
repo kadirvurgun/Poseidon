@@ -9,7 +9,8 @@ import * as profileApi from './profile-api';
 import { loadProfile, loadProfileHistory, saveProfile, validDecimal } from './profile-api';
 import { profileFields } from './profile-contract';
 import type { Profile, ProfileContent } from './profile-contract';
-const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'S1', name: 'Synthetic Ship', kind: 'Ship', version: 7, canEdit: true };
+import { formatInstant } from '../lib/datetime';
+const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'S1', name: 'Synthetic Ship', kind: 'Ship', status: 'Active', version: 7, canEdit: true };
 const content = { ...Object.fromEntries(profileFields.map(([key]) => [key, { state: 'Missing', value: null }])), constructionRecord: null } as ProfileContent;
 const profile = { tenantId: '10000000-0000-0000-0000-000000000003', vessel, version: 19, revision: 1, savedAt: '2026-01-01T00:00:00Z', provenance: 'Synthetic', content } as Profile;
 const history = { items: [{ revision: 1, savedAt: profile.savedAt, provenance: 'Synthetic', content }], offset: 0, limit: 25, hasMore: false };
@@ -49,17 +50,17 @@ describe('VESSEL-PROFILE-DRAFT-01 component and transport coverage (mocked API, 
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/files?') ? reply({ items: [], offset: 0, hasMore: false, available: true, canWrite: false, maxBytes: 1048576, allowedTypes: ['image/png'] }) : url.includes('/history?') ? reply(history) : reply(saved)))
     const props = callbacks(); const user = userEvent.setup(); const view = render(<RegulatoryProfile {...props} />)
     const summary = await screen.findByRole('region', { name: 'Saved source context' })
-    expect(within(summary).getByText(observed)).toHaveAttribute('datetime', observed)
-    expect(within(summary).getByText(profile.savedAt!)).toHaveAttribute('datetime', profile.savedAt!)
+    expect(within(summary).getByText(formatInstant(observed))).toHaveAttribute('datetime', observed)
+    expect(within(summary).getByText(formatInstant(profile.savedAt!))).toHaveAttribute('datetime', profile.savedAt!)
     expect(within(summary).getByText('Unknown')).toBeVisible()
     expect(within(summary).getByText('Not assessed')).toBeVisible()
     const input = screen.getByLabelText('Source observed at (with timezone)')
     await user.clear(input); await user.type(input, '2026-01-01T00:00:00Z')
-    expect(within(summary).getByText(observed)).toBeVisible()
+    expect(within(summary).getByText(formatInstant(observed))).toBeVisible()
     view.rerender(<RegulatoryProfile {...props} language="tr" />)
     const translated = screen.getByRole('region', { name: 'Kayıtlı kaynak bağlamı' })
     expect(within(translated).getByText('Değerlendirilmedi')).toBeVisible()
-    expect(within(translated).getByText(observed)).toBeVisible()
+    expect(within(translated).getByText(formatInstant(observed))).toBeVisible()
     expect(screen.getByLabelText('Kaynak gözlem zamanı (saat dilimi ile)')).toHaveValue('2026-01-01T00:00:00Z')
     expect(props.onDirty).toHaveBeenLastCalledWith(true)
   })
@@ -70,12 +71,12 @@ describe('VESSEL-PROFILE-DRAFT-01 component and transport coverage (mocked API, 
         const user = userEvent.setup();
         render(<RegulatoryProfile {...callbacks()}/>);
         const source = await screen.findByRole('complementary', { name: 'Saved source context' });
-        expect(within(source).getByText(observed)).toHaveAttribute('datetime', observed);
+        expect(within(source).getByText(formatInstant(observed))).toHaveAttribute('datetime', observed);
         expect(source).toHaveTextContent('Input freshness is unverified');
         await user.clear(screen.getByLabelText('Source observed at (with timezone)'));
         await user.type(screen.getByLabelText('Source observed at (with timezone)'), '2026-11-04T12:00:00Z');
-        expect(source).toHaveTextContent(observed);
-        expect(source).not.toHaveTextContent('2026-11-04T12:00:00Z');
+        expect(source).toHaveTextContent(formatInstant(observed));
+        expect(source).not.toHaveTextContent(formatInstant('2026-11-04T12:00:00Z'));
     });
     it('renders accessible draft fields, server context, unknown provenance and saved history without readiness', async () => {
         mock();
@@ -211,13 +212,15 @@ describe('VESSEL-PROFILE-DRAFT-01 component and transport coverage (mocked API, 
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         const fleet = await screen.findByRole('region', { name: 'Fleet' });
         expect(fleet).toBeVisible();
-        const vesselButton = await within(fleet).findByRole('button', { name: 'Synthetic Ship' });
-        expect(vesselButton).toBeVisible();
-        expect(vesselButton).toBeEnabled();
-        await user.click(vesselButton);
+        // UX-OPS-GRID: a vessel of the standard grid opens by a double click on its row.
+        const vesselRow = (await within(fleet).findByText('Synthetic Ship')).closest('tr')!;
+        expect(vesselRow).toBeVisible();
+        await user.dblClick(vesselRow);
         const details = await screen.findByRole('region', { name: 'Details' });
         expect(details).toBeVisible();
-        const profileButton = await within(details).findByRole('button', { name: 'Regulatory profile' });
+        // DESIGN-02 (Detail.dc.html): record actions sit in the title row of the vessel record page, not inside the details strip.
+        await waitFor(() => expect(details).toHaveTextContent('Synthetic Ship'));
+        const profileButton = await screen.findByRole('button', { name: 'Regulatory profile' });
         expect(profileButton).toBeVisible();
         expect(profileButton).toBeEnabled();
         await user.click(profileButton);
@@ -450,7 +453,7 @@ describe('S5-ONBOARDING-01 guided real profile commands (authored; execution def
         render(<ProductApp />);
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         const fleet = await screen.findByRole('region', { name: 'Fleet' });
-        await user.click(await within(fleet).findByRole('button', { name: vessel.name }));
+        await user.dblClick((await within(fleet).findByText(vessel.name)).closest('tr')!);
         await user.click(await screen.findByRole('button', { name: 'Pilot vessel onboarding' }));
         const form = await screen.findByRole('region', { name: 'Pilot vessel onboarding' });
         expect(window.location.pathname).toBe(`/app/fleet/${vessel.id}/onboarding`);

@@ -6,7 +6,7 @@ const authority = { id: '40000000-0000-4000-8000-000000000001', roleId: '4000000
 export function sofFinalizationFixture() {
   return { recordId: shipOpsRecordId, vesselId: shipOpsVessel, revision: 3, version: 7, sofState: 'DRAFT', finalRevision: null, canFinalize: true, authorities: [authority],
     missingRequired: [], unresolvedReferences: ['voyage_id', 'port_call_id', 'port'], events: [],
-    qualifications: ['FINAL_IS_INTERNAL_NOT_EXTERNAL_AGREEMENT', 'SOF_SIGNATURE_NOT_RECORDED', 'VOYAGE_ENTITY_UNAVAILABLE_VOYAGE_UNKNOWN', 'LINEAGE_VIA_NOON_ORIGIN_PIN_ONLY', 'AMENDMENT_CREATES_NEW_REVISION'] }
+    qualifications: ['FINAL_IS_INTERNAL_NOT_EXTERNAL_AGREEMENT', 'SOF_SIGNATURE_NOT_RECORDED', 'LINKED_RECORDS_CHECKED_NOT_VERIFIED', 'LINEAGE_VIA_NOON_ORIGIN_PIN_ONLY', 'AMENDMENT_CREATES_NEW_REVISION'] }
 }
 export function downtimeLifecycleFixture() {
   return { recordId: shipOpsRecordId, vesselId: shipOpsVessel, revision: 2, version: 4, state: 'IN_REVIEW', lossOfHireCandidate: 'REVIEW_REQUIRED', claimEvidence: [],

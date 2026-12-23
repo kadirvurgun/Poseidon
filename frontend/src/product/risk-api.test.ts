@@ -10,12 +10,21 @@ describe('DEV-105/DEV-106 risk wire contract', () => {
     expect(record.results[0].initial).toEqual({ state: 'METHOD_UNCONFIGURED', result: null, rank: null })
   })
   it('rejects a fabricated rating, a phantom approval and editable approved content', () => {
-    expect(() => decodeRiskAssessment(riskAssessmentFixture({ results: [{ hazardId: 'x', initial: { state: 'METHOD_UNCONFIGURED', result: 'HIGH', rank: 3 }, residual: { state: 'NOT_ASSESSED', result: null, rank: null } }] }), riskVessel)).toThrow(ApiError)
+    expect(() => decodeRiskAssessment(riskAssessmentFixture({ results: [{ hazardId: 'x', initial: { state: 'METHOD_UNCONFIGURED', result: 'HIGH', rank: 3 }, residual: { state: 'NOT_ASSESSED', result: null, rank: null }, residualBasis: 'NOT_ASSESSED', residualReviewRequired: true }] }), riskVessel)).toThrow(ApiError)
     expect(() => decodeRiskAssessment(riskAssessmentFixture({ state: 'APPROVED', approvedRevision: null, canReview: false }), riskVessel)).toThrow(ApiError)
     expect(() => decodeRiskAssessment(riskAssessmentFixture({ state: 'APPROVED', approvedRevision: 2, canReview: false, canEdit: true, acknowledgementState: 'PENDING' }), riskVessel)).toThrow(ApiError)
     expect(() => decodeRiskAssessment(riskAssessmentFixture({ acknowledgementState: 'COMPLETE' }), riskVessel)).toThrow(ApiError)
     expect(() => decodeRiskAssessment(riskAssessmentFixture({ state: 'AUTO_APPROVED' }), riskVessel)).toThrow(ApiError)
     expect(() => decodeRiskAssessment(riskAssessmentFixture(), '00000000-0000-4000-8000-000000000999')).toThrow(ApiError)
+  })
+  it('UAT-RISK-03: never accepts a residual without a known basis or one that leaves review without evidenced controls', () => {
+    const rated = { state: 'ASSESSED', result: 'R-B', rank: 1 }
+    const row = (basis: string, review: boolean, residual = rated) => riskAssessmentFixture({ results: [{ hazardId: 'x', initial: rated, residual, residualBasis: basis, residualReviewRequired: review }] })
+    expect(decodeRiskAssessment(row('CONTROL_EFFECTIVENESS_UNKNOWN', true), riskVessel).results[0].residualReviewRequired).toBe(true)
+    expect(decodeRiskAssessment(row('CONTROLS_EVIDENCED', false), riskVessel).results[0].residualBasis).toBe('CONTROLS_EVIDENCED')
+    expect(() => decodeRiskAssessment(row('CONTROL_EFFECTIVENESS_UNKNOWN', false), riskVessel)).toThrow(ApiError)
+    expect(() => decodeRiskAssessment(row('CONTROLS_EVIDENCED', false, { state: 'METHOD_UNCONFIGURED', result: null, rank: null } as never), riskVessel)).toThrow(ApiError)
+    expect(() => decodeRiskAssessment(row('EFFECTIVE', true), riskVessel)).toThrow(ApiError)
   })
   it('requires a human publisher on every published or superseded template revision', () => {
     expect(decodeRiskTemplate(riskTemplateFixture()).revisions[0].status).toBe('DRAFT')

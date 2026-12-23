@@ -1,7 +1,9 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TechnicalWorkspace } from './TechnicalWorkspace';
+import { gridRow, gridRows, rowAction, rowActions } from './list-grid.test-helper';
 const vessel = '11111111-1111-1111-1111-111111111111', id = '22222222-2222-2222-2222-222222222222';
 const child = '33333333-3333-3333-3333-333333333333';
 const asset = { id, vesselId: vessel, parentId: null, name: 'FICTIONAL engine', code: 'SYNTHETIC', level: 'System', version: 7, revision: 1,
@@ -34,7 +36,7 @@ beforeEach(() => {
     vi.stubGlobal('fetch', fetcher);
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); fetcher.mockReset(); });
-async function english() { await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); await screen.findByRole('button', { name: 'Add draft' }); }
+async function english() { await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); await screen.findByRole('button', { name: /^(Add draft|New)$/ }); }
 const posts = () => fetcher.mock.calls.filter(([, init]) => init?.method === 'POST');
 function deferred<T>() {
     let resolve!: (value: T) => void;
@@ -42,7 +44,7 @@ function deferred<T>() {
     return { promise, resolve };
 }
 async function addEquipment(name = 'FICTIONAL private draft') {
-    await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+    await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
     await userEvent.type(screen.getByLabelText('Equipment name'), name);
 }
 async function reauthorize() {
@@ -83,27 +85,44 @@ describe('DEV-052/053 authored product behavior (mock UI only; execution deferre
         await userEvent.click(screen.getByRole('treeitem', { name: 'FICTIONAL engine' }));
         expect(location.search).toBe(`?id=${id}`);
     });
-    it('keeps the complete forest when filtering and selects matching records', async () => {
+    it('opens on the grid, opens the exact record from a row and keeps the complete forest beside it and as a second view', async () => {
         render(<TechnicalWorkspace />);
         await english();
-        await userEvent.type(screen.getByLabelText('Filter list by name or code'), 'pump');
-        await userEvent.click(screen.getByRole('button', { name: 'FICTIONAL pump' }));
-        expect(screen.getByRole('treeitem', { name: 'FICTIONAL engine' })).toBeVisible();
-        expect(location.search).toBe(`?id=${child}`);
+        await userEvent.type(screen.getByRole('searchbox'), 'pump');
+        await waitFor(() => expect(gridRows()).toHaveLength(1));
+        expect(await rowActions(gridRows()[0])).toEqual(['View', 'Edit']);
+        await rowAction(gridRows()[0], 'View');
+        expect(await screen.findByRole('treeitem', { name: 'FICTIONAL engine' })).toBeVisible();
+        expect(location.search).toBe(`?id=${child}&q=pump`);
+        // Back keeps the search of the list.
+        await userEvent.click(screen.getByRole('link', { name: /Back to list/ }));
+        expect(location.search).toBe('?q=pump'); expect(gridRows()).toHaveLength(1);
+        await userEvent.click(screen.getByRole('radio', { name: 'Tree' }));
+        expect(screen.getByRole('treeitem', { name: 'FICTIONAL engine' })).toBeVisible(); expect(gridRows()).toHaveLength(0);
+    });
+    it('opens the form of a record and of a new one at their own addresses and leaves them without a save', async () => {
+        window.history.replaceState({}, '', `/app/equipment-hierarchy/${vessel}?id=${child}&mode=edit`);
+        render(<TechnicalWorkspace />); await userEvent.selectOptions(screen.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }), 'en');
+        expect(await screen.findByLabelText('Equipment name')).toHaveValue('FICTIONAL pump');
+        await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        await screen.findByRole('button', { name: 'Edit draft' }); expect(location.search).toBe(`?id=${child}`); expect(screen.queryByLabelText('Equipment name')).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Edit draft' })); await screen.findByLabelText('Equipment name'); expect(location.search).toBe(`?id=${child}&mode=edit`);
+        cleanup(); window.history.replaceState({}, '', `/app/equipment-hierarchy/${vessel}?new=1`); render(<TechnicalWorkspace />);
+        expect(await screen.findByLabelText('Equipment name')).toHaveValue(''); expect(posts()).toHaveLength(0);
     });
     it('preserves dirty drafts when navigation is declined', async () => {
         render(<TechnicalWorkspace />);
         await english();
-        await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+        await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
         await userEvent.type(screen.getByLabelText('Equipment name'), 'FICTIONAL retained');
-        await userEvent.click(screen.getByRole('button', { name: 'Plans' }));
+        await userEvent.click(screen.getByRole('link', { name: 'Plans' }));
         await userEvent.click(screen.getByRole('button', { name: 'Stay' }));
         expect(screen.getByLabelText('Equipment name')).toHaveValue('FICTIONAL retained');
     });
     it('closes the mobile chrome before presenting the dirty dialog and retains the draft when the user stays', async () => {
         render(<TechnicalWorkspace />);
         await english();
-        await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+        await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
         await userEvent.type(screen.getByLabelText('Equipment name'), 'FICTIONAL mobile retained');
         await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
         const navigation = screen.getByRole('dialog', { name: 'POSEIDON' });
@@ -120,7 +139,7 @@ describe('DEV-052/053 authored product behavior (mock UI only; execution deferre
             throw new TypeError('synthetic transport loss'); return json({ id: JSON.parse(init.body as string).id, version: 8, revision: 2, replayed: true }); };
         render(<TechnicalWorkspace />);
         await english();
-        await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+        await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
         await userEvent.type(screen.getByLabelText('Equipment name'), 'FICTIONAL new');
         await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText('Result uncertain. Retry the same attempt before editing.');
@@ -136,7 +155,7 @@ describe('DEV-052/053 authored product behavior (mock UI only; execution deferre
         mutate = async () => json({ code: 'version_conflict' }, 409);
         render(<TechnicalWorkspace />);
         await english();
-        await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+        await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
         await userEvent.type(screen.getByLabelText('Equipment name'), 'FICTIONAL conflict');
         await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText('The record changed. Reload and resolve your changes.');
@@ -153,7 +172,7 @@ describe('DEV-052/053 authored product behavior (mock UI only; execution deferre
         window.history.replaceState({}, '', `/app/maintenance-plan/${vessel}`);
         render(<TechnicalWorkspace />);
         await english();
-        await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+        await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
         await userEvent.selectOptions(screen.getByLabelText('Trigger', { exact: true }), 'Meter');
         await userEvent.type(screen.getByLabelText('Interval value (exact decimal)'), '0.100000000000000002');
         await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
@@ -231,7 +250,7 @@ describe('TECHNICAL-COMMAND-OWNER-RECOVERY-01 (authored UI cases; execution defe
             return json({ id: JSON.parse(init.body as string).id, revision: 1, version: 9, replayed: true });
         };
         render(<TechnicalWorkspace />); await english();
-        await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
+        await userEvent.click(screen.getByRole('button', { name: /^(Add draft|New)$/ }));
         await userEvent.type(screen.getByLabelText('Interval value (exact decimal)'), '0.100000000000000002');
         await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText('Result uncertain. Retry the same attempt before editing.');
@@ -289,7 +308,7 @@ describe('TECHNICAL-COMMAND-OWNER-RECOVERY-01 (authored UI cases; execution defe
         expect(location.search).toBe(`?id=${savedId}`);
         expect(screen.getByText(savedId)).toBeVisible();
         expect(screen.getByText('Draft saved.')).toBeVisible();
-        expect(screen.queryByRole('button', { name: 'Add draft' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^(Add draft|New)$/ })).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Equipment name')).not.toBeInTheDocument();
         blocked = false; await reauthorize();
         await screen.findByRole('button', { name: 'Edit draft' });
@@ -304,18 +323,18 @@ describe('TECHNICAL-COMMAND-OWNER-RECOVERY-01 (authored UI cases; execution defe
         mutate = async init => { if (++count === 1) throw new TypeError('synthetic job response loss'); return json({ id: JSON.parse(init.body as string).id }); };
         render(<TechnicalWorkspace />); await english();
         await userEvent.click(screen.getByRole('button', { name: 'Add maintenance job' }));
-        await userEvent.type(screen.getByLabelText('Job code'), 'SYNTHETIC-JOB');
-        await userEvent.type(screen.getByLabelText('Job title'), 'FICTIONAL owner job');
+        await userEvent.type(screen.getByLabelText('Job code (required)'), 'SYNTHETIC-JOB');
+        await userEvent.type(screen.getByLabelText('Job title (required)'), 'FICTIONAL owner job');
         await userEvent.click(screen.getByRole('button', { name: 'Save job' }));
         await screen.findByText('Result uncertain. Retry the same attempt before editing.');
         currentSession = { ...original, actorId: child };
         await userEvent.click(screen.getByRole('button', { name: 'Retry same attempt' }));
         await screen.findByText(/Only the original account can continue/);
-        expect(screen.queryByLabelText('Job title')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Job title (required)')).not.toBeInTheDocument();
         expect(posts()).toHaveLength(1);
         currentSession = { ...original, csrfToken: 'synthetic-new-job-csrf' }; await reauthorize();
-        expect(await screen.findByLabelText('Job title')).toHaveValue('FICTIONAL owner job');
-        expect(screen.getByLabelText('Job title')).toBeDisabled();
+        expect(await screen.findByLabelText('Job title (required)')).toHaveValue('FICTIONAL owner job');
+        expect(screen.getByLabelText('Job title (required)')).toBeDisabled();
         expect(posts()).toHaveLength(1);
         await userEvent.click(screen.getByRole('button', { name: 'Retry same attempt' }));
         await screen.findByText('Draft saved.');
@@ -330,7 +349,7 @@ describe('TECHNICAL-COMMAND-OWNER-RECOVERY-01 (authored UI cases; execution defe
         render(<TechnicalWorkspace />); await english(); await addEquipment();
         const original = { ...currentSession };
         currentSession = { ...original, tenantId: child };
-        fireEvent(window, new Event('focus'));
+        requestWorkspaceRevalidation();
         await screen.findByText(/Only the original account can continue/);
         expect(screen.queryByLabelText('Equipment name')).not.toBeInTheDocument();
         currentSession = original; await reauthorize();
@@ -451,8 +470,8 @@ function actualObservationTransport() {
     window.history.replaceState({}, '', `/app/equipment-hierarchy/${vessel}?id=${id}`);
 }
 async function fillObservationDraft() {
-    await userEvent.selectOptions(await screen.findByLabelText('Configured source'), 'synthetic-meter');
-    await userEvent.type(screen.getByLabelText('Source revision'), '17');
+    await userEvent.selectOptions(await screen.findByLabelText('Configured source (required)'), 'synthetic-meter');
+    await userEvent.type(screen.getByLabelText('Source revision (required)'), '17');
     await userEvent.type(screen.getByLabelText('Observed value (exact declaration)'), '19.5000');
 }
 describe('owning observation recovery inside the actual technical workspace', () => {
@@ -474,13 +493,13 @@ describe('owning observation recovery inside the actual technical workspace', ()
     it('discards observation inputs only after explicit dirty-navigation confirmation and never resurrects them on return', async () => {
         actualObservationTransport();
         render(<TechnicalWorkspace />); await english(); await fillObservationDraft();
-        await userEvent.click(screen.getByRole('button', { name: 'Plans' }));
+        await userEvent.click(screen.getByRole('link', { name: 'Plans' }));
         await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Discard' }));
         await screen.findByRole('heading', { name: 'Maintenance plan' });
-        await userEvent.click(screen.getByRole('button', { name: 'Equipment' }));
-        await userEvent.click(await screen.findByRole('treeitem', { name: 'FICTIONAL engine' }));
+        await userEvent.click(screen.getByRole('link', { name: 'Equipment' }));
+        await userEvent.dblClick(await gridRow('FICTIONAL engine'));
         expect(await screen.findByLabelText('Observed value (exact declaration)')).toHaveValue('');
-        expect(screen.getByLabelText('Source revision')).toHaveValue('');
+        expect(screen.getByLabelText('Source revision (required)')).toHaveValue('');
         expect(posts()).toHaveLength(0);
     });
     it('blocks parent navigation and discard while an observation POST is in flight', async () => {
@@ -490,15 +509,15 @@ describe('owning observation recovery inside the actual technical workspace', ()
         render(<TechnicalWorkspace />); await english(); await fillObservationDraft();
         await userEvent.click(screen.getByRole('button', { name: 'Record observation' }));
         await waitFor(() => expect(posts()).toHaveLength(1));
-        expect(screen.getByRole('button', { name: 'Plans' })).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'Add draft' })).toBeDisabled();
-        await userEvent.click(screen.getByRole('button', { name: 'Plans' }));
+        expect(screen.getByRole('link', { name: 'Plans' })).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByRole('button', { name: /^(Add draft|New)$/ })).toBeDisabled();
+        await userEvent.click(screen.getByRole('link', { name: 'Plans' }));
         expect(location.pathname).toBe(`/app/equipment-hierarchy/${vessel}`);
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         const body = JSON.parse(posts()[0][1].body);
         await act(async () => outcome.resolve(json({ id: body.id, replayed: false })));
         await screen.findByText('Draft saved.');
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Plans' })).toBeEnabled());
+        await waitFor(() => expect(screen.getByRole('link', { name: 'Plans' })).not.toHaveAttribute('aria-disabled'));
     });
     it('withdraws the entire former-owner private workspace and restores the same uncertain observation only for that owner', async () => {
         actualObservationTransport();
@@ -508,7 +527,7 @@ describe('owning observation recovery inside the actual technical workspace', ()
         await userEvent.click(screen.getByRole('button', { name: 'Record observation' }));
         await screen.findByText('Outcome uncertain. The exact original attempt is locked until retry.');
         currentSession = { ...original, actorId: child };
-        await act(async () => fireEvent(window, new Event('focus')));
+        await act(async () => requestWorkspaceRevalidation());
         await screen.findByText(/Only the original account can continue/);
         expect(screen.queryByLabelText('Observed value (exact declaration)')).not.toBeInTheDocument();
         expect(screen.queryByText('FICTIONAL engine')).not.toBeInTheDocument();
@@ -529,9 +548,47 @@ describe('owning observation recovery inside the actual technical workspace', ()
         actualObservationTransport();
         render(<TechnicalWorkspace />); await english(); await fillObservationDraft();
         currentSession = { ...currentSession, csrfToken: 'synthetic-rotated-observation-csrf' };
-        await act(async () => fireEvent(window, new Event('focus')));
+        await act(async () => requestWorkspaceRevalidation());
         expect(await screen.findByLabelText('Observed value (exact declaration)')).toHaveValue('19.5000');
-        expect(screen.getByLabelText('Source revision')).toHaveValue('17');
+        expect(screen.getByLabelText('Source revision (required)')).toHaveValue('17');
         expect(posts()).toHaveLength(0);
+    });
+});
+it('names the drawing that the server refused and keeps the equipment draft', async () => {
+    mutate = async () => json({ code: 'linked_resource_unavailable', errors: { drawing_ref: ['linked_resource_unavailable'] } }, 400);
+    render(<TechnicalWorkspace />); await english(); await addEquipment(); await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText(/^Drawing.*: The linked record is not available to you/)).toBeVisible(); expect(screen.getByLabelText('Equipment name')).toHaveValue('FICTIONAL private draft');
+});
+describe('MD-03 equipment type catalog in the equipment form (mock UI only)', () => {
+    const typeId = '44444444-4444-4444-8444-444444444441', oldId = '44444444-4444-4444-8444-444444444442';
+    const type = (id: string, code: string, name: string, status = 'Active') => ({ id, code, name, category: null, description: null, status,
+        statusChangedAt: status === 'Inactive' ? '2026-12-01T00:00:00Z' : null, statusReason: status === 'Inactive' ? 'FICTIONAL' : null, revision: 1, version: 1, canManage: false, canDelete: false });
+    const withCatalog = () => {
+        const base = fetcher.getMockImplementation()!;
+        fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.includes('/equipment-types?')
+            ? json({ items: [type(typeId, 'FIC-PUMP', 'FICTIONAL pump type'), type(oldId, 'FIC-OLD', 'FICTIONAL retired type', 'Inactive')], offset: 0, limit: 100, total: 2 })
+            : base(url, init));
+    };
+    it('sends the chosen active catalog type with its name and never offers an inactive type anew', async () => {
+        withCatalog();
+        render(<TechnicalWorkspace />); await english(); await addEquipment();
+        const select = await screen.findByLabelText('Equipment type');
+        await waitFor(() => expect(select).toBeEnabled());
+        expect(within(select).queryByText(/FIC-OLD/)).toBeNull();
+        await userEvent.selectOptions(select, typeId);
+        await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+        await waitFor(() => expect(posts()).toHaveLength(1));
+        expect(JSON.parse(posts()[0][1].body as string)).toMatchObject({ equipmentTypeId: typeId, equipmentType: 'FICTIONAL pump type' });
+    });
+    it('explains a 409 for a deactivated type and keeps the draft', async () => {
+        withCatalog();
+        mutate = async () => json({ code: 'equipment_type_inactive', errors: { equipmentTypeId: ['equipment_type_inactive'] } }, 409);
+        render(<TechnicalWorkspace />); await english(); await addEquipment();
+        const select = await screen.findByLabelText('Equipment type');
+        await waitFor(() => expect(select).toBeEnabled());
+        await userEvent.selectOptions(select, typeId);
+        await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+        expect(await screen.findByText('The equipment type is inactive; choose an active one.')).toBeVisible();
+        expect(screen.getByLabelText('Equipment name')).toHaveValue('FICTIONAL private draft');
     });
 });

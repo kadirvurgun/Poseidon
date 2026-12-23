@@ -9,7 +9,8 @@ public sealed record HighRiskNextAction(string Kind, string? Dimension, string? 
 // (HighRiskWorkFields, NextAction priority stop/revoked -> expired -> required missing -> reassessment ->
 // unavailable -> owner; NONE only when the full current source has no action; unresolved due stays null).
 // 50.02 Kaynak Alanlar rows 40-51 (state code lists). There is no permit-to-work source in POSEIDON yet, so
-// permit is always UNKNOWN; consequently NONE is never produced. No aggregate score exists: every dimension is
+// permit was always UNKNOWN. PTW (05.12.2026): the permit dimension is the effective authorization of the permit linked to the work's risk
+// assessment (50.01 N35): VALID only for an ACTIVE permit with every current prerequisite; a work without a linked permit stays UNKNOWN. No aggregate score exists: every dimension is
 // returned separately and the counts are blocker counts, never a weighted or averaged value.
 public static class HighRiskWorkPolicy
 {
@@ -21,6 +22,8 @@ public static class HighRiskWorkPolicy
     public static readonly string[] ReadinessStates = [TugReadinessEngine.Ready, TugReadinessEngine.Conditional, TugReadinessEngine.NotReady, TugReadinessEngine.ReviewRequired];
     public static readonly string[] NextActions = ["RESOLVE_STOP", "RENEW_EXPIRED", "COMPLETE_REQUIRED", "REASSESS", "WAIT_SOURCE", "OPEN_OWNER", "NONE"];
     public const string PermitUnknown = "UNKNOWN";
+    // The permit column: UNKNOWN (no linked permit or no PTW read right) or the effective authorization of the linked permit.
+    public static readonly string[] PermitStates = [PermitUnknown, .. PermitToWorkPolicy.Authorizations];
 
     // S7 risk work types that are listed as high-risk work in 50.02 row 42. MAINTENANCE criticality is not
     // known here, so it is shown as UNCLASSIFIED (never silently dropped); a missing work type is UNCLASSIFIED.
@@ -33,8 +36,8 @@ public static class HighRiskWorkPolicy
     };
 
     public static string Level(string state) => state switch {
-        "BLOCKED" or "FAILED" or TugReadinessEngine.NotReady or "FAIL" => "CRITICAL",
-        "UNKNOWN" or TugReadinessEngine.ReviewRequired => "REVIEW",
+        "BLOCKED" or "FAILED" or TugReadinessEngine.NotReady or "FAIL" or "SUSPENDED" or "EXPIRED" => "CRITICAL",
+        "UNKNOWN" or TugReadinessEngine.ReviewRequired or "UNCONFIRMED" => "REVIEW",
         "ATTENTION" or "DEGRADED" or TugReadinessEngine.Conditional or "CONDITIONAL" => "WARNING",
         _ => "OK"
     };

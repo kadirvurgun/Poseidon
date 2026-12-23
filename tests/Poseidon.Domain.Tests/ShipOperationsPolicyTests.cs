@@ -16,7 +16,7 @@ public sealed class ShipOperationsPolicyTests
         Assert.Equal(new[]{"vessel_id","compliance_state","verification_state"},fuel.Where(f=>f.ReadOnly).Select(f=>f.Key));Assert.Equal("sof_state",Assert.Single(port,f=>f.ReadOnly).Key);
         Assert.DoesNotContain(port,f=>f.Key=="vessel_id");Assert.Equal(40,fuel.Concat(port).Count());
         Assert.All(fuel.Concat(port),f=>Assert.Equal(f.Required?null:ShipOperationsPolicy.ConditionalUnresolved,f.RequiredWhen));
-        Assert.All(fuel.Concat(port).Where(f=>f.Type=="Reference"&&!f.ReadOnly),f=>Assert.True(f.ReferenceUnavailable));
+        Assert.All(fuel.Concat(port).Where(f=>f.Type=="Reference"&&!f.ReadOnly),f=>Assert.False(f.ReferenceUnavailable));
     }
     [Theory]
     [InlineData("Fuel",19)][InlineData("Port",17)]
@@ -43,9 +43,11 @@ public sealed class ShipOperationsPolicyTests
     [Theory]
     [InlineData("Fuel","voyage_id")][InlineData("Fuel","supplier")][InlineData("Fuel","delivery_port")][InlineData("Fuel","tank_id")][InlineData("Fuel","evidence_ref")]
     [InlineData("Port","voyage_id")][InlineData("Port","port_call_id")][InlineData("Port","port")][InlineData("Port","letter_of_protest")][InlineData("Port","evidence_ref")]
-    public void Unknown_reference_is_preserved_but_a_plausible_UUID_never_invents_a_scoped_owning_reference(string kind,string key) {
+    public void Unknown_reference_is_preserved_and_only_an_exact_pin_is_a_known_one(string kind,string key) {
         Assert.True(ShipOperationsPolicy.TryNormalize(kind,new Dictionary<string,ShipOpsFact>{{key,new("Unknown",null)}},out var fields,out _));Assert.Equal("Unknown",fields[key].State);
         Assert.False(ShipOperationsPolicy.TryNormalize(kind,new Dictionary<string,ShipOpsFact>{{key,Known(Guid.NewGuid().ToString("D"))}},out _,out var error));Assert.Equal("lookup_source_unavailable",error);
+        // The policy checks the form of the link; the owning reader decides whether the linked record exists and may be read.
+        var pin=new DailyReferencePin("voyage",Guid.NewGuid(),2).Token;Assert.True(ShipOperationsPolicy.TryNormalize(kind,new Dictionary<string,ShipOpsFact>{{key,Known(pin)}},out fields,out _));Assert.Equal(pin,fields[key].Value);
     }
     [Fact]
     public void Structural_numbers_preserve_precision_sign_zero_and_unapproved_range_without_balancing_or_readiness() {

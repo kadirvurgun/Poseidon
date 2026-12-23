@@ -1,8 +1,10 @@
+import { DateTimeText } from '../components/DateTimeText';
 import { localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { crewFileVersions, type CrewFileKind, type CrewFileManifest } from './crew-files-api';
 import type { PersonFileOwner } from './file-api';
+import { Button } from '../components/ui/button';
 import { VesselFiles } from './VesselFiles';
 import { CrewPhotoSelection } from './CrewPhotoSelection';
 type Props = {
@@ -78,15 +80,15 @@ export function CrewPersonalFiles(props: Props) {
       {source.kinds.includes('Photo') && <CrewPhotoSelection key={scope} {...props} manifest={source} blocked={dirty || busy} onDirty={value => { setPhotoDirty(value); if (value)
                 setOwner(null); props.onDirty(value || dirty); }} onReview={row => setOwner({ scope, data: { type: 'Person', assignment: props.assignment, kind: 'Photo', revision: row.revision, expiresOn: null } })} onDenied={() => { setLoaded(null); setOwner(null); setPhotoDirty(false); setDirty(false); props.onDirty(false); setError(true); }}/>}
 
-      {source.canWrite && <form onSubmit={e => { e.preventDefault(); const revision = source.next[kind]; if (revision)
+      {source.canWrite && <form className="form-sheet" onSubmit={e => { e.preventDefault(); const revision = source.next[kind]; if (revision)
                 setOwner({ scope, data: { type: 'Person', assignment: props.assignment, kind, revision, expiresOn: kind === 'Photo' ? null : expiry || null } }); }}>
-        <fieldset disabled={dirty || busy || photoDirty}><label>{localizedText(en, "pairs.m_b6ff0a2c6aed236e")}<select value={kind} onChange={e => { setKind(e.target.value as CrewFileKind); setExpiry(''); setOwner(null); }}>{source.kinds.map(k => <option key={k} value={k}>{label(k)}</option>)}</select></label>
+        <fieldset className="form-grid" disabled={dirty || busy || photoDirty}><label>{localizedText(en, "pairs.m_b6ff0a2c6aed236e")}<select value={kind} onChange={e => { setKind(e.target.value as CrewFileKind); setExpiry(''); setOwner(null); }}>{source.kinds.map(k => <option key={k} value={k}>{label(k)}</option>)}</select></label>
           {kind !== 'Photo' && <label>{localizedText(en, "pairs.m_97f8cf9035a2e34a")}<input type="date" value={expiry} onChange={e => { setExpiry(e.target.value); setOwner(null); }}/></label>}
-          <button>{localizedText(en, "pairs.m_9894f05cb2fcf2ff")}</button></fieldset>
+          <Button type="submit" variant="outline">{localizedText(en, "pairs.m_9894f05cb2fcf2ff")}</Button></fieldset>
       </form>}
       <ol>{source.items.map(row => <li key={row.id}>
         <button disabled={dirty || busy || photoDirty} onClick={() => setOwner({ scope, data: { type: 'Person', assignment: props.assignment, kind: row.kind, revision: row.revision, expiresOn: row.expiresOn } })}>{label(row.kind)} · {row.revision}</button>
-        {' · '}<span>{row.expiresOn ?? (localizedText(en, "pairs.m_e32290c3d5424d23"))}</span>{' · '}<span>{row.state === 'CleanTransport' ? (localizedText(en, "pairs.m_2b9182ba51fb844b")) : (localizedText(en, "pairs.m_2f78663c1bbaf3b3"))}</span>
+        {' · '}<span><DateTimeText value={row.expiresOn} language={props.language} empty={localizedText(en, "pairs.m_e32290c3d5424d23")}/></span>{' · '}<span>{row.state === 'CleanTransport' ? (localizedText(en, "pairs.m_2b9182ba51fb844b")) : (localizedText(en, "pairs.m_2f78663c1bbaf3b3"))}</span>
       </li>)}</ol>
       {source.hasMore && <p role="status">{localizedText(en, "pairs.m_cecac3865bcd5ee4")}</p>}
       {selected && <VesselFiles key={`${scope}:${selected.kind}:${selected.revision}`} owner={selected} vessel={props.vessel} csrf={props.csrf} language={props.language} onDirty={changeDirty} onSaving={setBusy} onCommitted={() => reload(n => n + 1)}/>}

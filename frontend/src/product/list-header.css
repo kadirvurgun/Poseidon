@@ -1,0 +1,35 @@
+/* The title, its actions and Refresh stay on one row on every width; a narrow screen shows Refresh as an icon with its name kept for readers. */
+.enterprise-shell .list-header .enterprise-page-header { flex-wrap: nowrap; margin: 2px 0 8px; }
+.enterprise-shell .list-header .enterprise-page-header .enterprise-heading-copy { flex: 1 1 auto; }
+.enterprise-shell .list-header .enterprise-page-header .enterprise-heading-actions { flex: 0 0 auto; flex-wrap: nowrap; width: auto; margin-inline-start: auto; }
+.list-header__context { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: var(--muted-foreground); }
+.list-header__context :is(p, span) { margin: 0; }
+.list-header__context [data-slot="button"] { height: auto; min-height: 24px; padding: 0; font-size: 13px; }
+/* Filters of a screen inside the toolbar of its grid. */
+/* The same filters without their grid (a refused or failed read). */
+.list-filters > .grid-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.list-filters label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted-foreground); }
+.enterprise-shell .data-table__toolbar .grid-filters { display: contents; }
+/* The lines of a cell that holds several references. */
+.entity-grid td .record-lines { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; white-space: normal; }
+.entity-grid td .record-lines [data-slot="button"] { display: inline; height: auto; text-align: start; white-space: normal; }
+@media (max-width: 900px), (pointer: coarse) {
+  .list-header__context [data-slot="button"] { min-height: 44px; }
+  .enterprise-shell .data-table__toolbar .grid-filters > label { min-height: 44px; border-radius: var(--radius-field); }
+  .enterprise-shell .data-table__toolbar .grid-filters > label > :is(select, input):is(select, input):not([type="checkbox"]):not([type="radio"]) { height: 44px; block-size: 44px; min-height: 44px; min-block-size: 44px; font-size: 16px; }
+  .entity-grid td .record-lines [data-slot="button"]:is(button, #d2) { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+}
+@media (max-width: 650px) {
+  .grid-filters > label { flex: 1 1 45%; min-width: 0; }
+  .grid-filters > label > :is(select, input) { flex: 1 1 0; min-width: 0; max-width: none !important; }
+  .grid-filters > label:has(> input) { flex-basis: 100%; }
+  /* The settings button stays beside Filter; the vessel and the filters of the screen follow on their own lines. */
+  main:has(.list-header) .data-table__toolbar > .operation-grid__vessel, main:has(.list-header) .data-table__toolbar .grid-filters > * { order: 1; }
+  main:has(.list-header) .data-table__toolbar > .entity-grid__commands { order: 2; }
+}
+.sr-page, .ir-page { align-content: start; }
+.sr-page:has(> .sr-list), .ir-page:has(> .ir-list) { gap: 0; }
+.sr-list, .ir-list { min-width: 0; }
+.sr-list > .sr-types { margin-bottom: 10px; }
+/* Chips stay one row; a narrow screen scrolls them sideways. */
+@media (max-width: 900px) { .sr-list > .sr-types, .safety-events .safety-tabs { flex-wrap: nowrap; overflow-x: auto; } .sr-list > .sr-types > *, .safety-events .safety-tabs > * { flex: 0 0 auto; } }

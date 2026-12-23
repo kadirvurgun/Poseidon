@@ -25,7 +25,7 @@ function fixture(post: (command: Command, attempt: Attempt) => Promise<Response>
         key: headers['Idempotency-Key'], csrf: headers['X-CSRF-TOKEN'], sessions: state.sessions }
       state.attempts.push(attempt); return post(JSON.parse(attempt.body), attempt)
     }
-    if (url.includes('/vessels?')) return response({ items: [{ id: controlVessel, name: 'FICTIONAL owning Ship', companyId: controlId, code: 'F1', kind: 'Ship', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
+    if (url.includes('/vessels?')) return response({ items: [{ id: controlVessel, name: 'FICTIONAL owning Ship', companyId: controlId, code: 'F1', kind: 'Ship', status: 'Active', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
     if (url.includes('/regulatory-source-governance/')) { state.acknowledgmentReads++; return state.acknowledgment ?? response({ items: [], hasMore: false, actions: [], authorities: [], owners: [] }) }
     if (url.includes('/owners?')) return state.ownerResponse ?? response({ items: state.owners })
     if (url.includes('/orphans?')) return response({ available: false, reason: 'AUTHORITATIVE_APPLICABILITY_UNAVAILABLE', draftCriticalOrphans: [], uncontrolledObligations: [], offset: 0, hasMore: false })
@@ -120,7 +120,8 @@ describe('Control/Evidence original-owner recovery, authored execution DEFERRED'
     const state = fixture(async () => response({}, 403)), previous = { actorId: state.user.actorId, roleId: crypto.randomUUID() }
     state.owners = [previous]
     const p = props(), view = render(<ControlEvidence {...p} />); await open()
-    const oldLabel = `${previous.actorId} / ${previous.roleId}`
+    // UAT5: the owner reads by person label (never the account id); the role id keeps the option unique.
+    const oldLabel = `.+ / ${previous.roleId}`
     await screen.findByRole('option', { name: new RegExp(`^${oldLabel}$`) })
     const next = { actorId: controlId, roleId: crypto.randomUUID() }
     let finishOwners!: (value: Response) => void
@@ -131,7 +132,7 @@ describe('Control/Evidence original-owner recovery, authored execution DEFERRED'
     await screen.findByLabelText('Title')
     expect(screen.queryByRole('option', { name: new RegExp(`^${oldLabel}$`) })).not.toBeInTheDocument()
     await act(async () => { finishOwners(response({ items: [next] })) })
-    await screen.findByRole('option', { name: new RegExp(`^${next.actorId} / ${next.roleId}$`) })
+    await screen.findByRole('option', { name: new RegExp(`^.+ / ${next.roleId}$`) })
     expect(screen.queryByRole('option', { name: new RegExp(`^${oldLabel}$`) })).not.toBeInTheDocument()
     expect(state.attempts).toHaveLength(0)
   })
@@ -144,7 +145,7 @@ describe('Control/Evidence original-owner recovery, authored execution DEFERRED'
       return response(original)
     }, [initial])
     render(<ControlEvidence {...props()} />); const user = await open()
-    await user.click(screen.getByRole('button', { name: /FICTIONAL baseline · 1/ }))
+    await user.click(screen.getByRole('button', { name: /(FICTIONAL|KURGUSAL) baseline · 1/ }))
     await user.clear(await screen.findByLabelText('Title')); await user.type(screen.getByLabelText('Title'), text)
     await user.click(screen.getByRole('button', { name: 'Save incomplete draft' }))
     await screen.findByText('Outcome uncertain. The exact original attempt is locked until retry.')
@@ -188,7 +189,7 @@ describe('Control/Evidence original-owner recovery, authored execution DEFERRED'
     const waiting = new Promise<Response>(resolve => { finish = resolve })
     const state = fixture(async command => { const row = echoControl(command, 'Evidence', 2); state.rows = [row]; return response(row) }, [evidence]); state.acknowledgment = waiting
     const p = props(), view = render(<ControlEvidence {...p} />), user = await open('Evidence')
-    await user.click(screen.getByRole('button', { name: new RegExp(`${text} · 1`) }))
+    await user.click(screen.getByRole('button', { name: new RegExp(`${text.replace(/^FICTIONAL/, "(FICTIONAL|KURGUSAL)")} · 1`) }))
     await user.click(await screen.findByRole('button', { name: /Acknowledge exact source revision/ }))
     await waitFor(() => expect(state.acknowledgmentReads).toBe(1))
     if (change === 'owner') { state.user = { ...state.user, actorId: controlId }; view.rerender(<ControlEvidence {...p} owner={`${state.user.tenantId}/${state.user.actorId}`} />) }

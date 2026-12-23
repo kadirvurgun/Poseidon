@@ -1,10 +1,11 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { expect, test } from '@playwright/test';
 import { notificationInbox, notificationPreference, noticeSource, noticeVessel } from '../../../frontend/src/product/notification.test-fixture.ts';
 // T-S4-004 supporting UI only. Synthetic transport does not prove real server
 // authority or delivery. Authored; execution is deferred to the actual PR gate.
 test('notification preference discard navigates once without a second browser unload confirmation', async ({ page }) => {
     let writes = 0;
-    const vessel = { id: noticeVessel, companyId: noticeSource, code: 'SYN', name: 'FICTIONAL notification vessel', kind: 'Ship', version: 1, canEdit: false };
+    const vessel = { id: noticeVessel, companyId: noticeSource, code: 'SYN', name: 'FICTIONAL notification vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: false };
     await page.route('**/api/v1/**', async (route) => {
         const request = route.request(), path = new URL(request.url()).pathname;
         if (request.method() !== 'GET') {
@@ -36,7 +37,7 @@ test('notification preference discard navigates once without a second browser un
         await route.fulfill({ status: 403, json: {} });
     });
     await page.goto(`/app/notification-escalation?vessel=${noticeVessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const preference = page.getByRole('checkbox', { name: 'Mute nonmandatory advisory notifications' });
     await preference.check();
     await page.getByRole('link', { name: 'Open source plan' }).click();

@@ -1,6 +1,7 @@
 import type { Plan, PlanningEvidence } from './tug-planning-api'
 import { decodePlanningEvidence } from './tug-planning-api'
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { isGuid } from './identifiers'
 import { timestamp } from './date-validation'
 import { validDecimal } from './profile-api'
@@ -12,7 +13,9 @@ export type TugInputs = {
   specialRequirements: string | null; priority: string | null; requestOwner: string | null; notes: string | null
 }
 // DEV-081 lifecycle (60.02 §5). Planning/assignment/readiness states are not reachable in this slice.
-export const tugJobStates = ['Draft', 'Submitted', 'Cancelled'] as const
+export const tugJobStates = ['Draft', 'Submitted', 'Cancelled', 'Closed'] as const
+// Nothing changes any more in these states.
+export const finalJobState = (state: string) => state === 'Cancelled' || state === 'Closed'
 export type TugJobState = typeof tugJobStates[number]
 export const tugBoardWindows = ['next4h', 'next24h', 'next72h'] as const
 export type TugBoardWindow = typeof tugBoardWindows[number]
@@ -109,7 +112,7 @@ export const tugApi = {
     const ids = new Set<string>()
     for (const row of result.items) {
       decodeTugRequest(row?.request, vessel)
-      if (state ? row.request.state !== state : row.request.state === 'Cancelled') throw new ApiError(502, 'invalid_tug_board_contract')
+      if (state ? row.request.state !== state : finalJobState(row.request.state)) throw new ApiError(502, 'invalid_tug_board_contract')
       if (!row || !isGuid(row.request?.id) || row.request.vesselId !== vessel || ids.has(row.request.id) ||
         row.detailHref !== `/app/tug-job-detail/${row.request.id}?vessel=${vessel}` ||
         !Array.isArray(row.assignedTugs) || !row.assignedTugs.every(isGuid) || new Set(row.assignedTugs).size !== row.assignedTugs.length ||
@@ -140,4 +143,41 @@ export const tugApi = {
   save: async (vessel: string, attempt: TugAttempt, csrf: string, signal: AbortSignal) => decodeTugRequest(await request<unknown>(`tug-jobs${attempt.update ? `/${attempt.body.clientId}` : ''}?vessel=${vessel}`, signal, {
     method: attempt.update ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': attempt.key }, body: JSON.stringify(attempt.body),
   }), vessel, attempt.body.clientId),
+}
+
+// OP-05: the jobs of every tug in the reader's scope (GET /api/v1/tug-jobs). Entered request facts only; readiness, conflict and plan
+// evidence are read on the one-tug board and the job record, so nothing here can show a job as ready.
+export type TugFleetJob = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string; jobNumber: string; state: TugJobState; priority: string | null
+  jobType: string | null; assistedVessel: string | null; requestedStart: string | null; requestedEnd: string | null; missingCount: number; savedAt: string
+  /** State of the towage plan and of the briefing (null: none, or not readable); canEdit and canCancel are the steps of the request itself. */
+  planState: string | null; briefingState: string | null; canEdit: boolean; canCancel: boolean }>
+export type TugFleetVessel = Readonly<{ id: string; code: string; name: string; kind: 'Tug'; canWrite: boolean; status: VesselStatus }>
+export type TugFleetPage = Readonly<{ items: TugFleetJob[]; truncated: boolean; canWrite: boolean; fleet: TugFleetVessel[]; coverage: string[] }>
+const fleetJobKeys = ['id', 'vesselId', 'vesselCode', 'vesselName', 'jobNumber', 'state', 'priority', 'jobType', 'assistedVessel', 'requestedStart', 'requestedEnd', 'missingCount', 'savedAt', 'planState', 'briefingState', 'canEdit', 'canCancel']
+const nullableText = (value: unknown) => value === null || typeof value === 'string' && value.length <= 400
+const nullableTime = (value: unknown) => value === null || typeof value === 'string' && timestamp(value)
+export function decodeTugFleetPage(value: unknown, vessel?: string): TugFleetPage {
+  function fail(): never { throw new ApiError(502, 'invalid_tug_fleet') }
+  if (!exact(value, ['items', 'truncated', 'canWrite', 'fleet', 'coverage']) || typeof value.truncated !== 'boolean' || typeof value.canWrite !== 'boolean' ||
+    !Array.isArray(value.items) || !Array.isArray(value.fleet) || !Array.isArray(value.coverage) || value.items.length > 200 || value.fleet.length > 500) fail()
+  const fleet = value.fleet.map(v => {
+    if (!exact(v, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) || !isVesselStatus(v.status) || !isGuid(v.id) || !contextText(v.code) || !contextText(v.name) || v.kind !== 'Tug' || typeof v.canWrite !== 'boolean') fail()
+    return v as TugFleetVessel
+  })
+  const items = value.items.map(r => {
+    if (!exact(r, fleetJobKeys) || !isGuid(r.id) || !isGuid(r.vesselId) || vessel !== undefined && r.vesselId !== vessel || !contextText(r.vesselCode) || !contextText(r.vesselName) ||
+      !contextText(r.jobNumber, 64) || !tugJobStates.includes(r.state as TugJobState) || !nullableText(r.priority) || !nullableText(r.jobType) || !nullableText(r.assistedVessel) ||
+      !nullableTime(r.requestedStart) || !nullableTime(r.requestedEnd) || !Number.isInteger(r.missingCount) || (r.missingCount as number) < 0 || typeof r.savedAt !== 'string' || !timestamp(r.savedAt) ||
+      !nullableText(r.planState) || !nullableText(r.briefingState) || typeof r.canEdit !== 'boolean' || typeof r.canCancel !== 'boolean' || r.canEdit && r.state !== 'Draft') fail()
+    return r as TugFleetJob
+  })
+  if (new Set(items.map(r => r.id)).size !== items.length || value.coverage.some(c => c !== 'VesselScopeLimitExceeded')) fail()
+  return { items, truncated: value.truncated, canWrite: value.canWrite, fleet, coverage: value.coverage as string[] }
+}
+export const tugFleetApi = {
+  jobs: async (signal: AbortSignal, filter: { vesselId?: string; state?: TugJobState } = {}) => {
+    if (filter.vesselId !== undefined && !isGuid(filter.vesselId)) throw new ApiError(400, 'invalid_context')
+    const query = new URLSearchParams(Object.entries(filter).filter(([, v]) => !!v) as [string, string][]).toString()
+    return decodeTugFleetPage(await request<unknown>('tug-jobs' + (query ? '?' + query : ''), signal), filter.vesselId)
+  },
 }

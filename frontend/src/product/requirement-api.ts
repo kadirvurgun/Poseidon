@@ -9,9 +9,9 @@ import type { components } from '../generated/api'
 // The lifecycle is server-derived from recorded qualification heads; this client
 // never computes, defaults or upgrades it. Any unexpected value is a contract error.
 type Schemas = components['schemas']
-export const lifecycles = ['DRAFT', 'ADOPTED', 'FUTURE', 'IN_FORCE', 'SUPERSEDED', 'UNAVAILABLE'] as const
+export const lifecycles = ['DRAFT', 'IN_PRINCIPLE', 'ADOPTED', 'FUTURE', 'IN_FORCE', 'SUPERSEDED', 'UNAVAILABLE'] as const
 export type RequirementLifecycle = typeof lifecycles[number]
-const states = ['DRAFT', 'IN_REVIEW', 'ADOPTED', 'AWAITING', 'FUTURE_EFFECTIVE', 'IN_FORCE', 'SUPERSEDED'] as const
+const states = ['DRAFT', 'IN_REVIEW', 'IN_PRINCIPLE', 'ADOPTED', 'AWAITING', 'FUTURE_EFFECTIVE', 'IN_FORCE', 'SUPERSEDED'] as const
 // MIXED: bound rules disagree (derived value is a software precedence, expert review required).
 // LIMIT: more bound rules than one projection carries; UNAVAILABLE, never a partial derivation.
 const bases = ['NO_QUALIFIED_RULE', 'RECORDED_QUALIFICATION', 'UNRECOGNIZED_QUALIFICATION_STATE', 'MIXED_QUALIFICATION_STATES', 'QUALIFICATION_LIMIT_EXCEEDED'] as const

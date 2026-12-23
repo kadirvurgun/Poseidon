@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { businessProblemMessage } from './request-problem'
 import { RegulatoryReviewWorkspace, readReviewRoute } from './RegulatoryReviewWorkspace'
-import { decodeReviewDetail, decodeReviewItem } from './regulatory-review-api'
+import { decodeReviewDetail, decodeReviewItem, decodeReviewList } from './regulatory-review-api'
 import { changeAppLanguage } from '../i18n'
 
 // S11 WP-C DEV-073/093 UI. Synthetic identities and FICTIONAL codes only; no confirmation is seeded or simulated by the system.
@@ -27,6 +28,9 @@ const detail = (patch: Record<string, unknown> = {}, items = [item(), limit], qu
   canManage: false, canReview: true, reviewerAuthorities: [{ id: grant, scopes: ['SHIP', 'TUG'], sourceAuthorities: ['STATUTORY', 'MANUFACTURER'], qualificationVerified: qualified }],
   notices: ['NO_UNSOURCED_LIMIT_IS_A_LEGAL_DEFAULT', 'GUIDANCE_IS_NOT_STATUTORY_LAW', 'NO_CLASS_OR_TYPE_APPROVAL_CLAIM', 'REVIEW_NEVER_ACTIVATES_RULES'], replayed: false,
   policyVersion: 'regulatory-sme-review-v1', candidateSourcePlan: 'contracts/sources/pilot-ownership.v1.json', ...patch })
+// OP-04 list contract: rows name their vessel; the list names the reader's vessels and its coverage.
+const vessels = [{ id: vessel, code: 'FICT-TUG-1', name: 'Fictional Tug One', kind: 'Tug', status: 'Active', canWrite: false }]
+const listOf = (items: unknown[], canManage: boolean) => ({ items: items.map(i => ({ ...(i as object), vesselCode: 'FICT-TUG-1', vesselName: 'Fictional Tug One' })), canManage, hasMore: false, vessels, coverage: [] })
 const fetcher = vi.fn()
 let commands: { url: string; init: RequestInit }[] = []
 let body: unknown = detail(), listBody: unknown = null, commandStatus = 200, commandBody: unknown = {}
@@ -39,7 +43,7 @@ beforeEach(async () => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
     if (init?.method === 'POST') { commands.push({ url, init }); return json(commandBody, commandStatus) }
-    if (url.includes('regulatory-reviews?')) return typeof body === 'number' ? json({ code: 'permission_denied' }, body) : json(listBody ?? { items: [(body as { campaign: unknown }).campaign], canManage: false })
+    if (url.includes('regulatory-reviews?')) return typeof body === 'number' ? json({ code: 'permission_denied' }, body) : json(listBody ?? listOf([(body as { campaign: unknown }).campaign], false))
     if (url.includes(`regulatory-reviews/${campaignId}`)) return typeof body === 'number' ? json({ code: 'permission_denied' }, body) : json(body)
     return json({}, 404)
   })
@@ -79,7 +83,7 @@ it('shows the tug boundary, unsourced limits as review required, a red untracked
   await user.click(screen.getAllByRole('radio')[0])
   await user.click(screen.getByRole('radio', { name: 'Ambiguous' }))
   await user.type(screen.getByLabelText('Tracked issue ID'), 'REG-1')
-  await user.type(screen.getByLabelText('Reviewer note'), 'FICTIONAL edition unresolved for the pilot flag')
+  await user.type(screen.getByLabelText(/^Reviewer note/), 'FICTIONAL edition unresolved for the pilot flag')
   await user.click(screen.getByRole('button', { name: 'Record' }))
   await waitFor(() => expect(commands).toHaveLength(1))
   const sent = JSON.parse(String(commands[0].init.body))
@@ -87,6 +91,13 @@ it('shows the tug boundary, unsourced limits as review required, a red untracked
     sourceEdition: null, trackedIssueId: 'REG-1', note: 'FICTIONAL edition unresolved for the pilot flag' })
   expect(commands[0].url).toContain(`regulatory-reviews/${campaignId}/items/${itemA}/verdicts`)
   expect(new Headers(commands[0].init.headers).get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/)
+})
+
+it('names what a verdict still needs, and holds the closing of the campaign while a verdict is being written', async () => {
+  const tracked = { trackedIssueId: 'REG-0', blockers: ['TRACKED'] }; body = detail({ canManage: true }, [item(tracked), item({ ...limit, ...tracked })]); open(); const user = userEvent.setup(); render(<RegulatoryReviewWorkspace/>); await screen.findByText('WIND_SPEED'); await user.click(screen.getAllByRole('radio')[0])
+  await user.clear(screen.getByLabelText('Tracked issue ID')); await user.click(screen.getByRole('button', { name: 'Record' })); expect(screen.getByLabelText('Tracked issue ID')).toHaveAttribute('aria-invalid', 'true'); expect(screen.getByLabelText(/^Reviewer note/)).toHaveAttribute('aria-invalid', 'true'); expect(commands).toHaveLength(0)
+  await user.type(screen.getByLabelText('Tracked issue ID'), 'REG-1'); const step = document.querySelector<HTMLTextAreaElement>('#review-close-reason')!.closest('form')!.querySelector<HTMLButtonElement>('button[type=submit]')!
+  expect(step).toBeEnabled(); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first'); await user.type(document.querySelector('#review-close-reason')!, 'FICTIONAL closing reason'); await user.click(step); expect(commands).toHaveLength(0)
 })
 
 it('never offers confirmation to an unverified reviewer and keeps the author read-only', async () => {
@@ -108,7 +119,7 @@ it('never offers confirmation to an unverified reviewer and keeps the author rea
 })
 
 it('offers to open a campaign only to a manager and shows refusals with their code', async () => {
-  listBody = { items: [], canManage: true }
+  listBody = listOf([], true)
   commandStatus = 409; commandBody = { code: 'review_campaign_open', correlationId: 'x' }
   open('SHIP')
   const user = userEvent.setup()
@@ -117,8 +128,11 @@ it('offers to open a campaign only to a manager and shows refusals with their co
   await user.click(screen.getByRole('button', { name: 'Open review campaign' }))
   await waitFor(() => expect(commands).toHaveLength(1))
   expect(JSON.parse(String(commands[0].init.body))).toEqual({ vesselId: vessel, scope: 'SHIP' })
-  expect(await screen.findByText('review_campaign_open')).toBeInTheDocument()
+  // UAT4 item 1: a business 409 reads its own sentence; the raw code is never shown and no reload is offered.
+  expect(await screen.findByText(businessProblemMessage('review_campaign_open', 'en'))).toBeInTheDocument()
+  expect(screen.queryByText(/review_campaign_open/)).toBeNull()
   expect(document.querySelector('[data-notice="refused"]')).not.toBeNull()
+  expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull()
 })
 
 it('shows the forbidden state without commands', async () => {
@@ -127,4 +141,28 @@ it('shows the forbidden state without commands', async () => {
   render(<RegulatoryReviewWorkspace/>)
   expect(await screen.findByText('You do not have access to regulatory review for this vessel.')).toBeInTheDocument()
   expect(commands).toHaveLength(0)
+})
+
+it('OP-04: the list of every vessel accepts named rows of named vessels and refuses a row of a vessel it does not name', () => {
+  const other = '22222222-2222-4222-8222-222222222222'
+  const page = listOf([detail().campaign], true)
+  const all = decodeReviewList(page, null, 'TUG')
+  expect(all.items[0]).toMatchObject({ vesselId: vessel, vesselCode: 'FICT-TUG-1', vesselName: 'Fictional Tug One' })
+  expect(all.vessels).toEqual(vessels)
+  expect(decodeReviewList(page, vessel, 'TUG').items).toHaveLength(1)
+  expect(() => decodeReviewList({ ...page, vessels: [] }, null)).toThrow()
+  expect(() => decodeReviewList(page, other)).toThrow()
+  expect(() => decodeReviewList(page, null, 'SHIP')).toThrow()
+  expect(() => decodeReviewList({ ...page, items: [detail().campaign] }, null)).toThrow()
+  expect(() => decodeReviewList({ items: [], canManage: true }, null)).toThrow()
+})
+
+it('opens on the review campaigns of every vessel of the scope; a row opens its vessel (OP-04)', async () => {
+  history.replaceState(null, '', '/app/regulatory-review?scope=TUG')
+  render(<RegulatoryReviewWorkspace/>)
+  const grid = await screen.findByRole('table')
+  expect(within(grid).getByText('FICT-TUG-1 · Fictional Tug One')).toBeInTheDocument()
+  expect(fetcher.mock.calls.some(([url]) => String(url).includes('regulatory-reviews?scope=TUG') && !String(url).includes('vessel='))).toBe(true)
+  await userEvent.setup().dblClick(within(grid).getByText('FICT-TUG-1 · Fictional Tug One'))
+  await waitFor(() => expect(location.pathname).toBe(`/app/regulatory-review/${vessel}`))
 })

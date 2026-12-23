@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { dailyActor, dailyCapsFixture, dailyPageFixture, dailyVessel } from '../../../frontend/src/product/daily-test-fixtures.ts';
 // DEV-097 / T-OPS2-001 / Backlog row98. Synthetic transport: browser history,
@@ -5,7 +6,7 @@ import { dailyActor, dailyCapsFixture, dailyPageFixture, dailyVessel } from '../
 // Authored; execution is deferred to the larger actual PR gate.
 async function openDraft(page: Page) {
     let writes = 0;
-    const vessel = { id: dailyVessel, companyId: dailyActor, code: 'SYN', name: 'FICTIONAL daily vessel', kind: 'Ship', version: 1, canEdit: true };
+    const vessel = { id: dailyVessel, companyId: dailyActor, code: 'SYN', name: 'FICTIONAL daily vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: true };
     await page.route('**/api/v1/**', async (route) => {
         const request = route.request(), path = new URL(request.url()).pathname;
         if (request.method() !== 'GET') {
@@ -16,6 +17,12 @@ async function openDraft(page: Page) {
         if (path.endsWith('/auth/session')) {
             await route.fulfill({ json: { authenticated: true, setupRequired: false, canRead: true, canReadCompanies: false, canCreate: false, canSearch: false,
                     csrfToken: 'synthetic-daily-csrf', actorId: dailyActor, tenantId: dailyVessel, tenantName: 'FICTIONAL tenant' } });
+            return;
+        }
+        if (path === '/api/v1/noon-reports/fleet') {
+            // OP-05: the noon report page opens on the drafts of every vessel in scope; this one vessel is writable.
+            await route.fulfill({ json: { items: [], truncated: false, canWrite: true, coverage: [],
+                    fleet: [{ id: vessel.id, code: vessel.code, name: vessel.name, kind: vessel.kind, status: vessel.status, canWrite: true }] } });
             return;
         }
         if (path === '/api/v1/noon-reports/capabilities') {
@@ -37,13 +44,16 @@ async function openDraft(page: Page) {
         await route.fulfill({ status: 403, json: {} });
     });
     await page.goto('/app/noon-report');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
-    await page.getByRole('button', { name: 'SYN · FICTIONAL daily vessel', exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/app/noon-report/${dailyVessel}$`));
-    await page.getByRole('button', { name: 'New draft', exact: true }).click();
+    await chooseLanguage(page, "en");
+    // OP-05 all-vessel list: New opens a draft on the only writable vessel.
+    await page.getByRole('toolbar', { name: 'Record commands' }).getByRole('button', { name: 'New', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/app/noon-report/${dailyVessel}\\?`));
     const form = page.getByRole('form', { name: 'Daily declaration form' });
-    await form.getByLabel('Weather / sea summary — Data state').selectOption('Known');
-    await form.getByLabel('Weather / sea summary', { exact: true }).fill('Retained daily declaration');
+    // T10 (PO UAT 07.12.2026): typing a value makes the field Known; there is no separate data-state select any more.
+    const weather = form.getByLabel('Weather / sea summary', { exact: true });
+    await weather.fill('Retained daily declaration');
+    await expect(form.locator('.daily-field', { has: page.getByRole('textbox', { name: 'Weather / sea summary', exact: true }) })).toHaveAttribute('data-state', 'Known');
+    await expect(form.getByLabel('Weather / sea summary — Unknown', { exact: true })).not.toBeChecked();
     return { form, protectedUrl: page.url(), writes: () => writes };
 }
 test('daily Chrome navigation keeps edits or discards once without a second native unload prompt', async ({ page }) => {
@@ -69,7 +79,7 @@ test('daily browser Back restores the guarded entry and confirms keep or discard
     await page.goBack({ waitUntil: 'commit' });
     await page.getByRole('dialog').getByRole('button', { name: 'Discard draft', exact: true }).click();
     await expect(page).toHaveURL(/\/app\/noon-report$/);
-    await expect(page.getByRole('heading', { name: 'Select a ship', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Noon report (scrollable table)', exact: true })).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(unexpected).toEqual([]);
     expect(writes()).toBe(0);

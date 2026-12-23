@@ -16,21 +16,21 @@ The Safety events & near misses page lets you report a safety event on a vessel 
 - Triage, investigation, review, identity reading, action writing, verification and effectiveness review are separate permissions; each user sees only the parts they hold.
 
 ## Before you start
-- Choose the right vessel (**Choose a vessel**). Without access you see "You do not have access to safety events for this vessel."
+- The page opens on the events of every vessel in your scope; the vessel blocker summary shows only in the one-vessel view. Without access you see "You do not have access to safety events for this vessel."
 - Reporting needs the report permission; reading the list needs the read permission.
 - A **Confidential** report and **Submit report** need a connection. Offline you can only save a named draft, and only on a device prepared beforehand.
 - Time is entered in UTC.
 
 ## Step by step
-1. See the vessel's events in the **Events** list. Use **Only my reports** to see just your own.
+1. See the events in the list; with a vessel selected it shows only that vessel. Press a row to read the event. The row commands offer **Edit** and withdrawal only on a draft or returned report that you may still change. Use **Only my reports** to see just your own.
 2. For a new record press **Report an event**. Choose **Named** or **Confidential** as the **Reporting mode**. For a confidential report that needs follow-up, choose **Give me a private follow-up code**.
 3. Fill in **Event type**, **When did it happen?**, **Operation**, **Location on board**, **Summary**, **What happened**, **Was immediate action taken?** and optionally **Your severity estimate**. If the time is not known choose **Unknown** and fill in **Why is the time unknown?**.
-4. You can **Save draft** while it is incomplete. When **Still needed before submission** is empty press **Submit report**. An unsubmitted draft can be withdrawn with **Withdraw draft** and a reason.
+4. You can **Save draft** while it is incomplete. When **Still needed before submission** is empty press **Submit report**. While the report or its investigation has unsaved changes, the steps of the report wait and show "Save the draft first". An unsubmitted draft can be withdrawn with **Withdraw draft** and a reason.
 5. If a follow-up code was issued, store the code in **Your confidential follow-up code** privately right away and press **I have stored it**. It is shown only once. Later, enter it as **Follow-up code** under **Confidential follow-up** and press **Open** to read team replies.
 6. A triager records severity and **Investigation required** with a reason in **Triage** and presses **Record triage**, or sends it back with **Return to reporter**.
-7. An investigator presses **Open investigation**, fills in **Contributing factors**, **Root causes**, **Barriers** and **Uncertainties**, then presses **Save investigation** and **Submit for review**. In **Independent review** another person chooses **Approve**, **Return** or **Reject**.
-8. In **Corrective and preventive actions** use **Add action** with an owner, due date and the finding it addresses. The owner records **Report completion**, another person records **Verify** and a third records **Review effectiveness**.
-9. When **Closure blockers** is empty, a reviewer (review permission) who is neither the reporter nor an investigation author presses **Close event**. In **Messages** you can send messages with **Team only** or **Shared with reporter** visibility.
+7. An investigator presses **Open investigation**, fills in **Contributing factors**, **Root causes**, **Barriers** and **Uncertainties**, then presses **Save investigation** and **Submit for review**. In **Independent review** another person chooses **Approve**, **Return** or **Reject**. An investigation can also keep the **Requirement or procedure**, a **Change for the fleet** and **Notes**.
+8. In **Corrective and preventive actions** use **Add action** with an owner, due date and the finding it addresses. The owner records **Report completion**, another person records **Verify** and a third records **Review effectiveness**. Choose the owner of an action from the list. People are shown by their role.
+9. When **Closure blockers** is empty, a reviewer (review permission) who is neither the reporter nor an investigation author presses **Close event**. In **Messages** you can send messages with **Team only** or **Shared with reporter** visibility. **Evidence files** takes PDF, PNG or JPEG files. Reporters add them before they send the report, investigators while the investigation is open, and the person whose step is next on an action. Every file is scanned first. The original file name is not kept, and a file of a report names nobody.
 
 ## What the states mean
 - **Draft / Submitted / Returned / Triaged / Investigating / Action tracking / Closed / Withdrawn:** the event lifecycle.
@@ -43,6 +43,7 @@ The Safety events & near misses page lets you report a safety event on a vessel 
 - **Captured offline / Waiting to sync / Saved on this device. Not yet sent.** Queued is not sent.
 
 ## What you cannot do / caution
+- A person who added a file to the investigation cannot review it or close the event.
 - A reporter cannot triage their own report. An investigation author, the submitter or the reporter cannot give the independent review.
 - Only the action owner reports completion. Neither the owner nor the completer can verify; none of the owner, completer or verifier can review effectiveness. These are separate records by different people.
 - Root causes are human statements; the system never proposes one.

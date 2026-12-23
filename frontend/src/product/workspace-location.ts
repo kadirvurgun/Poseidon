@@ -1,10 +1,11 @@
+import { signInPath } from '../identity/identity-http'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type WorkspaceLocation = { tab: 'companies' | 'fleet' | 'today' | 'sources' | 'requirements' | 'audit'; query?: string; selected: string | null; profile: boolean; onboarding?: boolean; passport?: boolean; invalid?: boolean }
 const idPattern = /^[a-zA-Z0-9-]{1,64}$/
 export function loginHref() {
   const path = window.location.pathname
-  return `/api/v1/auth/login?returnUrl=${encodeURIComponent(readLocation(path).invalid ? '/app' : path)}`
+  return signInPath(readLocation(path).invalid ? '/app' : path)
 }
 export function readLocation(path = window.location.pathname + window.location.search): WorkspaceLocation {
   const boundary = path.indexOf('?')
@@ -12,7 +13,8 @@ export function readLocation(path = window.location.pathname + window.location.s
   const query = boundary < 0 ? '' : path.slice(boundary + 1)
   if ((pathname === '/app/audit' || pathname.startsWith('/app/audit/')) && (query.length > 1024 || [...query].some(c => c.charCodeAt(0) < 32))) return { tab: 'audit', selected: null, profile: false, invalid: true }
   path = pathname
-  if (path === '/app' || path === '/app/') return { tab: 'companies', selected: null, profile: false }
+  // DESIGN-02 (PO 14.12.2026): the bare /app address lands on Bugün (the role home), not on the company list.
+  if (path === '/app' || path === '/app/') return { tab: 'today', selected: null, profile: false }
   // Reject encoded separators, malformed encodings and unknown routes without decoding into a new path.
   const match = /^\/app\/(companies|fleet|today|sources|requirements|audit)(?:\/([a-zA-Z0-9-]{1,64})(\/(?:profile|onboarding|passport))?)?\/?$/.exec(path)
   if (!match || (match[3] && match[1] !== 'fleet') || ((match[3] === '/onboarding' || match[3] === '/passport') && query.length > 0)) return { tab: 'fleet', selected: null, profile: false, invalid: true }

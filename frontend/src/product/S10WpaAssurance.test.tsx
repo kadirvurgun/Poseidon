@@ -1,3 +1,4 @@
+import { gridRow } from './list-grid.test-helper'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -84,6 +85,16 @@ it('shows data trust signals with provenance and freshness and never a ready sta
   expect(screen.queryByText(/^Ready$/i)).toBeNull()
 })
 
+it('UXF-09: data trust subjects open in the standard grid with search and CSV; an empty profile list says so', async () => {
+  history.replaceState(null, '', `/app/data-trust-center?vessel=${vessel}`)
+  render(<DataTrustCenterWorkspace/>)
+  const row = await gridRow('FICTIONAL hose test record')
+  expect(row).toHaveTextContent('No freshness policy')
+  expect(document.querySelector('[data-grid-id="data-trust-subject-grid"] input[type="search"]')).not.toBeNull()
+  expect(document.querySelector('[data-grid-id="data-trust-subject-grid"] [data-command="export"]')).not.toBeNull()
+  expect(document.querySelector('[data-grid-id="data-trust-profile-grid"] [data-state="empty"]')).not.toBeNull()
+})
+
 it('labels an audit pack as a system compilation, shows superseded revisions and only counts excluded items', async () => {
   expect(() => decodePack(pack({ label: 'OFFICIAL' }), vessel)).toThrow()
   expect(() => decodePack(pack({ excluded: 0 }), vessel)).toThrow() // included + excluded must equal the manifest count
@@ -105,10 +116,10 @@ it('requires a decision for every changed import item, keeps findings open and q
   const user = userEvent.setup()
   render(<IndustryAssuranceWorkspace/>)
   const accept = await screen.findByRole('button', { name: 'Accept import' })
-  await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL reviewed against the report')
-  expect((accept as HTMLButtonElement).disabled).toBe(true) // the changed item is not decided yet
+  await user.type(screen.getByLabelText(/^Reason \(at least 10 characters\)/), 'FICTIONAL reviewed against the report')
+  await user.click(accept) // the changed item is not decided yet: it is named and nothing is sent
+  expect(screen.getByRole('link', { name: /2\.1\.1: This field is required/ })).toBeTruthy(); expect(commands).toHaveLength(0)
   await user.click(screen.getByLabelText('Keep current'))
-  expect((accept as HTMLButtonElement).disabled).toBe(false)
   await user.click(accept)
   await waitFor(() => expect(commands).toHaveLength(1))
   const body = JSON.parse(String(commands[0].init.body))
@@ -117,8 +128,8 @@ it('requires a decision for every changed import item, keeps findings open and q
   expect(screen.getAllByText('Unverified').length).toBeGreaterThan(0)
   // Offline: the capture is stored with its exact key and body for an idempotent replay.
   Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }); window.dispatchEvent(new Event('offline'))
-  await user.type(await screen.findByLabelText('Clean file id'), '14141414-1414-4141-8141-141414141414')
-  await user.type(screen.getByLabelText('File checksum (SHA-256)'), H)
+  await user.type(await screen.findByLabelText(/^Clean file id/), '14141414-1414-4141-8141-141414141414')
+  await user.type(screen.getByLabelText(/^File checksum \(SHA-256\)/), H)
   await user.click(screen.getByRole('button', { name: 'Save on this device' }))
   const queued = readQueue(vessel)
   expect(queued).toHaveLength(1)

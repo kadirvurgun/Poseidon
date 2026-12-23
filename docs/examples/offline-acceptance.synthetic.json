@@ -1,0 +1,81 @@
+{
+  "PermitToWorkOffline": {
+    "Policy": {
+      "Version": "SYNTHETIC-UNAPPROVED-OFF10-ptw-v1",
+      "SourceVersion": "50.01-Rev3:6eee8e317f011b1f9b4a98301230fb422e37a05e83d407fe216594eed7c83507:p20,152,468-628,660-668,856,N19-N39,PF01-PF05",
+      "StoragePolicyReference": "SYNTHETIC-UNAPPROVED actual encrypted IndexedDB lab test only",
+      "KeyPolicyReference": "SYNTHETIC-UNAPPROVED actual browser WebCrypto lab test only",
+      "RetentionPolicyReference": "SYNTHETIC-UNAPPROVED eight-hour disposable lab retention; no automatic deletion claim",
+      "RetentionSeconds": 28800,
+      "LeaseSeconds": 3600,
+      "NotBefore": "2026-11-01T00:00:00Z",
+      "ExpiresAt": "2026-11-02T00:00:00Z",
+      "MaxEnrollments": 8,
+      "MaxRecords": 16,
+      "MaxEncryptedBytes": 262144,
+      "MaxDeviceRecords": 32,
+      "MaxDeviceEncryptedBytes": 1048576,
+      "Fields": [
+        { "Key": "application", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" },
+        { "Key": "hazards", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" },
+        { "Key": "team", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" },
+        { "Key": "gasMeasurement", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" },
+        { "Key": "isolationPoint", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" }
+      ],
+      "Scopes": []
+    }
+  },
+  "RiskAssessmentOffline": {
+    "Policy": {
+      "Version": "SYNTHETIC-UNAPPROVED-OFF10-risk-v1",
+      "SourceVersion": "50.01-Rev3:6eee8e317f011b1f9b4a98301230fb422e37a05e83d407fe216594eed7c83507:p318-430",
+      "StoragePolicyReference": "SYNTHETIC-UNAPPROVED actual encrypted IndexedDB lab test only",
+      "KeyPolicyReference": "SYNTHETIC-UNAPPROVED actual browser WebCrypto lab test only",
+      "RetentionPolicyReference": "SYNTHETIC-UNAPPROVED eight-hour disposable lab retention; no automatic deletion claim",
+      "RetentionSeconds": 28800,
+      "LeaseSeconds": 3600,
+      "NotBefore": "2026-11-01T00:00:00Z",
+      "ExpiresAt": "2026-11-02T00:00:00Z",
+      "MaxEnrollments": 8,
+      "MaxRecords": 16,
+      "MaxEncryptedBytes": 262144,
+      "MaxDeviceRecords": 32,
+      "MaxDeviceEncryptedBytes": 1048576,
+      "Fields": [
+        { "Key": "assessment", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" },
+        { "Key": "hazards", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" },
+        { "Key": "controls", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" },
+        { "Key": "participants", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" },
+        { "Key": "links", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" }
+      ],
+      "Scopes": []
+    }
+  },
+  "WorkOrderOffline": {
+    "Policy": {
+      "Version": "SYNTHETIC-UNAPPROVED-OFF10-wo-v1",
+      "SourceVersion": "18.01:row55+13.04:p91+14.02:1449-1462:v46.3",
+      "StoragePolicyReference": "SYNTHETIC-UNAPPROVED actual encrypted IndexedDB lab test only",
+      "KeyPolicyReference": "SYNTHETIC-UNAPPROVED actual browser WebCrypto lab test only",
+      "RetentionPolicyReference": "SYNTHETIC-UNAPPROVED eight-hour disposable lab retention; no automatic deletion claim",
+      "RetentionSeconds": 28800,
+      "LeaseSeconds": 3600,
+      "NotBefore": "2026-11-01T00:00:00Z",
+      "ExpiresAt": "2026-11-02T00:00:00Z",
+      "MaxEnrollments": 8,
+      "MaxRecords": 16,
+      "MaxEncryptedBytes": 262144,
+      "MaxDeviceRecords": 32,
+      "MaxDeviceEncryptedBytes": 1048576,
+      "AllowCompletionRequest": true,
+      "Fields": [
+        { "Key": "readings", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" },
+        { "Key": "spares", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" },
+        { "Key": "files", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" },
+        { "Key": "workDone", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" },
+        { "Key": "findings", "ClassificationReference": "SYNTHETIC declaration test; not production classification", "Purpose": "Disposable OFF-10 offline acceptance test", "PrivacyClass": "RestrictedOperationalDraft" }
+      ],
+      "Scopes": []
+    }
+  }
+}

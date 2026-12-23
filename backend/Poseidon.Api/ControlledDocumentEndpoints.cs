@@ -58,7 +58,7 @@ public sealed record ControlledDocumentListDto(ControlledDocumentSummaryDto[] It
 // existing secure-file transport. Every mutation: server-resolved actor and vessel scope,
 // antiforgery, UUID Idempotency-Key with exact replay, If-Match CAS (428/412), SERIALIZABLE
 // unit of work through the audited SaveChanges path, and no-store responses.
-public static class ControlledDocumentEndpoints
+public static partial class ControlledDocumentEndpoints
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 4 };
     private static readonly JsonSerializerOptions Output = new(JsonSerializerDefaults.Web);
@@ -119,6 +119,8 @@ public static class ControlledDocumentEndpoints
                     (db, a, c, d, ct) => ControlledDocumentAccessEndpoints.AcknowledgeAsync(h, db, a, d!, revision, c, ct)))
             .WithName("AcknowledgeControlledDocumentRevision").Accepts<ControlledDocumentAcknowledgeCommand>("application/json").Produces<ControlledDocumentDto>();
         ControlledDocumentAccessEndpoints.MapControlledDocumentAccess(g);
+        // OFF-04 / RAD-001-AC7: read-only offline copy of the revisions in force.
+        ControlledDocumentOfflineEndpoints.MapControlledDocumentOffline(g);
     }
 
     internal static TrustedActor? Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);

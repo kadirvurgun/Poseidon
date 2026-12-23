@@ -1,11 +1,11 @@
 {
  "schemaVersion": "poseidon.help.screenshot-provenance.v2",
  "generator": "tests/Poseidon.Browser.Tests/screenshots/capture.ts",
- "commit": "d0aac6f6e6815fca0ab7c849c8fb5b0719fe11cf",
+ "commit": "92e09323b2b2b8801da4df8775697be0f3b8be84",
  "generatorBlobs": {
-  "tests/Poseidon.Browser.Tests/screenshots/capture.ts": "13161f5d298c7f210607aa34ae5a5b3d79d73e21",
+  "tests/Poseidon.Browser.Tests/screenshots/capture.ts": "e978fe5fb59800544a83247c797f7f412247c7b1",
   "tests/Poseidon.Browser.Tests/screenshots/png-palette.ts": "3a0f780074c6da126fc96cee0869800475e2709d",
-  "frontend/src/help/screenshots/steps.json": "5239b1cd352b1a5882e079f96e408f981587e66f"
+  "frontend/src/help/screenshots/steps.json": "b54095f099ddb118920a2ed40db7568acb9a901f"
  },
  "dirty": false,
  "key": "work-order-center",
@@ -17,11 +17,11 @@
   "DemoFixtureCommand"
  ],
  "tenant": "Synthetic Fleet A",
- "fixedClock": "2026-11-23T00:00:00.000Z",
+ "fixedClock": "2026-12-06T00:00:00.000Z",
  "png": {
-  "sha256": "924df098eb5c88da20a304b5c576d13d60d465a1f4feeeef8fdac956275242ca",
+  "sha256": "c679142b424f37d39a715ad53e572ae622c517503f46ac6699597c1e1291a8bb",
   "width": 390,
   "height": 844
  },
- "domText": "Ana içeriğe geç\nİş emri merkezi\nGörünüm\nDil seçin\nDEMO-SHIP\nSynthetic Fleet A\nŞirket bağlamı:\nKullanılamıyor\nDEMO-SHIP · Synthetic Ship A\nGemi modu: Gemi\nRol bağlamı: Atanmamış\nAraç bağlamını değiştir\nÇevrimiçi\n\nBAKIM UYGULAMA\n\nİş emri merkezi\n\nDEMO-SHIP · Synthetic Ship A\n\nKayıtlı iş emirleri\nDönen iş emri numaralarında ara\n\nArama yalnız dönen sayfayı filtreler; tam filo veya tamamlanma durumu varsayılmaz.\n\nBu sayfada yetkili taslak dönmedi.\n\nÖnceki iş emirleri\nDiğer iş emirleri"
+ "domText": "Ana içeriğe geç\nİş emri merkezi\nGörünüm\nDil seçin\nDEMO-SHIP\nSynthetic Fleet A\nŞirket bağlamı:\nKullanılamıyor\nDEMO-SHIP · Synthetic Ship A\nGemi modu: Gemi\nRol bağlamı: Atanmamış\nAraç bağlamını değiştir\nÇevrimiçi\nTeknik hazırlık\nPMS komuta merkezi\nBakım iş havuzu\nBakım geçmişi\nİş emirleri\n\nBAKIM UYGULAMA\n\nİş emri merkezi\n\nDEMO-SHIP · Synthetic Ship A\n\nKayıtlı iş emirleri\nDönen iş emri numaralarında ara\n\nArama yalnız dönen sayfayı filtreler; tam filo veya tamamlanma durumu varsayılmaz.\n\nRahat\nSıkı\nDeğerlendirilmemiş iş emri İş emri türü Öncelik Atanan kişi Son tarih Durum\n\nİŞE\nDeğerlendirilmemiş iş emri · r1\n Eksik Eksik Eksik Eksik \nTaslak\nİnceleme gerekli\n\n1 kayıt\n\nÖnceki iş emirleri\nDiğer iş emirleri"
 }

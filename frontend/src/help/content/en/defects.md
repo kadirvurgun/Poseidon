@@ -21,8 +21,8 @@ The defects and temporary measures page holds the **recorded defects, restrictio
 - Choose the right vessel from **Select a vessel or tug**.
 
 ## Step by step
-1. Choose the vessel. If needed, filter **Recorded declarations** with **Filter returned expiry observations** and open a declaration.
-2. For a new defect, press **New defect declaration**, fill in the fields and press **Save unassessed declaration**. Incomplete drafts can be saved.
+1. The page lists the records of every vessel you can see; for one vessel use the **Vessel** field above the list. A row, or **View**, opens the record to read.
+2. For a new defect, press **New** and choose the vessel if asked, fill in the fields and press **Save draft**. Incomplete drafts can be saved. **Cancel record** (with a reason) is offered only before the lifecycle starts and only for a defect declared Medium or Low without a restriction; a defect that may hold the vessel is assessed and closed instead. The record stays visible as cancelled. A record that another record in use names cannot be cancelled; take the link out there first.
 3. On a saved declaration, press **Start lifecycle** in the **Defect lifecycle** section.
 4. Use **Record assessment** to choose the criticality and write the statement (at least 10 characters).
 5. Use **Record safeguard or restriction** and choose **Safeguard** or **Operational restriction** as **Measure type**. For a temporary measure, enter the expiry (UTC).
@@ -36,6 +36,7 @@ The defects and temporary measures page holds the **recorded defects, restrictio
 - **Critical rule applies:** a critical defect cannot close without a safeguard.
 - **Active / Expired — blocking / Lifted / Ended at closure:** the state of a safeguard or restriction. An expired temporary measure must be renewed or lifted.
 - **Critical defect without an active safeguard / Criticality unknown and no safeguard:** alerts. These defects also appear under **Condition alerts** on the [PMS command center](/app/pms-command-center).
+- **A defect was made less critical, and no other person has assessed it:** whoever declared or assessed the higher criticality cannot lower it alone. Departure and tug readiness stay unknown until a person who wrote no declaration assesses the defect as it is now.
 - **Unknown:** criticality has not been assessed. Unknown does not mean "Low" or "Non-critical".
 
 ## What you cannot do / caution

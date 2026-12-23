@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { ApiError } from './api'
 import * as api from './control-evidence-api'
 import { useWorkspaceRevalidation } from './use-workspace-revalidation'
+import { isVersionConflict } from './request-problem'
 
 type Binding = Readonly<{ owner: string; context: string }>
 export type ControlAttempt = Readonly<Binding & { vessel: string; kind: api.Kind; id: string | null; method: 'POST' | 'PUT';
@@ -22,6 +23,9 @@ export function useControlEvidenceRecovery({ vessel, kind, owner: hint, id, offs
   const [binding, setBinding] = useState<Binding | null>(null), [attempt, setAttempt] = useState<ControlAttempt | null>(null)
   const [confirmed, setConfirmed] = useState<Confirmation | null>(null), [current, setCurrent] = useState<api.Row | null>(null)
   const [busy, setBusy] = useState(false), [error, setError] = useState<number | null>(null), [conflict, setConflict] = useState(false)
+  // UAT4: a 409 that is not a version conflict is a business refusal; its code picks the sentence.
+  const [refusal, setRefusal] = useState<string | null>(null)
+  const setScreenError = useCallback((value: number | null) => { setRefusal(null); setError(value) }, [])
   const mounted = useRef(false), running = useRef(false), live = useRef(''), writer = useRef<AbortController | null>(null)
   const frozen = useRef<ControlAttempt | null>(null), draft = useRef<Binding | null>(null), receipt = useRef<Confirmation | null>(null)
   const editEpoch = useRef(0), acknowledgment = useRef<AbortController | null>(null), callbacks = useRef({ blocked, onSaved })
@@ -98,7 +102,7 @@ export function useControlEvidenceRecovery({ vessel, kind, owner: hint, id, offs
     if (!available || running.current || callbacks.current.blocked() || value.context !== context) return
     const captured = scope, c = new AbortController(), wasUnknown = value.unknown
     let dispatched = false, received = false
-    editEpoch.current++; acknowledgment.current?.abort(); running.current = true; writer.current = c; keep(value); setBusy(true); setTrusted(null); setError(null)
+    editEpoch.current++; acknowledgment.current?.abort(); running.current = true; writer.current = c; keep(value); setBusy(true); setTrusted(null); setError(null); setRefusal(null)
     const timer = setTimeout(() => c.abort(), 15000)
     try {
       await fresh(captured, c.signal, value)
@@ -122,7 +126,8 @@ export function useControlEvidenceRecovery({ vessel, kind, owner: hint, id, offs
       if (live.current === captured) { setError(status); setRows(null); setTrusted(null); setCurrent(null) }
       if (wasUnknown || received || dispatched && (!valid(captured, c.signal) || ![400, 401, 403, 404, 409].includes(status))) keep({ ...value, unknown: true })
       else keep(null)
-      if (status === 409) setConflict(true)
+      if (status === 409 && problem instanceof ApiError && !isVersionConflict(status, problem.code)) setRefusal(problem.code)
+      else if (status === 409) setConflict(true)
     } finally {
       clearTimeout(timer); running.current = false
       if (writer.current === c) writer.current = null
@@ -173,10 +178,10 @@ export function useControlEvidenceRecovery({ vessel, kind, owner: hint, id, offs
     } finally { if (acknowledgment.current === c) acknowledgment.current = null }
   }
   const observedDraft = binding && observed?.scope === scope && observed.owner === binding.owner && binding.context === context
-  return { rows: canShow ? rows : null, current, confirmed, attempt, busy, error, conflict, canShow, locked, available, read,
+  return { rows: canShow ? rows : null, current, confirmed, attempt, busy, error, conflict, refusal, canShow, locked, available, read,
     barrier: busy || !!attempt || !!binding && !canShow, dirty: !!binding || !!attempt,
     notice: !!confirmed && observed?.scope === scope && observed.owner === confirmed.owner && confirmed.context === context,
     canDiscard: !busy && !attempt && (confirmed ? canShow && !!current : !!observedDraft),
-    edit, capture, discard, acknowledge, setError, recheck: () => { if (!running.current) { editEpoch.current++; acknowledgment.current?.abort(); setReload(value => value + 1) } },
+    edit, capture, discard, acknowledge, setError: setScreenError, recheck: () => { if (!running.current) { editEpoch.current++; acknowledgment.current?.abort(); setReload(value => value + 1) } },
     retry: () => { if (canShow && rows?.canWrite && attempt) void send(attempt) } }
 }

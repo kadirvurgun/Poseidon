@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { decodeChecklist, decodeFit, decodePlanner, decodeWindow, surveyApi, VerificationRejected, type Planner } from './survey-api'
+import { decodeChecklist, decodeListPage, decodeFit, decodePlanner, decodeWindow, surveyApi, VerificationRejected, type Planner } from './survey-api'
 import { checklistFixture, surveyCertificateId, surveyItem, surveyVessel } from './survey-test-fixtures'
 
 const plannerFixture = (): Planner => ({
@@ -61,5 +61,23 @@ describe('DEV-104 batch verification refusal', () => {
     const error = await surveyApi.verify({ key: surveyCertificateId, id: surveyCertificateId, vessel: surveyVessel, body: '{}' }, 'csrf', new AbortController().signal).catch(e => e)
     expect(error).toBeInstanceOf(VerificationRejected)
     expect((error as VerificationRejected).items).toEqual(items)
+  })
+})
+
+describe('OP-04 pre-survey list contract', () => {
+  const other = '22222222-2222-4222-8222-222222222222'
+  const named = { ...checklistFixture(), vesselCode: 'FICT-1', vesselName: 'Fictional One' }
+  const page = { items: [named], offset: 0, limit: 25, hasMore: false, vessels: [{ id: surveyVessel, code: 'FICT-1', name: 'Fictional One', kind: 'Ship', status: 'Active', canWrite: true }], coverage: [] }
+  it('accepts named rows on the vessel-scoped and the all-vessel page', () => {
+    expect(decodeListPage(page, surveyVessel, 0).items[0]).toMatchObject({ vesselCode: 'FICT-1', vesselName: 'Fictional One' })
+    expect(decodeListPage({ ...page, coverage: ['VesselScopeLimitExceeded'] }, null, 0).coverage).toEqual(['VesselScopeLimitExceeded'])
+  })
+  it('refuses a row of a vessel the page does not name, an unnamed row or an old page shape', () => {
+    expect(() => decodeListPage({ ...page, vessels: [] }, null, 0)).toThrow()
+    expect(() => decodeListPage(page, other, 0)).toThrow()
+    expect(() => decodeListPage({ ...page, items: [checklistFixture()] }, null, 0)).toThrow()
+    expect(() => decodeListPage({ items: [], offset: 0, limit: 25, hasMore: false }, null, 0)).toThrow()
+    // A detail answer never carries the list naming.
+    expect(() => decodeChecklist(named, surveyVessel)).toThrow()
   })
 })

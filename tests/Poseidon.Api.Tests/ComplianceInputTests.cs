@@ -150,7 +150,7 @@ public sealed partial class DirectoryWorkspaceTests
         try {
             using var scanner = new ScanPeer("stream: OK\0", repeat: true);
             await using var host = PersonFileHost(root, scanner.Port).WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton(new CrewAssignmentPolicy {
-                Version = "FICTIONAL-role-assignment-v1", TimeZone = "UTC", EffectiveStatuses = ["FICTIONAL-onboard"], PlannedStatuses = ["FICTIONAL-planned"], Provenances = ["UserDeclaredUnverified"] })));
+                Version = "FICTIONAL-role-assignment-v1", TimeZone = "UTC", EffectiveStatuses = ["FICTIONAL-onboard"], PlannedStatuses = ["FICTIONAL-planned"], Provenances = ["UserDeclaredUnverified"] }).AddScoped<ICrewAssignmentSuitability, SetupOnlySuitabilityGate>()));
             using var c = Client(host); await Token(c);
             var tugComposition = credentialCase.StartsWith("tug-", StringComparison.Ordinal);
             if (tugComposition) {

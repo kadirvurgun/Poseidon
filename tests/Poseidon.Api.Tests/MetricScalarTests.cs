@@ -53,8 +53,11 @@ public sealed partial class DirectoryWorkspaceTests
         {
             using var client = Client(host);
             var catalog = (await client.GetFromJsonAsync<MetricCatalogDto>("/api/v1/metrics/definitions", Ct))!;
-            // S11 WP-B: pilot metric definitions additionally require pilot.metrics.read and are omitted here.
-            Assert.Equal(MetricRegistry.All.Where(x => !x.RequiredPermissions.Contains(PilotMetricsPolicy.ReadPermission)).Select(x => x.Id), catalog.Items.Select(x => x.Id));
+            // Exactly the definitions whose read permissions the server granted; pilot (S11 WP-B) and operational
+            // (SCREENS-REPORTS) definitions follow the same closed filter.
+            var granted = host.Services.GetRequiredService<FederationSettings>().Memberships[0].Permissions;
+            Assert.Equal(MetricRegistry.All.Where(x => MetricRegistry.Permits(x, granted)).Select(x => x.Id), catalog.Items.Select(x => x.Id));
+            Assert.DoesNotContain(catalog.Items, x => x.RequiredPermissions.Contains(PilotMetricsPolicy.ReadPermission));
             Assert.All(catalog.Items, x => Assert.Equal(["view"], x.AllowedActions));
         }
     }

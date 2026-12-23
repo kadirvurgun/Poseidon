@@ -38,6 +38,12 @@ describe('DEV-104 pre-survey checklist panel', () => {
     expect(screen.queryByRole('option', { name: 'Not applicable' })).not.toBeInTheDocument()
   })
 
+  it('sends nothing from an untouched form and says that nothing has changed', async () => {
+    const update = vi.spyOn(surveyApi, 'update'); renderPanel(checklistFixture()); const user = userEvent.setup()
+    const save = screen.getByRole('button', { name: 'Save' }); await waitFor(() => expect(save).toBeEnabled()); expect(screen.queryByText(/^Fix /)).toBeNull()
+    await user.click(save); expect(await screen.findByText('Nothing has changed yet')).toBeVisible(); expect(update).not.toHaveBeenCalled()
+  })
+
   it('keeps the exact key and body after an unknown outcome and retries the same request', async () => {
     const update = vi.spyOn(surveyApi, 'update').mockRejectedValueOnce(new ApiError(503, 'command_outcome_withheld')).mockResolvedValueOnce(checklistFixture({ currentRevision: false }))
     const applied = renderPanel(checklistFixture()); const user = userEvent.setup()
@@ -67,6 +73,6 @@ describe('DEV-104 pre-survey checklist panel', () => {
     await waitFor(() => expect(verify).toHaveBeenCalledTimes(1))
     expect(JSON.parse(verify.mock.calls[0][0].body).decisions).toEqual([{ itemId: other.itemId, expectedItemHash: other.itemHash, decision: 'VERIFIED', reasonCode: null }])
     expect(await screen.findByText('Items not recorded')).toBeVisible()
-    expect(screen.getByText('evidence_required')).toBeVisible()
+    expect(screen.getByText('Missing: evidence')).toBeVisible()
   })
 })

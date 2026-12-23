@@ -43,8 +43,17 @@ public static partial class TugEndpoints
         db.TugOfflineOutcomes.Where(o => o.ActorId == e.ActorId && o.EnrollmentId == e.Id && o.VesselId == e.VesselId && o.JobId == e.JobId);
     private static void TugOfflineEvent(PoseidonDbContext db, TugOfflineEnrollment e, string action, DateTimeOffset now) => db.TugOfflineLifecycles.Add(new() {
         TenantId = e.TenantId, Id = Guid.NewGuid(), EnrollmentId = e.Id, ActorId = e.ActorId, VesselId = e.VesselId, JobId = e.JobId, Action = action, RecordedAt = now });
-    private static bool TugOfflineCurrent(HttpContext h, TugOfflineEnrollment e) => e.RevokedAt == null && Planning(h).Offline.Configured &&
-        Planning(h).Scope(Actor(h), e.VesselId, h.UtcNow()) != null && e.PolicyDigest == Planning(h).Offline.Digest(Planning(h));
+    // OFF-09: the tug planning policy whose Offline section is restricted by the tenant's approved offline policy setting. Planning itself
+    // (scopes, versions) is unchanged; a closed module yields the unconfigured Offline section (offline_policy_denied).
+    private static TugPlanningPolicy OfflinePlanning(HttpContext h)
+    {
+        var planning = Planning(h);
+        var offline = OfflineTenantPolicy.ApplyShared(h, Actor(h)?.TenantId ?? Guid.Empty, OfflinePolicySettingsPolicy.TugPlan, planning.Offline);
+        if (ReferenceEquals(offline, planning.Offline)) return planning;
+        var copy = OfflineTenantPolicy.Clone(planning); copy.Offline = offline ?? new(); return copy;
+    }
+    private static bool TugOfflineCurrent(HttpContext h, TugOfflineEnrollment e) => e.RevokedAt == null && OfflinePlanning(h).Offline.Configured &&
+        OfflinePlanning(h).Scope(Actor(h), e.VesselId, h.UtcNow()) != null && e.PolicyDigest == OfflinePlanning(h).Offline.Digest(OfflinePlanning(h));
     // Ordinary current write, job, vessel, mode, policy and every assigned reference precede inventory/recovery/history.
     private static async Task<(TugJob Job, TugDraftPlan Plan)?> TugOfflineOwner(Guid id, Guid vessel, HttpContext h, PoseidonDbContext db) {
         if (!PlanWrite(Actor(h), vessel) || Planning(h).Scope(Actor(h), vessel, h.UtcNow()) == null) return null;
@@ -58,7 +67,7 @@ public static partial class TugEndpoints
     private static TugOfflineContext TugContext(HttpContext h, TugOfflineEnrollment e) {
         var b = JsonSerializer.Deserialize<TugOfflineValues>(TugProtector(h, e).Unprotect(e.ProtectedBase), OfflineJson)!;
         return new(e.Id, e.TenantId, e.ActorId, e.VesselId, e.JobId, e.DeviceId, e.KeyId, e.Challenge,
-            Planning(h).Offline.Version, TugOfflinePolicy.Source, e.RequestVersion, e.BaseVersion, e.BaseRevision,
+            OfflinePlanning(h).Offline.Version, TugOfflinePolicy.Source, e.RequestVersion, e.BaseVersion, e.BaseRevision,
             b.PlannedStart, b.PlannedEnd, OfflineNow(h), e.ExpiresAt);
     }
     private static TugOfflineResult TugResult(TugOfflineOutcome o) => new(o.CommandId, o.Result, o.ServerVersion, o.Revision, o.ParentCommandId);
@@ -79,7 +88,7 @@ public static partial class TugEndpoints
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, h.RequestAborted);
         var owner = await TugOfflineOwner(id, vessel, h, db);
         if (owner == null) return await Fail(h, 404, "resource_not_found");
-        var p = Planning(h); var now = OfflineNow(h); var a = Actor(h);
+        var p = OfflinePlanning(h); var now = OfflineNow(h); var a = Actor(h);
         if (!p.Offline.Configured) return await Fail(h, 403, "offline_policy_denied");
         if (await TugEnrollments(h, db, vessel, id).CountAsync(e => e.RevokedAt == null, h.RequestAborted) >= 8) return await Fail(h, 409, "enrollment_limit");
         var e = new TugOfflineEnrollment { TenantId = a.TenantId, Id = Guid.NewGuid(), ActorId = a.Id, VesselId = vessel, JobId = id,
@@ -88,6 +97,7 @@ public static partial class TugEndpoints
             CreatedAt = now, ExpiresAt = new[] { now.AddSeconds(p.Offline.LeaseSeconds), p.ExpiresAt }.Min() };
         e.ProtectedBase = TugProtector(h, e).Protect(JsonSerializer.Serialize(new TugOfflineValues(owner.Value.Plan.PlannedStart, owner.Value.Plan.PlannedEnd), OfflineJson));
         db.TugOfflineEnrollments.Add(e); TugOfflineEvent(db, e, "Enrolled", now);
+        OfflineLeaseLedger.Issue(db, OfflineLeaseLedger.Tug, e.TenantId, e.Id, e.ActorId, e.VesselId, now, e.ExpiresAt, e.PolicyDigest);
         try { await db.SaveChangesAsync(h.RequestAborted); await tx.CommitAsync(h.RequestAborted); }
         catch (Exception ex) when (ex is DbUpdateException || PostgresFailure.IsSerialization(ex)) { return await Fail(h, 409, "offline_retry"); }
         return Results.Ok(TugContext(h, e));
@@ -114,7 +124,9 @@ public static partial class TugEndpoints
             if (!TugOfflineCurrent(h, e)) return await Fail(h, 403, "offline_policy_denied");
             if (action == "renew") {
                 // Reauthorization never silently rebases a retained capture.
-                e.ExpiresAt = new[] { now.AddSeconds(Planning(h).Offline.LeaseSeconds), Planning(h).ExpiresAt }.Min(); TugOfflineEvent(db, e, "Renewed", now);
+                await OfflineLeaseLedger.PreserveLegacyWindow(db, OfflineLeaseLedger.Tug, e.TenantId, e.Id, e.ActorId, e.VesselId, e.ExpiresAt, e.PolicyDigest, h.RequestAborted);
+                e.ExpiresAt = new[] { now.AddSeconds(OfflinePlanning(h).Offline.LeaseSeconds), OfflinePlanning(h).ExpiresAt }.Min(); TugOfflineEvent(db, e, "Renewed", now);
+                OfflineLeaseLedger.Issue(db, OfflineLeaseLedger.Tug, e.TenantId, e.Id, e.ActorId, e.VesselId, now, e.ExpiresAt, e.PolicyDigest);
             } else if (e.ExpiresAt <= now) return await Fail(h, 403, "reauthorization_required");
             else if (action == "key") {
                 OfflineKeyEnrollment? key;
@@ -142,7 +154,7 @@ public static partial class TugEndpoints
             }
         } catch (Exception ex) when (ex is JsonException or InvalidDataException or KeyNotFoundException) { return await Fail(h, 400, "invalid_offline_command"); }
         var now = OfflineNow(h);
-        if (c.CommandId == Guid.Empty || c.KeyId != e.KeyId || c.DeviceId != e.DeviceId || c.PolicyVersion != Planning(h).Offline.Version ||
+        if (c.CommandId == Guid.Empty || c.KeyId != e.KeyId || c.DeviceId != e.DeviceId || c.PolicyVersion != OfflinePlanning(h).Offline.Version ||
             c.SourceVersion != TugOfflinePolicy.Source || c.Operation != TugOfflinePolicy.Operation || c.RequestVersion != e.RequestVersion ||
             c.OffsetMinutes is < -840 or > 840 || c.CapturedAt < e.CreatedAt || c.CapturedAt > now || c.CapturedAt >= e.ExpiresAt ||
             c.BaseVersion == 0 || c.ParentCommandId == null && (c.BaseVersion != e.BaseVersion || c.ExpectedServerVersion != null || c.Choice != null || c.Reason != null) ||
@@ -153,6 +165,10 @@ public static partial class TugEndpoints
             return await Fail(h, 403, "invalid_device_proof");
         var previous = await db.TugOfflineOutcomes.SingleOrDefaultAsync(o => o.ActorId == e.ActorId && o.CommandId == c.CommandId, h.RequestAborted);
         if (previous != null) return previous.EnrollmentId == e.Id && previous.Digest == digest ? Results.Ok(TugResult(previous)) : await Fail(h, 409, "idempotency_key_reused");
+        // OFF-01: claimed capture time is judged against the issued lease-window history, never the renewed expiry.
+        var lease = await OfflineLeaseLedger.Judge(db, OfflineLeaseLedger.Tug, e.Id, e.ActorId, e.ExpiresAt, c.CapturedAt, c.OffsetMinutes, now, h.RequestAborted);
+        if (lease == OfflineLeaseJudgement.OutsideWindow) return await Fail(h, 409, "offline_capture_outside_lease");
+        if (lease != OfflineLeaseJudgement.Inside) return await Fail(h, 400, "invalid_offline_command");
         var local = new TugOfflineValues(c.PlannedStart, c.PlannedEnd);
         if (c.ParentCommandId != null) {
             var parent = await TugOutcomes(db, e).SingleOrDefaultAsync(o => o.CommandId == c.ParentCommandId && o.Result == "MaterialConflict", h.RequestAborted);

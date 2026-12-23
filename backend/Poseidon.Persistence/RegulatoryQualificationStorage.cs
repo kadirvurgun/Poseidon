@@ -30,6 +30,8 @@ public sealed class RegulatoryQualificationEvent : ITenantEntity
     public required string ContractJson { get; set; }
     public required string PolicyVersion { get; set; }
     public DateTimeOffset SavedAt { get; set; }
+    // RAD-015: transition evidence (source locator + note) as recorded; null for DRAFT and legacy events.
+    public string? EvidenceJson { get; set; }
 }
 public sealed class RegulatoryFactAttestation : ITenantEntity
 {
@@ -80,7 +82,7 @@ public static class RegulatoryQualificationStorage
             b.HasOne<RegulatoryQualificationHead>().WithMany().HasForeignKey(x => new { x.TenantId, x.RuleId }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<RuleRevision>().WithMany().HasForeignKey(x => new { x.TenantId, Id = x.RuleId, Revision = x.RuleRevision }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<RuleRevision>().WithMany().HasForeignKey(x => new { x.TenantId, Id = x.SupersedingRuleId, Revision = x.SupersedingRuleRevision }).OnDelete(DeleteBehavior.Restrict);
-            b.ToTable("RegulatoryQualificationEvents", t => t.HasCheckConstraint("CK_RegulatoryQualificationEvents", "\"Revision\" > 0 AND \"State\" IN ('DRAFT','IN_REVIEW','ADOPTED','AWAITING','FUTURE_EFFECTIVE','IN_FORCE','SUPERSEDED')"));
+            b.ToTable("RegulatoryQualificationEvents", t => t.HasCheckConstraint("CK_RegulatoryQualificationEvents", "\"Revision\" > 0 AND \"State\" IN ('DRAFT','IN_REVIEW','IN_PRINCIPLE','ADOPTED','AWAITING','FUTURE_EFFECTIVE','IN_FORCE','SUPERSEDED')"));
         });
         model.Entity<RegulatoryFactAttestation>(b => {
             b.HasKey(x => new { x.TenantId, x.Id });

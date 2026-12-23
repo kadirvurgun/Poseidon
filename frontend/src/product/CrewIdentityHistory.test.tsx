@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CrewIdentityHistory } from './CrewIdentityHistory'
+import { formatInstant } from '../lib/datetime'
 
 const fetcher = vi.fn()
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -17,7 +18,7 @@ describe('protected identity history (AUTHORED / NOT RUN)', () => {
   it('loads only on explicit expansion and renders safe action metadata while excluding unexpected private fields', async () => {
     render(<CrewIdentityHistory {...props} />); expect(fetcher).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Identity action history' }))
-    expect(await screen.findByText('2 · LegacyConversion · 2026-11-01T10:00:00Z')).toBeVisible()
+    expect(await screen.findByText(/^2 · LegacyConversion ·/)).toBeVisible(); expect(screen.getByText(formatInstant('2026-11-01T10:00:00Z'))).toBeVisible()
     expect(screen.getByText('Historical private values are unavailable.')).toBeVisible()
     expect(screen.queryByText('FICTIONAL forbidden history value')).not.toBeInTheDocument()
     expect(fetcher.mock.calls[0][0]).toBe(`/api/v1/vessels/${props.vessel}/crew/${props.assignment}/person/history`)
@@ -41,7 +42,7 @@ describe('protected identity history (AUTHORED / NOT RUN)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Identity action history' }))
     fetcher.mockResolvedValue(json({ items: [{ revision: 9, operation: 'Declaration', savedAt: 'new-person-time' }] }))
     rerender(<CrewIdentityHistory {...props} assignment="33333333-3333-3333-3333-333333333333" />)
-    await screen.findByText('9 · Declaration · new-person-time')
+    await screen.findByText(/^9 · Declaration ·/); expect(screen.getByText('new-person-time')).toBeVisible()
     complete(json({ items: [{ revision: 1, operation: 'OLD-PERSON', savedAt: 'old' }] }))
     await waitFor(() => expect(screen.queryByText(/OLD-PERSON/)).not.toBeInTheDocument())
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }); fireEvent(window, new Event('offline'))

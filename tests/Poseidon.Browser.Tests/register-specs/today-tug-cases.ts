@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 // AUTHORED / DEFERRED. The existing real signed-provider HTTPS host must provision
 // the disposable writer's Tug mode and scoped ordinary write capabilities.
@@ -18,7 +19,7 @@ async function currentTugToday(page: Page) {
     expect(create.status()).toBe(200);
     const original = await create.json();
     await page.goto(`/app/today/${vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByText(/Tug draft planning: Available/)).toBeVisible();
     const article = page.getByRole('article', { name: `Tug job ${id}`, exact: true });
     // The same server-owned mixed feed is genuinely paged. No route mocking or

@@ -15,7 +15,7 @@ Demo yolculuğu, gerçek römorkör ekranlarında **sentetik, imzasız ve doğru
 - **Tug Master:** gemideki karar adımlarının (hazırlık GO, yürütme) uçtan uca nerede durduğunu görmek için (13.03 §3).
 
 ## Başlamadan önce
-- Römorkörü seçin; römorkör seçili değilse sayfa "Devam etmek için bir römorkör seçin." gösterir.
+- Römorkörü seçin; römorkör seçili değilse sayfa görebildiğiniz römorkörleri bir listede gösterir.
 - Sayfayı bir işle açarsanız adım bağlantıları o işi de taşır.
 - Her bağlantı gerçek ekranı açar; o ekranın kendi yetki kuralları geçerlidir.
 

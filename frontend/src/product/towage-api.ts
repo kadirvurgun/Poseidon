@@ -11,6 +11,7 @@ export const ackStates = ['NOT_APPLICABLE', 'PENDING', 'COMPLETE', 'DISPUTED'] a
 export const riskStates = ['READY', 'ATTENTION', 'BLOCKED', 'REVIEW_REQUIRED'] as const
 export const positions = ['CENTRE_LEAD_FORWARD', 'CENTRE_LEAD_AFT', 'PORT_BOW', 'STARBOARD_BOW', 'PORT_QUARTER', 'STARBOARD_QUARTER', 'ALONGSIDE_PORT', 'ALONGSIDE_STARBOARD', 'ESCORT', 'STANDBY'] as const
 export const methods = ['TOWING_ON_LINE', 'PUSH_PULL', 'PUSHING_ONLY', 'MADE_FAST_ALONGSIDE', 'ESCORT'] as const
+export const gearKinds = ['Winch', 'TowHook', 'Towline', 'EmergencyRelease', 'FiFi'] as const
 export const lineSources = ['TUG_LINE', 'SHIP_LINE'] as const
 export const limitParameters = ['WIND_SPEED', 'SIGNIFICANT_WAVE_HEIGHT', 'CURRENT', 'VISIBILITY', 'SPEED_THROUGH_WATER', 'MIN_BOLLARD_PULL_MARGIN'] as const
 export const scenarios = ['TUG_PROPULSION_LOSS', 'SHIP_PROPULSION_OR_STEERING_LOSS', 'TOWLINE_PARTING', 'COMMUNICATION_LOSS', 'GIRTING_OR_CAPSIZE_RISK', 'LIMITS_EXCEEDED', 'PERSON_OVERBOARD', 'FIRE_OR_FLOODING', 'OTHER'] as const
@@ -19,7 +20,9 @@ export const highRiskTypes = ['HOT_WORK', 'ENCLOSED_SPACE', 'WORKING_ALOFT', 'EL
 export const nextActions = ['RESOLVE_STOP', 'RENEW_EXPIRED', 'COMPLETE_REQUIRED', 'REASSESS', 'WAIT_SOURCE', 'OPEN_OWNER', 'NONE'] as const
 
 export type TugRole = { tugId: string; position: string | null; method: string | null; coordinating: boolean; lineSource: string | null; connectionPoint: string | null
-  towlineItemId: string | null; emergencyReleaseItemId: string | null }
+  towlineItemId: string | null; emergencyReleaseItemId: string | null
+  // The towing gear this work needs from the tug. Left out: the plan does not say it, which is not the same as "nothing".
+  requiredEquipment?: string[] | null }
 export type Limit = { parameter: string; value: string | null; sourceRef: string | null }
 export type Item = { id: string; description: string }
 export type PlanContent = { tugs: TugRole[]; informationExchange: string | null; limits: Limit[]
@@ -36,7 +39,9 @@ export type PlanView = { vesselId: string; jobId: string; jobRevision: number; r
   approvalAuthority: string; sourceVersion: string }
 export type Participant = { actorId: string; role: string; tugId: string | null }
 export type BriefingContent = { weather: string | null; current: string | null; visibility: string | null; hazards: Item[]; preventiveBarriers: Item[]; mitigatingBarriers: Item[]
-  stopWorkAuthority: string | null; stopWorkTriggers: Item[]; emergencyArrangements: string | null; riskAssessmentId: string | null; participants: Participant[] }
+  stopWorkAuthority: string | null; stopWorkTriggers: Item[]; emergencyArrangements: string | null; riskAssessmentId: string | null; participants: Participant[]
+  // Older records do not have these fields; they stay away until somebody fills them in, so that the hash of those records does not change.
+  wind?: string | null; seaState?: string | null; traffic?: string | null; communicationCheck?: string | null; notes?: string | null }
 export type Briefing = { id: string; vesselId: string; jobId: string; revision: number; version: number; state: typeof briefingStates[number]; content: BriefingContent; hash: string
   planRevision: number | null; riskRevision: number | null; provenance: string; savedAt: string }
 export type BriefingView = { vesselId: string; jobId: string; briefing: Briefing | null; blockers: string[]; acknowledgementState: typeof ackStates[number]
@@ -82,7 +87,8 @@ function planContent(c: unknown): PlanContent {
   if (!object(c) || !list(c.tugs, 12) || !opt(c.informationExchange) || !list(c.limits, 12) || !object(c.communication) || !object(c.emergencyRelease) ||
     !list(c.contingencies, 30) || !object(c.snapBack) || !(c.snapBack.zonesMarked === null || typeof c.snapBack.zonesMarked === 'boolean') || !items(c.snapBack.controls)) fail()
   for (const t of c.tugs as unknown[]) if (!object(t) || !guid(t.tugId) || !(t.position === null || oneOf(t.position, positions)) || !(t.method === null || oneOf(t.method, methods)) ||
-    typeof t.coordinating !== 'boolean' || !(t.lineSource === null || oneOf(t.lineSource, lineSources)) || !opt(t.connectionPoint, 200) || !optGuid(t.towlineItemId) || !optGuid(t.emergencyReleaseItemId)) fail()
+    typeof t.coordinating !== 'boolean' || !(t.lineSource === null || oneOf(t.lineSource, lineSources)) || !opt(t.connectionPoint, 200) || !optGuid(t.towlineItemId) || !optGuid(t.emergencyReleaseItemId) ||
+    !(t.requiredEquipment == null || list(t.requiredEquipment, 5) && t.requiredEquipment.every(k => oneOf(k, gearKinds)))) fail()
   for (const l of c.limits as unknown[]) if (!object(l) || !oneOf(l.parameter, limitParameters) || !opt(l.value, 12) || !opt(l.sourceRef, 200)) fail()
   for (const x of c.contingencies as unknown[]) if (!object(x) || !guid(x.id) || !oneOf(x.scenario, scenarios) || !text(x.action)) fail()
   const m = c.communication, e = c.emergencyRelease
@@ -106,7 +112,7 @@ export function decodePlanView(v: unknown, vessel: string, job: string): PlanVie
   return v as unknown as PlanView
 }
 function briefingContent(c: unknown): BriefingContent {
-  if (!object(c) || ![c.weather, c.current, c.visibility, c.stopWorkAuthority, c.emergencyArrangements].every(x => opt(x)) || !items(c.hazards) || !items(c.preventiveBarriers) ||
+  if (!object(c) || ![c.weather, c.current, c.visibility, c.stopWorkAuthority, c.emergencyArrangements, c.wind ?? null, c.seaState ?? null, c.traffic ?? null, c.communicationCheck ?? null, c.notes ?? null].every(x => opt(x)) || !items(c.hazards) || !items(c.preventiveBarriers) ||
     !items(c.mitigatingBarriers) || !items(c.stopWorkTriggers) || !optGuid(c.riskAssessmentId) || !list(c.participants, 50) ||
     (c.participants as unknown[]).some(p => !object(p) || !guid(p.actorId) || !oneOf(p.role, participantRoles) || !optGuid(p.tugId))) fail()
   return c as unknown as BriefingContent
@@ -129,6 +135,7 @@ export function decodeBriefingView(v: unknown, vessel: string, job: string): Bri
   revisions(v.revisions); authorities(v.authorities)
   return v as unknown as BriefingView
 }
+export const highRiskPermitStates = ['UNKNOWN', 'UNCONFIRMED', 'VALID', 'REVIEW_REQUIRED', 'SUSPENDED', 'EXPIRED', 'CLOSED'] as const
 export function decodeHighRiskPage(v: unknown): HighRiskPage {
   if (!object(v) || !list(v.items, 20) || !int(v.offset) || !int(v.limit, 1) || typeof v.hasMore !== 'boolean' || !strings(v.coverage, 32) || !list(v.vessels, 500) ||
     !list(v.fleets, 500) || !time(v.evaluatedAt) || !text(v.scoring, 200)) fail()
@@ -140,9 +147,10 @@ export function decodeHighRiskPage(v: unknown): HighRiskPage {
       !int(r.criticalBlockers) || !int(r.reviewItems) || !text(r.link, 300) || !String(r.link).startsWith('/app/')) fail()
     const why = r.why as unknown[]
     if (why.some(d => !object(d) || !text(d.dimension, 40) || !text(d.state, 20) || !text(d.reason, 120) || !optGuid(d.sourceId))) fail()
-    // Defense in depth: a critical blocker can never coexist with "no action", and permit stays UNKNOWN until a PTW source exists.
+    // Defense in depth: a critical blocker can never coexist with "no action". The permit column is UNKNOWN (no linked permit, no PTW read right)
+    // or the effective authorization of the linked permit (50.01 N35); a stored workflow state such as APPROVED or ACTIVE is never accepted here.
     if ((r.criticalBlockers as number) > 0 && r.nextAction.kind === 'NONE') fail()
-    if (r.permitState !== 'UNKNOWN') fail()
+    if (!highRiskPermitStates.includes(r.permitState as typeof highRiskPermitStates[number])) fail()
   }
   return v as unknown as HighRiskPage
 }

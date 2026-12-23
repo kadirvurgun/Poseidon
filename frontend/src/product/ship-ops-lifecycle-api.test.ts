@@ -43,7 +43,7 @@ describe('T-OPS2-006 downtime lifecycle contract', () => {
     expect(() => decodeDowntimeLifecycle({ ...downtimeLifecycleFixture(), authorities: [] }, shipOpsVessel, shipOpsRecordId)).toThrow()
   })
   it('keeps Loss of Hire a candidate and requires the no-entitlement qualifier', () => {
-    expect(() => decodeDowntimeLifecycle({ ...downtimeLifecycleFixture(), lossOfHireCandidate: 'YES' }, shipOpsVessel, shipOpsRecordId)).toThrow()
+    expect(() => decodeDowntimeLifecycle({ ...downtimeLifecycleFixture(), lossOfHireCandidate: 'ENTITLED' }, shipOpsVessel, shipOpsRecordId)).toThrow()
     expect(() => decodeDowntimeLifecycle({ ...downtimeLifecycleFixture(), qualifications: ['CLAIM_EVIDENCE_LINK_IS_NOT_VERIFICATION'] }, shipOpsVessel, shipOpsRecordId)).toThrow()
     expect(() => decodeDowntimeLifecycle({ ...downtimeLifecycleFixture(), allowedActions: ['APPROVE_CLAIM'] }, shipOpsVessel, shipOpsRecordId)).toThrow()
   })

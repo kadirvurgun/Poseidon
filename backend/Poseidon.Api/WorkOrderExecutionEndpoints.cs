@@ -22,7 +22,13 @@ public sealed record WorkOrderExecutionDto(Guid WorkOrderId,Guid VesselId,long R
     bool ExecutedByCurrentActor,string SourceVersion,string Hash,string Provenance,DateTimeOffset SavedAt,bool CurrentRevision,string Qualification);
 public sealed record WorkOrderExecutionCapabilitiesDto(bool CanRelease,bool CanExecute,bool CanVerify,bool CanClose,string[] EvidenceKinds,string[] FileKinds,string[] ReturnReasons,
     WorkOrderOfflineDto Offline,string SourceVersion,string Qualification);
-public sealed record WorkOrderExecutionViewDto(Guid WorkOrderId,Guid VesselId,long WorkOrderRevision,uint WorkOrderVersion,WorkOrderExecutionCapabilitiesDto Capabilities,WorkOrderExecutionDto? Current);
+// PreparedByCurrentActor: the reader wrote a revision of the work order, so the reader may not release it (UAT5 T13, makerâ‰ checker).
+public sealed record WorkOrderExecutionViewDto(Guid WorkOrderId,Guid VesselId,long WorkOrderRevision,uint WorkOrderVersion,WorkOrderExecutionCapabilitiesDto Capabilities,WorkOrderExecutionDto? Current,WorkOrderContextDto Context,
+    bool PreparedByCurrentActor);
+// Accounts hold no name: a person is shown by the roles of the membership. Null: nobody yet.
+public sealed record WorkOrderRiskDto(Guid Id,string AssessmentNo,string State);
+// PermitState: the product holds no permit to work, so it is unknown. RiskState: AVAILABLE | ACCESS_REQUIRED; no linked assessment is an empty list, never "not needed".
+public sealed record WorkOrderContextDto(string[][] ExecutedBy,string[]? VerifiedBy,string PermitState,string RiskState,WorkOrderRiskDto[] Risks);
 public sealed record WorkOrderExecutionHistoryDto(WorkOrderExecutionDto[] Items,int Offset,int Limit,bool HasMore);
 
 // Read-only contracts for other modules (WP-C PMS command center). Each implementation enforces the
@@ -69,6 +75,10 @@ public static class WorkOrderExecutionEndpoints
         "RELEASE" or "REQUIREMENTS"=>Release(h,a,vessel), "START" or "SUBMIT"=>Execute(a,vessel), "VERIFY" or "RETURN"=>Verify(h,a,vessel), "CLOSE"=>Close(h,a,vessel), _=>false };
     internal static string Rights(TrustedActor a)=>RegisterStorage.Hash(JsonSerializer.Serialize(new{a.Id,a.TenantId,a.RoleContext,a.TenantWideRead,a.TenantWideManage,
         permissions=a.Permissions.Order(StringComparer.Ordinal),vessels=a.VesselGrants.OrderBy(v=>v.VesselId).ThenBy(v=>v.CanEdit)},Json));
+    // UAT5 T13 (59.04 paragraph:116 PLANNEDâ†’RELEASED; 63.01 paragraph:2059 makerâ‰ checker): whoever wrote any revision of the work order
+    // never releases it. A different human with workorder.release does; the refusal is 403 separation_of_duties.
+    internal static Task<bool> PreparedBy(PoseidonDbContext db,Guid vessel,Guid workOrder,Guid actor,CancellationToken ct)=>
+        db.WorkOrderRevisions.AsNoTracking().AnyAsync(r=>r.VesselId==vessel && r.WorkOrderId==workOrder && r.ActorId==actor,ct);
     internal static Task<IResult> ReadFail(HttpContext h,int status,string code)=>Fail(h,"WorkOrderExecutionRead",status,code);
     internal static Task<IResult> CommandFail(HttpContext h,int status,string code)=>Fail(h,"WorkOrderExecutionCommand",status,code);
     private static async Task<IResult> Fail(HttpContext h,string action,int status,string code) {
@@ -130,7 +140,20 @@ public static class WorkOrderExecutionEndpoints
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,"WorkOrderExecutionRead","Success",resourceId:id);
         if(!await Fence(h,vessel,rights,records))return await ReadFail(h,403,"permission_denied");
         if(history)return Results.Ok(new WorkOrderExecutionHistoryDto(records,offset,25,rows.Length>25));
-        return Results.Ok(new WorkOrderExecutionViewDto(id,vessel,order.Revision,order.Version,Capabilities(h,a,vessel,id,head?.State),records.FirstOrDefault()));
+        return Results.Ok(new WorkOrderExecutionViewDto(id,vessel,order.Revision,order.Version,Capabilities(h,a,vessel,id,head?.State),records.FirstOrDefault(),
+            await Context(h,db,a,vessel,id,records.Length==0?null:Content(rows[0])),await PreparedBy(db,vessel,id,a.Id,h.RequestAborted)));
+    }
+
+    internal static string[] Roles(HttpContext h,Guid tenant,Guid actor)=>[..h.RequestServices.GetRequiredService<FederationSettings>().People(tenant).Where(m=>m.ActorId==actor)
+        .SelectMany(m=>MembershipRoleBundles.All.Where(b=>(m.RoleReferences??[]).Contains(b.RoleId.ToString("D"),StringComparer.OrdinalIgnoreCase))).Select(b=>b.Code).Distinct()];
+    private static async Task<WorkOrderContextDto> Context(HttpContext h,PoseidonDbContext db,TrustedActor a,Guid vessel,Guid id,WorkOrderExecutionContent? content) {
+        var risks=new List<WorkOrderRiskDto>();
+        if(RiskAssessmentEndpoints.CanRead(a)) {
+            var key=id.ToString("D");
+            foreach(var r in await db.RiskAssessments.AsNoTracking().Where(r=>r.VesselId==vessel && r.LinksJson.Contains(key)).OrderBy(r=>r.AssessmentNo).Take(20).Select(r=>new{r.Id,r.AssessmentNo,r.State,r.LinksJson}).ToArrayAsync(h.RequestAborted))
+                if((JsonSerializer.Deserialize<RiskLinkPin[]>(r.LinksJson,RiskCommands.Json)??[]).Any(l=>l.Kind=="WorkOrder" && l.Id==id))risks.Add(new(r.Id,r.AssessmentNo,r.State));
+        }
+        return new([..(content?.Executors??[]).Select(x=>Roles(h,a.TenantId,x))],content?.Verification is {} v?Roles(h,a.TenantId,v.ActorId):null,"UNKNOWN",RiskAssessmentEndpoints.CanRead(a)?"AVAILABLE":"ACCESS_REQUIRED",[..risks]);
     }
 
     private sealed record Envelope(TrustedActor Actor,Guid Vessel,string Key,string Rights);
@@ -242,10 +265,19 @@ public static class WorkOrderExecutionEndpoints
                     r.RecordVersion==command.WorkOrderVersion && r.SourceVersion==WorkOrderPolicy.SourceVersion &&
                     db.WorkOrders.Any(w=>w.Id==id && w.VesselId==e.Vessel && w.Revision==r.Revision && w.Version==command.WorkOrderVersion),h.RequestAborted);
                 if(revision==null)return (null,0,0,"",await CommandFail(h,409,"source_revision_changed"));
+                if(await PreparedBy(db,e.Vessel,id,e.Actor.Id,h.RequestAborted))return (null,0,0,"",await CommandFail(h,403,"separation_of_duties"));
                 return (WorkOrderExecutionPolicy.Released(e.Actor.Id,now,revision.Hash,command.RequiredEvidence),revision.Revision,revision.RecordVersion,revision.Hash,null);
             }
-            var (next,problem)=WorkOrderExecutionPolicy.Apply(Content(current!),command.Action,e.Actor.Id,now,command.RequiredEvidence,command.ExpectedEvidenceHash,command.ReasonCode);
+            var before=Content(current!);
+            // NP-01/02 safety QA7: every account of the actor's person stands as the actor (person sets compared directly, PersonIdentity.Same).
+            var same=await PersonAccounts.Matcher(db,[e.Actor.Id,..before.Executors,..new[]{before.Start?.ActorId,before.Submission?.ActorId}.OfType<Guid>()],h.RequestAborted);
+            var actorId=e.Actor.Id;Func<Guid,Guid> person=x=>same(x,actorId)?actorId:x;
+            var (next,problem)=WorkOrderExecutionPolicy.Apply(before,command.Action,e.Actor.Id,now,command.RequiredEvidence,command.ExpectedEvidenceHash,command.ReasonCode,person);
             if(problem!=null)return (null,0,0,"",await CommandFail(h,problem.Status,problem.Code));
+            // NP-02 QA4: the verifier is a second person only when it is known who acts.
+            // NP-02 QA5: symmetric; every executor, starter and submitter account must be resolved to a person as well (PersonAccounts.Distinct).
+            if(command.Action=="VERIFY" && await PersonAccounts.Distinct(db,e.Actor.Id,[..before.Executors.Select(x=>(Guid?)x),before.Start?.ActorId,before.Submission?.ActorId],h.RequestAborted) is{} distinct)
+                return (null,0,0,"",await CommandFail(h,409,distinct==PersonAccounts.SamePerson?"separation_of_duties":distinct));
             return (next,current!.WorkOrderRevision,current.WorkOrderVersion,current.WorkOrderHash,null);
         });
     }

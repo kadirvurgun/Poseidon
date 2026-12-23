@@ -16,19 +16,19 @@ Risk değerlendirmesi sayfası, bir gemideki iş veya operasyon için tehlikeler
 - **Mürettebat / OOW / Mühendis:** katılımcı olarak onaylanan değerlendirmeyi kendi adına teyit etmek veya itiraz etmek için (13.03 §6).
 
 ## Başlamadan önce
-- Risk değerlendirmelerini açmak için bir gemi seçin. Okumak için risk okuma, taslak yazmak için risk yazma yetkisi ve o gemide düzenleme kapsamı gerekir. İnceleme kararı için risk onay, teyit için risk teyit yetkisi gerekir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin değerlendirmeleriyle açılır; **Gemi** sütunu ve süzgeciyle daraltabilirsiniz. Okumak için risk okuma, taslak yazmak için risk yazma yetkisi ve o gemide düzenleme kapsamı gerekir. İnceleme kararı için risk onay yetkisi ve tek bir insan üyeliği, teyit için risk teyit yetkisi gerekir.
 - Derecelendirme için kiracıda yayımlanmış bir risk yöntemi (matris) olmalıdır. Yoksa derecelendirmeler **Değerlendirilmedi** kalır. Matrisi kiracı HSEQ sahibi yapılandırır, başka bir kişi yayımlar (Risk şablon kütüphanesi sayfası).
 - Risk komutları güncel çevrimiçi bağlantı ister; çevrimdışıyken hiçbir şey kuyruğa alınmaz veya onaylanmaz.
 
 ## Adım adım
-1. Gemiyi seçin ve listeden bir değerlendirmeyi açın ya da **Yeni değerlendirme** düğmesine basın.
+1. Bir değerlendirmeyi okumak için satıra basın. Taslak veya iade edilmiş değerlendirmede **Düzenle** de vardır; incelemedeki veya onaylı değerlendirme yalnız görüntülenir. Yeni kayıt için **Yeni** düğmesine basın; birden çok gemiye yazabiliyorsanız önce gemiyi seçersiniz.
 2. **Değerlendirme numarası** girin. İsterseniz **İş türü** girip **Yayımlanmış şablondan başla (yalnız kopya)** ile uygun bir şablonu seçin; şablon yeni taslağa yalnız kopyalanır.
 3. **Başlık**, **Operasyon / iş bağlamı**, **İş türü**, **İş kapsamı** ve **Risk yöntemi** alanlarını doldurun. **İşi durdurma gerekli** için **Evet**, **Hayır** veya **Bilinmiyor** seçin ve gerekiyorsa **İşi durdurma koşulları** yazın.
 4. **Tehlike ekle** ile her tehlike için **İş adımı**, **Olası sonuçlar**, **Başlangıç riski** ve **Kalıntı risk** (Olasılık, Şiddet, Gerekçe) girin. **Kontrol ekle** ile **Kontrol önlemleri**, **Kontrol sorumlusu** ve **Bariyer referansları** ekleyin.
-5. **Katılımcılar** alanına satır başına aktör kimliği ve rol yazın. Gerekirse **Bağlantı ekle** ile ilgili kayıtları bağlayın.
+5. **Katılımcılar** bölümünde rolü ve kişiyi listeden seçin. Kişiler hesap rolleriyle gösterilir ve yalnız alındı bildirebilecek kişiler sunulur. **Bağlantı ekle** ile römorkör işi, iş emri, arıza, duruş veya kanıtı adıyla seçin. İptal edilmiş veya artık bulunmayan bir kayıt, siz kaldırana kadar **İncelemeye gönder** adımını engeller.
 6. **Taslağı kaydet**, ardından **İncelemeye gönder** düğmesine basın. **Engelleyen maddeler** listesi eksikleri gösterir.
 7. İnceleyici, en az 10 karakterlik **Gerekçe** yazıp **Onayla (insan inceleme kaydı)** veya **İade et** düğmesine basar.
-8. Onaydan sonra her katılımcı kendi adına **Teyit et** veya gerekçeyle **İtiraz et** düğmesine basar. Değişiklik gerekirse **Revize et (yeni taslak açar)** kullanılır.
+8. **Katılımcılar** kimin yanıt verdiğini gösterir. Onaydan sonra her katılımcı kendi adına **Teyit et** veya gerekçeyle **İtiraz et** düğmesine basar. Değişiklik gerekirse **Revize et (yeni taslak açar)** kullanılır.
 
 ## Durumlar ne anlama gelir
 - **Taslak / İncelemede / İade edildi / Onaylandı (insan kaydı):** değerlendirmenin yaşam döngüsü. Onaylandı bir insan inceleme kaydıdır; çalışma izni değildir.
@@ -38,7 +38,7 @@ Risk değerlendirmesi sayfası, bir gemideki iş veya operasyon için tehlikeler
 - **Sabitlendikten sonra değişti / Kullanılamıyor:** bağlı kayıt sabitlendiği revizyondan sonra değişti veya artık erişilemiyor; yeniden inceleyin.
 
 ## Yapamazsınız / dikkat
-- İnceleme döngüsünün yazarı veya gönderen kişi aynı değerlendirmeyi onaylayamaz (görev ayrılığı).
+- Değerlendirmeyi herhangi bir zamanda yazan, gönderen veya değişikliğe açan kişi, sonraki incelemelerde de onu onaylayamaz ve iade edemez (görev ayrılığı).
 - Herkes yalnız kendi adına ve tam onaylanan revizyon için teyit verir.
 - Buradaki onay çalışma izni, uzman risk kabulü veya HSE kapısı değildir. İşe başlama ve işi durdurma kararı Master veya Tug Master'dadır.
 - Şablondan başlatılan taslağa derecelendirme, imza, katılımcı teyidi veya onay taşınmaz.

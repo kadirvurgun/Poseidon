@@ -1,0 +1,10 @@
+// DESIGN-D5-20261206: shared dashboard / analysis / report / matrix / calendar / decision / compare patterns.
+export { KpiStrip, type KpiItem, type KpiState, type KpiTone } from './kpi-strip'
+export { PeriodPicker, periodBefore, type Period } from './period-picker'
+export { ChartCard, BarList, type BarItem } from './chart-card'
+export { ReportCardGrid, ReportCard, RunPanel } from './report-card'
+export { MatrixGrid, MatrixLegend, useMatrixStateText, type MatrixAxis, type MatrixCell, type MatrixCellState } from './matrix-grid'
+export { TimeLane, monthTicks, type LaneBar, type LaneRow, type LaneTone } from './time-lane'
+export { DecisionGate, GateList, HumanDecisionNote, type GateItem, type GateKind } from './decision-gate'
+export { DiffColumns, type DiffRow, type DiffStatus } from './diff-columns'
+export { insightsCopy, useInsightsCopy, fillText, type InsightsCopy } from './insights-copy'

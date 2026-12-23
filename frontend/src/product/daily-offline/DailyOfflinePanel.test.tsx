@@ -158,3 +158,10 @@ it('recovering a resolved original outcome preserves history without reopening a
   expect(screen.queryByRole('region', { name: 'Daily material conflict' })).not.toBeInTheDocument()
   expect(rows[0].outcome?.result).toBe('MaterialConflict')
 })
+
+it('names the link that the server refused instead of an unknown outcome and keeps the capture', async () => {
+  app.captures.mockResolvedValue([pending()]); app.replay.mockRejectedValueOnce(new ApiError(400, 'linked_resource_unavailable', { voyage_id: ['linked_resource_unavailable'] }))
+  const p = props(); render(<DailyOfflinePanel {...p} />); await authorize(); await userEvent.click(screen.getByRole('button', { name: 'Send exact queued command' }))
+  expect(await screen.findByText(/^Voyage reference: The linked record is not available to you/)).toBeVisible(); expect(screen.queryByText(/Submission outcome unknown/)).toBeNull(); expect(p.onCommitted).not.toHaveBeenCalled()
+  expect(screen.getByRole('button', { name: 'Send exact queued command' })).toBeEnabled()
+})

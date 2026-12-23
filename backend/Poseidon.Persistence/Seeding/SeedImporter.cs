@@ -35,12 +35,14 @@ public static class SeedImporter
             db.RegulatoryDrafts.Add(draft);
             db.RegulatoryDraftRevisions.Add(draft.Snapshot());
         }
-        await TugFixtures.AddMissingAsync(db, data.Vessels, cancellationToken).ConfigureAwait(false);
+        // B1 QA (13.12.2026): fixtures skip a vessel that is already retired in this database; the vessel row itself is never changed.
+        var fixtureData = await RetiredVesselGuard.WithoutRetiredVesselsAsync(db, data, cancellationToken).ConfigureAwait(false);
+        await TugFixtures.AddMissingAsync(db, fixtureData.Vessels, cancellationToken).ConfigureAwait(false);
         // Tow equipment fixtures are optional like the other S7 fixtures (RiskFixtures, pre-survey): not part
         // of the default seed, so the default seed audit counts asserted by PostgresSeedTests stay exact.
-        await TechnicalFixtures.AddMissingAsync(db, data.Vessels, cancellationToken).ConfigureAwait(false);
-        await CrewFixtures.AddMissingAsync(db, data.Vessels, cancellationToken).ConfigureAwait(false);
-        await HrFixtures.AddMissingAsync(db, data.Companies, data.Vessels, cancellationToken).ConfigureAwait(false);
+        await TechnicalFixtures.AddMissingAsync(db, fixtureData.Vessels, cancellationToken).ConfigureAwait(false);
+        await CrewFixtures.AddMissingAsync(db, fixtureData.Vessels, cancellationToken).ConfigureAwait(false);
+        await HrFixtures.AddMissingAsync(db, data.Companies, fixtureData.Vessels, cancellationToken).ConfigureAwait(false);
         foreach (var vessel in data.Vessels) {
             if (await db.Credentials.FindAsync([vessel.TenantId, vessel.Id], cancellationToken) != null) continue;
             db.Credentials.Add(new Credential { TenantId = vessel.TenantId, Id = vessel.Id, VesselId = vessel.Id,

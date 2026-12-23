@@ -1,6 +1,7 @@
 import { ApiError, request } from './api'
 import { calendar, timestamp } from './date-validation'
 import { isGuid } from './identifiers'
+import { isReferenceToken } from './record-reference-api'
 import { workOrderFieldInfo, workOrderSchema, workOrderSourceVersion, type WorkOrderFieldDefinition, type WorkOrderFields } from './work-order-fields'
 export type WorkOrderPlanPin = { id: string; revision: number; version: number; hash: string; sourceVersion: 'poseidon.maintenance-plan-context.v1' }
 export type WorkOrderRecord = { id: string; vesselId: string; revision: number; version: number; fields: WorkOrderFields; plan: WorkOrderPlanPin | null; sourceVersion: string; hash: string; provenance: string; savedAt: string; state: 'DRAFT'; qualification: 'REVIEW_REQUIRED'; blockers: string[]; currentRevision: boolean; canEdit: boolean }
@@ -23,7 +24,7 @@ function validFact(v: unknown, field: WorkOrderFieldDefinition) {
   if (!exact(v, ['state', 'value'])) return false
   if (v.state === 'Missing' || v.state === 'Unknown') return v.value === null
   if (field.knownUnavailable || v.state !== 'Known' || !text(v.value, field.type === 'Narrative' ? 4000 : 256, field.type === 'Narrative')) return false
-  return (field.type !== 'Code' || field.options.includes(v.value)) && (field.type !== 'Date' || calendar(v.value)) && (field.type !== 'Number' || v.value.length <= 48 && /^-?[0-9]+(?:\.[0-9]+)?$/.test(v.value))
+  return (field.type !== 'Code' || field.options.includes(v.value)) && (field.type !== 'Reference' || isReferenceToken(v.value)) && (field.type !== 'Date' || calendar(v.value)) && (field.type !== 'Number' || v.value.length <= 48 && /^-?[0-9]+(?:\.[0-9]+)?$/.test(v.value))
 }
 export function workOrderInputErrors(fields: WorkOrderFields): Record<string, string[]> {
   const errors: Record<string, string[]> = Object.fromEntries(workOrderSchema().filter(field => !validFact(fields[field.key], field)).map(field => [field.key, ['invalid_declared_value']]))

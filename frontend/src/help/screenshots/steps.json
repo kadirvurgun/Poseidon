@@ -640,7 +640,8 @@
         "name": {
          "tr": "Araç çalışma alanları",
          "en": "Vessel workspaces"
-        }
+        },
+        "nth": 1
        }
       },
       {
@@ -654,7 +655,8 @@
         "name": {
          "tr": "Araç çalışma alanları",
          "en": "Vessel workspaces"
-        }
+        },
+        "nth": 1
        }
       },
       {
@@ -668,7 +670,8 @@
         "name": {
          "tr": "Araç çalışma alanları",
          "en": "Vessel workspaces"
-        }
+        },
+        "nth": 1
        }
       }
      ]
@@ -1138,7 +1141,11 @@
      ],
      "targets": [
       {
-       "role": "table",
+       "role": "list",
+       "name": {
+        "tr": "Kategori",
+        "en": "Category"
+       },
        "within": {
         "role": "region",
         "name": {

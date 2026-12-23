@@ -15,15 +15,15 @@ Drydock planning holds the selected vessel's **drydock packages** (project, ship
 - **Chief Engineer:** to follow how the scope links to defect and work order records and, with permission, verify a package someone else completed (13.03 §5).
 
 ## Before you start
-- Select the right vessel. If no vessel is selected, the page says **Select a vessel from the workspace to continue.**
+- The page lists the drydock packages of every vessel you can see. With a vessel selected the same list shows only its packages, with their time lane below it.
 - You need drydock read access to see packages. Creating, editing and changing status need write access; verifying needs verify access.
 - Have the identifiers and revisions of the work order, defect, certificate and survey checklist records you will link.
 
 ## Step by step
-1. Open a package from the list, or create an empty draft with **Create drydock package**.
+1. Press a row to read a package; **Edit** opens its form while it may be edited. For a new one press **New**, choose the vessel and use **Create drydock package**.
 2. Fill in **Drydock project**, **Shipyard**, **Planned start** and **Planned finish**.
 3. Add items with **Add scope item**; enter the **Scope item** type, **Title**, **Work package**, **Class requirement**, **Statutory requirement** and **Priority**.
-4. On each item, use **Add link** and enter the **Record type**, **Record identifier** and **Pinned revision**.
+4. On each item, use **Add link** and choose the **Record type** and then the **Record** by number and title. The present revision is kept with the link. Without the right to read that module you cannot choose its records; a saved link stays.
 5. For completion, add an evidence reference under **Completion evidence** with **Add**. Then press **Save**.
 6. Check the **Planning blockers** or **Completion blockers** list. Under **Change status**, choose an **Action** (**Plan**, **Back to draft**, **Start drydock**, **Complete drydock**, **Cancel package**) and confirm it. Cancelling needs a note. Only the actions valid for the current state are offered; a package can be cancelled only while Draft or Planned.
 7. On a completed package that you did not complete, write a **Reason** of at least 10 characters and use **Verify record** or **Reject verification**.

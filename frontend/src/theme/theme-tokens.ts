@@ -5,7 +5,8 @@
 export const baseColors = ['stone', 'zinc', 'neutral', 'slate', 'gray'] as const
 export const accentColors = ['emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'rose', 'orange', 'amber'] as const
 export const radiusOptions = ['0', '0.3', '0.5', '0.625', '0.75', '1'] as const
-export const builtInPalettes = ['emerald', 'ocean', 'graphite'] as const
+// DESIGN-SHELL-20261205: 'harbor' (Deniz mavisi) is the Claude Design "Köprüüstü" palette and the new default.
+export const builtInPalettes = ['harbor', 'emerald', 'ocean', 'graphite'] as const
 export type BaseColor = typeof baseColors[number]
 export type AccentColor = typeof accentColors[number]
 export type ChartColor = 'accent' | AccentColor
@@ -55,7 +56,8 @@ export const builderTokenNames = [
   'sidebar', 'sidebar-foreground', 'sidebar-primary', 'sidebar-primary-foreground', 'sidebar-accent',
   'sidebar-accent-foreground', 'sidebar-border', 'sidebar-ring',
 ] as const
-export const protectedSemanticTokens = ['destructive', 'warning', 'warning-surface', 'warning-border', 'danger-text', 'danger-surface', 'danger-border', 'info-text', 'info-surface', 'info-border', 'focus-ring'] as const
+export const protectedSemanticTokens = ['destructive', 'warning', 'warning-surface', 'warning-border', 'danger-text', 'danger-surface', 'danger-border', 'info-text', 'info-surface', 'info-border',
+  'success-text', 'success-surface', 'success-border', 'unknown-text', 'unknown-surface', 'unknown-border', 'focus-ring'] as const
 
 // Tailwind v4 *-600 neutrals: light muted text needs >= 4.5:1 on the muted surface (s500 measured 4.34-4.41:1).
 const neutral600: Record<BaseColor, string> = {
@@ -124,26 +126,50 @@ export function customTokens(theme: CustomTheme, mode: TokenMode): Record<string
   return { ...baseTokens(theme.base, mode), ...accentTokens(theme.accent, mode), ...chartTokens(resolveChart(theme)), radius: `${theme.radius}rem` }
 }
 
-// Mirrors design-system.css root defaults (preset b3Zheoix4U) plus the fixed ocean/graphite overrides.
+// DESIGN-SHELL-20261205: mirrors design-system.css root defaults (Claude Design "Köprüüstü" system,
+// docs/design/claude-design-20261205/TasarimSistemi.dc.html; dark = BugunGece.dc.html night bridge).
+// Built-in palettes share these surfaces (light: navy menu rail) and only change the accent.
+// 'sidebar-muted-foreground' is not a builder token; custom palettes resolve it to muted-foreground.
+const builtInRoot: Record<TokenMode, Record<string, string>> = {
+  light: {
+    background: '#f5f6f8', foreground: '#0f1b2a', card: '#ffffff', 'card-foreground': '#0f1b2a', popover: '#ffffff', 'popover-foreground': '#0f1b2a',
+    primary: '#0b6e99', 'primary-foreground': '#ffffff', secondary: '#f1f3f5', 'secondary-foreground': '#26384a', muted: '#f1f3f5', 'muted-foreground': '#5a6b7d',
+    accent: '#e6f2f8', 'accent-foreground': '#08506f', border: '#e3e7ec', input: '#cbd3dc', ring: '#0b6e99',
+    ...chartTokens('cyan'), radius: '0.625rem',
+    sidebar: '#0f1b2a', 'sidebar-foreground': '#e6edf4', 'sidebar-primary': '#5cc3e8', 'sidebar-primary-foreground': '#0f1b2a', 'sidebar-accent': '#1b3147',
+    'sidebar-accent-foreground': '#ffffff', 'sidebar-border': '#22364b', 'sidebar-ring': '#5cc3e8', 'sidebar-muted-foreground': '#9fb3c6',
+  },
+  dark: {
+    background: '#0b0f14', foreground: '#eadbc6', card: '#141a21', 'card-foreground': '#eadbc6', popover: '#141a21', 'popover-foreground': '#eadbc6',
+    primary: '#e08a3c', 'primary-foreground': '#1a1208', secondary: '#1c232b', 'secondary-foreground': '#eadbc6', muted: '#1c232b', 'muted-foreground': '#b09c82',
+    accent: '#1e252e', 'accent-foreground': '#eadbc6', border: '#26303b', input: '#3a4654', ring: '#b09c82',
+    ...chartTokens('cyan'), radius: '0.625rem',
+    sidebar: '#070a0e', 'sidebar-foreground': '#eadbc6', 'sidebar-primary': '#f2a766', 'sidebar-primary-foreground': '#1a1208', 'sidebar-accent': '#2a1c12',
+    'sidebar-accent-foreground': '#eadbc6', 'sidebar-border': '#1c232b', 'sidebar-ring': '#b09c82', 'sidebar-muted-foreground': '#b09c82',
+  },
+}
 const builtInOverrides: Record<BuiltInPalette, Record<TokenMode, Record<string, string>>> = {
-  emerald: { light: {}, dark: {} },
+  harbor: { light: {}, dark: {} },
+  emerald: {
+    light: { primary: oklch('0.508 0.118 165.612'), 'primary-foreground': oklch('0.979 0.021 166.113'), ring: oklch('0.508 0.118 165.612'), 'sidebar-primary': oklch('0.845 0.143 164.978'), 'sidebar-primary-foreground': oklch('0.262 0.051 172.552') },
+    dark: { primary: oklch('0.696 0.17 162.48'), 'primary-foreground': oklch('0.262 0.051 172.552'), ring: oklch('0.696 0.17 162.48'), 'sidebar-primary': oklch('0.696 0.17 162.48'), 'sidebar-primary-foreground': oklch('0.262 0.051 172.552') },
+  },
   ocean: {
-    light: { primary: '#1d4ed8', 'primary-foreground': '#ffffff', ring: '#2563eb', 'sidebar-primary': '#1d4ed8', 'sidebar-primary-foreground': '#ffffff' },
+    light: { primary: '#1d4ed8', 'primary-foreground': '#ffffff', ring: '#2563eb', 'sidebar-primary': '#93c5fd', 'sidebar-primary-foreground': '#172554' },
     dark: { primary: '#93c5fd', 'primary-foreground': '#172554', ring: '#60a5fa', 'sidebar-primary': '#93c5fd', 'sidebar-primary-foreground': '#172554' },
   },
   graphite: {
-    light: { primary: '#292524', 'primary-foreground': '#fafaf9', ring: '#78716c', 'sidebar-primary': '#292524', 'sidebar-primary-foreground': '#fafaf9' },
+    light: { primary: '#292524', 'primary-foreground': '#fafaf9', ring: '#78716c', 'sidebar-primary': '#e7e5e4', 'sidebar-primary-foreground': '#1c1917' },
     dark: { primary: '#e7e5e4', 'primary-foreground': '#1c1917', ring: '#a8a29e', 'sidebar-primary': '#e7e5e4', 'sidebar-primary-foreground': '#1c1917' },
   },
 }
 
 export function selectionTokens(selection: ThemeSelection, mode: TokenMode): Record<string, string> {
-  if (selection.palette === 'custom') return customTokens(selection.custom, mode)
-  const root = mode === 'light'
-    // Preset light sidebar-primary (emerald-600 on emerald-50, 3.48:1) was raised to emerald-700 by THEME-BUILDER-CONTRAST.
-    ? { ...customTokens(presetB3Zheoix4U, 'light'), secondary: oklch('0.967 0.001 286.375'), 'secondary-foreground': oklch('0.21 0.006 285.885') }
-    : { ...customTokens(presetB3Zheoix4U, 'dark'), secondary: oklch('0.274 0.006 286.033'), 'secondary-foreground': oklch('0.985 0 0'), 'sidebar-primary': oklch('0.696 0.17 162.48'), 'sidebar-primary-foreground': oklch('0.262 0.051 172.552') }
-  return { ...root, ...builtInOverrides[selection.palette][mode] }
+  if (selection.palette === 'custom') {
+    const custom = customTokens(selection.custom, mode)
+    return { ...custom, 'sidebar-muted-foreground': custom['muted-foreground'] }
+  }
+  return { ...builtInRoot[mode], ...builtInOverrides[selection.palette][mode] }
 }
 
 // ---- Colour math: OKLCH -> OKLab -> linear sRGB (gamut-clipped) -> WCAG relative luminance. ----
@@ -297,6 +323,6 @@ export function buildThemeStylesheet(): string {
 
 /** Browser theme-color for the address bar: base background of the active mode. */
 export function themeColorHex(selection: ThemeSelection, dark: boolean): string {
-  if (selection.palette !== 'custom') return dark ? '#1c1917' : '#ffffff'
+  if (selection.palette !== 'custom') return dark ? builtInRoot.dark.background : builtInRoot.light.background
   return dark ? toHex(baseTokens(selection.custom.base, 'dark').background) ?? '#1c1917' : '#ffffff'
 }

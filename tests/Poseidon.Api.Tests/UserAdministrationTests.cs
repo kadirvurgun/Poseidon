@@ -20,17 +20,19 @@ public sealed partial class DirectoryWorkspaceTests
     // Master bundle (no daily.noon.write ...), so least-privilege refusals are observable.
     private static readonly string[] AdminExtra = ["workspace.search", "notification.read", "certificate.read", "equipment.read", "maintenance.read",
         "workorder.read", "defect.read", "daily.noon.read", "daily.deck.read", "daily.engine.read", "membership.read", "audit.read", "config.read",
-        "config.draft", "system.health.read", "crew.read"];
+        "config.draft", "system.health.read", "crew.read", "role.draft"];
 
     private WebApplicationFactory<Program> UserAdminHost() => MembershipHost().WithWebHostBuilder(b =>
         b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(AdminExtra.Select((p, i) =>
             new KeyValuePair<string, string?>($"Authentication:Oidc:Memberships:0:Permissions:{50 + i}", p)))));
 
     // accessRevision: the revision the login stamps; an accepted invitation is at access revision 1 (USER-ADMIN-02).
-    private static async Task<HttpClient> Provisioned(WebApplicationFactory<Program> host, string subject, Guid tenant, Guid account, long accessRevision = 1)
+    // IDENTITY-LOCAL-01: an accepted account is bound to urn:poseidon:local with its own id as subject; the label is unused.
+    private static async Task<HttpClient> Provisioned(WebApplicationFactory<Program> host, string label, Guid tenant, Guid account, long accessRevision = 1)
     {
         var client = host.CreateClient(new() { BaseAddress = new("https://localhost"), AllowAutoRedirect = false });
-        client.DefaultRequestHeaders.Add("X-Membership-Subject", subject);
+        client.DefaultRequestHeaders.Add("X-Membership-Subject", account.ToString("D"));
+        client.DefaultRequestHeaders.Add("X-Membership-Issuer", Poseidon.Domain.LocalIdentityPolicy.LocalIssuer);
         client.DefaultRequestHeaders.Add("X-Membership-Arv", accessRevision.ToString(System.Globalization.CultureInfo.InvariantCulture));
         client.DefaultRequestHeaders.Add("X-Membership-Provisioned", $"{tenant:D}/{account:D}");
         using var session = await client.GetAsync("/api/v1/auth/session", TestContext.Current.CancellationToken);
@@ -42,17 +44,17 @@ public sealed partial class DirectoryWorkspaceTests
     private static object Grant(string[] bundles, bool read = true, bool manage = false, string[]? permissions = null, object[]? vessels = null, long expected = 1) =>
         new { expectedVersion = expected, bundles, permissions = permissions ?? [], tenantWideRead = read, tenantWideManage = manage, vesselGrants = vessels ?? [] };
 
-    private static object Create(string subject, string[] bundles, bool read = true, bool manage = false, string[]? permissions = null, object[]? vessels = null, string issuer = MemberIssuer) =>
-        new { issuer, subject, bundles, permissions = permissions ?? [], tenantWideRead = read, tenantWideManage = manage, vesselGrants = vessels ?? [] };
+    // IDENTITY-LOCAL-01: the label only names the person in the test; accounts belong to the built-in issuer and carry no
+    // expected subject (the issuer may be omitted).
+    private static object Create(string label, string[] bundles, bool read = true, bool manage = false, string[]? permissions = null, object[]? vessels = null, string? issuer = null) =>
+        new { issuer, bundles, permissions = permissions ?? [], tenantWideRead = read, tenantWideManage = manage, vesselGrants = vessels ?? [] };
 
-    // USER-ADMIN-02: a created membership is an invitation; the identity holder (subject of the body) accepts it, after
-    // which the administrator's view is the accepted, Active membership.
+    // USER-ADMIN-02 / IDENTITY-LOCAL-01: a created membership is an invitation; its holder accepts it by setting a password,
+    // after which the administrator's view is the accepted, Active membership.
     private async Task<MembershipAccessDto> Created(WebApplicationFactory<Program> host, HttpClient admin, object body)
     {
         var issued = await Invited(admin, body);
-        var subject = System.Text.Json.JsonSerializer.SerializeToElement(body).GetProperty("subject").GetString()!;
-        using var invitee = await Invitee(host, subject);
-        using var accepted = await Post(invitee, "invitations/accept", new { token = issued.InvitationToken });
+        using var accepted = await LocalAccept(host, issued.InvitationToken);
         Assert.True(accepted.StatusCode == HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync(Ct));
         return (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{issued.Membership.Membership.Id}/access", Ct))!;
     }
@@ -83,10 +85,14 @@ public sealed partial class DirectoryWorkspaceTests
         using (var foreign = await Post(admin, "memberships", Create("provisioned-e", ["read-only"], read: false,
             vessels: [new { vesselId = seed.Vessels.First(v => v.TenantId != tenant).Id, canEdit = false }])))
             Assert.Equal("unknown_vessel", await FieldError(foreign, "vesselGrants"));
-        using (var unknownField = await Post(admin, "memberships", new { issuer = MemberIssuer, subject = "provisioned-e", bundles = new[] { "read-only" }, tenantWideRead = true, password = "x" }))
+        using (var unknownField = await Post(admin, "memberships", new { bundles = new[] { "read-only" }, tenantWideRead = true, password = "x" }))
             Assert.Equal(HttpStatusCode.BadRequest, unknownField.StatusCode);
-        using (var configured = await Post(admin, "memberships", Create("member-b", ["read-only"])))
-        { Assert.Equal(HttpStatusCode.Conflict, configured.StatusCode); Assert.Equal("identity_unavailable", await MembershipCode(configured)); }
+        // IDENTITY-LOCAL-01: an external issuer or an expected subject is no longer accepted.
+        using (var external = await Post(admin, "memberships", Create("provisioned-e", ["read-only"], issuer: MemberIssuer)))
+            Assert.Equal("issuer_not_trusted", await FieldError(external, "issuer"));
+        using (var expected = await Post(admin, "memberships", new { subject = "member-b", bundles = new[] { "read-only" }, permissions = Array.Empty<string>(),
+            tenantWideRead = true, tenantWideManage = false, vesselGrants = Array.Empty<object>() }))
+            Assert.Equal("not_supported", await FieldError(expected, "subject"));
 
         var key = Guid.NewGuid().ToString();
         using var created = await Post(admin, "memberships", Create("provisioned-e", ["read-only"]), key);
@@ -109,19 +115,18 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.Equal(invited.Membership.Id, replayed.Membership.Membership.Id);
             Assert.Null(replayed.InvitationToken); // The token is never stored.
         }
-        using (var duplicate = await Post(admin, "memberships", Create("provisioned-e", ["read-only"])))
-            Assert.Equal("identity_unavailable", await MembershipCode(duplicate));
         var account = invited.Membership.AccountId;
         using (var early = await Provisioned(host, "provisioned-e", tenant, account))
             Assert.Equal(HttpStatusCode.Unauthorized, (await early.GetAsync("/api/v1/vessels", Ct)).StatusCode);
-        using (var invitee = await Invitee(host, "provisioned-e"))
-        using (var accept = await Post(invitee, "invitations/accept", new { token = issued.InvitationToken }))
-            Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
+        using (var accept = await LocalAccept(host, issued.InvitationToken, "provisioned-e@example.invalid"))
+            Assert.True(accept.StatusCode == HttpStatusCode.OK, await accept.Content.ReadAsStringAsync(Ct));
         var view = (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{invited.Membership.Id}/access", Ct))!;
         Assert.Equal(("Active", "Accepted"), (view.Membership.Status, view.Membership.InvitationState));
         Assert.True(view.Editable);
-        using (var duplicate = await Post(admin, "memberships", Create("provisioned-e", ["read-only"])))
-            Assert.Equal("identity_unavailable", await MembershipCode(duplicate));
+        // The login (e-mail) is unique across the installation: a second invitation cannot reuse it.
+        var second = await Invited(admin, Create("provisioned-e2", ["read-only"]));
+        using (var reused = await LocalAccept(host, second.InvitationToken, "Provisioned-E@example.invalid"))
+        { Assert.Equal(HttpStatusCode.Conflict, reused.StatusCode); Assert.Equal("identity_unavailable", await MembershipCode(reused)); }
 
         // The provisioned session resolves to the database grant on its next request; without the binding nothing.
         using var member = await Provisioned(host, "provisioned-e", tenant, account);
@@ -150,8 +155,8 @@ public sealed partial class DirectoryWorkspaceTests
         using (var again = await Post(admin, $"memberships/{view.Membership.Id}/grant", Grant(["read-only"], expected: 1)))
             Assert.Equal("version_conflict", await MembershipCode(again));
 
-        // Search by exact IdP subject (never returned), by id prefix and by bundle; status filter.
-        var bySubject = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?q=provisioned-e", Ct))!;
+        // Search by exact subject (the account id for a local account; never returned), by id prefix and by bundle; status filter.
+        var bySubject = (await admin.GetFromJsonAsync<MembershipAccessPageDto>($"/api/v1/memberships/access?q={account:D}", Ct))!;
         Assert.Equal(view.Membership.Id, Assert.Single(bySubject.Items).Id);
         var byBundle = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?bundle=read-only", Ct))!;
         Assert.Contains(byBundle.Items, x => x.Id == view.Membership.Id);
@@ -168,7 +173,7 @@ public sealed partial class DirectoryWorkspaceTests
         await using var db = Db();
         Assert.Equal(2, await db.MembershipGrantRevisions.AsNoTracking().CountAsync(g => g.MembershipId == view.Membership.Id, Ct));
         Assert.Equal("AdminProvisioned", (await db.UserAccounts.AsNoTracking().SingleAsync(a => a.Id == account, Ct)).Source);
-        var located = await host.Services.GetRequiredService<ProvisionedIdentityLocator>().FindAsync(MemberIssuer, "provisioned-e", "test", Ct);
+        var located = await host.Services.GetRequiredService<ProvisionedIdentityLocator>().FindAsync(Poseidon.Domain.LocalIdentityPolicy.LocalIssuer, account.ToString("D"), "test", Ct);
         Assert.Equal((tenant, account, true), (located!.TenantId, located.ActorId, located.Provisioned));
         Assert.Null(await host.Services.GetRequiredService<ProvisionedIdentityLocator>().FindAsync(MemberIssuer, "member-b", "test", Ct));
     }
@@ -177,7 +182,11 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "USER-ADMIN-01")]
     public async Task Self_modification_last_admin_configuration_source_and_tenant_isolation_are_enforced()
     {
-        await using var host = UserAdminHost();
+        // IDENTITY-LOCAL-01: the tenant-admin bundle now carries the identity administration permissions; the grantor must
+        // hold every one of them (least privilege), so administrator A is configured with the whole bundle here.
+        await using var host = UserAdminHost().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(
+            Poseidon.Domain.MembershipRoleBundles.Find("tenant-admin")!.Permissions.Select((permission, i) =>
+                new KeyValuePair<string, string?>($"Authentication:Oidc:Memberships:0:Permissions:{300 + i}", permission)))));
         using var admin = await Member(host, "synthetic");
         await Imported(admin);
         var tenant = seed.Tenants[0].Id;
@@ -310,7 +319,9 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(HttpStatusCode.OK, (await member.GetAsync("/api/v1/vessels", Ct)).StatusCode);
         var settings = host.Services.GetRequiredService<FederationSettings>();
         var original = settings.Memberships[4]; // other-tenant-admin: different tenant and actor id.
-        settings.Memberships[4] = original with { Subject = "provisioned-shadow" };
+        // IDENTITY-LOCAL-01: an accepted local account is the identity (urn:poseidon:local, account id); an operator entry for it
+        // names that issuer and subject (LocalAccountAuthority), not the label the test gave the person.
+        settings.Memberships[4] = original with { Issuer = Poseidon.Domain.LocalIdentityPolicy.LocalIssuer, Subject = view.Membership.AccountId.ToString("D") };
         try
         {
             var shadowed = (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{view.Membership.Id}/access", Ct))!;
@@ -329,6 +340,44 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("Database", (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{view.Membership.Id}/access", Ct))!.Membership.ManagedBy);
     }
 
+    // An invited person decides like a configured one: the accepted invitation is the proof. Without it, or with a second operator entry
+    // for the same person, the same permission decides nothing. Suspending the membership ends the session.
+    [Fact]
+    [Trait("Requirement", "DECISION-ACTORS-01")]
+    public async Task A_person_who_accepted_an_invitation_can_decide_and_every_unproven_or_double_identity_cannot()
+    {
+        await using var host = UserAdminHost(); var tenant = seed.Tenants[0].Id; var settings = host.Services.GetRequiredService<FederationSettings>();
+        string[] risk = ["hse.risk.read", "hse.risk_method.write", "hse.risk_method.publish"];
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Union(risk)] };
+        using var admin = await Member(host, "synthetic"); const string why = "FICTIONAL recorded reason";
+        async Task<RiskMethodDto> Draft(string code) { using var r = await Post(admin, "hse/risk-methods", new RiskMethodCreateCommand(Guid.NewGuid(), RiskMatrix() with { Code = code })); Assert.Equal(HttpStatusCode.OK, r.StatusCode); return (await r.Content.ReadFromJsonAsync<RiskMethodDto>(Ct))!; }
+        RiskMethodDto first = await Draft("FICTIONAL-INV-1"), second = await Draft("FICTIONAL-INV-2");
+        var view = await Created(host, admin, Create("provisioned-decider", ["read-only"], permissions: ["hse.risk.read", "hse.risk_method.publish"])); var account = view.Membership.AccountId;
+        using var member = await Provisioned(host, "provisioned-decider", tenant, account);
+        async Task<bool> Offered(RiskMethodDto m) => (await member.GetFromJsonAsync<RiskMethodListDto>("/api/v1/hse/risk-methods", Ct))!.Items.Single(x => x.Id == m.Id).CanPublish;
+        Task<HttpResponseMessage> Publish(RiskMethodDto m) => Post(member, $"hse/risk-methods/{m.Id}/publish", new RiskMethodPublishCommand(m.Version, m.Hash, why));
+        async Task Refused() { Assert.False(await Offered(second)); using var r = await Publish(second); await AssertCode(r, HttpStatusCode.Forbidden, "permission_denied"); }
+
+        Assert.True(await Offered(first)); using (var published = await Publish(first)) {
+            Assert.Equal(HttpStatusCode.OK, published.StatusCode); Assert.Equal(("PUBLISHED", account), await published.Content.ReadFromJsonAsync<RiskMethodDto>(Ct) is { } m ? (m.Status, m.PublishedBy!.Value) : default);
+        }
+        // An operator entry for the same account under another identity: two kinds of membership, whatever the entry says.
+        var original = settings.Memberships[4];
+        foreach (var kind in new[] { "Human", "AI", "Service" }) {
+            settings.Memberships[4] = original with { ActorId = account, TenantId = tenant, ActorKind = kind }; try { await Refused(); } finally { settings.Memberships[4] = original; }
+        }
+        Assert.True(await Offered(second));
+        // An account from before the invitation flow has no accepted invitation. Arrangement in the test database only.
+        await using (var db = Db()) Assert.Equal(1, await db.MembershipInvitations.Where(i => i.MembershipId == view.Membership.Id).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "Superseded"), Ct));
+        await Refused();
+        await using (var db = Db()) {
+            await db.MembershipInvitations.Where(i => i.MembershipId == view.Membership.Id).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "Accepted"), Ct);
+            Assert.True(await Offered(second)); await db.AccountMemberships.Where(m => m.Id == view.Membership.Id).ExecuteUpdateAsync(u => u.SetProperty(m => m.Status, "Suspended"), Ct);
+        }
+        using (var suspended = await Publish(second)) Assert.Equal(HttpStatusCode.Unauthorized, suspended.StatusCode);
+        await using var check = Db(); Assert.Equal("DRAFT", (await check.RiskMethods.SingleAsync(m => m.Id == second.Id, Ct)).Status);
+    }
+
     // QA N9: the user-admin destination is projected only with explicit membership.read and tenant-wide scope.
     [Fact]
     [Trait("Requirement", "USER-ADMIN-01")]
@@ -345,5 +394,132 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.True(await Has("synthetic"));   // membership.read + membership.manage, tenant-wide manage.
         Assert.False(await Has("admin-c"));    // membership.manage only.
         Assert.False(await Has("member-b"));   // no membership permission.
+    }
+
+    // UAT5-SCREENS-20261207 (PO 021): the member list names the person behind an account only for a reader of personnel links
+    // (hr.employment.read + crew.read); everybody else reads Restricted, and an account without a person link reads NotLinked.
+    // The account id is never sent as a name.
+    [Fact]
+    [Trait("Requirement", "UAT5-SCREENS-USER-NAMES")]
+    public async Task Member_list_names_the_person_only_for_readers_of_personnel_links()
+    {
+        await using var host = UserAdminHost();
+        using var admin = await Member(host, "synthetic");
+        await Imported(admin); // The member list reads persisted memberships; the operator entries are imported first.
+        var before = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?limit=100", Ct))!;
+        Assert.NotEmpty(before.Items);
+        Assert.All(before.Items, m => { Assert.Null(m.DisplayName); Assert.Equal("Restricted", m.NameState); });
+
+        var settings = host.Services.GetRequiredService<FederationSettings>();
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "hr.employment.read"] };
+        // One listed account gets an approved, active person link (synthetic person of the seed tenant without another active link).
+        var target = before.Items[0];
+        await using (var db = Db())
+        {
+            var tenant = SeedVessel.TenantId; var now = DateTimeOffset.UtcNow;
+            var linked = db.HrPersonAccounts.AsNoTracking().Where(x => x.State == "Proposed" || x.State == "Active");
+            Assert.False(await linked.AnyAsync(x => x.AccountId == target.AccountId, Ct));
+            var person = await db.Persons.AsNoTracking().Where(p => p.TenantId == tenant && !linked.Select(x => x.PersonId).Contains(p.Id)).OrderBy(p => p.Id).Select(p => p.Id).FirstAsync(Ct);
+            var employment = Guid.NewGuid();
+            db.Employments.Add(new() { TenantId = tenant, Id = employment, PersonId = person, LegalEntityId = SeedVessel.CompanyId, EmployeeNo = "SYN-" + employment.ToString("N")[..8],
+                EmploymentType = "Employee", StartAt = now.AddDays(-30), CreatedBy = "synthetic-test", CreatedAt = now });
+            db.HrPersonAccounts.Add(new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment, PersonId = person, LegalEntityId = SeedVessel.CompanyId,
+                AccountId = target.AccountId, State = "Active", Authors = ["synthetic-test"], CreatedBy = "synthetic-test", CreatedAt = now, ApprovedBy = "synthetic-approver", ApprovedAt = now });
+            await db.SaveChangesAsync(Ct);
+        }
+        var after = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?limit=100", Ct))!;
+        var named = Assert.Single(after.Items, m => m.Id == target.Id);
+        Assert.Contains(named.NameState, new[] { "Visible", "NotRecorded", "Restricted", "Unavailable" });
+        Assert.Equal(named.NameState == "Visible", named.DisplayName != null);
+        Assert.All(after.Items.Where(m => m.Id != target.Id), m => Assert.Contains(m.NameState, new[] { "NotLinked", "Visible", "NotRecorded", "Restricted", "Unavailable" }));
+        Assert.All(after.Items, m => Assert.NotEqual(m.AccountId.ToString(), m.DisplayName, StringComparer.OrdinalIgnoreCase));
+
+        // The detail read resolves the same label and labels the grantors of its history; command results leave it unresolved.
+        var detail = (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{target.Id}/access", Ct))!;
+        Assert.Equal(named.NameState, detail.Membership.NameState);
+        Assert.NotNull(detail.People);
+        Assert.All(detail.History.Where(r => r.GrantedBy != null), r => Assert.Contains(detail.People!, p => p.AccountId == r.GrantedBy));
+    }
+
+    // UAT5-SCREENS-20261207 (PO T20/T28/T34): the shared account label read discloses nothing without personnel-link rights,
+    // refuses an open-ended or malformed query and answers one label per distinct id.
+    [Fact]
+    [Trait("Requirement", "UAT5-SCREENS-USER-NAMES")]
+    public async Task Account_label_read_is_bounded_and_restricted_without_personnel_rights()
+    {
+        await using var host = UserAdminHost();
+        using var admin = await Member(host, "synthetic");
+        await Imported(admin); // A known account id comes from the persisted member list.
+        var unknown = Guid.NewGuid();
+        var page = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access", Ct))!;
+        var known = page.Items[0].AccountId;
+        var labels = (await admin.GetFromJsonAsync<AccountPersonLabelListDto>($"/api/v1/people/accounts?id={known:D}&id={unknown:D}&id={known:D}", Ct))!;
+        Assert.Equal(2, labels.Items.Length);
+        Assert.All(labels.Items, l => { Assert.Null(l.DisplayName); Assert.Equal("Restricted", l.NameState); });
+        foreach (var bad in new[] { "", "?id=not-a-guid", $"?id={Guid.Empty:D}", $"?id={known:D}&tenant={Guid.NewGuid():D}",
+            "?" + string.Join("&", Enumerable.Range(0, 51).Select(_ => $"id={Guid.NewGuid():D}")) })
+        {
+            using var refused = await admin.GetAsync("/api/v1/people/accounts" + bad, Ct);
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        }
+
+        var settings = host.Services.GetRequiredService<FederationSettings>();
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "hr.employment.read"] };
+        var linked = (await admin.GetFromJsonAsync<AccountPersonLabelListDto>($"/api/v1/people/accounts?id={unknown:D}", Ct))!;
+        Assert.Equal("NotLinked", Assert.Single(linked.Items).NameState);
+    }
+
+    // IDENTITY-ADOPT (PO 13.12.2026): an account without a linked person is recognisable by its sign-in e-mail, but only for a
+    // caller who may read credentials anyway (identity.account.read/manage, tenant-wide); everyone else gets null.
+    [Fact]
+    [Trait("Requirement", "IDENTITY-LOCAL-01")]
+    public async Task Member_list_shows_the_login_email_only_to_credential_readers()
+    {
+        await using var host = UserAdminHost();
+        using var admin = await Member(host, "synthetic");
+        var email = $"fictional-{Guid.NewGuid():N}@example.invalid";
+        var issued = await Invited(admin, Create("login-email", ["read-only"]));
+        using (var accepted = await LocalAccept(host, issued.InvitationToken, email))
+            Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        var id = issued.Membership.Membership.Id;
+        var hidden = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?limit=100", Ct))!;
+        Assert.All(hidden.Items, x => Assert.Null(x.LoginEmail));
+        Assert.Null((await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{id}/access", Ct))!.Membership.LoginEmail);
+
+        var settings = host.Services.GetRequiredService<FederationSettings>();
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "identity.account.read"] };
+        var shown = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?limit=100", Ct))!;
+        Assert.Equal(email, Assert.Single(shown.Items, x => x.Id == id).LoginEmail);
+        var detail = (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{id}/access", Ct))!;
+        Assert.Equal(email, detail.Membership.LoginEmail);
+        // The grant revision written by the inviting administrator names that account.
+        Assert.All(detail.History, r => Assert.NotNull(r.GrantedBy));
+    }
+    // IDENTITY-ADOPT follow-up 2: the people of the tenant (pickers, re-validation of recorded acts) include a screen-managed person
+    // from its database grant while it is active, and drop it once it is suspended. DEFERRED locally (PostgreSQL); CI runs it.
+    [Fact]
+    public async Task Tenant_people_list_an_active_screen_managed_person_and_drop_it_when_suspended()
+    {
+        await using var host = UserAdminHost();
+        using var admin = await Member(host, "synthetic");
+        var issued = await Invited(admin, Create("tenant-people", ["read-only"]));
+        using (var accepted = await LocalAccept(host, issued.InvitationToken, $"fictional-{Guid.NewGuid():N}@example.invalid"))
+            Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        var settings = host.Services.GetRequiredService<FederationSettings>();
+        var tenant = settings.Memberships[0].TenantId;
+        var membership = issued.Membership.Membership.Id;
+        await using (var db = Db())
+        {
+            var account = await db.AccountMemberships.AsNoTracking().Where(m => m.Id == membership).Select(m => m.AccountId).SingleAsync(Ct);
+            var person = Assert.Single(settings.People(tenant), m => m.ActorId == account);
+            Assert.Equal(("Human", Poseidon.Domain.MembershipRoleBundles.Find("read-only")!.RoleId.ToString("D")), (person.ActorKind, Assert.Single(person.RoleReferences!)));
+            Assert.Contains("directory.read", person.Permissions);
+            Assert.DoesNotContain(settings.People(Guid.NewGuid()), m => m.ActorId == account);
+
+            var lifecycle = await MembershipOf(admin, account);
+            using (var suspend = await Post(admin, $"memberships/{lifecycle.Id}/suspend", new { expectedVersion = lifecycle.Version }))
+                Assert.Equal(HttpStatusCode.OK, suspend.StatusCode);
+            Assert.DoesNotContain(settings.People(tenant), m => m.ActorId == account);
+        }
     }
 }

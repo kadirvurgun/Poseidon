@@ -153,7 +153,7 @@ public static class DirectoryCommands
                 return row == null ? await Fail(404, "resource_not_found") : Results.Ok(new CompanyDto(row.Id, row.Code, row.Name, row.Version, actor.CanManage));
             }
             var vessel = await actor.Scope(db.Vessels.AsNoTracking()).SingleOrDefaultAsync(x => x.Id == receipt.ResourceId, http.RequestAborted);
-            return vessel == null ? await Fail(404, "resource_not_found") : Results.Ok(new VesselDto(vessel.Id, vessel.CompanyId, vessel.Code, vessel.Name, vessel.Kind.ToString(), vessel.Version, actor.CanEditVessel(vessel.Id)));
+            return vessel == null ? await Fail(404, "resource_not_found") : Results.Ok(new VesselDto(vessel.Id, vessel.CompanyId, vessel.Code, vessel.Name, vessel.Kind.ToString(), vessel.Version, actor.CanEditVessel(vessel.Id), vessel.Status));
         }
         var replay = await Replay(); if (replay != null) return replay;
         if (update && (company ? targetCompany!.Version : targetVessel!.Version) != version) return await Fail(409, "version_conflict");
@@ -209,7 +209,7 @@ public static class DirectoryCommands
             if (transaction != null) await transaction.CommitAsync(http.RequestAborted);
             // No independent HTTP Success before commit, and no fallible audit write after commit.
             return company ? Results.Ok(new CompanyDto(resource, code, name, targetCompany!.Version, actor.CanManage)) :
-                Results.Ok(new VesselDto(resource, targetVessel!.CompanyId, code, name, targetVessel.Kind.ToString(), targetVessel.Version, actor.CanEditVessel(resource)));
+                Results.Ok(new VesselDto(resource, targetVessel!.CompanyId, code, name, targetVessel.Kind.ToString(), targetVessel.Version, actor.CanEditVessel(resource), targetVessel.Status));
         }
         catch (DbUpdateConcurrencyException)
         {

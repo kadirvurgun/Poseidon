@@ -9,7 +9,7 @@ const options: Record<string, string[]> = {
 }
 export function shipOpsSchemaFixture(kind: ShipOpsKind): ShipOpsFieldDefinition[] {
   const required = kind === 'Fuel' ? ['record_date', 'vessel_id', 'record_type', 'fuel_type', 'compliance_state', 'verification_state'] : ['voyage_id', 'port_call_id', 'port', 'activity_type', 'event_start', 'sof_state']
-  return shipOpsFields(kind).map(field => ({ key: field.key, type: field.type, required: required.includes(field.key), options: options[field.key] ?? [], readOnly: !!field.readOnly, referenceUnavailable: field.type === 'Reference' && field.key !== 'vessel_id', sourceRow: field.sourceRow, unit: field.key.endsWith('_mt') ? 'mt' : field.key === 'sulphur_pct' ? '%' : null, requiredWhen: required.includes(field.key) ? null : 'SOURCE_CONDITIONAL_UNRESOLVED' }))
+  return shipOpsFields(kind).map(field => ({ key: field.key, type: field.type, required: required.includes(field.key), options: options[field.key] ?? [], readOnly: !!field.readOnly, referenceUnavailable: false, sourceRow: field.sourceRow, unit: field.key.endsWith('_mt') ? 'mt' : field.key === 'sulphur_pct' ? '%' : null, requiredWhen: required.includes(field.key) ? null : 'SOURCE_CONDITIONAL_UNRESOLVED' }))
 }
 
 export const shipOpsVessel = '20000000-0000-4000-8000-000000000001'
@@ -20,7 +20,7 @@ export function shipOpsRecordFixture(kind: ShipOpsKind = 'Fuel'): ShipOpsRecord 
   const fields = emptyShipOpsFields(kind)
   if (kind === 'Fuel') { fields.vessel_id = { state: 'Known', value: shipOpsVessel }; fields.compliance_state = { state: 'Known', value: 'REVIEW_REQUIRED' }; fields.verification_state = { state: 'Known', value: 'PENDING' } }
   else fields.sof_state = { state: 'Known', value: 'DRAFT' }
-  return { id: shipOpsRecordId, vesselId: shipOpsVessel, kind, revision: 1, version: 31, fields, state: 'DRAFT', provenance: 'SyntheticUnverified', savedAt: '2026-11-05T12:00:00Z', hash: 'A'.repeat(64), sourceVersion: shipOpsSourceVersion, blockers: ['UNVERIFIED_DECLARATION', 'SOURCE_POLICY_REVIEW_REQUIRED'], currentRevision: true, canEdit: true, origin: null }
+  return { id: shipOpsRecordId, vesselId: shipOpsVessel, kind, revision: 1, version: 31, fields, state: 'DRAFT', provenance: 'SyntheticUnverified', savedAt: '2026-11-05T12:00:00Z', hash: 'A'.repeat(64), sourceVersion: shipOpsSourceVersion, blockers: ['UNVERIFIED_DECLARATION', 'SOURCE_POLICY_REVIEW_REQUIRED'], currentRevision: true, canEdit: true, origin: null, cancelled: false, canCancel: true }
 }
 export const shipOpsCapsFixture = (kind: ShipOpsKind = 'Fuel'): ShipOpsCapabilities => ({ vesselId: shipOpsVessel, kind, canRead: true, canWrite: true, canReview: false, canSubmit: false, schema: shipOpsSchemaFixture(kind), sourceVersion: shipOpsSourceVersion, offline: { supported: false, state: 'UNAVAILABLE', operation: 'ShipOpsDraft' } })
 

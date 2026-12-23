@@ -1,3 +1,4 @@
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -76,12 +77,26 @@ it('shows a failed gate, the unset threshold and the source pass proof, never a 
   expect(screen.queryByText('T-UAT-01')).toBeNull()
 })
 
+it('UXF-09: the scenario summary and the runs open in the standard grid, and View opens the run', async () => {
+  history.replaceState(null, '', '/app/role-uat?scope=SHIP')
+  render(<UatWorkspace/>)
+  const scenarioRow = await gridRow('FICTIONAL pass proof S-UAT-01')
+  expect(scenarioRow).toHaveTextContent('Not executed')
+  expect(document.querySelector('[data-grid-id="uat-scenarios"] input[type="search"]')).not.toBeNull()
+  const runRow = await gridRow('P-MASTER-01')
+  expect(within(runRow).getByText('Submitted')).toBeInTheDocument()
+  expect(await rowActions(runRow)).toEqual(['View'])
+  await rowAction(runRow, 'View')
+  expect(window.location.search).toBe(`?scope=SHIP&run=${runId}`)
+  expect(await screen.findByText('Empty: awaiting another human')).toBeInTheDocument()
+})
+
 it('lets another human attest a submitted run with the exact version and keeps the attestation field empty until then', async () => {
   history.replaceState(null, '', `/app/role-uat?scope=SHIP&run=${runId}`)
   render(<UatWorkspace/>)
   expect(await screen.findByText('Empty: awaiting another human')).toBeInTheDocument()
   expect(screen.getByText(/attached evidence only/)).toBeInTheDocument()
-  await userEvent.type(screen.getByLabelText('Attestation statement'), 'FICTIONAL witness attests the outcomes')
+  await userEvent.type(screen.getByLabelText('Attestation statement (required)'), 'FICTIONAL witness attests the outcomes')
   await userEvent.click(within(screen.getByRole('form', { name: 'Attest run' })).getByRole('button', { name: 'Record' }))
   await waitFor(() => expect(commands).toHaveLength(1))
   expect(commands[0].url).toBe(`/api/v1/uat/runs/${runId}/attest`)
@@ -89,11 +104,53 @@ it('lets another human attest a submitted run with the exact version and keeps t
   expect(new Headers(commands[0].init.headers).get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/)
 })
 
+it('DESIGN-07: a new run with missing fields names them on the press, sends nothing, and uses the shared action bar', async () => {
+  history.replaceState(null, '', '/app/role-uat?scope=SHIP')
+  render(<UatWorkspace/>)
+  const form = await screen.findByRole('form', { name: 'New UAT run' })
+  expect(within(form).getByRole('group', { name: 'New UAT run: Actions' })).toHaveClass('record-form-actions--sticky')
+  expect(form.querySelector('[aria-invalid="true"]')).toBeNull()
+  await userEvent.selectOptions(within(form).getByLabelText('Role (required)'), 'MASTER')
+  await userEvent.type(within(form).getByLabelText('Build commit (required)'), 'not-a-commit')
+  await userEvent.click(within(form).getByRole('button', { name: 'Record' }))
+  const summary = screen.getByRole('group', { name: 'Fix 3 fields' })
+  expect(summary).toHaveFocus()
+  expect(within(summary).getAllByRole('link').map(a => a.textContent?.split(':')[0])).toEqual(['Environment', 'Build commit', 'Participant pseudonym'])
+  expect(within(form).getByLabelText('Build commit (required)')).toHaveAttribute('aria-invalid', 'true')
+  expect(commands).toHaveLength(0)
+  await userEvent.selectOptions(within(form).getByLabelText('Environment (required)'), 'UAT')
+  await userEvent.clear(within(form).getByLabelText('Build commit (required)')); await userEvent.type(within(form).getByLabelText('Build commit (required)'), 'f1c2d51')
+  await userEvent.type(within(form).getByLabelText('Participant pseudonym (required)'), 'p-master-02')
+  await userEvent.click(within(form).getByRole('button', { name: 'Record' }))
+  await waitFor(() => expect(commands).toHaveLength(1))
+  expect(JSON.parse(String(commands[0].init.body))).toMatchObject({ role: 'MASTER', environment: 'UAT', buildCommit: 'f1c2d51', participantPseudonym: 'P-MASTER-02' })
+})
+
+it('DESIGN-07: a finding names its own scenario, not the one chosen in the outcome form (QA PR #80 L1)', async () => {
+  const base = fetcher.getMockImplementation()!
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => !init?.method && url.includes(`uat/runs/${runId}`)
+    ? json({ ...detail(), run: run({ state: 'OPEN', submittedAt: null }), canRecord: true, canAttest: false }) : base(url, init))
+  history.replaceState(null, '', `/app/role-uat?scope=SHIP&run=${runId}`)
+  render(<UatWorkspace/>)
+  const form = await screen.findByRole('form', { name: 'Record finding' })
+  const outcome = screen.getAllByLabelText(/^Scenario/).find(x => !form.contains(x))!
+  await userEvent.selectOptions(outcome, 'S-UAT-01')
+  // The finding's own scenario starts empty: nothing is taken over from the outcome form.
+  expect(within(form).getByLabelText('Scenario (required)')).toHaveValue('')
+  await userEvent.selectOptions(within(form).getByLabelText('Scenario (required)'), 'S-UAT-04')
+  await userEvent.selectOptions(within(form).getByLabelText('Severity (required)'), 'BLOCKER')
+  await userEvent.type(within(form).getByLabelText('Finding summary (required)'), 'FICTIONAL finding summary')
+  await userEvent.click(within(form).getByRole('button', { name: 'Record' }))
+  await waitFor(() => expect(commands).toHaveLength(1))
+  expect(commands[0].url).toBe(`/api/v1/uat/runs/${runId}/findings`)
+  expect(JSON.parse(String(commands[0].init.body))).toMatchObject({ scenarioId: 'S-UAT-04', severity: 'BLOCKER', title: 'FICTIONAL finding summary' })
+})
+
 it('reports a separation-of-duties refusal and a forbidden summary', async () => {
   commandStatus = 403
   history.replaceState(null, '', `/app/role-uat?scope=SHIP&run=${runId}`)
   render(<UatWorkspace/>)
-  await userEvent.type(await screen.findByLabelText('Attestation statement'), 'FICTIONAL self attestation attempt')
+  await userEvent.type(await screen.findByLabelText('Attestation statement (required)'), 'FICTIONAL self attestation attempt')
   await userEvent.click(within(screen.getByRole('form', { name: 'Attest run' })).getByRole('button', { name: 'Record' }))
   expect(await screen.findByText('separation_of_duties_required')).toBeInTheDocument()
 })

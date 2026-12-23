@@ -1,0 +1,6 @@
+/* HR-PARTIAL-SCREENS-20261207: the few layouts the HR talent pages add to the shared ir-* page pattern. */
+.ir-layout--single { grid-template-columns: minmax(0, 1fr); }
+.ir-history { margin: 0; padding-left: 1.25rem; display: grid; gap: .375rem; font-size: .875rem; }
+.ir-metrics { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+.ir-metric-value { font-size: 1.75rem; font-weight: 600; margin: 0; font-variant-numeric: tabular-nums; }
+.ir-person-picker { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }

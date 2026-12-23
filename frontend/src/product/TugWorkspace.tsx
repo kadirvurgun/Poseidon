@@ -1,9 +1,12 @@
 import { localizedCopy, localizedText } from "../i18n/messages";
+import { ListHeader } from './ListHeader';
+import { operationCopy } from './OperationGrid';
 import { pilotJourneyAttempt, pilotJourneyCompleted } from './pilot-telemetry';
 import { useAppLanguage } from "../i18n";
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { EnterpriseActions } from './EnterprisePatterns';
+import { RecordForm, RecordFormActions, patternText, useFailureCount } from '../components/patterns';
+import { FormErrorSummary } from '../components/a11y/FormErrorSummary';
 import { isGuid } from './identifiers';
 import { TugRequestFields } from './TugRequestFields';
 import { TugProfileContext } from './TugProfileContext';
@@ -15,9 +18,21 @@ import './tug.css';
 import { TugPlanningPanel } from './TugPlanningPanel';
 import { DraftConfirmation } from './DraftConfirmation';
 import { ApiError, session, type Session } from './api';
-import { emptyTugInputs, tugApi, tugBoardWindows, tugJobStates, type TugAttempt, type TugBoard, type TugBoardWindow, type TugContext, type TugInputs, type TugJobState, type TugRequest } from './tug-api';
-import { TugJobLifecycle } from './TugJobLifecycle';
+import { emptyTugInputs, finalJobState, tugApi, tugBoardWindows, tugJobStates, type TugAttempt, type TugBoard, type TugBoardWindow, type TugContext, type TugFleetJob, type TugInputs, type TugJobState, type TugRequest } from './tug-api';
+import { TugJobLifecycle, tugLifecycleCopy } from './TugJobLifecycle';
+import { TugNamesProvider } from './tug-names';
+import { TugRecordPanel } from './TugRecordPanel';
+import { TugFactsPanel } from './TugFactsPanel';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
+import { presentTitle } from '../lib/synthetic-text';
+import { navigateTo } from './app-navigation';
+import { businessProblemMessage, fieldCodeMessage, isVersionConflict } from './request-problem';
+import { presentationText } from '../i18n/presentation';
+import { tugRequestFieldId, tugRequestFieldLabel } from './TugRequestFields';
+import { TugJobGrid, tugFleetCopy, TugVesselGrid } from './TugFleet';
+import { EntityBackLink } from './EntityWorkspace';
+import { listStateNow, pathRecordKey, readPathRecord, vesselListHref, withRecordState, type RecordMode } from './operation-record-route';
+import { cardsCopy } from '../components/cards/cards-copy';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = localizedCopy("TugWorkspace_tsx_text");
 const readinessLink = localizedCopy("TugReadiness_tsx_copy");
@@ -25,20 +40,25 @@ function location() {
     const url = new URL(window.location.href), params = url.searchParams;
     const match = /^\/app\/(tug-command|tug-job-board|tug-job-intake|tug-job-detail)(?:\/([0-9a-f-]+))?\/?$/i.exec(url.pathname);
     const vessel = params.get('vessel') ?? '', id = match?.[2] ?? '';
-    const offset = Number(params.get('offset') ?? '0');
+    const offset = Number(params.get('offset') ?? '0'), view = params.get('view');
+    // The empty form is its own page, so the list it was opened from may be named there too.
+    const { bad, mode, list } = readPathRecord(params, id || (match?.[1] === 'tug-job-intake' ? 'new' : null));
     const invalid = !match || (vessel !== '' && !uuid.test(vessel)) || (id !== '' && !uuid.test(id)) ||
         (match?.[1] === 'tug-job-detail' ? !id : !!id) || !Number.isSafeInteger(offset) || offset < 0 || offset > 100000 ||
-        [...params.keys()].some(k => !['vessel', 'priority', 'q', 'offset', 'state', 'window'].includes(k) || params.getAll(k).length !== 1);
+        bad || mode !== undefined && match?.[1] !== 'tug-job-detail' || view !== null && (view !== 'board' || match?.[1] !== 'tug-job-board') ||
+        [...params.keys()].some(k => !['vessel', 'priority', 'q', 'offset', 'state', 'window', 'view'].includes(k) && !pathRecordKey(k) || params.getAll(k).length !== 1);
+    // UX-SAFETY-GRID: a tug shows its jobs in the same grid as the list of every tug; `view=board` (and an older link with a board filter) shows the readiness board.
+    const board = match?.[1] === 'tug-job-board' && vessel !== '' && (view === 'board' || ['priority', 'state', 'window', 'offset'].some(k => params.has(k)));
     // DEV-082 board filters are closed server codes; anything else is an invalid route, never a silent default.
     const state = params.get('state') ?? '', boardWindow = params.get('window') ?? '';
     const filterInvalid = state !== '' && !tugJobStates.includes(state as TugJobState) || boardWindow !== '' && !tugBoardWindows.includes(boardWindow as TugBoardWindow);
-    return { screen: match?.[1], vessel, id, priority: params.get('priority') ?? '', q: params.get('q') ?? '', offset, state: state as TugJobState | '', window: boardWindow as TugBoardWindow | '', invalid: invalid || filterInvalid };
+    return { screen: match?.[1], vessel, id, priority: params.get('priority') ?? '', q: params.get('q') ?? '', offset, state: state as TugJobState | '', window: boardWindow as TugBoardWindow | '', invalid: invalid || filterInvalid, board, at: url.pathname + url.search, ...(mode ? { mode } : {}), ...(list ? { list } : {}) };
 }
 export function TugWorkspace() {
     const [lang, language] = useAppLanguage(), t = text[lang];
     const [route, setRoute] = useState(location), [reload, setReload] = useState(0);
     const [user, setUser] = useState<Session | null>(null);
-    const [ctx, context] = useState<TugContext | null>(null), [vessels, setVessels] = useState<TugContext['vessel'][]>([]);
+    const [ctx, context] = useState<TugContext | null>(null);
     const [board, setBoard] = useState<TugBoard | null>(null), [record, setRecord] = useState<TugRequest | null>(null);
     const [inputs, setInputs] = useState<TugInputs>(emptyTugInputs), [csrf, setCsrf] = useState('');
     const [loading, setLoading] = useState(true), [error, setError] = useState(0), [notice, setNotice] = useState('');
@@ -59,6 +79,7 @@ export function TugWorkspace() {
     const markAuthority = (value: boolean) => { authorityReady.current = value; setAuthorityAvailable(value); };
     const [authorityRetry, retryAuthority] = useState(0), [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
     const markDirty = (value: boolean) => { locks.current.dirty = value; setDirty(value); };
+    const refreshRecord = useCallback(() => setReload(n => n + 1), []);
     const markPlanning = useCallback((value: boolean) => { locks.current.planning = value; setPlanningDirty(value); }, []);
     const markAttempt = (value: TugAttempt | null) => { locks.current.attempt = !!value; setAttempt(value); };
     // A pending or uncertain lifecycle command is retained like an unsaved draft.
@@ -70,9 +91,11 @@ export function TugWorkspace() {
     else
         action(); };
     const move = (href: string) => guard(() => { history.pushState(null, '', href); setRoute(location()); setReload(n => n + 1); });
+    const jobHref = (job: string, mode?: RecordMode) => withRecordState(`/app/tug-job-detail/${job}?vessel=${route.vessel}`, { mode, list: route.list });
+    const openJob = (r: TugFleetJob, mode?: RecordMode) => move(withRecordState(`/app/tug-job-detail/${r.id}?vessel=${r.vesselId}`, { mode, list: listStateNow(route.vessel || null) }));
     const href = (screen: string) => `/app/${screen}${route.vessel ? `?vessel=${route.vessel}` : ''}`;
     useEffect(() => {
-        if (!['tug-job-board', 'tug-command'].includes(route.screen ?? '') || dirty || planningDirty || busy || attempt)
+        if (!route.board && route.screen !== 'tug-command' || dirty || planningDirty || busy || attempt)
             return;
         const refresh = () => { if (hasRetained() || locks.current.busy)
             return; setBoard(null); if (navigator.onLine)
@@ -82,10 +105,10 @@ export function TugWorkspace() {
         window.addEventListener('online', refresh);
         window.addEventListener('offline', refresh);
         return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh); window.removeEventListener('offline', refresh); };
-    }, [route.screen, dirty, planningDirty, busy, attempt]);
+    }, [route.screen, route.board, dirty, planningDirty, busy, attempt]);
     useEffect(() => {
         const pop = () => { const target = window.location.href; if (locks.current.busy || hasRetained()) {
-            history.pushState(null, '', `/app/${route.screen}${route.id ? '/' + route.id : ''}?${new URLSearchParams({ vessel: route.vessel, priority: route.priority, q: route.q, offset: String(route.offset), ...(route.state ? { state: route.state } : {}), ...(route.window ? { window: route.window } : {}) })}`);
+            history.pushState(null, '', route.at);
             if (!locks.current.busy)
                 setPending(() => () => { history.pushState(null, '', target); setRoute(location()); setReload(n => n + 1); });
         }
@@ -151,19 +174,16 @@ export function TugWorkspace() {
                 setCsrf(s.csrfToken);
                 setUser(s);
             }
-            if (!route.vessel) {
-                const list = await tugApi.vessels(c.signal);
-                if (active)
-                    setVessels(list.vessels);
+            // OP-05: without a tug the page renders the fleet grid, which reads its own list.
+            if (!route.vessel)
                 return;
-            }
             const v = await tugApi.context(route.vessel, c.signal, s.tenantId ?? undefined);
             if (!active)
                 return;
             context(v);
             editorOwner.current = `${s.tenantId}/${s.actorId}`;
             markAuthority(true);
-            if (route.screen === 'tug-job-board') {
+            if (route.board) {
                 const b = await tugApi.board(route.vessel, route.priority, route.q, route.offset, c.signal, route.state, route.window);
                 if (active)
                     setBoard(b);
@@ -173,6 +193,8 @@ export function TugWorkspace() {
                 if (active) {
                     setRecord(r);
                     setInputs(r.inputs);
+                    // Only an open request has a form; the server refuses the save of any other.
+                    setEditing(route.mode === 'edit' && v.canWrite && r.state === 'Draft');
                 }
             }
         }
@@ -257,7 +279,7 @@ export function TugWorkspace() {
             setRecord(r);
             setInputs(r.inputs);
             setNotice('saved');
-            history.pushState(null, '', `/app/tug-job-detail/${r.id}?vessel=${route.vessel}`);
+            history.pushState(null, '', jobHref(r.id));
             setRoute(location());
         }
         catch (e) {
@@ -273,7 +295,13 @@ export function TugWorkspace() {
             else if (e instanceof ApiError && e.status === 400) {
                 markAttempt(null);
                 setFieldErrors(e.errors);
-                setNotice(e.code);
+                // UAT3 B-11: the alert names the fields in words; the server code (validation_failed) is never shown.
+                setNotice('invalid');
+            }
+            else if (e instanceof ApiError && e.status === 409 && !isVersionConflict(e.status, e.code)) {
+                // UAT3 B-08: a business refusal keeps the editor open and says why; it is not a version conflict.
+                markAttempt(null);
+                setNotice('rule:' + e.code);
             }
             else if (e instanceof ApiError && e.status === 409) {
                 setConflict(true);
@@ -291,34 +319,51 @@ export function TugWorkspace() {
                 setBusy(false);
         }
     };
-    const formOpen = ctx?.canWrite && editing;
+    // A refused or uncertain save takes the focus to its message; named fields are linked from it.
+    const noticeBox = useRef<HTMLDivElement>(null), refusals = useFailureCount(Object.keys(fieldErrors).length > 0 ? fieldErrors : null);
+    const fieldProblems = Object.entries(fieldErrors).map(([path, codes]) => ({ fieldId: tugRequestFieldId(path), label: tugRequestFieldLabel(path, lang) ?? presentationText('problem.validation', undefined, lang), message: Array.from(new Set(codes.map(code => fieldCodeMessage(code, lang)))).join(' ') }));
+    useEffect(() => { if (notice && notice !== 'saved' && !(notice === 'invalid' && refusals)) noticeBox.current?.focus(); }, [notice, refusals]);
+    const formOpen = ctx?.canWrite && editing, jobList = route.screen === 'tug-job-board' && !route.board;
     const pageTitle = route.screen === 'tug-job-board' ? t.board : route.screen === 'tug-job-intake' ? t.intake : route.screen === 'tug-job-detail' ? t.detail : t.title;
-    return <div className="product-shell enterprise-shell tug-workspace">
-    <EnterpriseChrome session={!route.vessel || authorityAvailable ? user : null} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={(href, committed) => guard(() => { committed?.(); window.location.assign(href); })} title={pageTitle} mainId="tug-main"/>
-    <main id="tug-main" tabIndex={-1}><div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{pageTitle}</h1><p>{localizedText(lang, "pairs.m_7650a9d70b658ff3")}</p></div>
-      {!loading && !error && ctx?.canWrite && ['tug-command', 'tug-job-board'].includes(route.screen ?? '') && <Button onClick={() => move(href('tug-job-intake'))}><Plus />{localizedText(lang, "pairs.m_8e8286012600f519")}</Button>}</div><p className="tug-planning-boundary">{t.boundary}</p>{offline && <p role="alert">{t.offline}</p>}
+    return <TugNamesProvider vessel={authorityAvailable ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
+    <EnterpriseChrome session={!route.vessel || authorityAvailable ? user : null} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={(href, committed) => guard(() => { committed?.(); navigateTo(href); })} title={pageTitle} mainId="tug-main"/>
+    <main id="tug-main" tabIndex={-1}><ListHeader language={lang} title={pageTitle} description={<>{localizedText(lang, "pairs.m_7650a9d70b658ff3")} {t.boundary} {tugFleetCopy(lang).entered}</>} note={jobList || route.board ? 'tug' : undefined} onRefresh={jobList ? () => guard(() => setReload(n => n + 1)) : undefined} refreshDisabled={loading || offline}
+        actions={<>{!loading && !error && route.vessel && authorityAvailable && route.screen === 'tug-job-board' && <div className="tug-board-view-toggle" role="group" aria-label={cardsCopy[lang].viewLabel}>
+          <button type="button" aria-pressed={!route.board} onClick={() => move(href('tug-job-board'))}>{cardsCopy[lang].viewList}</button>
+          <button type="button" aria-pressed={route.board} onClick={() => move(tugBoardHref(route.vessel, { q: '', priority: '', offset: 0 }))}>{t.board}</button></div>}
+          {!loading && !error && ctx?.canWrite && (route.screen === 'tug-command' || route.board) && <Button onClick={() => move(href('tug-job-intake'))}><Plus />{localizedText(lang, "pairs.m_8e8286012600f519")}</Button>}</>}
+        context={!jobList && !route.board ? <span role="note">{t.boundary}</span> : route.vessel && jobList && <Button type="button" variant="link" onClick={() => guard(() => navigateTo('/app/tug-job-board'))}>{operationCopy(lang).backToAll}</Button>}/>
+      {offline && <p role="alert">{t.offline}</p>}
       {loading && <p role="status">{t.loading}</p>}{error > 0 && <div role="alert"><p>{[401, 403, 404].includes(error) ? t.denied : t.unavailable}</p><button onClick={() => guard(() => setReload(n => n + 1))}>{t.retry}</button></div>}
-      {!loading && !error && !route.vessel && <section><h2>{t.select}</h2>{vessels.length === 0 && <p>{t.empty}</p>}{vessels.map(v => <p key={v.id}><a href={`/app/tug-command?vessel=${v.id}`} onClick={e => { e.preventDefault(); move(`/app/tug-command?vessel=${v.id}`); }}>{v.code} · {v.name}</a></p>)}</section>}
+      {/* OP-05: without a tug the command page lists the tugs, the job pages the jobs of every tug in scope. */}
+      {!loading && !error && !route.vessel && route.screen === 'tug-command' && <TugVesselGrid id="tug-command-tugs" language={lang} onOpen={v => move(`/app/tug-command?vessel=${v}`)}/>}
+      {!loading && !error && (!route.vessel && route.screen !== 'tug-command' || route.vessel && authorityAvailable && route.screen === 'tug-job-board' && !route.board) && <TugJobGrid key={`${route.vessel}:${reload}`} id="tug-jobs" language={lang} vessel={route.vessel || undefined}
+        onVessel={route.vessel ? undefined : v => move(`/app/tug-job-board?vessel=${v}`)} onOpen={r => openJob(r)} onNew={v => move(withRecordState(`/app/tug-job-intake?vessel=${v}`, { list: listStateNow(route.vessel || null) }))}
+        extraCommands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => openJob(r, 'edit') },
+          { key: 'cancel', kind: 'delete', selection: 'one', label: tugLifecycleCopy(lang).cancel, hidden: r => !r.canCancel, run: ([r]) => openJob(r, 'remove') }]}/>}
       {!loading && !error && route.vessel && !authorityAvailable && <div role="alert"><p>{localizedText(lang, "pairs.m_485e91b0c4a27e9f")}</p><Button variant="outline" disabled={busy || offline} onClick={() => retryAuthority(n => n + 1)}>{localizedText(lang, "pairs.m_7c6221de9ba4a937")}</Button></div>}
-      {!loading && !error && authorityAvailable && ctx && <><p>{t.context}: <strong>{ctx.vessel.code} · {ctx.vessel.name}</strong> · {ctx.mode}</p>
+      {!loading && !error && authorityAvailable && ctx && !jobList && <><p>{t.context}: <strong>{ctx.vessel.code} · {presentTitle(ctx.vessel.name)}</strong> · {ctx.mode}</p>
         <nav aria-label={t.title}>{(['tug-command', 'tug-job-board', ...(ctx.canWrite ? ['tug-job-intake'] : [])] as const).map((s, i) => <a key={s} aria-current={route.screen === s ? 'page' : undefined} href={href(s)} onClick={e => { e.preventDefault(); move(href(s)); }}>{[t.context, t.board, t.intake][i]} </a>)}</nav>
-        {route.screen === 'tug-command' && <TugProfileContext context={ctx} language={lang} offline={offline}/>}
-        {notice && <p role="alert">{notice === 'saved' ? t.saved : notice === 'uncertain' ? t.uncertain : notice === 'conflict' ? t.conflict : `${localizedText(lang, "pairs.m_2465a45ef9be4085")} (${notice})`}</p>}
-        {route.screen === 'tug-job-board' && <TugBoardView board={board} priorities={ctx.priorities} filter={{ q: route.q, priority: route.priority, offset: route.offset, state: route.state, window: route.window }} language={lang} offline={offline} onFilter={filter => move(tugBoardHref(route.vessel, filter))} onNavigate={move} onRefresh={() => guard(() => setReload(n => n + 1))}/>}
-        {route.screen === 'tug-job-detail' && record && <TugRequestSummary record={record} language={lang} editing={editing} onEdit={ctx.canWrite && record.state === 'Draft' && !lifecyclePending ? () => guard(() => setEditing(true)) : undefined}/>}
-        {route.screen === 'tug-job-detail' && record && !editing && <TugJobLifecycle key={`${user?.tenantId}/${user?.actorId}/${record.id}`} record={record} vessel={route.vessel} canWrite={ctx.canWrite} offline={offline} language={lang}
+        {route.screen === 'tug-command' && <><TugProfileContext context={ctx} language={lang} offline={offline}/><TugFactsPanel vessel={route.vessel} language={lang}/></>}
+        {notice && <div role="alert" ref={noticeBox} tabIndex={-1} data-notice={notice.startsWith('rule:') ? 'rule' : notice}><p>{notice === 'saved' ? t.saved : notice === 'uncertain' ? t.uncertain : notice === 'conflict' ? t.conflict
+            : notice.startsWith('rule:') ? businessProblemMessage(notice.slice(5), lang) : presentationText('problem.validation', undefined, lang)}</p>
+          {notice === 'invalid' && <FormErrorSummary title={presentationText('problem.fieldsTitle', undefined, lang)} errors={fieldProblems} attempt={refusals}/>}</div>}
+        {route.board && <TugBoardView board={board} priorities={ctx.priorities} filter={{ q: route.q, priority: route.priority, offset: route.offset, state: route.state, window: route.window }} language={lang} offline={offline} onFilter={filter => move(tugBoardHref(route.vessel, filter))} onNavigate={move} onRefresh={() => guard(() => setReload(n => n + 1))}/>}
+        {(route.screen === 'tug-job-detail' || route.screen === 'tug-job-intake') && <EntityBackLink href={vesselListHref('/app/tug-job-board', route.vessel, route.list)} label={presentationText('address.backToList', undefined, lang)} go={move}/>}
+        {route.screen === 'tug-job-detail' && record && <TugRequestSummary record={record} language={lang} editing={editing} onEdit={ctx.canWrite && record.state === 'Draft' && !lifecyclePending ? () => move(jobHref(record.id, 'edit')) : undefined}/>}
+        {route.screen === 'tug-job-detail' && record && !editing && <TugJobLifecycle unsaved={planningDirty} cancelling={route.mode === 'remove'} key={`lifecycle/${user?.tenantId}/${user?.actorId}/${record.id}/${route.mode === 'remove'}`} record={record} vessel={route.vessel} canWrite={ctx.canWrite} offline={offline} language={lang}
           owner={user ? `${user.tenantId}/${user.actorId}` : null} onChanged={r => { setRecord(r); setInputs(r.inputs); }} onReload={() => guard(() => setReload(n => n + 1))} onPending={markLifecycle}/>}
         {route.screen === 'tug-job-detail' && record && record.state === 'Submitted' && <p><a href={`/app/tug-assignment?vessel=${route.vessel}&job=${record.id}`}>{readinessLink[lang].openFromJob}</a></p>}
-        {route.screen === 'tug-job-detail' && record && !editing && record.state !== 'Cancelled' && <TugPlanningPanel key={`${user?.tenantId}/${user?.actorId}/${record.id}`} id={record.id} vessel={route.vessel} requestVersion={record.version} csrf={csrf} language={lang} onDirty={markPlanning}/>}
+        {route.screen === 'tug-job-detail' && record && !editing && !finalJobState(record.state) && <TugPlanningPanel key={`planning/${user?.tenantId}/${user?.actorId}/${record.id}`} id={record.id} vessel={route.vessel} requestVersion={record.version} csrf={csrf} language={lang} onDirty={markPlanning}/>}
+        {route.screen === 'tug-job-detail' && record && !editing && record.state !== 'Draft' && <TugRecordPanel unsaved={planningDirty} vessel={route.vessel} job={record.id} version={record.version} language={lang} user={user} offline={offline} onChanged={refreshRecord}/>}
         {route.screen === 'tug-job-intake' && !ctx.canWrite && <p role="alert">{t.denied}</p>}
-        {formOpen && <form className="tug-intake-form" noValidate aria-busy={busy} onSubmit={e => { e.preventDefault(); void save(); }} aria-label={t.intake}>
+        {formOpen && <RecordForm columns label={t.intake} language={lang}><form className="form-sheet" noValidate aria-busy={busy} onSubmit={e => { e.preventDefault(); void save(); }} aria-label={t.intake}>
           <TugRequestFields inputs={inputs} context={ctx} language={lang} disabled={busy || !!attempt || conflict} errors={fieldErrors} onChange={change}/>
-          <EnterpriseActions layout="form" aria-label={localizedText(lang, "pairs.m_0d2019ef29952a82")}>
-            <Button type="button" variant="outline" disabled={busy} onClick={() => guard(() => { markDirty(false); markAttempt(null); markUncertain(false); setReload(n => n + 1); })}>{t.discard}</Button>
-            <Button type="submit" disabled={busy || offline || conflict}>{busy ? (localizedText(lang, "pairs.m_5b598bccc6931d54")) : attempt ? t.retry : t.save}</Button>
-          </EnterpriseActions>
-        </form>}
+          <RecordFormActions sticky label={localizedText(lang, "pairs.m_0d2019ef29952a82")} language={lang} problems={fieldProblems} note={dirty && patternText('unsaved', undefined, lang)}
+            start={<Button type="button" variant="outline" disabled={busy} onClick={() => guard(() => { markDirty(false); markAttempt(null); markUncertain(false); if (route.screen === 'tug-job-intake') { navigateTo(vesselListHref('/app/tug-job-board', route.vessel, route.list)); return; } if (route.mode) { history.pushState(null, '', jobHref(route.id)); setRoute(location()); } setReload(n => n + 1); })}>{patternText('entity.cancel', undefined, lang)}</Button>}
+            submit={<Button type="submit" disabled={busy || offline || conflict}>{busy ? (localizedText(lang, "pairs.m_5b598bccc6931d54")) : attempt ? t.retry : t.save}</Button>}/>
+        </form></RecordForm>}
       </>}
       {pending && <DraftConfirmation language={lang} description={uncertainOutcome ? (localizedText(lang, "pairs.m_242a936491b2f803")) : undefined} onStay={() => setPending(null)} onDiscard={() => { const action = pending; setPending(null); markDirty(false); markAttempt(null); markUncertain(false); action(); }}/>}
-    </main></div>;
+    </main></div></TugNamesProvider>;
 }

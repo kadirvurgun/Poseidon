@@ -1,0 +1,4 @@
+/* UX-OPS-REMOVE: the banner of a cancelled record. Theme tokens only. */
+.record-cancelled { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--border); border-inline-start: 4px solid var(--danger-border); border-radius: 6px; }
+.record-cancelled p { margin: 0; overflow-wrap: anywhere; }
+.record-cancelled p + p { margin-block-start: 6px; }

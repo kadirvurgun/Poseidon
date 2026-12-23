@@ -9,8 +9,13 @@ public sealed record DailyOfflineField(string Key, string ClassificationReferenc
 
 // Server operator configuration only. A reference is configuration, not a legal
 // approval. Empty or incomplete classification never permits local persistence.
-public sealed class DailyOfflinePolicy
+public sealed class DailyOfflinePolicy : IOfflineTenantOverlay, IOfflineTenantQuota
 {
+    // OFF-09: digest of the approved tenant setting that restricted this policy (null = operator policy only); part of the fingerprint.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? TenantSetting { get; set; }
+    int IOfflineTenantQuota.TenantQuota { get => MaxRecords; set => MaxRecords = value; }
+
     public string Kind { get; set; } = "";
     public string Version { get; set; } = "";
     public string SourceVersion { get; set; } = "";
@@ -48,7 +53,7 @@ public sealed class DailyOfflinePolicy
     internal string SchemaHash() => RegisterStorage.Hash(JsonSerializer.Serialize(DailyOperationsPolicy.Schema(Kind)));
     internal bool Allows(Guid tenant, Guid actor, Guid vessel, string kind, DateTimeOffset now) => Configured && kind == Kind &&
         now >= NotBefore && now < ExpiresAt && Scopes.Contains(new(tenant, actor, vessel, kind));
-    internal DailyOfflinePolicy Snapshot() => new() { Kind=Kind, Version=Version, SourceVersion=SourceVersion, ResourcePolicy=ResourcePolicy,
+    internal DailyOfflinePolicy Snapshot() => new() { TenantSetting = TenantSetting, Kind=Kind, Version=Version, SourceVersion=SourceVersion, ResourcePolicy=ResourcePolicy,
         StoragePolicyReference=StoragePolicyReference, KeyPolicyReference=KeyPolicyReference, RetentionPolicyReference=RetentionPolicyReference,
         RetentionSeconds=RetentionSeconds, LeaseSeconds=LeaseSeconds, NotBefore=NotBefore, ExpiresAt=ExpiresAt, MaxEnrollments=MaxEnrollments,
         MaxRecords=MaxRecords, MaxEncryptedBytes=MaxEncryptedBytes, MaxDeviceRecords=MaxDeviceRecords, MaxDeviceEncryptedBytes=MaxDeviceEncryptedBytes,

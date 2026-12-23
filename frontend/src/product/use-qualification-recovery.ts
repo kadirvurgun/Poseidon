@@ -4,6 +4,7 @@ import * as api from './qualification-api'
 import { loadProfile } from './profile-api'
 import type { Profile } from './profile-contract'
 import { useWorkspaceRevalidation } from './use-workspace-revalidation'
+import { isVersionConflict } from './request-problem'
 
 type Binding = { owner: string; context: string; version: number }
 type Confirmation = Binding & { minimumRevision: number; eventHash: string | null; eventState: string | null }
@@ -144,7 +145,8 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
   const [expired] = useState(() => initial && 'expired' in initial ? initial.expired : null)
   const [sourceMismatch, setSourceMismatch] = useState(false)
   const [data, setData] = useState<api.Page | null>(null), [content, setContent] = useState(() => restoredContent(restored) ?? api.blank())
-  const [state, setState] = useState('ADOPTED'), [until, setUntil] = useState('')
+  // RAD-015: every step after DRAFT carries the source the reviewer relied on and a note.
+  const [evidenceLocator, setEvidenceLocator] = useState(''), [evidenceNote, setEvidenceNote] = useState(''), [until, setUntil] = useState('')
   const [profile, setProfile] = useState<Profile | null>(null)
   const [historyRows, setHistoryRows] = useState<api.Qualification[]>([]), [historyMore, setHistoryMore] = useState(false)
   const [trusted, setTrusted] = useState<{ scope: string; owner: string } | null>(null)
@@ -153,6 +155,8 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
   const [attempt, setAttempt] = useState<QualificationAttempt | null>(restored)
   const [confirmed, setConfirmed] = useState<Confirmation | null>(null), [notice, setNotice] = useState<Binding | null>(null)
   const [busy, setBusy] = useState(false), [error, setError] = useState<number | null>(null), [conflict, setConflict] = useState(false)
+  // UAT4: a 409 that is not a version conflict is a business refusal; its code picks the sentence (no reload lock).
+  const [refusal, setRefusal] = useState<string | null>(null)
   const mounted = useRef(false), running = useRef(false), live = useRef('')
   const writer = useRef<AbortController | null>(null), frozen = useRef<QualificationAttempt | null>(restored)
   const sourceEpoch = useRef(0)
@@ -225,7 +229,7 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
       setHistoryRows(page.items); setHistoryMore(page.hasMore); setError(null)
       if (!frozen.current && draft.current && draft.current.version !== (page.items[0]?.version ?? 0)) setConflict(true)
       if (!frozen.current && !draft.current) {
-        setContent(page.items[0]?.content ?? api.blank()); setState('ADOPTED'); setUntil(''); confirm(null)
+        setContent(page.items[0]?.content ?? api.blank()); setEvidenceLocator(''); setEvidenceNote(''); setUntil(''); confirm(null)
       }
     }
     read().catch(problem => {
@@ -251,7 +255,7 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
     sourceEpoch.current++
     const captured = scope, c = new AbortController(), wasUnknown = value.unknown
     let dispatched = false, outcomeReceived = false
-    running.current = true; writer.current = c; setBusy(true); setError(null); setTrusted(null)
+    running.current = true; writer.current = c; setBusy(true); setError(null); setRefusal(null); setTrusted(null)
     keep(value); callbacks.current.onDirty(true); callbacks.current.onSaving(true)
     const timer = setTimeout(() => c.abort(), 15000)
     try {
@@ -287,7 +291,8 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
       if (wasUnknown || outcomeReceived || dispatched && ![400, 401, 403, 404, 409].includes(code)) keep({ ...value, unknown: true })
       else if (dispatched && live.current !== captured) keep({ ...value, unknown: true })
       else keep(null)
-      if (code === 409) setConflict(true)
+      if (code === 409 && problem instanceof ApiError && !isVersionConflict(code, problem.code)) setRefusal(problem.code)
+      else if (code === 409) setConflict(true)
     } finally {
       clearTimeout(timer); running.current = false
       if (writer.current === c) writer.current = null
@@ -304,7 +309,10 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
     const action = next === 'DRAFT' ? 'draft' : next === 'IN_REVIEW' ? 'review' : 'qualify'
     const authorityId = data?.authorities.find(grant => grant.action === action)?.authorityId
     if (!authorityId) return
-    capture('events', { expectedVersion: binding?.version ?? current?.version ?? 0, ruleRevision, authorityId, state: next, content: next === 'DRAFT' ? content : null })
+    const needsEvidence = next !== 'DRAFT' || api.withdrawsAdmission(current?.state)
+    const evidence = needsEvidence ? api.transitionEvidence(evidenceLocator, evidenceNote) : null
+    if (needsEvidence && !evidence) return
+    capture('events', { expectedVersion: binding?.version ?? current?.version ?? 0, ruleRevision, authorityId, state: next, content: next === 'DRAFT' ? content : null, ...(evidence ? { evidence } : {}) })
   }
   async function source(file: File | undefined) {
     if (locked || running.current || frozen.current || receipt.current) return
@@ -336,7 +344,7 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
   function discard() {
     if (busy || frozen.current) return
     sourceEpoch.current++
-    bind(null); confirm(null); setDirty(false); setConflict(false); setNotice(null); setContent(api.blank()); setState('ADOPTED'); setUntil(''); setReload(value => value + 1)
+    bind(null); confirm(null); setDirty(false); setConflict(false); setNotice(null); setContent(api.blank()); setEvidenceLocator(''); setEvidenceNote(''); setUntil(''); setReload(value => value + 1)
   }
   async function more() {
     if (!canShow || locked || !historyMore || !historyRows.length || !owner) return
@@ -350,11 +358,11 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
       if (valid(captured, c.signal)) { setTrusted(null); setData(null); setProfile(null); setError(problem instanceof ApiError ? problem.status : 0) }
     }
   }
-  return { data, content, profile, historyRows, historyMore, dirty, busy, error, attempt, conflict, confirmed, state, until,
+  return { data, content, profile, historyRows, historyMore, dirty, busy, error, attempt, conflict, refusal, confirmed, evidenceLocator, evidenceNote, until,
     notice: !!notice && notice.owner === owner && notice.context === context, locked, current, canShow,
     available, canRetry: available && !busy && !!attempt && !attempt.withheld && attempt.owner === owner && attempt.context === context,
     withheld: !!attempt?.withheld && attempt.owner === owner && attempt.context === context, sourceMismatch,
     expired: !!expired && expired === owner && !attempt, resupply,
-    edit, chooseState: (value: string) => choose(value, setState), chooseUntil: (value: string) => choose(value, setUntil),
+    edit, chooseEvidenceLocator: (value: string) => choose(value, setEvidenceLocator), chooseEvidenceNote: (value: string) => choose(value, setEvidenceNote), chooseUntil: (value: string) => choose(value, setUntil),
     send, capture, transition, source, discard, recheck, more }
 }

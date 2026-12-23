@@ -19,7 +19,9 @@ public sealed partial class DirectoryWorkspaceTests
     private static JsonElement SixPredicateRule() => JsonSerializer.SerializeToElement(new {
         ruleId = "SYNTHETIC-SIX-PREDICATE-NOT-A-LEGAL-RULE", version = 1,
         source = new { sourceId = "UNVERIFIED-FIXTURE", locator = "synthetic/fixture", authorityLayer = "PRODUCT_CONTROL" },
-        lifecycle = new { state = "DRAFT", effectiveFrom = "2000-01-01" }, scope = new { },
+        // RAD-015: a DRAFT declaration previews NOT_CURRENT; this non-authoritative simulation fixture declares
+        // IN_FORCE in its own JSON (a declaration never crosses the source-admission boundary).
+        lifecycle = new { state = "IN_FORCE", effectiveFrom = "2000-01-01" }, scope = new { },
         // Each predicate is the NEGATIVE form: a wrong Unknown→false shortcut would make it NOT_APPLICABLE.
         when = new { all = new object[] {
             new { field = "vessel.flag", @operator = "IN", value = new[] { "FICTIONAL-FLAG" } },

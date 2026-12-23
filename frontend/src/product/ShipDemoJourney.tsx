@@ -13,6 +13,8 @@ import { downtimeLocationPath } from './downtime-location'
 import { shipOperationsApi, type ShipOpsRecord } from './ship-operations-api'
 import { s10Copy } from './CertificateRenewalOfflinePanel'
 import './product.css'
+import { presentTitle } from '../lib/synthetic-text'
+import { navigateTo } from './app-navigation';
 
 // S10 WP-C DEV-120 (18.01 sheet:Backlog/row:121) ship buyer demo: Departure -> Noon/Daily -> Fuel/BDN -> SOF ->
 // Downtime -> Readiness. A guided, read-only walk over the EXISTING screens; it never offers a second entry form.
@@ -47,7 +49,7 @@ function ReuseSummary({ vessel, language }: { vessel: string; language: Locale }
   useEffect(() => {
     const c = new AbortController(); let active = true
     Promise.all([shipOperationsApi.list('Fuel', vessel, 0, c.signal), shipOperationsApi.list('Port', vessel, 0, c.signal)])
-      .then(([fuel, port]) => { if (active) setReuse({ state: 'ready', fuel: originReuse(fuel.items), port: originReuse(port.items) }) })
+      .then(([fuel, port]) => { if (active) setReuse({ state: 'ready', fuel: originReuse(fuel.items.filter(r => !r.cancelled)), port: originReuse(port.items.filter(r => !r.cancelled)) }) })
       .catch(error => { if (active) setReuse({ state: error instanceof api.ApiError && (error.status === 403 || error.status === 404) ? 'forbidden' : 'error' }) })
     return () => { active = false; c.abort() }
   }, [vessel])
@@ -87,7 +89,7 @@ export function ShipDemoJourney() {
     return () => { active = false; c.abort() }
   }, [session, online])
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={session} vessel={vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); window.location.assign(href) }} title={t.title} mainId="ship-demo-main"/>
+    <EnterpriseChrome session={session} vessel={vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); navigateTo(href) }} title={t.title} mainId="ship-demo-main"/>
     <main id="ship-demo-main" tabIndex={-1}>
       <EnterprisePageHeader title={t.title} eyebrow={t.eyebrow} description={t.description}/>
       <p><Badge tone="warning">{t.syntheticNotice}</Badge></p>
@@ -100,7 +102,7 @@ export function ShipDemoJourney() {
           <EnterpriseToolbar><label>{t.vessel}<select value={vessel} onChange={event => { const id = event.target.value; setVessel(id); history.replaceState(null, '', shipDemoPath(id || null)) }}>
             <option value="">{t.chooseVessel}</option>
             {vessel && vessels && vessels !== 'error' && !vessels.items.some(row => row.id === vessel) && <option value={vessel}>{vessel}</option>}
-            {vessels && vessels !== 'error' && vessels.items.filter(row => isGuid(row.id)).map(row => <option key={row.id} value={row.id}>{row.code} · {row.name}</option>)}
+            {vessels && vessels !== 'error' && vessels.items.filter(row => isGuid(row.id)).map(row => <option key={row.id} value={row.id}>{row.code} · {presentTitle(row.name)}</option>)}
           </select></label></EnterpriseToolbar>
           {vessels === 'error' && <p role="alert">{t.error}</p>}
           {vessels && vessels !== 'error' && vessels.items.length === 0 && <p role="status">{t.empty}</p>}

@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { expect, test } from '@playwright/test';
 import { complianceVessel, otherComplianceVessel } from '../../../frontend/src/product/compliance-test-fixtures.ts';
 // DEV-039 / T-S5-001 / 18.01 Backlog row40; DEV-024 redacted critical-state panel. Synthetic transport proves only
@@ -6,7 +7,7 @@ import { complianceVessel, otherComplianceVessel } from '../../../frontend/src/p
 for (const width of [390, 1440])
     test(`onboarding retains draft between steps and guards leaving at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
-        const vessel = { id: complianceVessel, companyId: otherComplianceVessel, code: 'SYN', name: 'FICTIONAL onboarding vessel', kind: 'Ship', version: 1, canEdit: true };
+        const vessel = { id: complianceVessel, companyId: otherComplianceVessel, code: 'SYN', name: 'FICTIONAL onboarding vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: true };
         const keys = ['imo', 'flag', 'shipType', 'classSociety', 'classNumber', 'gt', 'nt', 'dwt', 'loa', 'breadth', 'draft', 'buildDate', 'tradingArea', 'cargoContext', 'declaration', 'sourceReference', 'sourceObservedAt', 'mainPropulsionKw', 'contractForConstructionDate', 'constructionRecordReference'];
         const content = { ...Object.fromEntries(keys.map(key => [key, { state: 'Missing', value: null }])), constructionRecord: null };
         const profile = { tenantId: otherComplianceVessel, vessel, version: 19, revision: 1, savedAt: '2026-11-04T08:00:00Z', provenance: 'DeclaredUnverified', content };
@@ -59,7 +60,7 @@ for (const width of [390, 1440])
             await route.fulfill({ status: 403, json: {} });
         });
         await page.goto(`/app/fleet/${complianceVessel}/onboarding`);
-        await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+        await chooseLanguage(page, "en");
         const wizard = page.getByRole('region', { name: 'Pilot vessel onboarding', exact: true });
         await wizard.getByLabel('Flag — Data state').selectOption('Known');
         await wizard.getByLabel('Flag', { exact: true }).fill('Retained local declaration');

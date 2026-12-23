@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { captureDisplayMetadata, OfflineCaptureMetadata, OfflineQueueSummary, type QueueCapture } from './OfflineQueueSummary'
+import { formatInstant } from '../lib/datetime'
 
 const commandId = '10000000-0000-4000-8000-000000000001', parent = '10000000-0000-4000-8000-000000000002'
 const capturedAt = '2026-11-04T12:00:00Z'
@@ -9,7 +10,7 @@ const capture = (): QueueCapture => ({ commandId, revision: 2, body: JSON.string
 it('DEV-033 exposes durable command lineage without displaying domain fields, encryption keys or treating pending as committed', () => {
   render(<OfflineCaptureMetadata capture={capture()} language="en" />)
   expect(screen.getByText(commandId)).toBeVisible(); expect(screen.getByText(parent)).toBeVisible()
-  expect(screen.getByText(capturedAt)).toHaveAttribute('datetime', capturedAt)
+  expect(screen.getByText(formatInstant(capturedAt))).toHaveAttribute('datetime', capturedAt)
   expect(screen.getByText('Base version').nextElementSibling).toHaveTextContent('7')
   expect(screen.getByText('Pending server confirmation')).toBeVisible()
   expect(screen.queryByText(/PRIVATE_DOMAIN_VALUE|UNDISCLOSED_KEY|healthy|approved/i)).not.toBeInTheDocument()

@@ -15,12 +15,12 @@ Bu sayfa, seçili gemide yapılan servis ve mühendis ziyaretlerinin **raporlar�
 - **Mühendis:** servis sonrası raporu taslak olarak girmek ve doğrulamaya göndermek için (13.03 §6).
 
 ## Başlamadan önce
-- Gemi seçili değilse sayfa **Bir gemi seçin.** der ve kapsamınızdaki gemileri listeler. Doğru gemiyi seçin.
+- Sayfa kapsamınızdaki bütün gemilerin raporlarıyla açılır; **Gemi** sütunu ve süzgeciyle daraltabilirsiniz. **Yeni** raporun gemisini sorar.
 - Raporları görmek için servis raporu ve ekipman okuma yetkisi gerekir. **Yeni rapor** düğmesi yalnız yazma yetkiniz varsa ve çevrimiçiyseniz görünür.
 - Bağlayacağınız ekipman, iş emri, arıza ve kanıt dosyası kimliklerini önceden hazırlayın. İş emri, arıza ve kanıt alanları yalnız bu kayıtları okuma yetkiniz varsa görünür.
 
 ## Adım adım
-1. **Raporlar** listesinden bir raporu açın ya da **Yeni rapor** ile yeni taslak başlatın.
+1. Listeden bir raporu okunur hâlde açın ya da **Yeni** ile yeni taslak başlatın. **Düzenle** yalnız taslakta veya geri gönderilen raporda görünür.
 2. **Rapor no.**, **Servis sağlayıcı**, **Mühendis**, **Servis tarihi**, **Neden ve kapsam** ve **Yapılan iş** alanlarını doldurun.
 3. Gerekirse **Parça ekle** ve **Ölçüm ekle** ile kullanılan parçaları ve ölçümleri girin. Ölçüm sonucunu bilmiyorsanız **Bilinmiyor** olarak bırakın.
 4. **Bağlantılar** bölümünde **Ekipman kimliği**, **İş emri kimliği**, bağlı arıza ve kanıt dosyası kimliklerini (satır başına bir) yazın.
@@ -39,7 +39,7 @@ Bu sayfa, seçili gemide yapılan servis ve mühendis ziyaretlerinin **raporlar�
 - **Bilinmiyor** ölçüm sonucu "Limitler içinde" anlamına gelmez.
 
 ## Yapamazsınız / dikkat
-- Kendi yazdığınız veya gönderdiğiniz raporu doğrulayamazsınız; sunucu bu isteği reddeder.
+- Herhangi bir zamanda yazdığınız, düzelttiğiniz veya gönderdiğiniz raporu doğrulayamaz ve iade edemezsiniz. Düzeltme önceki metni taşıdığı için bu kural sonraki revizyonlarda da geçerlidir.
 - Doğrulanmış rapor arızayı veya iş emrini kapatmaz, ekipmanın emniyetli olduğunu da göstermez.
 - Kanıt orijinali değiştirilmez; düzeltme yeni revizyon açar, eski revizyon geçmişte kalır (13.03 §1).
 - Çevrimdışıyken hiçbir şey kaydedilmez. Bağlantı dönünce **Aynı komutu yeniden dene** ile aynı komutu gönderebilirsiniz.

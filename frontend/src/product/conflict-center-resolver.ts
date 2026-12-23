@@ -1,4 +1,5 @@
 import { ApiError } from './api'
+import { OfflineRefusedError } from './offline-refusal'
 import { OfflineApplication, type OfflineConflictDetail, type OfflineOutcome, type PendingCapture } from './offline-application'
 import type { OfflineConflictResolution } from './OfflineConflictReview'
 import type { SyncConflictItem } from './sync-conflict-center-api'
@@ -7,7 +8,7 @@ import type { SyncConflictItem } from './sync-conflict-center-api'
 // owned queue/sync). It never rewrites queue internals: resolution is a new frozen command captured with
 // the conflict's exact current server version, persisted encrypted BEFORE submission, then replayed with the
 // same UUID/body. A retained unsubmitted/uncertain resolution is reused, never duplicated.
-export type ConflictReviewFailure = 'otherDevice' | 'denied' | 'unavailable'
+export type ConflictReviewFailure = 'otherDevice' | 'denied' | 'unavailable' | 'refused'
 export type ResolutionResult = { kind: 'committed'; outcome: OfflineOutcome } | { kind: 'conflictAgain'; outcome: OfflineOutcome }
 export interface ConflictReviewSession {
   readonly detail: OfflineConflictDetail
@@ -22,6 +23,8 @@ export interface ConflictReviewSession {
 
 export function classifyReviewFailure(error: unknown): ConflictReviewFailure {
   if (error instanceof Error && error.message === 'key_lost_data_retained') return 'otherDevice'
+  // OFF-01 terminal refusal: nothing applied, the frozen resolution stays on the device (never re-sent).
+  if (error instanceof OfflineRefusedError) return 'refused'
   if (error instanceof ApiError && [401, 403, 404].includes(error.status)) return 'denied'
   return 'unavailable'
 }
@@ -43,7 +46,7 @@ export async function openCrewConflictReview(vessel: string, item: SyncConflictI
   try {
     const detail = await app.conflict(item.commandId, signal)
     let rows = await app.captures()
-    let pending = rows.find(row => parentOf(row) === item.commandId && !row.outcome) ?? null
+    let pending = rows.find(row => parentOf(row) === item.commandId && !row.outcome && !row.refusal) ?? null
     const local = rows.find(row => row.commandId === item.commandId) ?? null
     const submit = async (capture: PendingCapture, s: AbortSignal) => {
       let outcome: OfflineOutcome
@@ -54,6 +57,8 @@ export async function openCrewConflictReview(vessel: string, item: SyncConflictI
         if (error instanceof ApiError && error.status === 409 && error.code === 'offline_conflict_changed') {
           await app.discard(capture, true); rows = await app.captures(); pending = null
         }
+        // A refused resolution is terminal on the device; it no longer counts as the pending resolution.
+        if (error instanceof OfflineRefusedError) { rows = await app.captures(); pending = null }
         throw error
       }
       rows = await app.captures(); pending = null

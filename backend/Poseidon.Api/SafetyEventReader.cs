@@ -25,13 +25,16 @@ public sealed record SafetyEventDto(Guid Id, Guid VesselId, string EventNo, long
     SafetyActionDto[] Actions, string Effectiveness, string[] ClosureBlockers, SafetyEventMessageDto[] Messages, SafetyEventPermissionsDto Can,
     string? FollowUpSecret, string Provenance, string SourceVersion);
 public sealed record SafetyEventListItemDto(Guid Id, string EventNo, string State, string ReportingMode, string? Category, string? Summary,
-    string? OccurrencePrecision, DateTimeOffset? OccurredAt, DateOnly? OccurrenceDate, string? Severity, bool Mine, string Origin, DateTimeOffset SavedAt);
+    string? OccurrencePrecision, DateTimeOffset? OccurredAt, DateOnly? OccurrenceDate, string? Severity, bool Mine, string Origin, DateTimeOffset SavedAt,
+    Guid VesselId, string VesselCode, string VesselName, bool CanEdit, bool CanWithdraw, bool Waiting = false);
 public sealed record SafetyEventOfflineDto(bool Available, string State);
 public sealed record SafetyEventCapabilitiesDto(Guid VesselId, bool CanRead, bool CanReport, bool CanTriage, bool CanInvestigate, bool CanReview,
     bool CanWriteActions, bool CanVerifyActions, bool CanReviewEffectiveness, bool CanReadIdentity, string AnonymousChannel, SafetyEventOfflineDto Offline,
     string[] Categories, string[] ReportingModes, string[] OperationContexts, string[] Severities, string SourceVersion);
-public sealed record SafetyEventPageDto(SafetyEventListItemDto[] Items, int Offset, int Limit, bool HasMore, SafetyEventBlockerSnapshot Blockers,
-    SafetyEventCapabilitiesDto Capabilities);
+// OP-01: without vesselId the page holds the visible reports of every vessel in the reader's scope. Blockers and Capabilities belong to one
+// vessel: they are given with a vessel filter and are null without one (never an all-clear). Vessels.CanWrite is the report-create right.
+public sealed record SafetyEventPageDto(SafetyEventListItemDto[] Items, int Offset, int Limit, bool HasMore, SafetyEventBlockerSnapshot? Blockers,
+    SafetyEventCapabilitiesDto? Capabilities, OperationVesselDto[] Vessels, string[] Coverage);
 
 internal static class SafetyEventAccess
 {
@@ -60,6 +63,9 @@ internal static class SafetyEventReader
         content = v.ContentJson, SafetyEventPolicy.SourceVersion }, SafetyEventCommands.Json));
 
     // Server-side only: whether the current actor is the reporter (NAMED head or CONFIDENTIAL vault binding).
+    // NP-01 safety QA7, finding 4: every account that reported the event (named or through the confidential identity), for the person comparison of a decision about it.
+    internal static async Task<Guid?[]> Reporters(PoseidonDbContext db, SafetyEvent e, CancellationToken ct) =>
+        [e.ReportedBy, .. await db.SafetyEventIdentities.AsNoTracking().Where(i => i.EventId == e.Id && i.VesselId == e.VesselId).Select(i => (Guid?)i.ReporterId).ToArrayAsync(ct)];
     internal static async Task<bool> IsReporter(PoseidonDbContext db, SafetyEvent e, Guid actor, CancellationToken ct) =>
         e.ReportedBy == actor || e.ReportingMode == SafetyEventPolicy.Confidential &&
             await db.SafetyEventIdentities.AsNoTracking().AnyAsync(i => i.EventId == e.Id && i.VesselId == e.VesselId && i.ReporterId == actor, ct);
@@ -85,7 +91,7 @@ internal static class SafetyEventReader
         var messages = await db.SafetyEventMessages.AsNoTracking().Where(m => m.EventId == id && m.VesselId == vessel && (team || m.Visibility == "REPORTER_SHARED"))
             .OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).Take(200).Select(m => new SafetyEventMessageDto(m.Id, m.Visibility, m.AuthorKind, m.ActorId, m.Body, m.CreatedAt)).ToArrayAsync(ct);
         var head = reader ? await db.SafetyInvestigations.AsNoTracking().SingleOrDefaultAsync(v => v.EventId == id && v.VesselId == vessel, ct) : null;
-        SafetyInvestigationDto? investigation = null; SafetyInvestigationContent? approved = null;
+        SafetyInvestigationDto? investigation = null; SafetyInvestigationContent? approved = null; var uploader = reader && await SafetyEventFileEndpoints.InvestigationUploader(db, id, a.Id, ct);
         if (head != null)
         {
             var content = Investigation(head.ContentJson); var authors = SafetyEventCommands.Ids(head.AuthorsJson);
@@ -96,7 +102,7 @@ internal static class SafetyEventReader
             investigation = new(head.Revision, head.Version, head.State, content, head.Hash, head.ApprovedRevision, SafetyEventPolicy.InvestigationMissing(content), authors, decisions,
                 editable && SafetyEventAccess.Investigator(a) && CertificateRenewalEndpoints.Human(h, a) && !mine,
                 head.State is "DRAFT" or "RETURNED" && SafetyEventAccess.Investigator(a) && CertificateRenewalEndpoints.Human(h, a) && !mine && SafetyEventPolicy.InvestigationMissing(content).Length == 0,
-                SafetyEventAccess.Reviewer(a) && CertificateRenewalEndpoints.Human(h, a) && SafetyEventPolicy.ReviewInvestigation(head.State, "APPROVE", a.Id, authors, head.SubmittedBy, mine).Ok);
+                SafetyEventAccess.Reviewer(a) && !uploader && CertificateRenewalEndpoints.Human(h, a) && SafetyEventPolicy.ReviewInvestigation(head.State, "APPROVE", a.Id, authors, head.SubmittedBy, mine).Ok);
         }
         var rows = reader ? await db.SafetyActions.AsNoTracking().Where(x => x.EventId == id && x.VesselId == vessel).OrderBy(x => x.CreatedAt).ThenBy(x => x.Id).ToArrayAsync(ct) : [];
         var ids = rows.Select(r => r.Id).ToArray();
@@ -126,11 +132,12 @@ internal static class SafetyEventReader
             SafetyEventAccess.Investigator(a) && human && !mine && (e.State == SafetyEventPolicy.Triaged && head == null || head?.State is "DRAFT" or "RETURNED" or "REJECTED"),
             investigation?.CanReview == true,
             SafetyEventAccess.ActionWriter(a) && human && e.State == SafetyEventPolicy.ActionTracking && approved != null,
-            SafetyEventAccess.Reviewer(a) && human && !mine && !authorsOfInvestigation.Contains(a.Id) && e.State is SafetyEventPolicy.Triaged or SafetyEventPolicy.ActionTracking && blockers.Length == 0);
+            SafetyEventAccess.Reviewer(a) && human && !mine && !uploader && !authorsOfInvestigation.Contains(a.Id) && e.State is SafetyEventPolicy.Triaged or SafetyEventPolicy.ActionTracking && blockers.Length == 0);
         var reporter = e.ReportingMode == SafetyEventPolicy.Named ? new SafetyEventReporterDto(SafetyEventPolicy.Named, e.ReportedBy, mine)
             : new SafetyEventReporterDto(SafetyEventPolicy.Confidential, null, mine);
         return new(e.Id, e.VesselId, e.EventNo, e.Revision, e.Version, e.State, e.ReportingMode, fields, e.Hash, SafetyEventPolicy.Missing(fields), reporter,
-            reader ? e.Severity : null, fields.SeverityClaim, reader ? e.InvestigationRequired : null, "UNCONFIGURED", e.Origin, e.CreatedAt, e.SavedAt, e.SubmittedAt,
+            reader ? e.Severity : null, fields.SeverityClaim, reader ? e.InvestigationRequired : null,
+            await SafetyEventSeverityPolicyReader.InForce(db, SafetyEventCommands.Now(h), ct) == null ? "UNCONFIGURED" : "CONFIGURED", e.Origin, e.CreatedAt, e.SavedAt, e.SubmittedAt,
             e.ClosedBy, e.ClosedAt, reader ? e.ClosureReason : null, triages, investigation, actions, reader ? SafetyEventPolicy.Effectiveness(views) : "WITHHELD", blockers,
             messages, can, followUpSecret, e.Provenance, SafetyEventPolicy.SourceVersion);
     }
@@ -139,26 +146,42 @@ internal static class SafetyEventReader
 // DEV-060 read contract for other packages (readiness, high-risk work, voice drafts): open events per vessel that a
 // consumer should treat as blockers or review items. Gated by hse.safety_event.read and vessel scope; protected
 // reporter identity never appears. An empty list is NO_OPEN_HIGH_SEVERITY_EVENT, never READY.
-public sealed record SafetyEventBlocker(Guid EventId, string EventNo, string? Category, string? Severity, string State, string Reason, bool Blocking);
+public sealed record SafetyEventBlocker(Guid EventId, string EventNo, string? Category, string? Severity, string State, string Reason, bool Blocking, bool Waiting = false);
 public sealed record SafetyEventBlockerSnapshot(Guid VesselId, string State, SafetyEventBlocker[] Items, string[] Coverage, DateTimeOffset EvaluatedAt);
 public interface ISafetyEventBlockerSource
 {
-    Task<SafetyEventBlockerSnapshot> ForVessel(PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now, CancellationToken ct);
+    // confidential: false leaves every report that is not NAMED out of the rows, the limit and the state. A result that is stored or shown
+    // to other readers has to use it.
+    Task<SafetyEventBlockerSnapshot> ForVessel(PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now, CancellationToken ct, bool confidential = true);
 }
+// UAT4-SEVERITY-POLICY-20261207: the tenant's published SEVERITY_POLICY in force (four-eyes, TenantDefinitionEndpoints), or null. A revision
+// that does not describe every severity is treated as no policy (fail closed).
+// A policy that one person published alone, from before that was refused, is not in force here.
+internal static class SafetyEventSeverityPolicyReader
+{
+    internal static async Task<IReadOnlyDictionary<string, string>?> InForce(PoseidonDbContext db, DateTimeOffset now, CancellationToken ct) =>
+        await DynamicFieldGate.InForce(db, TenantDefinitionPolicy.SeverityPolicy, SafetyEventSeverityPolicy.Code, now, ct) is { SelfApproved: false } row
+            ? SafetyEventSeverityPolicy.Map(DynamicFieldGate.Content(row).Severities) : null;
+}
+
 internal sealed class SafetyEventBlockerSource : ISafetyEventBlockerSource
 {
     private const int MaxRows = 200;
-    public async Task<SafetyEventBlockerSnapshot> ForVessel(PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now, CancellationToken ct)
+    public async Task<SafetyEventBlockerSnapshot> ForVessel(PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now, CancellationToken ct, bool confidential = true)
     {
         if (!SafetyEventAccess.Reader(actor) || !await SafetyEventCommands.Vessels(db, actor, vessel).AnyAsync(ct))
             return new(vessel, "UNAVAILABLE", [], ["SafetyEventReadRequired"], now);
         string[] open = [SafetyEventPolicy.Submitted, SafetyEventPolicy.Returned, SafetyEventPolicy.Triaged, SafetyEventPolicy.Investigating, SafetyEventPolicy.ActionTracking];
-        var rows = await db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel && open.Contains(e.State)).OrderByDescending(e => e.SubmittedAt).ThenBy(e => e.Id)
+        // A severity lowered, or an event closed, by one person alone: the stricter reading counts until a second person confirms.
+        var pending = await ReadinessEasing.SafetyEvents(db, vessel, ct); var waiting = pending.Keys.ToArray();
+        var rows = await db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel && (open.Contains(e.State) || waiting.Contains(e.Id)) && (confidential || e.ReportingMode == SafetyEventPolicy.Named)).OrderByDescending(e => e.SubmittedAt).ThenBy(e => e.Id)
             .Take(MaxRows + 1).Select(e => new { e.Id, e.EventNo, e.Category, e.Severity, e.State }).ToArrayAsync(ct);
-        var coverage = new List<string> { "SeverityPolicyUnconfigured" };
+        var policy = await SafetyEventSeverityPolicyReader.InForce(db, now, ct);
+        var coverage = policy == null ? new List<string> { "SeverityPolicyUnconfigured" } : [];
         if (rows.Length > MaxRows) coverage.Add("SafetyEventSourceLimitExceeded");
-        var items = rows.Take(MaxRows).Select(r => (r, reason: SafetyEventPolicy.BlockerReason(r.State, r.Severity))).Where(x => x.reason != null)
-            .Select(x => new SafetyEventBlocker(x.r.Id, x.r.EventNo, x.r.Category, x.r.Severity, x.r.State, x.reason!, SafetyEventPolicy.Blocking(x.reason!)))
+        var items = rows.Take(MaxRows).Select(r => (r, reason: (string?[])[SafetyEventPolicy.BlockerReason(r.State, r.Severity, policy), .. (pending.TryGetValue(r.Id, out var before) ? SafetyEventPolicy.WaitingReasons(r.State, before, policy) : [])]))
+            .Select(x => (x.r, reason: x.reason.OrderByDescending(s => s == null ? 0 : SafetyEventPolicy.Blocking(s) ? 2 : 1).First())).Where(x => x.reason != null)
+            .Select(x => new SafetyEventBlocker(x.r.Id, x.r.EventNo, x.r.Category, x.r.Severity, x.r.State, x.reason!, SafetyEventPolicy.Blocking(x.reason!), pending.ContainsKey(x.r.Id)))
             .OrderByDescending(x => x.Blocking).ThenBy(x => x.EventNo, StringComparer.Ordinal).ToArray();
         var state = items.Any(i => i.Blocking) ? "BLOCKERS_PRESENT" : items.Length > 0 || rows.Length > MaxRows ? "REVIEW_REQUIRED" : "NO_OPEN_HIGH_SEVERITY_EVENT";
         return new(vessel, state, items, [.. coverage], now);

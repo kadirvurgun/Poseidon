@@ -2,7 +2,7 @@ import { isGuid } from './identifiers'
 import { calendar } from './date-validation'
 
 export type ClassPack = { packReference: string | null; edition: string | null; surveyReference: string | null; iacsM79: boolean | null }
-export type Msmd = { documentReference: string | null; issuerReference: string | null; roles: { positionId: string; count: number; sourceLocator: string }[] | null }
+export type Msmd = { documentReference: string | null; issuerReference: string | null; watchPattern?: string; roles: { positionId: string; count: number; sourceLocator: string }[] | null }
 export type RoleAssessment = { assignmentId: string | null; assignmentRevision: number | null; assignmentVersion: number | null; positionId: string | null; positionVersion: number | null; from: string | null; to: string | null; criterion: string | null; recordReference: string | null; satisfied: boolean | null; credential: { id: string; revision: number; version: number } | null }
 export type ComplianceContent = { classPack?: ClassPack | null; msmd?: Msmd | null; crewRoleAssessment?: RoleAssessment | null }
 export type IsmInput = { evaluationId: string; ruleId: string; ruleRevision: number }
@@ -18,7 +18,7 @@ export const complianceFields = ['class.rulePack.IACS_M79', 'regulatory.ismAppli
 export function validCompliance(k: string, v: unknown): boolean {
   if (v === null) return true
   if (k === 'classPack') return exact(v, ['packReference', 'edition', 'surveyReference', 'iacsM79']) && [v.packReference, v.edition, v.surveyReference].every(text) && bool(v.iacsM79)
-  if (k === 'msmd') return exact(v, ['documentReference', 'issuerReference', 'roles']) && [v.documentReference, v.issuerReference].every(text) && (v.roles === null || Array.isArray(v.roles) && v.roles.length <= 128 && v.roles.every(r => exact(r, ['positionId', 'count', 'sourceLocator']) && isGuid(r.positionId) && positive(r.count) && r.count <= 1000 && r.sourceLocator !== null && text(r.sourceLocator)) && new Set(v.roles.map(r => r.positionId)).size === v.roles.length)
+  if (k === 'msmd') return exact(v, ['documentReference', 'issuerReference', 'roles', ...'watchPattern' in Object(v) ? ['watchPattern'] : []]) && [v.documentReference, v.issuerReference, v.watchPattern ?? null].every(text) && (v.roles === null || Array.isArray(v.roles) && v.roles.length <= 128 && v.roles.every(r => exact(r, ['positionId', 'count', 'sourceLocator']) && isGuid(r.positionId) && positive(r.count) && r.count <= 1000 && r.sourceLocator !== null && text(r.sourceLocator)) && new Set(v.roles.map(r => r.positionId)).size === v.roles.length)
   return k === 'crewRoleAssessment' && exact(v, ['assignmentId', 'assignmentRevision', 'assignmentVersion', 'positionId', 'positionVersion', 'from', 'to', 'criterion', 'recordReference', 'satisfied', 'credential']) &&
     (v.assignmentId === null && v.assignmentRevision === null && v.assignmentVersion === null || isGuid(v.assignmentId) && positive(v.assignmentRevision) && positive(v.assignmentVersion) && v.assignmentVersion <= 4294967295) &&
     (v.positionId === null && v.positionVersion === null || isGuid(v.positionId) && positive(v.positionVersion) && v.positionVersion <= 4294967295) &&

@@ -29,6 +29,7 @@ public sealed partial class DirectoryWorkspaceTests
         settings.Memberships[0] = current with
         {
             ActorId = actor,
+            ActorKind = "Human",
             Permissions = [.. current.Permissions.Where(p => !p.StartsWith("config.", StringComparison.Ordinal)), .. permissions]
         };
     }
@@ -117,6 +118,18 @@ public sealed partial class DirectoryWorkspaceTests
         { Assert.Equal(HttpStatusCode.UnprocessableEntity, self.StatusCode); Assert.Equal("separation_of_duties", await Code(self)); }
 
         ParameterActor(host, approver, ConfigPermissions);
+        // The decision permission in the hands of an AI or a service decides nothing and opens no button.
+        var members = host.Services.GetRequiredService<FederationSettings>().Memberships; var human = members[0];
+        foreach (var kind in new[] { "AI", "Service" })
+        {
+            members[0] = human with { ActorKind = kind };
+            foreach (var verb in new[] { "approve", "reject" })
+                using (var machine = await Send(client, $"parameter-changes/{root}/commands/{verb}", new { expectedVersion = version, revisionId = revision, reason = "Synthetic machine decision attempt" }))
+                { Assert.Equal(HttpStatusCode.Forbidden, machine.StatusCode); Assert.Equal("human_actor_required", await Code(machine)); }
+            var inventory = await client.GetFromJsonAsync<JsonElement>("/api/v1/parameter-inventory", Ct);
+            Assert.False(inventory.GetProperty("canApprove").GetBoolean()); Assert.False(inventory.GetProperty("canReject").GetBoolean());
+        }
+        members[0] = human;
         // QA F3: a decision reason with control characters is rejected like a proposal reason.
         using (var control = await Send(client, $"parameter-changes/{root}/commands/approve", new { expectedVersion = version, revisionId = revision, reason = "Synthetic \u001b[31m approval" }))
         { Assert.Equal(HttpStatusCode.BadRequest, control.StatusCode); Assert.Equal("invalid_request", await Code(control)); }
@@ -195,11 +208,12 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(30, overridden.GetProperty("value").GetInt32()); Assert.Equal("VESSEL", overridden.GetProperty("sourceScope").GetString());
         Assert.Equal(SeedVessel.Id, overridden.GetProperty("sourceScopeId").GetGuid());
         Assert.Equal(120, (await Effective(client, key, "COMPANY", SeedVessel.CompanyId)).GetProperty("value").GetInt32());
-        // CFG3-T09: alias reads the canonical definition; the product default is not deployment-accepted.
+        // CFG3-T09: alias reads the canonical definition; UXF-03: its PO-accepted product default is in effect without a tenant value.
         var alias = await Effective(client, "tug.history.export.max_rows", "TENANT");
         Assert.Equal("rpt.export.rows", alias.GetProperty("key").GetString()); Assert.Equal("rpt.export.rows", alias.GetProperty("aliasOf").GetString());
-        Assert.Equal("UNCONFIGURED", alias.GetProperty("status").GetString());
-        Assert.Contains("PRODUCT_DEFAULT_NOT_DEPLOYMENT_ACCEPTED", alias.GetProperty("reasonCodes").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal("RESOLVED", alias.GetProperty("status").GetString()); Assert.Equal(10000, alias.GetProperty("value").GetInt32());
+        Assert.True(alias.GetProperty("fallbackUsed").GetBoolean());
+        Assert.Contains("APPROVED_PRODUCT_DEFAULT", alias.GetProperty("reasonCodes").EnumerateArray().Select(x => x.GetString()));
         Assert.Equal("UNKNOWN", (await Effective(client, "eligibility.rule_version", "TENANT")).GetProperty("status").GetString());
     }
 
@@ -265,5 +279,162 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.False(await db.ParameterRoots.AnyAsync(x => x.Key == "regulatory.cache.max_age_seconds" || x.Key == "safety.deferral.max_count" || x.Key == "mobile.offline.idleLockSeconds", Ct));
             Assert.False(await db.ParameterCommandReceipts.AnyAsync(x => x.ActorId == actorId && x.Action == ParameterWriter.Propose && x.RootId == foreignRoot, Ct));
         }
+    }
+
+    [Fact] // CFG-S01: 354 definitions, only implemented ones carry a state; no invented value.
+    [Trait("Requirement", "PLAN-1511-5401")]
+    public async Task Parameter_inventory_lists_every_source_definition_and_keeps_unimplemented_ones_read_only()
+    {
+        await using var host = Host(); using var client = Client(host); await Token(client);
+        async Task<bool> Destination() => (await client.GetFromJsonAsync<JsonElement>("/api/v1/workspace", Ct)).GetProperty("destinations").EnumerateArray()
+            .Any(d => d.GetProperty("key").GetString() == "tenant-configuration" && d.GetProperty("href").GetString() == "/app/tenant-configuration");
+        ParameterActor(host, actorId);
+        using (var denied = await client.GetAsync("/api/v1/parameter-inventory", Ct)) { Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode); Assert.Equal("permission_denied", await Code(denied)); }
+        Assert.False(await Destination());
+
+        ParameterActor(host, actorId, "config.read");
+        Assert.True(await Destination());
+        var readOnly = await client.GetFromJsonAsync<JsonElement>("/api/v1/parameter-inventory", Ct);
+        Assert.False(readOnly.GetProperty("canResolve").GetBoolean()); Assert.False(readOnly.GetProperty("canDraft").GetBoolean()); Assert.False(readOnly.GetProperty("canApprove").GetBoolean());
+        Assert.All(readOnly.GetProperty("items").EnumerateArray(), x => Assert.Equal(JsonValueKind.Null, x.GetProperty("effective").ValueKind));
+
+        ParameterActor(host, actorId, ConfigPermissions);
+        var body = await client.GetFromJsonAsync<JsonElement>("/api/v1/parameter-inventory", Ct);
+        var items = body.GetProperty("items").EnumerateArray().ToArray();
+        Assert.Equal(ParameterRegistry.SourceDefinitionCount, items.Length);
+        Assert.Equal(ParameterRegistry.SourceSha256, body.GetProperty("source").GetProperty("sha256").GetString());
+        Assert.True(body.GetProperty("canDraft").GetBoolean());
+        JsonElement Item(string key) => Assert.Single(items, x => x.GetProperty("key").GetString() == key);
+        var implemented = items.Where(x => x.GetProperty("status").GetString() == "IMPLEMENTED").Select(x => x.GetProperty("key").GetString()!).ToHashSet();
+        Assert.True(implemented.SetEquals(ParameterRegistry.Definitions.Select(x => x.Key)));
+        Assert.All(items.Where(x => !implemented.Contains(x.GetProperty("key").GetString()!)), x =>
+        {
+            Assert.False(x.GetProperty("writable").GetBoolean()); Assert.Equal(JsonValueKind.Null, x.GetProperty("effective").ValueKind);
+            Assert.False(string.IsNullOrWhiteSpace(x.GetProperty("ownerDomain").GetString()));
+        });
+        Assert.Equal("SELECTOR_REQUIRED", Item("ops.source.freshness_policy_ref").GetProperty("effectiveState").GetString());
+        Assert.Equal("SCOPE_REQUIRED", Item("mobile.offline.idleLockSeconds").GetProperty("effectiveState").GetString());
+        var cache = Item("regulatory.cache.max_age_seconds").GetProperty("effective");
+        Assert.Equal("UNCONFIGURED", cache.GetProperty("status").GetString()); Assert.Equal(JsonValueKind.Null, cache.GetProperty("value").ValueKind);
+        Assert.False(cache.GetProperty("positiveUseAllowed").GetBoolean());
+        Assert.False(Item("safety.deferral.max_count").GetProperty("writable").GetBoolean());
+        using var query = await client.GetAsync("/api/v1/parameter-inventory?tenantId=" + seed.Tenants[1].Id, Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, query.StatusCode);
+    }
+
+    [Fact] // CFG-S03/S04/S05 queue projection: pending, current and scheduled selections of the caller's tenant only.
+    [Trait("Requirement", "PLAN-1511-5401")]
+    public async Task Parameter_change_list_separates_pending_current_and_scheduled_and_hides_other_tenants()
+    {
+        await using var host = Host(); using var client = Client(host); await Token(client);
+        var author = actorId; var approver = Guid.NewGuid(); const string key = "pms.measurement.freshness_minutes";
+        var selectors = new Dictionary<string, string> { ["equipmentTypeId"] = "synthetic-type", ["measurementPointId"] = "point-" + Guid.NewGuid().ToString("N") };
+        var exact = $"/api/v1/parameter-changes?key={key}&scopeKind=TENANT&applicability={Applicability(selectors)}";
+        async Task<JsonElement> List(string url) => (await client.GetFromJsonAsync<JsonElement>(url, Ct)).GetProperty("items");
+        async Task<JsonElement> Run(Guid actor, string path, object payload)
+        {
+            ParameterActor(host, actor, ConfigPermissions);
+            using var response = await Send(client, path, payload); Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        }
+        Task<JsonElement> Propose(uint version, int value, DateTimeOffset? from) => Run(author, "parameter-changes", new { expectedVersion = version, key, definitionVersion = 1, scopeKind = "TENANT",
+            applicability = selectors, valueMode = "VALUE", value, effectiveFrom = from, reason = "Synthetic list projection proposal" });
+        Task<JsonElement> Approve(JsonElement command) => Run(approver, $"parameter-changes/{command.GetProperty("changeId").GetGuid()}/commands/approve",
+            new { expectedVersion = command.GetProperty("version").GetUInt32(), revisionId = command.GetProperty("revisionId").GetGuid(), reason = "Synthetic independent approval" });
+
+        ParameterActor(host, author, ConfigPermissions);
+        Assert.Equal(0, (await List(exact)).GetArrayLength());
+        var first = await Propose(0, 30, null);
+        var pending = Assert.Single((await List(exact)).EnumerateArray());
+        Assert.Equal(first.GetProperty("version").GetUInt32(), pending.GetProperty("version").GetUInt32());
+        Assert.Equal(author, pending.GetProperty("pending").GetProperty("authorId").GetGuid()); Assert.Equal("IN_REVIEW", pending.GetProperty("pending").GetProperty("state").GetString());
+        Assert.Equal(JsonValueKind.Null, pending.GetProperty("current").ValueKind);
+        Assert.Single((await List($"/api/v1/parameter-changes?key={key}&state=PENDING")).EnumerateArray(), x => x.GetProperty("id").GetGuid() == first.GetProperty("changeId").GetGuid());
+
+        var selected = await Approve(first);
+        var future = await Approve(await Propose(selected.GetProperty("version").GetUInt32(), 60, ParameterValuePolicy.Micro(DateTimeOffset.UtcNow.AddDays(2))));
+        var row = Assert.Single((await List($"/api/v1/parameter-changes?key={key}&state=SCHEDULED")).EnumerateArray(), x => x.GetProperty("id").GetGuid() == future.GetProperty("changeId").GetGuid());
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("pending").ValueKind);
+        Assert.Equal(30, row.GetProperty("current").GetProperty("value").GetInt32());
+        Assert.Equal(60, Assert.Single(row.GetProperty("scheduled").EnumerateArray()).GetProperty("value").GetInt32());
+        Assert.DoesNotContain((await List($"/api/v1/parameter-changes?key={key}&state=PENDING")).EnumerateArray(), x => x.GetProperty("id").GetGuid() == future.GetProperty("changeId").GetGuid());
+
+        // Another tenant's root is not listed; a foreign vessel context is not found.
+        Guid foreignRoot;
+        await using (var other = Db(seed.Tenants[1].Id))
+        {
+            var definition = ParameterRegistry.Find(key)!;
+            var (proposal, _) = ParameterValuePolicy.Propose(definition, 1, "TENANT", selectors, "VALUE", JsonDocument.Parse("45").RootElement, null, null, "Synthetic foreign tenant value", DateTimeOffset.UtcNow.AddSeconds(-1));
+            foreignRoot = (await ParameterWriter.ProposeAsync(other, Guid.NewGuid(), "foreign-" + Guid.NewGuid().ToString("N"), 0, definition, proposal!, seed.Tenants[1].Id,
+                ParameterValuePolicy.Micro(DateTimeOffset.UtcNow), () => Task.FromResult(true), Ct)).RootId;
+        }
+        Assert.NotEqual(Guid.Empty, foreignRoot);
+        Assert.Equal(future.GetProperty("changeId").GetGuid(), Assert.Single((await List(exact)).EnumerateArray()).GetProperty("id").GetGuid());
+        var foreignVessel = seed.Vessels.First(v => v.TenantId == seed.Tenants[1].Id);
+        foreach (var (query, status) in new[] { ("?state=APPROVED", HttpStatusCode.BadRequest), ("?offset=-1", HttpStatusCode.BadRequest), ("?tenantId=1", HttpStatusCode.BadRequest),
+            ("?scopeKind=TENANT", HttpStatusCode.BadRequest), ($"?key={key}&scopeKind=TENANT", HttpStatusCode.BadRequest), ("?key=unknown.parameter", HttpStatusCode.NotFound),
+            ($"?key=mobile.offline.idleLockSeconds&scopeKind=VESSEL&scopeId={foreignVessel.Id:D}", HttpStatusCode.NotFound) })
+        {
+            using var response = await client.GetAsync("/api/v1/parameter-changes" + query, Ct);
+            Assert.Equal(status, response.StatusCode);
+        }
+        ParameterActor(host, author);
+        using var denied = await client.GetAsync("/api/v1/parameter-changes", Ct);
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+    }
+
+    [Fact] // UXF-03: a tenant setting has its default without any value; the calendar lists open plans; only the author edits or withdraws one.
+    [Trait("Requirement", "UXF-03")]
+    public async Task Tenant_setting_defaults_planned_changes_and_author_only_withdrawal()
+    {
+        await using var host = Host(); using var client = Client(host); await Token(client);
+        var author = actorId; var other = Guid.NewGuid(); const string key = "hr.organization.max_depth";
+        ParameterActor(host, author, ConfigPermissions);
+        // Default without a company value (PO-accepted source default 12), shown in the inventory with no change yet.
+        var effective = await Effective(client, key, "TENANT");
+        Assert.Equal("RESOLVED", effective.GetProperty("status").GetString()); Assert.Equal(12, effective.GetProperty("value").GetInt32());
+        Assert.True(effective.GetProperty("fallbackUsed").GetBoolean());
+        JsonElement Item(JsonElement inventory) => Assert.Single(inventory.GetProperty("items").EnumerateArray(), x => x.GetProperty("key").GetString() == key);
+        var before = Item(await client.GetFromJsonAsync<JsonElement>("/api/v1/parameter-inventory", Ct));
+        Assert.Equal("IMPLEMENTED", before.GetProperty("status").GetString()); Assert.True(before.GetProperty("writable").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, before.GetProperty("lastChangedAt").ValueKind); Assert.Equal(JsonValueKind.Null, before.GetProperty("pendingChangeId").ValueKind);
+
+        var from = ParameterValuePolicy.Micro(DateTimeOffset.UtcNow.AddDays(3));
+        var proposal = new { expectedVersion = 0u, key, definitionVersion = 1, scopeKind = "TENANT", valueMode = "VALUE", value = 8, effectiveFrom = from, reason = "Synthetic planned depth change" };
+        using var proposed = await Send(client, "parameter-changes", proposal);
+        Assert.Equal(HttpStatusCode.OK, proposed.StatusCode);
+        var command = await proposed.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        var root = command.GetProperty("changeId").GetGuid(); var first = command.GetProperty("revisionId").GetGuid();
+        var listed = Item(await client.GetFromJsonAsync<JsonElement>("/api/v1/parameter-inventory", Ct));
+        Assert.Equal(root, listed.GetProperty("pendingChangeId").GetGuid()); Assert.NotEqual(JsonValueKind.Null, listed.GetProperty("lastChangedAt").ValueKind);
+        Assert.Single((await client.GetFromJsonAsync<JsonElement>("/api/v1/parameter-changes?state=PLANNED", Ct)).GetProperty("items").EnumerateArray(), x => x.GetProperty("id").GetGuid() == root);
+
+        // Another person can neither replace nor withdraw the author's open proposal.
+        ParameterActor(host, other, ConfigPermissions);
+        using (var foreignEdit = await Send(client, "parameter-changes", new { expectedVersion = command.GetProperty("version").GetUInt32(), key, definitionVersion = 1, scopeKind = "TENANT",
+            valueMode = "VALUE", value = 9, effectiveFrom = from, reason = "Synthetic foreign replacement", replacesRevisionId = first }))
+        { Assert.Equal(HttpStatusCode.UnprocessableEntity, foreignEdit.StatusCode); Assert.Equal("not_author", await Code(foreignEdit)); }
+        using (var foreignWithdraw = await Send(client, $"parameter-changes/{root}/commands/withdraw", new { expectedVersion = command.GetProperty("version").GetUInt32(), revisionId = first, reason = "Synthetic foreign withdrawal" }))
+        { Assert.Equal(HttpStatusCode.UnprocessableEntity, foreignWithdraw.StatusCode); Assert.Equal("not_author", await Code(foreignWithdraw)); }
+
+        // The author replaces the open proposal in one step, then withdraws the replacement.
+        ParameterActor(host, author, ConfigPermissions);
+        using var edited = await Send(client, "parameter-changes", new { expectedVersion = command.GetProperty("version").GetUInt32(), key, definitionVersion = 1, scopeKind = "TENANT",
+            valueMode = "VALUE", value = 9, effectiveFrom = from, reason = "Synthetic corrected depth change", replacesRevisionId = first });
+        Assert.Equal(HttpStatusCode.OK, edited.StatusCode);
+        var replacement = await edited.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        Assert.Equal("IN_REVIEW", replacement.GetProperty("state").GetString());
+        using var withdrawn = await Send(client, $"parameter-changes/{root}/commands/withdraw",
+            new { expectedVersion = replacement.GetProperty("version").GetUInt32(), revisionId = replacement.GetProperty("revisionId").GetGuid(), reason = "Synthetic plan no longer needed" });
+        Assert.Equal(HttpStatusCode.OK, withdrawn.StatusCode);
+        Assert.Equal("WITHDRAWN", (await withdrawn.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("state").GetString());
+        await AssertParameterCommandAudit(withdrawn, "WithdrawParameterChange", "PREPARATION_COMMAND", root, author);
+
+        var lineage = await client.GetFromJsonAsync<JsonElement>($"/api/v1/parameter-changes/{root}", Ct);
+        Assert.Equal(new[] { "WITHDRAWN", "WITHDRAWN" }, lineage.GetProperty("revisions").EnumerateArray().Select(x => x.GetProperty("state").GetString()).ToArray());
+        Assert.Equal(JsonValueKind.Null, lineage.GetProperty("pendingRevisionId").ValueKind);
+        Assert.DoesNotContain((await client.GetFromJsonAsync<JsonElement>("/api/v1/parameter-changes?state=PLANNED", Ct)).GetProperty("items").EnumerateArray(), x => x.GetProperty("id").GetGuid() == root);
+        // A withdrawn proposal is never selectable: the default is still in effect.
+        Assert.Equal(12, (await Effective(client, key, "TENANT")).GetProperty("value").GetInt32());
     }
 }

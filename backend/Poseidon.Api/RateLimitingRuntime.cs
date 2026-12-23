@@ -82,9 +82,11 @@ public static partial class RateLimitingRuntime
             sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<SharedRateLimiter>>(),
             settings.Fallback));
         services.AddSingleton<InvitationAttemptLimiter>();
+        services.AddSingleton<SupplierPortalLimiter>(); // NP-13 anonymous supplier portal
         services.AddSingleton<PilotTelemetryRateLimiter>();
         services.AddSingleton<InvitationIssueRateLimiter>();
         services.AddSingleton(sp => new LoginRateLimiter(sp.GetRequiredService<SharedRateLimiter>(), settings.LoginLimit));
+        services.AddSingleton<IdentityRateLimiter>(); // IDENTITY-LOCAL-01 password, second factor, recovery and token guards
         if (!postgres && !environment.IsDevelopment() && !environment.IsEnvironment("Test"))
             services.AddHostedService<ProcessLocalRateLimitNotice>();
     }

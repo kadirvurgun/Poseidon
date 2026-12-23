@@ -58,7 +58,7 @@ internal static class TugOwnedCapacityConsumer
         var ruleRevision = await db.RuleRevisions.AsNoTracking().SingleAsync(r => r.Id == qualification.RuleId && r.Revision == qualification.RuleRevision, ct);
         var lifecycle = ApplicabilityEngine.Parse(ruleRevision.RuleJson!).Lifecycle;
         var expires = new List<DateTimeOffset>();
-        var sourceMember = settings.Memberships.Single(m => m.ActorId == qualification.ActorId && m.TenantId == qualification.TenantId);
+        var sourceMember = settings.People(qualification.TenantId).Single(m => m.ActorId == qualification.ActorId);
         expires.Add(sourceMember.RegulatoryAuthorities.Single(g => g.Id == qualification.AuthorityId).ValidUntil);
         if (lifecycle.EffectiveTo != null && ApplicabilityEngine.Date(lifecycle.EffectiveTo, out var effectiveTo)) {
             if (DateOnly.FromDateTime(plan.PlannedEnd.Value.UtcDateTime) > effectiveTo) return Reject("SourceReviewRequired", "FormulaSourceDoesNotCoverPlanWindow");
@@ -70,7 +70,9 @@ internal static class TugOwnedCapacityConsumer
                 return Reject("Expired", "EvidenceDoesNotCoverPlanWindow");
             var verification = await db.HumanReviewEvents.AsNoTracking().Where(v => v.VesselId == tug && v.Kind == "Verification" && v.EvidenceId == evidence.Id && v.EvidenceRevision == evidence.Revision &&
                 db.HumanReviewHeads.Any(h => h.VesselId == tug && h.Id == v.Id && h.Revision == v.Revision)).OrderByDescending(v => v.SavedAt).ThenBy(v => v.Id).FirstOrDefaultAsync(ct);
+            // NP-02 safety QA6: the capability test and condition count for GO only verified by another person than the submitter and every writer, all resolved (PersonAccounts.Counted).
             if (verification?.State != "VERIFIED" || verification.ValidUntil <= plan.PlannedEnd || verification.ValidUntil == null ||
+                !await PersonAccounts.Counted(db, verification.ActorId, await HumanReviewEndpoints.VerificationInvolved(db, tug, verification.SubmitterId, evidence.Id, evidence.Revision, verification.ControlId, verification.ControlRevision, ct), ct) ||
                 !CurrentVerifier(settings, verification, now, plan.PlannedEnd.Value) || verification.EvaluationId == null ||
                 (await CurrentRegulatoryContext.Stale(db, verification.EvaluationId.Value, tug, now, ct, settings)).Length != 0 ||
                 !await db.ControlEvidenceHeads.AnyAsync(h => h.VesselId == tug && h.Kind == "Control" && h.Id == verification.ControlId &&
@@ -81,7 +83,7 @@ internal static class TugOwnedCapacityConsumer
             if ((await QualifiedControlContext.Resolve(db, tug, ep, "Evidence", content, evidence.FileId != null, now, ct, settings)).Blockers.Length != 0)
                 return Reject("SourceReviewRequired", "ConditionSourcePolicyChanged");
             expires.Add(verification.ValidUntil.Value);
-            expires.Add(settings.Memberships.Single(m => m.ActorId == verification.ActorId && m.TenantId == verification.TenantId)
+            expires.Add(settings.People(verification.TenantId).Single(m => m.ActorId == verification.ActorId)
                 .HumanAuthorities.Single(g => g.Id == verification.AuthorityId).ValidUntil);
         }
         var result = TugCapability.Calculate(statement, Content(condition).TugCapability!, policy, job.JobType, job.OperationArea, plan.PlannedStart.Value, plan.PlannedEnd.Value, now);
@@ -91,7 +93,7 @@ internal static class TugOwnedCapacityConsumer
     }
     private static ControlEvidenceContent Content(ControlEvidenceRevision r) => JsonSerializer.Deserialize<ControlEvidenceContent>(r.ContentJson, RegulatoryQualificationEndpoints.Json)!;
     private static bool CurrentVerifier(FederationSettings settings, HumanReviewEvent e, DateTimeOffset now, DateTimeOffset through) {
-        var members = settings.Memberships.Where(m => m.ActorId == e.ActorId && m.TenantId == e.TenantId).ToArray();
+        var members = settings.People(e.TenantId).Where(m => m.ActorId == e.ActorId).ToArray();
         if (members.Length != 1 || members[0].ActorKind != "Human") return false;
         var m = members[0];
         if (!new[] { "human.verify", "human.review.read", "directory.read", "control.read", "evidence.read", "file.read", "applicability.read", "regulatory.draft.read" }.All(m.Permissions.Contains) || !(m.TenantWideRead || m.TenantWideManage) ||
@@ -106,10 +108,10 @@ internal static class TugOwnedCapacityConsumer
             RegisterStorage.Hash(JsonSerializer.Serialize(new { grant, actorId = e.ActorId, tenantId = e.TenantId, actorKind = "Human" })) == e.AuthorityHash;
     }
     internal static bool CurrentQualifier(FederationSettings settings, RegulatoryQualificationEvent e, DateTimeOffset now, DateTimeOffset through) {
-        var members = settings.Memberships.Where(m => m.ActorId == e.ActorId && m.TenantId == e.TenantId).ToArray();
+        var members = settings.People(e.TenantId).Where(m => m.ActorId == e.ActorId).ToArray();
         if (members.Length != 1 || members[0].ActorKind != "Human") return false;
         var m = members[0];
-        if (m.Issuer != settings.Issuer || string.IsNullOrWhiteSpace(m.Subject) || settings.Memberships.Count(x => x.Issuer == m.Issuer && x.Subject == m.Subject) != 1) return false;
+        if (!TenantPeople.TrustedIdentity(settings, m)) return false;
         if (!new[] { "regulatory.qualify", "directory.read", "regulatory.draft.read" }.All(m.Permissions.Contains) || !(m.TenantWideRead || m.TenantWideManage) ||
             ActorResolver.TrustedRoleContext(m.RoleReferences)?.Split(',').Contains(e.RoleId.ToString("D")) != true) return false;
         var grants = m.RegulatoryAuthorities.Where(g => g.Id == e.AuthorityId && g.RuleId == e.RuleId && g.RoleId == e.RoleId && g.Actions.Contains("qualify") && g.ValidFrom <= now && now < g.ValidUntil && through < g.ValidUntil).ToArray();

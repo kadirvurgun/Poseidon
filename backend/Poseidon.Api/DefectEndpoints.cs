@@ -21,12 +21,13 @@ public sealed record DefectHistoryDto(DefectRecordDto[] Items,int Offset,int Lim
 public sealed record DefectDraftCommand([property:JsonRequired] Guid Id,[property:JsonRequired] uint ExpectedVersion,
     [property:JsonRequired] Dictionary<string,DefectFact> Fields,[property:JsonRequired] string SourceVersion,[property:JsonRequired] DefectAssetPin? Asset=null);
 
-public static class DefectEndpoints
+public static partial class DefectEndpoints
 {
     internal static readonly JsonSerializerOptions Json=new(JsonSerializerDefaults.Web){PropertyNameCaseInsensitive=false,MaxDepth=8,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     public static void MapDefects(this IEndpointRouteBuilder app) {
         var group=app.MapGroup("/api/v1/defects").RequireAuthorization("DirectoryRead");
         group.MapGet("",(HttpContext h,PoseidonDbContext db)=>Read(null,false,false,h,db)).WithName("DefectList").Produces<DefectPageDto>();
+        group.MapGet("/fleet",(HttpContext h,PoseidonDbContext db)=>Fleet(h,db)).WithName("DefectFleetList").Produces<OperationFleetPage<DefectFleetRow>>();
         group.MapGet("/capabilities",(HttpContext h,PoseidonDbContext db)=>Read(null,false,true,h,db)).WithName("DefectCapabilities").Produces<DefectCapabilitiesDto>();
         group.MapGet("/{id:guid}",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,false,false,h,db)).WithName("DefectRead").Produces<DefectRecordDto>();
         group.MapGet("/{id:guid}/history",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,true,false,h,db)).WithName("DefectHistory").Produces<DefectHistoryDto>();
@@ -96,9 +97,9 @@ public static class DefectEndpoints
             if(history) {
                 var rows=await db.DefectRevisions.AsNoTracking().Where(r=>r.VesselId==vessel && r.DefectId==id).OrderByDescending(r=>r.Revision).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 records=rows.Take(25).Select(r=>Dto(r,r.Revision==head!.Revision,false,Now(h))).ToArray();more=rows.Length>25;
-            }else if(id!=null)records=[Dto(head!,true,canWrite,Now(h))];
+            }else if(id!=null)records=[Dto(head!,true,canWrite && !await db.CancelledIds(RecordCancellationPolicy.Defect).ContainsAsync(id.Value,h.RequestAborted),Now(h))];
             else {
-                var rows=await query.OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
+                var rows=await query.Kept(db).OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 records=rows.Take(25).Select(r=>Dto(r,true,canWrite,Now(h))).ToArray();more=rows.Length>25;
             }
         }
@@ -153,6 +154,10 @@ public static class DefectEndpoints
         await Audit(h,"Attempted",command.Id);IDbContextTransaction? tx=null;string? outcome=null;
         try {
             tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);var now=Now(h);
+            // UAT2 T34: a closed defect is a recorded human decision; its declaration is no longer a draft. Read inside the
+            // serializable transaction so a close that commits first fences a competing declaration edit.
+            if(routeId!=null && await db.DefectLifecycles.AsNoTracking().AnyAsync(l=>l.DefectId==command.Id && l.VesselId==vessel && l.Stage==DefectLifecyclePolicy.Closed,ct))
+                return await Replay()??await Fail(h,409,"defect_closed");
             var applied=await DefectWriter.Apply(db,actor,vessel,command,routeId==null,now,ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!);
             outcome=JsonSerializer.Serialize(applied.Record,Json);db.DefectReceipts.Add(new(){TenantId=actor.TenantId,VesselId=vessel,ActorId=actor.Id,Key=key,DefectId=command.Id,Revision=applied.Record.Revision,
                 RecordVersion=applied.Record.Version,Fingerprint=fingerprint,OutcomeJson=outcome,SavedAt=now});await db.SaveChangesAsync(ct);

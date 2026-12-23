@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "dataset": "synthetic-demo",
+  "tenants": [
+    { "id": "10000000-0000-0000-0000-000000000001", "code": "DEMO-A", "name": "Synthetic Fleet A" }
+  ],
+  "companies": [
+    { "tenantId": "10000000-0000-0000-0000-000000000001", "id": "20000000-0000-0000-0000-000000000001", "code": "DEMO-OP", "name": "Synthetic Operator A" }
+  ],
+  "vessels": [
+    { "tenantId": "10000000-0000-0000-0000-000000000001", "id": "30000000-0000-0000-0000-000000000004", "companyId": "20000000-0000-0000-0000-000000000001", "code": "DEMO-CHEM", "name": "Synthetic Chemical Tanker A", "kind": "Ship" },
+    { "tenantId": "10000000-0000-0000-0000-000000000001", "id": "30000000-0000-0000-0000-000000000005", "companyId": "20000000-0000-0000-0000-000000000001", "code": "DEMO-BULK", "name": "Synthetic Bulk Carrier A", "kind": "Ship" },
+    { "tenantId": "10000000-0000-0000-0000-000000000001", "id": "30000000-0000-0000-0000-000000000006", "companyId": "20000000-0000-0000-0000-000000000001", "code": "DEMO-ROPAX", "name": "Synthetic Ro-Ro Passenger A", "kind": "Ship" },
+    { "tenantId": "10000000-0000-0000-0000-000000000001", "id": "30000000-0000-0000-0000-000000000007", "companyId": "20000000-0000-0000-0000-000000000001", "code": "DEMO-TUG2", "name": "Synthetic Harbour Tug B", "kind": "Tug" }
+  ],
+  "vesselProfiles": [
+    { "tenantId": "10000000-0000-0000-0000-000000000001", "vesselId": "30000000-0000-0000-0000-000000000004", "grossTonnage": 4200 },
+    { "tenantId": "10000000-0000-0000-0000-000000000001", "vesselId": "30000000-0000-0000-0000-000000000005", "grossTonnage": 28500 },
+    { "tenantId": "10000000-0000-0000-0000-000000000001", "vesselId": "30000000-0000-0000-0000-000000000006", "grossTonnage": 2950 },
+    { "tenantId": "10000000-0000-0000-0000-000000000001", "vesselId": "30000000-0000-0000-0000-000000000007", "grossTonnage": 290 }
+  ],
+  "tugProfiles": [
+    { "tenantId": "10000000-0000-0000-0000-000000000001", "vesselId": "30000000-0000-0000-0000-000000000007", "bollardPullTonnes": 40 }
+  ]
+}

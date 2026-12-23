@@ -13,8 +13,10 @@ public sealed record TugJobTransition(string? ToState, string? Failure, string[]
 // data is refused and the missing keys are returned, never defaulted.
 public static class TugJobLifecycle
 {
-    public const string Draft = "Draft", Submitted = "Submitted", Cancelled = "Cancelled";
-    public static readonly string[] States = [Draft, Submitted, Cancelled];
+    public const string Draft = "Draft", Submitted = "Submitted", Cancelled = "Cancelled", Closed = "Closed";
+    public static readonly string[] States = [Draft, Submitted, Cancelled, Closed];
+    // A cancelled or closed job takes no plan, briefing, assignment or execution any more.
+    public static bool Final(string state) => state is Cancelled or Closed;
     public const int ReasonMax = 500;
     public static bool Editable(string state) => state == Draft;
     public static bool ValidReason(string? reason) => reason != null && reason.Length is > 0 and <= ReasonMax &&

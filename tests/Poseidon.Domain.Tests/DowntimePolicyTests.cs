@@ -16,12 +16,12 @@ public sealed class DowntimePolicyTests
         Assert.True(DowntimePolicy.TryNormalize(new Dictionary<string, DowntimeFact> {
             ["end_at"] = new("Unknown", null), ["claim_evidence"] = new("Unknown", null)
         }, out var fields, out var error));
-        Assert.Equal("", error); Assert.Equal(11, fields.Count);
+        Assert.Equal("", error); Assert.Equal(12, fields.Count);
         Assert.Equal("Unknown", fields["end_at"].State); Assert.Equal("Unknown", fields["claim_evidence"].State);
         Assert.Equal("Missing", fields["start_at"].State); Assert.Null(fields["duration_minutes"].Value);
         var vessel = Guid.NewGuid(); var read = DowntimePolicy.ReadFields(vessel, JsonSerializer.Serialize(fields, Web));
         Assert.Equal(14, read.Count); Assert.Equal(new DowntimeFact("Known", vessel.ToString("D")), read["vessel_id"]);
-        Assert.Equal(new DowntimeFact("Unknown", null), read["loss_of_hire_flag"]);
+        Assert.Equal(new DowntimeFact("Missing", null), read["loss_of_hire_flag"]);
         Assert.Equal(new DowntimeFact("Unknown", null), read["closure_state"]);
         var blockers = DowntimePolicy.Blockers(fields);
         Assert.Contains("REQUIRED_START_AT", blockers); Assert.Contains("REQUIRED_CAUSE", blockers);
@@ -35,7 +35,7 @@ public sealed class DowntimePolicyTests
     {
         var schema = DowntimePolicy.Schema();
         Assert.Equal(Enumerable.Range(2226, 14), schema.Select(f => f.SourceRow));
-        Assert.Equal(new[] { "vessel_id", "loss_of_hire_flag", "closure_state" }, schema.Where(f => f.ReadOnly).Select(f => f.Key));
+        Assert.Equal(new[] { "vessel_id", "closure_state" }, schema.Where(f => f.ReadOnly).Select(f => f.Key));
         Assert.Equal(new[] { "Technical Failure", "Planned Maintenance", "Weather", "Port Delay", "Crew", "Regulatory", "Commercial", "Other" }, schema.Single(f => f.Key == "downtime_type").Options);
         Assert.Equal(new[] { "YES", "NO", "REVIEW_REQUIRED" }, schema.Single(f => f.Key == "loss_of_hire_flag").Options);
         Assert.Equal(new[] { "OPEN", "VERIFIED", "CLOSED" }, schema.Single(f => f.Key == "closure_state").Options);
@@ -50,8 +50,7 @@ public sealed class DowntimePolicyTests
 
     [Theory]
     [InlineData("vessel_id", "00000000-0000-0000-0000-000000000001")]
-    [InlineData("loss_of_hire_flag", "NO")][InlineData("loss_of_hire_flag", "YES")]
-    [InlineData("loss_of_hire_flag", "REVIEW_REQUIRED")][InlineData("closure_state", "OPEN")]
+    [InlineData("closure_state", "OPEN")]
     [InlineData("closure_state", "VERIFIED")][InlineData("closure_state", "CLOSED")]
     [InlineData("qualified_by", "MASKED-HUMAN")][InlineData("origin", "MASKED-PIN")]
     public void Client_cannot_inject_scope_state_assessment_or_engineering_context_into_source_facts(string key, string value)
@@ -63,12 +62,13 @@ public sealed class DowntimePolicyTests
     [Theory]
     [InlineData("voyage_id")][InlineData("linked_defect")][InlineData("linked_work_order")]
     [InlineData("linked_event")][InlineData("claim_evidence")]
-    public void Plausible_UUID_does_not_convert_recovered_read_API_into_approved_reference_or_adopted_evidence(string key)
+    public void Only_an_exact_pin_is_a_known_reference(string key)
     {
         Assert.True(DowntimePolicy.TryNormalize(new Dictionary<string, DowntimeFact> { [key] = new("Unknown", null) }, out var fields, out _));
         Assert.Equal("Unknown", fields[key].State);
         Assert.False(DowntimePolicy.TryNormalize(new Dictionary<string, DowntimeFact> { [key] = Known(Guid.NewGuid().ToString("D")) }, out _, out var error));
         Assert.Equal("downtime_lookup_source_unavailable", error);
+        var pin = new DailyReferencePin("defect", Guid.NewGuid(), 2).Token; Assert.True(DowntimePolicy.TryNormalize(new Dictionary<string, DowntimeFact> { [key] = Known(pin) }, out fields, out _)); Assert.Equal(pin, fields[key].Value);
     }
 
     [Fact]
@@ -162,7 +162,8 @@ public sealed class DowntimePolicyTests
     [InlineData("{\"cause\":{\"state\":\"Missing\",\"value\":null,\"approved\":true}}")]
     [InlineData("{\"cause\":{\"state\":\"Missing\",\"state\":\"Unknown\",\"value\":null}}")]
     [InlineData("{\"cause\":{\"state\":\"Missing\",\"value\":null},\"cause\":{\"state\":\"Unknown\",\"value\":null}}")]
-    [InlineData("{\"loss_of_hire_flag\":{\"state\":\"Known\",\"value\":\"NO\"}}")]
+    [InlineData("{\"closure_state\":{\"state\":\"Known\",\"value\":\"CLOSED\"}}")]
+    [InlineData("{\"loss_of_hire_flag\":{\"state\":\"Known\",\"value\":\"APPROVED\"}}")]
     public void Stored_fact_decoding_rejects_ambiguous_or_injected_JSON(string json) =>
         Assert.Throws<InvalidDataException>(() => DowntimePolicy.ReadFields(Guid.NewGuid(), json));
 

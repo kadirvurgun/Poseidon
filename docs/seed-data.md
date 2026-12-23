@@ -1,3 +1,97 @@
+## MD-03 — tenant equipment type catalog (`core.EquipmentTypes`), opt-in
+
+`EquipmentTypeFixtures` is loaded only with `--demo-fixtures`, after the MD-03 training type fixtures. Per seeded tenant it adds five
+Active FICTIONAL equipment types (KURGUSAL-EQT-ME main engine, KURGUSAL-EQT-GEN generator, KURGUSAL-EQT-PUMP pump, KURGUSAL-EQT-CRANE
+crane, KURGUSAL-EQT-TWINCH towing winch; categories Propulsion/Electrical/Auxiliary/Deck/Towing are the company's own grouping).
+**The entries are not a class-approved equipment list or a maker catalog; no equipment record is linked to them by the fixture, and no
+equipment is verified or declared fit for service because of them.** Add-missing by deterministic id and code; an operator row with the
+same code (also an inactive one) is kept. Default seed and audit totals are unchanged. Existing free-text `technical.Assets.EquipmentType`
+values are linked only by the DbMigrator backfill (`EquipmentTypeLinkBackfill`, audited SaveChanges, system actor
+`system:equipment-type-link-backfill`) when the text is exactly the code, or exactly the name of exactly one type, of the same tenant;
+everything else stays unlinked and is shown as review required. Unit tests `EquipmentTypeFixtureTests` were executed; the real-PostgreSQL
+API tests `EquipmentTypeTests` and `DemoFixtureCommandPostgresTests` are AUTHORED, execution DEFERRED (CI).
+## RAD-005 — digital infrastructure inventory (`cyber.CyberAssets`), opt-in
+
+`DigitalAssetFixtures` is loaded only with `--demo-fixtures`, last, and only on vessels that are not retired. Per synthetic vessel it
+adds three FICTIONAL declared systems with a device class (KURGUSAL-NET-SW `NETWORK_DEVICE`/IT, KURGUSAL-SAT-TERM `SATELLITE_TERMINAL`,
+KURGUSAL-NAV-WS `NAVIGATION`/OT) and a FICTIONAL maker. **No software version, connection state, check day or type approval is
+asserted and criticality stays UNKNOWN, so every entry stays REVIEW_REQUIRED; no network address, credential or verification is
+seeded.** Each row has its first SAVE revision; writes go through the audited administrative SaveChanges path. Add-missing by
+deterministic id and vessel code; operator edits are kept. Unit test of the guard (`RetiredVesselGuardTests`) was executed; the
+real-PostgreSQL API tests `DigitalAssetInventoryTests` are AUTHORED, execution DEFERRED (CI).
+
+## PS-VDR-AN-01 — VDR profiles (`vdr.Devices`), opt-in
+
+`VdrFixtures` is loaded only with `--demo-fixtures`, after the digital inventory. Per synthetic vessel it adds one FICTIONAL, incomplete
+VDR profile and its first SAVE revision: a ship declares `VDR` with a FICTIONAL maker and model (`KURGUSAL VR-1`) and six channels
+marked `UNVERIFIED`; a tug declares `UNKNOWN` with an explanation. **No serial number, installation date, file profile, annual test,
+certificate, preservation task, package, sample, statement or review is seeded; applicability stays `REVIEW_REQUIRED` (a CHECK
+constraint forbids anything else on a synthetic row).** Add-missing by vessel; operator edits are kept. Real-PostgreSQL API tests
+`VdrApiTests` are AUTHORED, execution DEFERRED (CI).
+
+## MD-03 — tenant training type catalog (`core.TrainingTypes`), opt-in
+
+`TrainingTypeFixtures` is loaded only with `--demo-fixtures`, after the MD-04 part catalog fixtures. Per seeded tenant it adds three
+Active FICTIONAL training types (KURGUSAL-TRN-001 `Stcw`, KURGUSAL-TRN-002 `Company`, KURGUSAL-FAM-003 `Familiarization`). The category is
+the company's own grouping; **the entries are not an approved STCW or company catalog, no validity is asserted (`ValidityMonths` stays
+null = not recorded), and nobody is trained, competent or fit for duty because of them. No matrix requirement or training plan item
+refers to them.** There was no approved training rule list to migrate (CompanyRulePolicy has no training list kind). Add-missing by
+deterministic id and code; an operator row with the same code (also an inactive one) is kept. Default seed and audit totals are
+unchanged. Unit tests `TrainingTypeFixtureTests` were executed; the real-PostgreSQL API tests `TrainingTypeTests` are AUTHORED,
+execution DEFERRED (CI).
+
+## MD-04 — tenant part catalog (`PartCatalogItems`), opt-in
+
+`PartCatalogFixtures` is loaded only with `--demo-fixtures`, after the MD-02 classification fixtures. Per seeded tenant it adds four
+Active FICTIONAL catalog parts (KURGUSAL-FLT-001, KURGUSAL-GSK-002, KURGUSAL-IMP-003, KURGUSAL-OIL-004) with invented maker names and
+part numbers. A catalog part says what a part is; **nothing is stocked, requisitioned, approved or declared fit for any equipment, and
+no equipment, spare or plan references the parts.** Add-missing by deterministic id and code; an operator row with the same code (also
+an inactive one) is kept. Default seed and audit totals are unchanged. Unit tests `PartCatalogFixtureTests` were executed; the
+real-PostgreSQL API tests `PartCatalogTests` are AUTHORED, execution DEFERRED (CI).
+
+## MD-02 — fleet groups and a starter vessel type catalog (`core.FleetGroups`, `core.VesselTypes`), opt-in
+
+`FleetClassificationFixtures` is loaded only with `--demo-fixtures`, after the identity organization fixtures. Per seeded tenant it adds two
+FICTIONAL fleet groups (KURGUSAL-DOGU, KURGUSAL-LIMAN) and six Active vessel types (BULK, TANKER-OC, CONTAINER, GENERAL-CARGO for ships;
+HARBOUR-TUG, ASD-TUG for tugs). A type is the company's own classification for lists and filters, not a class, flag or survey fact:
+**no vessel is classified, no regulatory profile ShipType is written, and nothing is verified, approved or receipted.** Add-missing by
+deterministic id and code; an operator row with the same code (also a retired one) is kept. Default seed and audit totals are unchanged.
+Unit tests `FleetClassificationFixtureTests` were executed; the real-PostgreSQL API tests `FleetGroupAndVesselTypeTests` are AUTHORED,
+execution DEFERRED (CI).
+
+## PO-UAT2 blockers 2 and 4 — active synthetic operator and FICTIONAL master data (`--demo-fixtures`, optional)
+
+`UatMasterDataFixtures` (called by `DemoFixtureCommand`, Development/Test and the documented UAT exception) adds, add-missing by deterministic ids:
+- **The synthetic operator company.** Only a **Draft** company is changed, and only its **null** core fields are filled. Values: legal name `KURGUSAL <name> Denizcilik A.S.`, TR, Europe/Istanbul, tr-TR, effective from 2020-01-01 UTC. The company is then set **Active** when complete.
+  - This follows the same steps as `HrEndpoints.UpdateLegalEntity`/`LegalEntityStatus`: one `LegalEntityFieldRevision` per field (source kind `Synthetic`, source reference `synthetic-demo/po-uat2-master-data-v1`), then a status revision with a reason.
+  - In the product, company activation is single-actor master data. It is not an approval, a verification or a safety decision.
+  - An operator value or an Active/Inactive state is never changed.
+- **People and crew, all unverified drafts.** Per ship: Master, Chief Officer, Chief Engineer, Second Engineer and Able Seafarer. Per tug: Tug Master, Tug Engineer and Deckhand. For each of them the fixture adds:
+  - a `Seafarer` person, Draft, without a name (protected identity is encrypted by the API only);
+  - a Draft employment on the operator;
+  - a Planned HR vessel assignment;
+  - a crew position;
+  - a Draft crew assignment from 2026-12-01.
+  - The declaring actor is the synthetic system actor, so a human tester can verify, activate or approve. Nothing is verified, activated or approved by the seed.
+- **Equipment.** One FICTIONAL System > Equipment > Component hierarchy per ship (main engine, generators, steering gear, lifeboat…) and per tug (engines, thrusters, towing winch, tow hook, FiFi…). Criticality stays null (UNKNOWN): designating critical equipment is a company decision.
+- **Voyage.** One Draft voyage `KURGUSAL-SFR-001` per ship, with declared port names.
+- **Port list.** The untouched FICTIONAL port-list **DRAFT** example becomes a draft of Turkish ports with UN/LOCODE codes. It is still unapproved. A saved, approved or ended list is never touched.
+
+`DemoFixtureCommand` now also runs the existing `TowEquipmentFixtures` (towline included, condition Unknown) and `VoyageRecordFixtures`.
+
+UAT:
+- `infra/uat/deploy.sh` seed set is `fleet-v2`. It runs `--seed` and `--demo-fixtures` again once, which upgrades the existing Draft DEMO-OP without duplicates.
+
+Tests:
+- Unit tests `UatMasterDataFixtureTests` were executed.
+- The real-PostgreSQL tests are extended in `DemoFixtureCommandPostgresTests`: activation, idempotency, kept operator value, no reactivation of an Inactive company. Their execution is DEFERRED (CI).
+
+## UAT-PO-20261205 U-13/U-18 — richer fictional fleet and module records (optional)
+
+`backend/seed/synthetic-fleet.json` is a second manifest of the same `synthetic-demo` dataset: tenant DEMO-A gets four more FICTIONAL vessels (DEMO-CHEM chemical tanker GT 4200, DEMO-BULK bulk carrier GT 28500, DEMO-ROPAX ro-ro passenger GT 2950, DEMO-TUG2 harbour tug GT 290). `synthetic-demo.json` is unchanged, so the default seed counts stay exact. The `--demo-fixtures` command now also runs `VesselProfileFixtures`: an untouched synthetic profile (revision 1, provenance `Synthetic`) gets revision 2 with FICTIONAL particulars (made-up IMO 1000xxx with a valid check digit, flag, type, fictional class society, GT spread below 500 / 500-3000 / above 3000, build date, trading area, cargo context). Provenance stays `Synthetic`, the declaration and the source reference say FICTIONAL/KURGUSAL and the observation time stays Unknown, so applicability reads every field as Unverified; an operator-edited profile is never touched. It also runs the existing incomplete `DefectFixtures`, `WorkOrderFixtures`, `CriticalSpareFixtures` and `VesselCertificateFixtures` drafts, so dashboards read a module instead of "no record": nothing is released, closed, verified or given an expiry. UAT: `infra/uat/deploy.sh` loads both manifests with `--seed` and `--demo-fixtures` once per seed set name (`state/seed-set`, now `fleet-v1`), also on a database seeded by an older build; `manage.py` gives the approval profiles the same FICTIONAL duties on the new vessels (earlier appointment ids unchanged). Unit tests `VesselProfileFixtureTests` executed; real-PostgreSQL `DemoFixtureCommandPostgresTests` extended, execution DEFERRED (CI).
+
+MD-01 registry particulars: `--demo-fixtures` also runs `VesselRegistryParticularsFixtures` after `VesselProfileFixtures`. A synthetic demo vessel whose registry particulars are all empty gets FICTIONAL declared values: the same made-up IMO 1000xxx numbers as its profile fixture (valid check digit), an MMSI on MID 200 (not allocated to any administration, so never a real ship station), an `FIC000n` call sign, a `KURGUSAL Liman` port of registry, the fictional profile GT/NT/DWT and build year, and a bollard pull only for DEMO-TUG (65 t, the existing tug profile value; DEMO-TUG2 stays unknown). A vessel with any operator-entered registry value, or an IMO number already used in the tenant, is skipped; nothing is verified. Unit test `VesselRegistryParticularsFixtureTests` executed; the real-PostgreSQL run stays DEFERRED (CI).
+
 ## USER-GUIDE-01 UG-2 — demo fixture command for documentation screenshots (optional)
 
 `dotnet run --project backend/Poseidon.DbMigrator -- --demo-fixtures backend/seed/synthetic-demo.json` (`DemoFixtureCommand`) is the explicit administrative command that loads opt-in FICTIONAL demo fixtures into an already seeded database. It runs only when `DOTNET_ENVIRONMENT` is exactly `Development` or `Test` (checked before any connection is opened), refuses a database without the synthetic seed vessels, and is never wired into startup, normal seed import or an HTTP endpoint. In one audited administrative transaction (actor `system:synthetic-demo-fixture`) it composes `TugDemoFixtures` (towage plan DRAFT, briefing DRAFT, tug daily log DRAFT) and `AccountMembershipFixtures` (one grant-less FICTIONAL member per tenant on the reserved `.invalid` issuer). No readiness GO, release, execution, acknowledgement, review, verification, signature, grant, credential or receipt is seeded (D5): screenshots show pending/UNKNOWN states only. Add-missing; a second run adds nothing. The lab exposes it as `py -3.13 scripts/help_screenshots_lab.py prepare_screenshots`. Unit test `DemoFixtureCommandTests` (environment guard) executed; the composed fixtures keep their existing real-PostgreSQL tests.
@@ -13,6 +107,19 @@
 ## S9-WPB DEV-060 — safety event fixture (optional)
 
 `SafetyEventFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default seed and audit totals unchanged). Per seeded vessel it adds one FICTIONAL incomplete NEAR_MISS draft (no occurrence time, context, narrative or immediate action) reported NAMED by a deterministic synthetic actor id without membership, with one `SYNTHETIC_INCOMPLETE_DRAFT` revision. No submission, triage, severity, investigation, action, verification, effectiveness, closure, identity vault entry or receipt is seeded; DB CHECKs reject a synthetic non-DRAFT event. Add-missing; operator edits are preserved. Real-PostgreSQL test `Safety_event_fixture_is_opt_in_idempotent_fictional_and_seeds_no_submission_or_decision` is AUTHORED, execution DEFERRED to CI.
+
+`MocFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded vessel it adds one FICTIONAL incomplete management of change draft with one `SYNTHETIC_INCOMPLETE_DRAFT` revision and its vessel link: no type, period, risk link, submission, review, approval or receipt. DB CHECKs reject a synthetic change outside DRAFT or CANCELLED. Add-missing; operator edits are preserved. Real-PostgreSQL test `Change_fixture_is_opt_in_idempotent_fictional_and_seeds_no_decision` is AUTHORED, execution DEFERRED.
+
+`ManagementReviewFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded company it adds one FICTIONAL management review draft with one `SYNTHETIC_INCOMPLETE_DRAFT` event: no plan, meeting, attendance, minutes, decision, commitment or receipt. DB CHECKs reject a synthetic review outside DRAFT or CANCELLED. Add-missing; operator edits are preserved. Real-PostgreSQL test `Management_review_fixture_is_opt_in_idempotent_fictional_and_holds_no_meeting` is AUTHORED, execution DEFERRED.
+
+`IntegrationFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded company it adds one FICTIONAL connector draft and one FICTIONAL field mapping draft, each with one `SYNTHETIC_INCOMPLETE_DRAFT` revision: no address, secret reference, owner, source field, submission, decision, delivery or connection state. DB CHECKs reject a synthetic definition outside DRAFT or RETIRED. Add-missing; operator edits are preserved. Real-PostgreSQL test `Integration_fixture_is_opt_in_idempotent_fictional_and_stays_a_draft` is AUTHORED, execution DEFERRED.
+
+`IntegrationFixtures.AddMissingSamplesAsync` is part of the opt-in `--demo-fixtures` command. Per seeded company it adds five FICTIONAL drafts: an equipment file import, an HTTPS source at the address `https://fictional-partner.invalid/feed`, an equipment export file, and one field mapping for each of the two sources. The address is answered only inside the process and only with `Integration:TestPartner:Enabled=true`, which stops the startup in Production. The drafts have no owner, author, submission, decision or activation, and the secret reference is a name without a value. A person must save each draft before it can be sent for review. Add-missing; operator edits are preserved. Real-PostgreSQL test `Integration_samples_are_opt_in_idempotent_drafts_without_a_person` is AUTHORED, execution DEFERRED.
+
+`FollowUpFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded company it adds one FICTIONAL recognition programme draft without a period or criteria, and per seeded vessel one FICTIONAL open recommendation without an owner or date. It adds no nomination, person, submission, decision or publication. Add-missing; operator edits are preserved. Real-PostgreSQL test `Follow_up_fixture_is_opt_in_idempotent_and_holds_no_person_or_decision` is AUTHORED, execution DEFERRED.
+`WorkflowFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded company it adds one FICTIONAL workflow draft for the risk assessment type with one `SYNTHETIC_INCOMPLETE_DRAFT` revision: no step, owner, submission or decision. DB CHECKs reject a synthetic definition outside DRAFT or RETIRED. Add-missing; operator edits are preserved. Real-PostgreSQL test `Workflow_fixture_is_opt_in_idempotent_fictional_and_stays_a_draft` is AUTHORED, execution DEFERRED.
+
+`WorkflowFixtures.AddMissingSettingsAsync` is part of the opt-in `--demo-fixtures` command. Per seeded company it adds two FICTIONAL setting drafts: a working calendar (Monday to Friday, Europe/Istanbul, one invented holiday) and an approver mapping for the risk assessment type with durations and without people. Nothing is submitted or approved: a person completes the mapping, submits both, and a second account approves them on the workflow page. DB CHECKs reject a synthetic setting outside DRAFT or RETIRED. A setting that a company already made is kept.
 
 ## S9-WPC DEV-062 — voice event draft fixture (optional)
 
@@ -252,7 +359,7 @@ FleetCatalogDraftFixtures.AddMissingAsync yalnız explicit administrative contex
 
 ## PLAN-1511-5201-01 — 18.11.2026, normal seed'e bağlandı
 
-`HrFixtures.AddMissingAsync` normal `SeedImporter` içinde `CrewFixtures` sonrasında çalışır ve yalnız eksik deterministik kayıtları ekler (operatör düzenlemeleri yeniden yazılmaz): her sentetik şirket için `Other / SYNTHETIC-FIXTURE` tanımlayıcısı ve `Employer` rolü (`Synthetic`, `Unverified`); her sentetik gemi için o geminin sentetik Person kaydına (Person.Id = Vessel.Id) bağlı `Draft` employment (`SYN-<gemi kodu>`) ve `Planned` gemi ataması. Tüzel kişiler incomplete `Draft` kalır (legal name/ülke/saat dilimi seed edilmez). Doğrulanmış kişi, aktif employment, onaylı atama, fiilî olay, operator/sahip rolü, gerçek sicil numarası veya kişi verisi seed edilmez. Tekrar import satır/audit sayısını değiştirmez (`HrPersistenceTests.Seed_is_idempotent_unverified_and_contains_no_approved_or_actual_records`). [Görev](tasks/plan-1511-5201-01.md).
+`HrFixtures.AddMissingAsync` normal `SeedImporter` içinde `CrewFixtures` sonrasında çalışır ve yalnız eksik deterministik kayıtları ekler (operatör düzenlemeleri yeniden yazılmaz): her sentetik şirket için `Other / SYNTHETIC-FIXTURE` tanımlayıcısı ve `Employer` rolü (`Synthetic`, `Unverified`); her sentetik gemi için o geminin sentetik Person kaydına (Person.Id = Vessel.Id) bağlı `Draft` employment (`SYN-<gemi kodu>`) ve `Planned` gemi ataması. SCREENS-HR (03.12.2026) her sentetik şirkete bir `Draft` departman (`SYN-OPS`, başlangıç tarihi yok) ekler; onaylı departman seed edilmez, normal seed audit sayısı 113→115 olur. Tüzel kişiler incomplete `Draft` kalır (legal name/ülke/saat dilimi seed edilmez). Doğrulanmış kişi, aktif employment, onaylı atama, fiilî olay, operator/sahip rolü, gerçek sicil numarası veya kişi verisi seed edilmez. Tekrar import satır/audit sayısını değiştirmez (`HrPersistenceTests.Seed_is_idempotent_unverified_and_contains_no_approved_or_actual_records`). [Görev](tasks/plan-1511-5201-01.md).
 
 ControlledDocumentFixtures.AddMissingAsync (PLAN-1511-5802) yalnız explicit administrative context ve caller-owned audited SaveChanges ile her gemi için bir boş FICTIONAL/SyntheticUnverified kontrollü belge kabuğu ve tek SYNTHETIC_SEED CREATED custody olayı ekler. Pending/persisted tekrarlar atlanır. Revizyon, dosya, karantina çıkışı, yayın, doğrulama, legal hold, saklama politikası, imha kararı veya domain bağlantısı seed edilmez; saklama UNCONFIGURED kalır ve imha kapalıdır. Normal SeedImporter/startup çağrısına bağlanmadı; mevcut seed/audit sayımları değişmedi.
 
@@ -315,6 +422,36 @@ are human records and are never seeded. Add-missing; operator edits are preserve
 `Readers_without_permission_are_denied_unknown_runs_are_not_found_and_the_uat_fixture_is_opt_in_fictional_and_open` is
 AUTHORED, execution DEFERRED to CI.
 
+## SCREENS-CREW — crew planning fixture (optional)
+
+`CrewPlanningFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default
+seed and audit totals unchanged). Per tenant it adds one incomplete FICTIONAL competence definition (`DRAFT`). Per synthetic crew
+assignment it adds one unverified work/rest draft for 2026-01-01 (4 h of work, the remaining 20 h are not recorded), one vacant
+emergency duty and one incomplete rotation plan. Nothing is submitted, verified, published or acknowledged. Add-missing; operator
+edits are preserved. Real-PostgreSQL test `Crew_planning_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
+
+## SCREENS-VOYAGE — voyage record fixture (optional)
+
+`VoyageRecordFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default
+seed and audit totals unchanged). Per synthetic ship it adds one incomplete FICTIONAL watch handover draft and one incomplete
+FICTIONAL voyage draft (`FICTIONAL-V001`). Nothing is offered, accepted, planned, assessed or decided. Add-missing; operator edits
+are preserved. Real-PostgreSQL test `Voyage_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
+
+## SCREENS-CYBER — cyber record fixture (optional)
+
+`CyberRecordFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default
+seed and audit totals unchanged). Per synthetic vessel it adds one unclassified FICTIONAL system (`FICTIONAL-SYSTEM`) and one
+incomplete FICTIONAL control draft (`FICTIONAL-CONTROL`), and per company of these vessels one unclassified FICTIONAL system.
+Nothing is submitted or reviewed, no evidence is linked and no case is opened. Add-missing; operator edits are preserved.
+Real-PostgreSQL test `Cyber_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
+
+## SCREENS-CARGO — cargo record fixture (optional)
+
+`CargoRecordFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default
+seed and audit totals unchanged). Per synthetic ship it adds one incomplete FICTIONAL cargo declaration draft (`FICTIONAL-C001`)
+of unknown form, without a UN number, class, group, quantity or document. Nothing is submitted, observed or reviewed. Add-missing;
+operator edits are preserved. Real-PostgreSQL test `Cargo_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
+
 ## PILOT-KIT DEV-076..079/095/096/121 — pilot program fixture (optional)
 
 `PilotProgramFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import
@@ -353,3 +490,114 @@ terminal row claims a delivery outcome (`SENT`) that never happened. `identity.T
 either: a tenant lifetime is an attributed administrator setting; without a row the 24 h 54.01 source default applies.
 No SMTP host, user or password is seeded or committed (operator secret reference only). Default seed import and its
 audit totals are unchanged.
+
+## OPEN-GOVERNANCE — company rules (`config.CompanyRules`), opt-in
+
+`CompanyRuleFixtures` is loaded only with `--demo-fixtures`. It adds one complete **DRAFT** per tenant and rule kind that has no rule yet. Every
+title and basis says FICTIONAL, the provenance is `SyntheticUnverified`, and the rules tab shows "Fictional example for testing". No approval is
+seeded: a person approves the draft, and only then the step it belongs to opens. The import adds missing rows only and never overwrites a rule of
+the company. Impact assessments, steps, closings, releases and approvals get no seed rows, because each of them is a record of a person.
+
+## OPEN-KNOWLEDGE — five more rule kinds, opt-in
+
+`CompanyRuleFixtures` also adds one FICTIONAL **DRAFT** for `CARGO_RULE_SET`, `SAFETY_CULTURE_METHOD`, `CUSTOMER_VALUE_METHOD`, `COPILOT_USE_RULE` and
+`CONFIDENTIAL_REPORTING_RULE`. The assistant draft allows only the test service without AI. Learning cards, published measures, measured values, cargo
+reviews and answers get no seed rows: each of them is a record or a decision of a person, and answers are never stored.
+
+## OPEN-CYBER-CREW — seven more rule kinds, opt-in
+
+`CompanyRuleFixtures` also adds one FICTIONAL **DRAFT** for `CYBER_SEVERITY_SCALE`, `CYBER_RESPONSE_METHOD`, `CYBER_CLOSURE_RULE`, `CYBER_REQUIRED_CONTROLS`,
+`CREW_HANDOVER_RULE`, `REQUIRED_CERTIFICATES` and `REQUIRED_EVIDENCE`. The synthetic rotation draft gets its first history row with it. Cyber steps, restore
+tests, authorisations and approvals get no seed rows: each of them is a record or a decision of a person.
+## CONFIG-REPORTS — tenant code list and added fields (`config.TenantDefinitions`), opt-in
+
+`TenantDefinitionFixtures` (v6 system-lookups / dynamic-fields) is loaded only with `--demo-fixtures`. Per tenant it adds one FICTIONAL **DRAFT** code
+list `KURGUSAL_ONCELIK` (three KURGUSAL values) and one FICTIONAL **DRAFT** set of added fields for the management of change form (`MOC`: a required
+choice from that list, a cost number, a target date and a conditional text `kurgusal_gerekce` shown and required only when the priority is `HIGH`
+— UAT3-DYNFIELD-CONDITIONS-20261207), both `SyntheticUnverified` with no author. Nothing is published: a second account with
+`config.approve` publishes the list and then the fields. A tenant definition of the same kind and code (any revision) always wins over the example.
+No saved report, schedule, report run or tenant branding is seeded: they belong to a person or are a tenant decision.
+
+## FIELDS-SAFETY — muster list draft (`hse.SafetyRecords`), opt-in
+
+`SafetyRecordFixtures` is loaded only with `--demo-fixtures`. It adds one FICTIONAL, incomplete muster list **DRAFT** per seeded ship (scenario fire,
+two duties without a person, no date). It cannot be submitted before a tester chooses the people, and a second account approves it. Drills, support
+requests, acknowledgements, departure information and event files get no seed rows, because each of them is a record of a person. Add-missing only.
+
+`PermitToWorkFixtures` (PTW, 50.01 Rev3 N19-N39) is loaded only with `--demo-fixtures`. Per seeded vessel it adds one FICTIONAL, incomplete permit-to-work **DRAFT** (title and location only) with one `CREATE` event: no work type, team, risk link, period, isolation point, gas reading, submission, approval, activation, handback or receipt. DB CHECKs reject a synthetic permit outside DRAFT or CANCELLED or with a submitter/approver. `CompanyRuleFixtures` adds unapproved FICTIONAL drafts of `PTW_WORK_TYPES` and `PTW_GAS_LIMITS`; the gas numbers are test values, not expert thresholds, and no permit gate opens until another person approves the company's own values. Add-missing; operator edits are preserved.
+
+## IDEAS-RISK — employee idea draft (`ideas.Ideas`), opt-in
+
+`IdeaFixtures` is loaded only with `--demo-fixtures`. It adds one FICTIONAL, incomplete idea **DRAFT** per seeded company (no topic and no
+proposal, so it cannot be sent as it is). No submission, evaluation, score, benefit measurement, recognition nomination or periodic risk review is
+seeded: each of them is a record of a person. `CompanyRuleFixtures` adds one unapproved FICTIONAL draft each of `IDEA_EVALUATION_METHOD` (three
+criteria, anonymous sending allowed) and `RISK_REVIEW_INTERVAL` (hot work and enclosed space 180 days, maintenance 365 days); nothing can be
+evaluated and no review date exists until a second account approves them. Add-missing only.
+
+`CompanyRuleFixtures` also adds one unapproved FICTIONAL `CYBER_INVENTORY_RULE` draft (QA RAD-005 m1/m2) with a title and a basis only: no age limit
+for the last check of a digital system and no allowed dotted software version. No number of days is invented; until the company enters its own and a
+second account approves it, no inventory entry is old and a four-part dotted version stays refused as a network address. Add-missing only.
+
+## HR-PARTIAL-SCREENS — position catalog, training plan item, qualification review (`hr.PositionDefinitions`, `hr.TrainingPlanItems`, `hr.QualificationReviews`), opt-in
+
+`HrTalentFixtures` is loaded only with `--demo-fixtures`. Per seeded tenant it adds one FICTIONAL catalog position `FIC-DECK-RATING` (Active,
+revision 1 `Create`, no certificate or competence reference: the company enters its own). When the tenant already has a person, it adds one
+FICTIONAL training plan item in **Planned** (no due date, no planned date, no provider, `Manual`, one `Create` event) and one FICTIONAL
+qualification review in **Open** (no decision). No completion, verification, fitness-for-duty statement, review decision, evidence reference or
+vessel position link is seeded: each of them is a record of a person. Deterministic ids; add-missing only, operator edits are kept. Real-PostgreSQL
+execution of the fixture is DEFERRED to the bundle gate (CI).
+
+## REWARD-INCENTIVE — rubric and catalog drafts (`reward.RewardDefinitions`), opt-in
+
+`RewardFixtures` is loaded only with `--demo-fixtures`. Per seeded tenant it adds one FICTIONAL rubric **draft** `FIC-RUBRIC-STARTER` (three
+criteria, weights 0.4/0.4/0.2, scores 0-5) and one FICTIONAL catalog **draft** `FIC-CATALOG-CERTIFICATE` (NON_MONETARY, 0 EUR, FINITE stock 10).
+Nothing is submitted or published: a second person must approve. No program setting, review, verified evidence, decision, ledger entry,
+budget, award or appeal is seeded: each of them is a record of a person. Deterministic ids; add-missing only, operator edits are kept.
+Real-PostgreSQL execution of the fixture is DEFERRED to the bundle gate (CI).
+
+## UAT5-ACCESS — tenant role draft (`identity.TenantRoles`, `identity.TenantRoleRevisions`), opt-in
+
+`TenantRoleFixtures` is loaded only with `--demo-fixtures`. Per seeded tenant it adds one FICTIONAL tenant role `KURGUSAL_ORNEK_ROL`
+("KURGUSAL örnek rol (taslak)") with a single **Draft** revision (Today and Fleet: View). Provenance is `SyntheticUnverified`, so the role can never
+be published (CHECK `CK_TenantRoles_Closed`, the storage guard and the publish command refuse it), never assigned (assignment needs a published
+role) and never edited or revised by a person. No publication, assignment, approval or command receipt is seeded. Deterministic id
+(`TenantRoleFixtures.RoleId(tenant)`); add-missing only, an existing role with the same id or code is kept. Real-PostgreSQL execution of the fixture
+(`DirectoryWorkspaceTests.Tenant_role_fixture_is_add_missing_and_never_published`) runs in CI.
+
+## IDENTITY-LOCAL-01 — job titles and fictional user groups (`identity.JobTitles`, `identity.UserGroups`), opt-in
+
+`IdentityOrganizationFixtures` is loaded only with `--demo-fixtures`, after the tenant-role fixtures. Per seeded tenant it adds three job titles
+(FLEET_MANAGER "Filo Müdürü", SUPERINTENDENT "Teknik Süpervizör", CREWING_OFFICER "Personel Sorumlusu") and two FICTIONAL, empty user groups
+(KURGUSAL_FILO_OFISI, KURGUSAL_TEKNIK_EKIP) with no member, role or permission link. **No account, login credential, password hash, TOTP secret,
+recovery code, token, session, external login, profile, identity policy revision, platform setting or command receipt is seeded**: a sign-in
+credential is only ever set by a person (invitation acceptance, a reset link) or by the operator CLI `identity set-password`, which reads the
+password from stdin. Deterministic ids (SHA-256 of tenant + code); add-missing only, operator edits are kept. Real-PostgreSQL execution of the
+fixture is DEFERRED to the bundle gate (CI).
+
+## NP-02 — towage weather example (`tug.WeatherRecords`, `tug.WeatherRevisions`), opt-in
+
+`TugWeatherFixtures` is loaded only with `--demo-fixtures`. For the synthetic towage job of each seeded tug it adds one FICTIONAL forecast whose
+window lies in the past and whose visibility and current are empty, so it can never make a weather check pass; it is a DRAFT that nobody verified. `CompanyRuleFixtures` adds one
+FICTIONAL **draft** each of `TUG_WEATHER_LIMITS` and `CREW_REST_RULE` (the latter with a counting method, a shortest rest period of 1 hour and a FICTIONAL reference); nothing is approved. No GO, no verified evidence. Deterministic id; add-missing only, a corrected or
+withdrawn record is kept. Real-PostgreSQL execution: `DemoFixtureCommandPostgresTests`.
+
+## NP-03 — due date reminder rules (`engagement.DueNoticeRules`), opt-in
+
+`DueNoticeFixtures` is loaded only with `--demo-fixtures`. Per seeded tenant it adds five clearly FICTIONAL rules, one for each source (vessel
+certificate, crew certificate, drill, planned training, temporary change), all as incomplete **Draft** revisions with provenance
+`SyntheticUnverified` and no writer. The unanswered questions stay unanswered, so a person has to complete a rule and a second person has to approve
+it before anything is sent. **No approval, raised reminder, delivery, e-mail address, preference or command receipt is seeded.** Deterministic ids;
+add-missing only, an existing rule is kept.
+
+## NP-11 — Master's SMS review and crew appraisal templates, opt-in
+
+With `--demo-fixtures` only. `SmsReviewFixtures` adds one FICTIONAL, unfinished review draft per vessel (no section answered, nothing submitted, acknowledged or
+accepted). `CrewAppraisalFixtures` adds one FICTIONAL appraisal template draft `FIC-APPRAISAL` per tenant, without a company basis, so it cannot be submitted as it is.
+No appraisal of a person, rating, comment, acknowledgement, approval or interval approval is seeded. Deterministic ids (SHA-256); add-missing only, operator edits are kept.
+
+## NP-06 / NP-09 — Crew self-service and starter risk templates, opt-in
+
+With `--demo-fixtures` only. `SelfServiceFixtures` adds, for each synthetic crew person of `CrewFixtures`, one FICTIONAL certificate DRAFT without a document and
+one FICTIONAL open correction request (`SyntheticUnverified`). No account link, file, review, verification or answer is seeded, so no draft ever counts as a certificate.
+Per tenant it copies the starter proposal `RT-STARTER-HOT-WORK` into one FICTIONAL risk template DRAFT `FICTIONAL-STARTER-HOT-WORK` with its `RiskStarterCopies` record;
+it has no approval owner, so it cannot be submitted as it is, and nothing is published. No risk method (matrix) is seeded. Deterministic ids (SHA-256); add-missing only.

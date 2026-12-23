@@ -17,7 +17,7 @@ const tenant = '10000000-0000-0000-0000-000000000001', actor = '10000000-0000-00
 const first = '30000000-0000-0000-0000-000000000001', second = '30000000-0000-0000-0000-000000000002'
 const session: Session = { authenticated: true, canRead: true, actorId: actor, tenantId: tenant, tenantName: 'FICTIONAL workspace',
   csrfToken: 'synthetic-only', setupRequired: false, canReadCompanies: false, canCreate: false, canSearch: false }
-const rows = [first, second].map((id, i) => ({ id, companyId: tenant, code: `SYN-${i + 1}`, name: `FICTIONAL vessel ${i + 1}`, kind: 'Ship' as const, version: 1, canEdit: false }))
+const rows = [first, second].map((id, i) => ({ id, companyId: tenant, code: `SYN-${i + 1}`, name: `FICTIONAL vessel ${i + 1}`, kind: 'Ship' as const, status: 'Active' as const, version: 1, canEdit: false }))
 
 function GuardedWorkspace({ onCommitted }: { onCommitted: (href: string) => void }) {
   const dirty = useRef(false)

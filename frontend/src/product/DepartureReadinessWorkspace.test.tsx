@@ -1,3 +1,4 @@
+import { formatDay } from '../lib/datetime'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -19,7 +20,8 @@ const readiness = (patch: Record<string, unknown> = {}) => ({ vesselId: vessel, 
     { category: 'statutory', result: 'UNKNOWN', reasons: ['CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED'] }, { category: 'emergency', result: 'UNKNOWN', reasons: ['EMERGENCY_SOURCE_UNAVAILABLE'] }, { category: 'safety', result: 'PASS', reasons: ['NO_OPEN_HIGH_SEVERITY_EVENT'] }],
   criticalBlockers: [], reviewReasons: ['emergency:EMERGENCY_SOURCE_UNAVAILABLE', 'statutory:CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED'], conditions: [],
   why: [{ category: 'statutory', result: 'UNKNOWN', reason: 'CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED', sourceKind: null, sourceId: null, sourceRevision: null },
-    { category: 'emergency', result: 'UNKNOWN', reason: 'EMERGENCY_SOURCE_UNAVAILABLE', sourceKind: null, sourceId: null, sourceRevision: null }],
+    { category: 'emergency', result: 'UNKNOWN', reason: 'MUSTER_LIST_NOT_APPROVED:FIRE', sourceKind: 'MusterList', sourceId: null, sourceRevision: null },
+    { category: 'crew', result: 'UNKNOWN', reason: 'FICTIONAL_UNLISTED_REASON', sourceKind: null, sourceId: null, sourceRevision: null }],
   assessmentHash: H, assessedAt: '2026-11-21T08:00:00Z', validUntil: future, decisions: [decision()], sequence: 1, authorities: [{ id: grant, duty: 'Master' }], canDecide: true,
   allowedDecisions: ['HOLD', 'DENY'], decisionAuthority: 'MasterHumanDecisionRequired;EngineNeverReleases;NotADepartureClearance', sourceLocator: 'synthetic', ...patch })
 const fetcher = vi.fn()
@@ -41,6 +43,22 @@ beforeEach(async () => {
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
 const open = () => history.replaceState(null, '', `/app/departure-signoff/${vessel}?from=2026-11-21&to=2026-11-23`)
+
+it('shows the linked safety information beside the assessment and takes the window into a new record', async () => {
+  const base = fetcher.getMockImplementation()!, risk = `risk-assessment:${grant}@2`
+  const record = { id: decisionId, vesselId: vessel, kind: 'DEPARTURE_CONTEXT', scenario: null, state: 'CONFIRMED', revision: 3, version: 4, hash: H, versionNo: null, drilledOn: null, assigneeId: null, decisionId: null, createdBy: actorId, createdAt: '2026-11-21T08:00:00Z',
+    savedAt: '2026-11-21T08:00:00Z', missing: [], steps: [], canSave: false, history: [], content: { departure: { windowFrom: '2026-11-21', windowTo: '2026-11-23', operationType: 'TOWAGE', location: 'FICTIONAL berth', voyage: null, personInCharge: null, requirementReference: null, riskAssessment: risk,
+      permitReference: 'FICTIONAL permit 12', toolboxAt: null, toolboxLeader: null, toolboxPeople: [], toolboxTopics: null, weatherLog: null, weatherNote: null, evidence: [], notes: null } } }
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.includes(`safety-records/${decisionId}`) ? json(record) : url.includes('record-references/labels') ? json({ vesselId: vessel, kind: 'SafetyRecord', items: [{ field: 'risk_assessment', token: risk, state: 'REVIEW_REQUIRED', label: 'FICTIONAL-RA-1' }] })
+    : url.includes('safety-records?') ? json({ vesselId: vessel, area: 'departure', items: [record], offset: 0, hasMore: false, scenarios: [], intervalRule: null, decision: null, people: [{ id: actorId, roles: ['master'], canOwn: false }], canCreate: ['DEPARTURE_CONTEXT'], asOf: '2026-11-21T08:00:00Z' }) : base(url, init))
+  open(); render(<DepartureReadinessWorkspace/>)
+  await userEvent.click(await screen.findByRole('button', { name: `${formatDay('2026-11-21')} – ${formatDay('2026-11-23')}` })); const detail = await screen.findByTestId('safety-record')
+  // The state of the link is visible, the permit stays unchecked text, and the assessment does not move.
+  await waitFor(() => expect(detail).toHaveTextContent('FICTIONAL-RA-1 (withdrawn, cancelled or out of use)')); expect(detail).toHaveTextContent('not a valid permit'); expect(detail).toHaveTextContent('You may not read this risk assessment.')
+  expect(document.querySelector('[data-readiness=REVIEW_REQUIRED]')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /^Add: Safety information/ })); const form = await screen.findByRole('form', { name: 'Safety information for the departure' })
+  expect(form.querySelector('#sr-DEPARTURE_CONTEXT-windowFrom')).toHaveValue('2026-11-21'); expect(form.querySelector('#sr-DEPARTURE_CONTEXT-windowTo')).toHaveValue('2026-11-23')
+})
 
 it('parses closed routes and refuses unknown, partial or reversed windows', () => {
   expect(readDepartureRoute(`/app/departure-signoff/${vessel}?from=2026-11-21&to=2026-11-23`)).toMatchObject({ vessel, invalid: false })
@@ -66,11 +84,15 @@ it('shows categories and the Why list, never a ready tone, disables RELEASE and 
   expect(await screen.findAllByText('Review required')).not.toHaveLength(0)
   const badge = document.querySelector('[data-readiness]')!
   expect(badge.getAttribute('data-tone')).toBe('warning')
-  expect(screen.getByText('EMERGENCY_SOURCE_UNAVAILABLE')).toBeInTheDocument()
+  // NP-01: a reason reads as a sentence; the exact code stays in the element for support.
+  expect(screen.getByText('There is no approved muster list')).toBeInTheDocument()
+  expect(document.querySelector('[data-reason="MUSTER_LIST_NOT_APPROVED:FIRE"]')?.textContent).toBe('There is no approved muster list: Fire')
+  expect(screen.getByRole('link', { name: /^Open the source/ })).toHaveAttribute('href', `/app/emergency-readiness/${vessel}`)
   // N6 mobile: long reason codes wrap (enterprise.css) and keep the full closed code in the title.
-  const code = screen.getByText('CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED', { selector: 'code' })
+  expect(document.querySelector('[data-reason="CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED"]')).toHaveClass('departure-reason-code')
+  const code = screen.getByText('FICTIONAL_UNLISTED_REASON', { selector: 'code' })
   expect(code).toHaveClass('departure-reason-code')
-  expect(code).toHaveAttribute('title', 'CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED')
+  expect(code).toHaveAttribute('title', 'FICTIONAL_UNLISTED_REASON')
   expect(document.querySelector('[data-category="emergency"] [data-result="UNKNOWN"]')).not.toBeNull()
   expect(document.querySelector('[data-validity="STALE"]')).not.toBeNull()
   expect(screen.getByRole('radio', { name: 'Release' })).toBeDisabled()
@@ -123,7 +145,8 @@ it('explains why Release is unavailable: open categories, the emergency and cert
   expect(section.querySelector('[data-category="emergency"] [data-result="UNKNOWN"]')).not.toBeNull()
   expect(section.querySelector('[data-category="statutory"] [data-result="UNKNOWN"]')).not.toBeNull()
   expect(section.querySelector('[data-category="crew"]')).toBeNull()
-  expect(section.querySelector('[data-gap="EMERGENCY_SOURCE_UNAVAILABLE"]')?.textContent).toMatch(/muster and drill records \(SOLAS III\/19\)/)
+  // The emergency category has a source now (NP-01): its open reasons are in the Why list with a link, no longer a structural gap.
+  expect(section.querySelector('[data-gap^="EMERGENCY"]')).toBeNull()
   expect(section.querySelector('[data-gap="CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED"]')?.textContent).toMatch(/required-certificate baseline/)
   expect(section.textContent).toContain('Hold and Deny can always be recorded with a reason.')
   expect(screen.getByRole('radio', { name: 'Release' })).toBeDisabled()
@@ -157,4 +180,43 @@ it('explains a forecast window and stays silent only for a current READY assessm
   render(<DepartureReadinessWorkspace/>)
   expect(await screen.findAllByText('Ready')).not.toHaveLength(0)
   expect(screen.queryByRole('region', { name: 'Why Release is unavailable' })).not.toBeInTheDocument()
+})
+
+// DESIGN-D5-20261206 (KararKapisi.dc.html): the check items and the Master's decision panel sit apart; an UNKNOWN category counts as
+// "review", never as passed, and the panel states that the decision is a person's recorded act.
+it('shows the decision gate: unknown categories as review, blocking count, and the decision with the Master', async () => {
+  open()
+  const user = userEvent.setup()
+  render(<DepartureReadinessWorkspace/>)
+  const gate = await screen.findByTestId('departure-gate')
+  expect(gate.querySelector('.departure-categories [data-category="emergency"]')).toHaveAttribute('data-kind', 'review')
+  expect(gate.querySelector('.departure-categories [data-category="statutory"]')).toHaveAttribute('data-kind', 'review')
+  expect(gate.querySelector('.departure-categories [data-kind="ok"][data-category="emergency"]')).toBeNull()
+  expect(gate.querySelector('[data-kpi="block"]')).toHaveTextContent('0'); expect(gate.querySelector('[data-kpi="review"]')).toHaveTextContent('2')
+  expect(gate.querySelector('[data-tone="success"]')).toBeNull()
+  const panel = screen.getByRole('complementary', { name: 'Record Master decision' })
+  expect(panel).toHaveTextContent('An authorised person decides')
+  expect(panel.querySelector('input[type="radio"][value="RELEASE"]')).toBeDisabled()
+  await user.click(screen.getByRole('radio', { name: 'Review required · 2' }))
+  expect([...gate.querySelectorAll('.departure-categories [data-category]')].map(li => li.getAttribute('data-category'))).toEqual(['statutory', 'emergency'])
+})
+
+it('opens on the recorded decisions of every ship, shows one to read, and never an action to change it', async () => {
+  const base = fetcher.getMockImplementation()!, row = { id: decisionId, vesselId: vessel, vesselCode: 'FIC-1', vesselName: 'FICTIONAL ship', sequence: 1, decision: 'HOLD', assessedState: 'REVIEW_REQUIRED', windowFrom: '2026-11-21', windowTo: '2026-11-23', reason: 'FICTIONAL drill status unconfirmed', duty: 'Master', latest: true, recordedAt: '2026-11-21T08:00:00Z' }
+  const page = { items: [row], truncated: false, canWrite: false, fleet: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship', canWrite: false, status: 'Active' }], coverage: [] }
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.includes('/departure-decisions') && !url.includes('vessels/') ? json(page) : base(url, init))
+  history.replaceState(null, '', '/app/departure-signoff?q=drill'); render(<DepartureReadinessWorkspace/>)
+  const cell = await screen.findByText('FICTIONAL drill status unconfirmed'); expect(screen.queryByRole('button', { name: /^(Edit|Delete|Cancel)/ })).toBeNull()
+  await userEvent.dblClick(cell); expect(await screen.findByText('FICTIONAL drill status unconfirmed')).toBeInTheDocument()
+  await waitFor(() => expect(document.querySelector('[data-record]')).toHaveAttribute('data-decision', 'HOLD')); expect(window.location.search).toBe(`?decision=${decisionId}&q=drill&list=all`); expect(screen.queryByRole('form')).toBeNull(); expect(screen.queryByRole('button', { name: /^(Edit|Delete|Cancel)/ })).toBeNull()
+  await userEvent.click(screen.getByRole('link', { name: /Back to list/ })); expect(window.location.pathname + window.location.search).toBe('/app/departure-signoff?q=drill')
+  // A new assessment only reads: a reader without the Master's duty may start it, and nothing is sent.
+  await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled()); await userEvent.click(screen.getByRole('button', { name: 'New' }))
+  await waitFor(() => expect(window.location.pathname).toBe(`/app/departure-signoff/${vessel}`)); expect(new URLSearchParams(window.location.search).get('new')).toBe('1'); expect(commands).toHaveLength(0)
+})
+
+it('reads only closed departure addresses', () => {
+  const at = `/app/departure-signoff/${vessel}`
+  expect(readDepartureRoute(`${at}?new=1&list=all`)).toMatchObject({ create: true, all: true, invalid: false }); expect(readDepartureRoute(`${at}?decision=${decisionId}`)).toMatchObject({ decision: decisionId, invalid: false })
+  for (const bad of ['/app/departure-signoff?new=1', `${at}?new=2`, `${at}?decision=x`, `${at}?new=1&decision=${decisionId}`, `${at}?other=1`]) expect(readDepartureRoute(bad).invalid, bad).toBe(true)
 })

@@ -23,8 +23,14 @@ public sealed partial class DirectoryWorkspaceTests
     }
     private string ExecutionPath(Guid id,string suffix="")=>$"work-orders/{id:D}/execution{suffix}?vessel={SeedVessel.Id:D}";
     private async Task<WorkOrderExecutionViewDto> ExecutionView(HttpClient client,Guid id)=>(await client.GetFromJsonAsync<WorkOrderExecutionViewDto>("/api/v1/"+ExecutionPath(id),Ct))!;
-    private async Task<HttpResponseMessage> ExecutionTransition(HttpClient client,WorkOrderExecutionDto current,string action,string? hash=null,string? reason=null,string[]? required=null,string? key=null) {
+    // NP-02 QA4: a verifier needs an approved person link. The helper gives the acting account its own person when it has none; the refusal without one is its own test.
+    private async Task<HttpResponseMessage> ExecutionTransition(HttpClient client,WorkOrderExecutionDto current,string action,string? hash=null,string? reason=null,string[]? required=null,string? key=null,bool linkVerifier=true) {
         await Token(client);
+        if(action=="VERIFY" && linkVerifier) {
+            var me=(await client.GetFromJsonAsync<EffectiveAccessDto>("/api/v1/access/me",Ct))!.ActorId;
+            bool linked;await using(var db=Db())linked=await db.HrPersonAccounts.AnyAsync(l=>l.AccountId==me && l.State=="Active" && l.ApprovedBy!=null,Ct);
+            if(!linked)await SamePerson(me);
+        }
         return await Send(client,ExecutionPath(current.WorkOrderId,"/transitions"),new WorkOrderExecutionTransitionCommand(current.WorkOrderId,action,current.Version,current.Revision,
             RequiredEvidence:required,ExpectedEvidenceHash:hash,ReasonCode:reason),key);
     }
@@ -32,9 +38,11 @@ public sealed partial class DirectoryWorkspaceTests
         using(response){Assert.Equal(HttpStatusCode.OK,response.StatusCode);return (await response.Content.ReadFromJsonAsync<WorkOrderExecutionDto>(Ct))!;}
     }
     private async Task<(WorkOrderRecordDto Order,WorkOrderExecutionDto Released)> ReleasedWorkOrder(HttpClient client,IServiceProvider services,Guid releaser,string[]? required) {
-        ExecutionActor(services,releaser,"Human","workorder.release");await Token(client);
+        // UAT5 T13: the work order is written by another person; its author never releases it.
+        ExecutionActor(services,Guid.NewGuid(),"Human");await Token(client);
         using var created=await WorkOrderSend(client,WorkOrderDraft());Assert.Equal(HttpStatusCode.OK,created.StatusCode);
         var order=(await created.Content.ReadFromJsonAsync<WorkOrderRecordDto>(Ct))!;
+        ExecutionActor(services,releaser,"Human","workorder.release");await Token(client);
         var release=new WorkOrderExecutionTransitionCommand(order.Id,"RELEASE",0,0,order.Revision,order.Version,required);
         var released=await ExecutionOk(await Send(client,ExecutionPath(order.Id,"/transitions"),release));
         return (order,released);
@@ -45,6 +53,25 @@ public sealed partial class DirectoryWorkspaceTests
             count==null?null:new(count,DateTimeOffset.UtcNow.AddHours(-1)));
         using var response=await Send(client,"critical-spares?vesselId="+SeedVessel.Id,command);Assert.Equal(HttpStatusCode.OK,response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<CriticalSpareDto>(Ct))!;
+    }
+
+    [Fact]
+    [Trait("Requirement","DEV-054")]
+    [Trait("Requirement","UAT5-T13")]
+    public async Task The_author_of_a_work_order_never_releases_it() {
+        await using var host=Host();using var client=Client(host);
+        var author=Guid.NewGuid();var releaser=Guid.NewGuid();
+        ExecutionActor(host.Services,author,"Human","workorder.release");await Token(client);
+        using var created=await WorkOrderSend(client,WorkOrderDraft());Assert.Equal(HttpStatusCode.OK,created.StatusCode);
+        var order=(await created.Content.ReadFromJsonAsync<WorkOrderRecordDto>(Ct))!;
+        var view=await ExecutionView(client,order.Id);Assert.True(view.PreparedByCurrentActor);Assert.True(view.Capabilities.CanRelease);
+        var release=new WorkOrderExecutionTransitionCommand(order.Id,"RELEASE",0,0,order.Revision,order.Version,["WORK_DONE"]);
+        await AssertCode(await Send(client,ExecutionPath(order.Id,"/transitions"),release),HttpStatusCode.Forbidden,"separation_of_duties");
+        Assert.Null((await ExecutionView(client,order.Id)).Current);
+        ExecutionActor(host.Services,releaser,"Human","workorder.release");await Token(client);
+        Assert.False((await ExecutionView(client,order.Id)).PreparedByCurrentActor);
+        var released=await ExecutionOk(await Send(client,ExecutionPath(order.Id,"/transitions"),release));
+        Assert.Equal("RELEASED",released.State);Assert.True(released.ReleasedByCurrentActor);
     }
 
     [Fact]

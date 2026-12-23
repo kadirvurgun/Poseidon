@@ -152,8 +152,8 @@ public static class DailyEngineReferenceEndpoints
             if (command.Operation == "LINK") {
                 // Link only the owning record's exact current revision that this actor can read.
                 var exists = target.Kind == "WorkOrder"
-                    ? await db.WorkOrders.AsNoTracking().Where(r => r.VesselId == vessel && r.Id == target.Id).Select(r => new { r.Revision, r.Version, r.Hash }).SingleOrDefaultAsync(ct)
-                    : await db.Defects.AsNoTracking().Where(r => r.VesselId == vessel && r.Id == target.Id).Select(r => new { r.Revision, r.Version, r.Hash }).SingleOrDefaultAsync(ct);
+                    ? await db.WorkOrders.AsNoTracking().Kept(db).Where(r => r.VesselId == vessel && r.Id == target.Id).Select(r => new { r.Revision, r.Version, r.Hash }).SingleOrDefaultAsync(ct)
+                    : await db.Defects.AsNoTracking().Kept(db).Where(r => r.VesselId == vessel && r.Id == target.Id).Select(r => new { r.Revision, r.Version, r.Hash }).SingleOrDefaultAsync(ct);
                 if (exists == null) return await Fail(h, 400, "linked_resource_unavailable");
                 if (exists.Revision != target.Revision || exists.Version != target.Version || exists.Hash != target.Hash) return await Fail(h, 409, "linked_version_conflict");
                 var fence = await DailyEngineReferenceReader.Fence(db, a, vessel, [target], true, ct);

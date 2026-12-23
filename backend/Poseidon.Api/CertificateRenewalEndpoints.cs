@@ -22,18 +22,19 @@ public sealed record RenewalPageDto(CertificateRenewalDto[] Items,int Offset,int
 
 // Renewal plans reference exact owning revisions. A draft link never supersedes
 // the old certificate or stands in for completed survey/evidence/verification.
-public static class CertificateRenewalEndpoints
+public static partial class CertificateRenewalEndpoints
 {
     private static readonly JsonSerializerOptions Input=new(CertificateReader.Json){UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     internal static bool Write(TrustedActor? a,Guid vessel)=>CertificateReader.Write(a,vessel) && a!.Permissions.Contains("certificate.renewal.write");
-    internal static Guid[] Owners(HttpContext h,TrustedActor a,Guid vessel)=>h.RequestServices.GetRequiredService<FederationSettings>().Memberships
-        .Where(m=>m.TenantId==a.TenantId && m.ActorKind=="Human" && (m.Permissions??[]).Contains("certificate.renewal.owner") &&
+    internal static Guid[] Owners(HttpContext h,TrustedActor a,Guid vessel)=>h.RequestServices.GetRequiredService<FederationSettings>().People(a.TenantId)
+        .Where(m=>m.ActorKind=="Human" && (m.Permissions??[]).Contains("certificate.renewal.owner") &&
             (m.TenantWideManage || m.VesselGrants?.Any(v=>v.VesselId==vessel && v.CanEdit)==true))
         .SelectMany(m=>(ActorResolver.TrustedRoleContext(m.RoleReferences)??"").Split(',',StringSplitOptions.RemoveEmptyEntries)).Select(Guid.Parse).Distinct().Order().Take(257).ToArray();
     internal static string OwnerHash(HttpContext h,TrustedActor a,Guid vessel)=>RegisterStorage.Hash(JsonSerializer.Serialize(Owners(h,a,vessel)));
     public static void MapCertificateRenewals(this IEndpointRouteBuilder app) {
         var g=app.MapGroup("/api/v1/renewal-workflow").RequireAuthorization("DirectoryRead");
         g.MapGet("",(HttpContext h,PoseidonDbContext db)=>Read(null,false,false,h,db)).WithName("CertificateRenewals").Produces<RenewalPageDto>();
+        g.MapGet("/fleet",Fleet).WithName("CertificateRenewalFleetList").Produces<OperationFleetPage<CertificateRenewalFleetRow>>();
         g.MapGet("/capabilities",(HttpContext h,PoseidonDbContext db)=>Read(null,false,true,h,db)).WithName("CertificateRenewalCapabilities").Produces<RenewalCapabilitiesDto>();
         g.MapGet("/{id:guid}",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,false,false,h,db)).WithName("CertificateRenewalRead").Produces<CertificateRenewalDto>();
         g.MapGet("/{id:guid}/history",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,true,false,h,db)).WithName("CertificateRenewalHistory").Produces<RenewalPageDto>();
@@ -58,10 +59,7 @@ public static class CertificateRenewalEndpoints
         return currentOnly?rows.Where(r=>heads.Any(head=>head.Id==r.RenewalId && head.Revision==r.Revision)):
             rows.Where(r=>heads.Any(head=>head.Id==r.RenewalId && rows.Any(current=>current.RenewalId==head.Id && current.Revision==head.Revision)));
     }
-    internal static bool Human(HttpContext h,TrustedActor a) {
-        var m=h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(x=>x.TenantId==a.TenantId && x.ActorId==a.Id).Take(2).ToArray();
-        return m.Length==1 && m[0].ActorKind=="Human";
-    }
+    internal static bool Human(HttpContext h,TrustedActor a)=>HumanMembership.Is(h,a);
     // Computed for the current actor from state + permission; SoD is decided at commit.
     internal static bool TransitionPermitted(HttpContext? h,TrustedActor a,Guid vessel,string action)=>Write(a,vessel) &&
         (CertificateRenewalWorkflow.Permission(action) is not {} p || a.Permissions.Contains(p)) && (!CertificateRenewalWorkflow.HumanOnly(action) || h!=null && Human(h,a));

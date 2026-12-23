@@ -3,14 +3,27 @@ import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { DefinitionPanel, patternText, RecordForm, RecordFormActions, RecordFormSection } from '../components/patterns';
+import { leaveThen } from './leave-guard';
+import { useLeaveGuard } from './use-leave-guard';
+import { ListGrid } from './ListGrid';
+import { ContextLine, firstSentence, PageActions } from './ContextLine';
+import { formWanted } from './form-target';
+import { InspectionFleet } from './PeopleFleetGrids';
+import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns';
+import { openField, useFormRules } from './form-rules'
 import { EnterpriseChrome } from './EnterpriseChrome';
-import { ApiError, session, vessels as listVessels, type Session, type Vessel } from './api';
+import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import type { Command } from './tug-readiness-api';
 import {
   assuranceApi, base64, decodeInspection, readQueue, sendCommand, writeQueue, type AssurancePage, type Binding, type Import, type Inspection,
 } from './assurance-api';
 import './tug.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
+import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 
 // S10 WP-A DEV-113 / T-ASS2-001 (route industry-assurance). SIRE 2.0 intake on a SYNTHETIC column schema (the licensed
 // OCIMF format is not present). Import is staged with a diff; a different human decides every changed item (no blind
@@ -38,7 +51,7 @@ export function parseBindings(text: string): Binding[] {
 export function IndustryAssuranceWorkspace() {
   const [lang, language] = useAppLanguage(), t = copy[lang];
   const [route, setRoute] = useState(() => assuranceRoute(window.location.href));
-  const [user, setUser] = useState<Session | null>(null), [vesselOptions, setVesselOptions] = useState<Vessel[]>([]);
+  const [user, setUser] = useState<Session | null>(null);
   const [page, setPage] = useState<AssurancePage | null>(null), [inspection, setInspection] = useState<Inspection | null>(null);
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine), [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState<Failure | null>(null), [pending, setPending] = useState<Command | null>(null);
@@ -58,7 +71,7 @@ export function IndustryAssuranceWorkspace() {
       setLoading(true); setError(0);
       if (route.invalid) throw new ApiError(400, 'invalid_route');
       setUser(await session(c.signal));
-      if (!route.vessel) { setVesselOptions((await listVessels(0, '', c.signal)).items); setPage(null); setInspection(null); return; }
+      if (!route.vessel) { setPage(null); setInspection(null); return; }
       setPage(await assuranceApi.page(route.vessel, c.signal));
       setInspection(route.inspection ? await assuranceApi.inspection(route.vessel, route.inspection, c.signal) : null);
     })().then(() => { if (!c.signal.aborted) setLoading(false); }).catch(e => { if (c.signal.aborted) return; setError(e instanceof ApiError ? e.status : 500); setLoading(false); });
@@ -66,6 +79,7 @@ export function IndustryAssuranceWorkspace() {
   }, [route, reload]);
   const go = (vessel: string, id?: string) => { history.pushState(null, '', routeHref(vessel, id)); setRoute(assuranceRoute(window.location.href)); setFailure(null); };
 
+  const open = (href: string) => leaveThen(() => { history.pushState(null, '', href); setRoute(assuranceRoute(window.location.href)); setFailure(null); });
   // One command; a definite server answer releases it, a network failure keeps it for an exact retry.
   const run = async (command: Command, after?: (value: unknown) => void) => {
     if (!user?.csrfToken || !route.vessel) return;
@@ -100,81 +114,94 @@ export function IndustryAssuranceWorkspace() {
   };
 
   return <div className="product-shell enterprise-shell tug-workspace industry-assurance">
-    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => window.location.assign(h)} title={t.title} mainId="assurance-main"/>
+    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => navigateTo(h)} title={t.title} mainId="assurance-main"/>
     <main id="assurance-main" tabIndex={-1} aria-busy={loading || busy} data-testid="industry-assurance">
-      <div className="enterprise-page-heading"><div><h1>{t.title}</h1></div></div>
-      <p className="tug-planning-boundary">{t.boundary}</p>
+      <EnterprisePageHeader title={t.title} description={t.boundary} actions={<PageActions language={lang} onAll={route.vessel ? () => open('/app/industry-assurance') : undefined} disabled={offline || loading || busy} onRefresh={() => setReload(n => n + 1)}/>}/>
+      <ContextLine language={lang} details={<><p>{t.boundary}</p><p role="note">{t.syntheticSchema}</p></>}><span>{firstSentence(t.boundary)}</span>
+        {page && <span data-applicability={page.applicability}>{t.applicability}: <Badge tone={page.applicability === 'APPLICABLE' ? 'neutral' : 'warning'}>{label(t, 'app_' + page.applicability)}</Badge>{' '}
+          {page.applicability === 'NOT_APPLICABLE' ? t.notApplicableHelp : page.applicability === 'REVIEW_REQUIRED' ? t.reviewRequiredHelp : null}</span>}</ContextLine>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[401, 403].includes(error) ? t.denied : error === 404 ? t.notFound : error === 400 ? t.invalidRoute : t.unavailable}</p>
         <Button type="button" variant="outline" disabled={offline} onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
       {failure && <div role="alert" data-code={failure.code}>
-        <p>{failure.code === 'not_applicable_vessel_type' ? t.notApplicableHelp : failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.forbidden
-          : failure.status === 422 ? t.blocked : failure.status === 0 ? t.uncertain : t.failed} <code>{failure.code}</code></p>
-        {failure.missing.length > 0 && <ul aria-label={t.blocked}>{failure.missing.map(m => <li key={m}><code>{m}</code></li>)}</ul>}
-        {failure.status === 409 && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button>}
+        <p>{failure.code === 'not_applicable_vessel_type' ? t.notApplicableHelp : failure.status === 409 ? (isVersionConflict(failure.status, failure.code) ? t.conflict : businessProblemMessage(failure.code, lang)) : [401, 403].includes(failure.status) ? t.forbidden
+          : failure.status === 422 ? t.blocked : failure.status === 0 ? t.uncertain : t.failed}{failure.status !== 409 && <> <SystemValue value={failure.code}/></>}</p>
+        {failure.missing.length > 0 && <ul aria-label={t.blocked}>{failure.missing.map(m => <li key={m}><SystemValue value={m}/></li>)}</ul>}
+        {failure.status === 409 && isVersionConflict(failure.status, failure.code) && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button>}
         {failure.status === 0 && pending && <Button type="button" variant="outline" disabled={busy || offline} onClick={() => void run(pending)}>{t.retryExact}</Button>}
       </div>}
       {queue.length > 0 && <p role="status" data-state="queued">{t.queued.replace('{{count}}', String(queue.length))}
         {' '}<Button type="button" variant="outline" disabled={offline || busy} onClick={() => void flush()}>{t.sendQueued}</Button></p>}
-      {!loading && !error && !route.vessel && <section aria-label={t.chooseVessel}><h2>{t.chooseVessel}</h2>
-        {vesselOptions.length === 0 ? <p role="status" data-state="empty">{t.noVessels}</p> :
-          <ul>{vesselOptions.map(v => <li key={v.id}><a href={routeHref(v.id)} onClick={e => { e.preventDefault(); go(v.id); }}>{v.code} · {v.name}</a></li>)}</ul>}</section>}
-      {!loading && !error && page && <Overview page={page} t={t} busy={busy} offline={offline} onOpen={id => go(route.vessel, id)} run={run}/>}
+      {!loading && !error && !route.vessel && <InspectionFleet language={lang} go={open}/>}
+      {!loading && !error && page && <Overview page={page} t={t} language={lang} active={route.inspection || null} busy={busy} offline={offline} onOpen={id => go(route.vessel, id)} run={run}/>}
       {!loading && !error && page && inspection && <InspectionView inspection={inspection} page={page} t={t} busy={busy} offline={offline} vessel={route.vessel} run={run} enqueue={enqueue}/>}
     </main></div>;
 }
 
 type Run = (command: Command, after?: (value: unknown) => void) => Promise<void>;
 
-function Overview({ page, t, busy, offline, onOpen, run }: { page: AssurancePage; t: Copy; busy: boolean; offline: boolean; onOpen: (id: string) => void; run: Run }) {
+function Overview({ page, t, language, active, busy, offline, onOpen, run }: { page: AssurancePage; t: Copy; language: AppLocale; active: string | null; busy: boolean; offline: boolean; onOpen: (id: string) => void; run: Run }) {
   const can = page.capabilities, ids = { key: useId(), bindings: useId(), mapping: useId(), ref: useId(), date: useId(), file: useId() };
   const [key, setKey] = useState('sire2-synthetic'), [bindings, setBindings] = useState(''), [mapping, setMapping] = useState(page.mappings[0]?.id ?? '');
+  const [adding, setAdding] = useState<'import' | 'mapping' | null>(() => formWanted('import-new') && can.canImport && page.applicability !== 'NOT_APPLICABLE' ? 'import' : null), [shown, setShown] = useState<string | null>(null), picked = page.mappings.find(m => m.id === shown);
   const [reference, setReference] = useState(''), [date, setDate] = useState(''), [file, setFile] = useState<File | null>(null);
+  // The address asks once for the import form (list of every vessel › New).
+  useEffect(() => { if (window.location.hash) history.replaceState(history.state, '', window.location.pathname + window.location.search); }, []);
+  const leaving = useLeaveGuard(adding === 'import' && (reference !== '' || date !== '' || file !== null) || adding === 'mapping' && (bindings !== '' || key !== 'sire2-synthetic'));
+  const imports = useFormRules([!mapping && openField(ids.mapping, t.mapping, 'required', language), !file && openField(ids.file, t.workbook, 'required', language)], language);
+  const maps = useFormRules([!key.trim() && openField(ids.key, t.mappingKey, 'required', language), parseBindings(bindings).length === 0 && openField(ids.bindings, t.mappingBindings, 'required', language)], language);
+  const close = () => leaveThen(() => { setAdding(null); setReference(''); setDate(''); setFile(null); setBindings(''); setKey('sire2-synthetic'); });
   const stage = async () => {
     if (!file || !mapping) return;
     const workbook = base64(await file.arrayBuffer());
     await run(assuranceApi.stage(page.vesselId, { inspectionId: crypto.randomUUID(), mappingId: mapping, referenceNo: reference || null, inspectionDate: date || null, workbook }));
   };
-  return <>
-    <section aria-labelledby="assurance-applicability" data-applicability={page.applicability}><h2 id="assurance-applicability">{t.applicability}</h2>
-      <p><Badge tone={page.applicability === 'APPLICABLE' ? 'neutral' : 'warning'}>{label(t, 'app_' + page.applicability)}</Badge>{' '}
-        {page.applicability === 'NOT_APPLICABLE' ? t.notApplicableHelp : page.applicability === 'REVIEW_REQUIRED' ? t.reviewRequiredHelp : null}</p>
-      <p role="note">{t.syntheticSchema}</p>
-    </section>
-    <section aria-labelledby="assurance-inspections"><h2 id="assurance-inspections">{t.inspections}</h2>
-      {page.inspections.length === 0 ? <p role="status" data-state="empty">{t.noInspections}</p> :
-        <ul>{page.inspections.map(i => <li key={i.id}><Button type="button" variant="outline" onClick={() => onOpen(i.id)}>
-          {i.referenceNo} · <time dateTime={i.inspectionDate}>{i.inspectionDate}</time> · {i.items} {t.items} · {i.openFindings} {t.openFindings}
-          {i.pendingImport && <> · <Badge tone="warning">{t.pendingImport}</Badge></>}</Button></li>)}</ul>}
+  return <>{leaving}
+    <section aria-label={t.inspections}>
+      {/* An imported inspection is a result of another party: it is viewed here; its import is accepted or rejected in the record, never edited or removed. */}
+      <ListGrid id="assurance-inspection-list" label={t.inspections} language={language} rows={page.inspections} rowKey={i => i.id} rowLabel={i => i.referenceNo} activeKey={active} emptyText={<span data-state="empty">{t.noInspections}</span>}
+        onOpen={i => leaveThen(() => { setAdding(null); onOpen(i.id); })} openOnClick create={can.canImport && page.applicability !== 'NOT_APPLICABLE' && { label: t.newImport, run: () => leaveThen(() => setAdding('import')) }}
+        columns={[{ key: 'reference', header: t.reference, value: i => i.referenceNo, sortable: true }, { key: 'date', header: t.date, value: i => i.inspectionDate, cell: i => <DateTimeText value={i.inspectionDate}/>, sortable: true },
+          { key: 'items', header: t.items, value: i => i.items, sortable: true, align: 'end' }, { key: 'openFindings', header: t.openFindings, value: i => i.openFindings, sortable: true, align: 'end' },
+          { key: 'pending', header: t.pendingImport, value: i => i.pendingImport ? t.import_PENDING_REVIEW : null, cell: i => i.pendingImport ? <Badge tone="warning">{t.import_PENDING_REVIEW}</Badge> : '—' }]}
+        panel={adding === 'import' ? <DefinitionPanel title={t.newImport} eyebrow={t.inspections} language={language} onClose={close}>
+          <RecordForm columns label={t.newImport} language={language} errors={imports.shown} errorAttempt={imports.attempt}><form className="form-sheet" noValidate aria-label={t.newImport} onSubmit={e => { e.preventDefault(); if (imports.pass()) void stage(); }}><RecordFormSection columns>
+            <EnterpriseField required htmlFor={ids.mapping} label={t.mapping}>
+            <select id={ids.mapping} {...imports.field(ids.mapping)} value={mapping} onChange={e => setMapping(e.target.value)}><option value="">{t.notSelected}</option>
+              {page.mappings.map(m => <option key={m.id} value={m.id}>{m.key} v{m.version}</option>)}</select>{imports.error(ids.mapping)}</EnterpriseField>
+            <EnterpriseField htmlFor={ids.ref} label={t.reference}><input id={ids.ref} value={reference} maxLength={64} onChange={e => setReference(e.target.value)}/></EnterpriseField>
+            <EnterpriseField size="short" htmlFor={ids.date} label={t.date}><input id={ids.date} type="date" value={date} onChange={e => setDate(e.target.value)}/></EnterpriseField>
+            <EnterpriseField required htmlFor={ids.file} label={t.workbook}>
+            <input id={ids.file} {...imports.field(ids.file)} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => setFile(e.target.files?.[0] ?? null)}/>{imports.error(ids.file)}</EnterpriseField></RecordFormSection>
+            <RecordFormActions sticky label={t.newImport} language={language} problems={imports.shown} start={<Button type="button" variant="outline" onClick={close}>{patternText('entity.cancel', undefined, language)}</Button>} submit={<Button type="submit" disabled={busy || offline}>{t.stage}</Button>}/></form></RecordForm></DefinitionPanel> : null}/>
     </section>
     <section aria-labelledby="assurance-mappings"><h2 id="assurance-mappings">{t.mappings}</h2>
-      {page.mappings.length === 0 ? <p role="status" data-state="empty">{t.noMappings}</p> :
-        <ul>{page.mappings.map(m => <li key={m.id}><code>{m.key}</code> v{m.version} · {m.bindings.map(b => `${b.header}=${b.field}`).join(', ')}</li>)}</ul>}
-      {can.canWriteMapping && <form onSubmit={e => { e.preventDefault(); void run(assuranceApi.mapping(key, parseBindings(bindings)), () => undefined); }}>
-        <label htmlFor={ids.key}>{t.mappingKey}</label><input id={ids.key} value={key} onChange={e => setKey(e.target.value)}/>
-        <label htmlFor={ids.bindings}>{t.mappingBindings}</label>
-        <textarea id={ids.bindings} rows={4} value={bindings} placeholder={can.fields.map(f => `<header>=${f}`).join('\n')} onChange={e => setBindings(e.target.value)}/>
-        <Button type="submit" disabled={busy || offline}>{t.saveMapping}</Button></form>}
+      {/* A saved mapping version is fixed; a change is a new version with the same key. */}
+      <ListGrid id="assurance-mapping-list" label={t.mappings} language={language} rows={page.mappings} rowKey={m => m.id} rowLabel={m => `${m.key} v${m.version}`} activeKey={picked?.id ?? null} emptyText={<span data-state="empty">{t.noMappings}</span>}
+        onOpen={m => leaveThen(() => { setAdding(null); setShown(m.id); })} openOnClick create={can.canWriteMapping && { label: t.saveMapping, run: () => leaveThen(() => { setShown(null); setAdding('mapping'); }) }}
+        columns={[{ key: 'key', header: t.mappingKey, value: m => `${m.key} v${m.version}`, cell: m => <><SystemValue value={m.key}/> v{m.version}</>, sortable: true }, { key: 'bindings', header: t.fields, value: m => m.bindings.map(b => b.field).join(', ') }]}
+        panel={picked ? <DefinitionPanel key={picked.id} title={`${picked.key} v${picked.version}`} eyebrow={t.mappings} language={language} onClose={() => setShown(null)}><ul>{picked.bindings.map(b => <li key={b.field}>{b.header} = <SystemValue value={b.field}/></li>)}</ul></DefinitionPanel>
+          : adding === 'mapping' ? <DefinitionPanel title={t.saveMapping} eyebrow={t.mappings} language={language} onClose={close}>
+            <RecordForm columns label={t.saveMapping} language={language} errors={maps.shown} errorAttempt={maps.attempt}><form className="form-sheet" noValidate aria-label={t.saveMapping} onSubmit={e => { e.preventDefault(); if (maps.pass()) void run(assuranceApi.mapping(key, parseBindings(bindings)), () => undefined); }}><RecordFormSection columns>
+              <EnterpriseField required htmlFor={ids.key} label={t.mappingKey}><input id={ids.key} {...maps.field(ids.key)} value={key} onChange={e => setKey(e.target.value)}/>{maps.error(ids.key)}</EnterpriseField>
+              <EnterpriseField required size="full" htmlFor={ids.bindings} label={t.mappingBindings}>
+              <textarea id={ids.bindings} {...maps.field(ids.bindings)} rows={4} value={bindings} placeholder={can.fields.map(f => `<header>=${f}`).join('\n')} onChange={e => setBindings(e.target.value)}/>{maps.error(ids.bindings)}</EnterpriseField></RecordFormSection>
+              <RecordFormActions sticky label={t.saveMapping} language={language} problems={maps.shown} start={<Button type="button" variant="outline" onClick={close}>{patternText('entity.cancel', undefined, language)}</Button>} submit={<Button type="submit" disabled={busy || offline}>{t.saveMapping}</Button>}/></form></RecordForm></DefinitionPanel> : null}/>
     </section>
-    {can.canImport && page.applicability !== 'NOT_APPLICABLE' && <section aria-labelledby="assurance-import"><h2 id="assurance-import">{t.newImport}</h2>
-      <form onSubmit={e => { e.preventDefault(); void stage(); }}>
-        <label htmlFor={ids.mapping}>{t.mapping}</label>
-        <select id={ids.mapping} value={mapping} onChange={e => setMapping(e.target.value)}><option value="">{t.notSelected}</option>
-          {page.mappings.map(m => <option key={m.id} value={m.id}>{m.key} v{m.version}</option>)}</select>
-        <label htmlFor={ids.ref}>{t.reference}</label><input id={ids.ref} value={reference} maxLength={64} onChange={e => setReference(e.target.value)}/>
-        <label htmlFor={ids.date}>{t.date}</label><input id={ids.date} type="date" value={date} onChange={e => setDate(e.target.value)}/>
-        <label htmlFor={ids.file}>{t.workbook}</label>
-        <input id={ids.file} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => setFile(e.target.files?.[0] ?? null)}/>
-        <Button type="submit" disabled={busy || offline || !file || !mapping}>{t.stage}</Button></form>
-    </section>}
   </>;
 }
 
+function LinkAction({ id, t, disabled, onLink }: { id: string; t: Copy; disabled: boolean; onLink: (action: string) => void }) {
+  const [action, setAction] = useState(''), check = useFormRules([!isGuid(action) && openField(id, t.actionId, action ? 'invalid' : 'required')]);
+  return <div className="form-sheet">{check.summary}<div className="form-grid"><EnterpriseField required htmlFor={id} label={t.actionId}><input id={id} {...check.field(id)} value={action} onChange={e => setAction(e.target.value.trim())}/>{check.error(id)}</EnterpriseField>
+    <div className="form-row__tail"><Button type="button" variant="outline" disabled={disabled} onClick={() => { if (check.pass()) onLink(action); }}>{t.linkAction}</Button></div></div></div>;
+}
 function ImportReview({ imp, vessel, canAccept, t, busy, offline, run }: { imp: Import; vessel: string; canAccept: boolean; t: Copy; busy: boolean; offline: boolean; run: Run }) {
   const [accepted, setAccepted] = useState<Record<string, boolean | undefined>>({}), [reason, setReason] = useState(''), reasonId = useId();
   const changed = imp.diff.filter(d => d.change === 'CHANGED');
-  const complete = changed.every(d => accepted[d.questionRef] !== undefined);
+  const why = reason.trim().length < 10 && openField(reasonId, t.reason, reason.trim() ? 10 : 'required'), [accepting, setAccepting] = useState(false);
+  const refuse = useFormRules([why]), accept = useFormRules([...changed.filter(d => accepted[d.questionRef] === undefined).map(d => openField(`${reasonId}-${d.questionRef}`, `${t.decision} ${d.questionRef}`)), why]), check = accepting ? accept : refuse;
   const decide = (decision: 'ACCEPT' | 'REJECT') => run(assuranceApi.decide(vessel, imp, decision,
     decision === 'ACCEPT' ? changed.filter(d => accepted[d.questionRef]).map(d => d.questionRef) : [],
     decision === 'ACCEPT' ? changed.filter(d => accepted[d.questionRef] === false).map(d => d.questionRef) : [], reason));
@@ -182,16 +209,16 @@ function ImportReview({ imp, vessel, canAccept, t, busy, offline, run }: { imp: 
     <h3>{t.diff} · <Badge tone={imp.state === 'PENDING_REVIEW' ? 'warning' : 'neutral'}>{label(t, 'import_' + imp.state)}</Badge></h3>
     <p>{label(t, 'change_NEW')}: {imp.new} · {label(t, 'change_CHANGED')}: {imp.changed} · {label(t, 'change_UNCHANGED')}: {imp.unchanged} · {label(t, 'change_ABSENT')}: {imp.absent}</p>
     <table><thead><tr><th scope="col">{t.question}</th><th scope="col">{t.change}</th><th scope="col">{t.fields}</th><th scope="col">{t.decision}</th></tr></thead>
-      <tbody>{imp.diff.map(d => <tr key={d.questionRef} data-change={d.change}><td><code>{d.questionRef}</code></td>
+      <tbody>{imp.diff.map(d => <tr key={d.questionRef} data-change={d.change}><td><SystemValue value={d.questionRef}/></td>
         <td><Badge tone={d.change === 'CHANGED' ? 'warning' : 'neutral'}>{label(t, 'change_' + d.change)}</Badge></td><td>{d.fields.join(', ')}</td>
         <td>{d.change === 'CHANGED' && imp.state === 'PENDING_REVIEW' && canAccept && !imp.importedByMe ? <span>
-          <label><input type="radio" name={`d-${d.questionRef}`} checked={accepted[d.questionRef] === true} onChange={() => setAccepted(a => ({ ...a, [d.questionRef]: true }))}/>{t.acceptChange}</label>
-          <label><input type="radio" name={`d-${d.questionRef}`} checked={accepted[d.questionRef] === false} onChange={() => setAccepted(a => ({ ...a, [d.questionRef]: false }))}/>{t.rejectChange}</label>
+          <label><input id={`${reasonId}-${d.questionRef}`} {...check.field(`${reasonId}-${d.questionRef}`)} type="radio" name={`d-${d.questionRef}`} checked={accepted[d.questionRef] === true} onChange={() => setAccepted(a => ({ ...a, [d.questionRef]: true }))}/>{t.acceptChange}</label>
+          <label><input type="radio" name={`d-${d.questionRef}`} checked={accepted[d.questionRef] === false} onChange={() => setAccepted(a => ({ ...a, [d.questionRef]: false }))}/>{t.rejectChange}</label>{check.error(`${reasonId}-${d.questionRef}`)}
         </span> : d.change === 'ABSENT' ? t.retained : null}</td></tr>)}</tbody></table>
-    {imp.state === 'PENDING_REVIEW' && (imp.importedByMe ? <p role="note">{t.decisionSoD}</p> : canAccept && <form onSubmit={e => e.preventDefault()}>
-      <label htmlFor={reasonId}>{t.reason}</label><textarea id={reasonId} rows={2} value={reason} onChange={e => setReason(e.target.value)}/>
-      <Button type="button" disabled={busy || offline || !complete || reason.trim().length < 10} onClick={() => void decide('ACCEPT')}>{t.accept}</Button>
-      <Button type="button" variant="outline" disabled={busy || offline || reason.trim().length < 10} onClick={() => void decide('REJECT')}>{t.reject}</Button></form>)}
+    {imp.state === 'PENDING_REVIEW' && (imp.importedByMe ? <p role="note">{t.decisionSoD}</p> : canAccept && <form className="form-sheet" noValidate aria-label={t.decision} onSubmit={e => e.preventDefault()}>{check.summary}
+      <div className="form-grid"><EnterpriseField required size="full" htmlFor={reasonId} label={t.reason}><textarea id={reasonId} {...check.field(reasonId)} rows={2} value={reason} onChange={e => setReason(e.target.value)}/>{check.error(reasonId)}</EnterpriseField></div>
+      <EnterpriseActions layout="form" aria-label={t.decision}><Button type="button" disabled={busy || offline} onClick={() => { setAccepting(true); if (accept.pass()) void decide('ACCEPT'); }}>{t.accept}</Button>
+      <Button type="button" variant="outline" disabled={busy || offline} onClick={() => { setAccepting(false); if (refuse.pass()) void decide('REJECT'); }}>{t.reject}</Button></EnterpriseActions></form>)}
   </article>;
 }
 
@@ -200,48 +227,45 @@ function InspectionView({ inspection, page, t, busy, offline, vessel, run, enque
   const can = page.capabilities;
   const ids = { q: useId(), file: useId(), rev: useId(), sum: useId(), media: useId(), action: useId() };
   const [question, setQuestion] = useState(inspection.items[0]?.questionRef ?? ''), [fileId, setFileId] = useState(''), [fileRev, setFileRev] = useState('1');
-  const [checksum, setChecksum] = useState(''), [media, setMedia] = useState('PHOTO'), [actions, setActions] = useState<Record<string, string>>({});
+  const [checksum, setChecksum] = useState(''), [media, setMedia] = useState('PHOTO');
+  const captures = useFormRules([!isGuid(fileId) && openField(ids.file, t.fileId, fileId ? 'invalid' : 'required'), !/^[1-9]\d*$/.test(fileRev) && openField(ids.rev, t.fileRevision, fileRev ? 'invalid' : 'required'), !/^[A-Fa-f0-9]{64}$/.test(checksum) && openField(ids.sum, t.checksum, checksum ? 'invalid' : 'required')]);
   const capture = () => {
     const command = assuranceApi.evidence(vessel, inspection.id, { questionRef: question, file: { id: fileId, revision: Number(fileRev), checksum }, mediaKind: media,
       capturedAt: new Date().toISOString(), origin: offline ? 'OFFLINE' : 'ONLINE' });
     if (offline) enqueue(command); else void run(command);
   };
   return <section aria-labelledby="assurance-inspection" data-testid="assurance-inspection">
-    <h2 id="assurance-inspection">{inspection.referenceNo} · <time dateTime={inspection.inspectionDate}>{inspection.inspectionDate}</time></h2>
-    <p><Badge tone="warning">{label(t, 'app_' + inspection.applicability)}</Badge> · {t.provenance}: <code>{inspection.provenance}</code> · r{inspection.revision}</p>
+    <h2 id="assurance-inspection">{inspection.referenceNo} · <DateTimeText value={inspection.inspectionDate}/></h2>
+    <p><Badge tone="warning">{label(t, 'app_' + inspection.applicability)}</Badge> · {t.provenance}: <SystemValue value={inspection.provenance}/> · r{inspection.revision}</p>
     <p role="note">{inspection.notice}</p>
     {inspection.imports.map(i => <ImportReview key={i.id} imp={i} vessel={vessel} canAccept={can.canAccept} t={t} busy={busy} offline={offline} run={run}/>)}
     <h3>{t.items}</h3>
     {inspection.items.length === 0 ? <p role="status" data-state="empty">{t.noItems}</p> :
       <table><thead><tr><th scope="col">{t.question}</th><th scope="col">{t.observation}</th><th scope="col">{t.evidence}</th></tr></thead>
-        <tbody>{inspection.items.map(i => <tr key={i.questionRef}><td><code>{i.questionRef}</code> r{i.revision}</td>
+        <tbody>{inspection.items.map(i => <tr key={i.questionRef}><td><SystemValue value={i.questionRef}/> r{i.revision}</td>
           <td><Badge tone={i.content.observationType === 'NEGATIVE' || i.content.observationType === 'UNKNOWN' ? 'warning' : 'neutral'}>{label(t, 'obs_' + i.content.observationType)}</Badge>
-            {i.content.observationCategory && <> <code>{i.content.observationCategory}</code></>} {i.content.observationText}</td><td>{i.evidence}</td></tr>)}</tbody></table>}
+            {i.content.observationCategory && <> <SystemValue value={i.content.observationCategory}/></>} {i.content.observationText}</td><td>{i.evidence}</td></tr>)}</tbody></table>}
     <h3>{t.findings}</h3>
     {inspection.findings.length === 0 ? <p role="status" data-state="empty">{t.noFindings}</p> :
       <ul>{inspection.findings.map(f => <li key={f.id} data-state={f.state}>
-        <code>{f.questionRef}</code> · <Badge tone="warning">{label(t, 'finding_' + f.state)}</Badge> <Badge tone="warning">{t.unverified}</Badge>
+        <SystemValue value={f.questionRef}/> · <Badge tone="warning">{label(t, 'finding_' + f.state)}</Badge> <Badge tone="warning">{t.unverified}</Badge>
         {!f.observationPresent && <> <Badge tone="warning">{t.observationRemoved}</Badge></>} · {label(t, 'link_' + f.actionLinkState)}
         {f.actionId && <> <bdi dir="ltr">{f.actionId}</bdi></>}
-        {f.actionLinkState === 'UNLINKED' && can.canLinkAction && <span>
-          <label htmlFor={`${ids.action}-${f.id}`}>{t.actionId}</label>
-          <input id={`${ids.action}-${f.id}`} value={actions[f.id] ?? ''} onChange={e => setActions(a => ({ ...a, [f.id]: e.target.value.trim() }))}/>
-          <Button type="button" variant="outline" disabled={busy || offline || !isGuid(actions[f.id] ?? '')} onClick={() => void run(assuranceApi.link(vessel, f, actions[f.id]!))}>{t.linkAction}</Button>
-        </span>}</li>)}</ul>}
+        {f.actionLinkState === 'UNLINKED' && can.canLinkAction && <LinkAction id={`${ids.action}-${f.id}`} t={t} disabled={busy || offline} onLink={action => void run(assuranceApi.link(vessel, f, action))}/>}</li>)}</ul>}
     <h3>{t.evidence}</h3>
     {inspection.evidence.length === 0 ? <p role="status" data-state="empty">{t.noEvidence}</p> :
-      <ul>{inspection.evidence.map(e => <li key={e.id}><code>{e.questionRef}</code> · {label(t, 'media_' + e.mediaKind)} · {label(t, 'origin_' + e.origin)} ·
-        <time dateTime={e.capturedAt}> {e.capturedAt}</time> · <Badge tone="warning">{t.unverified}</Badge> <a href={e.fileHref}>{t.file}</a></li>)}</ul>}
-    {can.canCaptureEvidence && inspection.items.length > 0 && <form aria-label={t.captureEvidence} onSubmit={e => { e.preventDefault(); capture(); }}>
-      <label htmlFor={ids.q}>{t.question}</label><select id={ids.q} value={question} onChange={e => setQuestion(e.target.value)}>
-        {inspection.items.map(i => <option key={i.questionRef} value={i.questionRef}>{i.questionRef}</option>)}</select>
-      <label htmlFor={ids.media}>{t.media}</label><select id={ids.media} value={media} onChange={e => setMedia(e.target.value)}>
+      <ul>{inspection.evidence.map(e => <li key={e.id}><SystemValue value={e.questionRef}/> · {label(t, 'media_' + e.mediaKind)} · {label(t, 'origin_' + e.origin)} ·
+        <time dateTime={e.capturedAt}> <DateTimeText value={e.capturedAt}/></time> · <Badge tone="warning">{t.unverified}</Badge> <a href={e.fileHref}>{t.file}</a></li>)}</ul>}
+    {can.canCaptureEvidence && inspection.items.length > 0 && <form className="form-sheet" noValidate aria-label={t.captureEvidence} onSubmit={e => { e.preventDefault(); if (captures.pass()) capture(); }}>{captures.summary}<RecordFormSection columns title={t.captureEvidence}>
+      <EnterpriseField htmlFor={ids.q} label={t.question}><select id={ids.q} value={question} onChange={e => setQuestion(e.target.value)}>
+        {inspection.items.map(i => <option key={i.questionRef} value={i.questionRef}>{i.questionRef}</option>)}</select></EnterpriseField>
+      <EnterpriseField htmlFor={ids.media} label={t.media}><select id={ids.media} value={media} onChange={e => setMedia(e.target.value)}>
         {can.mediaKinds.map(m => <option key={m} value={m} disabled={!can.availableMediaKinds.includes(m)}>{label(t, 'media_' + m)}</option>)}</select>
-      {!can.availableMediaKinds.includes('VIDEO') && <p role="note">{t.videoUnavailable}</p>}
-      <label htmlFor={ids.file}>{t.fileId}</label><input id={ids.file} value={fileId} onChange={e => setFileId(e.target.value.trim())}/>
-      <label htmlFor={ids.rev}>{t.fileRevision}</label><input id={ids.rev} inputMode="numeric" value={fileRev} onChange={e => setFileRev(e.target.value)}/>
-      <label htmlFor={ids.sum}>{t.checksum}</label><input id={ids.sum} value={checksum} onChange={e => setChecksum(e.target.value.trim())}/>
-      <Button type="submit" disabled={busy || !isGuid(fileId) || !/^[A-Fa-f0-9]{64}$/.test(checksum) || !/^[1-9]\d*$/.test(fileRev)}>{offline ? t.queueOffline : t.captureEvidence}</Button>
+      {!can.availableMediaKinds.includes('VIDEO') && <small role="note">{t.videoUnavailable}</small>}</EnterpriseField>
+      <EnterpriseField required htmlFor={ids.file} label={t.fileId}><input id={ids.file} {...captures.field(ids.file)} value={fileId} onChange={e => setFileId(e.target.value.trim())}/>{captures.error(ids.file)}</EnterpriseField>
+      <EnterpriseField required size="short" htmlFor={ids.rev} label={t.fileRevision}><input id={ids.rev} {...captures.field(ids.rev)} inputMode="numeric" value={fileRev} onChange={e => setFileRev(e.target.value)}/>{captures.error(ids.rev)}</EnterpriseField>
+      <EnterpriseField required size="full" htmlFor={ids.sum} label={t.checksum}><input id={ids.sum} {...captures.field(ids.sum)} value={checksum} onChange={e => setChecksum(e.target.value.trim())}/>{captures.error(ids.sum)}</EnterpriseField></RecordFormSection>
+      <EnterpriseActions layout="form" aria-label={t.captureEvidence}><Button type="submit" disabled={busy}>{offline ? t.queueOffline : t.captureEvidence}</Button></EnterpriseActions>
     </form>}
   </section>;
 }

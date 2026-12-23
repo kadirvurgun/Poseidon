@@ -21,6 +21,7 @@ import bundle_observation_fixture as observation_fixture
 import lab_runtime
 import bundle_qualified_fixture_plan as qualified_plan
 import bundle_foundation_policy_fixture as foundation_policy
+import bundle_offline_acceptance_fixture as offline_acceptance
 import bundle_object_root
 
 BASE_ENVIRONMENT = lab.environment
@@ -28,6 +29,9 @@ FIXTURE_NAMES = ('DAILY','CERTIFICATE','CERTIFICATE_EXTRACTION','SHIP_OPERATIONS
 NAVIGATION_KEYS = ['noon-report','deck-daily-log','engine-daily-log','fuel-bunker-log','port-activity-sof',
     'operational-downtime','defects','work-order-center','certificate-command-center','renewal-workflow',
     'audit','import','sources','requirements']
+OFFLINE_ACCEPTANCE_PLAN='offline-acceptance-fixture-plan.json'
+OFFLINE_ACCEPTANCE_FIXTURE='offline-acceptance-fixture.json'
+REGISTER_MANIFESTS=('register','offline-acceptance')
 
 
 def init_source_bundle(app_port=None, provider_port=None, database_port=None):
@@ -191,10 +195,11 @@ def environment():
         for prefix in ('dotnet_','aspnetcore_'):
             if normalized.startswith(prefix):
                 normalized=normalized[len(prefix):];break
-        if any(normalized == section or normalized.startswith(section+':') for section in ('dailyoffline','certificateextraction','crewfilepolicy','crewprofilepolicy','crewidentitypolicy','crewpositionpolicy','crewassignmentpolicy','maintenanceobservations','tugplanning','notifications','notificationscheduler','offlineapplication')):
+        if any(normalized == section or normalized.startswith(section+':') for section in ('dailyoffline','certificateextraction','crewfilepolicy','crewprofilepolicy','crewidentitypolicy','crewpositionpolicy','crewassignmentpolicy','maintenanceobservations','tugplanning','notifications','notificationscheduler','offlineapplication','permittoworkoffline','riskassessmentoffline','workorderoffline')):
             del env[key]
     env.pop('POSEIDON_BUNDLE_EXTRACTION_SECRET', None)
     env.pop('POSEIDON_BROWSER_QUALIFIED_OWNING_FIXTURE', None)
+    env.pop('POSEIDON_BROWSER_OFFLINE_ACCEPTANCE_FIXTURE', None)
     for name in FIXTURE_NAMES:
         env.pop('POSEIDON_BROWSER_'+name+'_FIXTURE', None)
     if (lab.PRIVATE/'source-bundle-plan.json').is_file():
@@ -360,6 +365,79 @@ def qualified_fixture_environment():
     return {'POSEIDON_BROWSER_QUALIFIED_OWNING_FIXTURE': str(path.resolve())}
 
 
+def offline_acceptance_inputs():
+    metadata = private_io.read_json(lab.PRIVATE/'source-bundle-plan.json')
+    path = lab.PRIVATE/OFFLINE_ACCEPTANCE_PLAN
+    if not path.is_file():
+        raise RuntimeError('offline_acceptance_explicit_preparation_required')
+    return metadata, private_io.read_json(path), offline_acceptance.load_template()
+
+
+def prepare_offline_acceptance_policies():
+    """OFF-10-F3 explicit synthetic PTW/risk/work-order offline policies for the lab writer only.
+
+    Exact repeats are read-only. Operator/other-run policy sections are rejected,
+    never overwritten. A running exact-owned host restarts on the new generation;
+    provider, volumes and older immutable generations are untouched.
+    """
+    lab.stage('explicit_offline_acceptance_policy_fixture')
+    metadata = private_io.read_json(lab.PRIVATE/'source-bundle-plan.json')
+    template = offline_acceptance.load_template()
+    config, _ = private_io.selected()
+    path = lab.PRIVATE/OFFLINE_ACCEPTANCE_PLAN
+    captured = private_io.read_json(path) if path.exists() else offline_acceptance.create_plan(metadata, lab.PROJECT, template)
+    configured = offline_acceptance.configure(config, metadata, captured, template, lab.PROJECT)
+    if foundation_policy.exact(configured, config):
+        if not path.exists():
+            raise RuntimeError('offline_acceptance_original_plan_required')
+        return
+    if (lab.PRIVATE/OFFLINE_ACCEPTANCE_FIXTURE).exists():
+        raise RuntimeError('offline_acceptance_fixture_already_published')
+    running = lab.owned_process('check')
+    # All in-memory checks complete before either immutable publication.
+    if not path.exists():
+        private_io.publish_json(path, captured)
+    private_io.publish_config(configured)
+    if running:
+        lab.stage('offline_acceptance_owned_host_restart')
+        if not lab.owned_process('stop'):
+            raise RuntimeError('offline_acceptance_exact_owned_host_required')
+        start()
+
+
+def require_offline_acceptance_policies():
+    lab.stage('offline_acceptance_policy_preflight')
+    metadata, captured, template = offline_acceptance_inputs()
+    config, _ = private_io.selected()
+    offline_acceptance.require_applied(config, metadata, captured, template, lab.PROJECT)
+    return captured
+
+
+def prepare_offline_acceptance_work_orders():
+    """Real audited commands only: writer drafts, separate lab reviewer releases, writer starts.
+
+    No evidence, verification, closure or signed decision is recorded. The producer
+    publishes the closed descriptor only after re-reading IN_PROGRESS over HTTP.
+    """
+    require_offline_acceptance_policies()
+    if not lab.owned_process('check'):
+        raise RuntimeError('offline_acceptance_owned_running_host_required')
+    lab.stage('offline_acceptance_actual_in_progress_work_orders')
+    lab.run([lab.root_tool('node'), str(lab.ROOT/'scripts/bundle_offline_acceptance_provision.ts')], env=environment(), timeout=600)
+    offline_acceptance_environment()
+
+
+def offline_acceptance_environment():
+    """Separate descriptor for the OFF-10 manifest only; never part of the exact-eight set."""
+    captured = require_offline_acceptance_policies()
+    path = lab.PRIVATE/OFFLINE_ACCEPTANCE_FIXTURE
+    if not path.is_file() or path.is_symlink() or path.stat().st_size > 8192:
+        raise RuntimeError('offline_acceptance_fixture_preparation_required')
+    offline_acceptance.validate_descriptor(captured, private_io.read_json(path))
+    # The strict TS consumer repeats the private boundary/shape and re-proves every precondition over HTTP.
+    return {'POSEIDON_BROWSER_OFFLINE_ACCEPTANCE_FIXTURE': str(path.resolve())}
+
+
 def start():
     metadata=private_io.read_json(lab.PRIVATE/'source-bundle-plan.json')
     if metadata.get('schemaVersion')!='poseidon.bundle-fixture-plan.v1' or not (lab.PRIVATE/'ready').is_file():
@@ -378,6 +456,9 @@ def register_browser():
     lab.stage('real_provider_source_bundle_browser')
     if any(os.environ.get(key) for key in ('POSEIDON_REGISTER_CASE','POSEIDON_REGISTER_PROJECT')):
         raise RuntimeError('full_bundle_manifest_required')
+    manifest=os.environ.get('POSEIDON_REGISTER_MANIFEST','register')
+    if manifest not in REGISTER_MANIFESTS:
+        raise RuntimeError('register_manifest_unknown')
     env=environment();fixtures=source_fixture_environment()
     if len(fixtures)!=len(FIXTURE_NAMES):
         raise RuntimeError('source_fixture_environment_required')
@@ -388,6 +469,8 @@ def register_browser():
     if lane_file.is_symlink() or not lane_file.is_file() or lane_file.stat().st_size>8192:
         raise RuntimeError('source_lane_fixture_required')
     env['POSEIDON_BROWSER_LANE_FIXTURE']=str(lane_file.resolve())
+    if manifest=='offline-acceptance':
+        env.update(offline_acceptance_environment())
     lab.run([lab.root_tool('node'),str(lab.ROOT/'tests/Poseidon.Browser.Tests/lab/register-run.ts')],env=env,timeout=1800)
 
 
@@ -396,7 +479,7 @@ def stop():lab.stop()
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=['init_source_bundle','prepare_bundle','prepare_crew_fixture','prepare_foundation_policy_fixtures','renew_fixture_window','prepare_source_fixtures','prepare_qualified_fixtures','start','stop','register_browser'])
+    parser.add_argument('action',choices=['init_source_bundle','prepare_bundle','prepare_crew_fixture','prepare_foundation_policy_fixtures','renew_fixture_window','prepare_source_fixtures','prepare_qualified_fixtures','prepare_offline_acceptance_policies','prepare_offline_acceptance_work_orders','start','stop','register_browser'])
     parser.add_argument('--app-port', type=lab_runtime.cli_port)
     parser.add_argument('--provider-port', type=lab_runtime.cli_port)
     parser.add_argument('--database-port', type=lab_runtime.cli_port)
@@ -414,7 +497,8 @@ def main(argv=None):
                 private_io.selected()  # Verify the immutable generation before any action mutates runtime.
             # Both explicit producers and the final register require the same
             # already-applied policy; this check never implicitly enables it.
-            if args.action in ('prepare_source_fixtures', 'prepare_qualified_fixtures', 'register_browser'):
+            if args.action in ('prepare_source_fixtures', 'prepare_qualified_fixtures', 'prepare_offline_acceptance_policies',
+                               'prepare_offline_acceptance_work_orders', 'register_browser'):
                 require_foundation_policy_fixtures()
             globals()[args.action]()
         print('DEV-BUNDLE-FIXTURE-01 '+args.action+' COMPLETED; software fixture only')

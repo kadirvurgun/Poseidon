@@ -1,0 +1,4 @@
+.date-time-input { display: inline-grid; gap: .25rem; min-inline-size: 0; }
+.date-time-input__hint { color: var(--muted-foreground); font-size: .75rem; }
+.date-empty { color: var(--muted-foreground); }
+.date-text { white-space: nowrap; }

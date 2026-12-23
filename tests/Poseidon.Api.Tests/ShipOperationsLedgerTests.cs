@@ -50,7 +50,7 @@ public sealed partial class DirectoryWorkspaceTests
             using var saved=await ShipOpsSend(client,"Fuel",command);Assert.Equal(HttpStatusCode.OK,saved.StatusCode);ids.Add(command.Id);
         }
         var ledger=(await client.GetFromJsonAsync<FuelLedgerDto>(ShipOpsPath("Fuel",suffix:"/ledger"),Ct))!;
-        Assert.True(ledger.Truncated);Assert.Contains("HISTORY_TRUNCATED",ledger.Qualifications);Assert.Contains("TANK_REFERENCE_UNAVAILABLE",ledger.Qualifications);
+        Assert.True(ledger.Truncated);Assert.Contains("HISTORY_TRUNCATED",ledger.Qualifications);Assert.Contains("TANKS_NOT_SEPARATED",ledger.Qualifications);
         Assert.Equal(ShipOperationsEndpoints.LedgerWindow,ledger.Entries.Length);Assert.DoesNotContain(ledger.Entries,e=>e.Record.Id==ids[0]);
         var boundary=ledger.Entries[0].Assessment;Assert.Equal(ids[1],boundary.RecordId);
         Assert.Equal("UNKNOWN",boundary.Continuity.State);Assert.Equal("HISTORY_TRUNCATED",boundary.Continuity.Reason);Assert.DoesNotContain("ROB_CONTINUITY_GAP",boundary.Flags);

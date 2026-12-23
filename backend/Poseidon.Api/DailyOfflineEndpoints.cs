@@ -44,13 +44,13 @@ public static class DailyOfflineEndpoints
     private static TrustedActor? Actor(HttpContext h)=>h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
     private static DateTimeOffset Now(HttpContext h) { var now=h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow().ToUniversalTime();return now.AddTicks(-(now.Ticks%10)); }
     private static DailyOfflinePolicy? Policy(HttpContext h,string kind,Guid vessel)=>Actor(h) is {} a
-        ? h.RequestServices.GetRequiredService<DailyOfflineSettings>().For(a.TenantId,a.Id,vessel,kind,Now(h)):null;
+        ? OfflineTenantPolicy.Apply(h,a.TenantId,OfflinePolicySettingsPolicy.DailyLogs,h.RequestServices.GetRequiredService<DailyOfflineSettings>().For(a.TenantId,a.Id,vessel,kind,Now(h))):null;
     internal static DailyOfflineDto Capability(HttpContext h,TrustedActor actor,string kind,Guid vessel)=>
         DailyOperationsEndpoints.CanWrite(actor,kind,vessel) && Policy(h,kind,vessel)!=null
             ? new(true,"CONFIGURED_UNVERIFIED",DailyOfflinePolicy.Operation(kind)):new(false,"UNAVAILABLE_POLICY",DailyOfflinePolicy.Operation(kind));
-    private static async Task<IResult> Fail(HttpContext h,int status,string code) {
+    private static async Task<IResult> Fail(HttpContext h,int status,string code,string? field=null) {
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,"DailyOfflineRequest",code);
-        return Results.Json(new {code},statusCode:status);
+        return Results.Json(ReferenceText.Refusal(code,field),statusCode:status);
     }
     private static bool Query(HttpContext h,bool paging,out Guid vessel,out int offset) {
         vessel=Guid.Empty;offset=0;
@@ -66,9 +66,7 @@ public static class DailyOfflineEndpoints
         return(a,vessel,DailyOperationsEndpoints.Rights(a));
     }
     private static bool Human(HttpContext h,DailyOfflineEnrollment e) {
-        var actor=Actor(h);if(actor==null || actor.Id!=e.ActorId || actor.TenantId!=e.TenantId)return false;
-        var members=h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m=>m.ActorId==actor.Id && m.TenantId==actor.TenantId).Take(2).ToArray();
-        return members.Length==1 && members[0].ActorKind=="Human";
+        var actor=Actor(h);return actor!=null && actor.Id==e.ActorId && actor.TenantId==e.TenantId && HumanMembership.Is(h,actor);
     }
     private static bool CommandPermission(HttpContext h,string kind) => DailyOperationsPolicy.Kinds.Contains(kind) && Actor(h) is {} actor &&
         actor.HasWriteAttribution && DailyOperationsEndpoints.CanRead(actor,kind) && actor.Permissions.Contains("daily."+kind.ToLowerInvariant()+".write");
@@ -164,12 +162,13 @@ public static class DailyOfflineEndpoints
             if(await Enrollments(db,gate.Actor.Id,gate.Vessel,kind,record).CountAsync(e=>e.RevokedAt==null,h.RequestAborted)>=p.MaxEnrollments)return await Fail(h,409,"enrollment_limit");
             var owner=await db.DailyOperations.AsNoTracking().SingleOrDefaultAsync(r=>r.Id==record,h.RequestAborted);
             if(owner!=null && (owner.VesselId!=gate.Vessel || owner.Kind!=kind || owner.SourceVersion!=p.SourceVersion))return await Fail(h,404,"resource_unavailable");
+            if(owner!=null && await db.CancelledIds(kind).AnyAsync(c=>c==record,h.RequestAborted))return await Fail(h,409,RecordCancellationPolicy.Already);
             var fields=owner==null?new SortedDictionary<string,DailyValue>(StringComparer.Ordinal):JsonSerializer.Deserialize<SortedDictionary<string,DailyValue>>(owner.FieldsJson)!;
             var now=Now(h);var e=new DailyOfflineEnrollment {TenantId=gate.Actor.TenantId,ActorId=gate.Actor.Id,VesselId=gate.Vessel,Kind=kind,RecordId=record,Id=Guid.NewGuid(),
                 DeviceId=Guid.NewGuid(),KeyId=Guid.NewGuid(),Challenge=Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),PolicyVersion=p.Version,PolicyDigest=p.Fingerprint(),AuthorityDigest=gate.Rights,
                 SourceVersion=p.SourceVersion,SchemaHash=p.SchemaHash(),BaseVersion=owner?.Version??0,BaseRevision=owner?.Revision??0,CreatedAt=now,
                 ExpiresAt=new[]{now.AddSeconds(p.LeaseSeconds),p.ExpiresAt}.Min(),RetainUntil=now.AddSeconds(p.RetentionSeconds)};
-            e.ProtectedBase=Protect(h,e,new(Select(p,fields)));db.DailyOfflineEnrollments.Add(e);Event(db,e,"Enrolled",now);
+            e.ProtectedBase=Protect(h,e,new(Select(p,fields)));db.DailyOfflineEnrollments.Add(e);Event(db,e,"Enrolled",now);OfflineLeaseLedger.Issue(db,OfflineLeaseLedger.Daily,e.TenantId,e.Id,e.ActorId,e.VesselId,now,e.ExpiresAt,e.AuthorityDigest);
             await db.SaveChangesAsync(h.RequestAborted);
             if(!await Current(h,kind,gate.Vessel,gate.Rights) || !Matches(h,e,Policy(h,kind,gate.Vessel),Now(h)))return await Fail(h,403,"permission_denied");
             await tx.CommitAsync(h.RequestAborted);
@@ -199,7 +198,7 @@ public static class DailyOfflineEndpoints
                 else if(e.RevokedAt==null){e.RevokedAt=now;Event(db,e,action=="lost"?"KeyLost":"Revoked",now);}
             }else {
                 if(!Matches(h,e,p,now))return await Fail(h,403,"offline_policy_denied");
-                if(action=="renew"){e.ExpiresAt=new[]{now.AddSeconds(p!.LeaseSeconds),p.ExpiresAt,e.RetainUntil}.Min();Event(db,e,"Renewed",now);}
+                if(action=="renew"){await OfflineLeaseLedger.PreserveLegacyWindow(db,OfflineLeaseLedger.Daily,e.TenantId,e.Id,e.ActorId,e.VesselId,e.ExpiresAt,e.AuthorityDigest,h.RequestAborted);e.ExpiresAt=new[]{now.AddSeconds(p!.LeaseSeconds),p.ExpiresAt,e.RetainUntil}.Min();Event(db,e,"Renewed",now);OfflineLeaseLedger.Issue(db,OfflineLeaseLedger.Daily,e.TenantId,e.Id,e.ActorId,e.VesselId,now,e.ExpiresAt,e.AuthorityDigest);}
                 else if(action=="replay")return await Replay(h,db,tx,e,p!,gate.Rights);
                 else {
                     if(e.ExpiresAt<=now)return await Fail(h,403,"reauthorization_required");
@@ -246,9 +245,15 @@ public static class DailyOfflineEndpoints
             if(!await EnrollmentCurrent(h,e,rights,e.PublicKey) || capture.ParentCommandId!=null && !Human(h,e))return await Fail(h,403,"permission_denied");
             return await CommittedResponse(h,e,rights,()=>Results.Content(old.OutcomeJson,"application/json"),human:capture.ParentCommandId!=null,audit:true);
         }
-        if(e.ExpiresAt<=now || !OfflineWatchCapture.ValidCaptureTime(capture.CapturedAt,capture.OffsetMinutes,e.CreatedAt,now,e.ExpiresAt))return await Fail(h,409,"offline_recovery_required");
+        if(e.ExpiresAt<=now)return await Fail(h,409,"offline_recovery_required");
+        // OFF-01: claimed capture time is judged against the issued lease-window history, never the renewed expiry.
+        var lease=await OfflineLeaseLedger.Judge(db,OfflineLeaseLedger.Daily,e.Id,e.ActorId,e.ExpiresAt,capture.CapturedAt,capture.OffsetMinutes,now,ct);
+        if(lease==OfflineLeaseJudgement.OutsideWindow)return await Fail(h,409,"offline_capture_outside_lease");
+        if(lease!=OfflineLeaseJudgement.Inside)return await Fail(h,409,"offline_recovery_required");
         var row=await db.DailyOperations.SingleOrDefaultAsync(r=>r.Id==e.RecordId,ct);
         if(row!=null && (row.VesselId!=e.VesselId || row.Kind!=e.Kind || row.SourceVersion!=e.SourceVersion))return await Fail(h,409,"source_contract_changed");
+        // Nothing captured offline reaches a record that was cancelled in the meantime, not even as a conflict to resolve.
+        if(row!=null && await db.CancelledIds(e.Kind).AnyAsync(c=>c==e.RecordId,ct))return await Fail(h,409,RecordCancellationPolicy.Already);
         var serverVersion=row?.Version??0;var revision=row?.Revision??0;
         var full=row==null?new SortedDictionary<string,DailyValue>(StringComparer.Ordinal):JsonSerializer.Deserialize<SortedDictionary<string,DailyValue>>(row.FieldsJson)!;
         var server=Select(p,full);var before=Private(h,e,e.ProtectedBase).Base;SortedDictionary<string,DailyValue> local;
@@ -269,7 +274,7 @@ public static class DailyOfflineEndpoints
             var ordinary=new DailyDraftCommand(e.RecordId,serverVersion,full.ToDictionary(),serverVersion==0?"INITIAL_AUTHORING":"AUTHORING_CORRECTION");
             if(Actor(h) is not {} writer || writer.Id!=e.ActorId || writer.TenantId!=e.TenantId)return await Fail(h,403,"permission_denied");
             var applied=await DailyOperationsWriter.Apply(db,writer,e.VesselId,e.Kind,ordinary,row==null,now,DailyOperationsEndpoints.References(h),ct);
-            if(applied.Record==null)return await Fail(h,applied.Status,applied.Code??"invalid_request");
+            if(applied.Record==null)return await Fail(h,applied.Status,applied.Code??"invalid_request",applied.Field);
             serverVersion=applied.Record.Version;revision=applied.Record.Revision;
         }
         var outcome=new DailyOfflineResult(capture.CommandId,result,e.RecordId,e.Kind,capture.BaseVersion,serverVersion,revision,capture.ParentCommandId,now);

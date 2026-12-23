@@ -35,7 +35,8 @@ Risk şablon kütüphanesi, kiracı genelinde kullanılan risk değerlendirmesi 
 - **Yayımlanmış risk yöntemi yok: derecelendirmeler değerlendirilmedi kalır.** Sistem varsayılan matris veya eşik sunmaz.
 
 ## Yapamazsınız / dikkat
-- Revizyonun yazarı veya incelemeye gönderen kişi aynı revizyonu yayımlayamaz; yayım ayrı bir insan kaydıdır (görev ayrılığı).
+- Şablonu herhangi bir revizyonda yazan veya incelemeye gönderen kişi, sonraki revizyonlarda da onu yayımlayamaz ve iade edemez; yeni revizyon önceki metinden başlar (görev ayrılığı).
+- Şablon ve yöntem kararlarını yalnız bir kişi verebilir; yapay zekâ ve servis hesapları yayımlayamaz ve iade edemez.
 - Yayım, çalışma izni, uzman risk kabulü veya onaylı üretim kataloğu değildir.
 - Şablon bir risk değerlendirmesine yalnız **kopya** olarak uygulanır; derecelendirme, imza, katılımcı teyidi, onay veya teyit taşımaz. Bir şablon değişince var olan değerlendirmeler kendiliğinden değişmez.
 - Yayımlanmış revizyon düzenlenmez; değişiklik için yeni revizyon başlatılır.

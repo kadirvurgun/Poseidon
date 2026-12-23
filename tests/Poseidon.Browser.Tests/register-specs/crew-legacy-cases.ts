@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 // Genuine signed HTTPS host + CSRF + PostgreSQL only. No auth bypass, route mocks,
 // plaintext upload/conversion backdoor, historic fake consent, or provider execution here.
@@ -34,7 +35,7 @@ async function legacyProtection(page: Page) {
     expect((await page.request.get(root)).status()).toBe(404);
     expect((await page.request.post(root + '/preview', { headers, data: {} })).status()).toBe(404);
     await page.goto(`/app/excel-migration/${vessel}?batch=${batch}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByText('Import access denied.', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Commit atomic trial import', exact: true })).toHaveCount(0);
 }

@@ -4,6 +4,8 @@ import { Badge } from '../components/ui/badge';
 import { isGuid } from './identifiers';
 import { timestamp } from './date-validation';
 import './offline-enterprise.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
 export type QueueCapture = {
     commandId: string;
     revision: number;
@@ -58,8 +60,8 @@ export function OfflineCaptureMetadata({ capture, language }: {
     const en = language === 'en', metadata = captureDisplayMetadata(capture), unknown = localizedText(en, "pairs.m_a5a7675bd7000dbd");
     return <div className="offline-capture-metadata">
     <Badge tone="neutral">{capture.outcome?.result === 'Committed' ? (localizedText(en, "pairs.m_65a39fd53af59b43")) : capture.outcome?.result === 'MaterialConflict' ? (localizedText(en, "pairs.m_33ca4856970bc649")) : (localizedText(en, "pairs.m_9600ab584f836c64"))}</Badge>
-    <dl><div><dt>{localizedText(en, "pairs.m_c3012a7e100a2f1d")}</dt><dd><code>{capture.commandId}</code></dd></div><div><dt>{localizedText(en, "pairs.m_84e37cfff02104c4")}</dt><dd>{metadata?.baseVersion ?? unknown}</dd></div><div><dt>{localizedText(en, "pairs.m_fc7ceb2b0114d99a")}</dt><dd>{metadata ? <time dateTime={metadata.capturedAt}>{metadata.capturedAt}</time> : unknown}</dd></div><div><dt>{localizedText(en, "pairs.m_8a40befa11737b95")}</dt><dd>{capture.revision}</dd></div></dl>
+    <dl><div><dt>{localizedText(en, "pairs.m_c3012a7e100a2f1d")}</dt><dd><SystemValue value={capture.commandId}/></dd></div><div><dt>{localizedText(en, "pairs.m_84e37cfff02104c4")}</dt><dd>{metadata?.baseVersion ?? unknown}</dd></div><div><dt>{localizedText(en, "pairs.m_fc7ceb2b0114d99a")}</dt><dd>{metadata ? <DateTimeText value={metadata.capturedAt}/> : unknown}</dd></div><div><dt>{localizedText(en, "pairs.m_8a40befa11737b95")}</dt><dd>{capture.revision}</dd></div></dl>
     {!metadata && <p>{localizedText(en, "pairs.m_36fdfd869990ff0b")}</p>}
-    {metadata?.parentCommandId && <p>{localizedText(en, "pairs.m_b05ca818504ff98f")}: <code>{metadata.parentCommandId}</code></p>}
+    {metadata?.parentCommandId && <p>{localizedText(en, "pairs.m_b05ca818504ff98f")}: <SystemValue value={metadata.parentCommandId}/></p>}
   </div>;
 }

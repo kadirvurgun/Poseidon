@@ -10,6 +10,7 @@ public sealed class RequirementLifecyclePolicyTests
     [Theory]
     [InlineData("DRAFT", "DRAFT")]
     [InlineData("IN_REVIEW", "DRAFT")]
+    [InlineData("IN_PRINCIPLE", "IN_PRINCIPLE")]
     [InlineData("ADOPTED", "ADOPTED")]
     [InlineData("AWAITING", "ADOPTED")]
     [InlineData("FUTURE_EFFECTIVE", "FUTURE")]
@@ -31,6 +32,9 @@ public sealed class RequirementLifecyclePolicyTests
     [InlineData("FUTURE", new[] { "FUTURE_EFFECTIVE", "ADOPTED", "SUPERSEDED" })]
     [InlineData("ADOPTED", new[] { "AWAITING", "IN_REVIEW" })]
     [InlineData("DRAFT", new[] { "IN_REVIEW", "SUPERSEDED" })]
+    // RAD-015 precedence: InForce > Future > Adopted > InPrinciple > Draft.
+    [InlineData("ADOPTED", new[] { "IN_PRINCIPLE", "ADOPTED" })]
+    [InlineData("IN_PRINCIPLE", new[] { "IN_PRINCIPLE", "IN_REVIEW", "SUPERSEDED" })]
     public void Mixed_rule_states_keep_the_derived_value_but_carry_the_mixed_review_basis(string expected, string[] states) =>
         Assert.Equal((expected, "MIXED_QUALIFICATION_STATES"), RequirementLifecyclePolicy.Derive(states));
 
@@ -61,5 +65,5 @@ public sealed class RequirementLifecyclePolicyTests
 
     [Fact]
     public void Published_values_are_the_complete_closed_vocabulary() =>
-        Assert.Equal(new[] { "DRAFT", "ADOPTED", "FUTURE", "IN_FORCE", "SUPERSEDED", "UNAVAILABLE" }, RequirementLifecyclePolicy.Values);
+        Assert.Equal(new[] { "DRAFT", "IN_PRINCIPLE", "ADOPTED", "FUTURE", "IN_FORCE", "SUPERSEDED", "UNAVAILABLE" }, RequirementLifecyclePolicy.Values);
 }

@@ -23,7 +23,7 @@ it('keeps room for the globe icon with a selector that outranks the shell select
 
 it('sizes workspace checkboxes and radios as compact controls beside their label on desktop and mobile', () => {
   const css = read('tug.css')
-  expect(css).toContain('.tug-workspace input:where(:not([type="checkbox"], [type="radio"])), .tug-workspace select { width: 100%;')
+  expect(css).toContain('.tug-workspace input:where(:not([type="checkbox"], [type="radio"])), .tug-workspace select:where(:not(.entity-grid *)) { width: 100%;')
   expect(css).not.toMatch(/^\.tug-workspace input, \.tug-workspace select \{/m)
   const box = rule(css, '.tug-workspace input:is([type="checkbox"], [type="radio"])')
   expect(box).toMatch(/inline-size: 18px/)

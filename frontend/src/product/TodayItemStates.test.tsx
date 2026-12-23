@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { TodayWorkspace } from './TodayWorkspace'
 import { TodayOverview } from './TodayOverview'
 import { decodeToday, today, TodayContractError, type Today } from './today-api'
+import { formatInstant } from '../lib/datetime'
 
 // DEV-023 / T-S2-004 (61.03 paragraph 401-428, §33). Mocked transport: UI behavior only.
 const vesselId = '40000000-0000-0000-0000-000000000001'
@@ -11,7 +12,7 @@ const planId = '40000000-0000-0000-0000-000000000002'
 const jobId = '40000000-0000-0000-0000-000000000003'
 const now = '2026-11-18T08:00:00Z'
 const saved = '2026-11-17T21:15:00Z'
-const vessel = { id: vesselId, companyId: planId, code: 'SYN-23', name: 'FICTIONAL Today tug', kind: 'Tug', version: 1, canEdit: false }
+const vessel = { id: vesselId, companyId: planId, code: 'SYN-23', name: 'FICTIONAL Today tug', kind: 'Tug', status: 'Active', version: 1, canEdit: false }
 const sources = ['RegulatoryDraft', 'OperationalTasks', 'SafetyDecisions', 'Permits', 'EvidenceVerification', 'TechnicalMaintenance', 'TugPlanning']
 const coverage = (available: number[], missing: number[] = []) => sources.map((source, i) => ({ source, status: available.includes(i) ? 'Available' : missing.includes(i) ? 'Missing' : 'Unavailable' }))
 const maintenance = { key: `maintenance-plan:${planId}`, priority: 'Attention', source: 'MaintenancePlan', reason: 'MaintenanceDue', owner: null,
@@ -33,7 +34,7 @@ it('DEV023-AC-01/02/04 shows priority, owning module, record, revision and save 
   expect(pmsSource).toHaveTextContent('Planned maintenance')
   expect(pmsSource).toHaveTextContent(`Maintenance plan · ${planId}`)
   expect(within(pmsSource).getByText('Source revision', { selector: 'dt' }).nextElementSibling).toHaveTextContent('4')
-  expect(within(pmsSource).getByText(saved)).toHaveAttribute('dateTime', saved)
+  expect(within(pmsSource).getByText(formatInstant(saved))).toHaveAttribute('dateTime', saved)
   const tugSource = screen.getByRole('article', { name: `Tug job ${jobId}` }).querySelector<HTMLElement>('.today-card-source')!
   expect(tugSource).toHaveTextContent('Tug operations'); expect(tugSource).toHaveTextContent('2')
   // An absent draft names no invented revision or time.

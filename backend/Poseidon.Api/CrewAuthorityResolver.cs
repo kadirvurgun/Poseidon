@@ -32,7 +32,7 @@ internal static class CrewAuthorityResolver
     internal static CrewAuthority[] Resolve(FederationSettings settings, TrustedActor? actor, Guid vessel, string scope, DateTimeOffset now)
     {
         if (actor == null || !actor.HasWriteAttribution || actor.RoleContext == null) return [];
-        var members = settings.Memberships.Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).Take(2).ToArray();
+        var members = settings.Appointees().Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).Take(2).ToArray();
         if (members.Length != 1 || members[0].ActorKind != "Human") return [];
         var grants = members[0].CrewAuthorities ?? [];
         if (grants.Length > 256) return [];
@@ -40,10 +40,23 @@ internal static class CrewAuthorityResolver
         return grants.Where(g => Grant(g, grants, vessel, scope, now) && roles.Contains(g.RoleId.ToString("D"))).ToArray();
     }
 
+    // UAT 23.12: a person document is not a vessel record, so its verifier may act under a CredentialVerification appointment of any vessel of the tenant.
+    // The same checks as Resolve apply (human, write attribution, active role context, valid and unique grant); only the vessel is not fixed.
+    internal static CrewAuthority[] ResolveAnyVessel(FederationSettings settings, TrustedActor? actor, string scope, DateTimeOffset now)
+    {
+        if (actor == null || !actor.HasWriteAttribution || actor.RoleContext == null) return [];
+        var members = settings.Appointees().Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).Take(2).ToArray();
+        if (members.Length != 1 || members[0].ActorKind != "Human") return [];
+        var grants = members[0].CrewAuthorities ?? [];
+        if (grants.Length > 256) return [];
+        var roles = actor.RoleContext.Split(',');
+        return grants.Where(g => g != null && Grant(g, grants, g.VesselId, scope, now) && roles.Contains(g.RoleId.ToString("D"))).ToArray();
+    }
+
     // A recorded act stays current only while its appointment is still provisioned and valid.
     internal static bool StillValid(FederationSettings settings, Guid tenant, Guid actorId, Guid authorityId, Guid roleId, string scope, Guid vessel, DateTimeOffset now)
     {
-        var members = settings.Memberships.Where(m => m.ActorId == actorId && m.TenantId == tenant).Take(2).ToArray();
+        var members = settings.People(tenant).Where(m => m.ActorId == actorId).Take(2).ToArray();
         if (members.Length != 1 || members[0].ActorKind != "Human") return false;
         var grants = members[0].CrewAuthorities ?? [];
         if (grants.Length > 256) return false;

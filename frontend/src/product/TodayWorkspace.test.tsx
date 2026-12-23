@@ -4,11 +4,11 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { TodayWorkspace } from './TodayWorkspace'
 import { decodeToday, decodeWhy, decodeTodayVessels, today, todayVessels, why as loadWhy } from './today-api'
 import { ProductApp } from './ProductApp'
-import { navigationTestWorkspace, openNavigationTestWorkView } from './workspace-navigation.test-fixture'
+import { navigationTestWorkspace } from './workspace-navigation.test-fixture'
 import { changeAppLanguage } from '../i18n'
 
 const id = '10000000-0000-0000-0000-000000000001'
-const vessel = { id, companyId: '10000000-0000-0000-0000-000000000002', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', version: 1, canEdit: true }
+const vessel = { id, companyId: '10000000-0000-0000-0000-000000000002', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', version: 1, canEdit: true }
 const vesselPage = (count: number) => Array.from({ length: count }, (_, i) => ({ ...vessel, id: `10000000-0000-0000-0000-${String(i + 1).padStart(12, '0')}`, code: `T${i + 1}` }))
 const now = '2026-11-01T00:00:00Z'
 const href = `/app/fleet/${id}/profile`
@@ -20,8 +20,8 @@ it('shows honest TR/EN coverage, keyboard disclosure and fresh authorized Why on
   const fetch = vi.fn(async (url: string) => response(url.includes('why-engine') ? why : data)); vi.stubGlobal('fetch', fetch)
   const user = userEvent.setup(); const navigate = vi.fn()
   const view = render(<TodayWorkspace id={id} language="tr" offline={false} onNavigate={navigate} />)
-  expect(await screen.findByText('Kayıtlı mevzuat taslağı doğrulanmamış.')).toBeVisible()
-  expect(screen.getByText(/Etkin araç/)).toHaveTextContent('Römorkör')
+  expect((await screen.findAllByText('Kayıtlı mevzuat taslağı doğrulanmamış.'))[0]).toBeVisible() // DESIGN-02: the reason shows in the 'My work' table and on its detailed card.
+  expect(screen.getByRole('heading', { name: /Etkin araç/ })).toHaveTextContent('Römorkör')
   view.rerender(<TodayWorkspace id={id} language="en" offline={false} onNavigate={navigate} />)
   expect(screen.getAllByText(/Unavailable in this context/)).toHaveLength(6)
   const button = screen.getByRole('button', { name: 'Why?' }); button.focus(); await user.keyboard('{Enter}')
@@ -220,13 +220,13 @@ it('guards navigation from an unsaved directory draft into Today', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('auth/session') ? { authenticated: true, canRead: true, canReadCompanies: false, canCreate: false, canSearch: false, tenantId: id, actorId: vessel.companyId, csrfToken: 'synthetic' } : url === '/api/v1/workspace' ? navigationTestWorkspace(false, false) : url.includes('/workspace/lenses') ? { tenantId: id, actorId: vessel.companyId, vesselId: id, mode: 'Tug', state: 'Configured', version: 'synthetic-v1', canSearch: false, lenses: [{ reference: id, tr: 'KURGUSAL rol', en: 'FICTIONAL role', items: [{ key: 'today', href: `/app/today/${id}`, group: 'daily' }] }] } : url.includes('vessels?') ? { items: [vessel], offset: 0, limit: 25, hasMore: false } : vessel)))
   const user = userEvent.setup(); render(<ProductApp />)
   await user.click(await screen.findByRole('button', { name: /^Düzenle$/ }))
-  await user.type(screen.getByLabelText('Ad *'), ' retained')
-  await openNavigationTestWorkView(user)
-  await user.selectOptions(await screen.findByLabelText('Menü merceği'), id)
+  await user.type(screen.getByLabelText('Ad (zorunlu)'), ' retained')
+  // The single role view is applied without a selector (DESIGN-04).
+  // DESIGN-02: Bugün is a flat first sidebar item (no area to open).
   await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: /^Bugün$/ }))
   expect(await screen.findByRole('dialog')).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Düzenlemeye devam et' }))
-  expect(screen.getByLabelText('Ad *')).toHaveValue('Synthetic Tug retained')
+  expect(screen.getByLabelText('Ad (zorunlu)')).toHaveValue('Synthetic Tug retained')
   expect(window.location.pathname).toBe(`/app/fleet/${id}`)
 })
 

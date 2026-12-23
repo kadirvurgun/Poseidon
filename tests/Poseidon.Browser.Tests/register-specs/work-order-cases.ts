@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { workOrderSignedId, requireWorkOrderContext, requireWorkOrderFixture } from './work-order-fixture.ts';
 // Genuine disposable-host source only: real signed principal, current plan and
@@ -14,8 +15,8 @@ async function exactWorkOrderReceipt(page: Page) {
     expect(initial.status()).toBe(200);
     const original = await initial.json();
     expect(original.state === 'DRAFT' && original.qualification === 'REVIEW_REQUIRED' && original.currentRevision === false && original.canEdit === false).toBe(true);
-    await page.goto('/app/work-order-center/' + fixture.vesselId + '?id=' + id);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await page.goto('/app/work-order-center/' + fixture.vesselId + '?id=' + id + '&edit=1');
+    await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Work order draft form', exact: true });
     await expect(form).toBeVisible();
     for (const name of ['Release work order', 'Submit evidence', 'Verify work order', 'Close work order'])
@@ -30,7 +31,7 @@ async function exactWorkOrderReceipt(page: Page) {
         await route.continue();
         return;
     } body = route.request().postData() ?? ''; key = route.request().headers()['idempotency-key'] ?? ''; const actual = await route.fetch(); expect(actual.status()).toBe(200); returned = await actual.json(); await route.abort('connectionfailed'); await page.unroute(lostRoute); });
-    await form.getByRole('button', { name: 'Save unassessed draft', exact: true }).click();
+    await form.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'The save outcome is unknown.' })).toBeVisible();
     expect(writes).toBe(1);
     await expect(form.getByLabel('Work description', { exact: true })).toBeDisabled();
@@ -59,7 +60,7 @@ async function exactWorkOrderReceipt(page: Page) {
 async function confirmedWorkOrderReadbackRecovery(page: Page) {
     const fixture = requireWorkOrderFixture(), { plan } = await requireWorkOrderContext(page, fixture), root = '/api/v1/work-orders';
     await page.goto('/app/work-order-center/' + fixture.vesselId + '?planId=' + fixture.planId + '&planRevision=' + fixture.planRevision);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Work order draft form', exact: true });
     await expect(form).toBeVisible();
     await expect(form.getByLabel('Criticality value state', { exact: true })).toHaveValue('Missing');
@@ -78,7 +79,7 @@ async function confirmedWorkOrderReadbackRecovery(page: Page) {
     else
         await route.continue(); });
     const result = page.waitForResponse(response => new URL(response.url()).pathname === root && response.request().method() === 'POST');
-    await form.getByRole('button', { name: 'Save unassessed draft', exact: true }).click();
+    await form.getByRole('button', { name: 'Save draft', exact: true }).click();
     const response = await result;
     expect(response.status()).toBe(200);
     const receipt = await response.json();
@@ -87,7 +88,7 @@ async function confirmedWorkOrderReadbackRecovery(page: Page) {
     await expect(page).toHaveURL(new RegExp('/app/work-order-center/' + fixture.vesselId + '\\?id=' + savedId + '$'));
     expect(posts).toBe(1);
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByRole('alert').filter({ hasText: 'Work order records or current access are unavailable.' })).toBeVisible();
     expect(posts).toBe(1);
     failReadback = false;

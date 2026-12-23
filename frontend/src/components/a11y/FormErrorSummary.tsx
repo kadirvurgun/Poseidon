@@ -13,7 +13,9 @@ export function FormErrorSummary({ title, errors, attempt }: { title: string; er
   const id = useId()
   const node = useRef<HTMLDivElement>(null)
   const shown = errors.length > 0
-  useEffect(() => { if (attempt > 0 && shown) node.current?.focus() }, [attempt, shown])
+  // Once per attempt: a value that becomes right and then wrong again while it is typed must not lose the focus.
+  const focused = useRef(0)
+  useEffect(() => { if (attempt > 0 && shown && focused.current !== attempt) { focused.current = attempt; node.current?.focus() } }, [attempt, shown])
   if (!shown) return null
   return <div ref={node} className="form-error-summary" tabIndex={-1} role="group" aria-labelledby={`${id}-title`}>
     <p id={`${id}-title`} className="form-error-summary-title">{title}</p>

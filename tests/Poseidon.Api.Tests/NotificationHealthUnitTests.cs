@@ -45,6 +45,19 @@ public sealed class NotificationHealthUnitTests
         Assert.Equal("Overdue", SystemHealthEndpoints.DispatchState(new() { NextRunAt = null }, Enabled(), Now));
     }
 
+    // U-25: one late vessel makes the scheduler DEGRADED; without rows it is NOT_OBSERVED, switched off it is DISABLED.
+    [Fact]
+    public void Tenant_scheduler_view_names_late_runs_and_never_calls_an_unobserved_scheduler_up()
+    {
+        Assert.Equal(("NOT_OBSERVED", 0L), Pair(SystemHealthEndpoints.Scheduler([], Enabled(), Now)));
+        Assert.Equal("DISABLED", SystemHealthEndpoints.Scheduler([new() { NextRunAt = Now }], new(), Now).State);
+        var current = new NotificationDispatchState { NextRunAt = Now, LastCompletedAt = Now.AddSeconds(-30) };
+        Assert.Equal(("UP", 0L), Pair(SystemHealthEndpoints.Scheduler([current], Enabled(), Now)));
+        var late = SystemHealthEndpoints.Scheduler([current, new() { NextRunAt = Now.AddHours(-1) }], Enabled(), Now);
+        Assert.Equal(("DEGRADED", 1L), Pair(late)); Assert.Equal(["RUN_OVERDUE"], late.Reasons); Assert.Equal(Now.AddSeconds(-30), late.LastAt);
+        static (string, long?) Pair(HealthServiceCheckDto d) => (d.State, d.Count);
+    }
+
     [Fact]
     public void Quiet_projection_uses_the_stored_zone_and_server_clock()
     {

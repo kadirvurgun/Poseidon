@@ -21,7 +21,7 @@ The Requirement drafts page keeps the **requirements** derived from a source rev
 - Saving needs a live server connection; offline, edits are kept in the tab.
 
 ## Step by step
-1. See the requirement drafts in the list; search with **Search drafts** and **Search**.
+1. See the requirement drafts in the list; search with the **Search drafts** box. A saved draft opens for reading; press **Edit** to change it.
 2. For a new requirement press **New draft**.
 3. In **Draft fields** choose a **State** for each field (**Missing**, **Unknown**, **Known (declared)**) and enter the known values: **Instrument**, **Version / amendment declaration**, **Declared effective date**, **Declaration / provenance**, **Source observed at (with UTC offset)**.
 4. In **Immutable source citation** type in **Find a source** and press **Search sources**. Choose the source in **Source draft**, then the exact revision in **Exact revision**. Check the chosen revision's content with **Selected immutable source content**.
@@ -40,6 +40,7 @@ The Requirement drafts page keeps the **requirements** derived from a source rev
 - An applicability preview establishes no compliance, readiness, permit or legal approval: "PREVIEW / DRAFT. Predictions do not establish compliance, readiness, permits or legal approval."
 - A lifecycle change goes through **Request human review**; source admission and a qualified independent reviewer decide. The system never closes it on its own.
 - Do not assume class, flag, company and local rule sources stand in for each other (13.03 §8).
+- To take back an evidence draft entered by mistake, open **Controls and evidence**, choose the draft and use **Withdraw draft** with a reason. Only the person who started it can do this, and only if nobody else wrote in it and nobody submitted or reviewed it. Its versions stay and it no longer counts.
 
 ## If something goes wrong
 - **Source selection unavailable.** Press **Retry sources**.

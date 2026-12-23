@@ -11,18 +11,26 @@ namespace Poseidon.Api;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record EquipmentCommand(Guid Id, uint? BaseVersion, Guid? ParentId, string? Code, string? Name,
     string Level, string? SystemFamily, string? EquipmentType, string? Criticality, string? Maker,
-    string? Model, string? SerialNumber, string? Location, DateOnly? CommissionDate, Guid? ResponsibleRoleId, string? Notes);
+    string? Model, string? SerialNumber, string? Location, DateOnly? CommissionDate, Guid? ResponsibleRoleId, string? Notes,
+    // Null leaves the stored facts as they are (imports and older clients); an empty object clears them.
+    AssetDetails? Details = null,
+    // MD-03: the tenant catalog equipment type (Tanımlamalar › Ekipman tipleri). A new choice must be an Active type of the tenant; the
+    // type the record already carries is kept even when deactivated. Null (imports, older clients) keeps the current link only while the
+    // EquipmentType text still names that type; otherwise the record is unlinked (review required), never silently re-typed.
+    Guid? EquipmentTypeId = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record MaintenanceCommand(Guid Id, uint? BaseVersion, Guid AssetId, Guid? JobId,
     Guid? OwnerRoleId, MaintenanceInputs Inputs, DateTimeOffset ReferenceAt);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record MaintenanceJobCommand(Guid Id, string Code, string Title);
 public sealed record TechnicalSaved(Guid Id, long Revision, uint Version, bool Replayed);
-public sealed record EquipmentSnapshot(Asset[] Items, bool Complete, bool CanWrite, bool CanReadHistory);
+// Roles: the names of the role references, so that a responsible role is never shown as an id.
+public sealed record OwnerRoleName(Guid Id, string Code);
+public sealed record EquipmentSnapshot(Asset[] Items, bool Complete, bool CanWrite, bool CanReadHistory, OwnerRoleName[]? Roles = null, Guid[]? Waiting = null);
 public sealed record EquipmentHistoryRow(long Revision, DateTimeOffset SavedAt, Asset Asset);
 public sealed record MaintenanceRow(Guid Id, Guid AssetId, Guid? JobId, Guid? OwnerRoleId, uint Version, long Revision,
     string Status, string Provenance, MaintenanceInputs Inputs, MaintenanceDue Due, DateTimeOffset ReferenceAt, DateTimeOffset SavedAt, long AssetRevision, string ObservationState = "NotRequested", DateTimeOffset? ObservationAssessedAt = null,
-    MaintenancePostponementSummary? Postponement = null, string AssetCriticality = "UNKNOWN");
+    MaintenancePostponementSummary? Postponement = null, string AssetCriticality = "UNKNOWN", ReadinessWaitingRef[]? Waiting = null);
 public sealed record MaintenancePage(MaintenanceRow[] Items, bool CanWrite, bool CanReadHistory);
 public sealed record MaintenanceJobRow(Guid Id, string Code, string Title, string Provenance);
 public sealed record TechnicalReferences(MaintenanceJobRow[] Jobs, Guid[] Owners, string Policy);
@@ -55,9 +63,12 @@ public static class TechnicalEndpoints
         plans.MapPost("/jobs", AddJob).WithName("MaintenanceJobSave");
         plans.MapGet("/{id:guid}/history", PlanHistory).WithName("MaintenanceHistory").Produces<MaintenanceHistoryRow[]>();
         // DEV-109 postponement request/decision routes are owned by MaintenancePostponementEndpoints.
+        // MD-04: the equipment lifecycle command (Draft → Active ⇄ Inactive) is owned by EquipmentLifecycleEndpoints.
+        app.MapEquipmentLifecycle();
     }
     private static TrustedActor Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User)!;
-    private static bool Read(TrustedActor a, string module) => a.CanRead && a.Permissions.Contains(module + ".read") && (module != "maintenance" || a.Permissions.Contains("equipment.read"));
+    // Shared with the SET-01 setup checklist so its equipment step uses exactly this read gate.
+    internal static bool Read(TrustedActor a, string module) => a.CanRead && a.Permissions.Contains(module + ".read") && (module != "maintenance" || a.Permissions.Contains("equipment.read"));
     internal static bool Write(TrustedActor a, Guid vessel, string module) => Read(a, module) && a.HasWriteAttribution &&
         a.Permissions.Contains(module + ".write") && (a.TenantWideManage || a.VesselGrants.Any(g => g.VesselId == vessel && g.CanEdit));
     private static Task<bool> Scope(PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct) =>
@@ -65,10 +76,10 @@ public static class TechnicalEndpoints
     private static string Action(HttpContext h) => h.Request.Path.Value?.Contains("/imports/", StringComparison.Ordinal) == true || h.Request.Path.StartsWithSegments("/api/v1/equipment-hierarchy") || h.Request.Path.StartsWithSegments("/api/v1/assets")
         ? h.Request.Method == "GET" ? "EquipmentRead" : "EquipmentSave"
         : h.Request.Method == "GET" ? "MaintenanceRead" : "MaintenanceSave";
-    private static async Task<IResult> Fail(HttpContext h, int status, string code) {
+    private static async Task<IResult> Fail(HttpContext h, int status, string code, string? field = null) {
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, Action(h), code);
         h.Items["TechnicalActionObserved"] = true;
-        return Results.Json(new { code, correlationId = h.TraceIdentifier }, statusCode: status);
+        return Results.Json(field == null ? (object)new { code, correlationId = h.TraceIdentifier } : new { code, correlationId = h.TraceIdentifier, errors = new Dictionary<string, string[]> { [field] = [code] } }, statusCode: status);
     }
     private static Task Observe(HttpContext h, Guid vessel, string result = "Success") =>
         h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, Action(h), result, resourceId: vessel);
@@ -87,7 +98,8 @@ public static class TechnicalEndpoints
         // Complete snapshot in one statement. Never return a paged forest that silently loses ancestors.
         var rows = await db.Assets.AsNoTracking().Where(x => x.VesselId == vessel).OrderBy(x => x.Code).ThenBy(x => x.Id).ToArrayAsync(h.RequestAborted);
         await Observe(h, vessel);
-        return Results.Ok(new EquipmentSnapshot(rows, true, Write(Actor(h), vessel, "equipment"), Actor(h).Permissions.Contains("equipment.history.read")));
+        return Results.Ok(new EquipmentSnapshot(rows, true, Write(Actor(h), vessel, "equipment"), Actor(h).Permissions.Contains("equipment.history.read"),
+            [.. MembershipRoleBundles.All.Select(b => new OwnerRoleName(b.RoleId, b.Code))], [.. (await ReadinessEasing.Equipment(db, vessel, h.RequestAborted)).Where(x => x.Value.Waiting).Select(x => x.Key)]));
     }
     private static async Task<IResult> EquipmentHistory(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) {
         var failure = await Gate(h, db, vessel, "equipment"); if (failure != null) return failure;
@@ -102,8 +114,8 @@ public static class TechnicalEndpoints
         var a = Actor(h);
         return a == null ? [] : EligibleOwners(h.RequestServices.GetRequiredService<FederationSettings>(), a.TenantId, vessel);
     }
-    internal static Guid[] EligibleOwners(FederationSettings settings, Guid tenant, Guid vessel) => settings.Memberships
-            .Where(m => m.TenantId == tenant && m.ActorId != Guid.Empty && m.Permissions != null && m.Permissions.Contains("maintenance.owner.eligible") &&
+    internal static Guid[] EligibleOwners(FederationSettings settings, Guid tenant, Guid vessel) => settings.People(tenant)
+            .Where(m => m.ActorId != Guid.Empty && m.Permissions != null && m.Permissions.Contains("maintenance.owner.eligible") &&
                 m.Permissions.Contains("directory.read") && (m.TenantWideManage || m.TenantWideRead || (m.VesselGrants ?? []).Any(g => g.VesselId == vessel)))
             .Where(m => ActorResolver.TrustedRoleContext(m.RoleReferences) != null)
             .SelectMany(m => m.RoleReferences!).Select(Guid.Parse).Distinct().Order().ToArray();
@@ -137,7 +149,7 @@ public static class TechnicalEndpoints
     private static bool Texts(params string?[] values) => values.All(x => x == null || x.Length <= 2000 && !x.Any(char.IsControl));
     internal static bool ValidEquipmentInput(EquipmentCommand command) => command.Id != Guid.Empty && command.ParentId != Guid.Empty &&
         command.Level is "System" or "Equipment" or "Component" && EquipmentCriticality.ValidInput(command.Criticality) && Texts(command.Code, command.Name, command.SystemFamily, command.EquipmentType,
-            command.Criticality, command.Maker, command.Model, command.SerialNumber, command.Location, command.Notes);
+            command.Criticality, command.Maker, command.Model, command.SerialNumber, command.Location, command.Notes) && AssetDetails.Valid(command.Details);
     private static Task<IResult> SaveEquipment(Guid vessel, EquipmentCommand command, HttpContext h, PoseidonDbContext db) => ApplyImport(vessel, command, h, db, false);
     internal static async Task<IResult> ApplyImport(Guid vessel, EquipmentCommand command, HttpContext h, PoseidonDbContext db, bool imported) {
         var failure = await Gate(h, db, vessel, "equipment", true); if (failure != null) return failure;
@@ -159,12 +171,28 @@ public static class TechnicalEndpoints
             var hierarchy = EquipmentHierarchyPolicy.ValidateReparent(db.TenantId, vessel, nodes, command.Id, command.ParentId);
             if (hierarchy != EquipmentHierarchyValidation.Valid)
                 return await Fail(h, 400, hierarchy == EquipmentHierarchyValidation.Cycle ? "hierarchy_cycle" : "validation_failed");
+            var details = command.Details ?? asset.Details; var links = (details ?? new()).References();
+            if (await DailyOperationsEndpoints.References(h).RefusedLink(new(db, Actor(h), vessel, "Asset", h.UtcNow(), links), links, (asset.Details ?? new()).References(), ct) is { } refused) return await Fail(h, 400, "linked_resource_unavailable", refused);
             await EnsureOwner(db, vessel, command.ResponsibleRoleId, ct);
+            // MD-03: the catalog type. Read inside the SERIALIZABLE transaction, so a concurrent deactivation or delete of the type conflicts.
+            // A text that names another type is refused rather than overwritten; a blank text becomes the type's name. QA M1: re-sending the
+            // current link with the record's stored (pre-rename) text is accepted and refreshed to the current name (EquipmentTypePolicy.ResolveLink).
+            var link = await EquipmentTypeEndpoints.ResolveLink(db, command.EquipmentTypeId, command.EquipmentType, asset.EquipmentTypeId, asset.EquipmentType, ct);
+            if (link.Rejection == EquipmentTypePolicy.InactiveSelection) return await Fail(h, 409, "equipment_type_inactive", "equipmentTypeId");
+            if (link.Rejection == EquipmentTypePolicy.UnknownReference) return await Fail(h, 400, "linked_resource_unavailable", "equipmentTypeId");
+            if (link.Rejection != null) return await Fail(h, 400, "validation_failed", "equipmentType");
+            var (typeText, typeId) = (link.Text, link.Id);
+            // MD-04: the save never changes the lifecycle state; activated equipment keeps its identity fields (code, name).
+            if (asset.Status != EquipmentLifecyclePolicy.Draft && EquipmentLifecyclePolicy.MissingIdentity(command.Code, command.Name) is [var missing, ..])
+                return await Fail(h, 422, "required_fields_missing", missing);
             if (command.BaseVersion != null) asset.Revision = checked(asset.Revision + 1);
+            // Less critical equipment: the earlier criticality counts until a second person confirms.
+            if (command.BaseVersion != null && ReadinessEasingPolicy.CriticalityRank(command.Criticality) < ReadinessEasingPolicy.CriticalityRank(asset.Criticality))
+                await ReadinessEasing.Note(db, ReadinessEasingPolicy.Equipment, vessel, asset.Id, new EquipmentBefore(asset.Criticality), Actor(h).Id, h.UtcNow(), ct);
             asset.ParentId = command.ParentId; asset.Code = command.Code; asset.Name = command.Name; asset.Level = command.Level;
-            asset.SystemFamily = command.SystemFamily; asset.EquipmentType = command.EquipmentType; asset.Criticality = command.Criticality;
+            asset.SystemFamily = command.SystemFamily; asset.EquipmentType = typeText; asset.EquipmentTypeId = typeId; asset.Criticality = command.Criticality;
             asset.Maker = command.Maker; asset.Model = command.Model; asset.SerialNumber = command.SerialNumber; asset.Location = command.Location;
-            asset.CommissionDate = command.CommissionDate; asset.ResponsibleRoleId = command.ResponsibleRoleId; asset.Notes = command.Notes;
+            asset.CommissionDate = command.CommissionDate; asset.ResponsibleRoleId = command.ResponsibleRoleId; asset.Notes = command.Notes; asset.Details = details;
             asset.Provenance = imported ? "ImportedDeclaredUnverified" : asset.Provenance;
             db.AssetRevisions.Add(asset.Snapshot(h.UtcNow())); await db.SaveChangesAsync(ct);
             await Receipt(db, h, key, fingerprint, "EquipmentSave", asset.Id, asset.Revision, asset.Version);
@@ -229,6 +257,7 @@ public static class TechnicalEndpoints
             await EnsureOwner(db, vessel, command.OwnerRoleId, ct);
             if (plan == null) { plan = new() { TenantId = db.TenantId, Id = command.Id, VesselId = vessel, AssetId = asset.Id }; db.MaintenancePlans.Add(plan); }
             else plan.Revision = checked(plan.Revision + 1);
+            var before = plan.Revision > 1 ? new PlanBefore(plan.Revision - 1, plan.AssetId, plan.JobId, JsonSerializer.Deserialize<MaintenanceInputs>(plan.ContentJson)!) : null;
             plan.AssetId = asset.Id; plan.JobId = command.JobId; plan.OwnerRoleId = command.OwnerRoleId;
             MaintenanceDue? evaluated = null; var inputs = command.Inputs;
             if (inputs.ObservationId != null && inputs.MeasurementPointId != null || inputs.TriggerOn is not (null or "WARNING" or "ALARM")) return await Fail(h, 400, "validation_failed");
@@ -249,6 +278,7 @@ public static class TechnicalEndpoints
             }
             plan.ObservationId = inputs.ObservationId;
             plan.ContentJson = JsonSerializer.Serialize(inputs);
+            if (before != null && ReadinessEasingPolicy.PlanMayEase(before, new(plan.Revision, plan.AssetId, plan.JobId, inputs))) await ReadinessEasing.Note(db, ReadinessEasingPolicy.Plan, vessel, plan.Id, before, Actor(h).Id, h.UtcNow(), ct);
             db.MaintenancePlanRevisions.Add(plan.Snapshot(command.ReferenceAt.ToUniversalTime(), asset.Revision, h.UtcNow(), evaluated));
             await db.SaveChangesAsync(ct); await Receipt(db, h, key, fingerprint, "MaintenanceSave", plan.Id, plan.Revision, plan.Version);
             await tx.CommitAsync(ct); return Results.Ok(new TechnicalSaved(plan.Id, plan.Revision, plan.Version, false));

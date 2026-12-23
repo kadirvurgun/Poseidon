@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 // Actual signed provider + PostgreSQL + configured local storage + REAL clamd required.
@@ -13,7 +14,7 @@ async function secureFiles(page: Page) {
     const name = `synthetic-${crypto.randomUUID()}.png`;
     const bytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQUDD4DwACBAFgjby7cQAAAABJRU5ErkJggg==', 'base64');
     await page.goto(`/app/fleet/${vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const region = page.getByRole('region', { name: 'Vessel files', exact: true });
     await region.getByLabel('Attachment file', { exact: true }).setInputFiles({ name, mimeType: 'image/png', buffer: bytes });
     await page.getByRole('button', { name: 'Switch vessel', exact: true }).click();
@@ -57,14 +58,14 @@ async function documentAttachments(page: Page) {
     expect(vessels.items.length > 0).toBe(true);
     const vessel = vessels.items[0].id;
     await page.goto(`/app/fleet/${vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Document drafts', exact: true }).click();
     const region = page.getByRole('region', { name: 'Document drafts', exact: true });
     await region.getByRole('button', { name: 'New document draft', exact: true }).click();
     const title = 'FICTIONAL document ' + crypto.randomUUID();
     await region.getByLabel('Draft title (optional)', { exact: true }).fill(title);
     await expect(page.getByRole('button', { name: 'Vessel attachments', exact: true })).toBeDisabled();
-    await region.getByRole('button', { name: 'Save unverified draft', exact: true }).click();
+    await region.getByRole('button', { name: 'Save draft', exact: true }).click();
     const revision = region.getByRole('article', { name: 'Document revision', exact: true });
     await expect(revision.getByRole('heading', { name: title, exact: true })).toBeVisible();
     const listing = await (await page.request.get(`/api/v1/vessels/${vessel}/documents?offset=0`)).json();
@@ -89,13 +90,13 @@ async function documentAttachments(page: Page) {
     expect((await page.request.get(prefix.replace('/versions/1/', '/versions/2/') + `/${file.id}`)).status()).toBe(404);
     await region.getByRole('button', { name: 'Append draft revision', exact: true }).click();
     await region.getByLabel('Draft title (optional)', { exact: true }).fill(title + ' revision 2');
-    await region.getByRole('button', { name: 'Save unverified draft', exact: true }).click();
+    await region.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(region.getByRole('article', { name: 'Document revision' })).toContainText('Revision 2');
     await expect(region.getByText('No files in this vessel scope.', { exact: true })).toBeVisible();
     const old = await (await page.request.get(`/api/v1/vessels/${vessel}/documents/${document.id}/versions/1`)).json();
     expect(old.title).toBe(title);
     expect(old.status).toBe('DraftUnverified');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("tr");
+    await chooseLanguage(page, "tr");
     await expect(page.getByRole('region', { name: 'Belge taslakları', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }

@@ -249,7 +249,7 @@ public static class SafetyEventStorage
 {
     public static readonly string[] ReceiptActions = ["SafetyEventCreate", "SafetyEventUpdate", "SafetyEventSubmit", "SafetyEventWithdraw", "SafetyEventTriage",
         "SafetyEventIdentityAccess", "SafetyEventMessage", "SafetyInvestigationSave", "SafetyInvestigationSubmit", "SafetyInvestigationReview",
-        "SafetyActionCreate", "SafetyActionStep", "SafetyEventClose"];
+        "SafetyActionCreate", "SafetyActionStep", "SafetyEventClose", "SafetyEventFileStage", "SafetyEventFileWithdraw"];
     public static readonly string[] EventReasons = ["CREATE", "EDIT", "SUBMIT", "WITHDRAW", "TRIAGE", "RETURN", "INVESTIGATION_OPENED", "INVESTIGATION_APPROVED",
         "INVESTIGATION_REJECTED", "CLOSE", "OFFLINE_CAPTURE", "SYNTHETIC_INCOMPLETE_DRAFT"];
     public static readonly string[] InvestigationReasons = ["CREATE", "EDIT", "REVISE", "SUBMIT", "APPROVE", "RETURN", "REJECT"];

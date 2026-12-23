@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Menü yönetimi önerisi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#0B6E99}a:hover{color:#08506F}
+</style>
+</helmet>
+<div style="font-family:Geist,system-ui,sans-serif;color:#0F1B2A;background:#F5F6F8;padding:52px 40px 64px;box-sizing:border-box">
+<div style="max-width:1286px;margin:0 auto;display:flex;flex-direction:column;gap:34px">
+
+<header style="display:flex;flex-direction:column;gap:12px">
+<div style="font-family:'Geist Mono',monospace;font-size:12px;letter-spacing:1px;color:#0B6E99">POSEIDON · ARAYÜZ ÖNERİSİ</div>
+<h1 style="margin:0;font-size:46px;line-height:1.1;font-weight:600;letter-spacing:-1px;max-width:900px">Menü yönetimi: 241 ekran yerine 7 çalışma alanı</h1>
+<p style="margin:0;max-width:860px;font-size:16px;line-height:1.6;color:#4A5B6D">Kullanıcı menüde ekran aramıyor, işini yapıyor. Öneri: işe göre 7 çalışma alanı, ayrı Panolar ve Raporlar, yalnız yöneticinin gördüğü tek bir Ayarlar merkezi ve her yerden çalışan arama (⌘K). Menü, kullanıcının rolüne göre kendiliğinden daralır.</p>
+</header>
+
+<section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px">
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-family:'Geist Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.8px;padding:4px 10px;border-radius:999px;background:#FDECEA;color:#9B1C12">BUGÜN</span><h2 style="margin:0;font-size:22px;font-weight:600">Mevcut menü</h2></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<div style="background:#F8F9FB;border-radius:20px;padding:16px"><div style="font-size:36px;font-weight:600;letter-spacing:-1px">241</div><div style="font-size:13px;font-weight:600;color:#4A5B6D">menü öğesi</div></div>
+<div style="background:#F8F9FB;border-radius:20px;padding:16px"><div style="font-size:36px;font-weight:600;letter-spacing:-1px">11</div><div style="font-size:13px;font-weight:600;color:#4A5B6D">açılır grup, 3 bölüm</div></div>
+<div style="background:#F8F9FB;border-radius:20px;padding:16px"><div style="font-size:36px;font-weight:600;letter-spacing:-1px">3</div><div style="font-size:13px;font-weight:600;color:#4A5B6D">ayrı yerde ayar</div></div>
+</div>
+<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.5;color:#26384A">
+<li style="display:flex;gap:10px"><span aria-hidden="true" style="color:#9B1C12;font-weight:600">×</span>Ayarlar dağınık: “Platform Tasarım Stüdyosu”, “Sistem ve Ayarlar” ve “Yönetim ve Analitik” altında.</li>
+<li style="display:flex;gap:10px"><span aria-hidden="true" style="color:#9B1C12;font-weight:600">×</span>Her rolün panosu ayrı menü öğesi (Kaptan, DPA, Başmühendis… 9 pano).</li>
+<li style="display:flex;gap:10px"><span aria-hidden="true" style="color:#9B1C12;font-weight:600">×</span>Gemi tipleri ayrı menü öğesi (petrol, kimyasal, gaz tankeri…); gemi bağlamı her sayfada yeniden seçiliyor.</li>
+<li style="display:flex;gap:10px"><span aria-hidden="true" style="color:#9B1C12;font-weight:600">×</span>İş izni, risk, olay, ramak kala, gözlem, DÖF, MOC ayrı ayrı menüde; aynı liste ve form yapısı 8 kez tekrar ediyor.</li>
+<li style="display:flex;gap:10px"><span aria-hidden="true" style="color:#9B1C12;font-weight:600">×</span>Analiz kataloğu, UAT ve pilot ekranları ürün menüsünde.</li>
+</ul>
+</div>
+<div style="background:#0F1B2A;color:#FFFFFF;border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-family:'Geist Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.8px;padding:4px 10px;border-radius:999px;background:#5CC3E8;color:#0F1B2A">ÖNERİ</span><h2 style="margin:0;font-size:22px;font-weight:600">Yeni menü</h2></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<div style="background:#1B3147;border-radius:20px;padding:16px"><div style="font-size:36px;font-weight:600;letter-spacing:-1px">10</div><div style="font-size:13px;font-weight:600;color:#C5D3E0">menü öğesi (en fazla)</div></div>
+<div style="background:#1B3147;border-radius:20px;padding:16px"><div style="font-size:36px;font-weight:600;letter-spacing:-1px">1</div><div style="font-size:13px;font-weight:600;color:#C5D3E0">Ayarlar merkezi</div></div>
+<div style="background:#1B3147;border-radius:20px;padding:16px"><div style="font-family:'Geist Mono',monospace;font-size:34px;font-weight:600">⌘K</div><div style="font-size:13px;font-weight:600;color:#C5D3E0">241 ekrana arama</div></div>
+</div>
+<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.5;color:#D5DEE7">
+<li style="display:flex;gap:10px"><span aria-hidden="true" style="color:#5CC3E8;font-weight:600">✓</span>Menü rol bazlı: Mürettebat 3, Kaptan 6, DPA 8 öğe görür.</li>
+<li style="display:flex;gap:10px"><span aria-hidden="true" style="color:#5CC3E8;font-weight:600">✓</span>Gemi seçimi üst barda bir kez yapılır; tüm alanlar o gemiye göre açılır.</li>
+<li style="display:flex;gap:10px"><span aria-hidden="true" style="color:#5CC3E8;font-weight:600">✓</span>Emniyet kayıtları tek merkezde, tür sekmeleriyle; tek “+ Yeni” düğmesi.</li>
+<li style="display:flex;gap:10px"><span aria-hidden="true" style="color:#5CC3E8;font-weight:600">✓</span>Pano tek: rolüne göre hazır gelir, kişi kendi panosunu kaydeder.</li>
+<li style="display:flex;gap:10px"><span aria-hidden="true" style="color:#5CC3E8;font-weight:600">✓</span>Ayarlar sol alttaki dişli simgesinde; yalnız yönetici rolleri görür.</li>
+</ul>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<div><h2 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.4px">Yeni menü haritası</h2>
+<p style="margin:6px 0 0;font-size:14px;color:#4A5B6D">Kalın satır menüde görünür; altındaki maddeler o alanın içinde sekme olarak açılır, menüde yer kaplamaz.</p></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">
+<sc-for list="{{areas}}" as="a" hint-placeholder-count="7">
+<a href="{{a.href}}" style="text-decoration:none;color:inherit;background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="width:38px;height:38px;flex:none;border-radius:12px;background:#0B6E99;color:#FFFFFF;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{a.d}}"></path></svg></span><h3 style="margin:0;font-size:17px;font-weight:600">{{a.name}}</h3></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{a.tabs}}" as="t" hint-placeholder-count="3"><span style="font-size:12px;font-weight:600;padding:4px 9px;border-radius:8px;background:#F1F3F5;color:#26384A">{{t}}</span></sc-for></div>
+</a>
+</sc-for>
+<div style="background:#0F1B2A;color:#FFFFFF;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:10px">
+<h3 style="margin:0;font-size:17px;font-weight:600">Her yerden</h3>
+<div style="display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.5;color:#D5DEE7"><span><span style="font-family:'Geist Mono',monospace;color:#5CC3E8">⌘K</span> arama: 241 ekran, kayıt, kişi</span><span><span style="font-family:'Geist Mono',monospace;color:#5CC3E8">+</span> Yeni: her kayıt türü tek düğmede</span><span><span style="font-family:'Geist Mono',monospace;color:#5CC3E8">✦</span> Asistan paneli (⌘J) her kayıtta</span><span><span style="font-family:'Geist Mono',monospace;color:#5CC3E8">⇄</span> Gemi seçici üst barda · ? Yardım</span></div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+<a href="Panolar.dc.html" style="text-decoration:none;color:inherit;background:#F0F7FB;border:1px solid #BFD9E6;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:17px;font-weight:600;color:#08506F">Panolar →</h3><div style="font-size:13px;line-height:1.7;color:#26384A">Rolüme göre pano (13 rol şablonu)<br>Filo emniyet zekâsı · Siber · Performans<br>Panolarım · Gösterge kütüphanesi</div></a>
+<a href="Raporlar.dc.html" style="text-decoration:none;color:inherit;background:#F0F7FB;border:1px solid #BFD9E6;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:17px;font-weight:600;color:#08506F">Raporlar →</h3><div style="font-size:13px;line-height:1.7;color:#26384A">Hazır raporlar (konuya göre)<br>Raporlarım · Zamanlanmış gönderimler<br>Rapor oluşturucu: 3 adımlı sihirbaz</div></a>
+<a href="Ayarlar.dc.html" style="text-decoration:none;color:inherit;background:#F0F7FB;border:1px solid #BFD9E6;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:17px;font-weight:600;color:#08506F">Ayarlar (yalnız yönetici) →</h3><div style="font-size:13px;line-height:1.7;color:#26384A">Organizasyon · Kullanıcılar ve erişim<br>Parametreler, parametrik alanlar, kod listeleri<br>Süreçler · Bildirimler · Mevzuat · Yapay zekâ<br>Entegrasyonlar · Veri aktarımı · Sistem · Denetim izi</div></a>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+<a href="Asistan.dc.html" style="text-decoration:none;color:inherit;background:#F5F2FD;border:1px solid #D9D1F5;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:17px;font-weight:600;color:#4B2E9B">✦ Yapay zekâ →</h3><div style="font-size:13px;line-height:1.7;color:#26384A">Asistan paneli (eski Copilot), her kayıtta<br>Öneri kutusu (eski Öneri takibi)<br>Ayarlar › Yapay zekâ sınırları</div></a>
+<a href="TabletGaz.dc.html" style="text-decoration:none;color:inherit;background:#F0F7FB;border:1px solid #BFD9E6;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:17px;font-weight:600;color:#08506F">Mobil / tablet →</h3><div style="font-size:13px;line-height:1.7;color:#26384A">Mobil görevlerim · Saha kayıtları<br>Ekipman kodu tara · Sesli olay taslağı<br>Çevrimdışı çalışma, çakışmalar Bugün’de</div></a>
+<a href="EkranEslemesi.dc.html" style="text-decoration:none;color:inherit;background:#E7F6EE;border:1px solid #BFE8D0;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:17px;font-weight:600;color:#05603A">✓ Kapsam kontrolü →</h3><div style="font-size:13px;line-height:1.7;color:#26384A">Canlı menüdeki 188 maddenin ve 241 ekranın yeni yeri, tek tek<br>Proje alanı: UAT, pilot, ölçülen değer, demo</div></a>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.4px">Rol bazlı menü örneği</h2>
+<div style="overflow-x:auto;background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px">
+<table style="width:100%;border-collapse:collapse;font-size:14px;min-width:900px">
+<thead><tr style="text-align:left;font-size:12px;font-weight:600;color:#5A6B7D"><th style="padding:14px 18px;border-bottom:1px solid #E3E7EC">Rol</th><th style="padding:14px 18px;border-bottom:1px solid #E3E7EC">Menüde gördüğü alanlar</th><th style="padding:14px 18px;border-bottom:1px solid #E3E7EC">Açılış ekranı</th><th style="padding:14px 18px;border-bottom:1px solid #E3E7EC;text-align:right">Öğe</th></tr></thead>
+<tbody>
+<sc-for list="{{roles}}" as="r" hint-placeholder-count="5">
+<tr style="border-top:1px solid #EEF1F4"><td style="padding:14px 18px;font-weight:600;white-space:nowrap">{{r.name}}</td><td style="padding:12px 18px"><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{r.items}}" as="i" hint-placeholder-count="5"><span style="font-size:12px;font-weight:600;padding:4px 9px;border-radius:8px;background:#E6F2F8;color:#08506F">{{i}}</span></sc-for></div></td><td style="padding:14px 18px;color:#26384A">{{r.home}}</td><td style="padding:14px 18px;text-align:right;font-family:'Geist Mono',monospace;font-size:16px;font-weight:600">{{r.n}}</td></tr>
+</sc-for>
+</tbody></table>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:8px"><span style="font-family:'Geist Mono',monospace;font-size:12px;color:#0B6E99">01</span><div style="font-weight:600;font-size:15px">Tek liste, tek form şablonu</div><div style="font-size:13px;line-height:1.6;color:#4A5B6D">8 emniyet kaydı aynı liste ve adım adım form yapısını kullanır; kullanıcı bir kez öğrenir.</div></div>
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:8px"><span style="font-family:'Geist Mono',monospace;font-size:12px;color:#0B6E99">02</span><div style="font-weight:600;font-size:15px">Durum dili sabit</div><div style="font-size:13px;line-height:1.6;color:#4A5B6D">Taslak · İncelemede · Onay bekliyor · Aktif · Kapandı; her yerde aynı renk ve sözcük. Ham kod yok.</div></div>
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:8px"><span style="font-family:'Geist Mono',monospace;font-size:12px;color:#0B6E99">03</span><div style="font-weight:600;font-size:15px">Yerel saat, Türkçe tarih</div><div style="font-size:13px;line-height:1.6;color:#4A5B6D">05.12.2026 14:30 biçimi; tarih seçici; UTC yalnız gerektiğinde ikinci satırda.</div></div>
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:8px"><span style="font-family:'Geist Mono',monospace;font-size:12px;color:#0B6E99">04</span><div style="font-weight:600;font-size:15px">Analiz ekranları ayrı</div><div style="font-size:13px;line-height:1.6;color:#4A5B6D">241 ekran kataloğu, UAT ve pilot ekranları “Proje alanı”na taşınır; ürün menüsünde görünmez.</div></div>
+</section>
+
+<div style="display:flex;gap:12px;flex-wrap:wrap">
+<a href="Giris.dc.html" style="height:48px;display:flex;align-items:center;padding:0 20px;border-radius:999px;background:#0B6E99;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:15px">Prototipi başlat: Giriş →</a>
+<a href="Bugun.dc.html" style="height:48px;display:flex;align-items:center;padding:0 20px;border-radius:999px;border:1px solid #CBD3DC;background:#FFFFFF;color:#0F1B2A;text-decoration:none;font-weight:600;font-size:15px">Yeni kabuk: Bugün</a>
+<a href="KayitListe.dc.html" style="height:48px;display:flex;align-items:center;padding:0 20px;border-radius:999px;border:1px solid #CBD3DC;background:#FFFFFF;color:#0F1B2A;text-decoration:none;font-weight:600;font-size:15px">Emniyet kayıtları</a>
+<a href="Parametreler.dc.html" style="height:48px;display:flex;align-items:center;padding:0 20px;border-radius:999px;border:1px solid #CBD3DC;background:#FFFFFF;color:#0F1B2A;text-decoration:none;font-weight:600;font-size:15px">Parametreler</a>
+<a href="EkranEslemesi.dc.html" style="height:48px;display:flex;align-items:center;padding:0 20px;border-radius:999px;border:1px solid #CBD3DC;background:#FFFFFF;color:#0F1B2A;text-decoration:none;font-weight:600;font-size:15px">Kapsam kontrolü</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":2000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const areas=[
+      {name:'Bugün',href:'Bugun.dc.html',d:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',tabs:['Görevlerim','Emniyet gelen kutum','Onay bekleyenler','Kararlar','Asistan önerileri','Bildirimler','Eşitleme çakışmaları','Emniyet katkım']},
+      {name:'Filo',href:'GemiKarti.dc.html',d:'M3 17l2 4h14l2-4M5 17v-7h14v7M9 10V5h6v5',tabs:['Gemi ve römorkör kartı','Genel','Sertifika','Personel','Teknik','Emniyet','Uyum','Tip profili']},
+      {name:'Operasyon',href:'GunlukKayit.dc.html',d:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM15 9l-2 4-4 2 2-4z',tabs:['Sefer ve Kaptan kararı','Günlük kayıtlar','Vardiya devri','Yakıt ve ROB','Liman ve SOF','Yük','Çevre','Duruşlar','Römorkör işleri']},
+      {name:'Emniyet',href:'KayitListe.dc.html',d:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',tabs:['İş izni','Risk','Olay','Ramak kala','Gözlem','DÖF','MOC','Öneri','Gizli bildirim','Risk şablonları','Bariyerler','Kültür','Acil durum']},
+      {name:'Teknik',href:'EkipmanAgaci.dc.html',d:'M14 6a4 4 0 0 0 5 5l-8 8a2 2 0 0 1-3-3l8-8a4 4 0 0 0-2-2z',tabs:['Bakım planı','İş havuzu','İş emirleri','Arızalar','Servis raporları','Ekipman','Sayaçlar','Durum izleme','Stok ve satın alma','Havuzlama']},
+      {name:'Personel',href:'PersonelKarti.dc.html',d:'M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 3a4 4 0 0 1 0 8M22 21c0-3-2-5-4-6',tabs:['Kişiler','Organizasyon','İzin','Sözleşme','Atama ve rotasyon','Yetkinlik ve eğitim','Belgeler','Vardiya ve yorgunluk','MLC refah']},
+      {name:'Uyum ve Denetim',href:'Matris.dc.html',d:'M6 3h9l4 4v14H6zM9 13l2 2 4-4',tabs:['Sertifika ve sörvey','PSC','Kanuni kayıtlar','Mevzuat ve değişiklik radarı','Kontrol kütüphanesi','Denetim','SIRE','Kanıt','Siber güvenlik','Yönetim gözden geçirmesi']}];
+    const roles=[
+      {name:'Mürettebat',items:['Bugün','Emniyet','Personel (kendi kartı)'],home:'Görevlerim',n:'3'},
+      {name:'Kaptan / Römorkör kaptanı',items:['Bugün','Filo','Operasyon','Emniyet','Personel','Panolar'],home:'Kaptan panosu',n:'6'},
+      {name:'Başmühendis',items:['Bugün','Filo','Teknik','Emniyet','Panolar','Raporlar'],home:'Teknik pano',n:'6'},
+      {name:'DPA / HSEQ',items:['Bugün','Filo','Emniyet','Uyum ve Denetim','Personel','Panolar','Raporlar','Ayarlar (parametreler)'],home:'Emniyet panosu',n:'8'},
+      {name:'Sistem yöneticisi',items:['Bugün','Panolar','Raporlar','Ayarlar (tamamı)'],home:'Ayarlar merkezi',n:'4'}];
+    return { areas, roles };
+  }
+}
+</script>
+</body>
+</html>

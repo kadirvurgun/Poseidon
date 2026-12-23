@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>⌘K arama</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#0B6E99}a:hover{color:#08506F}
+</style>
+</helmet>
+<div style="font-family:Geist,system-ui,sans-serif;color:#0F1B2A;min-height:1000px;position:relative;background:#F5F6F8;overflow:hidden">
+<div aria-hidden="true" style="position:absolute;inset:0;display:flex">
+<div style="flex:0 0 88px;background:#0F1B2A"></div>
+<div style="flex:1;display:flex;flex-direction:column"><div style="height:69px;background:#FFFFFF;border-bottom:1px solid #E3E7EC"></div>
+<div style="padding:26px 32px;display:flex;flex-direction:column;gap:20px"><div style="width:420px;height:34px;border-radius:8px;background:#E3E7EC"></div><div style="height:150px;background:#FFFFFF;border-radius:24px"></div><div style="height:100px;background:#FFFFFF;border-radius:24px"></div><div style="display:grid;grid-template-columns:1.6fr 1fr;gap:20px"><div style="height:300px;background:#FFFFFF;border-radius:24px"></div><div style="height:300px;background:#FFFFFF;border-radius:24px"></div></div></div></div>
+</div>
+<div style="position:absolute;inset:0;background:rgba(15,27,42,.55)"></div>
+
+<div role="dialog" aria-label="Arama" style="position:relative;max-width:700px;margin:96px auto 0;background:#FFFFFF;border-radius:20px;box-shadow:0 28px 70px rgba(15,27,42,.4);overflow:hidden">
+<label style="display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid #E3E7EC">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F1B2A" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<input value="{{q}}" onChange="{{onQ}}" placeholder="Ekran, kayıt no, kişi veya komut ara" aria-label="Ara" style="flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:18px;font-weight:600;color:#0F1B2A;background:transparent">
+<span style="font-family:'Geist Mono',monospace;font-size:11px;font-weight:600;color:#4A5B6D;border:1px solid #CBD3DC;border-radius:6px;padding:3px 7px">esc</span>
+</label>
+<div style="display:flex;gap:6px;padding:10px 22px;border-bottom:1px solid #EEF1F4">
+<sc-for list="{{scopes}}" as="s" hint-placeholder-count="5"><button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="{{s.style}}">{{s.label}}</button></sc-for>
+</div>
+<div style="max-height:500px;overflow:auto;padding:6px 0 10px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div style="padding:12px 22px 6px;font-family:'Geist Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.8px;color:#5A6B7D">{{g.name}}</div>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+<a href="{{it.href}}" style="{{it.style}}"><span style="{{it.tile}}">{{it.k}}</span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600;font-size:14px;color:#0F1B2A">{{it.t}}</span><span style="display:block;font-size:12px;color:#5A6B7D;margin-top:1px">{{it.m}}</span></span><span style="font-size:12px;font-weight:600;color:#4A5B6D">{{it.r}}</span><sc-if value="{{it.on}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="font-family:'Geist Mono',monospace;font-size:11px;font-weight:600;color:#08506F;border:1px solid #A7D3E6;border-radius:6px;padding:2px 6px;background:#FFFFFF">↵</span></sc-if></a>
+</sc-for>
+</sc-for>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div style="padding:28px 22px;font-size:14px;line-height:1.6;color:#4A5B6D">“{{q}}” için sonuç yok. Kayıt numarasını tam yazmayı veya <a href="#" style="font-weight:600">gelişmiş arama</a>yı deneyin.</div></sc-if>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:16px;padding:12px 22px;border-top:1px solid #E3E7EC;font-size:12px;font-weight:600;color:#4A5B6D;background:#F8F9FB"><span><span style="font-family:'Geist Mono',monospace">↑ ↓</span> seç</span><span><span style="font-family:'Geist Mono',monospace">↵</span> aç</span><span><span style="font-family:'Geist Mono',monospace">⌘ ↵</span> yeni sekmede</span><span style="margin-left:auto">Yalnız yetkili olduğunuz kayıtlar</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { q: 'balast', scope:'Tümü' }; }
+  renderVals() {
+    const q=(this.state.q||'').toLocaleLowerCase('tr');
+    const tile=(bg,fg)=>`width:34px;height:34px;flex:none;border-radius:9px;display:grid;place-items:center;font-family:Geist Mono,monospace;font-size:10px;font-weight:600;background:${bg};color:${fg}`;
+    const T={KAYITLAR:tile('#E6F2F8','#08506F'),EKRANLAR:tile('#F1F3F5','#26384A'),'KİŞİLER':tile('#E7F6EE','#05603A'),KOMUTLAR:tile('#0F1B2A','#FFFFFF'),'SON KULLANILANLAR':tile('#F1F3F5','#26384A'),'FAVORİLER':tile('#FEF3E7','#8A4108')};
+    const ALL=[
+      {g:'KAYITLAR',k:'İZN',t:'Balast tankı 2P giriş kontrolü',m:'PER-G1RKPIX3 · İş izni · MV ATLAS',r:'◷ Onay bekliyor',href:'KayitListe.dc.html'},
+      {g:'KAYITLAR',k:'RSK',t:'Römorkör halat riski: kritik bariyer',m:'RSK-0042 · Risk · TUG KORFEZ-1',r:'◐ İncelemede',href:'KayitListe.dc.html'},
+      {g:'EKRANLAR',k:'UYM',t:'Balast suyu kayıtları',m:'Uyum ve Denetim › MARPOL ve çevre',r:'',href:'#'},
+      {g:'EKRANLAR',k:'TKN',t:'Balast pompası – ekipman kartı',m:'Teknik › Ekipman ve ölçümler',r:'',href:'#'},
+      {g:'EKRANLAR',k:'EMN',t:'Emniyet kayıtları',m:'Emniyet',r:'',href:'KayitListe.dc.html'},
+      {g:'EKRANLAR',k:'RPR',t:'Raporlar',m:'Analiz',r:'',href:'Raporlar.dc.html'},
+      {g:'KİŞİLER',k:'MK',t:'Murat Kaya',m:'Başmühendis · TUG KORFEZ-1',r:'',href:'#'},
+      {g:'KOMUTLAR',k:'+',t:'Yeni iş izni',m:'Emniyet › İş izni',r:'',href:'KayitForm.dc.html'},
+      {g:'KOMUTLAR',k:'+',t:'Yeni ramak kala bildirimi',m:'Emniyet › Ramak kala',r:'',href:'TabletRamak.dc.html'},
+      {g:'KOMUTLAR',k:'⇄',t:'Gemiyi değiştir',m:'Şu an: MV ATLAS',r:'',href:'#'}];
+    const SC={'Tümü':null,'Kayıtlar':'KAYITLAR','Ekranlar':'EKRANLAR','Kişiler':'KİŞİLER','Komutlar':'KOMUTLAR'};
+    const sb='height:32px;padding:0 12px;border-radius:999px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;border:1px solid ';
+    const scopes=Object.keys(SC).map(s=>{const on=this.state.scope===s;return {label:s,on:on?'true':'false',pick:()=>this.setState({scope:s}),style:sb+(on?'#0F1B2A;background:#0B6E99;color:#FFFFFF':'#E3E7EC;background:#FFFFFF;color:#26384A')};});
+    let list;
+    if(!q){
+      list=[{g:'SON KULLANILANLAR',k:'İZN',t:'Balast tankı 2P giriş kontrolü',m:'PER-G1RKPIX3 · 10 dk önce',r:'',href:'KayitListe.dc.html'},
+            {g:'SON KULLANILANLAR',k:'EMN',t:'Emniyet kayıtları',m:'Emniyet',r:'',href:'KayitListe.dc.html'},
+            {g:'FAVORİLER',k:'★',t:'Kaptan panosu',m:'Panolar',r:'',href:'Panolar.dc.html'},
+            {g:'FAVORİLER',k:'★',t:'Sertifika bitiş takvimi',m:'Raporlar',r:'',href:'Raporlar.dc.html'}];
+    } else {
+      list=ALL.filter(x=>(x.t+' '+x.m).toLocaleLowerCase('tr').includes(q));
+    }
+    const sg=SC[this.state.scope]; if(sg) list=list.filter(x=>x.g===sg);
+    let idx=0; const order=[]; list.forEach(x=>{ if(!order.includes(x.g)) order.push(x.g); });
+    const groups=order.map(name=>({name,items:list.filter(x=>x.g===name).map(x=>{const on=idx++===0;return {...x,on,tile:T[x.g],
+      style:'display:flex;align-items:center;gap:12px;margin:0 8px;padding:10px 14px;border-radius:16px;text-decoration:none;'+(on?'background:#F0F7FB;box-shadow:inset 3px 0 0 #0B6E99':'')};})}));
+    return { q:this.state.q, onQ:(e)=>this.setState({q:e.target.value}), scopes, groups, empty: list.length===0 };
+  }
+}
+</script>
+</body>
+</html>

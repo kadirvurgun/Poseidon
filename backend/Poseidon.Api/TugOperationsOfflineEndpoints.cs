@@ -67,7 +67,9 @@ public static class TugOperationsOfflineEndpoints
         g.MapGet("/conflicts/{command:guid}", Conflict).WithName("TugOperationsOfflineConflict").Produces<TugOperationsConflictDto>();
     }
 
-    private static TugOperationsOfflinePolicy? Policy(HttpContext h) => h.RequestServices.GetRequiredService<TugOperationsOfflineSettings>().Current;
+    // OFF-09: the operator policy restricted by the tenant's approved offline policy setting (shared operator object never mutated).
+    private static TugOperationsOfflinePolicy? Policy(HttpContext h) => Actor(h) is { } a
+        ? OfflineTenantPolicy.ApplyShared(h, a.TenantId, OfflinePolicySettingsPolicy.TugOperations, h.RequestServices.GetRequiredService<TugOperationsOfflineSettings>().Current) : null;
     private static TrustedActor? Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
     private static DateTimeOffset Now(HttpContext h) { var now = TugReadinessHttp.Now(h).ToUniversalTime(); return now.AddTicks(-(now.Ticks % 10)); }
     private static string Authority(TrustedActor a) => RegisterStorage.Hash(string.Join(',', a.Permissions.Where(p => p.StartsWith("tug.", StringComparison.Ordinal) ||

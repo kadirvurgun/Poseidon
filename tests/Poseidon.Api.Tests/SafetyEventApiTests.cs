@@ -35,7 +35,7 @@ public sealed partial class DirectoryWorkspaceTests
     private static void SafetyMember(IServiceProvider services, Guid actor)
     {
         var settings = services.GetRequiredService<FederationSettings>(); var m = settings.Memberships[0];
-        settings.Memberships = [.. settings.Memberships, m with { Subject = "synthetic-safety-" + actor.ToString("N"), ActorId = actor }];
+        settings.Memberships = [.. settings.Memberships, m with { Subject = "synthetic-safety-" + actor.ToString("N"), ActorId = actor, ActorKind = "Human", Permissions = [.. m.Permissions.Except(SafetyPermissions), SafetyEventPolicy.ReadPermission, SafetyEventPolicy.ActionWritePermission] }];
     }
     private string SafetyPath(string suffix = "") => "safety-events" + suffix + "?vesselId=" + SeedVessel.Id;
     private async Task<SafetyEventDto> SafetyView(HttpClient c, Guid id) => (await c.GetFromJsonAsync<SafetyEventDto>("/api/v1/" + SafetyPath("/" + id), Ct))!;
@@ -88,7 +88,7 @@ public sealed partial class DirectoryWorkspaceTests
             new SafetyEventTriageCommand(submitted.Version, "TRIAGE", "HIGH", "YES", "FICTIONAL line failure with potential for serious injury")));
         Assert.Equal(("TRIAGED", "HIGH", "UNCONFIGURED"), (triaged.State, triaged.Severity, triaged.SeverityPolicy));
         var page = (await c.GetFromJsonAsync<SafetyEventPageDto>("/api/v1/" + SafetyPath(), Ct))!;
-        Assert.Equal("BLOCKERS_PRESENT", page.Blockers.State);
+        Assert.Equal("BLOCKERS_PRESENT", page.Blockers!.State);
         Assert.Contains(page.Blockers.Items, b => b.EventId == draft.Id && b.Reason == "HIGH_SEVERITY_OPEN" && b.Blocking);
         Assert.DoesNotContain(page.Items, i => i.Id == other.Id);
         var message = await RiskOk<SafetyEventDto>(await Send(c, SafetyPath($"/{draft.Id}/messages"), new SafetyEventMessageCommand(Guid.NewGuid(), "TEAM_ONLY", "FICTIONAL team note")));
@@ -154,7 +154,7 @@ public sealed partial class DirectoryWorkspaceTests
         SafetyActor(host.Services, reviewer, SafetyPermissions); await Token(c);
         var closed = await RiskOk<SafetyEventDto>(await Send(c, SafetyPath($"/{draft.Id}/close"), new SafetyEventReasonCommand(effective.Version, "FICTIONAL all actions verified and effective")));
         Assert.Equal(("CLOSED", reviewer, "EFFECTIVE"), (closed.State, closed.ClosedBy!.Value, closed.Effectiveness));
-        Assert.DoesNotContain((await c.GetFromJsonAsync<SafetyEventPageDto>("/api/v1/" + SafetyPath(), Ct))!.Blockers.Items, b => b.EventId == draft.Id);
+        Assert.DoesNotContain((await c.GetFromJsonAsync<SafetyEventPageDto>("/api/v1/" + SafetyPath(), Ct))!.Blockers!.Items, b => b.EventId == draft.Id);
 
         await using var db = Db();
         Assert.Equal(2, await db.SafetyEventReceipts.CountAsync(r => r.ActorId == reporter && r.ResourceId == draft.Id && r.Action == "SafetyEventCreate" || r.ActorId == reporter && r.Action == "SafetyEventUpdate" && r.ResourceId == draft.Id, Ct));
@@ -267,7 +267,7 @@ public sealed partial class DirectoryWorkspaceTests
         await AssertCode(await DeliverSafety(c, e, capture with { CommandId = Guid.NewGuid() }), HttpStatusCode.Conflict, "offline_event_exists");
         var view = await SafetyView(c, capture.EventId);
         Assert.Equal(("DRAFT", "OFFLINE", SafetyEventPolicy.Named), (view.State, view.Origin, view.ReportingMode)); // submit stays online
-        Assert.Equal("CONFIGURED_UNVERIFIED", (await c.GetFromJsonAsync<SafetyEventPageDto>("/api/v1/" + SafetyPath(), Ct))!.Capabilities.Offline.State);
+        Assert.Equal("CONFIGURED_UNVERIFIED", (await c.GetFromJsonAsync<SafetyEventPageDto>("/api/v1/" + SafetyPath(), Ct))!.Capabilities!.Offline.State);
 
         using (var renewed = await Send(c, SafetyOfflinePath(e.Id, "renew"), new { })) Assert.Equal(HttpStatusCode.OK, renewed.StatusCode);
         using (var revoked = await Send(c, SafetyOfflinePath(e.Id, "revoke"), new { })) Assert.Equal(HttpStatusCode.OK, revoked.StatusCode);

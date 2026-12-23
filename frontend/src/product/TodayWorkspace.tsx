@@ -1,18 +1,21 @@
 import { localizedCopy, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import * as api from './api';
 import * as service from './today-api';
 import { loginHref } from './workspace-location';
 import { dueReason, dueState } from './maintenance-copy';
 import { todayTugCopy } from './today-tug-copy';
 import { TodayTugExplanation } from './TodayTugExplanation';
-import { Anchor, ArrowLeft, ArrowUpRight, CircleHelp, Info, RefreshCw, Ship, TriangleAlert } from 'lucide-react';
+import { Anchor, ArrowLeft, ArrowUpRight, CircleHelp, Info, Ship, TriangleAlert } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Card } from '../components/ui/card';
 import { TodayOverview } from './TodayOverview';
-import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns';
+import { EnterpriseActions, EnterprisePagination, RefreshButton } from './EnterprisePatterns';
+import { DateTimeText } from '../components/DateTimeText';
+import { presentTitle } from '../lib/synthetic-text';
+import { cardsCopy } from '../components/cards/cards-copy';
 const copy = localizedCopy("TodayWorkspace_tsx_copy");
 type Load<T> = {
     state: 'loading';
@@ -127,17 +130,28 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
       </Card>;
     })}</div>
     <EnterpriseActions align="between" className="enterprise-vessel-pagination">
-      <Button variant="ghost" disabled={offline} onClick={refresh}><RefreshCw aria-hidden="true"/>{t.refresh}</Button>
+      <RefreshButton variant="ghost" disabled={offline} onClick={refresh} label={t.refresh}/>
       <EnterprisePagination label={t.select} previous={t.previous} next={t.next} previousDisabled={!offset || offline} nextDisabled={!vessels.data.hasMore || offline || offset >= 100000} onPrevious={() => { setVessels({ state: 'loading' }); setOffset(v => Math.max(0, v - 25)); }} onNext={() => { setVessels({ state: 'loading' }); setOffset(v => v + 25); }}/>
     </EnterpriseActions></>}</section>;
-    return <section aria-label={localizedText(language, "pairs.m_14d5741b2e6e2585")} aria-busy={!offline && data.state === 'loading'} data-today-state={offline ? 'offline' : data.state}><EnterpriseActions align="start" className="today-card-toolbar" aria-label={localizedText(language, "pairs.m_76ee6d9d280d1972")}><Button variant="outline" disabled={offline || data.state === 'loading'} onClick={refresh}><RefreshCw aria-hidden="true"/>{t.refresh}</Button><Button variant="ghost" onClick={() => onNavigate('/app/today')}><ArrowLeft data-inline-navigation-icon aria-hidden="true"/>{t.switch}</Button></EnterpriseActions>
-    {data.state === 'loading' ? <p role="status">{offline ? t.offlineEmpty : t.loading}</p> : data.state === 'error' ? <TodayError code={data.status} contract={data.contract} retry={refresh} offline={offline} t={t}/> : <>
-      <h2>{t.context}: {data.data.vessel.kind === 'Tug' ? (localizedText(language, "pairs.m_306aaabcb4e04a9f")) : (localizedText(language, "pairs.m_bb1dbfbac5d5c650"))} · {data.data.vessel.code} · {data.data.vessel.name}</h2>
-      <p role="status">{offline ? t.offline : t.stale}</p><p>{t.read}: <time dateTime={data.data.readAt}>{data.data.readAt}</time></p>
-      <TodayViewStateNotice state={data.data.viewState} t={t}/>
+    // DESIGN-02 (Main.dc.html): one muted context line under the title (vehicle · code · name · server read time, the compact
+    // composition notice) with the page actions (Refresh, Switch vehicle) as small buttons at its end. The staleness hint stays
+    // for assistive technology and on the Refresh button; offline speaks visibly.
+    const toolbar = <EnterpriseActions align="end" className="today-card-toolbar" aria-label={localizedText(language, "pairs.m_76ee6d9d280d1972")}><RefreshButton size="sm" title={t.stale} disabled={offline || data.state === 'loading'} onClick={refresh} label={t.refresh}/><Button variant="ghost" size="sm" onClick={() => onNavigate('/app/today')}><ArrowLeft data-inline-navigation-icon aria-hidden="true"/>{t.switch}</Button></EnterpriseActions>;
+    return <section aria-label={localizedText(language, "pairs.m_14d5741b2e6e2585")} aria-busy={!offline && data.state === 'loading'} data-today-state={offline ? 'offline' : data.state}>
+    {data.state === 'loading' ? <><div className="today-context-line">{toolbar}</div><p role="status">{offline ? t.offlineEmpty : t.loading}</p></> : data.state === 'error' ? <><div className="today-context-line">{toolbar}</div><TodayError code={data.status} contract={data.contract} retry={refresh} offline={offline} t={t}/></> : <>
+      <div className="today-context-line">
+        <h2 className="today-context-line__vessel"><span className="sr-only">{t.context}: </span>{data.data.vessel.kind === 'Tug' ? (localizedText(language, "pairs.m_306aaabcb4e04a9f")) : (localizedText(language, "pairs.m_bb1dbfbac5d5c650"))} · {data.data.vessel.code} · {presentTitle(data.data.vessel.name)}</h2>
+        <span className="today-context-line__read">{t.read}: <DateTimeText value={data.data.readAt}/></span>
+        <TodayViewStateNotice state={data.data.viewState} t={t}/>
+        {toolbar}
+      </div>
+      <p role="status" className={offline ? 'today-offline-note' : 'sr-only'}>{offline ? t.offline : t.stale}</p>
       <TodayOverview data={data.data} language={language}/>
-      <h3>{t.coverage}</h3><ul className="today-source-coverage">{data.data.coverage.map(c => <li key={c.source}>{t[c.source as keyof typeof t]}: {t[c.status as keyof typeof t]}</li>)}</ul>
-      {data.data.cards.items.length === 0 && <p>{t.empty}</p>}
+      <div className="today-layout">
+        <TodayBoard data={data.data} language={language} t={t} onNavigate={onNavigate}/>
+        <aside className="today-panel today-coverage-panel"><div className="today-panel__head"><h3>{t.coverage}</h3></div><ul className="today-source-coverage">{data.data.coverage.map(c => <li key={c.source} data-status={c.status}>{t[c.source as keyof typeof t]}: {t[c.status as keyof typeof t]}</li>)}</ul></aside>
+      </div>
+      {data.data.cards.items.length === 0 ? <p>{t.empty}</p> : <h3 className="today-all-items">{cardsCopy[language].allItems}</h3>}
       {data.data.cards.items.map(card => {
                 const open = expanded === card.key;
                 const disclosureId = card.key === 'regulatory-draft' ? 'today-why' : `today-why-${card.key.replace(/[^a-z0-9-]/g, '-')}`;
@@ -160,6 +174,34 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
     </>}
   </section>;
 }
+// DESIGN-02 (Main.dc.html "Bugün", PO 14.12.2026): "My work" is one dense table of the items the server returned, in the
+// server's order (Attention, Review, Advisory). Nothing is added, ranked or coloured green by the browser; the next-step link
+// is the item's own link, and the detailed cards with their "Why?" disclosure stay below. No in-page tabs.
+function TodayBoard({ data, language, t, onNavigate }: {
+    data: service.Today;
+    language: AppLocale;
+    t: Record<keyof typeof copy.en, string>;
+    onNavigate: (href: string) => void;
+}) {
+    const c = cardsCopy[language], items = data.cards.items, headingId = useId();
+    if (items.length === 0)
+        return null;
+    const word = (key: string) => t[key as keyof typeof t] ?? key;
+    const tugRef = (key: string) => key.startsWith('tug-job:') ? ` · ${key.slice('tug-job:'.length, 'tug-job:'.length + 8)}` : '';
+    const open = (href: string) => (event: { preventDefault: () => void }) => { event.preventDefault(); onNavigate(href); };
+    return <section className="today-board today-panel" data-testid="today-board" aria-labelledby={headingId}>
+      <div className="today-panel__head"><h3 id={headingId}>{c.myWork}</h3></div>
+      <div className="today-panel__scroll"><table className="today-table">
+        <thead><tr><th scope="col">{c.colRecord}</th><th scope="col">{c.reason}</th><th scope="col">{c.colNextStep}</th><th scope="col">{c.colPriority}</th></tr></thead>
+        <tbody>{items.map(card => <tr key={card.key} data-priority={card.priority}>
+          <td>{word(card.source)}{tugRef(card.key)}</td>
+          <td>{word(card.reason)}</td>
+          <td><a href={card.href} onClick={open(card.href)}>{word(card.nextAction)}</a></td>
+          <td><Badge tone={todayPriorityTone(card.priority)}>{word(card.priority)}</Badge></td>
+        </tr>)}</tbody>
+      </table></div>
+    </section>;
+}
 function TodayError({ code, contract, retry, offline, t }: {
     code: number;
     contract?: boolean;
@@ -180,7 +222,9 @@ function TodayViewStateNotice({ state, t }: {
 }) {
     const Icon = state === 'Ready' ? Info : TriangleAlert;
     const text = state === 'Ready' ? t.viewReady : state === 'Empty' ? t.viewEmpty : state === 'Partial' ? t.viewPartial : t.viewUnavailable;
-    return <p className="today-view-state" data-view-state={state}><Icon aria-hidden="true"/>{text}</p>;
+    // DESIGN-02: one compact line (icon + text, truncated); focusing or tapping it shows the whole explanation, and the full
+    // text is always in the DOM (title + accessible text), so the honesty caveat is never hidden.
+    return <p className="today-view-state" data-view-state={state} tabIndex={0} title={text}><Icon aria-hidden="true"/>{text}</p>;
 }
 function TodayCardSource({ source, language, t }: {
     source: service.TodaySourceRef;
@@ -191,7 +235,7 @@ function TodayCardSource({ source, language, t }: {
       <div><dt>{t.sourceOwner}</dt><dd>{t[source.owner]}</dd></div>
       <div><dt>{localizedText(language, "pairs.m_2e37798ea762793a")}</dt><dd>{t[source.kind as keyof typeof t]} · {source.id}</dd></div>
       <div><dt>{localizedText(language, "pairs.m_291f25245b3342d1")}</dt><dd>{source.revision ?? t.noRevision}</dd></div>
-      <div><dt>{t.sourceSaved}</dt><dd>{source.savedAt ? <time dateTime={source.savedAt}>{source.savedAt}</time> : t.noRevision}</dd></div>
+      <div><dt>{t.sourceSaved}</dt><dd>{source.savedAt ? <DateTimeText value={source.savedAt}/> : t.noRevision}</dd></div>
     </dl>;
 }
 function TodayExplanation({ why, language, t }: {
@@ -201,14 +245,14 @@ function TodayExplanation({ why, language, t }: {
 }) {
     return <><p>{t[why.reason as keyof typeof t]}</p><p>{t.rule}: {why.rule}</p>
     {why.source && <dl className="today-why-lineage" aria-label={localizedText(language, "pairs.m_b8ae2d08ef1646de")}><div><dt>{localizedText(language, "pairs.m_10c331bd1a515ec2")}</dt><dd>{t[why.source.kind as keyof typeof t]}</dd></div><div><dt>{localizedText(language, "pairs.m_2e37798ea762793a")}</dt><dd>{why.source.id}</dd></div><div><dt>{localizedText(language, "pairs.m_291f25245b3342d1")}</dt><dd>{why.source.revision ?? t.unknown}</dd></div></dl>}
-    <p>{t.read}: <time dateTime={why.readAt}>{why.readAt}</time></p><p>{t.currentOwner}: {why.owner ?? t.unknown}</p>
+    <p>{t.read}: <DateTimeText value={why.readAt}/></p><p>{t.currentOwner}: {why.owner ?? t.unknown}</p>
     {why.inputs && <p>{t.counts}: {why.inputs.known} / {why.inputs.missing} / {why.inputs.unknown}</p>}
     {why.tug && <TodayTugExplanation detail={why.tug} language={language}/>}
     {why.maintenance && <><p>{dueState(why.maintenance.calculation.state, language === 'en')} · {dueReason(why.maintenance.calculation.reason, language === 'en')}</p>
       <p>{t.lineage}: {why.maintenance.planRevision} / {why.maintenance.assetRevision}</p><p>{t.currentAsset}: {why.maintenance.currentAssetRevision ?? t.unknown}</p>
       <p>{t.planReference}: {why.maintenance.planId}</p><p>{t.assetReference}: {why.maintenance.assetId}</p>
       <p>{t.algorithm}: {why.maintenance.calculation.algorithm}</p><p>{t.observationAssessment}: {why.maintenance.observationState === 'NotRequested' ? t.noObservation : dueReason(why.maintenance.observationState, language === 'en')}</p>
-      <p>{t.boundary}: {why.maintenance.calculation.nextDueDate ?? t.unknown} / {why.maintenance.calculation.nextDueMeter ?? t.unknown}</p></>}
+      <p>{t.boundary}: <DateTimeText value={why.maintenance.calculation.nextDueDate} language={language} empty={t.unknown}/> / {why.maintenance.calculation.nextDueMeter ?? t.unknown}</p></>}
     <p>{t.provenance}: {why.provenance}</p><p>{t.saved}: {why.savedAt ?? t.unknown}</p><p>{t.observed}: {why.sourceObservedAt ?? t.unknown}</p><p>{t.freshness}</p>
     <p>{t.blockers}</p><ul>{why.blockers.map(b => <li key={b}>{t[b as keyof typeof t]}</li>)}</ul></>;
 }

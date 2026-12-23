@@ -4,6 +4,8 @@ using Poseidon.Domain;
 namespace Poseidon.Persistence.Seeding;
 
 // Explicit fictional records; no law text, approval, credentials, or human signature.
+// U-08 (PO UAT 05.12.2026): Turkish display text for new seeds; the KURGUSAL (fictional) and unverified marks stay.
+// Records seeded earlier keep their stored revision (hashed history is not rewritten); the UI translates their legacy text.
 public static class RegulatoryRegisterFixtures
 {
     public static Guid SourceId(Guid tenant) => FixtureId(tenant, 1);
@@ -24,9 +26,9 @@ public static class RegulatoryRegisterFixtures
             {
                 var id = kind == "Source" ? sourceId : RequirementId(tenant.Id);
                 if (await db.RegisterDrafts.FindAsync([tenant.Id, kind, id], token) != null) continue;
-                var content = kind == "Source" ? new RegisterContent { Title = new("Known", "FICTIONAL training source — unverified"),
+                var content = kind == "Source" ? new RegisterContent { Title = new("Known", "KURGUSAL eğitim kaynağı — doğrulanmamış"),
                     Locator = new("Known", "synthetic-demo/reg-source-draft-v1"), Declaration = new("Unknown"), ObservedAt = new("Unknown") }
-                    : new RegisterContent { Instrument = new("Known", "FICTIONAL preparation example"), Declaration = new("Unknown"), ObservedAt = new("Unknown") };
+                    : new RegisterContent { Instrument = new("Known", "KURGUSAL hazırlık örneği — doğrulanmamış"), Declaration = new("Unknown"), ObservedAt = new("Unknown") };
                 var draft = new RegisterDraft { TenantId = tenant.Id, Id = id, Kind = kind, ContentJson = RegisterStorage.Serialize(content),
                     Revision = 1, SavedAt = db.Clock.GetUtcNow(), Provenance = "SyntheticUnverified" };
                 db.RegisterDrafts.Add(draft);

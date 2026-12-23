@@ -3,6 +3,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePagination } from './EnterprisePatterns';
+import { useSavedSteps } from './form-rules'
 import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import { certificatesApi, type CertificateDto } from './certificates-api';
@@ -11,10 +12,14 @@ import type { CertificateAssertionCapabilities, CertificateAssertionPage, Certif
 import { CertificateAssertionSummary } from './CertificateAssertionSummary';
 import { assertionStateLabel } from './certificate-copy';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
+import { DateTimeText } from '../components/DateTimeText';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 type Props = {
     vessel: string;
     record: CertificateDto;
     enabled: boolean;
+    /** The certificate form holds unsaved edits: a statement about the saved certificate waits. */
+    unsaved?: boolean;
     language: AppLocale;
     onDirty: (value: boolean) => void;
     onSaving: (value: boolean) => void;
@@ -29,7 +34,8 @@ type Draft = {
     rationale: string;
 };
 const identity = (user: Session | undefined) => user?.authenticated && user.canRead && isGuid(user.actorId) && isGuid(user.tenantId) ? user.tenantId + '/' + user.actorId : null;
-export function CertificateAssertionPanel({ vessel, record, enabled, language, onDirty, onSaving, onRecorded }: Props) {
+export function CertificateAssertionPanel({ vessel, record, enabled: ready, unsaved = false, language, onDirty, onSaving, onRecorded }: Props) {
+    const steps = useSavedSteps(unsaved, language), enabled = ready && !unsaved;
     const en = language === 'en', id = useId(), epoch = useWorkspaceRevalidation(), resource = vessel + '/' + record.id + '/' + record.version;
     const available = enabled && navigator.onLine && document.visibilityState !== 'hidden';
     const [activation, setActivation] = useState({ resource, available, generation: 0 });
@@ -168,22 +174,22 @@ export function CertificateAssertionPanel({ vessel, record, enabled, language, o
     <h2>{localizedText(en, "pairs.m_a1c1074f4efc25a4")}</h2>
     <p>{localizedText(en, "pairs.m_3de689da598185e7")}</p>
     {current?.failed && <p role="alert">{localizedText(en, "pairs.m_159cd18edf09f095")}</p>}
-    {!show ? <><p role="status">{localizedText(en, "pairs.m_54b3dd15d3148d94")}</p><Button variant="outline" disabled={!available || busy} onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_42245bd48b823cfa")}</Button></> : <>
+    {unsaved ? <EnterpriseActions layout="form">{steps.reason}<Button {...steps.step()}>{localizedText(en, "pairs.m_effd4eb0076d537f")}</Button></EnterpriseActions> : !show ? <><p role="status">{localizedText(en, "pairs.m_54b3dd15d3148d94")}</p><Button variant="outline" disabled={!available || busy} onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_42245bd48b823cfa")}</Button></> : <>
       {saved && saved.owner === owner && <CertificateAssertionSummary value={saved.value} language={language}/>}
-      {failure && <p role="alert">{pending ? (localizedText(en, "pairs.m_27ea1b9e92a5e72f")) : failure.status === 409 ? (localizedText(en, "pairs.m_dae99283735e5d14")) : (localizedText(en, "pairs.m_af09a82569c58fda"))}</p>}
+      {failure && <p role="alert">{pending ? (localizedText(en, "pairs.m_27ea1b9e92a5e72f")) : failure.status === 409 ? (isVersionConflict(failure.status, failure.code) ? localizedText(en, "pairs.m_dae99283735e5d14") : businessProblemMessage(failure.code, language)) : (localizedText(en, "pairs.m_af09a82569c58fda"))}</p>}
       {!samePin && <p role="alert">{localizedText(en, "pairs.m_00c8d2fbf478b69e")}</p>}
-      {(failure?.status === 409 || !samePin) && <Button variant="outline" disabled={busy || !!pending} onClick={() => { setFailure(null); retry(n => n + 1); }}>{localizedText(en, "pairs.m_e7646bd46fc2d833")}</Button>}
+      {(failure?.status === 409 && isVersionConflict(failure.status, failure.code) || !samePin) && <Button variant="outline" disabled={busy || !!pending} onClick={() => { setFailure(null); retry(n => n + 1); }}>{localizedText(en, "pairs.m_e7646bd46fc2d833")}</Button>}
       {!caps?.canRecord && <p>{localizedText(en, "pairs.m_6115778ce02c6bc3")}</p>}
-      <form noValidate aria-label={localizedText(en, "pairs.m_59fc932362759b0e")} onSubmit={event => { event.preventDefault(); void save(); }}>
-        <EnterpriseFormGrid disabled={!mayRecord}><legend>{localizedText(en, "pairs.m_edf01e94aec371f2")}</legend>
-          <EnterpriseField htmlFor={id + '-authority'} label={localizedText(en, "pairs.m_46ef5b85b0d74792")}><select id={id + '-authority'} aria-required="true" aria-invalid={validation && !draft?.authorityId} aria-describedby={validation ? id + '-errors' : undefined} value={draft?.authorityId ?? ''} onChange={event => edit({ authorityId: event.target.value, state: '' })}><option value="">{localizedText(en, "pairs.m_5e5183b20ee82038")}</option>{caps?.authorities.map((authority, index) => <option key={authority.id} value={authority.id}>{localizedText(en, "pairs.m_b5cdede00947cbdf")} {index + 1} · {authority.roleId.slice(-8)}</option>)}</select></EnterpriseField>
-          <EnterpriseField htmlFor={id + '-state'} label={localizedText(en, "pairs.m_beb5d55fe5db19b4")}><select id={id + '-state'} aria-required="true" aria-invalid={validation && !draft?.state} aria-describedby={validation ? id + '-errors' : undefined} value={draft?.state ?? ''} onChange={event => { const state = allowed?.states.find(state => state === event.target.value); edit({ state: state ?? '' }); }}><option value="">{localizedText(en, "pairs.m_d584684d80840c3b")}</option>{allowed?.states.map(state => <option key={state} value={state}>{assertionStateLabel(state, en)}</option>)}</select></EnterpriseField>
-          <EnterpriseField htmlFor={id + '-reason'} label={localizedText(en, "pairs.m_bd6d806b3b63db83")}><textarea id={id + '-reason'} value={draft?.rationale ?? ''} maxLength={2000} rows={4} aria-required="true" aria-invalid={validation} aria-describedby={validation ? id + '-errors' : undefined} onChange={event => edit({ rationale: event.target.value })}/></EnterpriseField>
+      <form className="form-sheet" noValidate aria-label={localizedText(en, "pairs.m_59fc932362759b0e")} onSubmit={event => { event.preventDefault(); void save(); }}>
+        <EnterpriseFormGrid columns disabled={!mayRecord}><legend>{localizedText(en, "pairs.m_edf01e94aec371f2")}</legend>
+          <EnterpriseField required htmlFor={id + '-authority'} label={localizedText(en, "pairs.m_46ef5b85b0d74792")}><select id={id + '-authority'} aria-required="true" aria-invalid={validation && !draft?.authorityId} aria-describedby={validation ? id + '-errors' : undefined} value={draft?.authorityId ?? ''} onChange={event => edit({ authorityId: event.target.value, state: '' })}><option value="">{localizedText(en, "pairs.m_5e5183b20ee82038")}</option>{caps?.authorities.map((authority, index) => <option key={authority.id} value={authority.id}>{localizedText(en, "pairs.m_b5cdede00947cbdf")} {index + 1} · {authority.roleId.slice(-8)}</option>)}</select></EnterpriseField>
+          <EnterpriseField required htmlFor={id + '-state'} label={localizedText(en, "pairs.m_beb5d55fe5db19b4")}><select id={id + '-state'} aria-required="true" aria-invalid={validation && !draft?.state} aria-describedby={validation ? id + '-errors' : undefined} value={draft?.state ?? ''} onChange={event => { const state = allowed?.states.find(state => state === event.target.value); edit({ state: state ?? '' }); }}><option value="">{localizedText(en, "pairs.m_d584684d80840c3b")}</option>{allowed?.states.map(state => <option key={state} value={state}>{assertionStateLabel(state, en)}</option>)}</select></EnterpriseField>
+          <EnterpriseField required size="full" htmlFor={id + '-reason'} label={localizedText(en, "pairs.m_bd6d806b3b63db83")}><textarea id={id + '-reason'} value={draft?.rationale ?? ''} maxLength={2000} rows={4} aria-required="true" aria-invalid={validation} aria-describedby={validation ? id + '-errors' : undefined} onChange={event => edit({ rationale: event.target.value })}/></EnterpriseField>
         </EnterpriseFormGrid>
-        {validation && <p role="alert" id={id + '-errors'}>{localizedText(en, "pairs.m_daf61f1ae2a7c169")}</p>}
-        <EnterpriseActions aria-label={localizedText(en, "pairs.m_1dd4b59b38469926")}><Button variant="outline" disabled={busy || !!pending || !draft} onClick={() => { setDraft(null); setValidation(false); setFailure(null); onDirty(false); retry(n => n + 1); }}>{localizedText(en, "pairs.m_8f20e790467db10e")}</Button><Button type="submit" disabled={busy || !owner || !caps?.canRecord || !samePending || !pending && !mayRecord}>{pending ? (localizedText(en, "pairs.m_ad397a1907a280a4")) : (localizedText(en, "pairs.m_effd4eb0076d537f"))}</Button></EnterpriseActions>
+        {validation && <p role="alert" className="field-error" id={id + '-errors'}>{localizedText(en, "pairs.m_daf61f1ae2a7c169")}</p>}
+        <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_1dd4b59b38469926")}><Button variant="outline" disabled={busy || !!pending || !draft} onClick={() => { setDraft(null); setValidation(false); setFailure(null); onDirty(false); retry(n => n + 1); }}>{localizedText(en, "pairs.m_8f20e790467db10e")}</Button><Button type="submit" disabled={busy || !owner || !caps?.canRecord || !samePending || !pending && !mayRecord}>{pending ? (localizedText(en, "pairs.m_ad397a1907a280a4")) : (localizedText(en, "pairs.m_effd4eb0076d537f"))}</Button></EnterpriseActions>
       </form>
-      <section aria-label={localizedText(en, "pairs.m_d04de9c6f5577ad8")}><h3>{localizedText(en, "pairs.m_59f537bf32230298")}</h3>{!current?.page?.items.length && <p>{localizedText(en, "pairs.m_7246c9826bbe30d9")}</p>}{current?.page?.items.map(value => <details key={value.id}><summary>{localizedText(en, "pairs.m_535a68fb1925e166")} {value.revision} · {value.savedAt}</summary><CertificateAssertionSummary value={value} language={language}/></details>)}<EnterprisePagination label={localizedText(en, "pairs.m_bc8a7f634882d839")} previous={localizedText(en, "pairs.m_f084ff31f80ea85b")} next={localizedText(en, "pairs.m_40f5165d595b3230")} previousDisabled={!offset || retained || busy} nextDisabled={!current?.page?.hasMore || retained || busy} onPrevious={() => setOffset(n => Math.max(0, n - 25))} onNext={() => setOffset(n => n + 25)}/></section>
+      <section aria-label={localizedText(en, "pairs.m_d04de9c6f5577ad8")}><h3>{localizedText(en, "pairs.m_59f537bf32230298")}</h3>{!current?.page?.items.length && <p>{localizedText(en, "pairs.m_7246c9826bbe30d9")}</p>}{current?.page?.items.map(value => <details key={value.id}><summary>{localizedText(en, "pairs.m_535a68fb1925e166")} {value.revision} · <DateTimeText value={value.savedAt}/></summary><CertificateAssertionSummary value={value} language={language}/></details>)}<EnterprisePagination label={localizedText(en, "pairs.m_bc8a7f634882d839")} previous={localizedText(en, "pairs.m_f084ff31f80ea85b")} next={localizedText(en, "pairs.m_40f5165d595b3230")} previousDisabled={!offset || retained || busy} nextDisabled={!current?.page?.hasMore || retained || busy} onPrevious={() => setOffset(n => Math.max(0, n - 25))} onNext={() => setOffset(n => n + 25)}/></section>
     </>}
   </section>;
 }

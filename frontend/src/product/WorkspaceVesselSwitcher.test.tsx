@@ -14,7 +14,7 @@ const tenant = '10000000-0000-0000-0000-000000000001', actor = '10000000-0000-00
 const first = '30000000-0000-0000-0000-000000000001', second = '30000000-0000-0000-0000-000000000002'
 const session: Session = { authenticated: true, canRead: true, actorId: actor, tenantId: tenant, tenantName: 'FICTIONAL workspace',
   csrfToken: 'synthetic-only', setupRequired: false, canReadCompanies: false, canCreate: false, canSearch: false }
-const rows = [first, second].map((id, i) => ({ id, companyId: tenant, code: `SYN-${i + 1}`, name: `FICTIONAL vessel ${i + 1}`, kind: 'Ship' as const, version: 1, canEdit: false }))
+const rows = [first, second].map((id, i) => ({ id, companyId: tenant, code: `SYN-${i + 1}`, name: `FICTIONAL vessel ${i + 1}`, kind: 'Ship' as const, status: 'Active' as const, version: 1, canEdit: false }))
 const page = { items: rows, offset: 0, limit: 25, hasMore: false }
 const context = (): WorkspaceContext => ({ tenantId: tenant, actorId: actor, roleContext: { state: 'Missing', roles: [], catalogVersion: null },
   company: { id: tenant, code: 'SYN-CO', name: 'FICTIONAL company' }, vessel: { ...rows[1] } })
@@ -145,5 +145,17 @@ describe('DEV-021 / T-S2-002 authorized vessel context switch; authored, executi
     ['/app/tug-job-detail/old-job', 'Tug', '/app/fleet/' + second],
   ] as const)('keeps compatible workspace context without carrying old record references: %s', (path, kind, expected) => {
     expect(vesselContextHref(path, second, kind)).toBe(expected)
+  })
+})
+
+describe('B1 retired vessel in the vessel switcher', () => {
+  it('marks a retired vessel Inactive and keeps it selectable for reading its history', async () => {
+    vi.mocked(vessels).mockResolvedValue({ ...page, items: [rows[0], { ...rows[1], status: 'Retired' as const }] })
+    const user = userEvent.setup(); render(<WorkspaceVesselSwitcher {...props} />)
+    const retired = await screen.findByRole('button', { name: 'SYN-2 · FICTIONAL vessel 2 · Ship · Inactive' })
+    expect(retired).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'SYN-1 · FICTIONAL vessel 1 · Ship' })).toBeDisabled()
+    await user.click(retired)
+    expect(loadWorkspaceContext).toHaveBeenCalledWith(tenant, actor, second, expect.any(AbortSignal))
   })
 })

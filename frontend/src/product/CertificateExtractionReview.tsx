@@ -5,18 +5,24 @@ import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
-import { EnterpriseActions } from './EnterprisePatterns';
+import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns';
+import { useSavedSteps } from './form-rules'
 import { ApiError, session as readSession, type Session } from './api';
 import { isGuid } from './identifiers';
 import { certificatesApi, type CertificateDto } from './certificates-api';
 import { certificateExtractionApi, freezeExtraction, type CertificateExtraction, type ConfirmableField, type ExtractionAttempt, type ExtractionField } from './certificate-extraction-api';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import './certificate-extraction.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 export type CertificateExtractionReviewProps = {
     vessel: string;
     certificateId: string;
     expectedVersion: number;
     enabled: boolean;
+    /** The certificate form holds unsaved edits: reading the saved document waits. */
+    unsaved?: boolean;
     language: AppLocale;
     onDirty: (value: boolean) => void;
     onSaving: (value: boolean) => void;
@@ -32,7 +38,8 @@ type Preview = {
     resource: string;
     source: CertificateExtraction;
 };
-export function CertificateExtractionReview({ vessel, certificateId, expectedVersion, enabled, language, onDirty, onSaving, onApplied }: CertificateExtractionReviewProps) {
+export function CertificateExtractionReview({ vessel, certificateId, expectedVersion, enabled: ready, unsaved = false, language, onDirty, onSaving, onApplied }: CertificateExtractionReviewProps) {
+    const steps = useSavedSteps(unsaved, language), enabled = ready && !unsaved;
     const en = language === 'en', id = useId(), epoch = useWorkspaceRevalidation(), resource = `${vessel}/${certificateId}/${expectedVersion}`;
     const mayRead = enabled && navigator.onLine && document.visibilityState !== 'hidden';
     const [activation, setActivation] = useState({ resource, mayRead, generation: 0 });
@@ -193,25 +200,25 @@ export function CertificateExtractionReview({ vessel, certificateId, expectedVer
     const show = mayRead && !!owner && (!retained || !!current) && (!pending || samePending);
     return <section className="certificate-extraction" aria-label={localizedText(en, "pairs.m_cfa97825239771a3")} aria-busy={busy}>
     <div className="enterprise-section-header"><div><h3>{localizedText(en, "pairs.m_55a4d63f3a4a6d6a")}</h3><p>{localizedText(en, "pairs.m_92f67b3ae863312d")}</p></div><Badge tone="info">{localizedText(en, "pairs.m_8701cef409d436a7")}</Badge></div>
-    {!show ? <><p role="status">{localizedText(en, "pairs.m_986675e9e04b28b9")}</p><Button type="button" variant="outline" disabled={!mayRead || busy} onClick={() => reauthorize(n => n + 1)}>{localizedText(en, "pairs.m_d67c28865e23af5e")}</Button></> : <>
-      {failure && <p role="alert">{pending ? (localizedText(en, "pairs.m_6c13494cf11f12dd")) : failure.status === 409 ? (localizedText(en, "pairs.m_b76a99ceff4977a4")) : failure.code === 'ocr_capability_unavailable' ? (localizedText(en, "pairs.m_dbaed08e117db708")) : (localizedText(en, "pairs.m_fa76ab31b0359504"))}</p>}
+    {unsaved ? <EnterpriseActions layout="form">{steps.reason}<Button variant="outline" {...steps.step()}>{preview ? localizedText(en, "pairs.m_9f8203c2bde11b22") : localizedText(en, "pairs.m_17219e47c3b40ecc")}</Button></EnterpriseActions> : !show ? <><p role="status">{localizedText(en, "pairs.m_986675e9e04b28b9")}</p><Button type="button" variant="outline" disabled={!mayRead || busy} onClick={() => reauthorize(n => n + 1)}>{localizedText(en, "pairs.m_d67c28865e23af5e")}</Button></> : <>
+      {failure && <p role="alert">{pending ? (localizedText(en, "pairs.m_6c13494cf11f12dd")) : failure.status === 409 ? (isVersionConflict(failure.status, failure.code) ? localizedText(en, "pairs.m_b76a99ceff4977a4") : businessProblemMessage(failure.code, language)) : failure.code === 'ocr_capability_unavailable' ? (localizedText(en, "pairs.m_dbaed08e117db708")) : (localizedText(en, "pairs.m_fa76ab31b0359504"))}</p>}
       {!current ? <Button variant="outline" disabled={!canExtract} onClick={() => void extract()}>{busy ? (localizedText(en, "pairs.m_798f28bf80ffc800")) : (localizedText(en, "pairs.m_17219e47c3b40ecc"))}</Button> : <>
         <p>{localizedText(en, "pairs.m_bd61fb9c05c6d646")}</p>
-        <form noValidate onSubmit={event => { event.preventDefault(); void confirm(); }} aria-label={localizedText(en, "pairs.m_18aff4bea8f96512")}>
+        <form className="form-sheet" noValidate onSubmit={event => { event.preventDefault(); void confirm(); }} aria-label={localizedText(en, "pairs.m_18aff4bea8f96512")}>
           <div className="certificate-extraction-facts">{current.candidates.map(field => {
                     const writable = field.key !== 'person_reference' && field.key !== 'vessel_reference', key = field.key as ConfirmableField, label = localizedTuple(labels[field.key], en, 0);
                     return <div className={`certificate-extraction-fact${field.lowConfidence ? ' certificate-extraction-review' : ''}`} key={field.key}>
               <div><strong>{label}</strong><span>{field.confidence === null ? (localizedText(en, "pairs.m_9a214d467aaf7049")) : `${Math.round(field.confidence * 100)}%`}{field.page !== null && ` · ${localizedText(en, "pairs.m_184525c5f4abe995")} ${field.page}`}{field.region && ` · ${localizedText(en, "pairs.m_6a4ee1c3d53a8c2f")} ${Math.round(field.region.x * 100)}%, ${Math.round(field.region.y * 100)}%`}</span><Badge tone="warning">{field.ambiguous ? (localizedText(en, "pairs.m_c7911ebbb226ea1e")) : field.lowConfidence ? (localizedText(en, "pairs.m_eef646bf042a1867")) : (localizedText(en, "pairs.m_6edb7d9a4aca3fd7"))}</Badge></div>
-              {writable ? <><label htmlFor={`${id}-${field.key}`}>{localizedText(en, "pairs.m_2ba01c331dadc017")} · {label}</label><input id={`${id}-${field.key}`} value={values[key] ?? ''} maxLength={512} disabled={busy || !!pending || !current.canConfirm} onChange={event => { setValues(previous => ({ ...previous, [key]: event.target.value })); setSelected(previous => previous.filter(f => f !== key)); }}/><label><input type="checkbox" checked={selected.includes(key)} disabled={busy || !!pending || !current.canConfirm} onChange={event => setSelected(previous => event.target.checked ? [...previous, key] : previous.filter(f => f !== key))}/>{localizedText(en, "pairs.m_a3ceb6f6f95bd980")} · {label}</label></> : <p>{field.value ?? (localizedText(en, "pairs.m_c7522b6efb2897ac"))} · {localizedText(en, "pairs.m_9eeed9a0aff40f8c")}</p>}
-              <details><summary>{localizedText(en, "pairs.m_f0c42fff3b4f9e7e")}</summary><ul>{field.reasons.map(reason => <li key={reason}><code>{reason}</code></li>)}</ul></details>
+              {writable ? <div className="form-grid"><EnterpriseField htmlFor={`${id}-${field.key}`} label={<>{localizedText(en, "pairs.m_2ba01c331dadc017")} · {label}</>}><input id={`${id}-${field.key}`} value={values[key] ?? ''} maxLength={512} disabled={busy || !!pending || !current.canConfirm} onChange={event => { setValues(previous => ({ ...previous, [key]: event.target.value })); setSelected(previous => previous.filter(f => f !== key)); }}/></EnterpriseField><label><input type="checkbox" checked={selected.includes(key)} disabled={busy || !!pending || !current.canConfirm} onChange={event => setSelected(previous => event.target.checked ? [...previous, key] : previous.filter(f => f !== key))}/>{localizedText(en, "pairs.m_a3ceb6f6f95bd980")} · {label}</label></div> : <p>{field.value ?? (localizedText(en, "pairs.m_c7522b6efb2897ac"))} · {localizedText(en, "pairs.m_9eeed9a0aff40f8c")}</p>}
+              <details><summary>{localizedText(en, "pairs.m_f0c42fff3b4f9e7e")}</summary><ul>{field.reasons.map(reason => <li key={reason}><SystemValue value={reason}/></li>)}</ul></details>
             </div>;
                 })}</div>
           <label><input type="checkbox" checked={contextConfirmed} disabled={busy || !!pending || !current.canConfirm} onChange={event => setContextConfirmed(event.target.checked)}/>{localizedText(en, "pairs.m_9d84a9a0d7b3c19b")}</label>
           {validation && <p role="alert">{localizedText(en, "pairs.m_cd4bff0e9163b914")}</p>}
           {!current.canConfirm && <p>{localizedText(en, "pairs.m_533caf37ad49ba61")}</p>}
-          <EnterpriseActions><Button type="button" variant="outline" disabled={busy || !!pending} onClick={() => { if (current) pilotForVessel(vessel, area => pilotAiOutcome(area, 'OCR', 'REJECTED')); setPreview(null); setValues({}); setSelected([]); setContextConfirmed(false); setFailure(null); setValidation(false); }}>{localizedText(en, "pairs.m_c29e33a3537102d5")}</Button><Button type="submit" disabled={busy || !current.canConfirm || !!pending && !samePending}>{pending ? (localizedText(en, "pairs.m_21646f70a1e8e004")) : (localizedText(en, "pairs.m_9f8203c2bde11b22"))}</Button></EnterpriseActions>
+          <EnterpriseActions layout="form"><Button type="button" variant="outline" disabled={busy || !!pending} onClick={() => { if (current) pilotForVessel(vessel, area => pilotAiOutcome(area, 'OCR', 'REJECTED')); setPreview(null); setValues({}); setSelected([]); setContextConfirmed(false); setFailure(null); setValidation(false); }}>{localizedText(en, "pairs.m_c29e33a3537102d5")}</Button><Button type="submit" disabled={busy || !current.canConfirm || !!pending && !samePending}>{pending ? (localizedText(en, "pairs.m_21646f70a1e8e004")) : (localizedText(en, "pairs.m_9f8203c2bde11b22"))}</Button></EnterpriseActions>
         </form>
-        <details><summary>{localizedText(en, "pairs.m_3bc25afd3fc60eff")}</summary><dl><dt>{localizedText(en, "pairs.m_548b333bda9137be")}</dt><dd>{current.modelVersion} / {current.promptVersion}</dd><dt>{localizedText(en, "pairs.m_6979312f892b4c80")}</dt><dd>{current.policyVersion} / <time dateTime={current.expiresAt}>{current.expiresAt}</time></dd><dt>{localizedText(en, "pairs.m_7bb902c2524638fe")}</dt><dd><code>{current.sourceVersion}</code></dd></dl></details>
+        <details><summary>{localizedText(en, "pairs.m_3bc25afd3fc60eff")}</summary><dl><dt>{localizedText(en, "pairs.m_548b333bda9137be")}</dt><dd>{current.modelVersion} / {current.promptVersion}</dd><dt>{localizedText(en, "pairs.m_6979312f892b4c80")}</dt><dd>{current.policyVersion} / <DateTimeText value={current.expiresAt}/></dd><dt>{localizedText(en, "pairs.m_7bb902c2524638fe")}</dt><dd><SystemValue value={current.sourceVersion}/></dd></dl></details>
       </>}
     </>}
   </section>;

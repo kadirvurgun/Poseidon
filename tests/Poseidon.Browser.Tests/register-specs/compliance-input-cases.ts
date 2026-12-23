@@ -1,9 +1,10 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { loadQualifiedFixture, requireQualifiedContext } from './qualified-owning-fixture.ts';
 import { openQualifiedContext } from './qualified-owning-browser.ts';
 async function incompleteClassRecord(page: Page) {
     await page.goto('/app/sources');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Controls and evidence', exact: true }).click();
     const region = page.getByRole('region', { name: 'Controls and evidence', exact: true });
     const fleet = await page.request.get('/api/v1/vessels?offset=0&limit=25');

@@ -81,7 +81,7 @@ public static class WorkspaceContextEndpoints
                 await audit.WriteAsync(h, "WorkspaceRead", "NotFound", resourceId: vessel);
                 return Results.NotFound(new { code = "resource_not_found" });
             }
-            context = new(row.Id, row.CompanyId, row.Code, row.Name, row.Kind.ToString(), row.Version, actor.CanEditVessel(row.Id));
+            context = new(row.Id, row.CompanyId, row.Code, row.Name, row.Kind.ToString(), row.Version, actor.CanEditVessel(row.Id), row.Status);
         }
         var role = WorkspaceRoleContext.Describe(actor.TenantId, actor.RoleContext, config);
         await audit.WriteAsync(h, "WorkspaceRead", "Success", resourceId: vessel);

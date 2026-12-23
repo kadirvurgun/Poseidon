@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { isGuid } from './identifiers'
 import { timestamp, calendar } from './date-validation'
 import { dailyFields, type DailyKind, type DailyFields } from './daily-report-fields'
@@ -56,15 +57,6 @@ export function decodeDailyPage(value: unknown, vessel: string, kind: DailyKind,
 }
 // DEV-097/098 owning lookup options. A Known reference is only an exact
 // server-issued pin; labels never carry a person identity and a pin is not verification.
-export type DailyReferenceOption = { token: string; source: string; id: string; revision: number; label: string; qualification: string }
-export type DailyReferenceOptions = { vesselId: string; kind: DailyKind; field: string; available: boolean; items: DailyReferenceOption[]; hasMore: boolean }
-const referenceSource = /^[a-z][a-z-]{0,30}[a-z]$/
-export function decodeDailyReferenceOptions(value: unknown, vessel: string, kind: DailyKind, field: string): DailyReferenceOptions {
-  if (!exact(value, ['vesselId', 'kind', 'field', 'available', 'items', 'hasMore']) || value.vesselId !== vessel || value.kind !== kind || value.field !== field || typeof value.available !== 'boolean' || typeof value.hasMore !== 'boolean' || !Array.isArray(value.items) || value.items.length > 50 || !value.available && (value.items.length > 0 || value.hasMore)) fail()
-  for (const item of value.items) if (!exact(item, ['token', 'source', 'id', 'revision', 'label', 'qualification']) || typeof item.source !== 'string' || !referenceSource.test(item.source) || !isGuid(item.id) || item.id !== (item.id as string).toLowerCase() || !integer(item.revision) || item.token !== `${item.source}:${item.id}@${item.revision}` || !text(item.label, 300) || !text(item.qualification, 100)) fail()
-  if (new Set(value.items.map(item => item.token)).size !== value.items.length) fail()
-  return value as DailyReferenceOptions
-}
 export type NoonSummaryField = { key: string; type: string; unit: string | null; sourceRow: number; value: { state: 'Known' | 'Missing' | 'Unknown'; value: string | null } }
 export type NoonSummaryItem = { recordId: string; state: 'MASTER_REVIEW_RECORDED' | 'UNREVIEWED'; consumable: boolean; reviewedPin: { kind: 'Noon'; id: string; revision: number; version: number; hash: string; sourceVersion: string } | null; headRevision: number; reviewedIsCurrent: boolean; reviewEventId: string | null; reviewedAt: string | null; provenance: string; fields: NoonSummaryField[]; references: unknown[]; href: string; qualifications: string[] }
 export type NoonSummaryPage = { vesselId: string; items: NoonSummaryItem[]; offset: number; limit: 25; hasMore: boolean; consumers: string[]; emissionsBasis: 'INPUTS_ONLY_NO_SOURCE_DEFINED_FORMULA'; sourceVersion: string }
@@ -80,14 +72,37 @@ export function decodeNoonSummary(value: unknown, vessel: string, offset: number
   }
   return value as NoonSummaryPage
 }
+// OP-05: the drafts of one kind on every vessel in the reader's scope (GET .../fleet). A row is a declared draft reduced to its list columns;
+// it is never reviewed-as-verified or ready. Fleet names the module's vessels with the server's create predicate per vessel.
+export type DailyFleetItem = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string; kind: DailyKind; revision: number; day: { state: 'Missing' | 'Unknown' | 'Known'; value: string | null }
+  reviewState: 'PENDING' | 'RECORDED_UNASSESSED'; provenance: 'UserDeclaredUnverified' | 'SyntheticUnverified'; savedAt: string; cancelled: boolean; canEdit: boolean; canCancel: boolean }>
+export type DailyFleetVessel = Readonly<{ id: string; code: string; name: string; kind: 'Ship' | 'Tug'; canWrite: boolean; status: VesselStatus }>
+export type DailyFleetPage = Readonly<{ items: DailyFleetItem[]; truncated: boolean; canWrite: boolean; fleet: DailyFleetVessel[]; coverage: string[] }>
+const fleetItemKeys = ['id', 'vesselId', 'vesselCode', 'vesselName', 'kind', 'revision', 'day', 'reviewState', 'provenance', 'savedAt', 'cancelled', 'canEdit', 'canCancel']
+export function decodeDailyFleetPage(value: unknown, kind: DailyKind, vessel?: string): DailyFleetPage {
+  if (!exact(value, ['items', 'truncated', 'canWrite', 'fleet', 'coverage']) || typeof value.truncated !== 'boolean' || typeof value.canWrite !== 'boolean' || !Array.isArray(value.items) ||
+    !Array.isArray(value.fleet) || !Array.isArray(value.coverage) || value.items.length > 200 || value.fleet.length > 500 || value.coverage.some(code => code !== 'VesselScopeLimitExceeded')) fail()
+  const fleet = value.fleet.map(v => {
+    if (!exact(v, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) || !isVesselStatus(v.status) || !isGuid(v.id) || !text(v.code) || !text(v.name) || v.kind !== 'Ship' && v.kind !== 'Tug' || typeof v.canWrite !== 'boolean') fail()
+    return v as DailyFleetVessel
+  })
+  const items = value.items.map(r => {
+    if (!exact(r, fleetItemKeys) || !isGuid(r.id) || !isGuid(r.vesselId) || vessel !== undefined && r.vesselId !== vessel || !text(r.vesselCode) || !text(r.vesselName) || r.kind !== kind ||
+      !integer(r.revision) || !(r.reviewState === 'PENDING' || r.reviewState === 'RECORDED_UNASSESSED') || typeof r.provenance !== 'string' || !['UserDeclaredUnverified', 'SyntheticUnverified'].includes(r.provenance) ||
+      !timestamp(r.savedAt) || [r.cancelled, r.canEdit, r.canCancel].some(v => typeof v !== 'boolean') || r.cancelled && (r.canEdit || r.canCancel) || !exact(r.day, ['state', 'value']) || (r.day.state === 'Known' ? !text(r.day.value, 512) || kind === 'Noon' && !calendar(r.day.value) : !['Missing', 'Unknown'].includes(r.day.state as string) || r.day.value !== null)) fail()
+    return r as DailyFleetItem
+  })
+  if (new Set(items.map(r => r.id)).size !== items.length || new Set(fleet.map(v => v.id)).size !== fleet.length) fail()
+  return { items, truncated: value.truncated, canWrite: value.canWrite, fleet, coverage: value.coverage as string[] }
+}
 const root = (kind: DailyKind, vessel: string) => { if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return `${dailyRoutes[kind].api}?vesselId=${vessel}` }
 const offsetQuery = (offset: number) => { if (!integer(offset, 0, 100000)) throw new ApiError(400, 'invalid_context'); return `&offset=${offset}` }
 export const dailyApi = {
+  fleet: async (kind: DailyKind, signal: AbortSignal, vessel: string | null = null) => decodeDailyFleetPage(await request<unknown>(`${dailyRoutes[kind].api}/fleet${vessel ? `?vesselId=${vessel}` : ''}`, signal), kind, vessel ?? undefined),
   capabilities: async (kind: DailyKind, vessel: string, signal: AbortSignal) => decodeDailyCapabilities(await request<unknown>(`${dailyRoutes[kind].api}/capabilities?vesselId=${vessel}`, signal), vessel, kind),
   list: async (kind: DailyKind, vessel: string, offset: number, signal: AbortSignal) => decodeDailyPage(await request<unknown>(root(kind, vessel) + offsetQuery(offset), signal), vessel, kind, offset, true) as DailyCollection,
   read: async (kind: DailyKind, vessel: string, id: string, signal: AbortSignal) => { if (!isGuid(id) || !isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return decodeDailyRecord(await request<unknown>(`${dailyRoutes[kind].api}/${id}?vesselId=${vessel}`, signal), vessel, kind, id) },
   history: async (kind: DailyKind, vessel: string, id: string, offset: number, signal: AbortSignal) => { if (!isGuid(id) || !isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return decodeDailyPage(await request<unknown>(`${dailyRoutes[kind].api}/${id}/history?vesselId=${vessel}${offsetQuery(offset)}`, signal), vessel, kind, offset, false, id) as DailyPage },
-  referenceOptions: async (kind: DailyKind, vessel: string, field: string, signal: AbortSignal, logDate?: string | null) => { if (!isGuid(vessel) || !dailyRoutes[kind].keys.includes(field) || logDate != null && !calendar(logDate)) throw new ApiError(400, 'invalid_context'); return decodeDailyReferenceOptions(await request<unknown>(`${dailyRoutes[kind].api}/reference-options?vesselId=${vessel}&field=${encodeURIComponent(field)}${logDate != null ? `&logDate=${logDate}` : ''}`, signal), vessel, kind, field) },
   noonSummary: async (vessel: string, offset: number, signal: AbortSignal) => { if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return decodeNoonSummary(await request<unknown>(`noon-reports/reviewed-summary?vesselId=${vessel}${offsetQuery(offset)}`, signal), vessel, offset) },
   save: async (attempt: DailyAttempt, csrf: string, signal: AbortSignal) => decodeDailyRecord(await request<unknown>(`${dailyRoutes[attempt.kind].api}${attempt.expectedVersion > 0 ? `/${attempt.id}` : ''}?vesselId=${attempt.vessel}`, signal, { method: attempt.expectedVersion > 0 ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': attempt.key }, body: attempt.body }), attempt.vessel, attempt.kind, attempt.id),
 }

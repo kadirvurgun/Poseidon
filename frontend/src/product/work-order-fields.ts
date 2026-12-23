@@ -25,6 +25,13 @@ export const workOrderGroups = [
         ] },
 ] as const;
 export type WorkOrderFieldKey = typeof workOrderGroups[number]['fields'][number]['key'];
+// DESIGN-06: how a section is shown, in the form and in the record: the due date has a row of its own, a start stands beside its finish.
+const dateOrder = ['due_date', 'planned_start', 'planned_finish', 'actual_start', 'actual_finish'], pairStart = ['planned_start', 'actual_start'];
+type WorkOrderRow = { key: WorkOrderFieldKey; en: string; tr: string; rowStart?: boolean };
+export function workOrderRows(fields: readonly WorkOrderRow[]): WorkOrderRow[] {
+    const place = (key: string) => dateOrder.indexOf(key);
+    return [...fields].sort((a, b) => place(a.key) - place(b.key)).map(field => ({ ...field, rowStart: pairStart.includes(field.key) || undefined }));
+}
 export type WorkOrderFact = {
     state: 'Known' | 'Missing' | 'Unknown';
     value: string | null;
@@ -32,7 +39,7 @@ export type WorkOrderFact = {
 export type WorkOrderFields = Record<WorkOrderFieldKey, WorkOrderFact>;
 export type WorkOrderFieldDefinition = {
     key: WorkOrderFieldKey;
-    type: 'Text' | 'Narrative' | 'Date' | 'Number' | 'Code' | 'Reference' | 'SourceConflict';
+    type: 'Text' | 'Narrative' | 'Date' | 'Number' | 'Code' | 'Reference';
     required: boolean;
     options: string[];
     sourceLocator: string;
@@ -56,6 +63,6 @@ const phaseLabels: Readonly<Record<string, PresentationLabel>> = { RELEASED: 're
 export const workOrderCodeLabel = (value: string, en: boolean) => codeOptionLabel(value, en, phaseLabels);
 export const workOrderFactLabel = (state: WorkOrderFact['state'], en: boolean) => state === 'Known' ? (localizedText(en, "pairs.m_c2e9e0b3ab9f0e8c")) : state === 'Missing' ? (localizedText(en, "pairs.m_a5bd35d90de7c160")) : (localizedText(en, "pairs.m_a5a7675bd7000dbd"));
 export function workOrderSchema(): WorkOrderFieldDefinition[] {
-    const f = (key: WorkOrderFieldKey, type: WorkOrderFieldDefinition['type'], row: number, required = false, knownUnavailable = false): WorkOrderFieldDefinition => ({ key, type, required, options: [], sourceLocator: '14.02/sheet:Data Dictionary 2316/row:' + row, requiredWhen: required ? null : 'SOURCE_CONDITIONAL_UNRESOLVED', knownUnavailable });
-    return [f('work_order_no', 'Text', 1427, true), f('equipment_id', 'Reference', 1428, true, true), f('job_id', 'Reference', 1429, false, true), f('work_order_type', 'Code', 1430, false, true), f('priority', 'Code', 1431, false, true), f('criticality', 'Code', 1432, false, true), f('planned_start', 'Date', 1433), f('due_date', 'Date', 1434), f('assigned_to', 'SourceConflict', 1435, false, true), f('description', 'Narrative', 1444), f('planned_finish', 'Date', 1448), f('actual_start', 'Date', 1449), f('actual_finish', 'Date', 1450), f('executed_by', 'Reference', 1452, false, true), f('meter_before', 'Number', 1453), f('meter_after', 'Number', 1454), f('findings', 'Narrative', 1455), f('work_done', 'Narrative', 1456), f('spares_used', 'Text', 1457), f('measurements', 'Text', 1458), f('photo_evidence', 'Reference', 1459, false, true), f('document_evidence', 'Reference', 1460, false, true), f('verification_result', 'Text', 1461), f('verified_by', 'Reference', 1462, false, true), { key: 'execution_stage', type: 'Code', required: false, options: ['RELEASED', 'IN_PROGRESS', 'EVIDENCE_SUBMITTED'], sourceLocator: '18.01/sheet:Backlog/row:55', requiredWhen: null, knownUnavailable: false }];
+    const f = (key: WorkOrderFieldKey, type: WorkOrderFieldDefinition['type'], row: number, required = false, knownUnavailable = false, options: string[] = []): WorkOrderFieldDefinition => ({ key, type, required, options, sourceLocator: '14.02/sheet:Data Dictionary 2316/row:' + row, requiredWhen: required ? null : 'SOURCE_CONDITIONAL_UNRESOLVED', knownUnavailable });
+    return [f('work_order_no', 'Text', 1427, true), f('equipment_id', 'Reference', 1428, true), f('job_id', 'Reference', 1429), f('work_order_type', 'Code', 1430, false, false, ['PLANNED', 'CONDITION', 'CORRECTIVE', 'INSPECTION', 'TEST', 'DRYDOCK']), f('priority', 'Code', 1431, false, false, ['P1', 'P2', 'P3', 'P4']), f('criticality', 'Code', 1432, false, false, ['CRITICAL', 'IMPORTANT', 'STANDARD']), f('planned_start', 'Date', 1433), f('due_date', 'Date', 1434), f('assigned_to', 'Reference', 1435), f('description', 'Narrative', 1444), f('planned_finish', 'Date', 1448), f('actual_start', 'Date', 1449), f('actual_finish', 'Date', 1450), f('executed_by', 'Reference', 1452, false, true), f('meter_before', 'Number', 1453), f('meter_after', 'Number', 1454), f('findings', 'Narrative', 1455), f('work_done', 'Narrative', 1456), f('spares_used', 'Text', 1457), f('measurements', 'Text', 1458), f('photo_evidence', 'Reference', 1459), f('document_evidence', 'Reference', 1460), f('verification_result', 'Text', 1461), f('verified_by', 'Reference', 1462, false, true), { key: 'execution_stage', type: 'Code', required: false, options: ['RELEASED', 'IN_PROGRESS', 'EVIDENCE_SUBMITTED'], sourceLocator: '18.01/sheet:Backlog/row:55', requiredWhen: null, knownUnavailable: false }];
 }

@@ -31,6 +31,7 @@ py scripts/dr_backup.py --out-dir .runtime/dr --object-root <bucket sync/mirror 
 - Yedek anında `__EFMigrationsHistory` başı, en yeni `audit.AuditEvents.OccurredAt` ve sahip tabloların tam satır sayıları kaydedilir.
 - Nesne anlık görüntüsü `poseidon/<tenant>/<id>` düzeninde olmalıdır (API `FileObjects` anahtar biçimi); her nesne kopyalanır, kopya hash'i doğrulanır, manifest `key/size/sha256` içerir. Beklenmeyen anahtar veya symlink reddedilir.
 - Sağlayıcı sürümleme/replikasyonu (23.04 `paragraph:26`) bu betiğin yerine geçmez; ikisi birlikte kullanılır.
+- RAD-003 şifreleme (isteğe bağlı): `--recipients <age1... açık anahtar dosyası>` verilirse dump `age` ile şifrelenir, yalnız `database.dump.age` kalır (düz dump şifrelemeden hemen sonra silinir). Manifest `encryption: age-x25519`, alıcı başına kısa `sha256:` parmak izi ve `plaintextSha256` yazar; anahtar içeriği yazılmaz. Nesne anlık görüntüsü şifrelenmez (`objectsEncrypted: false`); o kopya sağlayıcı tarafında korunmalıdır.
 
 ## 4. Geri yükleme (`scripts/dr_restore.py`)
 
@@ -41,6 +42,7 @@ py scripts/dr_restore.py .runtime/dr/backup-<stamp> --confirm-target <PGDATABASE
 - Önce izole doğrulama ortamına (23.04 `paragraph:62`): hedef adı `restore`/`rehearsal` içermiyorsa `--allow-named-target` olmadan reddedilir; `--confirm-target` `PGDATABASE` ile birebir eşleşmelidir.
 - Dump ve tüm nesneler manifest hash'leriyle **yazmadan önce** doğrulanır; uyuşmazlıkta hiçbir şey yazılmaz.
 - `pg_restore --clean --if-exists --single-transaction --exit-on-error`.
+- Şifreli yedek: `--identity <age özel anahtar dosyası>` zorunludur (yoksa `identity_required`). Dump geçici özel bir dizine açılır, `plaintextSha256` ile karşılaştırılır, yüklenir ve silinir. Prova da aynı bayrağı alır: `dr_rehearsal.py ... --identity <dosya>`.
 - Sonuç `RESTORED_UNVALIDATED`: kullanıcı trafiği açılmadan önce bölüm 5 kontrolleri gerekir (23.04 `paragraph:63`).
 
 ## 5. Restore provası ve ölçüm (`scripts/dr_rehearsal.py`)
@@ -113,5 +115,5 @@ Migration kuralları (23.03 `paragraph:90-95`): EF Core migration'ları versiyon
 
 - Gerçek prova: Docker/ops ortamında `dr_rehearsal.py` koşusu — **DEFERRED** (bu geliştirme oturumunda Docker paylaşımlı; çalıştırılmadı).
 - Tenant isolation ve offline replay restore kontrolleri uygulama host'u ile — **NOT_RUN**.
-- WAL/PITR politikası (23.04 `paragraph:23`) ve şifreli yedek deposu sağlayıcı seçimine bağlı — **açık**.
+- WAL/PITR politikası (23.04 `paragraph:23`) ve şifreli yedek deposu sağlayıcı seçimine bağlı — **açık**. RAD-003 ile dump'ı `age` açık anahtarına şifreleme seçeneği eklendi (yalnız sahte komutlarla test edildi; gerçek anahtarla prova **yapılmadı**).
 - Pilot telemetri (DEV-072) T2 türetilmiş veridir; retention süresi operatör konfigürasyonudur ve onay bekler.

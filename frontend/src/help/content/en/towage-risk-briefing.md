@@ -16,7 +16,7 @@ This page prepares and issues the **towage risk and briefing record** for a subm
 - **Tug operations coordinator:** to follow the briefing and acknowledgement state (13.03 §7).
 
 ## Before you start
-- Open the tug from **Tug operations** and choose the job from **Select a submitted tug job**.
+- The page lists the submitted jobs of every tug you can see; with a tug selected the same list shows only its jobs. The briefing state column shows how far the briefing is. A row opens the briefing to read; use **Edit** while it is a draft.
 - The job's **Towage plan** must be approved and the linked risk assessment approved; otherwise the briefing cannot be issued.
 - Issuing needs a server-recorded **Appointment** (Tug Master or Master) for the coordinating tug. Issuing also needs risk assessment read access and tug write on the coordinating tug. Acknowledgement is only for people in the participant list.
 
@@ -24,7 +24,7 @@ This page prepares and issues the **towage risk and briefing record** for a subm
 1. On the top line, read **State**, **Revision**, **Acknowledgement**, **Risk state** and **Plan state**.
 2. In **Readiness input (an incomplete briefing blocks READY)**, see the results and reason codes sent to the readiness gate.
 3. Fill in **Conditions confirmed at the briefing** (weather, current, visibility), **Hazards**, **Preventive barriers**, **Mitigating barriers**, **Stop-work authority** and **Emergency arrangements**.
-4. Enter the **Linked risk assessment id**; in **Participants**, use **Add** to enter each participant's **Person id** and **Role**.
+4. Choose the **Risk assessment** by its number and title; in **Participants**, use **Add** and choose each **Person** and **Role** from the list. Only people who can read this job are listed. Without the right to names you see the role and a short record number.
 5. Save with **Create draft** or **Save draft**; when **Missing before submission** is empty, choose an **Appointment** and press **Issue briefing**.
 6. As a participant, read the issued revision and press **Acknowledge**. If you disagree, write a **Reason** of at least 10 characters and press **Dispute**.
 7. If the briefing must change, write a reason and use **Amend**. The **Acknowledgements** and **Revisions** lists show the history.

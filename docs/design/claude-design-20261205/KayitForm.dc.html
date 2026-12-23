@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>İş izni başvurusu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#0B6E99}a:hover{color:#08506F}
+label.f{font-size:13px;font-weight:600;color:#26384A;display:flex;flex-direction:column;gap:6px}
+label.f input,label.f select,label.f textarea{font:inherit;font-size:15px;font-weight:500;color:#0F1B2A;padding:11px 14px;border:1px solid #CBD3DC;border-radius:12px;background:#FFFFFF}
+</style>
+</helmet>
+<div style="font-family:Geist,system-ui,sans-serif;color:#0F1B2A;background:#F5F6F8;min-height:1000px;display:flex;flex-direction:column">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 32px;background:#FFFFFF;border-bottom:1px solid #E3E7EC">
+<a href="KayitListe.dc.html" style="height:40px;display:flex;align-items:center;gap:8px;padding:0 12px 0 8px;border-radius:12px;color:#26384A;text-decoration:none;font-size:14px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Emniyet kayıtları</a>
+<span aria-hidden="true" style="width:1px;height:24px;background:#E3E7EC"></span>
+<span style="font-family:'Geist Mono',monospace;font-size:12px;color:#5A6B7D;letter-spacing:.4px">YENİ KAYIT · İŞ İZNİ · MV ATLAS</span>
+<div style="flex:1"></div>
+<span role="status" style="{{saveStyle}}">{{saveText}}</span>
+<a href="KayitListe.dc.html" style="height:40px;display:flex;align-items:center;padding:0 14px;border-radius:12px;border:1px solid #CBD3DC;color:#26384A;text-decoration:none;font-size:14px;font-weight:600">Kapat</a>
+</header>
+
+<div style="max-width:1260px;width:100%;box-sizing:border-box;margin:0 auto;padding:26px 32px 32px;display:flex;flex-direction:column;gap:20px">
+<h1 style="margin:0;font-size:30px;font-weight:600;letter-spacing:-.5px">Kapalı alana giriş izni</h1>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+<nav aria-label="Form adımları" style="flex:0 1 230px;background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:10px;box-sizing:border-box">
+<ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+<li style="display:flex;flex-direction:column"><button onClick="{{s.go}}" aria-current="{{s.current}}" style="{{s.style}}"><span style="{{s.num}}">{{s.mark}}</span><span style="display:flex;flex-direction:column;gap:1px"><span>{{s.label}}</span><span style="font-size:12px;font-weight:600;color:#5A6B7D">{{s.sub}}</span></span></button><span aria-hidden="true" style="{{s.line}}"></span></li>
+</sc-for>
+</ol>
+</nav>
+
+<section style="flex:999 1 480px;min-width:0;background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box">
+
+<sc-if value="{{fail}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display:flex;gap:12px;border-radius:16px;padding:14px;background:#FDECEA;color:#9B1C12">
+<span aria-hidden="true" style="width:24px;height:24px;flex:none;border-radius:50%;background:#9B1C12;color:#FFFFFF;display:grid;place-items:center;font-weight:600">!</span>
+<div style="display:flex;flex-direction:column;gap:6px;flex:1"><div style="font-weight:600">Kaydedilemedi: sistem şu an yanıt vermiyor</div><div style="font-size:13px;line-height:1.5;color:#7A1A10">Bilgileriniz bu cihazda korundu. Sayfadan ayrılabilir, sonra devam edebilirsiniz.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button style="height:38px;padding:0 14px;border-radius:999px;border:0;background:#9B1C12;color:#FFFFFF;font:inherit;font-size:13px;font-weight:600;cursor:pointer">Tekrar dene</button><a href="KayitListe.dc.html" style="height:38px;display:flex;align-items:center;padding:0 14px;border-radius:999px;background:#FFFFFF;color:#9B1C12;text-decoration:none;font-size:13px;font-weight:600">Taslak olarak bırak ve çık</a></div>
+<div style="font-family:'Geist Mono',monospace;font-size:11px;color:#7A1A10">Destek no: d597718a · 503</div></div></div>
+</sc-if>
+
+<div style="display:flex;align-items:baseline;gap:10px"><span style="font-family:'Geist Mono',monospace;font-size:12px;font-weight:600;color:#0B6E99">ADIM {{st}} / 5</span><h2 style="margin:0;font-size:21px;font-weight:600">{{stepTitle}}</h2></div>
+
+<sc-if value="{{is1}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{err}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display:flex;gap:10px;border-radius:16px;padding:12px 14px;background:#FDECEA;color:#9B1C12;font-size:14px"><span aria-hidden="true" style="font-weight:600">!</span><div><b>1 alanı düzeltin:</b> <a href="#bitis" style="color:#9B1C12;font-weight:600">Bitiş, başlangıçtan sonra olmalı</a></div></div>
+</sc-if>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+<label class="f">İzin türü<select><option>Kapalı alana giriş</option><option>Sıcak çalışma</option><option>Yüksekte çalışma</option><option>Elektrik</option></select></label>
+<label class="f">Çalışma alanı<input value="Balast tankı 2P"></label>
+<label class="f">Başlangıç<input type="datetime-local" value="2026-12-05T16:00"></label>
+<label class="f">Bitiş<input id="bitis" type="datetime-local" value="{{endVal}}" aria-invalid="{{errAttr}}" aria-describedby="bitis-hata" style="{{endStyle}}"><sc-if value="{{err}}" hint-placeholder-val="{{ false }}"><span id="bitis-hata" style="font-size:13px;font-weight:600;color:#9B1C12">! Bitiş 16:00’dan sonra olmalı. İş en az 30 dakika sürer.</span></sc-if></label>
+</div>
+<label class="f">Yapılacak iş<textarea rows="3">Tank içi korozyon kontrolü ve anot ölçümü</textarea></label>
+<div style="font-size:13px;color:#5A6B7D">Saatler gemi yerel saatidir (TSİ, UTC+3). UTC karşılığı kayıtta otomatik tutulur.</div>
+</sc-if>
+
+<sc-if value="{{is2}}" hint-placeholder-val="{{ false }}">
+<div style="font-size:14px;color:#5A6B7D;margin-top:-6px">Kapalı alan şablonundan 4 tehlike geldi. Gerekirse ekleyin veya çıkarın.</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{hazards}}" as="h" hint-placeholder-count="4">
+<label style="display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid #E3E7EC;border-radius:16px;cursor:pointer">
+<input type="checkbox" checked="" style="margin-top:3px;width:18px;height:18px;accent-color:#0F1B2A"><span style="flex:1"><span style="display:block;font-weight:600;font-size:15px">{{h.name}}</span><span style="display:block;font-size:13px;color:#5A6B7D;margin-top:2px">Kontrol: {{h.ctrl}}</span></span><span style="{{h.pill}}">{{h.level}}</span>
+</label>
+</sc-for>
+</div>
+<a href="#" style="font-size:14px;font-weight:600">+ Tehlike ekle</a>
+</sc-if>
+
+<sc-if value="{{is3}}" hint-placeholder-val="{{ false }}">
+<div style="font-size:14px;color:#5A6B7D;margin-top:-6px">Kilitle–etiketle noktaları. Tüm noktalar doğrulanmadan izin “Aktif” olamaz.</div>
+<div style="border:1px solid #E3E7EC;border-radius:16px;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:520px">
+<thead><tr style="text-align:left;font-size:12px;font-weight:600;color:#5A6B7D;background:#F8F9FB"><th style="padding:10px 14px">Enerji kaynağı</th><th style="padding:10px 14px">Nokta</th><th style="padding:10px 14px">Kilit no</th><th style="padding:10px 14px">Doğrulayan</th></tr></thead>
+<tbody>
+<tr style="border-top:1px solid #EEF1F4"><td style="padding:12px 14px;font-weight:600">Balast pompası</td><td style="padding:12px 14px;font-family:'Geist Mono',monospace;font-size:13px">MSB pano 3</td><td style="padding:12px 14px;font-family:'Geist Mono',monospace;font-size:13px">L-114</td><td style="padding:12px 14px"><span style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#E7F6EE;color:#05603A">✓ 2. Mühendis</span></td></tr>
+<tr style="border-top:1px solid #EEF1F4"><td style="padding:12px 14px;font-weight:600">Tank giriş valfi</td><td style="padding:12px 14px;font-family:'Geist Mono',monospace;font-size:13px">V-2P-01</td><td style="padding:12px 14px;font-family:'Geist Mono',monospace;font-size:13px">L-115</td><td style="padding:12px 14px"><span style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#FEF3E7;color:#8A4108">◷ Bekliyor</span></td></tr>
+</tbody></table></div>
+<a href="#" style="font-size:14px;font-weight:600">+ İzolasyon noktası ekle</a>
+</sc-if>
+
+<sc-if value="{{is4}}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+<sc-for list="{{gas}}" as="g" hint-placeholder-count="4">
+<div style="border:1px solid #E3E7EC;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span style="font-size:13px;font-weight:600;color:#26384A">{{g.name}}</span><span style="{{g.pill}}">{{g.ok}}</span></div><div style="font-family:'Geist Mono',monospace;font-size:24px;font-weight:600">{{g.val}}</div><div style="font-size:12px;color:#5A6B7D">Sınır {{g.lim}}</div></div>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px"><label class="f">Ölçümü yapan<input value="1. Zabit A. Yılmaz"></label><label class="f">Gözcü<input value="Usta gemici K. Arslan"></label></div>
+<div style="display:flex;gap:10px;border-radius:16px;padding:12px 14px;background:#E6F2F8;color:#08506F;font-size:13px;line-height:1.5"><span aria-hidden="true" style="font-weight:600">i</span><div>Ölçüm 2 saat geçerlidir; süre dolunca iş durur ve yeniden ölçüm istenir. Sahada ölçüm tabletten girilebilir.</div></div>
+</sc-if>
+
+<sc-if value="{{is5}}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-size:14px">
+<div style="border:1px solid #E3E7EC;border-radius:16px;padding:14px"><div style="color:#5A6B7D;font-size:13px;font-weight:600">Tehlikeler</div><div style="font-weight:600;margin-top:2px">✓ 4 tehlike, 4 kontrol</div></div>
+<div style="border:1px solid #F3D9A8;background:#FFF8EE;border-radius:16px;padding:14px"><div style="color:#5A6B7D;font-size:13px;font-weight:600">İzolasyon</div><div style="font-weight:600;margin-top:2px;color:#8A4108">◷ 1 nokta doğrulama bekliyor</div></div>
+<div style="border:1px solid #E3E7EC;border-radius:16px;padding:14px"><div style="color:#5A6B7D;font-size:13px;font-weight:600">Gaz ölçümü</div><div style="font-weight:600;margin-top:2px">✓ 4/4 sınır içinde</div></div>
+<div style="border:1px solid #E3E7EC;border-radius:16px;padding:14px"><div style="color:#5A6B7D;font-size:13px;font-weight:600">Onaylayacak</div><div style="font-weight:600;margin-top:2px">Kaptan E. Demir</div></div>
+</div>
+<div style="display:flex;gap:10px;border-radius:16px;padding:12px 14px;background:#FEF3E7;color:#8A4108;font-size:14px;line-height:1.5"><span aria-hidden="true" style="font-weight:600">◷</span><div>Onaya gönderebilirsiniz; izolasyon doğrulanmadan izin “Aktif” olamaz.</div></div>
+</sc-if>
+
+<div style="display:flex;flex-wrap:wrap;gap:10px;border-top:1px solid #EEF1F4;padding-top:18px;margin-top:4px">
+<button onClick="{{prev}}" style="height:46px;padding:0 18px;border-radius:999px;border:1px solid #CBD3DC;background:#FFFFFF;color:#26384A;font:inherit;font-size:14px;font-weight:600;cursor:pointer">Geri</button>
+<div style="flex:1"></div>
+<button style="height:46px;padding:0 18px;border-radius:999px;border:0;background:transparent;color:#26384A;font:inherit;font-size:14px;font-weight:600;cursor:pointer">Taslağı kaydet</button>
+<button onClick="{{next}}" style="height:46px;padding:0 22px;border-radius:999px;border:0;background:#0B6E99;color:#FFFFFF;font:inherit;font-size:14px;font-weight:600;cursor:pointer">{{nextLabel}}</button>
+</div>
+</section>
+
+<aside style="flex:1 1 260px;max-width:300px;display:flex;flex-direction:column;gap:14px">
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Otomatik kontroller</h2>
+<div style="display:flex;gap:10px;font-size:13px;line-height:1.5"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:50%;background:#E7F6EE;color:#05603A;display:grid;place-items:center;font-size:11px;font-weight:600">✓</span>Aynı alanda çakışan izin yok</div>
+<div style="display:flex;gap:10px;font-size:13px;line-height:1.5"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:50%;background:#E7F6EE;color:#05603A;display:grid;place-items:center;font-size:11px;font-weight:600">✓</span>Gözcünün kapalı alan eğitimi geçerli (03.2027’ye kadar)</div>
+<div style="display:flex;gap:10px;font-size:13px;line-height:1.5"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:50%;background:#FEF3E7;color:#8A4108;display:grid;place-items:center;font-size:11px;font-weight:600">!</span>Kapalı alan için gaz ölçümü zorunlu</div>
+<div style="display:flex;gap:10px;font-size:13px;line-height:1.5"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:50%;background:#FEF3E7;color:#8A4108;display:grid;place-items:center;font-size:11px;font-weight:600">!</span><span>Bağlı risk <a href="KayitListe.dc.html" style="font-weight:600">RSK-0042</a> incelemede</span></div>
+</div>
+<div style="background:#F8F9FB;border:1px solid #E3E7EC;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Yardım</h2>
+<div style="font-size:13px;line-height:1.6;color:#4A5B6D">Bu form şirket SMS prosedürü <span style="font-family:'Geist Mono',monospace;font-size:12px">PRO-HSE-07</span>’ye göre hazırlanmıştır. Zorunlu alanlar adım bitmeden işaretlenir; kayıt sırasında hata çıkarsa hangi alanda olduğu gösterilir.</div>
+</div>
+</aside>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"durum":{"editor":"enum","options":["Normal","Alan hatası","Kaydedilemedi"],"default":"Normal"},"$preview":{"width":1366,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { step: 2, touched: false }; }
+  renderVals() {
+    const mode=this.props.durum ?? 'Normal';
+    const err=mode==='Alan hatası', fail=mode==='Kaydedilemedi';
+    const st=(err&&!this.state.touched)?1:this.state.step;
+    const ss='height:32px;display:flex;align-items:center;font-size:13px;font-weight:600;padding:0 12px;border-radius:999px;';
+    const saveText=fail?'! Kaydedilemedi · cihazda korunuyor':err?'! 1 alan düzeltilmeli':'✓ Kaydedildi · 14:32';
+    const saveStyle=ss+(fail?'background:#FDECEA;color:#9B1C12':err?'background:#FEF3E7;color:#8A4108':'background:#E7F6EE;color:#05603A');
+    const labels=['Temel bilgiler','Tehlike ve kontroller','İzolasyon','Gaz ölçümü','Onaya gönder'];
+    const subs=['Tür, alan, süre','4 tehlike','2 nokta','O₂, LEL, H₂S, CO','Gözden geçir'];
+    const steps=labels.map((l,i)=>{const n=i+1,done=n<st,cur=n===st;return {label:l,sub:subs[i],mark:done?'✓':String(n),current:cur?'step':'false',go:()=>this.setState({step:n,touched:true}),
+      style:'width:100%;display:flex;align-items:center;gap:12px;font:inherit;font-size:14px;font-weight:'+(cur?'800':'700')+';text-align:left;padding:10px;border-radius:16px;border:0;cursor:pointer;'+(cur?'background:#F0F7FB;color:#0F1B2A':'background:transparent;color:'+(done?'#0F1B2A':'#4A5B6D')),
+      num:'width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;'+(done?'background:#05603A;color:#FFFFFF':cur?'background:#0B6E99;color:#FFFFFF;box-shadow:0 0 0 4px #CDE6F1':'background:#F1F3F5;color:#4A5B6D'),
+      line:n===5?'display:none':'width:2px;height:10px;margin-left:23px;border-radius:2px;background:'+(done?'#05603A':'#E3E7EC')};});
+    const pill=(bg,fg)=>`font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;background:${bg};color:${fg}`;
+    const hi=pill('#FDECEA','#9B1C12'),md=pill('#FEF3E7','#8A4108');
+    const hazards=[
+      {name:'Oksijen yetersizliği',ctrl:'Havalandırma 2 saat, sürekli O₂ ölçümü',level:'Yüksek',pill:hi},
+      {name:'Zehirli gaz (H₂S, CO)',ctrl:'Giriş öncesi ve 30 dk’da bir ölçüm',level:'Yüksek',pill:hi},
+      {name:'Kayma ve düşme',ctrl:'Aydınlatma, kaymaz taban, emniyet kemeri',level:'Orta',pill:md},
+      {name:'Kurtarma gecikmesi',ctrl:'Gözcü, haberleşme, kurtarma seti hazır',level:'Orta',pill:md}];
+    const ok=pill('#E7F6EE','#05603A');
+    const gas=[{name:'Oksijen',val:'20,9 %',lim:'19,5–23,5 %',ok:'✓ Uygun',pill:ok},{name:'Yanıcı gaz',val:'0 % LEL',lim:'< 1 % LEL',ok:'✓ Uygun',pill:ok},{name:'H₂S',val:'0 ppm',lim:'< 5 ppm',ok:'✓ Uygun',pill:ok},{name:'CO',val:'2 ppm',lim:'< 25 ppm',ok:'✓ Uygun',pill:ok}];
+    return { steps, hazards, gas, st, stepTitle:['Temel bilgiler','Tehlikeler ve kontroller','İzolasyon (kilitle–etiketle)','Gaz ölçümü ve gözcü','Gözden geçir ve onaya gönder'][st-1],
+      is1:st===1, is2:st===2, is3:st===3, is4:st===4, is5:st===5,
+      err, fail, saveText, saveStyle, endVal:err?'2026-12-05T15:00':'2026-12-05T19:00', errAttr:err?'true':'false',
+      endStyle:err?'border:2px solid #9B1C12;background:#FFF8F7':'',
+      next:()=>this.setState({step:Math.min(5,st+1),touched:true}), prev:()=>this.setState({step:Math.max(1,st-1),touched:true}),
+      nextLabel: st===5?'Onaya gönder':'Devam' };
+  }
+}
+</script>
+</body>
+</html>

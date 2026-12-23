@@ -30,7 +30,13 @@ public sealed class SecurityAudit(IConfiguration configuration, ActorResolver ac
             }, deadline.Token);
             persisted = true;
         }
-        catch (Exception) { throw new AuditUnavailableException(); }
+        catch (Exception ex)
+        {
+            // Value-free evidence for a 503 (CI race on FoundationApiTests:96, 06.12.2026): type chain and SQL state only.
+            logger.LogWarning("Security event write failed: {ExceptionTypes}; SQL state {SqlState}; correlation {CorrelationId}",
+                DatabaseFailureObservation.TypeChain(ex), DatabaseFailureObservation.Describe(ex).SqlState, http.TraceIdentifier);
+            throw new AuditUnavailableException();
+        }
         finally { AuditTelemetry.Record(persisted, System.Diagnostics.Stopwatch.GetElapsedTime(started), actor?.TenantId); }
     }
 

@@ -1,0 +1,97 @@
+/* v6 configuration screens: Parametreler / Ayarlar / Raporlar / Kullanicilar designs on the shared design tokens. */
+.config-workspace main { display: grid; gap: 1rem; padding-block-end: 2rem; }
+.config-tabs { display: flex; flex-wrap: wrap; gap: .25rem; border-block-end: 1px solid var(--border); }
+.config-tabs a { padding: .625rem 1rem; color: var(--muted-foreground); text-decoration: none; border-block-end: 3px solid transparent; font-weight: 500; }
+.config-tabs a[aria-current="page"] { color: var(--foreground); border-block-end-color: var(--primary); }
+.config-tabs a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-tag); }
+.config-tab-badge { margin-inline-start: .375rem; padding: 0 .375rem; border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-foreground); font-size: .75rem; }
+.config-layout { display: grid; grid-template-columns: minmax(18rem, 1fr) minmax(22rem, 1.4fr); gap: 1rem; align-items: start; }
+.config-stack { display: grid; gap: 1rem; }
+.config-panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 1rem 1.25rem; display: grid; gap: .75rem; min-width: 0; }
+.config-panel h2, .config-panel h3 { margin: 0; }
+.config-form { display: grid; gap: .5rem; min-width: 0; }
+.config-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .5rem; min-width: 0; }
+.config-form input:not([type="checkbox"]):not([type="radio"]), .config-form select, .config-form textarea,
+.config-builder input:not([type="checkbox"]):not([type="radio"]), .config-builder select, .config-table select, .config-table input:not([type="checkbox"]) {
+  min-height: 2.5rem; padding: .375rem .75rem; border: 1px solid var(--border); border-radius: var(--radius-field); background: var(--card); color: var(--foreground); max-width: 100%;
+}
+.config-form [aria-invalid="true"], .config-table [aria-invalid="true"], .config-builder [aria-invalid="true"] { border-color: var(--danger-text); }
+.config-hint, .config-meta, .config-secondary { color: var(--muted-foreground); font-size: .875rem; margin: 0; }
+.config-secondary { display: block; font-family: var(--font-mono); font-size: .75rem; }
+.config-error { color: var(--danger-text); font-size: .875rem; margin: 0; display: block; }
+.config-note { margin: 0; padding: .625rem .875rem; border-radius: var(--radius-tile); background: var(--muted); }
+.config-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.config-table th, .config-table td { text-align: start; padding: .5rem .625rem; border-block-end: 1px solid var(--border); vertical-align: top; }
+.config-table thead th { color: var(--muted-foreground); font-weight: 500; }
+.config-table tr[aria-selected="true"] { background: var(--accent); }
+.config-table td[data-state="UNKNOWN"], .config-table td[data-state="ACCESS_REQUIRED"] { color: var(--unknown-text); font-style: italic; }
+.config-rows input { width: 100%; }
+.config-scroll { overflow-x: auto; max-width: 100%; }
+.config-matrix th[scope="row"] { position: sticky; inset-inline-start: 0; background: var(--card); }
+.config-check { display: inline-flex; align-items: center; gap: .375rem; margin-inline-end: 1rem; min-height: 2.25rem; }
+.config-steps { display: grid; gap: 1rem; padding-inline-start: 1.25rem; }
+.config-steps > li { display: grid; gap: .5rem; }
+.config-steps h3 { font-size: 1rem; }
+.config-system ul, .config-legend { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.config-legend { grid-auto-flow: column; justify-content: start; gap: 1rem; flex-wrap: wrap; }
+.config-coverage { margin: 0; padding: .5rem 1.25rem; border-radius: var(--radius-tile); background: var(--muted); }
+.config-dynamic { display: grid; gap: .75rem; padding: 1rem; border: 1px dashed var(--border); border-radius: var(--radius-tile); }
+.config-field { display: grid; gap: .25rem; }
+.config-field fieldset { border: 0; padding: 0; display: flex; gap: 1rem; flex-wrap: wrap; }
+.config-link-button { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 1rem; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--foreground); text-decoration: none; }
+.config-link-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.config-brand-preview { display: flex; align-items: center; gap: .75rem; padding: 1rem; border-radius: var(--radius-tile); background: var(--muted); }
+.config-facts { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1rem; margin: 0; }
+.config-facts dd { margin: 0; }
+.config-support summary { cursor: pointer; color: var(--muted-foreground); font-size: .75rem; }
+.enterprise-tenant-mark { display: inline-grid; place-items: center; min-width: 2rem; height: 1.5rem; padding: 0 .375rem; margin-inline-start: .5rem; border-radius: var(--radius-tag);
+  background: var(--primary); color: var(--primary-foreground); font-size: .75rem; font-weight: 700; letter-spacing: .04em; }
+@media (max-width: 1100px) { .config-layout { grid-template-columns: 1fr; } }
+
+/* UAT3-DYNFIELD-CONDITIONS-20261207: condition builder below a field row; review / hidden-value notes on the form. */
+.config-condition-row > td { background: var(--muted, transparent); }
+.config-conditions { display: grid; gap: 0.5rem; }
+.config-condition { border: 1px solid var(--border, currentColor); border-radius: 0.375rem; padding: 0.5rem 0.75rem; display: grid; gap: 0.5rem; }
+.config-clauses { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.config-clauses > li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.config-field[data-state="hidden-value"] { opacity: 0.75; }
+
+/* UAT5-ACCESS: role × module editor (PO design 021). Grid on the left, role detail with level choices, difference and menu preview on the right. */
+.access-roles__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.access-roles .config-matrix th[scope="row"] { display: grid; gap: .25rem; justify-items: start; min-width: 12rem; }
+.access-roles__levels { display: grid; gap: .5rem; }
+.access-roles__levels legend { font-weight: 600; margin-block-end: .25rem; }
+.access-roles__level { display: grid; gap: .25rem; padding: .5rem .75rem; border: 1px solid var(--border); border-radius: var(--radius-tile); }
+.access-roles__level[aria-invalid="true"] { border-color: var(--danger-text); }
+.access-roles__module { font-weight: 500; }
+.access-roles__choices { display: flex; flex-wrap: wrap; }
+.access-roles__menu { display: grid; gap: .5rem; padding: .75rem 1rem; border-radius: var(--radius-tile); background: var(--muted); }
+.access-roles__menu h3 { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); }
+.access-roles__menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+
+/* DEF-GRID-20261215: a record opens in the side panel, which is narrow at every width: the rows of an editor stack (label above its
+   control, two to a line) instead of scrolling sideways. The column headings stay for assistive technology. */
+.config-values { list-style: none; margin: 0; padding: 0; display: grid; }
+.config-values > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .5rem; padding: .5rem 0; border-block-end: 1px solid var(--border); overflow-wrap: anywhere; }
+.config-values > li:last-child { border-block-end: 0; }
+.config-values .config-secondary { display: inline; }
+.detail-drawer .config-rows { display: block; }
+.detail-drawer .config-rows > tbody { display: grid; gap: .5rem; }
+.detail-drawer .config-rows > thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.detail-drawer .config-rows > tbody > tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: .75rem; border: 1px solid var(--border); border-radius: var(--radius-tile); }
+.detail-drawer .config-rows > tbody > tr > :is(td, th) { display: grid; gap: .25rem; align-content: start; justify-items: start; padding: 0; border: 0; min-inline-size: 0; }
+.detail-drawer .config-rows > tbody > tr > td[data-label]::before { content: attr(data-label) / ""; color: var(--muted-foreground); font-size: .75rem; }
+.detail-drawer .config-rows > tbody > tr > td:last-child { align-content: end; }
+.detail-drawer .config-rows > tbody > tr.config-condition-row { display: block; }
+.detail-drawer .config-rows :is(input:not([type="checkbox"]), select) { inline-size: 100%; min-inline-size: 0; }
+.config-rows td > .config-check { margin: 0; }
+.detail-drawer .config-rows input[type="checkbox"] { inline-size: 22px; block-size: 22px; min-height: 0; }
+@media (max-width: 640px) { .config-legend { grid-auto-flow: row; gap: .5rem; } .config-legend > li { display: flex; align-items: baseline; gap: .5rem; } }
+/* UXF-04: the folded logo upload of "Marka ve görünüm" and the logo previews (drawn 32 px high as in the top bar). */
+.config-logo-panel { margin-block: 1rem; border: 1px solid var(--border); border-radius: var(--radius-tile); padding: .5rem .75rem; }
+.config-logo-panel > summary { cursor: pointer; font-weight: 600; padding-block: .25rem; }
+.config-logo-body { display: grid; gap: .5rem; padding-block-start: .5rem; }
+.config-logo-body h3 { margin: 0; font-size: .875rem; }
+.config-logo-body ul { margin: 0; padding-inline-start: 1.1rem; }
+.config-logo-current { display: flex; align-items: center; gap: .75rem; margin: 0; }
+.config-logo-preview, .config-logo-current img { display: block; height: 32px; width: auto; max-width: 120px; object-fit: contain; }

@@ -1,6 +1,7 @@
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RegulatoryRegister } from './RegulatoryRegister'
 import { blankContent, decodeDraft, decodeRevision, saveDraft } from './register-api'
 import type { Draft } from './register-api'
@@ -17,7 +18,9 @@ function mock(save: (init: RequestInit) => Promise<Response> = async () => respo
   const fetch = vi.fn((url: string, init: RequestInit) => init?.method ? save(init) : Promise.resolve(response(url.includes('/history') ? page([draft.current]) : draft)))
   vi.stubGlobal('fetch', fetch); return fetch
 }
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); history.replaceState(null, '', '/') })
+// A saved record opens read-only; the row menu and its Edit button open the fields (`#edit`). Most cases below are about the open fields.
+beforeEach(() => history.replaceState(null, '', `/app/sources/${id}#edit`))
 
 describe('REG-SOURCE-DRAFT-01 authored component/transport tests; mocked transport only, NOT RUN', () => {
   it('retains exact frozen command bytes and editor nodes through Italian and updates the saved notice on return', async () => {
@@ -50,15 +53,16 @@ describe('REG-SOURCE-DRAFT-01 authored component/transport tests; mocked transpo
   })
 
   it('keeps register navigation separate from the explicitly submitted draft command', async () => {
+    history.replaceState(null, '', `/app/sources/${id}`)
     const fetch = mock(); const p = props(); const user = userEvent.setup()
     render(<RegulatoryRegister {...p} />)
-    await screen.findByLabelText('Title · State')
+    await screen.findByRole('button', { name: 'Edit' })
     const actions = screen.getByRole('group', { name: 'Draft actions' })
     const back = within(actions).getByRole('button', { name: 'Back to register' })
     back.focus(); await user.keyboard('{Enter}')
     expect(p.onNavigate).toHaveBeenCalledWith('/app/sources')
     expect(fetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(0)
-    await user.click(within(actions).getByRole('button', { name: 'Save draft' }))
+    await user.click(within(actions).getByRole('button', { name: 'Edit' })); await user.click(within(actions).getByRole('button', { name: 'Save draft' }))
     await screen.findByText('Draft saved. Unverified.')
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1)
   })
@@ -126,10 +130,32 @@ describe('REG-SOURCE-DRAFT-01 authored component/transport tests; mocked transpo
     expect(screen.getByLabelText('Title', { exact: true })).toHaveValue('Retained declaration'); expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Reload saved draft' })); expect(p.onNavigate).toHaveBeenCalledWith(`/app/sources/${id}`)
   })
+  it('opens a saved draft read-only and edits it only after Edit', async () => {
+    history.replaceState(null, '', `/app/sources/${id}`); mock(); render(<RegulatoryRegister {...props()} />)
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeVisible(); expect(screen.getAllByText('Title', { selector: 'dt' })[0]).toBeVisible(); expect(screen.queryByLabelText('Title · State')).not.toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByLabelText('Title · State')).toBeEnabled(); expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled()
+  })
+  it('asks before Cancel drops typed values and then shows the saved record again', async () => {
+    const fetch = mock(); const user = userEvent.setup(); render(<RegulatoryRegister {...props()} />)
+    await user.type(await screen.findByLabelText('Title', { exact: true }), 'FICTIONAL typed'); await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' })); expect(screen.getByLabelText('Title', { exact: true })).toHaveValue('FICTIONAL typed')
+    await user.click(screen.getByRole('button', { name: 'Cancel' })); await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Discard|Leave/ }))
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeVisible(); expect(screen.queryByLabelText('Title · State')).not.toBeInTheDocument()
+    expect(fetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(0)
+  })
+  it('lists drafts in the grid: Edit only where the server allows it, no removal', async () => {
+    const locked = { ...draft, canEdit: false, current: { ...draft.current, id: source, content: { ...blankContent(), title: { state: 'Known', value: 'FICTIONAL locked' } } } }
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(response(page([{ ...draft, current: { ...draft.current, content: { ...blankContent(), title: { state: 'Known', value: 'FICTIONAL open' } } } }, locked])))))
+    const p = props(); render(<RegulatoryRegister {...p} id={null} />)
+    expect(await rowActions(await gridRow('FICTIONAL open'))).toEqual(['View', 'Edit'])
+    await rowAction(await gridRow('FICTIONAL open'), 'Edit'); expect(p.onNavigate).toHaveBeenCalledWith(`/app/sources/${id}#edit`)
+    expect(await rowActions(await gridRow('FICTIONAL locked'))).toEqual(['View'])
+  })
   it('denies editing for a server read-only projection and exposes immutable history', async () => {
     vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(response(url.includes('history') ? page([draft.current]) : { ...draft, canEdit: false }))))
-    render(<RegulatoryRegister {...props()} />); await screen.findByLabelText('Title · State')
-    expect(screen.getByLabelText('Title · State')).toBeDisabled(); expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument()
+    render(<RegulatoryRegister {...props()} />); await screen.findByRole('button', { name: 'Back to register' })
+    expect(screen.queryByLabelText('Title · State')).not.toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Immutable history' })).toBeVisible()
   })
   it.each([401, 403])('shows a %s response and retains declared edits without another write', async status => {
@@ -140,7 +166,7 @@ describe('REG-SOURCE-DRAFT-01 authored component/transport tests; mocked transpo
   it('searches the tenant register and shows an honest empty result', async () => {
     const fetch = vi.fn(() => Promise.resolve(response(page([])))); vi.stubGlobal('fetch', fetch)
     render(<RegulatoryRegister {...props()} id={null} />); const user = userEvent.setup()
-    await screen.findByText('No drafts found.'); await user.type(screen.getByLabelText('Search drafts'), 'fictional'); await user.click(screen.getByRole('button', { name: 'Search' }))
+    await screen.findByText('No drafts found.'); await user.type(screen.getByPlaceholderText('Search drafts'), 'fictional')
     await waitFor(() => expect(fetch.mock.calls.length).toBe(2))
     expect((fetch.mock.calls as unknown as [string, RequestInit][])[1][0]).toContain('q=fictional')
   })
@@ -191,7 +217,7 @@ describe('REG-SOURCE-DRAFT-01 authored component/transport tests; mocked transpo
     const fetch = vi.fn((url: string) => Promise.resolve(response(url.includes('/requirements/') ? projection : url.includes('source-drafts') ? page([]) : url.includes('history') ? page([requirement.current]) : requirement)))
     vi.stubGlobal('fetch', fetch); render(<RegulatoryRegister {...props()} kind="requirements" />)
     expect(await screen.findByText('Recorded lifecycle: Draft · Revision 2')).toBeVisible()
-    expect(await screen.findByText(new RegExp(`^In force · Revision 1 · ${rule} / 1 · `))).toBeVisible()
+    expect(await screen.findByText(new RegExp(`^In force · Revision 1 · ${rule} / 1 ·`))).toBeVisible()
     expect(fetch.mock.calls.some(([url]) => url === `/api/v1/requirements/${id}`)).toBe(true)
   })
   it('shows Unavailable rather than an assumed draft when the lifecycle projection fails', async () => {

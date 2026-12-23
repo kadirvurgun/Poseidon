@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
 // check: it is NOT a full WCAG audit and does not replace manual AT testing.
 const tenantId = '10000000-0000-0000-0000-000000000098';
 const actorId = '10000000-0000-0000-0000-000000000099';
-const vessel = { id: '30000000-0000-0000-0000-000000000001', companyId: tenantId, code: 'SYN-A', name: 'FICTIONAL Alpha with a deliberately long synthetic vessel name', kind: 'Ship', version: 1, canEdit: true };
+const vessel = { id: '30000000-0000-0000-0000-000000000001', companyId: tenantId, code: 'SYN-A', name: 'FICTIONAL Alpha with a deliberately long synthetic vessel name', kind: 'Ship', status: 'Active', version: 1, canEdit: true };
 const roles = [
     { reference: '20000000-0000-0000-0000-000000000001', tr: 'KURGUSAL kaptan', en: 'FICTIONAL Master' },
     { reference: '20000000-0000-0000-0000-000000000002', tr: 'KURGUSAL başmühendis', en: 'FICTIONAL Engineer' },
@@ -34,7 +34,7 @@ async function mockShell(page: Page) {
             const selected = path.endsWith('/' + vessel.id);
             await route.fulfill({ json: { tenantId, actorId, roleContext: { state: 'Configured', catalogVersion: 'synthetic-a11y-v1', roles },
                     company: selected ? { id: vessel.companyId, code: 'SYN-CO', name: 'FICTIONAL company' } : null,
-                    vessel: selected ? { id: vessel.id, companyId: vessel.companyId, code: vessel.code, name: vessel.name, kind: vessel.kind } : null } });
+                    vessel: selected ? { id: vessel.id, companyId: vessel.companyId, code: vessel.code, name: vessel.name, kind: vessel.kind, status: 'Active' } : null } });
             return;
         }
         if (path.startsWith('/api/v1/workspace/lenses')) {
@@ -116,6 +116,11 @@ test.describe('DEV-025 shell keyboard and dialog journey', () => {
         await page.keyboard.press('Enter');
         await expect(page.locator('main')).toBeFocused();
         // DEV025-AC-04 theme builder: modal, background inert, Tab stays inside, Escape returns focus.
+        // DESIGN-01/02: appearance lives in the user menu at the end of the top bar (a disclosure, keyboard operable).
+        const userMenu = page.locator('.user-menu__trigger');
+        await userMenu.focus();
+        await page.keyboard.press('Enter');
+        await expect(userMenu).toHaveAttribute('aria-expanded', 'true');
         const appearance = page.locator('.appearance-controls > summary');
         await appearance.focus();
         await page.keyboard.press('Enter');
@@ -165,8 +170,13 @@ test.describe('DEV-025 shell keyboard and dialog journey', () => {
         await expect(builder).toBeHidden();
         await expect(customize).toBeFocused();
         expect(await page.evaluate(() => document.querySelectorAll('[inert]').length)).toBe(0);
-        // DEV025-AC-04 native modal chooser returns focus to its trigger.
+        // Escape closes the appearance disclosure (focus on its summary), then the user menu (focus on its trigger).
         await page.keyboard.press('Escape');
+        await expect(appearance).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(userMenu).toBeFocused();
+        await expect(userMenu).toHaveAttribute('aria-expanded', 'false');
+        // DEV025-AC-04 native modal chooser returns focus to its trigger.
         const trigger = page.getByRole('button', { name: 'Change vessel context', exact: true });
         await trigger.focus();
         await page.keyboard.press('Enter');
@@ -179,6 +189,7 @@ test.describe('DEV-025 shell keyboard and dialog journey', () => {
     test('reduced motion disables the theme builder entrance animation', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await open(page);
+        await page.locator('.user-menu__trigger').click();
         await page.locator('.appearance-controls > summary').click();
         await page.getByRole('button', { name: 'Customize…' }).click();
         const builder = page.locator('.theme-builder');
@@ -232,12 +243,16 @@ for (const locale of ['en', 'ar'] as const) {
             await page.keyboard.press('Escape');
             await expect(drawer).not.toHaveAttribute('role', 'dialog');
             await expect(menu).toBeFocused();
-            // Appearance popover stays inside the viewport in both directions.
+            // The user menu popover (holding appearance) stays inside the viewport in both directions.
+            await page.locator('.user-menu__trigger').click();
             await page.locator('.appearance-controls > summary').click();
-            const panel = await page.locator('.appearance-panel').boundingBox();
-            expect(panel).not.toBeNull();
-            expect(panel!.x).toBeGreaterThanOrEqual(0);
-            expect(panel!.x + panel!.width).toBeLessThanOrEqual(320);
+            for (const selector of ['.user-menu__panel', '.appearance-panel']) {
+                const panel = await page.locator(selector).boundingBox();
+                expect(panel, selector).not.toBeNull();
+                expect(panel!.x, selector).toBeGreaterThanOrEqual(0);
+                expect(panel!.x + panel!.width, selector).toBeLessThanOrEqual(320);
+            }
+            expect((await scan(page)).overflow).toBeLessThanOrEqual(0);
         });
     });
 }

@@ -1,21 +1,38 @@
-import { localizedText } from "../i18n/messages";
+import { localizedLabel, localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
-import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination } from './EnterprisePatterns';
+import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { DraftConfirmation } from './DraftConfirmation';
-import { ApiError, session, vessel as readVessel, vessels, type Session, type Vessel } from './api';
+import { ApiError, session, vessel as readVessel, type Session, type Vessel } from './api';
 import { isGuid } from './identifiers';
-import { emptyDefectFields, type DefectFields } from './defect-fields';
-import { defectApi, defectInputErrors, freezeDefectCommand, type DefectAttempt, type DefectAssetContext, type DefectAssetPin, type DefectCapabilities, type DefectHistory, type DefectPage, type DefectRecord } from './defect-api';
+import { defectFieldInfo, emptyDefectFields, type DefectFields } from './defect-fields';
+import { defectApi, defectInputErrors, freezeDefectCommand, type DefectAttempt, type DefectAssetContext, type DefectAssetPin, type DefectCapabilities, type DefectHistory, type DefectRecord } from './defect-api';
 import { readDefectLocation, defectLocationPath, useDefectLocation, type DefectLocation } from './defect-location';
 import { DefectFieldsForm } from './DefectFieldsForm';
-import { DefectLifecyclePanel } from './DefectLifecyclePanel';
-import { DefectAssetAside, DefectRecordHistory, DefectRecordList, DefectSourceSummary, DefectTemporalTimeline } from './DefectRecordView';
-import { useWorkspaceRevalidation } from './use-workspace-revalidation';
+import { DefectLifecyclePanel, defectLifecycleCopy, defectStageHeading } from './DefectLifecyclePanel';
+import { DefectAssetAside, DefectRecordFacts, DefectRecordHistory, DefectSourceSummary, DefectTemporalTimeline } from './DefectRecordView';
+import { useRevalidationPending, useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { DowntimeSourceLaunch } from './DowntimeSourceLaunch';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
+import { clearParkedCommand, parkCommand, readParkedCommand } from './command-outcome';
+import { UncertainOutcomePanel } from './UncertainOutcomePanel';
+import { operationCopy } from './OperationGrid';
+import { ListHeader } from './ListHeader';
+import { listStateNow } from './operation-record-route';
+import { RecordHead } from './OperationRecordView';
+import { useRecordCancellation } from './RecordCancellation';
+import { DefectGrid } from './TechnicalRecordGrids';
+import { RequestProblemNotice } from './RequestProblemNotice';
+import { presentationText } from '../i18n/presentation';
+import { RecordForm, RecordFormActions, patternText, useFailureCount, useSuccessToast } from '../components/patterns';
+import { navigateTo } from './app-navigation';
+import { isVersionConflict } from './request-problem';
+// U-07: a parked defect command is offered back only when it still has the exact frozen shape.
+const isDefectAttempt = (value: unknown): value is DefectAttempt => !!value && typeof value === 'object' && ['owner', 'vessel', 'id', 'key', 'body'].every(key => typeof (value as Record<string, unknown>)[key] === 'string') &&
+    Number.isInteger((value as Record<string, unknown>).expectedVersion) && isGuid((value as DefectAttempt).vessel) && isGuid((value as DefectAttempt).id);
+const parkedScope = (vessel: string) => 'defect/' + vessel;
 type Editor = {
     owner: string;
     id: string;
@@ -28,10 +45,7 @@ type Source = {
     scope: string;
     user?: Session;
     vessel?: Vessel;
-    vessels?: Vessel[];
-    hasMore?: boolean;
     caps?: DefectCapabilities;
-    page?: DefectPage;
     record?: DefectRecord;
     history?: DefectHistory;
     assetContext?: DefectAssetContext;
@@ -57,11 +71,11 @@ export function DefectWorkspace() {
             return;
         const next = readDefectLocation(href);
         guard(() => { committed?.(); clear(); if (next.invalid)
-            window.location.assign(href);
+            navigateTo(href);
         else
             move(next); });
     };
-    const canonical = (id: string) => { dirty.current = false; saving.current = false; move({ vessel: route.vessel, id, offset: 0 }, true); };
+    const canonical = (id: string) => { dirty.current = false; saving.current = false; move({ vessel: route.vessel, id, offset: 0, grid: route.grid, all: route.all }, true); };
     useEffect(() => { const unload = (event: BeforeUnloadEvent) => { if (dirty.current || saving.current)
         event.preventDefault(); }; window.addEventListener('beforeunload', unload); return () => window.removeEventListener('beforeunload', unload); }, []);
     return <><DefectSurface key={route.vessel + '/' + instance} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate} onCanonical={canonical} onDirty={onDirty} onSaving={onSaving}/>{pending && <DraftConfirmation language={language} onStay={() => setPending(null)} onDiscard={() => { const action = pending; setPending(null); clear(); action(); }}/>}</>;
@@ -76,22 +90,37 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
     onSaving: (value: boolean) => void;
 }) {
     const en = language === 'en', epoch = useWorkspaceRevalidation(), [attempt, retry] = useState(0), [historyOffset, setHistoryOffset] = useState(0);
-    const [draftId] = useState(() => crypto.randomUUID());
+    const [draftId] = useState(() => crypto.randomUUID()), [resumed, setResumed] = useState(false), [edited, setEdited] = useState(false);
     const [source, setSource] = useState<Source | null>(null), [editor, setEditor] = useState<Editor | null>(null), [frozen, setFrozen] = useState<DefectAttempt | null>(null);
+    const [lifecycle, setLifecycle] = useState<{ defect: string; stage: string | null } | null>(null);
+    const onLifecycleStage = useCallback((defect: string, stage: string | null) => setLifecycle(previous => previous?.defect === defect && previous.stage === stage ? previous : { defect, stage }), []);
+    const toast = useSuccessToast(language);
     const [busy, setBusy] = useState(false), [failure, setFailure] = useState<ApiError | null>(null), [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({}), [receipt, setReceipt] = useState<{
         owner: string;
         value: DefectRecord;
     } | null>(null);
     const mounted = useRef(false), running = useRef(false), writer = useRef<AbortController | null>(null), committed = useRef({ owner: null as string | null, scope: '' });
-    const online = navigator.onLine, visible = document.visibilityState !== 'hidden', scope = defectLocationPath(route) + '/' + epoch + '/' + attempt + '/' + historyOffset;
-    const current = source?.scope === scope && online && visible ? source : null, user = current?.user, owner = identity(user);
+    const online = navigator.onLine, visible = document.visibilityState !== 'hidden', scope = defectLocationPath(route) + '/' + attempt + '/' + historyOffset;
+    // DESIGN-02: a revalidation keeps the list on screen; an open or retained editor is withheld until the identity is read again.
+    const pending = useRevalidationPending(source, epoch);
+    const current = source?.scope === scope && (!pending || !editor && !frozen) && online && visible ? source : null, user = current?.user, owner = identity(user);
     const title = (localizedText(en, "pairs.m_12ecbc7ff21b0959")), sameOwner = !editor || editor.owner === owner, sameAttempt = !frozen || frozen.owner === owner;
     const sourceChanged = !!editor?.record && !!current?.record && (editor.record.version !== current.record.version || editor.record.revision !== current.record.revision);
-    const conflict = !frozen && (failure?.status === 409 || sourceChanged), denied = !!failure && [401, 403, 404].includes(failure.status);
+    const conflict = !frozen && (failure?.status === 409 && isVersionConflict(failure.status, failure.code) || sourceChanged), denied = !!failure && [401, 403, 404].includes(failure.status);
     const assetBlocked = !!editor && !editor.record && !!route.asset && (!editor.asset || !current?.assetContext || current.assetContext.pin.version !== editor.asset.version || current.assetContext.pin.hash !== editor.asset.hash);
-    const headEditable = !editor?.record || editor.record.currentRevision && editor.record.canEdit;
+    const closed = !!editor?.record && lifecycle?.defect === editor.record.id && lifecycle.stage === 'CLOSED';
+    const headEditable = !editor?.record || editor.record.currentRevision && editor.record.canEdit && !closed;
     const editable = !!owner && sameOwner && sameAttempt && !!current?.caps?.canWrite && headEditable && !busy && !frozen && !conflict && !denied;
-    const base = defectLocationPath({ vessel: route.vessel, id: null, offset: 0 });
+    const base = defectLocationPath({ vessel: route.all ? null : route.vessel, id: null, offset: 0, grid: route.grid });
+    // UX-OPS-GRID: the address opens the record to read; its form opens with Edit, its cancel form with Cancel.
+    const reading = !!route.id && !route.edit && !!editor?.record && !editor.dirty && !frozen;
+    const opened = (vessel: string, rest: Partial<DefectLocation>) => onNavigate(defectLocationPath({ vessel, id: null, offset: 0, ...rest, ...listStateNow(route.vessel) }));
+    const cancelDone = useCallback(() => retry(n => n + 1), []);
+    const cancel = useRecordCancellation({ vessel: reading ? route.vessel : null, module: 'defects', id: route.id, version: editor?.record?.version, language, open: !!route.remove, onDone: cancelDone,
+        show: () => onNavigate(defectLocationPath({ ...route, edit: false, remove: true })) });
+    // T34: an opened defect names its current lifecycle stage in the page heading, as the server returned it.
+    const stage = editor?.record && lifecycle?.defect === editor.record.id && lifecycle.stage ? lifecycle.stage : null;
+    const heading = stage ? title + ' · ' + defectStageHeading(language, stage) : title;
     useLayoutEffect(() => { committed.current = { owner, scope }; if (!online || !visible)
         writer.current?.abort(); }, [owner, scope, online, visible]);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; writer.current?.abort(); }; }, []);
@@ -109,10 +138,9 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
             const ensureOwner = async () => { if (identity(await session(c.signal)) !== original)
                 throw new ApiError(403, 'identity_changed'); };
             if (!route.vessel) {
-                const page = await vessels(route.offset, '', c.signal);
-                await ensureOwner();
+                // UX-OPS-GRID: the grid of every vessel reads its own rows.
                 if (active)
-                    setSource({ scope, user, vessels: page.items, hasMore: page.hasMore });
+                    setSource({ scope, user });
                 return;
             }
             const [caps, vessel] = await Promise.all([defectApi.capabilities(route.vessel, c.signal), readVessel(route.vessel, c.signal)]);
@@ -153,10 +181,12 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
                 }
             }
             else {
-                const page = await defectApi.list(route.vessel, route.offset, c.signal);
                 await ensureOwner();
-                if (active)
-                    setSource({ scope, user, vessel, caps, page });
+                if (active) {
+                    setSource({ scope, user, vessel, caps });
+                    if (route.create && caps.canWrite)
+                        setEditor(previous => previous ?? { owner: original, id: draftId, fields: emptyDefectFields(), record: null, asset: null, dirty: false });
+                }
             }
             if (active)
                 setFailure(previous => previous && [401, 403, 404].includes(previous.status) ? null : previous);
@@ -164,7 +194,32 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
         load().catch(() => { if (active)
             setSource({ scope, failed: true }); }).finally(() => clearTimeout(timer));
         return () => { active = false; c.abort(); clearTimeout(timer); };
-    }, [route, scope, route.vessel, historyOffset, online, visible, draftId]);
+    }, [route, scope, epoch, route.vessel, historyOffset, online, visible, draftId]);
+    // U-07: a save with an unknown result that the user left is offered again on return: same fields, same record id and Idempotency-Key.
+    const parked = route.vessel && owner && current?.caps?.canWrite && !editor && !frozen ? readParkedCommand(parkedScope(route.vessel), owner, isDefectAttempt) : null;
+    const checkAfterResume = useRef(false);
+    const resumeParked = (check: boolean) => {
+        if (!parked || !owner || parked.vessel !== route.vessel)
+            return;
+        try {
+            const body = JSON.parse(parked.body) as { fields?: DefectFields; asset?: DefectAssetPin | null };
+            if (!body.fields)
+                throw new Error('invalid_parked_command');
+            checkAfterResume.current = check;
+            setEditor({ owner, id: parked.id, fields: body.fields, record: null, asset: body.asset ?? null, dirty: true });
+            setFrozen(parked);
+            setResumed(true);
+            onDirty(true);
+        }
+        catch {
+            clearParkedCommand(parkedScope(parked.vessel));
+            retry(n => n + 1);
+        }
+    };
+    useEffect(() => { if (frozen && editor && checkAfterResume.current) {
+        checkAfterResume.current = false;
+        void save();
+    } });
     const change = (fields: DefectFields) => { if (!editable || !editor)
         return; setEditor({ ...editor, fields, dirty: true }); onDirty(true); setFieldErrors({}); setFailure(null); setReceipt(null); };
     async function save() {
@@ -189,6 +244,7 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
             return;
         }
         const wasUnknown = !!frozen, originalScope = scope;
+        setEdited(false);
         running.current = true;
         setBusy(true);
         onSaving(true);
@@ -214,9 +270,13 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
             }
             confirmed = true;
             uncertain = false;
+            clearParkedCommand(parkedScope(command.vessel));
+            setResumed(false);
             setFrozen(null);
             onDirty(false);
             setReceipt({ owner: command.owner, value: outcome });
+            // T34: a confirmed save says so in a toast; the receipt line below keeps the revision for the record.
+            toast.show(defectLifecycleCopy[language].declarationSaved.replaceAll('{{revision}}', String(outcome.revision)));
             setEditor({ ...editor, record: outcome, fields: mutable(outcome), asset: outcome.asset, dirty: false });
             // Persist the confirmed resource identity before optional readback. A
             // failed current GET must never reopen as a different new draft UUID.
@@ -245,46 +305,91 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
                 if (uncertain) {
                     setFrozen(command);
                     setFailure(new ApiError(0, 'outcome_unknown'));
+                    // U-07: parked, not locked. Navigation stays open; the same command can be checked later from this tab.
+                    parkCommand(parkedScope(command.vessel), command.owner, command);
                 }
-                onSaving(uncertain);
+                onSaving(false);
             }
         }
     }
-    const readCurrent = () => onNavigate(defectLocationPath({ vessel: route.vessel, id: editor?.record?.id ?? route.id, offset: 0 }));
+    // Leaving the form shows the record; leaving a new one goes back to the list.
+    const readCurrent = () => onNavigate(editor?.record || route.id ? defectLocationPath({ vessel: route.vessel, id: editor?.record?.id ?? route.id, offset: 0, grid: route.grid, all: route.all }) : base);
+    // U-07: leaving keeps the parked command and the draft; no discard prompt because nothing is lost.
+    const leave = () => { if (frozen)
+        parkCommand(parkedScope(frozen.vessel), frozen.owner, frozen); onDirty(false); onNavigate(base); };
+    // U-07: stop checking and edit. The record id is kept, so a later save cannot create a second record.
+    const editAgain = () => { if (!frozen)
+        return; clearParkedCommand(parkedScope(frozen.vessel)); setFrozen(null); setFailure(null); setResumed(false); setEdited(true); };
+    // U-14: a 409 keeps the draft; the latest server record becomes the base and the draft's fields are applied on top.
+    const reloadLatest = async () => {
+        if (!editor?.record || !route.vessel)
+            return;
+        try {
+            const latest = await defectApi.read(route.vessel, editor.record.id, new AbortController().signal);
+            setEditor({ ...editor, record: latest, dirty: true });
+            setFailure(null);
+            retry(n => n + 1);
+        }
+        catch (error) {
+            setFailure(error instanceof ApiError ? error : new ApiError(0));
+        }
+    };
     const savedRecord = editor?.record;
+    // Every field that a save named, with its link; the summary takes the focus after each failed save.
+    const failures = useFailureCount(failure), namedErrors = { ...failure?.errors, ...fieldErrors };
+    const fieldProblems = frozen ? [] : defectFieldInfo().filter(info => (namedErrors[info.key] ?? namedErrors['fields.' + info.key])?.length).map(info => ({ fieldId: 'defect-form-' + info.key, label: localizedLabel(info, en), message: localizedText(en, "pairs.m_11d432b5561ce971") }));
     const snapshot = savedRecord && (current?.record?.version === savedRecord.version ? current.record : current?.history?.items.find(record => record.version === savedRecord.version) ?? savedRecord);
     const assetContext = current?.assetContext && (!editor?.asset || current.assetContext.pin.id === editor.asset.id && current.assetContext.pin.revision === editor.asset.revision && current.assetContext.pin.version === editor.asset.version && current.assetContext.pin.hash === editor.asset.hash) ? current.assetContext : undefined;
+    const grid = <DefectGrid key={`${route.vessel}:${attempt}`} onVessel={id => onNavigate(defectLocationPath({ vessel: id, id: null, offset: 0 }))} vessel={route.vessel} label={title} language={language} canNew={!!owner && (!route.vessel || !!current?.caps?.canWrite)}
+        open={(vessel, record, mode) => opened(vessel, record === 'new' ? { create: true } : { id: record, edit: mode === 'edit', remove: mode === 'remove' })}/>;
+    const listing = !route.invalid && !route.id && !route.create && !route.asset;
     return <div className="product-shell enterprise-shell defect-workspace">
     <EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="defect-main"/>
     <main id="defect-main" tabIndex={-1}>
-      <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_b8558d2f2b0907ac")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_84ca8f84148764ed"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={editor ? <Button variant="outline" disabled={busy || !!frozen} onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_5202a626fdced394")}</Button> : route.vessel && current?.caps?.canWrite && owner ? <Button onClick={() => setEditor({ owner, id: draftId, fields: emptyDefectFields(), record: null, asset: null, dirty: false })}>{localizedText(en, "pairs.m_b7f461224708c286")}</Button> : undefined}/>
+      {toast.node}
+      {listing ? <ListHeader language={language} title={heading} description={localizedText(en, "pairs.m_84ca8f84148764ed")} context={route.vessel ? <>{current?.vessel && <strong>{current.vessel.code} · {current.vessel.name}</strong>}<Button variant="link" onClick={() => onNavigate(defectLocationPath({ vessel: null, id: null, offset: 0 }))}>{operationCopy(language).backToAll}</Button></> : undefined} onRefresh={() => retry(n => n + 1)} refreshDisabled={!online}/>
+        : <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_b8558d2f2b0907ac")} title={heading} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_84ca8f84148764ed"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={reading ? undefined : editor ? <Button variant="outline" disabled={busy} onClick={() => frozen ? leave() : onNavigate(base)}>{localizedText(en, "pairs.m_5202a626fdced394")}</Button> : undefined}/>}
       {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_19a491edb1a111a0")}</p>
             : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_6a398444bbca90b9")}</p>
                 : !current ? <p role="status">{localizedText(en, "pairs.m_d55645954836eb66")}</p>
                     : current.failed ? <div role="alert"><p>{localizedText(en, "pairs.m_9cb56bde8a79b479")}</p><Button variant="outline" onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_542619365a11df9d")}</Button></div>
-                        : !route.vessel ? <section aria-label={localizedText(en, "pairs.m_9bb356adf2be749c")}><h2>{localizedText(en, "pairs.m_7d083f965def1942")}</h2>{!current.vessels?.length && <p>{localizedText(en, "pairs.m_f892a57da8a85d13")}</p>}<ul className="defect-records">{current.vessels?.map(vessel => <li key={vessel.id}><Button variant="outline" onClick={() => onNavigate(defectLocationPath({ vessel: vessel.id, id: null, offset: 0 }))}>{vessel.code} · {vessel.name}</Button></li>)}</ul><EnterprisePagination label={localizedText(en, "pairs.m_7d0b34e1cd9deed1")} previous={localizedText(en, "pairs.m_3ebc6aea5e3f139e")} next={localizedText(en, "pairs.m_e86c29e387920d03")} previousDisabled={!route.offset} nextDisabled={!current.hasMore} onPrevious={() => onNavigate(defectLocationPath({ ...route, offset: Math.max(0, route.offset - 25) }))} onNext={() => onNavigate(defectLocationPath({ ...route, offset: route.offset + 25 }))}/></section>
+                        : !route.vessel ? grid
                             : !sameOwner || !sameAttempt ? <p role="alert">{localizedText(en, "pairs.m_1110a2b47b9eb7dd")}</p>
                                 : editor && current.caps ? <section aria-label={localizedText(en, "pairs.m_3edd5aa85a8ec320")}>
           {receipt && receipt.owner === owner && <p role="status">{localizedText(en, "pairs.m_f363e66e4c4a45e2")}{receipt.value.revision}{localizedText(en, "pairs.m_01575d702e2b5209")}</p>}
-          {snapshot && <DefectSourceSummary value={sourceChanged ? { ...snapshot, currentRevision: false, canEdit: false } : snapshot} language={language}/>}
-          {user && editor.record?.currentRevision && !editor.dirty && !sourceChanged && <DowntimeSourceLaunch session={user} vessel={route.vessel!} kind="Defect" sourceId={editor.record.id} revision={editor.record.revision} language={language} disabled={busy || !!frozen || !sameOwner || !sameAttempt} onNavigate={href => onNavigate(href)}/>}
-          {(editor.asset || route.asset) && <DefectAssetAside value={assetContext} retained={editor.asset} issue={current.assetIssue ?? (editor.asset && current.assetContext && !assetContext ? 'stale' : undefined)} language={language} onNavigate={onNavigate}/>}
+          {reading && snapshot ? <>
+          <RecordHead language={language} nav={{ back: base, go: onNavigate }} title={<bdi>{snapshot.fields.defect_no.value ?? title} · r{snapshot.revision}</bdi>} remove={cancel.remove}
+            edit={current.caps.canWrite && headEditable && !cancel.cancelled && !conflict && !denied ? () => onNavigate(defectLocationPath({ ...route, remove: false, edit: true })) : null}/>
+          {cancel.node}{conflict && <p role="alert">{localizedText(en, "pairs.m_142c8c9f3d69e323")}</p>}
+          {snapshot && <DefectSourceSummary value={sourceChanged ? { ...snapshot, currentRevision: false, canEdit: false } : snapshot} language={language} beside/>}
+              {(editor.asset || route.asset) && <DefectAssetAside value={assetContext} retained={editor.asset} issue={current.assetIssue ?? (editor.asset && current.assetContext && !assetContext ? 'stale' : undefined)} language={language} onNavigate={onNavigate}/>}
+          <DefectRecordFacts value={snapshot} language={language}/></> :
+          <RecordForm columns errors={failure && failure.code !== 'invalid_draft_input' ? undefined : fieldProblems} errorAttempt={failures} label={localizedText(en, "pairs.m_f64db53251a3d18c")} language={language} status={frozen ? { text: patternText('unsaved', undefined, language), tone: 'unknown' } : editor.dirty ? { text: patternText('unsaved', undefined, language), tone: 'warning' }
+            : editor.record ? { text: <>{patternText('savedAt', undefined, language)} · r{editor.record.revision}</>, tone: 'success' } : { text: patternText('notSaved', undefined, language), tone: 'unknown' }}
+            aside={(snapshot || editor.asset || route.asset) ? <>{snapshot && <DefectSourceSummary value={sourceChanged ? { ...snapshot, currentRevision: false, canEdit: false } : snapshot} language={language}/>}
+              {(editor.asset || route.asset) && <DefectAssetAside value={assetContext} retained={editor.asset} issue={current.assetIssue ?? (editor.asset && current.assetContext && !assetContext ? 'stale' : undefined)} language={language} onNavigate={onNavigate}/>}</> : undefined}>
           {assetBlocked && !frozen && <div role="alert"><p>{localizedText(en, "pairs.m_fa066fdde72f3a3a")}</p>{current.assetContext && <Button variant="outline" onClick={() => { if (editable && current.assetContext) {
                                     setEditor({ ...editor, asset: current.assetContext.pin, dirty: true });
                                     onDirty(true);
                                 } }}>{localizedText(en, "pairs.m_594b0e2650ebdc6b")}</Button>}<Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_7c544ca3804a76d8")}</Button></div>}
-          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_edf32af32bcb5995")) : conflict ? (localizedText(en, "pairs.m_142c8c9f3d69e323")) : (localizedText(en, "pairs.m_b7d957e01de56922"))}</p>}
-          {!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
-          <form noValidate aria-label={localizedText(en, "pairs.m_f64db53251a3d18c")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
-            <DefectFieldsForm fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
-            <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_e8d34212e8c5cddc")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>{current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || assetBlocked)}>{frozen ? (localizedText(en, "pairs.m_f52ba103834d2858")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_5cc8d52e02322212"))}</Button>}</EnterpriseActions>
+          {frozen ? <UncertainOutcomePanel busy={busy} parked={resumed} language={language} onCheck={() => void save()} onEdit={editAgain} onLeave={leave}/>
+            : sourceChanged && !failure ? <p role="alert">{localizedText(en, "pairs.m_142c8c9f3d69e323")}</p>
+            : failure && failure.code !== 'invalid_draft_input' ? <RequestProblemNotice error={failure} language={language} attempt={failures} fieldId={path => 'defect-form-' + path.replace(/^fields\./, '')} fieldLabel={path => { const info = defectFieldInfo().find(f => path === f.key || path === 'fields.' + f.key); return info && localizedLabel(info, en); }} onRetry={failure.status === 409 ? undefined : () => void save()} onReloadLatest={editor.record ? () => void reloadLatest() : undefined}/>
+            : failure && <p role="alert">{presentationText('problem.validation', undefined, language)}</p>}
+          {edited && !frozen && <p role="status">{presentationText('outcome.edited', undefined, language)}</p>}
+          {closed ? <p role="note" data-state="closed">{localizedText(en, "pairs.m_f15859b65bdb4cde")}</p> : !editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
+          <form noValidate className="form-sheet" aria-label={localizedText(en, "pairs.m_f64db53251a3d18c")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
+            <DefectFieldsForm idPrefix="defect-form" fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={namedErrors} onChange={change}/>
+            <RecordFormActions sticky label={localizedText(en, "pairs.m_e8d34212e8c5cddc")} start={<Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_dad8ecb8343080c2")}</Button>} submit={current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || assetBlocked)}>{frozen ? (localizedText(en, "pairs.m_f52ba103834d2858")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button>}/>
           </form>
+          </RecordForm>}
+          {user && !cancel.cancelled && editor.record?.currentRevision && !editor.dirty && !sourceChanged && <DowntimeSourceLaunch session={user} vessel={route.vessel!} kind="Defect" sourceId={editor.record.id} revision={editor.record.revision} language={language} disabled={busy || !!frozen || !sameOwner || !sameAttempt} onNavigate={href => onNavigate(href)}/>}
           {editor.record && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_bdd59ff85a0d5483")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_1a67815de6333b5c")}</Button></EnterpriseActions>}
           {snapshot ? <DefectTemporalTimeline value={snapshot} language={language} dirty={editor.dirty}/> : <p className="defect-hint">{localizedText(en, "pairs.m_b962307455b94e1f")}</p>}
-          {editor.record && route.vessel && user?.csrfToken && <DefectLifecyclePanel vessel={route.vessel} defect={editor.record.id} defectRevision={editor.record.revision} csrf={user.csrfToken} language={language}/>}
+          {editor.record && route.vessel && !cancel.cancelled && user?.csrfToken && <DefectLifecyclePanel vessel={route.vessel} defect={editor.record.id} defectRevision={editor.record.revision} csrf={user.csrfToken} language={language} unsaved={editor.dirty} onStage={onLifecycleStage}/>}
           {current.history && <DefectRecordHistory value={current.history} offset={historyOffset} disabled={busy || !!frozen || editor.dirty} language={language} onOffset={setHistoryOffset}/>}
         </section>
-                                    : current.page ? <DefectRecordList page={current.page} offset={route.offset} language={language} onOffset={offset => onNavigate(defectLocationPath({ ...route, offset }))} onOpen={id => onNavigate(defectLocationPath({ vessel: route.vessel, id, offset: 0 }))}/>
+                                    : current.caps && !route.asset && !route.create ? <>{parked && <UncertainOutcomePanel busy={busy} parked language={language} onCheck={() => resumeParked(true)} onEdit={() => resumeParked(false)}/>}{grid}</>
                                         : <p role="alert">{localizedText(en, "pairs.m_0f163a15832b452a")}</p>}
     </main>
   </div>;

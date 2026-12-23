@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -92,7 +93,7 @@ describe('NAVIGATION-ROLE-LENS-01 shared presentation shell; all authored unveri
     const user = userEvent.setup(); render(<WorkspaceRoleNavigation {...props} />)
     await user.selectOptions(await screen.findByLabelText('Menu lens'), role)
     const pending = deferred<Lenses>(); vi.mocked(loadLenses).mockReturnValue(pending.promise)
-    act(() => window.dispatchEvent(new Event('focus')))
+    act(() => requestWorkspaceRevalidation())
     expect(screen.queryByRole('button', { name: 'Crew' })).not.toBeInTheDocument()
     await act(async () => { pending.resolve({ ...result(), state: 'Missing', version: null, lenses: [] }); await pending.promise })
     expect(await screen.findByText('No assigned role context.')).toBeVisible()
@@ -104,7 +105,7 @@ describe('NAVIGATION-ROLE-LENS-01 shared presentation shell; all authored unveri
     await user.click(await screen.findByRole('button', { name: 'Search workspace' }))
     expect(screen.getByRole('dialog')).toBeVisible()
     vi.mocked(loadLenses).mockResolvedValue({ ...result(), canSearch: false })
-    act(() => window.dispatchEvent(new Event('focus')))
+    act(() => requestWorkspaceRevalidation())
     await screen.findByLabelText('Menu lens')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await user.keyboard('{Control>}k{/Control}')
@@ -133,7 +134,7 @@ it('keeps only the owner-bound search shell while role navigation revalidates an
   await user.click(await screen.findByRole('button', { name: 'Search workspace' }))
   await screen.findByRole('link', { name: /FICTIONAL old role-search result/ })
   const pending = deferred<Lenses>(); vi.mocked(loadLenses).mockReturnValueOnce(pending.promise)
-  act(() => window.dispatchEvent(new Event('focus')))
+  act(() => requestWorkspaceRevalidation())
   expect(screen.getByRole('dialog')).toBeVisible()
   expect(screen.queryByRole('link')).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()

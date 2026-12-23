@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 // Actual HTTPS host/session/PostgreSQL only, using the existing private safe runner.
 // Combined-gate operator must provision disposable crew.read/write + identity read/write;
@@ -18,7 +19,7 @@ async function vesselFor(page: Page, singleShip = false) {
 async function rosterCreateProfile(page: Page) {
     const vessel = await vesselFor(page);
     await page.goto(`/app/crew-roster/${vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const permitted = await (await page.request.get(`/api/v1/vessels/${vessel}/crew`)).json();
     expect(permitted.canWrite === true && permitted.canWriteIdentity === true).toBe(true);
     await page.getByRole('button', { name: 'Add person and assignment', exact: true }).click();
@@ -33,7 +34,7 @@ async function rosterCreateProfile(page: Page) {
     const committed = await result.json();
     await expect(page.getByText('Draft saved.', { exact: true })).toBeVisible();
     await page.goto(`/app/crew-roster/${vessel}/crew-profile/${committed.id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByRole('heading', { name: label, exact: true })).toBeVisible();
     const profile = await (await page.request.get(`/api/v1/vessels/${vessel}/crew/${committed.id}`)).json();
     expect(profile.assignment.assignmentStatus === 'Draft' && profile.assignment.eligibilityState === 'Unknown').toBe(true);
@@ -57,7 +58,7 @@ async function materialConflict(page: Page) {
     expect(list.canWrite === true && list.items.length > 0).toBe(true);
     const row = list.items[0];
     await page.goto(`/app/crew-roster/${vessel}/crew-profile/${row.id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Edit assignment', exact: true }).click();
     await page.getByLabel('Watch group', { exact: true }).fill('FICTIONAL retained local edit');
     const identity = await (await page.request.get('/api/v1/auth/session')).json();
@@ -81,7 +82,7 @@ async function restrictedCrew(page: Page) {
     const body = await denied.text();
     expect(!body.includes('items') && !body.includes(vessel)).toBe(true);
     await page.goto(`/app/crew-roster/${vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByText('Crew access denied.', { exact: true })).toBeVisible();
     await expect(page.getByRole('table')).toHaveCount(0);
 }
@@ -113,7 +114,7 @@ async function medicalDeclaration(page: Page) {
     const projection = await current.json();
     expect(projection.readable.includes(15) && projection.writable.includes(15)).toBe(true);
     await page.goto(`/app/crew-roster/${vessel}/crew-profile/${assignment}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByLabel('Declared medical expiry', { exact: true }).fill('2031-02-03');
     const [saved] = await Promise.all([
         page.waitForResponse(r => r.url().endsWith(`${path}/personal-profile`) && r.request().method() === 'PUT'),
@@ -121,7 +122,7 @@ async function medicalDeclaration(page: Page) {
     ]);
     expect(saved.status()).toBe(200);
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByLabel('Declared medical expiry', { exact: true })).toHaveValue('2031-02-03');
     const profile = await (await page.request.get(path)).json();
     expect(profile.fitnessState === 'Unknown' && profile.assignment.eligibilityState === 'Unknown').toBe(true);
@@ -147,7 +148,7 @@ async function assignmentInputHistory(page: Page) {
     });
     expect(created.status()).toBe(200);
     await page.goto(`/app/crew-roster/${vessel}/crew-profile/${id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByText('Incomplete draft', { exact: true })).toBeVisible();
     const historySummary = page.locator('summary').filter({ hasText: /^Assignment change history$/ });
     await expect(historySummary).toBeVisible();
@@ -182,6 +183,6 @@ async function assignmentInputHistory(page: Page) {
     expect(revisions.items[0].status).toBe('Draft');
     expect(revisions.items[0].assignmentPolicyVersion).toBeNull();
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByText('Incomplete draft', { exact: true })).toBeVisible();
 }

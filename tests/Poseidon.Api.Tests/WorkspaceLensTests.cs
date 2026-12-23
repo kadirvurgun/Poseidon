@@ -60,6 +60,19 @@ public sealed class WorkspaceLensPolicyTests
         var result = Describe(Actor(), c); Assert.Equal("Unavailable", result.State); Assert.Empty(result.Lenses); Assert.Null(result.Version);
     }
     [Fact]
+    public void One_lens_may_map_more_than_sixteen_known_keys_but_never_a_duplicate() {
+        string[] keys = ["today", "fleet", "companies", "crew", "equipment", "maintenance", "import", "audit", "sources", "requirements", "defects",
+            "work-order-center", "critical-spares", "noon-report", "deck-daily-log", "engine-daily-log", "risk-assessment", "safety-events"];
+        var c = Config();
+        foreach (var (key, index) in keys.Select((k, i) => (k, i))) c[$"WorkspaceNavigation:Mappings:0:Keys:{index}"] = key;
+        var result = Describe(Actor("crew.read"), c);
+        Assert.Equal("Configured", result.State);
+        // Still an intersection: ungranted keys never appear.
+        Assert.Equal(["companies", "crew", "fleet", "today"], Assert.Single(result.Lenses).Items.Select(i => i.Key).Order(StringComparer.Ordinal));
+        c[$"WorkspaceNavigation:Mappings:0:Keys:{keys.Length}"] = "today";
+        Assert.Equal("Unavailable", Describe(Actor("crew.read"), c).State);
+    }
+    [Fact]
     public void Absent_assignment_stays_missing_even_with_configured_catalog() =>
         Assert.Equal("Missing", Describe(Actor() with { RoleContext = null }).State);
     [Fact]

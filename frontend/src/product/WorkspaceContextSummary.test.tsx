@@ -19,7 +19,7 @@ describe('DEV-025 narrow-screen context summary (65.03 paragraph 48)', () => {
     vi.mocked(loadWorkspaceContext).mockResolvedValue({ tenantId: tenant, actorId: actor,
       roleContext: { state: 'Configured', catalogVersion: 'synthetic-v1', roles: [{ reference: actor, tr: 'KURGUSAL kaptan', en: 'FICTIONAL Master' }] },
       company: { id: tenant, code: 'SYN-CO', name: 'FICTIONAL company' },
-      vessel: { id: vessel, companyId: tenant, code: 'SYN-A', name: 'FICTIONAL Alpha', kind: 'Tug' } })
+      vessel: { id: vessel, companyId: tenant, code: 'SYN-A', name: 'FICTIONAL Alpha', kind: 'Tug', status: 'Active' } })
   })
   afterEach(() => { vi.resetAllMocks(); vi.restoreAllMocks() })
 

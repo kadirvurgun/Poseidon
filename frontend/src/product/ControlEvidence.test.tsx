@@ -18,7 +18,7 @@ function transport(write: (init: RequestInit) => Promise<Response> = async init 
   let current: ReturnType<typeof row> | null = null
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method) { const result = await write(init); if (result.ok) current = await result.json(); return result }
-    if (url.includes('/vessels?')) return response({ items: [{ id: vessel, name: 'FICTIONAL vessel', companyId: id, code: 'F1', kind: 'Ship', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
+    if (url.includes('/vessels?')) return response({ items: [{ id: vessel, name: 'FICTIONAL vessel', companyId: id, code: 'F1', kind: 'Ship', status: 'Active', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
     if (denied) return response({}, 403)
     if (url.includes('/owners?')) return response({ items: [] })
     if (url.includes('/orphans?')) return response({ available: false, reason: 'AUTHORITATIVE_APPLICABILITY_UNAVAILABLE', draftCriticalOrphans: [], uncontrolledObligations: [], offset: 0, hasMore: false })
@@ -89,7 +89,7 @@ describe('CE TR/EN accessible draft behavior authored / NOT RUN', () => {
       }
       if (init?.method) { parentWrites++; return response({ ...evidence, revision: 2, version: 6 }); }
       if (url.includes('/regulatory-source-governance/')) { acknowledgmentReads++; return acknowledgment; }
-      if (url.includes('/vessels?')) return response({ items: [{ id: vessel, name: 'FICTIONAL vessel', companyId: id, code: 'F1', kind: 'Ship', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
+      if (url.includes('/vessels?')) return response({ items: [{ id: vessel, name: 'FICTIONAL vessel', companyId: id, code: 'F1', kind: 'Ship', status: 'Active', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
       if (url.includes('/owners?')) return response({ items: [] })
       if (url.includes('/orphans?')) return response({ available: false, reason: 'AUTHORITATIVE_APPLICABILITY_UNAVAILABLE', draftCriticalOrphans: [], uncontrolledObligations: [], offset: 0, hasMore: false })
       if (url.includes('/rules') || url.includes('/requirement-drafts')) return response({ items: [], offset: 0, limit: 25, hasMore: false })
@@ -99,7 +99,7 @@ describe('CE TR/EN accessible draft behavior authored / NOT RUN', () => {
     const p = props(); render(<ControlEvidence {...p} owner={`${reviewSession().tenantId}/${reviewSession().actorId}`} />); const user = userEvent.setup()
     await user.selectOptions(await loadedVesselContext(vessel), vessel)
     await user.selectOptions(screen.getByLabelText('Register'), 'Evidence')
-    await user.click(await screen.findByRole('button', { name: /FICTIONAL human recovery evidence · 1/ }))
+    await user.click(await screen.findByRole('button', { name: /(FICTIONAL|KURGUSAL) human recovery evidence · 1/ }))
     if (lateAcknowledgment) {
       await user.click(await screen.findByRole('button', { name: /Acknowledge exact source revision/ }));
       await waitFor(() => expect(acknowledgmentReads).toBe(1));
@@ -134,5 +134,56 @@ describe('CE TR/EN accessible draft behavior authored / NOT RUN', () => {
     await screen.findByText('Draft saved.');
     expect(posts).toBe(2); expect(parentWrites).toBe(0);
     expect(attempts[0].body === attempts[1].body && attempts[0].key === attempts[1].key).toBe(true);
+  })
+})
+
+// DESIGN-07: recording completion acts on the saved submitted revision. With unsaved edits it waits, names the reason and sends nothing;
+// discarding the local changes (the cancel-type step) never waits. Saving a correction reopens the control as a draft (server receipt), so
+// completion goes out for the saved submitted revision once the edits are gone.
+describe('record completion with unsaved edits (DESIGN-07)', () => {
+  const submitted = () => ({ ...row(), lifecycle: 'SUBMITTED' })
+  function submittedTransport() {
+    const current = submitted(), writes: { reasonCode: string; url: string }[] = []
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method) { writes.push({ ...JSON.parse(init.body as string), url }); return response({ ...saved(init), lifecycle: url.includes('/complete') ? 'COMPLETED' : 'DRAFT', revision: 2, version: 6 }) }
+      if (url.includes('/vessels?')) return response({ items: [{ id: vessel, name: 'FICTIONAL vessel', companyId: id, code: 'F1', kind: 'Ship', status: 'Active', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
+      if (url.includes('/owners?')) return response({ items: [] })
+      if (url.includes('/orphans?')) return response({ available: false, reason: 'AUTHORITATIVE_APPLICABILITY_UNAVAILABLE', draftCriticalOrphans: [], uncontrolledObligations: [], offset: 0, hasMore: false })
+      if (url.includes('/rules') || url.includes('/requirement-drafts')) return response({ items: [], offset: 0, limit: 25, hasMore: false })
+      if (url.includes('/files')) return response({ items: [], offset: 0, hasMore: false, canWrite: false, available: false, maxBytes: 0, allowedTypes: ['image/png'] })
+      return response({ items: [current], offset: 0, hasMore: false, canWrite: true })
+    }); vi.stubGlobal('fetch', fetch)
+    return writes
+  }
+  async function openSubmitted() {
+    render(<ControlEvidence {...props()} />); const user = userEvent.setup()
+    await user.selectOptions(await loadedVesselContext(vessel), vessel)
+    await user.click(await screen.findByRole('button', { name: `${id} · 1` }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Record completion' })).toBeEnabled())
+    await user.type(screen.getByLabelText('Title'), 'FICTIONAL edited control')
+    return user
+  }
+  it('holds completion with the visible reason while edits are unsaved and sends nothing', async () => {
+    const writes = submittedTransport(), user = await openSubmitted()
+    const complete = screen.getByRole('button', { name: 'Record completion' })
+    expect(complete).toHaveAttribute('aria-disabled', 'true'); expect(complete).toHaveAccessibleDescription('Discard the local changes first')
+    await user.click(complete); expect(writes).toHaveLength(0)
+  })
+  it('discards the unsaved edits without waiting, then records completion of the saved submitted revision', async () => {
+    const writes = submittedTransport(), user = await openSubmitted()
+    const discard = screen.getByRole('button', { name: 'Discard local changes' })
+    expect(discard).toBeEnabled(); expect(discard).not.toHaveAttribute('aria-disabled')
+    await user.click(discard); await screen.findByRole('dialog'); await user.click(screen.getByRole('button', { name: 'Discard draft' }))
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('')); expect(writes).toHaveLength(0)
+    expect(screen.queryByText('Discard the local changes first')).toBeNull()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Record completion' })).toBeEnabled())
+    await user.click(screen.getByRole('button', { name: 'Record completion' }))
+    await waitFor(() => expect(writes).toHaveLength(1)); expect(writes[0]).toMatchObject({ reasonCode: 'COMPLETE' }); expect(writes[0].url).toContain('/complete')
+  })
+  it('saving the edits sends the correction, and the reason goes away', async () => {
+    const writes = submittedTransport(), user = await openSubmitted()
+    await user.click(screen.getByRole('button', { name: 'Save incomplete draft' }))
+    await waitFor(() => expect(writes).toHaveLength(1)); expect(writes[0]).toMatchObject({ reasonCode: 'AUTHORING_CORRECTION', content: { title: 'FICTIONAL edited control' } })
+    await waitFor(() => expect(screen.queryByText('Save the draft first')).toBeNull()); expect(screen.queryByText('Discard the local changes first')).toBeNull()
   })
 })

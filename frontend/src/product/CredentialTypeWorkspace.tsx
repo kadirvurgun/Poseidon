@@ -1,0 +1,106 @@
+import { useCallback, useState } from 'react'
+import { Button } from '../components/ui/button'
+import { useAppLanguage } from '../i18n'
+import { localizedCopy, localizedText } from '../i18n/messages'
+import { session as readSession, type Session } from './api'
+import { navigateTo } from './app-navigation'
+import { credentialTypeApi, parseCodes, parseDays, typeGroups, typeStates, type CredentialType } from './credential-type-api'
+import { EnterpriseChrome } from './EnterpriseChrome'
+import { EnterprisePageHeader } from './EnterprisePatterns'
+import { hrCommand } from './hr-api'
+import { HrForm, HrNotice, HrState, hrCopy, showTime, useHrCommand, useHrData, type Field } from './hr-shared'
+import { useOnline } from './UatWorkspace'
+
+// STCW-02 (53.01 §9; PO-20261219-02 paragraph 79-99, 144-145): personnel document type catalog under Settings. HR/crewing drafts a type;
+// another person publishes it (four eyes). Candidate STCW content is loaded as drafts and is never active until published.
+export const typeCopy = localizedCopy('CredentialTypes_tsx_copy')
+type Copy = (typeof typeCopy)['en']
+const say = (c: Copy, key: string) => (c as Record<string, string>)[key] ?? key
+const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k: string) => String(values[k] ?? ''))
+const base = '/app/credential-types'
+const wanted = () => { const v = new URLSearchParams(window.location.search).get('type'); return v && /^[0-9a-fA-F-]{36}$/.test(v) ? v : null }
+const yesNo = (c: Copy) => [['true', c.yes], ['false', c.no]] as const
+
+function fields(c: Copy, x?: CredentialType): Field[] {
+  return [
+    { name: 'code', label: c.code, max: 40, hint: x ? c.codeFixed : c.codeHint, initial: x?.code ?? '', required: true },
+    { name: 'name', label: c.name, max: 200, initial: x?.name ?? '', required: true },
+    { name: 'group', label: c.group, kind: 'select', options: typeGroups.map(g => [g, say(c, 'group_' + g)] as const), initial: x?.group ?? 'Coc' },
+    { name: 'stcwReference', label: c.stcwReference, max: 200, hint: c.referenceHint, initial: x?.stcwReference ?? '' },
+    { name: 'noExpiryAllowed', label: c.noExpiryAllowed, kind: 'select', options: yesNo(c), initial: x ? String(x.noExpiryAllowed) : 'false' },
+    { name: 'defaultValidityMonths', label: c.defaultValidityMonths, kind: 'number', min: 1, max: 240, hint: c.validityHint, initial: x?.defaultValidityMonths?.toString() ?? '' },
+    { name: 'endorsementRequired', label: c.endorsementRequired, kind: 'select', options: yesNo(c), initial: x ? String(x.endorsementRequired) : 'false' },
+    { name: 'noticeDays', label: c.noticeDays, max: 64, hint: c.noticeHint, initial: x?.noticeDays?.join(', ') ?? '' },
+    { name: 'substitutes', label: c.substitutes, max: 500, hint: c.substitutesHint, initial: x?.substitutes.join(', ') ?? '' },
+    { name: 'notes', label: c.notes, kind: 'area', max: 1000, initial: x?.notes ?? '' },
+  ]
+}
+const body = (v: Record<string, string | null>) => ({ code: v.code, name: v.name, group: v.group, stcwReference: v.stcwReference,
+  defaultValidityMonths: v.defaultValidityMonths ? Number(v.defaultValidityMonths) : null, noExpiryAllowed: v.noExpiryAllowed === 'true',
+  endorsementRequired: v.endorsementRequired === 'true', noticeDays: parseDays(v.noticeDays), substitutes: parseCodes(v.substitutes), notes: v.notes })
+
+export function CredentialTypeWorkspace() {
+  const [lang, setLanguage] = useAppLanguage(), c = typeCopy[lang], title = c.title
+  const t = { ...hrCopy[lang], ...Object.fromEntries(Object.entries(c).filter(([k]) => k.startsWith('code_') || k.startsWith('f_'))) }
+  const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0), [open, setOpen] = useState<string | null>(wanted)
+  const [state, setState] = useState<'' | typeof typeStates[number]>('')
+  const offline = useOnline(), refresh = useCallback(() => setReload(x => x + 1), [])
+  const onDone = useCallback((id: string) => { history.replaceState(null, '', `${base}?type=${id}`); setOpen(id); refresh() }, [refresh])
+  const cmd = useHrCommand(user, offline, onDone), disabled = cmd.busy || offline || cmd.notice === 'uncertain'
+  const list = useHrData(`credential-types:${reload}:${state}`, async signal => { setUser(await readSession(signal)); return credentialTypeApi.list(signal, state || undefined) })
+  const data = list.data, current = data?.items.find(x => x.id === open) ?? null
+  const status = (x: CredentialType, targetState: string, reason: string | null) =>
+    void cmd.run(hrCommand('POST', `credential-types/${x.id}/status`, { expectedVersion: x.version, targetState, reason }))
+  return <div className="product-shell enterprise-shell hr-workspace">
+    <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={href => cmd.busy || navigateTo(href)} title={title} mainId="credential-types-main"/>
+    <main id="credential-types-main" tabIndex={-1} aria-busy={list.loading || cmd.busy} data-testid="credential-types">
+      <EnterprisePageHeader eyebrow={localizedText(lang, 'pairs.m_d3f1000000000009')} title={title} description={c.hint}/>
+      {offline && <p role="alert" data-state="offline">{t.offline}</p>}
+      <HrNotice t={t} cmd={cmd} offline={offline} reload={refresh}/>
+      {!data ? <HrState t={t} loading={list.loading} error={list.error} retry={refresh}/> : <>
+        <label>{c.filterState}{' '}<select value={state} onChange={e => setState(e.target.value as typeof state)}>
+          <option value="">{c.all}</option>{typeStates.map(s => <option key={s} value={s}>{say(c, 'state_' + s)}</option>)}</select></label>
+        {data.items.length === 0 ? <p data-state="empty">{c.empty}</p> : <table className="hr-table"><thead><tr>
+          <th scope="col">{c.code}</th><th scope="col">{c.name}</th><th scope="col">{c.group}</th><th scope="col">{c.stcwReference}</th>
+          <th scope="col">{c.validity}</th><th scope="col">{c.status}</th><th scope="col"><span className="sr-only">{c.open}</span></th></tr></thead>
+          <tbody>{data.items.map(x => <tr key={x.id} data-record={x.id} data-state={x.state}>
+            <td><bdi>{x.code}</bdi></td><td>{x.name}</td><td>{say(c, 'group_' + x.group)}</td><td>{x.stcwReference ?? '—'}</td>
+            <td>{x.noExpiryAllowed ? c.noExpiry : x.defaultValidityMonths ? fill(c.months, { months: x.defaultValidityMonths }) : '—'}</td>
+            <td><span className="state-badge" data-state={x.state}>{say(c, 'state_' + x.state)}{x.provenance === 'CandidateUnverified' ? ` · ${c.candidate}` : ''}</span></td>
+            <td><Button type="button" variant="link" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>{open === x.id ? c.close : c.open}</Button></td>
+          </tr>)}</tbody></table>}
+        {current && <TypeCard key={`${current.id}:${current.version}`} c={c} t={t} x={current} disabled={disabled} lang={lang}
+          save={v => void cmd.run(hrCommand('PUT', `credential-types/${current.id}`, { expectedVersion: current.version, ...body(v) }))} status={status}/>}
+        {data.canCreate && <HrForm t={t} id="credential-type-new" label={c.add} submit={c.saveDraft} disabled={disabled} fields={fields(c)}
+          onSubmit={v => void cmd.run(hrCommand('POST', 'credential-types', { expectedVersion: null, ...body(v) }))}><p>{c.draftHint}</p></HrForm>}
+        {data.canLoadCandidates && <HrForm t={t} id="credential-type-candidates" label={c.loadCandidates} submit={c.loadCandidates} disabled={disabled} fields={[]}
+          onSubmit={() => void cmd.run(hrCommand('POST', 'credential-types/candidates', { confirm: true }))}><p>{fill(c.candidatesHint, { count: data.candidateCount })}</p></HrForm>}
+        <p className="form-section__description">{fill(c.defaultTiers, { days: data.defaultNoticeDays.join(' / ') })} {c.boundary}</p>
+      </>}
+    </main>
+  </div>
+}
+
+function TypeCard({ c, t, x, disabled, lang, save, status }: { c: Copy; t: typeof hrCopy['en']; x: CredentialType; disabled: boolean; lang: string
+  save: (v: Record<string, string | null>) => void; status: (x: CredentialType, state: string, reason: string | null) => void }) {
+  return <section className="entity-card-section" aria-label={x.code} data-type={x.id}><h3><bdi>{x.code}</bdi> · {x.name}</h3>
+    <dl className="hr-facts">
+      <dt>{c.status}</dt><dd>{say(c, 'state_' + x.state)}</dd>
+      <dt>{c.endorsementRequired}</dt><dd>{x.endorsementRequired ? c.yes : c.no}</dd>
+      <dt>{c.noticeDays}</dt><dd>{x.noticeDays?.join(' / ') ?? c.tenantDefault}</dd>
+      <dt>{c.substitutes}</dt><dd>{x.substitutes.length ? x.substitutes.join(', ') : '—'}</dd>
+      <dt>{c.provenance}</dt><dd>{say(c, 'provenance_' + x.provenance)}</dd>
+      <dt>{c.createdAt}</dt><dd>{showTime(lang, x.createdAt, null, t)}</dd>
+      {x.approvedAt && <><dt>{c.approvedAt}</dt><dd>{showTime(lang, x.approvedAt, null, t)}</dd></>}
+      {x.statusReason && <><dt>{c.reason}</dt><dd>{x.statusReason}</dd></>}
+    </dl>
+    {x.state === 'Draft' && !x.canPublish && <p data-state="four-eyes">{c.fourEyes}</p>}
+    {x.canEdit && <HrForm t={t} id={`credential-type-edit-${x.id}`} label={c.edit} submit={c.saveDraft} disabled={disabled} fields={fields(c, x)} onSubmit={save}/>}
+    {x.canPublish && <HrForm t={t} id={`credential-type-publish-${x.id}`} label={c.publish} submit={c.publish} disabled={disabled}
+      fields={[{ name: 'reason', label: c.reason, kind: 'area', max: 500, required: true }]} onSubmit={v => status(x, 'Active', v.reason)}><p>{c.publishHint}</p></HrForm>}
+    {x.canRetire && <HrForm t={t} id={`credential-type-retire-${x.id}`} label={c.retire} submit={c.retire} disabled={disabled}
+      fields={[{ name: 'reason', label: c.reason, kind: 'area', max: 500, required: true }]} onSubmit={v => status(x, 'Retired', v.reason)}><p>{c.retireHint}</p></HrForm>}
+    {x.canCancel && <HrForm t={t} id={`credential-type-cancel-${x.id}`} label={c.cancel} submit={c.cancel} disabled={disabled}
+      fields={[{ name: 'reason', label: c.reason, kind: 'area', max: 500, required: true }]} onSubmit={v => status(x, 'Cancelled', v.reason)}/>}
+  </section>
+}

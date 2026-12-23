@@ -14,8 +14,13 @@ public sealed record CertificateRenewalOfflineField(string Key,string Classifica
 // metadata authoring command is offline; replacement certificate/document links, every workflow transition,
 // verification and completion stay online human commands.
 // Gate CERT-RENEWAL-OFFLINE-CLASSIFICATION remains open until an authorized privacy/retention decision exists.
-public sealed class CertificateRenewalOfflinePolicy
+public sealed class CertificateRenewalOfflinePolicy : IOfflineTenantOverlay, IOfflineTenantQuota
 {
+    // OFF-09: digest of the approved tenant setting that restricted this policy (null = operator policy only); part of the fingerprint.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? TenantSetting { get; set; }
+    int IOfflineTenantQuota.TenantQuota { get => MaxRecords; set => MaxRecords = value; }
+
     public const string RequiredPrivacyClass="RestrictedOperationalDraft";
     public const string Operation="certificate-renewal.draft.v1";
     public static readonly string[] Parts=["renewalType","schedule","owner","requirements","application"];
@@ -47,7 +52,7 @@ public sealed class CertificateRenewalOfflinePolicy
         Scopes is {Length:>0 and <=256} && Scopes.All(s=>s!=null && s.TenantId!=Guid.Empty && s.ActorId!=Guid.Empty && s.VesselId!=Guid.Empty) && Scopes.Distinct().Count()==Scopes.Length;
     internal string Fingerprint()=>RegisterStorage.Hash(JsonSerializer.Serialize(Snapshot()));
     internal bool Allows(Guid tenant,Guid actor,Guid vessel,DateTimeOffset now)=>Configured && now>=NotBefore && now<ExpiresAt && Scopes.Contains(new(tenant,actor,vessel));
-    internal CertificateRenewalOfflinePolicy Snapshot()=>new(){Version=Version,SourceVersion=SourceVersion,StoragePolicyReference=StoragePolicyReference,KeyPolicyReference=KeyPolicyReference,
+    internal CertificateRenewalOfflinePolicy Snapshot()=>new(){ TenantSetting = TenantSetting,Version=Version,SourceVersion=SourceVersion,StoragePolicyReference=StoragePolicyReference,KeyPolicyReference=KeyPolicyReference,
         RetentionPolicyReference=RetentionPolicyReference,RetentionSeconds=RetentionSeconds,LeaseSeconds=LeaseSeconds,NotBefore=NotBefore,ExpiresAt=ExpiresAt,MaxEnrollments=MaxEnrollments,
         MaxRecords=MaxRecords,MaxEncryptedBytes=MaxEncryptedBytes,MaxDeviceRecords=MaxDeviceRecords,MaxDeviceEncryptedBytes=MaxDeviceEncryptedBytes,
         Fields=Fields.Select(f=>f with{}).OrderBy(f=>f.Key,StringComparer.Ordinal).ToArray(),

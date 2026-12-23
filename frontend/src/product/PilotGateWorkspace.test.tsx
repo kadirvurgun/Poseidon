@@ -1,3 +1,4 @@
+import { gridRow } from './list-grid.test-helper'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -57,11 +58,24 @@ it('shows NO-GO recommended, deferred gates and disables GO; the support item wi
   expect(document.querySelector('[data-tone="success"]')).toBeNull()
 })
 
+it('UXF-09: the gates and decisions open in the standard grid; an unknown state is never shown as passed', async () => {
+  render(<PilotGateWorkspace/>)
+  const row = await gridRow('Security and tenant isolation')
+  expect(within(row).getByText('Deferred')).toHaveAttribute('data-gate-state', 'DEFERRED')
+  expect(document.querySelector('[data-grid-id="pilot-gates"] input[type="search"]')).not.toBeNull()
+  expect(document.querySelector('[data-grid-id="pilot-gates"] [data-command="export"]')).not.toBeNull()
+  expect(document.querySelector('[data-grid-id="pilot-decisions"] [data-state="empty"]')).toHaveTextContent('No decision recorded.')
+})
+
 it('records a NO-GO bound to the exact review hash and sequence with the appointment', async () => {
   render(<PilotGateWorkspace/>)
   const form = await screen.findByRole('form', { name: 'Record go/no-go decision' })
   await userEvent.click(within(form).getByRole('radio', { name: 'NO-GO' }))
-  await userEvent.type(within(form).getByLabelText('Rationale'), 'FICTIONAL owners deferred, UAT incomplete')
+  // DESIGN-07: the shared layout: required fields say so, the action bar is the shared sticky one, an untouched form shows no error.
+  expect(within(form).getByRole('group', { name: 'Record go/no-go decision: Actions' })).toHaveClass('record-form-actions--sticky')
+  expect(form.querySelector('[aria-invalid="true"]')).toBeNull()
+  expect(screen.queryByRole('group', { name: /^Fix / })).toBeNull()
+  await userEvent.type(within(form).getByLabelText('Rationale (required)'), 'FICTIONAL owners deferred, UAT incomplete')
   await userEvent.click(within(form).getByRole('button', { name: 'Record' }))
   await waitFor(() => expect(commands).toHaveLength(1))
   expect(commands[0].url).toBe('/api/v1/pilot-gate/decisions')
@@ -72,16 +86,42 @@ it('records a NO-GO bound to the exact review hash and sequence with the appoint
 it('requires conditions for a conditional GO and keeps decisions read-only without an appointment', async () => {
   const first = render(<PilotGateWorkspace/>)
   const form = await screen.findByRole('form', { name: 'Record go/no-go decision' })
+  // A press without a decision names every open field and sends nothing; no decision is ever preselected.
+  await userEvent.click(within(form).getByRole('button', { name: 'Record' }))
+  const summary = screen.getByRole('group', { name: 'Fix 2 fields' })
+  expect(summary).toHaveFocus()
+  expect(within(summary).getByRole('link', { name: /^Record go\/no-go decision: / })).toBeInTheDocument()
+  expect(within(summary).getByRole('link', { name: /^Rationale: / })).toBeInTheDocument()
+  expect(within(form).getByLabelText('Rationale (required)')).toHaveAttribute('aria-invalid', 'true')
+  expect(screen.getAllByRole('radio').some(r => (r as HTMLInputElement).checked)).toBe(false)
   await userEvent.click(within(form).getByRole('radio', { name: 'Conditional GO' }))
-  await userEvent.type(within(form).getByLabelText('Rationale'), 'FICTIONAL deferred DR evidence')
-  expect(within(form).getByRole('button', { name: 'Record' })).toBeDisabled()
-  await userEvent.type(within(form).getByLabelText('Conditions (one per line)'), 'FICTIONAL DR rehearsal before cutover')
-  expect(within(form).getByRole('button', { name: 'Record' })).toBeEnabled()
+  await userEvent.type(within(form).getByLabelText('Rationale (required)'), 'FICTIONAL deferred DR evidence')
+  await userEvent.click(within(form).getByRole('button', { name: 'Record' }))
+  expect(within(screen.getByRole('group', { name: 'Fix 1 field' })).getByRole('link', { name: /^Conditions \(one per line\): / })).toBeInTheDocument()
+  expect(commands).toHaveLength(0)
+  await userEvent.type(within(form).getByLabelText('Conditions (one per line) (required)'), 'FICTIONAL DR rehearsal before cutover')
+  await userEvent.click(within(form).getByRole('button', { name: 'Record' }))
+  await waitFor(() => expect(commands).toHaveLength(1))
+  expect(JSON.parse(String(commands[0].init.body))).toMatchObject({ decision: 'CONDITIONAL_GO', conditions: ['FICTIONAL DR rehearsal before cutover'] })
   first.unmount()
   body = view({ canDecide: false, authorities: [], canRecordSupport: false })
   render(<PilotGateWorkspace/>)
   expect(await screen.findByText(/no current Product Owner appointment/)).toBeInTheDocument()
   expect(screen.queryByRole('form', { name: 'Record go/no-go decision' })).toBeNull()
+})
+
+it('marks a support item only with a chosen state, and READY only with an evidence reference', async () => {
+  render(<PilotGateWorkspace/>)
+  const form = await screen.findByRole('form', { name: 'Mark SUPPORT_CONTACTS' })
+  expect(within(form).getByRole('group', { name: 'Mark SUPPORT_CONTACTS: Actions' })).toHaveClass('record-form-actions--sticky')
+  await userEvent.selectOptions(within(form).getByLabelText('State (required)'), 'READY')
+  await userEvent.type(within(form).getByLabelText('Note (required)'), 'FICTIONAL list')
+  await userEvent.click(within(form).getByRole('button', { name: 'Mark' }))
+  expect(within(screen.getByRole('group', { name: 'Fix 1 field' })).getByRole('link', { name: /^Evidence reference: / })).toBeInTheDocument()
+  expect(commands).toHaveLength(0)
+  await userEvent.type(within(form).getByLabelText('Evidence reference (required)'), 'FICTIONAL-LIST')
+  await userEvent.click(within(form).getByRole('button', { name: 'Mark' }))
+  await waitFor(() => expect(commands).toHaveLength(1))
 })
 
 it('shows the forbidden state', async () => {

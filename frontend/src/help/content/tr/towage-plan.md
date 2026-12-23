@@ -15,13 +15,13 @@ Römorkaj operasyon planı, gönderilmiş bir römorkör işi için **römorkör
 - **Tug Master / Kaptan:** konfigürasyon, halat, BP/kapasite, haberleşme, limitler, acil durum ve işi durdurma koşullarını doğrulayıp planı onaylamak veya iade etmek için (13.03 §3).
 
 ## Başlamadan önce
-- Römorkörü **Römorkör operasyonları** sayfasından açın ve **Gönderilmiş bir römorkör işi seçin** listesinden işi seçin.
+- Sayfa, görebildiğiniz tüm römorkörlerin gönderilmiş işlerini listeler; römorkör seçiliyken aynı liste yalnız onun işlerini gösterir. **Plan durumu** sütunu planın hangi aşamada olduğunu gösterir. Satır planı okumak üzere açar; taslak veya iade edilmiş planda **Düzenle** düğmesini kullanın.
 - Planı düzenlemek için römorkör yazma ve plan yazma yetkisi gerekir. Plandaki römorkörler, bu iş için güncel atama önerisi olan römorkörlerden seçilir.
 - Onay veya iade için koordinatör römorkör için sunucuda kayıtlı bir **Görevlendirme** (Römorkör Kaptanı veya Kaptan) gerekir.
 
 ## Adım adım
 1. **Durum** ve **Revizyon** bilgisini, ardından **Gönderim öncesi eksikler** listesini okuyun.
-2. **Römorkör rolleri ve konfigürasyonu** bölümünde **Ekle** ile römorkör ekleyin; **Konum**, **Römorkaj yöntemi**, **Koordinatör (lider) römorkör**, **Halat kaynağı**, **Bağlantı noktası**, **Römorkaj halatı ekipman kimliği** ve **Acil bırakma ekipmanı kimliği** alanlarını girin.
+2. **Römorkör rolleri ve konfigürasyonu** bölümünde **Ekle** ile römorkör ekleyin; **Konum**, **Römorkaj yöntemi**, **Koordinatör (lider) römorkör**, **Halat kaynağı**, **Bağlantı noktası**, **Römorkaj halatı ekipman kimliği** ve **Acil bırakma ekipmanı kimliği** alanlarını girin. **Bu işin römorkörden istediği ekipman** alanında gereken her şeyi işaretleyin; yanıt yoksa takılı olmayan ekipman bilinmiyor kalır.
 3. **Kaptan / kılavuz kaptan / Römorkör Kaptanı bilgi alışverişi** metnini yazın.
 4. **Operasyon limitleri (plan girdileri)** bölümünde her **Parametre** için **Değer** ve **Limit kaynağı** girin. Yeni limit boş başlar.
 5. **Haberleşme planı** (birincil ve yedek kanal, çalışma dili, haberleşme kaybı prosedürü), **Acil bırakma**, **Acil durum planı** ve **Halat kırılma (snap-back) bölgesi kontrolleri** bölümlerini doldurun.
@@ -38,7 +38,7 @@ Römorkaj operasyon planı, gönderilmiş bir römorkör işi için **römorkör
 - **Bu plan kaydedildikten sonra römorkör talebi değişti.:** plan eski talep revizyonuna dayanıyor; gözden geçirilmelidir.
 
 ## Yapamazsınız / dikkat
-- Planı yazan veya onaya gönderen kişi aynı planı onaylayamaz.
+- Planı herhangi bir zamanda yazan, değişikliğe açan veya onaya gönderen kişi onu sonraki revizyonlarda da onaylayamaz ve iade edemez.
 - Zorunlu bölümler eksikken plan onaya gönderilemez; eksik taslak kaydedilebilir.
 - Sistem limit, kanal veya eşik değeri önermez; her değer kaynağıyla birlikte planlayıcıdan gelir.
 - Onaylı plan da operasyona başlama izni değildir; başlama için güncel brifing teyitleri ve Tug Master'ın GO kaydı gerekir (13.03 §3).

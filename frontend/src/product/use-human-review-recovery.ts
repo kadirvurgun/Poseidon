@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ApiError } from './api'
 import * as api from './human-review-api'
 import { useWorkspaceRevalidation } from './use-workspace-revalidation'
+import { isVersionConflict } from './request-problem'
 
 type Binding = Readonly<{ owner: string; context: string; authority?: api.Authority }>
 export type HumanAttempt = Readonly<Binding & Parameters<typeof api.save>[1] & {
@@ -29,6 +30,8 @@ export function useHumanReviewRecovery({ anchor, owner: currentOwner, offline, o
   const [binding, setBinding] = useState<Binding | null>(null), [attempt, setAttempt] = useState<HumanAttempt | null>(null)
   const [confirmed, setConfirmed] = useState<Confirmed | null>(null)
   const [busy, setBusy] = useState(false), [error, setError] = useState<number | null>(null), [conflict, setConflict] = useState(false)
+  // UAT4: a 409 that is not a version conflict is a business refusal; its code picks the sentence (no reload lock).
+  const [refusal, setRefusal] = useState<string | null>(null)
   const mounted = useRef(false), running = useRef(false), live = useRef(''), writer = useRef<AbortController | null>(null)
   const frozen = useRef<HumanAttempt | null>(null), draft = useRef<Binding | null>(null), receipt = useRef<Confirmed | null>(null)
   const callbacks = useRef({ onDirty, onSaving })
@@ -94,7 +97,7 @@ export function useHumanReviewRecovery({ anchor, owner: currentOwner, offline, o
     if (!available || running.current || value.context !== context) return
     const captured = scope, c = new AbortController(), wasUnknown = value.unknown
     let dispatched = false, outcomeReceived = false
-    running.current = true; writer.current = c; keep(value); setBusy(true); setTrusted(null); setError(null)
+    running.current = true; writer.current = c; keep(value); setBusy(true); setTrusted(null); setError(null); setRefusal(null)
     callbacks.current.onDirty(true); callbacks.current.onSaving(true)
     const timer = setTimeout(() => c.abort(), 15000)
     try {
@@ -120,7 +123,8 @@ export function useHumanReviewRecovery({ anchor, owner: currentOwner, offline, o
       if (live.current === captured) { setError(code); setData(null); setTrusted(null) }
       if (wasUnknown || outcomeReceived || dispatched && (!valid(captured, c.signal) || ![400, 401, 403, 404, 409].includes(code))) keep({ ...value, unknown: true })
       else keep(null)
-      if (code === 409) setConflict(true)
+      if (code === 409 && problem instanceof ApiError && !isVersionConflict(code, problem.code)) setRefusal(problem.code)
+      else if (code === 409) setConflict(true)
     } finally {
       clearTimeout(timer); running.current = false
       if (writer.current === c) writer.current = null
@@ -159,7 +163,7 @@ export function useHumanReviewRecovery({ anchor, owner: currentOwner, offline, o
   }
   const eligibleRetry = canShow && !!attempt && attempt.owner === owner && attempt.context === context &&
     !!data?.authorities.some(grant => sameAuthority(grant, attempt.authority))
-  return { data: canShow ? data : null, error, busy, conflict, attempt, confirmed,
+  return { data: canShow ? data : null, error, busy, conflict, refusal, attempt, confirmed,
     notice: !!confirmed && available && observed?.scope === scope && observed.owner === confirmed.owner && confirmed.context === context,
     canShow, canDiscard, available, locked, dirty: !!binding || !!attempt, canRetry: eligibleRetry && !busy,
     offset, history, edit, capture, retry: () => { if (eligibleRetry && attempt) void send(attempt) }, recheck, discard,

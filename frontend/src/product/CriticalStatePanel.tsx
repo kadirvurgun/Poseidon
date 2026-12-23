@@ -8,6 +8,8 @@ import { ApiError } from './api'
 import { profileFields } from './profile-contract'
 import { loadCriticalStates, type CriticalStateExplanation, type CriticalStateKey, type CriticalStates } from './critical-state-api'
 import './critical-state.css'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
 
 // DEV-024 / T-S2-005. Reusable critical-state explanation (source, reason codes, freshness,
 // blockers). DEV-023 Why panels can render CriticalStateExplanationView for any explanation
@@ -49,18 +51,18 @@ export function CriticalStateExplanationView({ state, language, headingLevel = 4
       <dl className="critical-state-meta">
         <div><dt>{t.source}</dt><dd>{state.source ? <>
           {pick(t.sourceKinds, state.source.kind)} · {t.revision}: {state.source.revision ?? t.noRevision}
-          {state.source.recordedAt && <> · {t.recorded}: <time dateTime={state.source.recordedAt}>{state.source.recordedAt}</time></>}
+          {state.source.recordedAt && <> · {t.recorded}: <DateTimeText value={state.source.recordedAt}/></>}
         </> : t.noSource}</dd></div>
         <div><dt>{t.verification}</dt><dd>{t.notVerified}</dd></div>
         {state.freshness && <div><dt>{t.freshness}</dt><dd>
           <span className="critical-state-freshness" data-state={state.freshness.state}>{pick(t.freshnessStates, state.freshness.state)}</span>
           {' · '}{pick(t.reasons, state.freshness.reasonCode)}
-          {state.freshness.observedAt && <> · {t.observed}: <time dateTime={state.freshness.observedAt}>{state.freshness.observedAt}</time></>}
-          {' · '}{t.checked}: <time dateTime={state.freshness.checkedAt}>{state.freshness.checkedAt}</time>
+          {state.freshness.observedAt && <> · {t.observed}: <DateTimeText value={state.freshness.observedAt}/></>}
+          {' · '}{t.checked}: <DateTimeText value={state.freshness.checkedAt}/>
         </dd></div>}
       </dl>
       {!!state.reasonCodes?.length && <section aria-label={t.reasonsTitle}><h5>{t.reasonsTitle}</h5><ul className="critical-state-reasons">
-        {state.reasonCodes.map(reason => <li key={reason}>{pick(t.reasons, reason)} <code>{reason}</code></li>)}</ul></section>}
+        {state.reasonCodes.map(reason => <li key={reason}>{pick(t.reasons, reason)} <SystemValue value={reason}/></li>)}</ul></section>}
       <section aria-label={t.blockersTitle}><h5>{t.blockersTitle}</h5>{state.blockers?.length ? <ul className="critical-state-blockers">
         {state.blockers.map(b => <li key={`${b.fieldPath}\0${b.reasonCode}`}>
           <strong>{fieldLabel(b.fieldPath, t, language)}</strong>

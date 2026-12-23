@@ -24,8 +24,9 @@ public sealed class CrewEligibilityPolicyTests
     private static CrewCompetenceFact Record(Guid requirement, string kind, string? signOff = "CONFIRMED", bool current = true, DateOnly? completed = null) =>
         new(Guid.NewGuid(), requirement, kind, completed ?? new DateOnly(2026, 6, 1), null, signOff, current);
     private static CrewEligibilityInputs Inputs(CrewRequirementFact[] requirements, CrewCredentialFact[] credentials, CrewCompetenceFact[] competence,
-        CrewWorkRestFact? rest = null, string presence = "OnboardDeclaration", string? vesselType = null) =>
-        new(Assignment, Position, presence, Window, new(2026, 11, 1), null, requirements, credentials, competence, rest ?? Rest, vesselType);
+        CrewWorkRestFact? rest = null, string presence = "OnboardDeclaration", string? vesselType = null, Guid[]? knownTypes = null, Guid? vesselTypeId = null) =>
+        new(Assignment, Position, presence, Window, new(2026, 11, 1), null, requirements, credentials, competence, rest ?? Rest, vesselType, KnownVesselTypes: knownTypes, VesselTypeIdContext: vesselTypeId);
+    private static readonly Guid TugId = Guid.Parse("70000000-0000-0000-0000-000000000011"), TankerId = Guid.Parse("70000000-0000-0000-0000-000000000012");
 
     private static CrewEligibilityInputs Complete(CrewWorkRestFact? rest = null) => Inputs([Cert(), Comp(), Fam()], [Credential()],
         [Record(CompReq, CrewCompetenceKinds.CompetenceAssessment), Record(FamReq, CrewCompetenceKinds.Familiarization)], rest);
@@ -128,8 +129,53 @@ public sealed class CrewEligibilityPolicyTests
     {
         var unknown = CrewEligibilityPolicy.Evaluate(Inputs([Cert(vesselScope: "TANKER")], [Credential()], []));
         Assert.Contains(unknown.Gaps, g => g.Reason == "VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN" && g.State == CrewGapStates.ReviewRequired);
-        var other = CrewEligibilityPolicy.Evaluate(Inputs([Cert(vesselScope: "TANKER"), Comp()], [], [Record(CompReq, CrewCompetenceKinds.CompetenceAssessment)], vesselType: "TUG"));
+        var other = CrewEligibilityPolicy.Evaluate(Inputs([Cert(vesselScope: TankerId.ToString()), Comp()], [], [Record(CompReq, CrewCompetenceKinds.CompetenceAssessment)],
+            vesselType: "TUG", knownTypes: [TugId, TankerId], vesselTypeId: TugId));
         Assert.Contains(other.Gaps, g => g.RequirementId == CertReq && g.State == CrewGapStates.NotApplicable);
+    }
+
+    // RAD-004 QA, NP-02 QA4: only a scope that names a catalog type by id can be NOT_APPLICABLE. Free text applies when it is the own code and
+    // otherwise stays REVIEW_REQUIRED, also when a catalog type with that code exists.
+    [Theory]
+    [InlineData("TUG", "TUG", null)]                                         // free text, own code: the requirement applies
+    [InlineData(" tug ", "TUG", null)]                                       // ignores case and padding
+    [InlineData("TANKER", "TUG", "VESSEL_TYPE_SCOPE_UNRESOLVED")]            // free text naming a catalog code of another type
+    [InlineData("ALL", "TUG", "VESSEL_TYPE_SCOPE_UNRESOLVED")]               // free text that is no code
+    [InlineData("TANKER", null, "VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN")]        // vessel has no type
+    [InlineData("70000000-0000-0000-0000-000000000011", "TUG", null)]        // the own type by id
+    [InlineData("70000000-0000-0000-0000-000000000012", "TUG", "SCOPE_NOT_APPLICABLE")] // another catalog type by id
+    [InlineData("70000000-0000-0000-0000-000000000099", "TUG", "VESSEL_TYPE_SCOPE_UNRESOLVED")] // an id outside the catalog
+    [InlineData("70000000-0000-0000-0000-000000000012", null, "VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN")] // vessel has no type
+    public void Vessel_type_scope_is_resolved_only_against_the_catalog(string scope, string? vesselType, string? reason)
+    {
+        var gap = CrewEligibilityPolicy.Gaps(Inputs([Cert(vesselScope: scope)], [Credential()], [], vesselType: vesselType, knownTypes: [TugId, TankerId], vesselTypeId: vesselType == null ? null : TugId)).Single();
+        if (reason == null) Assert.DoesNotContain("SCOPE", gap.Reason);
+        else Assert.Equal(reason, gap.Reason);
+        Assert.Equal(reason switch { null => gap.State, "SCOPE_NOT_APPLICABLE" => CrewGapStates.NotApplicable, _ => CrewGapStates.ReviewRequired }, gap.State);
+        // Without any catalog, or with a truncated one, another type cannot be proven.
+        if (reason == "SCOPE_NOT_APPLICABLE")
+            Assert.Equal(CrewEligibilityPolicy.VesselTypeScopeUnresolved, CrewEligibilityPolicy.Gaps(Inputs([Cert(vesselScope: scope)], [Credential()], [], vesselType: vesselType, vesselTypeId: TugId)).Single().Reason);
+    }
+
+    // NP-02 QA4 finding 2: a requirement scoped by free text "TANKER" on a tug. Creating a catalog type TANKER, or renaming the tug's own or another type
+    // to TANKER-like codes, never makes it NOT_APPLICABLE; it stays REVIEW_REQUIRED until it is scoped by id or the own code matches.
+    [Fact]
+    [Trait("Requirement", "NP-02")]
+    public void Creating_or_renaming_a_vessel_type_never_switches_a_free_text_requirement_off()
+    {
+        Guid tanker = Guid.Parse("70000000-0000-0000-0000-000000000021"), bulk = Guid.Parse("70000000-0000-0000-0000-000000000022");
+        CrewRequirementGap Gap(string code, params Guid[] catalog) => CrewEligibilityPolicy.Gaps(Inputs([Cert(vesselScope: "TANKER")], [Credential()], [], vesselType: code, knownTypes: catalog, vesselTypeId: TugId)).Single();
+        var before = Gap("TUG", TugId);
+        var created = Gap("TUG", TugId, tanker);                 // a type TANKER is created in the catalog
+        var renamed = Gap("TUG", TugId, bulk);                   // another type is renamed (its id stays, the code changes)
+        var ownRenamed = Gap("TUG-HARBOUR", TugId, tanker);      // the tug's own type is renamed
+        foreach (var gap in new[] { before, created, renamed, ownRenamed })
+            Assert.Equal((CrewGapStates.ReviewRequired, CrewEligibilityPolicy.VesselTypeScopeUnresolved), (gap.State, gap.Reason));
+        // Renaming the own type to the free-text code makes the requirement apply: asking for more needs nobody.
+        Assert.DoesNotContain("SCOPE", Gap("TANKER", TugId, tanker).Reason);
+        // A structured scope keeps its meaning through a rename: the id names the type, not the code.
+        var structured = CrewEligibilityPolicy.Gaps(Inputs([Cert(vesselScope: tanker.ToString())], [Credential()], [], vesselType: "TUG-RENAMED", knownTypes: [TugId, tanker], vesselTypeId: TugId)).Single();
+        Assert.Equal(CrewGapStates.NotApplicable, structured.State);
     }
 
     [Fact]

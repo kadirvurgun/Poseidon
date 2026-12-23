@@ -12,7 +12,7 @@ const H = 'A'.repeat(64)
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const assignment = (patch: Record<string, unknown> = {}) => ({ id: assignmentId, vesselId: vessel, jobId: job, jobRevision: 2, tugId: vessel, plannedStart: '2026-11-21T08:00:00Z',
   plannedEnd: '2026-11-21T10:00:00Z', role: 'Lead', state: 'Proposed', masterAck: 'Pending', scopeHash: H, revision: 1, version: 7, proposedAt: '2026-11-20T08:00:00Z',
-  cancelledAt: null, cancelReason: null, replayed: false, sourceVersion: 'synthetic', ...patch })
+  cancelledAt: null, cancelReason: null, replayed: false, sourceVersion: 'synthetic', ownerRole: null, decisionReason: null, distanceNm: null, etaMinutes: null, etaSource: null, proposedBy: null, ...patch })
 const check = (category: string, result: string, reason: string) => ({ category, result, reason, critical: true, sourceId: null, sourceRevision: null })
 const readiness = (patch: Record<string, unknown> = {}) => ({ assignment: assignment(), state: 'REVIEW_REQUIRED',
   categories: [{ category: 'weather', result: 'UNKNOWN', reasons: ['WholeWindowWeatherSourceUnavailable'] }], criticalBlockers: [],
@@ -32,6 +32,10 @@ beforeEach(async () => {
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
     if (init?.method === 'POST' || init?.method === 'PUT') { commands.push({ url, init }); return json({}, 200) }
     if (url.includes('tug-readiness?')) return json(readinessBody)
+    if (url.includes('tug-equipment-readiness?')) return json({ assessment: { tugId: vessel, state: 'REVIEW_REQUIRED', checks: [], assessedAt: '2026-11-20T08:00:00Z', items: [{ id: grant, revision: 1, version: 3,
+      provenance: 'UserDeclaredUnverified', savedAt: '2026-11-20T08:00:00Z', verifications: [], check: check('tow_equipment', 'UNKNOWN', 'PmsLinkMissing'),
+      inputs: { kind: 'Winch', label: 'FICTIONAL aft winch', swlTonnes: '45.5', lastTestDate: '2026-01-05', nextTestDue: '2027-01-05', condition: 'Unknown', critical: null, assetId: null, certificateId: null, notes: null } }] },
+      canWrite: true, canVerify: false, authorities: [], kinds: ['Winch'], conditions: ['Unknown'], sourceLocator: 'synthetic' })
     return json({}, 404)
   })
   vi.stubGlobal('fetch', fetcher)
@@ -72,6 +76,16 @@ it('hides the decision form when the actor has no appointment', async () => {
   expect(screen.queryByRole('radio', { name: 'GO' })).toBeNull()
 })
 
+it('lists the towing equipment of a tug as records with the reason in words, never as ready', async () => {
+  history.replaceState(null, '', `/app/tug-equipment-readiness?vessel=${vessel}`)
+  render(<TugReadinessWorkspace/>)
+  const row = (await screen.findByText(/FICTIONAL aft winch/)).closest('tr')!
+  expect(row.querySelector('[data-code="PmsLinkMissing"]')).toHaveTextContent('No equipment record of the maintenance plan is linked')
+  expect(row).toHaveTextContent('Unknown'); expect(row).not.toHaveTextContent('PmsLinkMissing')
+  expect(screen.getByRole('button', { name: 'Add equipment' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /verif/i })).toBeNull()
+})
+
 it('decoders refuse contradictory projections instead of displaying them', () => {
   expect(() => decodeReadiness(readiness({ state: 'READY' }), vessel, assignmentId)).toThrow()
   expect(() => decodeReadiness(readiness({ checks: [check('tow_equipment', 'FAIL', 'Winch:CriticalEquipmentFailed')] }), vessel, assignmentId)).toThrow()
@@ -96,4 +110,28 @@ it('keeps GO disabled on a CONDITIONAL assessment and explains the server rule (
   expect(hint.getAttribute('data-state')).toBe('go-conditional')
   expect(hint.textContent).toMatch(/GO needs a READY assessment/)
   expect(commands).toHaveLength(0)
+})
+
+// UAT3 B-08 (PO UAT 07.12.2026): a business 409 (tug_assignment_active_exists) showed "the record changed, reload". Only a version conflict does.
+it.each([
+  ['tug_assignment_active_exists', /already has an active tug assignment proposal/, false],
+  ['version_conflict', null, true],
+] as const)('words a 409 %s by its meaning', async (code, text, reload) => {
+  history.replaceState(null, '', `/app/tug-readiness?vessel=${vessel}&assignment=${assignmentId}`)
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (init?.method === 'POST') return json({ code, correlationId: 'synthetic' }, 409)
+    if (url.includes('tug-readiness?')) return json(readinessBody)
+    return json({}, 404)
+  })
+  const user = userEvent.setup()
+  render(<TugReadinessWorkspace/>)
+  await user.click(await screen.findByRole('radio', { name: 'NO-GO' }))
+  await user.type(screen.getByLabelText('Reason'), 'FICTIONAL comms unconfirmed')
+  await user.click(screen.getByRole('button', { name: 'Record' }))
+  await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0))
+  if (text) expect(await screen.findByText(text)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Reload' }) !== null).toBe(reload)
+  expect(document.body.textContent).not.toContain(code)
 })

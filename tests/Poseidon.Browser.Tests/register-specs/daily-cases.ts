@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { labRuntimeFromEnvironment } from '../lab/lab-runtime.ts';
 import { expect, type Page } from '@playwright/test';
 import { dailyAuthorityId, dailyRecordId, dailySignedSession, dailySourceVersion, requiredDailyFixture, type DailyFixture, type DailyKind } from './daily-fixture.ts';
@@ -32,7 +33,7 @@ type Draft = {
     reasonCode: 'INITIAL_AUTHORING' | 'AUTHORING_CORRECTION';
 };
 const path = (family: Family, fixture: DailyFixture, suffix = '') => `/api/v1/${family.api}${suffix}?vesselId=${fixture.vesselId}`;
-const english = async (page: Page) => page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+const english = async (page: Page) => chooseLanguage(page, "en");
 async function command(page: Page, url: string, method: 'post' | 'put', body: unknown, csrf: string, key = crypto.randomUUID()) {
     return page.request[method](url, { headers: { 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': key }, data: body });
 }
@@ -65,6 +66,8 @@ async function ordinary(page: Page, family: Family) {
     const fixture = requiredDailyFixture(page), { row, user } = await create(page, family, fixture, 'ordinary');
     await page.goto(`/app/${family.screen}/${fixture.vesselId}?id=${row.id}`);
     await english(page);
+    // A recorded draft opens to read; its form opens with Edit.
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const editor = page.getByRole('region', { name: 'Daily draft editor', exact: true });
     await expect(editor).toBeVisible();
     await editor.getByLabel(family.label, { exact: true }).fill(`FICTIONAL ${fixture.runId} retained update\nnot operational evidence`);
@@ -146,9 +149,9 @@ async function review(page: Page, family: Family) {
         }) => g.id === dailyAuthorityId(fixture, family.kind) && g.duty === family.duty);
         expect(authority.length === 1 && authority[0].decisions.includes('REVIEWED')).toBe(true);
         const region = reviewerPage.getByRole('region', { name: 'Human review recording', exact: true });
-        await region.getByLabel('Authorized human appointment', { exact: true }).selectOption(authority[0].id);
-        await region.getByLabel('Review entry', { exact: true }).selectOption('REVIEWED');
-        await region.getByLabel('Review rationale', { exact: true }).fill(`FICTIONAL ${fixture.runId} assigned software review; unresolved declarations retained; no safety approval`);
+        await region.getByLabel(/^Authorized human appointment/).selectOption(authority[0].id);
+        await region.getByLabel(/^Review entry/).selectOption('REVIEWED');
+        await region.getByLabel(/^Review rationale/).fill(`FICTIONAL ${fixture.runId} assigned software review; unresolved declarations retained; no safety approval`);
         let capturedBody = '', capturedKey = '';
         const observe = (request: import('@playwright/test').Request) => {
             if (request.method() === 'POST' && new URL(request.url()).pathname === `/api/v1/${family.api}/${row.id}/reviews`) {

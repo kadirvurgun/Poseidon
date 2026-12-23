@@ -10,12 +10,12 @@ test.describe('Today vessel selector reflow', () => {
     const vessels = Array.from({ length: 6 }, (_, index) => ({
         id: `30000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`,
         companyId: tenant, code: `SYNTHETIC-${'X'.repeat(53)}${index}`,
-        name: `FICTIONAL-${'Y'.repeat(189)}${index}`, kind: 'Ship', version: 1, canEdit: false,
+        name: `FICTIONAL-${'Y'.repeat(189)}${index}`, kind: 'Ship', status: 'Active', version: 1, canEdit: false,
     }));
 
     for (const scenario of [
         { locale: 'tr', width: 1365 }, { locale: 'tr', width: 580 },
-        { locale: 'ar', width: 390 }, { locale: 'tr', width: 320 },
+        { locale: 'tr', width: 390 }, { locale: 'ar', width: 390 }, { locale: 'ar', width: 360 }, { locale: 'tr', width: 320 },
     ]) {
         test(`${scenario.locale} at ${scenario.width}px keeps long identities and controls inside the page`, async ({ page }) => {
             await page.setViewportSize({ width: scenario.width, height: 900 });
@@ -40,7 +40,7 @@ test.describe('Today vessel selector reflow', () => {
                     await route.fulfill({ json: { tenantId: tenant, actorId: actor,
                         roleContext: { state: 'Unavailable', catalogVersion: null, roles: [] },
                         company: selected ? { id: selected.companyId, code: 'SYN-CO', name: 'FICTIONAL company' } : null,
-                        vessel: selected ? { id: selected.id, companyId: selected.companyId, code: selected.code, name: selected.name, kind: selected.kind } : null } }); return;
+                        vessel: selected ? { id: selected.id, companyId: selected.companyId, code: selected.code, name: selected.name, kind: selected.kind, status: selected.status } : null } }); return;
                 }
                 if (path.startsWith('/api/v1/workspace/lenses')) {
                     const selected = vessels.find(vessel => path.endsWith('/' + vessel.id));
@@ -71,6 +71,23 @@ test.describe('Today vessel selector reflow', () => {
                 expect(button).not.toBeNull(); expect(bounds).not.toBeNull();
                 expect(button!.x).toBeGreaterThanOrEqual(bounds!.x);
                 expect(button!.x + button!.width).toBeLessThanOrEqual(bounds!.x + bounds!.width + 1);
+            }
+            if (scenario.width <= 640) {
+                // Phone: the code stays on one line above the whole name, and the entire row is the touch target of the action.
+                for (const card of await cards.all()) {
+                    const row = await card.evaluate(node => {
+                        const code = node.querySelector('h3')!, name = node.querySelector('p')!, line = parseFloat(getComputedStyle(code).lineHeight) || parseFloat(getComputedStyle(code).fontSize) * 1.6;
+                        const box = node.getBoundingClientRect(), hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest('button') === node.querySelector('button');
+                        node.scrollIntoView({ block: 'center' });
+                        const now = node.getBoundingClientRect();
+                        return { lines: code.getBoundingClientRect().height / line, below: name.getBoundingClientRect().top >= code.getBoundingClientRect().bottom - 1,
+                            whole: name.scrollWidth <= name.clientWidth + 1 && name.scrollHeight <= name.clientHeight + 1, height: box.height,
+                            hits: [hit(now.left + 8, now.top + 8), hit(now.left + now.width / 2, now.top + now.height / 2), hit(now.right - 8, now.bottom - 8)] };
+                    });
+                    expect(row.lines).toBeLessThanOrEqual(1.1);
+                    expect(row).toMatchObject({ below: true, whole: true, hits: [true, true, true] });
+                    expect(row.height).toBeGreaterThanOrEqual(44);
+                }
             }
             const open = cards.first().getByRole('button');
             await open.focus(); await expect(open).toBeFocused(); await page.keyboard.press('Enter');

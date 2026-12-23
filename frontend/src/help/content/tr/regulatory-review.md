@@ -17,12 +17,12 @@ Regülasyon uzman incelemesi, bir gemi veya römorkör için kaynak ve uygulanab
 
 ## Başlamadan önce
 - Sayfayı görmek için regülasyon inceleme okuma yetkisi gerekir. Kampanya açıp kapatmak için yönetim, karar kaydetmek için karar yetkisi ve bu kapsam için güncel bir inceleyici ataması gerekir.
-- **İnceleme kapsamı** sekmesinden **Gemi** veya **Römorkör** seçin, ardından **Bir gemi seçin** listesinden doğru gemiyi açın (13.03 §1).
+- **İnceleme kapsamı** sekmesinden **Gemi** veya **Römorkör** seçin, sayfa o kapsamdaki bütün gemilerin kampanyalarıyla açılır; bir satırı çift tıklayarak geminin kampanyasını açın (13.03 §1).
 - Kaynakların [Kaynak taslakları](/app/sources) sayfasında resmî ve sürümlü olarak kayıtlı olması gerekir (13.03 §8).
 - Çevrimdışıyken veriler güncel olmayabilir ve komutlar devre dışıdır.
 
 ## Adım adım
-1. Kapsamı ve gemiyi seçin. Kampanya yoksa **İnceleme kampanyası aç** düğmesine basın.
+1. Kapsamı seçin ve listeden gemiyi açın. Kampanya yoksa **İnceleme kampanyası aç** düğmesine basın.
 2. **Kaynak sahipliği matrisi** tablosunda her kaynak otoritesinin kategorisini, açık ve teyit edilen kalem sayısını ve sahip rollerini inceleyin.
 3. **İnceleme kalemleri** tablosundan bir kalem seçin.
 4. **İnceleme kararını kaydet** formunda **İnceleyici ataması**, **Karar**, **Kaynak otoritesi** ve **Sahip rolü** alanlarını doldurun. Kalemin kayıtlı bir kaynağı yoksa **Yetkili kaynak referansı** ve **Kaynak sürümü / baskısı** alanlarını girin. Açık kalan bir kalem için **Takip kaydı kimliği** girin.

@@ -160,6 +160,7 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "PLAN-1511-5803")]
     public async Task Registered_command_and_read_profiles_are_enforced_by_the_actual_host()
     {
+        PersonLinks.Off(); // denied probes must persist nothing; the HR link precondition belongs to decisions, which these probes never reach
         await using var baseline = Host(search: true, regulatoryRead: true, regulatoryWrite: true, auditRead: true, crewRead: true,
             crewWrite: true, crewIdentity: true, technicalRead: true, technicalWrite: true, tugRead: true, tugWrite: true,
             tugOwner: true, tugMode: true, importRead: true, importWrite: true, certificateRead: true, certificateWrite: true,
@@ -203,6 +204,11 @@ public sealed partial class DirectoryWorkspaceTests
         var output = Environment.GetEnvironmentVariable("POSEIDON_ENDPOINT_PROFILE_PROBE_OUT");
         if (!string.IsNullOrEmpty(output))
             await File.WriteAllTextAsync(output, probe.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), Ct);
+        // CI keeps no raw test output (value-free gate evidence), so the failure labels (method, path, probe variant and the
+        // transport rule broken; never a response body) are written where the gate uploads its evidence.
+        var failuresOut = Environment.GetEnvironmentVariable("POSEIDON_ENDPOINT_PROFILE_FAILURES_OUT");
+        if (!string.IsNullOrEmpty(failuresOut) && failures.Count > 0)
+            await File.WriteAllTextAsync(failuresOut, new JsonArray([.. failures.Select(f => (JsonNode?)JsonValue.Create(f))]).ToJsonString(), Ct);
         Assert.True(failures.Count == 0, string.Join("\n", failures));
         S1AssertSameBusinessSnapshot(before, await S1BusinessSnapshot());
     }
@@ -216,6 +222,20 @@ public sealed partial class DirectoryWorkspaceTests
             failures.Add($"{label}: missing single correlation header.");
         var envelopeDeviation = entry.Deviations.Contains("NON_JSON_ERROR_ENVELOPE") ||
             entry.Deviations.Contains("BINDING_REJECTION_BEFORE_HANDLER_WITHOUT_ENVELOPE");
+        // IDENTITY-LOCAL-01: the browser-navigation session reads (GET auth/login, auth/external/{provider}/start and the OIDC
+        // callback) answer 302 for success and refusal alike (refusal: /app/sign-in?error=<code>). A redirect is not an error
+        // body, so it skips the envelope check, but only a SESSION_READ profile may redirect and only to a same-origin path:
+        // any other 3xx, or an absolute / protocol-relative Location (open redirect), still fails the probe.
+        if ((int)response.StatusCode is >= 300 and < 400)
+        {
+            var location = response.Headers.Location?.OriginalString;
+            if (profile.Kind != "SESSION_READ")
+                failures.Add($"{label}: redirect {(int)response.StatusCode} from a {profile.Kind} profile.");
+            else if (location is null || !location.StartsWith('/') || location.StartsWith("//", StringComparison.Ordinal) ||
+                     location.StartsWith("/\\", StringComparison.Ordinal))
+                failures.Add($"{label}: redirect Location '{location}' is not a same-origin path.");
+            return;
+        }
         if (!response.IsSuccessStatusCode && (int)response.StatusCode is not (401 or 405) && !envelopeDeviation &&
             response.Content.Headers.ContentLength == 0)
             failures.Add($"{label}: error has no profile envelope and no recorded deviation.");
@@ -238,11 +258,18 @@ public sealed partial class DirectoryWorkspaceTests
         }
     }
 
-    internal static readonly string[] ProfileProbePermissions = ["crew.credential.verify", "crew.competence.read", "crew.competence.write", "crew.competence.assess", "crew.eligibility.read", "crew.safe_manning.read", "crew.safe_manning.decide", "applicability.evaluate", "applicability.override.approve", "applicability.override.author", "applicability.override.revoke", "applicability.read", "audit.read",
+    internal static readonly string[] ProfileProbePermissions = ["sync.policy.read", "sync.policy.draft", "sync.policy.approve", "sync.conflict.review", "identity.account.read", "identity.account.manage", "identity.group.read", "identity.group.manage", "identity.title.manage", "identity.policy.read", "identity.policy.manage", "identity.policy.approve", "identity.session.manage", "identity.provider.manage", "identity.impersonate", "platform.tenant.read", "platform.tenant.manage", "ai.copilot.read", "value.dashboard.read", "value.measurement.write", "value.measurement.verify", "incident.culture.read", "incident.culture.refresh", "incident.learning.read", "incident.learning.update", "incident.learning.approve", "incident.learning.publish", "incident.learning.verify", "cargo.case.read", "cargo.detail.read", "cargo.logistics.read", "cargo.case.write", "cargo.observation.record", "cargo.classification.verify", "cargo.observation.review", "cargo.retraction.verify", "emergency.dangerous_goods_response.read", "cyber.asset.read", "cyber.asset.write", "cyber.control.read", "cyber.control.write", "cyber.control.approve", "operations.record.read", "operations.record.write", "operations.record.verify", "env.book.acceptance.verify", "crew.welfare.read", "crew.welfare.write", "crew.welfare.verify", "cyber.incident.read", "cyber.incident.write", "cyber.incident.decide", "cyber.readiness.read",
+        "operations.voyage.read", "operations.voyage.write", "operations.voyage.close", "operations.watch.read", "operations.watch.prepare", "operations.watch.accept", "operations.arrival.read", "operations.arrival.assess", "operations.arrival.decide",
+        "competence.catalog.edit", "competence.catalog.publish", "crew.work_rest.read", "crew.work_rest.write", "crew.work_rest.verify", "crew.emergency_role.read", "crew.emergency_role.write", "crew.rotation.read", "crew.rotation.write", "crew.rotation.review", "crew.rotation.apply", "cyber.ot.authorize", "crew.credential.verify", "crew.competence.read", "crew.competence.write", "crew.competence.assess", "crew.eligibility.read", "crew.safe_manning.read", "crew.safe_manning.decide", "applicability.evaluate", "applicability.override.approve", "applicability.override.author", "applicability.override.revoke", "applicability.read", "audit.read",
         "config.approve", "config.draft", "config.read", "config.reject", "config.resolve",
+        "hr.leave.read", "hr.leave.write", "hr.leave.approve", "hr.leave.cancel.approve", "hr.leave.type.write", "hr.leave.type.approve", "hr.leave.balance.write", "hr.leave.balance.approve", "hr.leave.calendar.read",
+        "hr.contract.document.read", "hr.shift.self", "hr.person.account.write", "hr.person.account.approve", "hr.rule.read", "hr.rule.write", "hr.rule.approve", "hr.shift.template.read", "hr.shift.template.write", "hr.shift.template.approve", "hr.shift.roster.read", "hr.shift.roster.write", "hr.shift.roster.approve", "hr.shift.attendance.read", "hr.shift.attendance.capture", "hr.shift.attendance.verify",
+        "hr.absence.read", "hr.absence.capture", "hr.absence.verify", 
+        "hr.position.read", "hr.position.write", "training.read", "training.plan", "training.record", "training.verify", "hr.qualification.read", "hr.qualification.write", "hr.qualification.decide", "hr.dashboard.read",
+        "hr.contract.read", "hr.contract.write", "hr.contract.verify", "hr.contract.activate", "hr.contract.type.write", "hr.contract.type.approve", "hr.transfer.read", "hr.transfer.write", "hr.transfer.approve",
         "hr.actual.record", "hr.assignment.approve", "hr.assignment.read", "hr.assignment.write", "hr.employment.approve",
         "hr.employment.read", "hr.employment.write", "hr.legal_entity.identifier.read", "hr.legal_entity.read",
-        "hr.legal_entity.write", "hr.person.read", "hr.person.verify", "hr.person.write",
+        "hr.legal_entity.write", "hr.organization.approve", "hr.organization.read", "hr.organization.write", "hr.person.read", "hr.person.verify", "hr.person.write",
         "certificate.extract", "certificate.read", "certificate.renewal.complete", "certificate.renewal.owner", "certificate.renewal.verify", "certificate.renewal.write", "certificate.survey.plan", "certificate.survey.review", "certificate.verify.record",
         "certificate.write", "control.approve", "control.owner.eligible", "control.read", "control.write", "crew.assessment.read", "crew.assignment.declare",
         "crew.catalog.govern", "crew.certificate.read", "crew.certificate.write", "crew.documents.read", "crew.documents.write",
@@ -254,20 +281,23 @@ public sealed partial class DirectoryWorkspaceTests
         "directory.read", "directory.write", "equipment.history.read", "equipment.read", "equipment.write", "evidence.read",
         "evidence.write", "file.read", "file.write", "human.decide", "human.review.read", "human.review.submit", "human.trace.read",
         "human.verify", "import.legacy.convert", "import.read", "import.write", "maintenance.history.read",
-        "maintenance.observation.write", "maintenance.measurement.write", "maintenance.postponement.request", "maintenance.postponement.decide", "maintenance.owner.eligible", "maintenance.read", "maintenance.write", "mode.cross", "mode.tug",
+        "maintenance.observation.write", "maintenance.measurement.write", "maintenance.postponement.request", "maintenance.postponement.decide", "maintenance.job.approve", "maintenance.owner.eligible", "maintenance.read", "maintenance.write", "mode.cross", "mode.tug",
         "notification.acknowledge", "notification.evaluate", "notification.manage", "notification.preference.write", "notification.read",
         "operations.downtime.read", "operations.downtime.write", "operations.fuel.read", "operations.fuel.write", "operations.port.read",
         "operations.port.write", "regulatory.review.read", "regulatory.review.manage", "regulatory.review.verdict", "operations.port.finalize", "operations.downtime.review", "regulatory.draft.read", "regulatory.draft.write", "regulatory.facts.attest", "regulatory.qualify",
-        "rules.review", "rules.write", "system.health.read", "tug.owner.eligible", "tug.plan.write", "tug.execution.verify", "pilot.metrics.read", "pilot.metrics.contribute", "import.reconciliation.sign", "drydock.read", "drydock.write", "drydock.verify", "tug.read", "tug.write",
+        "rules.review", "rules.write", "system.health.read", "tug.owner.eligible", "tug.plan.write", "tug.execution.verify", "tug.job.closure.verify", "pilot.metrics.read", "pilot.metrics.contribute", "import.reconciliation.sign", "drydock.read", "drydock.write", "drydock.verify", "tug.read", "tug.write",
         "workorder.read", "workorder.write", "workorder.release", "workorder.execute", "workorder.verify", "workorder.close",
         "spare.read", "spare.write", "requisition.propose", "requisition.approve", "workspace.search",
-        "membership.read", "membership.manage", "membership.security.suspend",
+        "membership.read", "membership.manage", "membership.security.suspend", "reporting.run.export",
         "document.publish", "document.isps.read", "document.restricted.download", "document.acknowledge", "voice.draft.read", "voice.draft.write", "evidence.verify", "record.hold", "record.retention.manage", "record.purge.request", "record.purge.approve",
-        "hse.risk.read", "hse.risk.write", "hse.risk.approve", "hse.risk.acknowledge", "hse.risk_template.read", "hse.risk_template.write", "hse.risk_template.publish", "hse.risk_template.suggest", "hse.risk_method.write", "hse.risk_method.publish", "hse.high_risk_work.read", "departure.readiness.read", "departure.decide",
+        "crew.appraisal.read", "crew.appraisal.write", "crew.appraisal.review", "crew.appraisal.witness", "crew.appraisal.template.write", "crew.appraisal.template.approve", "hse.sms_review.read", "hse.sms_review.write", "hse.sms_review.dpa.respond", "hse.sms_review.verify", "hse.emergency.read", "hse.emergency.write", "hse.emergency.approve", "hse.emergency.support", "hse.emergency.dpa.acknowledge", "departure.context.write", "departure.context.verify", "hse.risk.read", "hse.risk.write", "hse.risk.approve", "hse.risk.acknowledge", "hse.risk_template.read", "hse.risk_template.write", "hse.risk_template.publish", "hse.risk_template.suggest", "hse.risk_method.write", "hse.risk_method.publish", "hse.high_risk_work.read", "hse.ptw.read", "hse.ptw.write", "hse.ptw.approve", "hse.ptw.isolation.verify", "hse.ptw.gas.record", "hse.ptw.close", "hse.simops.create", "hse.simops.update", "hse.simops.submit", "hse.simops.revise", "hse.simops.withdraw", "hse.simops.review.approve", "hse.simops.review.return", "hse.simops.review.reject", "hse.moc.read", "hse.moc.write", "hse.moc.review", "hse.moc.approve", "hse.moc.implement", "hse.moc.verify", "governance.read", "governance.attendance.read", "governance.review.write", "governance.review.approve", "recommendation.read", "recommendation.write", "reward.nomination.create", "reward.review.decide", "reward.program.manage", "reward.program.publish", "reward.review.assign", "reward.evidence.verify", "reward.award.reserve", "reward.award.approve", "reward.fulfillment.record", "reward.appeal.assign", "reward.appeal.decide", "improvement.idea.submit", "improvement.idea.decide", "improvement.benefit.write", "integration.connector.read", "integration.connector.write", "integration.connector.approve", "integration.mapping.read", "integration.mapping.write", "integration.mapping.approve", "integration.run.read", "integration.run.activate", "integration.run.start", "integration.run.review", "workflow.read", "workflow.draft", "workflow.approve", "workflow.publish", "workflow.start", "workflow.operate", "workflow.task.decide", "departure.readiness.read", "departure.decide",
         "hse.safety_event.read", "hse.safety_event.report", "hse.safety_event.triage", "hse.safety_event.identity.read", "hse.safety_event.investigate", "hse.safety_event.review", "hse.safety_action.write", "hse.safety_action.verify", "hse.safety_action.effectiveness",
         "assurance.inspection.read", "assurance.inspection.import", "assurance.import.accept", "assurance.evidence.write", "assurance.finding.link", "assurance.mapping.write",
         "uat.read", "uat.record", "uat.threshold.record", "uat.attest", "pilot.gate.read", "pilot.gate.support.record", "pilot.gate.decide",
-        "pilot.program.read", "pilot.program.manage", "pilot.program.record", "pilot.program.triage", "pilot.program.decide"];
+        "pilot.program.read", "pilot.program.manage", "pilot.program.record", "pilot.program.triage", "pilot.program.decide", "role.draft", "role.publish", "purchase.read", "purchase.price.read", "purchase.request", "purchase.request.approve", "purchase.buy", "purchase.order.approve", "supplier.write", "stock.read", "stock.write",
+        "finance.read", "finance.budget.write", "finance.budget.approve", "finance.invoice.write", "finance.invoice.approve", "finance.payment.write", "supplier.portal.manage",
+        "payroll.read", "payroll.scale.write", "payroll.scale.approve", "payroll.statement.write", "payroll.statement.approve", "payroll.expense.write", "payroll.expense.approve", "payroll.allotment.manage",
+        "vdr.profile.read", "vdr.profile.edit", "vdr.applicability.assess", "vdr.task.open", "vdr.task.report", "vdr.task.verify", "vdr.package.import", "vdr.timeline.read", "vdr.finding.draft", "vdr.dashboard.read", "vdr.exception.review"];
 
     private async Task<HttpResponseMessage> ProfileSend(WebApplicationFactory<Program> host, HttpClient client, EndpointProfileEntry entry,
         string path, bool csrf, bool key)

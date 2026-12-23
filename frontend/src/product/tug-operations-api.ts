@@ -43,7 +43,7 @@ function decodeExecution(v: unknown): HistoryExecution {
 }
 function decodeItem(v: unknown): HistoryItem {
   if (!exact(v, ['jobId', 'vesselId', 'jobNumber', 'jobStatus', 'jobType', 'assistedVessel', 'operationArea', 'at', 'cancelledAt', 'outcome', 'evidence', 'planState', 'briefingState',
-    'executions', 'dailyLogs', 'safetyEvents']) || !isGuid(v.jobId) || !isGuid(v.vesselId) || !text(v.jobNumber) || !['Draft', 'Submitted', 'Cancelled'].includes(v.jobStatus as string) ||
+    'executions', 'dailyLogs', 'safetyEvents']) || !isGuid(v.jobId) || !isGuid(v.vesselId) || !text(v.jobNumber) || !['Draft', 'Submitted', 'Cancelled', 'Closed'].includes(v.jobStatus as string) ||
     !text(v.jobType, true) || !text(v.assistedVessel, true) || !text(v.operationArea, true) || !timestamp(v.at) || v.cancelledAt !== null && !timestamp(v.cancelledAt) ||
     !historyOutcomes.includes(v.outcome as HistoryOutcome) || !evidenceStates.includes(v.evidence as typeof evidenceStates[number]) || !text(v.planState, true) ||
     !text(v.briefingState, true) || !Array.isArray(v.executions) || !Array.isArray(v.dailyLogs) || typeof v.safetyEvents !== 'string') return bad()

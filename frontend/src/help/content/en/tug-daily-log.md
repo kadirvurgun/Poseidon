@@ -15,16 +15,16 @@ The tug daily log records, for one date and watch, **jobs, engine runtime meters
 - **Tug Master / Master:** to review a submitted log and verify or return it (13.03 §3).
 
 ## Before you start
-- Open the tug from **Tug operations**.
+- The page lists the daily logs of every tug you can see; with a tug selected the same list shows only its logs.
 - Creating and editing a log needs tug write access.
 - Review needs a server-recorded **Appointment** (Tug Master or Master) for that tug. Whoever wrote or submitted the log cannot review it.
 
 ## Step by step
-1. Open an existing log from the list, or choose a **Log date** and **Watch** and press **Create daily log**.
+1. Press a row to read a log; **Edit** opens the form of a draft or returned log. A submitted or verified log can only be viewed. For a new one press **New**, choose the tug, a **Log date** and a **Watch**, and press **Create daily log**.
 2. Enter the **Time zone (IANA)**.
 3. In **Engine runtime meters**, enter the **Opening reading**, **Closing reading** and, if needed, **Reset or rollover evidence** for each **Meter**.
 4. In **Fuel used**, enter the value, unit and **Fuel source reference**.
-5. Tick the executions that belong to this log in **Towage executions of the day**; fill in **Linked defect identifiers** and **Daily summary** (summary at least 20 characters).
+5. Tick the executions that belong to this log in **Towage executions of the day**; choose the **Linked defects** by number and title and fill in the **Daily summary** (summary at least 20 characters).
 6. Press **Save**. On the **Reconciliation** line, check jobs completed, execution hours, meter hours and defects reported.
 7. When the **Blockers** list is empty, press **Submit for Master review**.
 8. As Master, choose your **Appointment**, write a reason and press **Master: verify log** or **Master: return log**.

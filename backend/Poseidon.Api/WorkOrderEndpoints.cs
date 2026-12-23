@@ -21,12 +21,13 @@ public sealed record WorkOrderHistoryDto(WorkOrderRecordDto[] Items,int Offset,i
 public sealed record WorkOrderDraftCommand([property:JsonRequired] Guid Id,[property:JsonRequired] uint ExpectedVersion,
     [property:JsonRequired] Dictionary<string,WorkOrderFact> Fields,[property:JsonRequired] string SourceVersion,[property:JsonRequired] WorkOrderPlanPin? Plan=null);
 
-public static class WorkOrderEndpoints
+public static partial class WorkOrderEndpoints
 {
     internal static readonly JsonSerializerOptions Json=new(JsonSerializerDefaults.Web){PropertyNameCaseInsensitive=false,MaxDepth=8,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     public static void MapWorkOrders(this IEndpointRouteBuilder app) {
         var group=app.MapGroup("/api/v1/work-orders").RequireAuthorization("DirectoryRead");
         group.MapGet("",(HttpContext h,PoseidonDbContext db)=>Read(null,false,false,h,db)).WithName("WorkOrderList").Produces<WorkOrderPageDto>();
+        group.MapGet("/fleet",(HttpContext h,PoseidonDbContext db)=>Fleet(h,db)).WithName("WorkOrderFleetList").Produces<OperationFleetPage<WorkOrderFleetRow>>();
         group.MapGet("/capabilities",(HttpContext h,PoseidonDbContext db)=>Read(null,false,true,h,db)).WithName("WorkOrderCapabilities").Produces<WorkOrderCapabilitiesDto>();
         group.MapGet("/{id:guid}",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,false,false,h,db)).WithName("WorkOrderRead").Produces<WorkOrderRecordDto>();
         group.MapGet("/{id:guid}/history",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,true,false,h,db)).WithName("WorkOrderHistory").Produces<WorkOrderHistoryDto>();
@@ -45,7 +46,7 @@ public static class WorkOrderEndpoints
             (!h.Request.Query.ContainsKey("offset") || int.TryParse(h.Request.Query["offset"],NumberStyles.None,CultureInfo.InvariantCulture,out offset) && offset<=100000);
     }
     private static Task Audit(HttpContext h,string result,Guid? id=null)=>h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,h.Request.Method=="GET"?"WorkOrderRead":"WorkOrderCommand",result,resourceId:id);
-    private static async Task<IResult> Fail(HttpContext h,int status,string code){await Audit(h,code);return Results.Json(new{code},statusCode:status);}
+    private static async Task<IResult> Fail(HttpContext h,int status,string code,string? field=null){await Audit(h,code);return Results.Json(ReferenceText.Refusal(code,field),statusCode:status);}
     private static WorkOrderPlanPin? Plan(Guid? id,long? revision,long? version,string? hash,string? source)=>id==null?null:
         new(id.Value,revision??throw new InvalidDataException("work_order_plan_unavailable"),checked((uint)(version??throw new InvalidDataException("work_order_plan_unavailable"))),hash??throw new InvalidDataException("work_order_plan_unavailable"),source??throw new InvalidDataException("work_order_plan_unavailable"));
     internal static WorkOrderRecordDto Dto(WorkOrder row,bool current,bool canWrite,DateTimeOffset now)=>Dto(row.Id,row.VesselId,row.Revision,row.Version,row.FieldsJson,
@@ -95,9 +96,9 @@ public static class WorkOrderEndpoints
             if(history) {
                 var rows=await db.WorkOrderRevisions.AsNoTracking().Where(r=>r.VesselId==vessel && r.WorkOrderId==id).OrderByDescending(r=>r.Revision).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 records=rows.Take(25).Select(r=>Dto(r,r.Revision==head!.Revision,false,Now(h))).ToArray();more=rows.Length>25;
-            }else if(id!=null)records=[Dto(head!,true,canWrite,Now(h))];
+            }else if(id!=null)records=[Dto(head!,true,canWrite && !await db.CancelledIds(RecordCancellationPolicy.WorkOrder).ContainsAsync(id.Value,h.RequestAborted),Now(h))];
             else {
-                var rows=await query.OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
+                var rows=await query.Kept(db).OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 records=rows.Take(25).Select(r=>Dto(r,true,canWrite,Now(h))).ToArray();more=rows.Length>25;
             }
         }
@@ -151,7 +152,7 @@ public static class WorkOrderEndpoints
         await Audit(h,"Attempted",command.Id);IDbContextTransaction? tx=null;string? outcome=null;
         try {
             tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);var now=Now(h);
-            var applied=await WorkOrderWriter.Apply(db,actor,vessel,command,routeId==null,now,ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!);
+            var applied=await WorkOrderWriter.Apply(db,actor,vessel,command,routeId==null,now,DailyOperationsEndpoints.References(h),ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!,applied.Field);
             outcome=JsonSerializer.Serialize(applied.Record,Json);db.WorkOrderReceipts.Add(new(){TenantId=actor.TenantId,VesselId=vessel,ActorId=actor.Id,Key=key,WorkOrderId=command.Id,Revision=applied.Record.Revision,
                 RecordVersion=applied.Record.Version,Fingerprint=fingerprint,OutcomeJson=outcome,SavedAt=now});await db.SaveChangesAsync(ct);
             if(!await Current(h,vessel,rights,previous,true,command.Plan,!unchangedPlan))return await Fail(h,403,"permission_denied");await tx.CommitAsync(ct);

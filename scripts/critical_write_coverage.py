@@ -22,6 +22,8 @@ REASONS = frozenset({'PREPARATION_COMMAND', 'FILE_TRANSPORT', 'OFFLINE_LIFECYCLE
                      'REGULATORY_WORKFLOW', 'HUMAN_REVIEW_WORKFLOW', 'SOURCE_QUALIFICATION'})
 ENV_PREFIX = 'POSEIDON_CRITICAL_WRITE_COVERAGE_'
 MAX_REPORT_BYTES = 262144
+# The scope contract is a reviewed repository file, not a captured report; it grows with every command route.
+MAX_CONTRACT_BYTES = 4 * 1024 * 1024
 MAX_REPORTS = 4096
 MAX_TOTAL_BYTES = 32 * 1024 * 1024
 OPERATION = re.compile(r'[A-Z][A-Za-z0-9]{0,95}\Z', re.ASCII)
@@ -194,7 +196,7 @@ def prepare(root, scope):
     root = Path(root).absolute()
     contract = root / 'contracts/security/s1-current-scope.v1.json'
     try:
-        raw, definition = _read(contract)
+        raw, definition = _read(contract, MAX_CONTRACT_BYTES)
     except OSError:
         raise CoverageInputError('CURRENT_SCOPE_CONTRACT_UNAVAILABLE') from None
     denominator(definition)
@@ -226,32 +228,66 @@ def verify_target(run):
         raise CoverageInputError('TARGET_CHANGED_DURING_NATIVE_SCOPE')
 
 
+def capture_manifest(run):
+    """Name and digest of every capture report a run wrote; lets a later union
+    evaluation prove that a transported directory is byte-identical and complete."""
+    _directory(run.directory)
+    paths = sorted(islice(run.directory.iterdir(), MAX_REPORTS + 1))
+    if len(paths) > MAX_REPORTS:
+        raise CoverageInputError('MISSING_OR_EXCESSIVE_CAPTURE_REPORTS')
+    return [{'file': path.name, 'sha256': hashlib.sha256(_read_bytes(path)).hexdigest()} for path in paths]
+
+
 def evaluate(run, native_scope_passed):
+    return evaluate_union([run], native_scope_passed)
+
+
+def evaluate_union(runs, native_scope_passed):
+    """One coverage verdict over the captures of one or more native runs of the same target.
+
+    Every capture file is checked against its own run's binding; the required operation
+    set must be satisfied by the union, with the same audit field checks as one run."""
+    runs = list(runs)
+    run = runs[0]
     report = {'schema_version': 'poseidon.critical-write-coverage.v1',
               'status': 'FAILED_OR_UNPROVEN', 'native_scope_passed': native_scope_passed is True,
-              'run_id': run.run_id, 'contract_sha256': run.contract_sha256,
+              'contract_sha256': run.contract_sha256,
               'target': {'commit': run.commit, 'tree': run.tree}, 'scope': run.scope,
               'declared_routes_are_execution_evidence': False, 'raw_audit_values_exported': False,
               'count_semantics': 'committed_audit_rows_joined_to_actual_http_requests_not_accepted_business_flows',
               'errors': []}
+    if len(runs) == 1:
+        report['run_id'] = run.run_id
+    else:
+        report['run_ids'] = [item.run_id for item in runs]
     try:
-        if run.scope not in ('integration', 'all') or not HEX32.fullmatch(run.run_id) or not HEX64.fullmatch(run.contract_sha256) or not HEX40.fullmatch(run.commit) or not HEX40.fullmatch(run.tree):
-            raise CoverageInputError('INVALID_TRUSTED_RUN_BINDING')
+        for item in runs:
+            if item.scope not in ('integration', 'all') or not HEX32.fullmatch(item.run_id) or not HEX64.fullmatch(item.contract_sha256) or not HEX40.fullmatch(item.commit) or not HEX40.fullmatch(item.tree):
+                raise CoverageInputError('INVALID_TRUSTED_RUN_BINDING')
+            if (item.contract, item.contract_sha256, item.commit, item.tree, item.scope, item.root) != (run.contract, run.contract_sha256, run.commit, run.tree, run.scope, run.root):
+                raise CoverageInputError('INCONSISTENT_RUN_BINDING')
+        if len({item.run_id for item in runs}) != len(runs) or len({item.directory for item in runs}) != len(runs):
+            raise CoverageInputError('INCONSISTENT_RUN_BINDING')
         verify_target(run)
-        raw, definition = _read(run.contract)
+        raw, definition = _read(run.contract, MAX_CONTRACT_BYTES)
         raw_contract_text = raw.decode('utf-8')
         if hashlib.sha256(raw).hexdigest() != run.contract_sha256:
             raise CoverageInputError('CONTRACT_DIGEST_MISMATCH')
         expected, templates = denominator(definition)
         report.update(critical_route_templates=templates, required_operations=len(expected))
-        _directory(run.directory)
-        paths = sorted(islice(run.directory.iterdir(), MAX_REPORTS + 1))
-        if not 1 <= len(paths) <= MAX_REPORTS:
+        paths = []
+        for item in runs:
+            _directory(item.directory)
+            found = sorted(islice(item.directory.iterdir(), MAX_REPORTS + 1))
+            if not 1 <= len(found) <= MAX_REPORTS:
+                raise CoverageInputError('MISSING_OR_EXCESSIVE_CAPTURE_REPORTS')
+            paths.extend((item, path) for path in found)
+        if len(paths) > MAX_REPORTS:
             raise CoverageInputError('MISSING_OR_EXCESSIVE_CAPTURE_REPORTS')
         seen, observed, total_bytes, unavailable, invalid, rows, valid_rows, excluded = set(), {}, 0, 0, 0, 0, 0, 0
         all_violations = set()
         capture_hashes, affected_methods = [], set()
-        for path in paths:
+        for owner, path in paths:
             raw, data = _read(path)
             total_bytes += len(raw)
             if total_bytes > MAX_TOTAL_BYTES:
@@ -265,7 +301,7 @@ def evaluate(run, native_scope_passed):
                 raise CoverageInputError('DUPLICATE_OR_INVALID_INSTANCE')
             seen.add(instance)
             capture_hashes.append({'file': path.name, 'sha256': hashlib.sha256(raw).hexdigest()})
-            if data['schemaVersion'] != SCHEMA or data['runId'] != run.run_id or data['contractSha256'] != run.contract_sha256 or data['target'] != {'commit': run.commit, 'tree': run.tree} or data['scope'] != run.scope or data['fixture'] != 'DirectoryWorkspaceTests':
+            if data['schemaVersion'] != SCHEMA or data['runId'] != owner.run_id or data['contractSha256'] != run.contract_sha256 or data['target'] != {'commit': run.commit, 'tree': run.tree} or data['scope'] != run.scope or data['fixture'] != 'DirectoryWorkspaceTests':
                 raise CoverageInputError('STALE_OR_WRONG_SCOPE_CAPTURE')
             violations = data['violations']
             if not isinstance(violations, list) or len(violations) > len(VIOLATIONS) or len(set(violations)) != len(violations) or any(v not in VIOLATIONS for v in violations):

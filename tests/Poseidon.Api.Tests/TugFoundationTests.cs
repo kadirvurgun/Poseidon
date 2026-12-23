@@ -99,7 +99,8 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(HttpStatusCode.OK,(await Send(a,TugUrl,cmd,key)).StatusCode);
         await using(var db=Db()) {Assert.Single(await db.TugJobRevisions.Where(r=>r.JobId==cmd.ClientId).ToArrayAsync(Ct));}
         await Sql("CREATE TRIGGER reject_tug_receipt BEFORE INSERT ON core.\"CommandReceipts\" FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();");
-        var fail=Draft(); var failedKey=Guid.NewGuid().ToString(); var response=await Send(a,TugUrl,fail,failedKey); Assert.Equal(HttpStatusCode.Conflict,response.StatusCode);
+        // PO UAT U-02: a rejected write that is not a stale version (here a trigger RAISE, SQLSTATE P0001) is service_unavailable (503), never version_conflict.
+        var fail=Draft(); var failedKey=Guid.NewGuid().ToString(); var response=await Send(a,TugUrl,fail,failedKey); Assert.Equal(HttpStatusCode.ServiceUnavailable,response.StatusCode);
         await using(var db=Db()) { Assert.False(await db.TugJobs.AnyAsync(j=>j.Id==fail.ClientId,Ct)); Assert.False(await db.TugJobRevisions.AnyAsync(r=>r.JobId==fail.ClientId,Ct)); Assert.False(await db.CommandReceipts.AnyAsync(r=>r.Key==failedKey,Ct)); Assert.DoesNotContain(await db.AuditEvents.ToArrayAsync(Ct),e=>e.ResourceId==fail.ClientId); }
         await Sql("DROP TRIGGER reject_tug_receipt ON core.\"CommandReceipts\";"); Assert.Equal(HttpStatusCode.OK,(await Send(a,TugUrl,fail,failedKey)).StatusCode);
     }
@@ -112,5 +113,33 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.All(rows,e=> {Assert.DoesNotContain(cmd.Inputs.AssistedVessel!,e.ChangeSummary??"");Assert.DoesNotContain(key,e.ChangeSummary??"");});
         await using var security = new SecurityEventWriter(new DbContextOptionsBuilder<SecurityEventWriter>().UseNpgsql(postgres.GetConnectionString()).Options);
         Assert.Contains(await security.Set<SecurityEvent>().ToArrayAsync(Ct),e=>e.Action=="TugSave"&&e.Result=="Attempted");
+    }
+    [Fact]
+    [Trait("Requirement", "OP-05")]
+    public async Task Fleet_tug_job_list_reads_every_tug_in_scope_with_entered_facts_only_and_closed_keys() {
+        using var host = Host(tugRead:true, tugWrite:true); using var c = Client(host); await Token(c);
+        var time = new DateTimeOffset(2026,11,2,8,0,0,TimeSpan.Zero);
+        var job = Draft() with { Inputs = new(AssistedVessel:"FICTIONAL OP05 assisted", RequestedStart:time, Priority:"High") };
+        Assert.Equal(HttpStatusCode.OK, (await Send(c,TugUrl,job)).StatusCode);
+        var all = (await c.GetFromJsonAsync<TugFleetJobPageDto>("/api/v1/tug-jobs", Ct))!;
+        var row = Assert.Single(all.Items, i => i.Id == job.ClientId);
+        Assert.Equal((Tug.Id, Tug.Code, Tug.Name, "Draft", "High"), (row.VesselId, row.VesselCode, row.VesselName, row.State, row.Priority));
+        Assert.Contains(all.Fleet, v => v.Id == Tug.Id && v.Kind == "Tug" && v.CanWrite);
+        Assert.All(all.Fleet, v => Assert.Equal("Tug", v.Kind)); Assert.DoesNotContain(all.Fleet, v => v.Id == SeedVessel.Id);
+        Assert.True(all.CanWrite); Assert.Empty(all.Coverage);
+        // A filter is the same rows of that tug; an unknown, a ship or another tenant's tug is one generic 404.
+        var one = (await c.GetFromJsonAsync<TugFleetJobPageDto>($"/api/v1/tug-jobs?vesselId={Tug.Id}&state=Draft&priority=High&q=OP05", Ct))!;
+        Assert.Equal(row, Assert.Single(one.Items, i => i.Id == job.ClientId)); Assert.All(one.Items, i => Assert.Equal(Tug.Id, i.VesselId));
+        var other = seed.Vessels.First(v => v.TenantId != Tug.TenantId);
+        foreach (var id in new[] { Guid.NewGuid(), SeedVessel.Id, other.Id })
+            Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync($"/api/v1/tug-jobs?vesselId={id}", Ct)).StatusCode);
+        foreach (var bad in new[] { "vessel=" + Tug.Id, "vesselId=x", "state=Ready", "priority=Top", "tenantId=" + Tug.TenantId })
+            Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/v1/tug-jobs?" + bad, Ct)).StatusCode);
+        // A read-only tug reader lists the same rows and may create nowhere.
+        using var readOnly = Host(tugRead:true); using var r = Client(readOnly); await Token(r);
+        var read = (await r.GetFromJsonAsync<TugFleetJobPageDto>("/api/v1/tug-jobs", Ct))!;
+        Assert.Contains(read.Items, i => i.Id == job.ClientId); Assert.False(read.CanWrite); Assert.All(read.Fleet, v => Assert.False(v.CanWrite));
+        using var ship = Host(crossMode:false); using var s = Client(ship); await Token(s);
+        Assert.Equal(HttpStatusCode.Forbidden, (await s.GetAsync("/api/v1/tug-jobs", Ct)).StatusCode);
     }
 }

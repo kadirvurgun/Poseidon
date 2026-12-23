@@ -105,6 +105,14 @@ describe('CREW-ROSTER-01 authored component behavior; no backend execution claim
         const body = JSON.parse(fetcher.mock.calls.find(([, init]) => init?.method === 'PUT')![1].body);
         expect(body).toEqual({ baseVersion: 12, fullName: 'FICTIONAL renamed', employeeNo: '0001', policyVersion: 'synthetic-v1', purpose: 'synthetic' });
     });
+    it('RAD-004: hides the eligibility panel of the saved record while the assignment editor is open', async () => {
+        render(<CrewWorkspace vessel={vessel} assignment={id}/>);
+        await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
+        expect(await screen.findByRole('heading', { name: 'Assignment eligibility' })).toBeVisible();
+        await userEvent.click(screen.getByRole('button', { name: 'Edit assignment' }));
+        expect(screen.queryByRole('heading', { name: 'Assignment eligibility' })).not.toBeInTheDocument();
+        expect(screen.queryByTestId('crew-suitability-result')).not.toBeInTheDocument();
+    });
     it('shows controlled lookup unavailability while retaining an explicit Unknown choice for an incomplete draft', async () => {
         render(<CrewWorkspace vessel={vessel}/>);
         await english();
@@ -196,7 +204,7 @@ describe('CREW-ROSTER-01 authored component behavior; no backend execution claim
         const other = '33333333-3333-3333-3333-333333333333';
         const base = fetcher.getMockImplementation()!;
         fetcher.mockImplementation(async (path: string, init?: RequestInit) => path.includes('/vessels?')
-            ? json({ items: [{ id: other, companyId: vessel, code: 'SYN-2', name: 'FICTIONAL vessel 2', kind: 'Ship', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
+            ? json({ items: [{ id: other, companyId: vessel, code: 'SYN-2', name: 'FICTIONAL vessel 2', kind: 'Ship', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
             : base(path, init));
         render(<CrewWorkspace vessel={vessel}/>);
         await english();
@@ -229,6 +237,17 @@ describe('CREW-ROSTER-01 authored component behavior; no backend execution claim
         await userEvent.click(screen.getByRole('button', { name: 'Discard and reload' }));
         await screen.findByRole('button', { name: 'Add person and assignment' });
         expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+    });
+    it('UAT4: a business 409 gets its own sentence, not the reload text, and keeps the draft editable', async () => {
+        mutation = async () => json({ code: 'duplicate_code' }, 409);
+        render(<CrewWorkspace vessel={vessel}/>);
+        await english();
+        await userEvent.click(screen.getByRole('button', { name: 'Add person and assignment' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+        await screen.findByText('This code is already in use. Choose another code.');
+        expect(screen.queryByText('Conflict. Reload the current assignment and resolve the changes.')).not.toBeInTheDocument();
+        expect(screen.queryByText(/duplicate_code/)).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
     });
     it('blocks unsupported offline capture explicitly and stores no browser cache or credentials', async () => {
         render(<CrewWorkspace vessel={vessel}/>);

@@ -15,16 +15,18 @@ The fuel, bunker and ROB page keeps the selected ship's **fuel and bunker declar
 - **Master:** to follow fuel declarations next to the Master-reviewed noon summaries (13.03 §2).
 
 ## Before you start
-- In the top context bar, select the **right company and ship**. If no ship is selected, the page shows "Select a ship".
+- **Fields that link to another record** (voyage, supplier, delivery port, tank, evidence) are chosen from a list by name. You need the read permission of that module; without it the form says so and the field can stay Unknown.
+- Supplier and port come from the **Supplier list** and the **Port list** of the company (**Parameters and system definitions**, tab **Company rules**). A second person approves them. A tank is equipment of the ship.
+- Without a ship the page opens on the records of **every ship you can see**, with a **Vessel** column and filter; opening a row goes to that ship's record. **New** asks which ship the record is for (only ships you may write on). The list shows declared values as entered, never as verified.
 - Reading needs `operations.fuel.read`. Creating and saving needs `operations.fuel.write` and edit rights on this ship.
 - Times must include date, seconds and Z or an explicit UTC offset; a local time without a timezone is not accepted.
 
 ## Step by step
-1. Pick the ship. **Fuel and ROB records** lists the returned records. Use **Filter returned page** to narrow this page only.
-2. Read **ROB continuity review** below the list. It shows the balance (before + received − consumed − after), **Continuity with previous record** and **Review flags** per declared fuel type.
+1. Pick a row in the all-ships list, or filter by **Vessel**. **Fuel and ROB records** lists the returned records. Search and the column filters narrow the list.
+2. Read **ROB continuity review** below the list when one ship is chosen. It shows the balance (before + received − consumed − after), **Continuity with previous record** and **Review flags** per declared fuel type.
 3. Read **Master-reviewed Noon fuel and ROB summaries** as context. They are shown as declared text and are not copied into the ledger.
-4. Press **New draft record**. Fill in **Record and delivery context**, **Quantities and ROB declarations** and **Fuel properties and sample record**. For each field keep a declared value, **Missing** or **Unknown**.
-5. Press **Save unverified draft**. Each save adds a revision to **Recorded revision history**.
+4. Press **New**. To change a recorded draft, open it and press **Edit**. Fill in **Record and delivery context**, **Quantities and ROB declarations** and **Fuel properties and sample record**. For each field keep a declared value, **Missing** or **Unknown**. **Cancel record** (with a reason) takes a wrong record out of the ROB balance; it stays visible as cancelled, and the ROB review says how many cancelled records were left out.
+5. Press **Save draft**. Each save adds a revision to **Recorded revision history**.
 6. To start from a saved noon report or engine log, use **Open fuel record from saved source** on that page. The **Linked daily declaration** stays read-only here.
 
 ## What the states mean
@@ -38,10 +40,11 @@ The fuel, bunker and ROB page keeps the selected ship's **fuel and bunker declar
 ## What you cannot do / caution
 - Human review, operational or legal approval, finalization and offline capture are not available on this page.
 - The system flags differences for human review; it never corrects a quantity or decides fuel compliance.
-- Only the newest 100 records are assessed. Without a tank reference, a gap on a multi-tank vessel is a question about missing tank data, not a data error.
+- Only the newest 100 records are assessed. Continuity is checked per fuel type over all tanks, also when a record names its tank. A gap is a question for review, not a data error.
 - Noon or engine log quantities with an unresolved unit are never converted into received, consumed or ROB values.
 
 ## If something goes wrong
+- **The linked record is not available to you:** the message starts with the name of the field. Choose that link again; the rest of your draft is kept.
 - **"The saved source changed.":** your inputs are kept; explicitly reload or discard before saving again.
 - **"Outcome unknown.":** use **Retry exact operational command**; do not retype.
 - **"Check the declared values, explicit time offsets and current source permission.":** correct the marked field or keep it Missing or Unknown.

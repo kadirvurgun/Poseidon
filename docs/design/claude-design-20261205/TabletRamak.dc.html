@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Tablet – ramak kala bildirimi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+</style>
+</helmet>
+<div style="width:820px;height:1180px;box-sizing:border-box;font-family:Geist,system-ui,sans-serif;color:#0F1B2A;background:#F5F6F8;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:14px;padding:18px 24px;background:#FFFFFF;border-bottom:1px solid #E3E7EC">
+<a href="TabletGaz.dc.html" aria-label="Kapat" style="width:52px;height:52px;flex:none;border-radius:20px;border:1px solid #E3E7EC;display:grid;place-items:center;color:#26384A"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+<div style="flex:1;min-width:0"><div style="font-family:'Geist Mono',monospace;font-size:12px;color:#5A6B7D">MV ATLAS · 1 DAKİKADA BİLDİR</div><div style="font-size:22px;font-weight:600;letter-spacing:-.3px">Ramak kala bildirimi</div></div>
+<div aria-label="İlerleme: 3 adımdan {{doneCount}} tamam" style="display:flex;gap:6px"><sc-for list="{{progress}}" as="p" hint-placeholder-count="3"><span style="{{p}}"></span></sc-for></div>
+</div>
+
+<div style="flex:1;padding:22px 24px;display:flex;flex-direction:column;gap:22px;overflow:hidden">
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:19px;font-weight:600"><span style="font-family:'Geist Mono',monospace;color:#0B6E99;margin-right:8px">1</span>Ne oldu?</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="6"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.d}}"></path></svg><span>{{c.label}}</span></button></sc-for>
+</div>
+</section>
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:19px;font-weight:600"><span style="font-family:'Geist Mono',monospace;color:#0B6E99;margin-right:8px">2</span>Nerede?</h2>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<sc-for list="{{locs}}" as="l" hint-placeholder-count="6"><button onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="{{l.style}}">{{l.label}}</button></sc-for>
+</div>
+</section>
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:19px;font-weight:600"><label for="aciklama"><span style="font-family:'Geist Mono',monospace;color:#0B6E99;margin-right:8px">3</span>Kısaca anlatın</label></h2>
+<textarea id="aciklama" rows="3" style="width:100%;box-sizing:border-box;font:inherit;font-size:17px;font-weight:500;line-height:1.5;padding:16px;border:1px solid #CBD3DC;border-radius:24px;background:#FFFFFF;color:#0F1B2A">Kıç güvertede halat sarılırken ıslak zeminde kaydım, düşmedim.</textarea>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<button style="height:60px;border-radius:24px;border:1px solid #CBD3DC;background:#FFFFFF;font:inherit;font-size:16px;font-weight:600;color:#26384A;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>Sesle anlat</button>
+<button style="height:60px;border-radius:24px;border:1px solid #CBD3DC;background:#FFFFFF;font:inherit;font-size:16px;font-weight:600;color:#26384A;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Fotoğraf ekle (1)</button>
+</div>
+</section>
+<button onClick="{{toggleAnon}}" role="switch" aria-checked="{{anonAttr}}" style="display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:24px;border:1px solid #E3E7EC;background:#FFFFFF;font:inherit;text-align:left;cursor:pointer">
+<span style="{{track}}"><span style="{{knob}}"></span></span>
+<span style="flex:1"><span style="display:block;font-size:17px;font-weight:600;color:#0F1B2A">İsimsiz bildir</span><span style="display:block;font-size:14px;color:#5A6B7D;margin-top:2px">Adınız kayıtta ve raporlarda görünmez.</span></span>
+</button>
+<div style="flex:1"></div>
+<button style="height:68px;border-radius:18px;border:0;font:inherit;font-size:19px;font-weight:600;background:#0B6E99;color:#FFFFFF;cursor:pointer">Bildirimi gönder</button>
+<div style="font-size:14px;color:#5A6B7D;text-align:center;margin-top:-8px">Çevrimdışıysanız bildirim sıraya alınır; bağlantı gelince gönderilir.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":820,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { cat:'Kayma / düşme', loc:'Kıç güverte', anon:false }; }
+  renderVals() {
+    const tile='height:96px;border-radius:18px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:2px solid ';
+    const C=[['Kayma / düşme','M4 20h16M7 16l4-4 3 3 5-7'],['Düşen cisim','M12 3v12M7 10l5 5 5-5M5 21h14'],['Makine / ekipman','M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3'],['Yangın / sızıntı','M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3 2 0-2 0-4 0-6z'],['Elektrik','M13 2L4 14h7l-1 8 9-12h-7z'],['Diğer','M5 12h.01M12 12h.01M19 12h.01']];
+    const cats=C.map(([c,d])=>{const on=this.state.cat===c;return {label:c,d,on:on?'true':'false',pick:()=>this.setState({cat:c}),style:tile+(on?'#0F1B2A;background:#0B6E99;color:#FFFFFF':'#E3E7EC;background:#FFFFFF;color:#26384A')};});
+    const chip='height:54px;padding:0 20px;border-radius:999px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;border:2px solid ';
+    const locs=['Kıç güverte','Baş güverte','Makine dairesi','Köprüüstü','Ambar','Rıhtım / iskele'].map(l=>{const on=this.state.loc===l;return {label:(on?'✓ ':'')+l,on:on?'true':'false',pick:()=>this.setState({loc:l}),style:chip+(on?'#0B6E99;background:#F0F7FB;color:#08506F':'#E3E7EC;background:#FFFFFF;color:#26384A')};});
+    const a=this.state.anon;
+    const seg=on=>'width:28px;height:6px;border-radius:999px;background:'+(on?'#0F1B2A':'#E3E7EC');
+    const done=[!!this.state.cat,!!this.state.loc,true];
+    return { cats, locs, progress:done.map(seg), doneCount:done.filter(Boolean).length,
+      toggleAnon:()=>this.setState({anon:!a}), anonAttr:a?'true':'false',
+      track:'width:60px;height:34px;flex:none;border-radius:999px;position:relative;background:'+(a?'#0F1B2A':'#CBD3DC'),
+      knob:'position:absolute;top:4px;left:'+(a?'30px':'4px')+';width:26px;height:26px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(15,27,42,.25)' };
+  }
+}
+</script>
+</body>
+</html>

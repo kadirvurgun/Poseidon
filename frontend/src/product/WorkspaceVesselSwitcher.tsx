@@ -10,7 +10,11 @@ import { loadWorkspaceContext } from './workspace-context-api';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { decodeTodayVessels } from './today-api';
 import { currentUnsavedState } from './unsaved-changes';
+import { regulatoryScreenKeys } from './workspace-lens-api';
+import { vesselHref } from './route-registry';
 import './workspace-vessel-switcher.css';
+import { presentTitle } from '../lib/synthetic-text';
+import { operationCopy } from './OperationGrid';
 type Props = {
     session: Session;
     vessel: string | null;
@@ -31,6 +35,7 @@ export const switchDenialKey: Record<SwitchDenial, string> = {
     unavailable: 'pairs.m_3a8d042ee60783dc',
 };
 // A context switch carries no form/entity ID from the old vessel into the new one.
+// B1: a retired vessel stays selectable (its history is read there) and is marked "Pasif"/"Inactive"; new records are refused on it.
 export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | 'Tug') {
     if (!isGuid(vessel))
         throw new api.ApiError(400, 'invalid_context');
@@ -43,19 +48,40 @@ export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | '
         return `/app/offline-conflict-center?vessel=${id}`;
     if (/^\/app\/today(?:\/|$)/.test(path))
         return `/app/today/${id}`;
+    const command = /^\/app\/(command-center|production-home|command-bridge|fleet-dashboard|vessel-dashboard|master-dashboard|dpa-dashboard|chief-engineer-dashboard|chief-officer-dashboard|auditor-dashboard|my-vessel|vessel-type-hub|controlled-knowledge|poseidon-copilot|safety-digital-twin|regulatory-ai-governance|evidence-quality|integration-hub|integration-events|decision-center|cyber-incident|cyber-control|cyber-readiness|cyber-readiness-dashboard|psc-readiness-2026|statutory-readiness|cert-document-register|inspection-memory|assurance-review|auditor-mode|ism-certification|mlc-certification|isps-security|bwm-compliance|loadline-control|environmental-records)\/?$/.exec(path);
+    if (command)
+        return `/app/${command[1]}?vessel=${id}`;
+    const regulatory = regulatoryScreenKeys.find(key => path === `/app/${key}` || path === `/app/${key}/`);
+    if (regulatory)
+        return `/app/${regulatory}?vessel=${id}`;
+    // SCREENS-READONLY-A: these screens cover one vessel kind; the server answers 404 for the other kind.
+    const shipScreen = /^\/app\/(operations-workspace|ship-operations|tanker-workspace|oil-tanker-workspace|chemical-tanker-workspace|gas-tanker-workspace|bulk-workspace|cargo-applicability|imdg-control|bulk-cargo-readiness|dangerous-goods-response|container-workspace|special-ship-profile|voyage-live|arrival-readiness|environmental-ops|colreg-navigation|watch-handover|seafarer-welfare)\/?$/.exec(path);
+    if (shipScreen)
+        return kind === 'Ship' ? `/app/${shipScreen[1]}?vessel=${id}` : `/app/fleet/${id}`;
+    if (/^\/app\/tug-workspace\/?$/.test(path))
+        return kind === 'Tug' ? `/app/tug-workspace?vessel=${id}` : `/app/fleet/${id}`;
     if (/^\/app\/risk-assessment(?:\/|$)/.test(path))
         return `/app/risk-assessment/${id}`;
     if (/^\/app\/operational-downtime(?:\/|$)/.test(path))
         return kind === 'Ship' ? `/app/operational-downtime/${id}` : `/app/fleet/${id}`;
-    const family = /^\/app\/(audit-ready|departure-signoff|pms-command-center|service-engineer-report|voice-event-draft|document-compare|work-order-center|defects|crew-roster|equipment-hierarchy|maintenance-plan|excel-migration)(?:\/|$)/.exec(path);
+    const family = /^\/app\/(audit-ready|safety-inbox|safety-workspace|safety-command|dpa-bridge|masters-command|management-of-change|emergency-readiness|safety-barrier-health|safety-intelligence|control-effectiveness|departure-signoff|pms-command-center|technical-workspace|asset-reliability|equipment-component-profile|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|service-engineer-report|voice-event-draft|document-compare|work-order-center|defects|crew-roster|equipment-hierarchy|maintenance-plan|excel-migration|competency-management|crew-competence|qr-asset-scan|recommendation-inbox|future-regulation-sandbox|watchkeeping|emergency-role-readiness|crew-eligibility|crew-rotation-planner|ocimf-crew-matrix|fatigue-intelligence)(?:\/|$)/.exec(path);
     if (family)
         return `/app/${family[1]}/${id}`;
+    // NP-02: the weather grid keeps its vessel in the grid filter of its address.
+    if (/^\/app\/tug-weather(?:\/|$)/.test(path) && kind === 'Tug')
+        return `/app/tug-weather?f.vessel=${id}`;
     const tug = /^\/app\/(tug-command|tug-job-board|tug-job-intake|tug-assignment|tug-readiness|tug-equipment-readiness|tug-crew-readiness|towage-plan|towage-risk-briefing|towage-execution|tug-daily-log|tug-operation-history|tug-operations-offline|tug-demo-journey)(?:\/|$)/.exec(path);
     if (tug && kind === 'Tug')
         return `/app/${tug[1]}?vessel=${id}`;
     // S9 WP-D DEV-111: drydock planning applies to ships and tugs alike.
     if (/^\/app\/drydock-planning(?:\/|$)/.test(path))
         return `/app/drydock-planning?vessel=${id}`;
+    // PO-UAT U-16: any other screen keeps its page in the form that page reads (route-registry.ts).
+    const screen = /^\/app\/([a-z0-9-]+)(?:\/|$)/.exec(path)?.[1];
+    const own = screen ? vesselHref(screen, id) : null;
+    // Tug/towage screens keep their kind rule above; record-owning pages (form 'none') never take a vessel.
+    if (own && screen && !/^(tug-|towage-)/.test(screen) && own !== `/app/${screen}` && screen !== 'fleet' && screen !== 'companies')
+        return own;
     return `/app/fleet/${id}`;
 }
 export function WorkspaceVesselSwitcher({ session, vessel, language, onClose, onNavigate }: Props) {
@@ -187,7 +213,7 @@ export function WorkspaceVesselSwitcher({ session, vessel, language, onClose, on
       {choosing?.state === 'denied' && <p role="alert">{localizedText(en, "pairs.m_09c28a05eb60c775")} {localizedText(en, switchDenialKey[choosing.reason ?? 'unavailable'])}</p>}
       {choosing?.state === 'checking' && <p role="status">{localizedText(en, "pairs.m_62efeb5e3f768a57")}</p>}
       {!current.data.items.length && <p role="status">{localizedText(en, "pairs.m_ae517ef119c87e49")}</p>}
-      <ul className="vessel-switch-results">{current.data.items.map(row => { const Icon = row.kind === 'Tug' ? Anchor : Ship; const selected = row.id.toLowerCase() === vessel?.toLowerCase(); return <li key={row.id}><button type="button" disabled={choosing?.state === 'checking' || selected} onClick={() => void choose(row.id)} aria-label={`${row.code} · ${row.name} · ${row.kind === 'Tug' ? (localizedText(en, "pairs.m_306aaabcb4e04a9f")) : (localizedText(en, "pairs.m_bb1dbfbac5d5c650"))}`}><Icon aria-hidden="true"/><span><strong>{row.code} · {row.name}</strong><small>{row.kind === 'Tug' ? (localizedText(en, "pairs.m_306aaabcb4e04a9f")) : (localizedText(en, "pairs.m_bb1dbfbac5d5c650"))}{selected && ` · ${localizedText(en, "pairs.m_566583a89f579f0f")}`}</small></span><ArrowUpRight aria-hidden="true"/></button></li>; })}</ul>
+      <ul className="vessel-switch-results">{current.data.items.map(row => { const Icon = row.kind === 'Tug' ? Anchor : Ship; const selected = row.id.toLowerCase() === vessel?.toLowerCase(); const retired = row.status === 'Retired' ? ` · ${operationCopy(language).retired}` : ''; return <li key={row.id} data-status={row.status}><button type="button" disabled={choosing?.state === 'checking' || selected} onClick={() => void choose(row.id)} aria-label={`${row.code} · ${row.name} · ${row.kind === 'Tug' ? (localizedText(en, "pairs.m_306aaabcb4e04a9f")) : (localizedText(en, "pairs.m_bb1dbfbac5d5c650"))}${retired}`}><Icon aria-hidden="true"/><span><strong>{row.code} · {presentTitle(row.name)}</strong><small>{row.kind === 'Tug' ? (localizedText(en, "pairs.m_306aaabcb4e04a9f")) : (localizedText(en, "pairs.m_bb1dbfbac5d5c650"))}{retired}{selected && ` · ${localizedText(en, "pairs.m_566583a89f579f0f")}`}</small></span><ArrowUpRight aria-hidden="true"/></button></li>; })}</ul>
       <div className="vessel-switch-pagination"><Button variant="outline" disabled={!offset || choosing?.state === 'checking'} onClick={() => setOffset(n => Math.max(0, n - 25))}>{localizedText(en, "pairs.m_3ebc6aea5e3f139e")}</Button><Button variant="outline" disabled={!current.data.hasMore || offset >= 100000 || choosing?.state === 'checking'} onClick={() => setOffset(n => n + 25)}>{localizedText(en, "pairs.m_1062ab19d3959cdd")}</Button></div>
     </>}
   </dialog>;

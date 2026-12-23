@@ -4,8 +4,13 @@ namespace Poseidon.Api;
 
 // Explicit operator configuration; empty/unreviewed settings never enable storage or replay.
 // The catalog is deliberately tenant/vessel/actor scoped and cannot be supplied by HTTP callers.
-public sealed class OfflineApplicationPolicy
+public sealed class OfflineApplicationPolicy : IOfflineTenantOverlay, IOfflineTenantQuota
 {
+    // OFF-09: digest of the approved tenant setting that restricted this policy (null = operator policy only); part of the fingerprint.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? TenantSetting { get; set; }
+    int IOfflineTenantQuota.TenantQuota { get => MaxRecords; set => MaxRecords = value; }
+
     public string Fingerprint() => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(this)));
     public string Version { get; set; } = "";
     public string SourceVersion { get; set; } = "";

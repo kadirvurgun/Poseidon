@@ -1,0 +1,6 @@
+.code-label { white-space: normal; overflow-wrap: break-word; }
+.code-label__code { display: inline-block; margin-inline-start: .4em; max-inline-size: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom;
+  font-family: var(--font-mono, ui-monospace, monospace); font-size: .75em; color: var(--muted-foreground); }
+.technical-details { margin-block-start: .25rem; font-size: .75rem; color: var(--muted-foreground); }
+.technical-details > summary { cursor: pointer; inline-size: fit-content; }
+.technical-details__body { overflow-wrap: anywhere; font-family: var(--font-mono, ui-monospace, monospace); }

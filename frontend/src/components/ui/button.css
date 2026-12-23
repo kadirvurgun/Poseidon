@@ -26,3 +26,6 @@
   [data-slot="button"] { --button-height: max(44px, 2.75rem); }
   [data-slot="button"][data-size="sm"], [data-slot="button"][data-size="icon-sm"] { --button-height: max(44px, 2.75rem); }
 }
+/* DESIGN-SHELL-20261205: the unlayered global `a { color: inherit }` (styles.css) beat the layered Tailwind text
+   utility, so a slotted primary link (e.g. the sign-in button) showed dark text on the primary fill. */
+a[data-slot="button"][data-variant="default"], a[data-slot="button"][data-variant="default"]:hover { color: var(--primary-foreground); }

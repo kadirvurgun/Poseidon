@@ -24,11 +24,10 @@ public static class CrewCatalogEndpoints
     {
         if (!a.CanRead || !a.HasWriteAttribution || !a.Permissions.Contains("crew.catalog.govern") || !a.Permissions.Contains("crew.read") ||
             !a.Permissions.Contains("crew.write") || !(a.TenantWideManage || a.VesselGrants.Any(g => g.VesselId == vessel && g.CanEdit))) return null;
-        var memberships = settings.Memberships.Where(m => m.TenantId == a.TenantId && m.ActorId == a.Id).ToArray();
+        var memberships = settings.Appointees().Where(m => m.TenantId == a.TenantId && m.ActorId == a.Id).ToArray();
         if (memberships.Length != 1 || memberships[0].ActorKind != "Human") return null;
         var member = memberships[0];
-        if (member.Issuer != settings.Issuer || string.IsNullOrWhiteSpace(member.Subject) ||
-            settings.Memberships.Count(m => m.Issuer == member.Issuer && m.Subject == member.Subject) != 1) return null;
+        if (!TenantPeople.TrustedIdentity(settings, member)) return null;
         var grants = memberships[0].CrewCatalogAuthorities;
         var candidates = grants.Where(g => g.Id != Guid.Empty && grants.Count(x => x.Id == g.Id) == 1 && g.VesselId == vessel &&
             g.RoleId != Guid.Empty && a.RoleContext!.Split(',').Contains(g.RoleId.ToString("D")) && g.Actions != null && g.Actions.Contains(action) &&
@@ -37,7 +36,7 @@ public static class CrewCatalogEndpoints
     }
     private static bool CurrentAuthority(FederationSettings settings, CrewCatalogEvent e, DateTimeOffset now, VesselKind kind)
     {
-        var memberships = settings.Memberships.Where(m => m.TenantId == e.TenantId && m.ActorId == e.ActorId).ToArray();
+        var memberships = settings.People(e.TenantId).Where(m => m.ActorId == e.ActorId).ToArray();
         if (memberships.Length != 1) return false;
         var membership = memberships[0];
         var a = new TrustedActor(membership.ActorId, membership.TenantId, membership.Permissions, membership.TenantWideRead, membership.TenantWideManage, membership.VesselGrants ?? []) {
@@ -160,7 +159,7 @@ public static class CrewCatalogEndpoints
         head.Revision = checked(head.Revision + 1);
         if (command.State == "Adopted") head.ActiveRevision = head.Revision;
         if (command.State == "Withdrawn") head.ActiveRevision = null;
-        var membership = settings.Memberships.Single(candidate => candidate.TenantId == a.TenantId && candidate.ActorId == a.Id);
+        var membership = settings.Appointees().Single(candidate => candidate.TenantId == a.TenantId && candidate.ActorId == a.Id);
         var content = JsonSerializer.Serialize(policy, Json);
         var catalogEvent = new CrewCatalogEvent { TenantId = a.TenantId, VesselId = vessel, Revision = head.Revision, State = command.State,
             ContentJson = content, PolicyVersion = policy.Version, PriorHash = prior?.Hash, Hash = Hash(new { vessel, head.Revision, command.State, content, prior = prior?.Hash, actorId = a.Id, authorityId = grant.Id }),

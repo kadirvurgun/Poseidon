@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { RegulatoryTraceLineage } from './RegulatoryTraceLineage'
 import type { Segment } from './human-review-api'
+import { formatInstant } from '../lib/datetime'
 
 const id = '10000000-0000-4000-8000-000000000001'
 const savedAt = '2026-11-04T10:30:00+03:00'
@@ -14,7 +15,7 @@ it('T-S3-007 shows exact retained lineage and time, with integrity separate from
   const trace = screen.getByRole('list', { name: 'Source-grounded trace' })
   const node = within(trace).getByRole('article', { name: 'Source' })
   expect(node).toHaveTextContent(`${id} / 4`)
-  expect(within(node).getByText(savedAt)).toHaveAttribute('datetime', savedAt)
+  expect(within(node).getByText(formatInstant(savedAt))).toHaveAttribute('datetime', savedAt)
   expect(node).toHaveTextContent('Retained history'); expect(node).toHaveTextContent('Retained historical inputs only')
   const hash = within(node).getByText('A'.repeat(64)); expect(hash).not.toBeVisible()
   await user.click(within(node).getByText('Integrity hash (not authority)', { selector: 'summary' }))

@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { expect, test, type Page } from '@playwright/test';
 // DEV-119 / T-V463-005 (18.01 Backlog row 120) tug buyer demo journey, with DEV-091 history and DEV-092 offline
 // boundaries. Synthetic transport: browser behaviour and deep links only, not real server authorization; FICTIONAL data.
@@ -21,6 +22,12 @@ async function transport(page: Page) {
                 safetyEvents: 'UNKNOWN:SafetyEventJobLinkUnavailable' }], nextCursor: null, outcomes: ['CANCELLED'], readAt: T, deletion: 'NoSilentDeletion', sourceVersion: 'x' } });
             return;
         }
+        // The tugs of the reader: the history names them and its Vessel field chooses one.
+        if (path === '/api/v1/tug-jobs') {
+            await route.fulfill({ json: { items: [], truncated: false, canWrite: false, coverage: [],
+                fleet: [{ id: vessel, code: 'FIC-T1', name: 'FICTIONAL tug', kind: 'Tug', status: 'Active', canWrite: false }] } });
+            return;
+        }
         if (path === '/api/v1/tug-operations-offline') {
             await route.fulfill({ json: { vesselId: vessel, state: 'UNAVAILABLE_POLICY', operations: [], onlineOnly: ['MASTER_RELEASE', 'EXECUTION_START'], snapshots: [] } });
             return;
@@ -33,7 +40,7 @@ async function transport(page: Page) {
 test('demo journey deep-links every gate in order with a Why panel and writes nothing', async ({ page }) => {
     const writes = await transport(page);
     await page.goto(`/app/tug-demo-journey?vessel=${vessel}&job=${job}`);
-    await page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption('en');
+    await chooseLanguage(page, 'en');
     const links = page.getByRole('link', { name: 'Open screen' });
     await expect(links).toHaveCount(10);
     await expect(links.nth(0)).toHaveAttribute('href', `/app/tug-job-intake?vessel=${vessel}`);
@@ -49,9 +56,14 @@ test('demo journey deep-links every gate in order with a Why panel and writes no
 test('history keeps a cancelled job visible and the offline screen never offers a snapshot without an operator policy', async ({ page }) => {
     const writes = await transport(page);
     await page.goto(`/app/tug-operation-history?vessel=${vessel}`);
-    await page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption('en');
+    await chooseLanguage(page, 'en');
     await expect(page.getByRole('table').getByText('Cancelled', { exact: true })).toBeVisible();
     await expect(page.getByText(/No silent deletion/)).toBeVisible();
+    // The row opens the record beside the list, read only: the cancelled job keeps its outcome and a link to the job.
+    await page.getByRole('button', { name: /^Actions.*FICTIONAL-JOB-1/ }).click();
+    await page.locator('.pattern-menu__item[data-command="view"]').click();
+    await expect(page.getByTestId('history-record')).toContainText('Cancelled');
+    await expect(page.getByTestId('history-record').getByRole('link').first()).toHaveAttribute('href', new RegExp(`vessel=${vessel}`));
     await page.goto(`/app/tug-operations-offline?vessel=${vessel}&job=${job}`);
     await expect(page.getByText(/Online only: Master release, readiness GO/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Prefetch job snapshot' })).toBeDisabled();

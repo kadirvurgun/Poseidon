@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Tasarım sistemi – Köprüüstü</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#0B6E99}a:hover{color:#08506F}
+</style>
+</helmet>
+<div style="font-family:Geist,system-ui,sans-serif;color:#0F1B2A;background:#F5F6F8;padding:44px 40px;box-sizing:border-box">
+<div style="max-width:1286px;margin:0 auto;display:flex;flex-direction:column;gap:26px">
+<header><div style="font-family:'Geist Mono',monospace;font-size:12px;letter-spacing:1px;color:#0B6E99">POSEIDON · TASARIM SİSTEMİ v0.4 · AÇIK DENİZ</div><h1 style="margin:8px 0 8px;font-size:36px;font-weight:600;letter-spacing:-.7px">Renk, yazı, aralık ve bileşenler</h1>
+<p style="margin:0;max-width:820px;font-size:15px;line-height:1.6;color:#4A5B6D">Tüm ekranlar bu değerlerden üretilir. Metin kontrastı en az 4.5:1; durumlar renk yanında simge ve sözcükle de ayrılır; dokunma hedefleri en az 44 px.</p></header>
+
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:20px;font-weight:600">Renkler <span style="font-size:13px;font-weight:600;color:#5A6B7D">gündüz · gece</span></h2>
+<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px">
+<sc-for list="{{colors}}" as="c" hint-placeholder-count="12">
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;overflow:hidden"><div style="display:flex;height:60px;border-bottom:1px solid #E3E7EC"><div style="flex:2;background:{{c.hex}}"></div><div style="flex:1;background:{{c.night}}"></div></div><div style="padding:10px 12px;font-size:12px;line-height:1.5"><div style="font-weight:600;font-size:13px">{{c.name}}</div><div style="font-family:'Geist Mono',monospace;font-size:11px;color:#4A5B6D">{{c.hex}} · {{c.night}}</div><div style="color:#5A6B7D">{{c.use}}</div></div></div>
+</sc-for>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px">
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0 0 4px;font-size:20px;font-weight:600">Yazı</h2>
+<div style="font-size:36px;font-weight:600;letter-spacing:-.7px">Başlık 1 · 36/44</div>
+<div style="font-size:28px;font-weight:600;letter-spacing:-.4px">Başlık 2 · 28/36</div>
+<div style="font-size:18px;font-weight:600">Başlık 3 · 18/26</div>
+<div style="font-size:15px;font-weight:500">Gövde büyük · Geist 15/24</div>
+<div style="font-size:14px;font-weight:500">Gövde · Geist 14/22 (tablo, form)</div>
+<div style="font-size:12px;font-weight:600;color:#5A6B7D">Yardımcı · Geist 12/18 (en küçük boyut)</div>
+<div style="font-family:'Geist Mono',monospace;font-size:13px;font-weight:600;color:#26384A">PER-G1RKPIX3 · 16:00 · 20,9 % — Geist Mono: kayıt no, saat, ölçüm</div>
+<div style="font-size:13px;color:#4A5B6D;border-top:1px solid #EEF1F4;padding-top:10px">Tarih: 05.12.2026 · Saat: 14:30 (yerel) · Sayı: 1.250,50 · Birim boşlukla: 45 t, 20,9 %</div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:20px;font-weight:600">Aralık ve köşe</h2>
+<div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
+<sc-for list="{{space}}" as="s" hint-placeholder-count="7"><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:{{s.px}};height:{{s.px}};background:#0B6E99;border-radius:3px"></div><span style="font-family:'Geist Mono',monospace;font-size:11px;color:#4A5B6D">{{s.v}}</span></div></sc-for>
+</div>
+<div style="display:flex;gap:14px;flex-wrap:wrap">
+<sc-for list="{{radius}}" as="r" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:56px;height:42px;border:2px solid #0B6E99;border-radius:{{r.px}};box-sizing:border-box"></div><span style="font-size:12px;font-weight:600;color:#4A5B6D">{{r.v}}</span></div></sc-for>
+</div>
+<div style="font-size:13px;line-height:1.6;color:#4A5B6D">Kart iç boşluğu 20–28 · bölüm arası 16–20 · kartlar bento ızgarasında (12 sütun) · tablo satırı rahat 48 / sıkı 36 · düğme yüksekliği 44 (masaüstü), 56–64 (tablet).</div>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px">
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:18px;font-weight:600">Düğmeler</h2>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<button style="height:44px;padding:0 16px;border-radius:999px;border:0;background:#0B6E99;color:#FFFFFF;font:inherit;font-size:14px;font-weight:600">Birincil</button>
+<button style="height:44px;padding:0 16px;border-radius:999px;border:1px solid #CBD3DC;background:#FFFFFF;color:#26384A;font:inherit;font-size:14px;font-weight:600">İkincil</button>
+<button style="height:44px;padding:0 16px;border-radius:999px;border:0;background:#9B1C12;color:#FFFFFF;font:inherit;font-size:14px;font-weight:600">Tehlikeli</button>
+<button style="height:44px;padding:0 12px;border-radius:999px;border:0;background:transparent;color:#0B6E99;font:inherit;font-size:14px;font-weight:600">Metin</button>
+<button disabled="" style="height:44px;padding:0 16px;border-radius:999px;border:0;background:#E3E7EC;color:#5A6B7D;font:inherit;font-size:14px;font-weight:600">Devre dışı</button>
+</div>
+<div style="display:flex;gap:2px;padding:3px;border-radius:999px;background:#F1F3F5;align-self:flex-start"><span style="padding:7px 12px;border-radius:9px;background:#FFFFFF;font-size:13px;font-weight:600;box-shadow:0 1px 2px rgba(15,27,42,.12)">Seçili</span><span style="padding:7px 12px;font-size:13px;font-weight:600;color:#4A5B6D">Seçim</span><span style="padding:7px 12px;font-size:13px;font-weight:600;color:#4A5B6D">kontrolü</span></div>
+<div style="font-size:12px;line-height:1.5;color:#5A6B7D">Ekranda tek birincil (mavi) düğme; düğmeler ve çipler tam yuvarlak. Geri alınamayan işlem Tehlikeli + onay penceresi. Sekme yerine seçim kontrolü küçük alanlarda.</div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:18px;font-weight:600">Durum etiketleri</h2>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{statuses}}" as="s" hint-placeholder-count="6"><span style="{{s.style}}">{{s.label}}</span></sc-for>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><span style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-family:'Geist Mono',monospace;font-size:11px;font-weight:600;background:#E6F2F8;color:#08506F">İZN</span><span style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-family:'Geist Mono',monospace;font-size:11px;font-weight:600;background:#FEF3E7;color:#8A4108">RSK</span><span style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-family:'Geist Mono',monospace;font-size:11px;font-weight:600;background:#FDECEA;color:#9B1C12">ARZ</span><span style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-family:'Geist Mono',monospace;font-size:11px;font-weight:600;background:#F1F3F5;color:#4A5B6D">RMK</span></div>
+<div style="font-size:12px;line-height:1.5;color:#5A6B7D">Tüm modüller aynı 6 durumu kullanır: simge + sözcük, renk tek başına anlam taşımaz. Kayıt türü 3 harfli kodlu karoyla gösterilir.</div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:18px;font-weight:600">Form alanı</h2>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#26384A">Normal<input value="Balast tankı 2P" style="font:inherit;font-size:15px;font-weight:500;height:46px;padding:0 14px;border:1px solid #CBD3DC;border-radius:12px;box-sizing:border-box"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#26384A">Odakta<input value="Balast tankı 2P" style="font:inherit;font-size:15px;font-weight:500;height:46px;padding:0 14px;border:2px solid #0F1B2A;border-radius:12px;box-shadow:0 0 0 4px #CDE6F1;box-sizing:border-box"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#26384A">Hatalı<input value="15:00" aria-invalid="true" style="font:inherit;font-size:15px;font-weight:500;height:46px;padding:0 14px;border:2px solid #9B1C12;border-radius:12px;background:#FFF8F7;box-sizing:border-box"><span style="font-weight:600;color:#9B1C12">! Bitiş başlangıçtan sonra olmalı</span></label>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px">
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin:0;font-size:18px;font-weight:600">Tablo satırı</h2><span style="font-size:12px;font-weight:600;color:#5A6B7D">rahat 48 px / sıkı 36 px · seçili satır sol çizgiyle</span></div>
+<div style="overflow-x:auto;border:1px solid #E3E7EC;border-radius:16px"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:600px">
+<thead><tr style="text-align:left;font-size:12px;font-weight:600;color:#5A6B7D"><th style="padding:10px 14px">Kayıt</th><th style="padding:10px 14px">Durum</th><th style="padding:10px 14px">Son tarih</th><th style="padding:10px 14px"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">İşlem</span></th></tr></thead>
+<tbody>
+<tr style="border-top:1px solid #EEF1F4;height:48px"><td style="padding:0 14px;font-weight:600">Balast tankı 2P giriş kontrolü</td><td style="padding:0 14px"><span style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#FEF3E7;color:#8A4108">◷ Onay bekliyor</span></td><td style="padding:0 14px;font-family:'Geist Mono',monospace;font-size:12px;font-weight:600;color:#9B1C12">Bugün 16:00</td><td style="padding:0 14px;text-align:right"><button style="height:32px;padding:0 10px;border-radius:8px;border:0;background:#0B6E99;color:#FFFFFF;font:inherit;font-size:12px;font-weight:600">Onayla</button></td></tr>
+<tr style="border-top:1px solid #EEF1F4;height:36px;background:#F0F7FB"><td style="padding:0 14px;font-weight:600;box-shadow:inset 3px 0 0 #0B6E99">Jeneratör pano bakımı (sıkı, seçili)</td><td style="padding:0 14px"><span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#E7F6EE;color:#05603A">✓ Aktif</span></td><td style="padding:0 14px;font-family:'Geist Mono',monospace;font-size:12px;font-weight:600">06.12.2026</td><td style="padding:0 14px"></td></tr>
+</tbody></table></div>
+<div style="font-size:13px;color:#4A5B6D">Hata, uyarı, boş durum ve çevrimdışı bileşenleri: <a href="Durumlar.dc.html" style="font-weight:600">Hata, uyarı ve boş durumlar →</a></div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:22px;display:flex;gap:18px;align-items:flex-start">
+<div style="width:88px;flex:none;background:#0F1B2A;border-radius:20px;padding:12px 8px;display:flex;flex-direction:column;gap:4px;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 2px;border-radius:12px;background:#1B3147;color:#FFFFFF;box-shadow:inset 3px 0 0 #5CC3E8;font-size:11px;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Bugün</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 2px;color:#9FB3C6;font-size:11px;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path></svg>Emniyet</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><h2 style="margin:0;font-size:18px;font-weight:600">Menü şeridi</h2><div style="font-size:13px;line-height:1.6;color:#4A5B6D">88 px, lacivert, simge + kısa etiket. Seçili öğe açık lacivert zemin ve açık mavi sol çizgi. Uzun ad (Uyum ve Denetim) ipucunda tam görünür. Menü rol yetkilerinden kendiliğinden oluşur.</div></div>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const colors=[
+      ['Zemin','#F5F6F8','#0B0F14','Sayfa arka planı'],['Yüzey','#FFFFFF','#141A21','Kart, tablo, panel'],['Çizgi','#E3E7EC','#26303B','Kenarlık, ayırıcı'],
+      ['Metin','#0F1B2A','#EADBC6','Başlık ve gövde'],['İkincil metin','#5A6B7D','#B09C82','Açıklama (4.9:1)'],['Vurgu','#0B6E99','#B4531A','Birincil düğme, bağlantı, seçim'],
+      ['Vurgu açık','#E6F2F8','#2E1E12','Seçili satır, filtre, İncelemede'],['Koyu yüzey','#0F1B2A','#070A0E','Menü şeridi, öne çıkan kart'],['Uyarı','#FEF3E7','#3A2410','Onay bekliyor · metin #8A4108'],
+      ['Tehlike','#FDECEA','#3B1512','Gecikti, hata · metin #9B1C12'],['Başarı','#E7F6EE','#12291E','Aktif, tamam · metin #05603A'],['Asistan','#EDE9FB','#241C38','✦ Yapay zekâ · metin #4B2E9B']]
+      .map(([name,hex,night,use])=>({name,hex,night,use}));
+    const space=[4,8,12,16,20,24,32].map(v=>({v:String(v),px:v+'px'}));
+    const radius=[[8,'8 etiket'],[12,'12 alan'],[16,'16 karo'],[24,'24 kart'],[999,'düğme, çip']].map(([p,v])=>({px:p+'px',v}));
+    const pill=(bg,fg)=>`font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:${bg};color:${fg}`;
+    const statuses=[['○ Taslak','#F1F3F5','#4A5B6D'],['◐ İncelemede','#E6F2F8','#08506F'],['◷ Onay bekliyor','#FEF3E7','#8A4108'],['✓ Aktif','#E7F6EE','#05603A'],['! Gecikti','#FDECEA','#9B1C12'],['■ Kapandı','#F1F3F5','#4A5B6D']]
+      .map(([label,bg,fg])=>({label,style:pill(bg,fg)}));
+    return { colors, space, radius, statuses };
+  }
+}
+</script>
+</body>
+</html>

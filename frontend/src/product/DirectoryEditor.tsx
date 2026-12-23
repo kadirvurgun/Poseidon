@@ -1,18 +1,22 @@
-import { localizedText } from "../i18n/messages";
+import { localizedCopy, localizedText } from "../i18n/messages";
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import * as api from './api';
 import { editorCopy } from './editor-copy';
 import type { Language } from './editor-copy';
 import { Button } from '../components/ui/button';
-import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns';
+import { EnterpriseField } from './EnterprisePatterns';
+import { RecordFacts, RecordFormActions, RecordFormSection } from '../components/patterns';
+import { fill } from './AnalyticsShell';
 import { LegalEntitySummary } from './LegalEntitySummary';
 import { FormErrorSummary } from '../components/a11y/FormErrorSummary';
+import { SystemValue } from '../components/CodeLabel';
 export type EditorTarget = {
     instanceKey?: string;
     resource: 'companies' | 'vessels';
     record?: api.DirectoryRecord;
 };
+const choiceCopy = localizedCopy('RecordReferences_tsx_copy');
 type Props = {
     target: EditorTarget;
     language: Language;
@@ -30,7 +34,9 @@ export function DirectoryEditor({ target, language, csrf, onDirty, onSaving, onC
     const [kind, setKind] = useState('');
     const [companyId, setCompanyId] = useState('');
     const [choices, setChoices] = useState<api.Page<api.Company> | null>(null);
-    const [choiceOffset, setChoiceOffset] = useState(0);
+    const [searchText, setSearchText] = useState('');
+    const [search, setSearch] = useState('');
+    const [chosen, setChosen] = useState('');
     const [choiceAttempt, setChoiceAttempt] = useState(0);
     const [choiceError, setChoiceError] = useState(false);
     const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -43,6 +49,7 @@ export function DirectoryEditor({ target, language, csrf, onDirty, onSaving, onC
     const abort = useRef<AbortController | null>(null);
     const heading = useRef<HTMLHeadingElement>(null);
     const t = editorCopy[language];
+    const choice = choiceCopy[language];
     const vesselCreate = target.resource === 'vessels' && !initial;
     useEffect(() => { const previous = document.activeElement as HTMLElement | null; heading.current?.focus(); return () => { abort.current?.abort(); if (previous?.isConnected)
         previous.focus(); }; }, []);
@@ -51,11 +58,15 @@ export function DirectoryEditor({ target, language, csrf, onDirty, onSaving, onC
             return;
         const controller = new AbortController();
         let active = true;
-        api.companies(choiceOffset, controller.signal).then(data => { if (active)
-            setChoices(data); }).catch(() => { if (active)
+        // The company directory searches on the server; the last list stays until the next one is there.
+        api.companies(0, controller.signal, search).then(data => { if (active) {
+            setChoices(data);
+            setChoiceError(false);
+        } }).catch(() => { if (active)
             setChoiceError(true); });
         return () => { active = false; controller.abort(); };
-    }, [vesselCreate, choiceOffset, choiceAttempt]);
+    }, [vesselCreate, search, choiceAttempt]);
+    useEffect(() => { const timer = setTimeout(() => setSearch(searchText.trim()), 300); return () => clearTimeout(timer); }, [searchText]);
     function change(field: string, value: string) {
         if (saving || uncertain)
             return;
@@ -134,25 +145,32 @@ export function DirectoryEditor({ target, language, csrf, onDirty, onSaving, onC
     const fieldLabels: Record<string, string> = { code: t.code, name: t.name, kind: t.kind, companyId: t.company };
     const summary = Object.entries(errors).filter(([field, list]) => list?.length && fieldLabels[field])
         .map(([field, list]) => ({ fieldId: `dir-${field}`, label: fieldLabels[field], message: list[0] === 'required' ? t.required : t.invalid }));
+    const described = (field: string, ...more: string[]) => [errors[field]?.length ? `dir-${field}-error` : '', ...more].filter(Boolean).join(' ') || undefined;
+    const choiceNote = !choices ? choiceError ? null : t.loading : choices.items.length === 0 ? search ? choice.noMatch : choice.empty : choices.hasMore ? choice.more : null;
     return <section className="directory-editor" aria-labelledby="editor-heading">
-    <h2 id="editor-heading" ref={heading} tabIndex={-1}>{initial ? t.edit : t.create}</h2>
-    <p>{t.requiredNote}</p>
-    <form noValidate aria-label={localizedText(language, "pairs.m_097dbb5a6d51f871")} onSubmit={e => void submit(e)} aria-busy={saving}>
+    <form className="form-sheet form-sheet--card" noValidate aria-label={localizedText(language, "pairs.m_097dbb5a6d51f871")} onSubmit={e => void submit(e)} aria-busy={saving}>
+      <h2 id="editor-heading" ref={heading} tabIndex={-1}>{initial ? t.edit : t.create}</h2>
+      <p className="technical-note">{t.requiredNote}</p>
       <FormErrorSummary title={t.errorSummary} errors={summary} attempt={submitAttempt}/>
-      <EnterpriseFormGrid disabled={saving || uncertain}>
-        <EnterpriseField label={`${t.code} *`} htmlFor="dir-code"><input id="dir-code" value={code} maxLength={64} required aria-invalid={!!errors.code?.length} aria-describedby={errors.code?.length ? 'dir-code-error' : undefined} onChange={e => change('code', e.target.value)}/>{fieldError('code')}</EnterpriseField>
-        <EnterpriseField label={`${t.name} *`} htmlFor="dir-name"><input id="dir-name" value={name} maxLength={200} required aria-invalid={!!errors.name?.length} aria-describedby={errors.name?.length ? 'dir-name-error' : undefined} onChange={e => change('name', e.target.value)}/>{fieldError('name')}</EnterpriseField>
+      <RecordFormSection columns fieldset disabled={saving || uncertain}>
+        <EnterpriseField label={t.code} required size="short" htmlFor="dir-code"><input id="dir-code" value={code} maxLength={64} required aria-invalid={!!errors.code?.length} aria-describedby={described('code')} onChange={e => change('code', e.target.value)}/>{fieldError('code')}</EnterpriseField>
+        <EnterpriseField label={t.name} required htmlFor="dir-name"><input id="dir-name" value={name} maxLength={200} required aria-invalid={!!errors.name?.length} aria-describedby={described('name')} onChange={e => change('name', e.target.value)}/>{fieldError('name')}</EnterpriseField>
         {vesselCreate && <>
-          <EnterpriseField label={`${t.kind} *`} htmlFor="dir-kind"><select id="dir-kind" required value={kind} aria-invalid={!!errors.kind?.length} aria-describedby={errors.kind?.length ? 'dir-kind-error' : undefined} onChange={e => change('kind', e.target.value)}><option value="">{t.choose}</option><option value="Ship">{t.ship}</option><option value="Tug">{t.tug}</option></select>{fieldError('kind')}</EnterpriseField>
-          <EnterpriseField label={`${t.company} *`} htmlFor="dir-companyId"><select id="dir-companyId" required value={companyId} aria-invalid={!!errors.companyId?.length} aria-describedby={errors.companyId?.length ? 'dir-companyId-error' : undefined} onChange={e => change('companyId', e.target.value)}><option value="">{t.choose}</option>{companyId && !choices?.items.some(c => c.id === companyId) && <option value={companyId}>{companyId}</option>}{choices?.items.map(c => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>{fieldError('companyId')}</EnterpriseField>
-          {!choices && !choiceError && <p className="enterprise-form-full" role="status">{t.loading}</p>}
-          {choiceError && <div className="enterprise-form-full" role="alert"><p>{t.failed}</p><Button variant="outline" onClick={() => { setChoiceError(false); setChoiceAttempt(v => v + 1); }}>{t.reloadCompanies}</Button></div>}
-          {choices && <EnterpriseActions className="enterprise-form-full" aria-label={localizedText(language, "pairs.m_ad7b8ba048780076")}><Button variant="outline" disabled={choiceOffset === 0} onClick={() => { setChoices(null); setChoiceOffset(v => v - 25); }}>{t.previous}</Button><Button variant="outline" disabled={!choices.hasMore} onClick={() => { setChoices(null); setChoiceOffset(v => v + 25); }}>{t.next}</Button></EnterpriseActions>}
+          <EnterpriseField label={t.kind} required size="short" htmlFor="dir-kind"><select id="dir-kind" required value={kind} aria-invalid={!!errors.kind?.length} aria-describedby={described('kind')} onChange={e => change('kind', e.target.value)}><option value="">{t.choose}</option><option value="Ship">{t.ship}</option><option value="Tug">{t.tug}</option></select>{fieldError('kind')}</EnterpriseField>
+          <EnterpriseField label={t.company} required htmlFor="dir-companyId">
+            <input type="search" maxLength={100} aria-label={fill(choice.search, { field: t.company })} placeholder={fill(choice.search, { field: t.company })} value={searchText} onChange={e => setSearchText(e.target.value)}/>
+            <select id="dir-companyId" required value={companyId} aria-invalid={!!errors.companyId?.length} aria-describedby={described('companyId', choiceNote ? 'dir-companyId-note' : '')}
+              onChange={e => { const next = choices?.items.find(c => c.id === e.target.value); setChosen(next ? `${next.code} · ${next.name}` : ''); change('companyId', e.target.value); }}>
+              <option value="">{t.choose}</option>{companyId && !choices?.items.some(c => c.id === companyId) && <option value={companyId}>{chosen}</option>}{choices?.items.map(c => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select>
+            {choiceNote && <small id="dir-companyId-note" role="status">{choiceNote}</small>}
+            {choiceError && <div role="alert"><p>{choice.failed}</p><Button type="button" variant="outline" size="sm" onClick={() => { setChoiceError(false); setChoiceAttempt(v => v + 1); }}>{t.reloadCompanies}</Button></div>}
+            {fieldError('companyId')}</EnterpriseField>
         </>}
-      </EnterpriseFormGrid>
-      {initial && 'kind' in initial && <p>{t.immutable} {initial.kind === 'Ship' ? t.ship : t.tug}</p>}
-      {failure && <div role="alert"><p>{errorText}</p>{failure.correlationId && <p>{t.reference}: <code>{failure.correlationId}</code></p>}{failure.code === 'version_conflict' && <Button variant="outline" onClick={onReload}>{t.reload}</Button>}</div>}
-      <EnterpriseActions layout="form" aria-label={localizedText(language, "pairs.m_ae1f2ff34e96c6a8")}><Button variant="outline" disabled={saving} onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={saving || failure?.code === 'version_conflict'}>{saving ? t.saving : uncertain ? t.retry : t.save}</Button></EnterpriseActions>
+      </RecordFormSection>
+      {initial && 'kind' in initial && <RecordFacts className="record-facts--inline" groups={[{ items: [{ key: 'kind', label: t.kind, value: initial.kind === 'Ship' ? t.ship : t.tug }] }]}><p className="technical-note">{t.immutable}</p></RecordFacts>}
+      {failure && <div role="alert"><p>{errorText}</p>{failure.correlationId && <p>{t.reference}: <SystemValue value={failure.correlationId}/></p>}{failure.code === 'version_conflict' && <Button variant="outline" onClick={onReload}>{t.reload}</Button>}</div>}
+      <RecordFormActions sticky language={language} label={localizedText(language, "pairs.m_ae1f2ff34e96c6a8")} start={<Button type="button" variant="outline" disabled={saving} onClick={onCancel}>{t.cancel}</Button>}
+        submit={<Button type="submit" disabled={saving || failure?.code === 'version_conflict'}>{saving ? t.saving : uncertain ? t.retry : t.save}</Button>}/>
     </form>
     {target.resource === 'companies' && initial && <LegalEntitySummary companyId={initial.id} language={language}/>}
   </section>;

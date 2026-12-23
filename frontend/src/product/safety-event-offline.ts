@@ -5,6 +5,8 @@ import { openOfflineRecord, sealOfflineRecord } from './offline-cipher'
 import { OfflineEncryptedRecordStore } from './offline-record-store'
 import { offlineKeys as exact, offlineInteger as integer, offlineTime as utc } from './offline-capture-contract'
 import type { DraftFields } from './safety-events-api'
+import { envelopeRefusal, OfflineRefusedError, refusalGuard, type OfflineRefusalCode } from './offline-refusal'
+import { OfflineLeaseClock, type OfflineLeaseState } from './offline-lease-clock'
 
 // DEV-060 offline near-miss capture. Same protocol as the shared offline application (DEV-033..035): server-owned
 // enrollment, nonextractable AES-GCM sealed IndexedDB records, P-256 key proof and signed idempotent replay. Only a
@@ -17,7 +19,7 @@ export type SafetyOfflineContext = { id: string; tenantId: string; actorId: stri
   policyDigest: string; authorityDigest: string; sourceVersion: string; operation: string; allowedParts: string[]; categories: string[]; operationContexts: string[]; severities: string[]
   serverTime: string; expiresAt: string; retainUntil: string; maxRecords: number; maxEncryptedBytes: number; maxDeviceRecords: number; maxDeviceEncryptedBytes: number }
 export type SafetyOfflineOutcome = { commandId: string; result: 'Committed'; eventId: string; eventNo: string; revision: number; receivedAt: string }
-export type SafetyPending = { commandId: string; revision: number; body: string; outcome?: SafetyOfflineOutcome }
+export type SafetyPending = { commandId: string; revision: number; body: string; outcome?: SafetyOfflineOutcome; refusal?: OfflineRefusalCode }
 
 export function decodeSafetyOfflineContext(v: unknown, vessel: string): SafetyOfflineContext {
   if (!exact(v, ['id', 'tenantId', 'actorId', 'vesselId', 'deviceId', 'keyId', 'challenge', 'policyVersion', 'policyDigest', 'authorityDigest', 'sourceVersion', 'operation',
@@ -35,7 +37,9 @@ export function decodeSafetyOutcome(v: unknown, commandId?: string): SafetyOffli
     typeof v.eventNo !== 'string' || !integer(v.revision, 1, Number.MAX_SAFE_INTEGER) || !utc(v.receivedAt) || commandId !== undefined && v.commandId !== commandId) return bad()
   return v as SafetyOfflineOutcome
 }
-export const projectSafetyQueue = (rows: readonly SafetyPending[]) => ({ pending: rows.filter(r => !r.outcome).length, committed: rows.filter(r => !!r.outcome).map(r => r.outcome!) })
+// OFF-01: a refused capture is neither pending nor committed; it waits for an explicit keep/discard.
+export const projectSafetyQueue = (rows: readonly SafetyPending[]) => ({ pending: rows.filter(r => !r.outcome && !r.refusal).length, committed: rows.filter(r => !!r.outcome).map(r => r.outcome!),
+  refused: rows.filter(r => !!r.refusal).map(r => r.commandId) })
 
 const limits = { plaintextBytes: 262144, contextBytes: 4096 }
 const database = 'poseidon.offline.safety-event.v1'
@@ -45,11 +49,11 @@ const slotOf = (c: Pick<SafetyOfflineContext, 'tenantId' | 'actorId' | 'vesselId
 
 export class SafetyEventOfflineApplication {
   private closed = false
-  private constructor(readonly context: SafetyOfflineContext, private keys: KeySlot, private slot: string, private store: OfflineEncryptedRecordStore, private started: number) {}
+  private constructor(readonly context: SafetyOfflineContext, private keys: KeySlot, private slot: string, private store: OfflineEncryptedRecordStore, private started: OfflineLeaseClock) {}
   static async authorize(vessel: string, enrollment: string | null, signal: AbortSignal) {
     const user = await session(signal)
     if (!user.authenticated || !isGuid(user.actorId) || !isGuid(user.tenantId) || !user.csrfToken || enrollment !== null && !isGuid(enrollment)) throw new ApiError(401)
-    const started = performance.now()
+    const started = OfflineLeaseClock.start()
     const ctx = decodeSafetyOfflineContext(await request<unknown>(safetyOfflineRoot(vessel, enrollment ? `/${enrollment}/renew` : ''), signal,
       { method: 'POST', headers: { 'X-CSRF-TOKEN': user.csrfToken } }), vessel)
     if (ctx.actorId !== user.actorId || ctx.tenantId !== user.tenantId || signal.aborted) throw new ApiError(403)
@@ -75,8 +79,11 @@ export class SafetyEventOfflineApplication {
       return app
     } catch (error) { app.close(); throw error }
   }
-  active() { return !this.closed && this.remaining() > 0 }
-  remaining() { return Math.max(0, Math.min(Date.parse(this.context.expiresAt), Date.parse(this.context.retainUntil)) - Date.parse(this.context.serverTime) - (performance.now() - this.started)) }
+  active() { return this.leaseState() === 'active' }
+  private lifetime() { return Math.min(Date.parse(this.context.expiresAt), Date.parse(this.context.retainUntil)) - Date.parse(this.context.serverTime) }
+  // OFF-01: monotonic AND wall elapsed time; a disagreement closes writes until online refresh.
+  leaseState(): OfflineLeaseState | 'closed' { return this.closed ? 'closed' : this.started.state(this.lifetime()) }
+  remaining() { return this.started.remaining(this.lifetime()) }
   private requireActive() { if (!this.active()) throw new Error('reauthorization_required_data_retained') }
   private aad(commandId: string) {
     const c = this.context
@@ -88,9 +95,9 @@ export class SafetyEventOfflineApplication {
     await vault<void>((s, done) => { const q = s.get(this.slot); q.onsuccess = () => { const row = q.result as KeySlot | undefined
       if (!row || row.invocations >= 4096) { s.transaction.abort(); return } s.put({ ...row, invocations: row.invocations + 1 }); done(undefined) } })
   }
-  private async write(id: string, body: string, revision: number | null, outcome?: SafetyOfflineOutcome) {
+  private async write(id: string, body: string, revision: number | null, outcome?: SafetyOfflineOutcome, refusal?: OfflineRefusalCode) {
     await this.reserve()
-    const sealed = await sealOfflineRecord(crypto, this.keys.key, this.aad(id), new TextEncoder().encode(JSON.stringify({ body, ...(outcome ? { outcome } : {}) })), limits)
+    const sealed = await sealOfflineRecord(crypto, this.keys.key, this.aad(id), new TextEncoder().encode(JSON.stringify({ body, ...(outcome ? { outcome } : {}), ...(refusal ? { refusal } : {}) })), limits)
     this.requireActive(); await this.store.put(id, sealed, revision)
   }
   async captures(): Promise<SafetyPending[]> {
@@ -98,8 +105,9 @@ export class SafetyEventOfflineApplication {
     for (const row of await this.store.listRetained(128)) {
       const stored = await this.store.read(row.commandId); if (!stored) continue
       const value: unknown = JSON.parse(new TextDecoder().decode(await openOfflineRecord(crypto, this.keys.key, this.aad(row.commandId), stored.sealed, limits)))
-      if (!exact(value, ['body'], ['outcome']) || typeof value.body !== 'string') return bad()
-      values.push({ commandId: row.commandId, revision: row.revision, body: value.body, ...(value.outcome === undefined ? {} : { outcome: decodeSafetyOutcome(value.outcome, row.commandId) }) })
+      if (!exact(value, ['body'], ['outcome', 'refusal']) || typeof value.body !== 'string') return bad()
+      const refusal = envelopeRefusal(value)
+      values.push({ commandId: row.commandId, revision: row.revision, body: value.body, ...(value.outcome === undefined ? {} : { outcome: decodeSafetyOutcome(value.outcome, row.commandId) }), ...(refusal ? { refusal } : {}) })
     }
     return values
   }
@@ -114,15 +122,21 @@ export class SafetyEventOfflineApplication {
   async replay(capture: SafetyPending, signal: AbortSignal) {
     this.requireActive(); const stored = (await this.captures()).find(c => c.commandId === capture.commandId)
     if (!stored || stored.revision !== capture.revision || stored.body !== capture.body) return bad()
+    // OFF-01: a server refusal is terminal on this device; never re-sent, kept until an explicit keep/discard.
+    if (stored.refusal) throw new OfflineRefusedError(stored.refusal)
     const user = await session(signal)
     if (!user.authenticated || user.actorId !== this.context.actorId || user.tenantId !== this.context.tenantId || !user.csrfToken) { this.close(); throw new ApiError(403) }
     const bodyDigest = (await hash(stored.body)).toUpperCase(); await this.reserve()
     const signature = base64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, this.keys.signing.privateKey, new TextEncoder().encode(bodyDigest)))
-    const value = decodeSafetyOutcome(await request<unknown>(safetyOfflineRoot(this.context.vesselId, `/${this.context.id}/replay`), signal,
-      { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': user.csrfToken, 'Idempotency-Key': stored.commandId, 'X-Offline-Hash': bodyDigest, 'X-Offline-Signature': signature }, body: stored.body }),
+    const value = decodeSafetyOutcome(await refusalGuard(stored, () => request<unknown>(safetyOfflineRoot(this.context.vesselId, `/${this.context.id}/replay`), signal,
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': user.csrfToken, 'Idempotency-Key': stored.commandId, 'X-Offline-Hash': bodyDigest, 'X-Offline-Signature': signature }, body: stored.body }), refusal => this.write(stored.commandId, stored.body, stored.revision, undefined, refusal)),
       stored.commandId)
     if (signal.aborted) throw new Error('response_withdrawn')
     await this.write(stored.commandId, stored.body, stored.revision, value); return value
+  }
+  async discard(capture: SafetyPending, confirmed: boolean) {
+    this.requireActive(); if (!confirmed) throw new Error('discard_confirmation_required')
+    await this.store.remove(capture.commandId, capture.revision)
   }
   async revoke(lost: boolean, signal: AbortSignal) {
     const user = await session(signal); if (!user.authenticated || !user.csrfToken) throw new ApiError(401)

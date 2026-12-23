@@ -29,8 +29,8 @@ internal static class PilotProgramAccess
 
     // Same appointment rule as the DEV-075 pilot gate (PilotAccess.Resolve), gated by the pilot program permission.
     internal static PilotGateAuthority[] Resolve(FederationSettings settings, TrustedActor? actor, DateTimeOffset now) {
-        if (actor == null || !Decide(actor) || actor.RoleContext == null || !PilotAccess.Human(settings, actor)) return [];
-        var grants = settings.Memberships.Single(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).PilotGateAuthorities ?? [];
+        if (actor == null || !Decide(actor) || actor.RoleContext == null || HumanMembership.Appointee(settings, actor) is not { } member) return [];
+        var grants = member.PilotGateAuthorities ?? [];
         if (grants.Length > 64) return [];
         var roles = actor.RoleContext.Split(',');
         return grants.Where(g => g != null && g.Id != Guid.Empty && grants.Count(o => o != null && o.Id == g.Id) == 1 &&
@@ -210,6 +210,7 @@ internal static class PilotProgramReader
     // severity is the human-assessed criticality, otherwise UNASSESSED (never assumed Low). Synthetic rows are excluded.
     private static async Task<PilotDefectSeverity> Defects(PoseidonDbContext db, string mode, Guid? vessel, CancellationToken ct) {
         if (vessel == null) return new(mode, PilotProgramPolicy.Unknown, 0, 0, 0, 0, 0, 0);
+        // A cancelled defect still counts as unassessed here: a cancellation never makes an unknown of the pilot gate disappear.
         var rows = await db.Defects.AsNoTracking().Where(d => d.VesselId == vessel).Select(d => new { d.Id, d.Provenance }).Take(MaxDefects + 1).ToArrayAsync(ct);
         if (rows.Length > MaxDefects) return new(mode, PilotProgramPolicy.Unknown, 0, 0, 0, 0, 0, 0);
         var lifecycles = await db.DefectLifecycles.AsNoTracking().Where(l => l.VesselId == vessel).Select(l => new { l.DefectId, l.Stage, l.AssessedCriticality })

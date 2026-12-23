@@ -1,9 +1,11 @@
 import { localizedText } from '../i18n/messages'
+import { formatInstant } from '../lib/datetime';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
+import { openField, useFormRules } from './form-rules'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
 import { isGuid } from './identifiers'
@@ -11,11 +13,17 @@ import { compareRevisions, freezeS9Command, s9Api, s9Failure, sendS9Command, typ
   type ControlledDocumentRevision, type S9Issue } from './s9-wpc-api'
 import { s9Copy, s9Label, type S9Copy } from './VoiceEventDraftWorkspace'
 import './technical-records.css'
+import { DateTimeText } from '../components/DateTimeText'
+import { presentTitle } from '../lib/synthetic-text'
+import { DiffColumns } from '../components/insights'
+import { navigateTo } from './app-navigation';
+import { OfflineDocumentShelf } from './OfflineDocumentShelf'
 
 // DEV-114 / T-DOC2-001 (18.01 row 115; 58.02 Rev4 §33 CMP-001..T20). A read-only, side-by-side view of
 // two revisions of the same controlled document. No publish/approval command, no AI/OCR diff; a hash
 // match states byte equality only and is never a content review. Content is loaded per panel only
-// through the classification-aware access record; nothing is cached, exported or kept offline.
+// through the classification-aware access record; the compare view caches nothing. The separate OFF-04 shelf keeps
+// only the revisions in force, encrypted, through the same access record (purpose DOWNLOAD).
 export type CompareRoute = { vessel: string | null; document: string | null }
 export function readCompareRoute(location: { pathname: string; search: string }): CompareRoute {
   const match = /^\/app\/document-compare(?:\/([0-9a-fA-F-]{36}))?\/?$/.exec(location.pathname)
@@ -32,7 +40,7 @@ export function DocumentCompareWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/document-compare(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readCompareRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <CompareSurface key={(route.vessel ?? 'fleet') + ':' + (route.document ?? '')} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
 }
@@ -65,6 +73,8 @@ function CompareSurface({ route, language, onLanguage, onNavigate }: { route: Co
     <main id="compare-main" tabIndex={-1} data-testid="document-compare">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="technical-note">{t.dcNotice}</span>}/>
       {offline && <div className="technical-banner" role="status" data-issue="offline"><p>{t.dcOffline}</p></div>}
+      {/* OFF-04 / RAD-001-AC7: the vessel's controlled documents in force, readable from the last synchronized encrypted copy. */}
+      {route.vessel && <OfflineDocumentShelf vessel={route.vessel} language={language} offline={offline}/>}
       {failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.issue_forbidden : failed.status === 404 ? t.dcUnavailable : failed.status === 0 ? t.issue_offline : t.issue_error}</p>
           <Button variant="outline" onClick={reload}>{t.reload}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
@@ -101,6 +111,7 @@ function ComparePanel({ document, vessel, csrf, t, offline, onReload }: { docume
   const l = compared ? pick(compared.left) : undefined, r = compared ? pick(compared.right) : undefined
   const comparison = l && r ? compareRevisions(l, r) : null
   const policy = document.contentPolicy!
+  const check = useFormRules([left === '' && openField('dc-left', t.dcLeft), right === '' && openField('dc-right', t.dcRight)])
   const compare = () => {
     if (left === '' || right === '') return
     generation.current++; revoke(); setPanels({ left: { state: 'IDLE' }, right: { state: 'IDLE' } }); setCompared({ left, right })
@@ -137,7 +148,7 @@ function ComparePanel({ document, vessel, csrf, t, offline, onReload }: { docume
         <Badge tone={revision.verificationState === 'VALID' ? 'neutral' : 'warning'}>{s9Label(t, 'ver_', revision.verificationState)}</Badge>
         {revision.publicationState !== 'EFFECTIVE' && <Badge tone="warning">{t.dcNotOperational}</Badge>}</div>
       <h4>{t.dcHistory}</h4>
-      <ol>{history.map(c => <li key={c.position}>{s9Label(t, 'ev_', c.eventType)} · {new Date(c.occurredAt).toISOString().slice(0, 16).replace('T', ' ')}Z</li>)}
+      <ol>{history.map(c => <li key={c.position}>{s9Label(t, 'ev_', c.eventType)} · <DateTimeText value={c.occurredAt}/></li>)}
         {revision.verifications.map(v => <li key={v.id}>{t.dcVerification.replace('{result}', v.result).replace('{method}', v.method)}</li>)}</ol>
       {policy.download !== 'ALLOWED' ? <p role="status" data-testid={'restricted-' + side}>{t.dcRestricted}</p>
         : p.state === 'AVAILABLE' && p.url ? <div className="technical-viewer" data-testid={'viewer-' + side}>
@@ -146,30 +157,32 @@ function ComparePanel({ document, vessel, csrf, t, offline, onReload }: { docume
               : <img src={p.url} alt={'r' + revision.revision} style={{ maxWidth: '100%' }}/>}
           </div>
         : <Button variant="outline" disabled={offline || p.state === 'LOADING'} onClick={() => load(side, revision)}>{p.state === 'LOADING' ? t.loading : t.dcLoad}</Button>}
-      {revision.acknowledgedByMeAt ? <p role="status">{t.dcAcknowledged.replace('{at}', revision.acknowledgedByMeAt.slice(0, 16).replace('T', ' '))}</p>
-        : revision.canAcknowledge && <div><label><input type="checkbox" checked={statement} onChange={e => setStatement(e.target.checked)}/> {t.dcAckStatement}</label>
+      {revision.acknowledgedByMeAt ? <p role="status">{t.dcAcknowledged.replace('{at}', formatInstant(revision.acknowledgedByMeAt))}</p>
+        : revision.canAcknowledge && <div className="confirm-step"><label><input type="checkbox" checked={statement} onChange={e => setStatement(e.target.checked)}/> {t.dcAckStatement}</label>
             <Button disabled={busy || offline || !statement} onClick={() => acknowledge(revision)}>{t.dcAcknowledge}</Button></div>}
     </section>
   }
   return <section className="technical-panel" aria-labelledby="compare-title">
-    <h2 id="compare-title">{document.code} · {document.title}</h2>
+    <h2 id="compare-title">{document.code} · {presentTitle(document.title)}</h2>
     <div className="technical-status"><Badge tone="neutral">{s9Label(t, 'cl_', document.classification)}</Badge>{document.ispsRestricted && <Badge tone="warning">{t.dcIsps}</Badge>}</div>
     <p className="technical-note" data-testid="content-policy">{s9Label(t, 'dl_', policy.download)} · {s9Label(t, 'pr_', policy.print)}</p>
     <Banner issue={issue} t={t}/>
-    {revisions.length === 0 ? <p role="status">{t.dcNoRevisions}</p> : <form aria-label={t.dcSelect} onSubmit={e => { e.preventDefault(); compare() }}>
-      <label className="technical-field"><span>{t.dcLeft}</span><select value={left} onChange={e => setLeft(e.target.value === '' ? '' : Number(e.target.value))}>
-        <option value="">{t.notSet}</option>{revisions.map(option)}</select></label>
-      <label className="technical-field"><span>{t.dcRight}</span><select value={right} onChange={e => setRight(e.target.value === '' ? '' : Number(e.target.value))}>
-        <option value="">{t.notSet}</option>{revisions.map(option)}</select></label>
-      <Button type="submit" disabled={left === '' || right === '' || offline}>{t.dcCompare}</Button>
-      <Button type="button" variant="outline" onClick={() => { setLeft(right); setRight(left); setCompared(null) }}>{t.dcSwap}</Button>
+    {revisions.length === 0 ? <p role="status">{t.dcNoRevisions}</p> : <form className="form-sheet" noValidate aria-label={t.dcSelect} onSubmit={e => { e.preventDefault(); if (check.pass()) compare() }}>{check.summary}
+      <div className="form-grid"><EnterpriseField htmlFor="dc-left" label={t.dcLeft}><select id="dc-left" {...check.field('dc-left')} value={left} onChange={e => setLeft(e.target.value === '' ? '' : Number(e.target.value))}>
+        <option value="">{t.notSet}</option>{revisions.map(option)}</select>{check.error('dc-left')}</EnterpriseField>
+      <EnterpriseField htmlFor="dc-right" label={t.dcRight}><select id="dc-right" {...check.field('dc-right')} value={right} onChange={e => setRight(e.target.value === '' ? '' : Number(e.target.value))}>
+        <option value="">{t.notSet}</option>{revisions.map(option)}</select>{check.error('dc-right')}</EnterpriseField></div>
+      <EnterpriseActions layout="form" aria-label={t.dcSelect}><Button type="button" variant="outline" onClick={() => { setLeft(right); setRight(left); setCompared(null) }}>{t.dcSwap}</Button>
+      <Button type="submit" disabled={offline}>{t.dcCompare}</Button></EnterpriseActions>
     </form>}
     {comparison && l && r && <>
       {comparison.state === 'SAME_REVISION' ? <p role="status">{t.dcSameRevision}</p> : <>
         <p role="status" data-testid="byte-statement">{comparison.bytes === 'BYTE_IDENTICAL' ? t.dcBytesSame : t.dcBytesDifferent}</p>
-        <table className="technical-table" aria-label={t.dcMetadata}><thead><tr><th>{t.dcField}</th><th>{t.dcLeft} r{l.revision}</th><th>{t.dcRight} r{r.revision}</th><th>{t.dcStatus}</th></tr></thead>
-          <tbody>{comparison.rows.map(row => <tr key={row.field} data-status={row.status}><td>{s9Label(t, 'mf_', row.field)}</td><td>{row.left ?? '—'}</td><td>{row.right ?? '—'}</td>
-            <td>{s9Label(t, 'cs_', row.status)}</td></tr>)}</tbody></table></>}
+        {/* DESIGN-D5-20261206 (Karsilastirma.dc.html): the two revisions' metadata side by side. "Not comparable" stays its own
+            state; only metadata is compared here (no content diff, no review). */}
+        <DiffColumns data-testid="compare-metadata" label={t.dcMetadata} fieldHeader={t.dcField} leftHeader={`${t.dcLeft} r${l.revision}`} rightHeader={`${t.dcRight} r${r.revision}`}
+          rows={comparison.rows.map(row => ({ id: row.field, label: s9Label(t, 'mf_', row.field), left: row.left ?? '—', right: row.right ?? '—', attrs: { 'data-status': row.status },
+            status: row.status === 'SAME' ? 'same' : row.status === 'CHANGED' ? 'changed' : 'unknown' }))}/></>}
       <div className="technical-layout">{panel('left', l)}{comparison.state !== 'SAME_REVISION' && panel('right', r)}</div>
     </>}
   </section>

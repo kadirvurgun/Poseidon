@@ -8,7 +8,7 @@ const vesselId = '10000000-0000-0000-0000-000000000001'
 const assetId = '30000000-0000-0000-0000-000000000001'
 const planId = '20000000-0000-0000-0000-000000000001'
 const now = '2026-11-02T00:00:00Z'
-const vessel = { id: vesselId, companyId: assetId, code: 'SYNTHETIC', name: 'FICTIONAL tug', kind: 'Tug', version: 1, canEdit: true }
+const vessel = { id: vesselId, companyId: assetId, code: 'SYNTHETIC', name: 'FICTIONAL tug', kind: 'Tug', status: 'Active', version: 1, canEdit: true }
 const card = { key: `maintenance-plan:${planId}`, priority: 'Review', source: 'MaintenancePlan', reason: 'MaintenanceReviewRequired',
   owner: null, nextAction: 'ReviewMaintenancePlan', href: `/app/maintenance-plan/${vesselId}?id=${planId}`,
   sourceRef: { owner: 'PMS', kind: 'MaintenancePlan', id: planId, revision: 2, savedAt: now } }
@@ -88,7 +88,7 @@ it('pages a complete mixed-source feed and clears the prior card explanation bef
   render(<TodayWorkspace id={vesselId} language="en" offline={false} onNavigate={vi.fn()} />)
   await user.click((await screen.findAllByRole('button', { name: 'Why?' }))[0]); await screen.findByText('Plan / equipment revision: 2 / 1')
   await user.click(screen.getByRole('button', { name: 'Next alerts' }))
-  await screen.findByText('Stored regulatory draft is unverified.')
+  await screen.findAllByText('Stored regulatory draft is unverified.') // DESIGN-02: the reason shows in the 'My work' table and on its detailed card.
   expect(screen.queryByText(/Plan \/ equipment revision/)).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Next alerts' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Previous alerts' })).toBeEnabled()

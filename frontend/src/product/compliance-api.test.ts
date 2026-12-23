@@ -32,6 +32,15 @@ describe('S5-CONSUMER-01 scoped compliance contracts (authored; execution deferr
     expect(() => decodePassport({ ...p, applicability: { ...p.applicability, inputHash: null } }, complianceVessel)).toThrow()
     expect(() => decodePassport({ ...p, applicability: { ...p.applicability, current: true, available: true, reviewerState: 'QUALIFIED_CURRENT', blockers: [] } }, complianceVessel)).toThrow()
   })
+  it('keeps a captured v1 (23-field, pre RAD-012) input snapshot readable and refuses a mismatched catalog', () => {
+    const p = passportFixture(), inputs = capturedInputFixture()
+    const { 'voyage.euPortCall': _voyage, ...v1Facts } = inputs.facts
+    void _voyage
+    const v1 = { ...inputs, adapterVersion: 'controlled-input-catalog-v1', facts: v1Facts }
+    expect(decodePassport({ ...p, applicability: { ...recordedReviewFixture(), inputs: v1 } }, complianceVessel).applicability).toMatchObject({ available: true, inputs: { adapterVersion: 'controlled-input-catalog-v1' } })
+    expect(() => decodePassport({ ...p, applicability: { ...recordedReviewFixture(), inputs: { ...v1, facts: inputs.facts } } }, complianceVessel)).toThrow()
+    expect(() => decodePassport({ ...p, applicability: { ...recordedReviewFixture(), inputs: { ...inputs, facts: v1Facts } } }, complianceVessel)).toThrow()
+  })
   it('rejects invented drilldown destinations and unpaired pins', () => {
     const p = passportFixture()
     expect(() => decodePassport({ ...p, applicability: { ...p.applicability, href: '/app/applicability' } }, complianceVessel)).toThrow()
