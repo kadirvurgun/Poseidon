@@ -1,5 +1,8 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## UAT-BUNDLE-20261223 — Birleşik paket UAT'ta: `uat-20261223-82e2228` (23.12.2026)
+- PR #83 birleşmesi `82e2228c` (#82, #77, #79 dahil) sunucuda derlenip elle deploy yoluyla yüklendi; 07:42:54Z `deploy ok`, yeni migration'lar uygulandı. Sağlık: api healthy, `/app` 200, `/api/v1/companies` ve 14 yeni rota oturumsuz 401, API günlüğünde hata yok. Copilot modeli `claude-sonnet-5-6`, API açıldı. Render: karar yetkileri yalnız admin-onay/onay'da, 8 pilot/uzman yetkisi hiçbir profilde yok. Dağıtımdır, sürüm kabulü değildir. Ayrıntı: `docs/phases/UAT-BUNDLE-20261223.md`.
+
 ## UXF-09 — Kalan ekranlarda grid ve düğme düzeni; yerel alt paket, bağımsız QA bulguları düzeltildi (23.12.2026)
 - 19 ekran/ekran grubu ortak EntityGrid ve RecordFormActions düzenine geçti (çakışma merkezi, rol UAT, pilot kapısı, veri güven merkezi, içe aktarma geçmişi, çevrimdışı politika, kullanıcı yönetimi sunucu grid'i (CSV yok; QA kararı), kod listeleri, entegrasyon teslimatları, rapor sonuçları, İK eğitim açıkları, eğitim tipleri, şirket listeleri, şirketler, kimlik yönetimi sekmeleri, platform yönetimi, marka). Yerel: tsc 0, eslint 0, vitest 5575/5575. QA düzeltmeleri: kullanıcı listesi ve rapor sonucu tarayıcı CSV'si kaldırıldı, çakışma CSV'sinden kişi adı çıkarıldı, editableGroupsHint 14 dile çevrildi. Ayrıntı: `docs/phases/UXF-09-GRID-FINISH.md`.
 
