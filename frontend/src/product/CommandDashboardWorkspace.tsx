@@ -38,6 +38,7 @@ import { searchWorkspace, type SearchItem } from './workspace-search-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { presentText } from '../lib/present-value'
+import { codeWord } from '../lib/code-label'
 import { EntityCard, type EntityFact } from '../components/cards/entity-card'
 import { FleetList } from '../components/cards/fleet-list'
 import { HeroTaskCard } from '../components/cards/hero-task-card'
@@ -57,7 +58,7 @@ const technical = localizedCopy('TechnicalRecords_tsx_copy'), safety = localized
   manning = localizedCopy('CrewCompliance_tsx_copy'), uat = localizedCopy('UatPilotGate_tsx_copy'), pilot = localizedCopy('PilotProgram_tsx_copy'), conflicts = localizedCopy('ConflictCenter_tsx_copy'), integration = localizedCopy('Integration_tsx_copy'), workflow = localizedCopy('Workflow_tsx_copy')
 const pick = (copy: object, name: string): string | undefined => { const value = (copy as Record<string, unknown>)[name]; return typeof value === 'string' ? value : undefined }
 
-// A state is named with the words of its owning module; an unknown code stays visible as the code.
+// A state is named with the words of its owning module, then by the shared code dictionary (PO6-C); a code neither knows is marked, never raw.
 export function rowStateText(language: Locale, row: CommandRow): string {
   const s = row.state
   const own = row.kind === 'DepartureDecision' ? pick(departure[language], 'decision_' + s)
@@ -99,16 +100,16 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'ShipRecord' ? shipWord(language, 'st_' + s)
     : row.kind === 'DutyLedger' || row.kind === 'LearningCard' ? pick(planningCopy(language), 'st_' + s)
     : row.kind === 'PortActivity' ? pick(safety[language], 's_' + s) : undefined
-  return own ?? pick(commandCopy[language], 'row_' + s) ?? (s === 'UNKNOWN' ? analytics[language].unknown : s === 'WITHHELD' ? analytics[language].withheld : s === 'UNREADABLE' ? commandCopy[language].unreadable : undefined) ?? pick(analytics[language], 'val_' + s) ?? s
+  return own ?? pick(commandCopy[language], 'row_' + s) ?? (s === 'UNKNOWN' ? analytics[language].unknown : s === 'WITHHELD' ? analytics[language].withheld : s === 'UNREADABLE' ? commandCopy[language].unreadable : undefined) ?? pick(analytics[language], 'val_' + s) ?? codeWord(s, language)
 }
-const severityText = (language: Locale, row: CommandRow) => (row.kind.startsWith('Safety') ? pick(safety[language], 'sev_' + row.severity) : row.kind === 'UatFinding' ? pick(uat[language], 'severity_' + row.severity) : pick(technical[language], 'sv_' + row.severity)) ?? row.severity
+const severityText = (language: Locale, row: CommandRow) => (row.kind.startsWith('Safety') ? pick(safety[language], 'sev_' + row.severity) : row.kind === 'UatFinding' ? pick(uat[language], 'severity_' + row.severity) : pick(technical[language], 'sv_' + row.severity)) ?? codeWord(row.severity ?? '', language)
 // The type workspaces that list a vessel are named by their own titles.
 const typeScreens: Record<string, CommandScreenId> = { TYPE_TANKER: 'tanker-workspace', TYPE_OIL_TANKER: 'oil-tanker-workspace', TYPE_CHEMICAL_TANKER: 'chemical-tanker-workspace',
   TYPE_GAS_TANKER: 'gas-tanker-workspace', TYPE_BULK: 'bulk-workspace', TYPE_CONTAINER: 'container-workspace' }
-const reasonText = (language: Locale, code: string) => (code.startsWith('WORKFLOW_') ? subjectName(code.slice(9), workflowCopyOf(language)) : undefined) ?? (code.startsWith('INTEGRATION_') ? runErrorText(code.slice(12), integration[language]) : undefined) ?? pick(commandCopy[language], 'why_' + code) ?? cyberWord(language, 'why_' + code) ?? cargoWord(language, 'why_' + code) ??
+export const reasonText = (language: Locale, code: string) => (code.startsWith('WORKFLOW_') ? subjectName(code.slice(9), workflowCopyOf(language)) : undefined) ?? (code.startsWith('INTEGRATION_') ? runErrorText(code.slice(12), integration[language]) : undefined) ?? pick(commandCopy[language], 'why_' + code) ?? cyberWord(language, 'why_' + code) ?? cargoWord(language, 'why_' + code) ??
   (code.startsWith('PHASE_') ? pick(voyageCopy[language], code) : code.startsWith('MODE_') ? pick(departure[language], 'mode_' + code.slice(5)) : code === 'ASSESSMENT_OUTDATED' ? voyageCopy[language].outdated : undefined) ??
   (Object.hasOwn(typeScreens, code) ? localizedText(language, commandTitles[typeScreens[code]]) : code === 'FIELDS_UNREADABLE' ? commandCopy[language].unreadable : undefined) ??
-  (code.startsWith('EVIDENCE_') ? pick(trust[language], 'fresh_' + code.slice(9)) : code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? code
+  (code.startsWith('EVIDENCE_') ? pick(trust[language], 'fresh_' + code.slice(9)) : code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? codeWord(code, language)
 // Certificate fields keep the labels of the certificate form; a recorded assertion keeps the words of the certificate report.
 const certificateFacts: Record<string, string> = { regulatory_basis: 'pairs.m_9bfd71e78b494846', declared_flag: 'pairs.m_59684b2de6555add', survey_window_start: 'pairs.m_628e6b3597efbb09', survey_window_end: 'pairs.m_1b853a028343f20e', availability: 'pairs.m_f5f657ff5920e9f4' }
 const availabilityText: Record<string, string> = { Available: 'pairs.m_234d28f884ac32b6', Missing: 'pairs.m_64db0f6687a1b350', Review: 'pairs.m_5c7e52f1cd883154' }
@@ -152,13 +153,13 @@ export const commandTitles: Record<CommandScreenId, string> = {
   'command-center': 'pairs.m_5c0a1d3e7b9f2401', 'production-home': 'pairs.m_5c0a1d3e7b9f2402', 'command-bridge': 'pairs.m_5c0a1d3e7b9f2403', 'fleet-dashboard': 'pairs.m_5c0a1d3e7b9f2404',
   'vessel-dashboard': 'pairs.m_5c0a1d3e7b9f2405', 'master-dashboard': 'pairs.m_5c0a1d3e7b9f2406', 'dpa-dashboard': 'pairs.m_5c0a1d3e7b9f2407', 'chief-engineer-dashboard': 'pairs.m_5c0a1d3e7b9f2408',
   'chief-officer-dashboard': 'pairs.m_5c0a1d3e7b9f2409', 'crew-dashboard': 'pairs.m_5c0a1d3e7b9f240a', 'auditor-dashboard': 'pairs.m_5c0a1d3e7b9f240b', 'admin-dashboard': 'pairs.m_5c0a1d3e7b9f240c',
-  'my-vessel': 'pairs.m_5c0a1d3e7b9f2501', 'tug-workspace': 'pairs.m_5c0a1d3e7b9f2502', 'operations-workspace': 'pairs.m_5c0a1d3e7b9f2503',
+  'my-vessel': 'pairs.m_a2e0002000000005', 'tug-workspace': 'pairs.m_5c0a1d3e7b9f2502', 'operations-workspace': 'pairs.m_5c0a1d3e7b9f2503',
   'ship-operations': 'pairs.m_5c0a1d3e7b9f2504', 'vessel-type-hub': 'pairs.m_5c0a1d3e7b9f2505', 'tanker-workspace': 'pairs.m_5c0a1d3e7b9f2506',
   'oil-tanker-workspace': 'pairs.m_5c0a1d3e7b9f2507', 'chemical-tanker-workspace': 'pairs.m_5c0a1d3e7b9f2508', 'gas-tanker-workspace': 'pairs.m_5c0a1d3e7b9f2509',
   'bulk-workspace': 'pairs.m_5c0a1d3e7b9f250a', 'container-workspace': 'pairs.m_5c0a1d3e7b9f250b', 'special-ship-profile': 'pairs.m_5c0a1d3e7b9f250c',
   'voyage-live': 'pairs.m_5c0a1d3e7b9f250d', 'arrival-readiness': 'pairs.m_5c0a1d3e7b9f250e', 'environmental-ops': 'pairs.m_5c0a1d3e7b9f250f',
   'colreg-navigation': 'pairs.m_5c0a1d3e7b9f2510', 'watch-handover': 'pairs.m_5c0a1d3e7b9f2511',
-  'controlled-knowledge': 'pairs.m_5c0a1d3e7b9f2601', 'evidence-quality': 'pairs.m_5c0a1d3e7b9f2602', 'integration-hub': 'pairs.m_5c0a1d3e7b9f2603', 'integration-events': 'pairs.m_1305000000000163', 'decision-center': 'pairs.m_5c0a1d3e7b9f2604', 'mobile-operations': 'pairs.m_5c0a1d3e7b9f2605', 'mobile-task-center': 'pairs.m_13a0000000000001', 'seafarer-welfare': 'pairs.m_13a0000000000002', 'pilot-mode': 'pairs.m_5c0a1d3e7b9f2607', 'production-readiness': 'pairs.m_5c0a1d3e7b9f2608', 'cyber-incident': 'pairs.m_5c0a1d3e7b9f2609',
+  'controlled-knowledge': 'pairs.m_5c0a1d3e7b9f2601', 'evidence-quality': 'pairs.m_5c0a1d3e7b9f2602', 'integration-hub': 'pairs.m_5c0a1d3e7b9f2603', 'integration-events': 'pairs.m_1305000000000163', 'decision-center': 'pairs.m_5c0a1d3e7b9f2604', 'mobile-operations': 'pairs.m_5c0a1d3e7b9f2605', 'mobile-task-center': 'pairs.m_a2e0002000000002', 'seafarer-welfare': 'pairs.m_13a0000000000002', 'pilot-mode': 'pairs.m_5c0a1d3e7b9f2607', 'production-readiness': 'pairs.m_5c0a1d3e7b9f2608', 'cyber-incident': 'pairs.m_5c0a1d3e7b9f2609',
   'cargo-applicability': 'pairs.m_5c0a1d3e7b9f2801', 'imdg-control': 'pairs.m_5c0a1d3e7b9f2802', 'bulk-cargo-readiness': 'pairs.m_5c0a1d3e7b9f2803', 'dangerous-goods-response': 'pairs.m_5c0a1d3e7b9f2804',
   'cyber-control': 'pairs.m_5c0a1d3e7b9f260a', 'cyber-readiness': 'pairs.m_5c0a1d3e7b9f260b', 'cyber-readiness-dashboard': 'pairs.m_5c0a1d3e7b9f260c',
   'safety-digital-twin': 'pairs.m_13b0000000000002', 'regulatory-ai-governance': 'pairs.m_13b0000000000004', 'safety-culture-pulse': 'pairs.m_13b0000000000006', 'customer-value': 'pairs.m_13b0000000000007', 'poseidon-copilot': 'pairs.m_13b0000000000008',

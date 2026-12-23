@@ -40,3 +40,6 @@
   .operation-grid__vessel > select { flex: 1 1 auto; max-width: none; }
   .vessel-picker__grid { grid-template-columns: 1fr; max-height: min(55vh, 420px); overscroll-behavior: contain; }
 }
+/* PO6-C (PO UAT 23.12.2026, voyage-live): when the toolbar of a grid is too narrow for one line, the commands after the spacer
+   (view, export, New) wrap as one group at the end of the line instead of falling to the start of a second line. */
+.enterprise-shell .data-table__toolbar > .data-table__toolbar-spacer + * { margin-inline-start: auto; }

@@ -16,6 +16,7 @@ import './hr.css'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
 import { EntityGrid, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { seedText } from '../lib/seed-text'
 
 // 54.01 tenant configuration: the rules the sources leave to the company. config.draft enters a version, config.approve of another person approves it.
 // The page shows the approved version first; the server decides who may do what.
@@ -225,7 +226,7 @@ const roleName = (role: string, c: RuleCopy) => (c.roles as Readonly<Record<stri
 
 function Content({ kind, content: v, ctx }: { kind: RuleKind; content: RuleContent; ctx: Ctx }) {
   const { c, language } = ctx, shape = ruleShape[kind], l = labelsOf(kind, c), none = c.p.notRecorded, yes = (b: boolean | null) => b === null ? none : b ? c.r.yes : c.r.no
-  const facts: [string, ReactNode][] = [[c.basis, v.basis ?? none]]
+  const facts: [string, ReactNode][] = [[c.basis, seedText(v.basis) ?? none]]
   if (shape.validity) facts.push([l.validity, v.validityMinutes ?? none])
   if (shape.covered) facts.push([l.covered, v.acceptableAreas.map(a => ruleWord(c, 'ar_' + a)).join(', ') || c.p.none])
   if (kind === 'VOYAGE_CLOSURE_RULE') facts.push([c.requireDeparture, yes(v.requireDeparture)])
@@ -236,7 +237,7 @@ function Content({ kind, content: v, ctx }: { kind: RuleKind; content: RuleConte
   if (kind === 'COPILOT_USE_RULE') facts.push([c.model, <ModelValue model={v.model ?? null} ctx={ctx}/>])
   if (kind === 'GOVERNANCE_INDEPENDENCE_POLICY') facts.push(...independence.map(([key, label]): [string, ReactNode] => [c[label], yes(v[key])]))
   return <><dl className="hr-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    {v.items.length > 0 && <><h5>{listKinds.includes(kind) ? c.entries : l.items}</h5><ol>{v.items.map(i => <li key={i.key}><SystemValue value={i.key}/> {shape.control && <>{i.control ?? none} · </>}{restMethods.some(m => m === i.text) && i.area === 'REST_COUNT_METHOD' ? ruleWord(c, 'rm_' + i.text) : i.text ?? none}{i.textEn && <> · <bdi lang="en">{i.textEn}</bdi></>}<small>{i.area && <> · {ruleWord(c, 'ar_' + i.area)}</>}{i.required !== null && <> · {i.required ? c.r.required : c.optional}</>}{i.allowNotApplicable && <> · {c.allowNa}</>}{i.intervalDays != null && <> · {l.days}: {i.intervalDays}</>}</small></li>)}</ol></>}
+    {v.items.length > 0 && <><h5>{listKinds.includes(kind) ? c.entries : l.items}</h5><ol>{v.items.map(i => <li key={i.key}><SystemValue value={i.key}/> {shape.control && <>{seedText(i.control) ?? none} · </>}{restMethods.some(m => m === i.text) && i.area === 'REST_COUNT_METHOD' ? ruleWord(c, 'rm_' + i.text) : seedText(i.text) ?? none}{i.textEn && <> · <bdi lang="en">{i.textEn}</bdi></>}<small>{i.area && <> · {ruleWord(c, 'ar_' + i.area)}</>}{i.required !== null && <> · {i.required ? c.r.required : c.optional}</>}{i.allowNotApplicable && <> · {c.allowNa}</>}{i.intervalDays != null && <> · {l.days}: {i.intervalDays}</>}</small></li>)}</ol></>}
     {v.mandates.length > 0 && <><h5>{c.mandates}</h5><ul>{v.mandates.map((m, n) => <li key={n}>{mandateName(m, ctx)}: {m.approvals.map(a => approvalName(a, c)).join(', ') || none}</li>)}</ul></>}</>
 }
 

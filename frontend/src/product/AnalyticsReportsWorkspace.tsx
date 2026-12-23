@@ -5,7 +5,7 @@ import { analyticsApi, defaultPeriod, readReportRoute, reportHref, type ReportFi
 import { AnalyticsShell, fill, useAnalyticsLocation, word, type AnalyticsCopy } from './AnalyticsShell'
 import { EnterpriseActions, EnterpriseField, EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns'
 import { DateTimeText } from '../components/DateTimeText'
-import { SystemValue } from '../components/CodeLabel'
+import { TechnicalDetails } from '../components/TechnicalDetails'
 import { RunPanel, insightsCopy } from '../components/insights'
 import { EntityGrid, SegmentedControl, defaultGridQuery, useGridQueryState, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
@@ -56,6 +56,8 @@ export function AnalyticsReportsWorkspace() {
     </> : <>
       <Button variant="link" onClick={() => navigate('/app/analytics-reports')}>{t.backToReports}</Button>
       <h2>{report.id} · {word(t, 'report_', report.id)}</h2>
+      <TechnicalDetails><dl className="technical-facts"><div><dt>{t.owner}</dt><dd>{report.datasetState === 'ACTIVE' ? report.ownerModule : t.unknown}</dd></div>
+        <div><dt>{t.source}</dt><dd><code>{report.source}</code></dd></div></dl></TechnicalDetails>
       {result ? <ReportTable key={href} library={library} report={report} result={result} filter={filter} t={t} onNavigate={navigate}/>
         : <p className="technical-banner" role="status">{t.datasetNotActiveNote}</p>}
     </>}
@@ -72,8 +74,8 @@ function Library({ items, t, onNavigate }: { items: StandardReport[]; t: Analyti
   const columns: GridColumn<StandardReport>[] = [
     { key: 'code', header: t.reportCode, value: r => r.id, sortable: true },
     { key: 'name', header: t.reportName, value: r => word(t, 'report_', r.id), sortable: true, filter: { kind: 'text' } },
-    { key: 'owner', header: t.owner, value: r => active(r) ? r.ownerModule : t.unknown, sortable: true },
-    { key: 'source', header: t.source, value: r => r.source, cell: r => <SystemValue value={r.source}/>, sortable: true },
+    // PO6-C: the owner and the source are document locators ("55.01/paragraph:1184", "59.01 directory and regulatory profile"); they are
+    // support detail and stand under "Technical details" on the report page, not as list columns.
     { key: 'state', header: t.reportState, value: r => active(r) ? t.datasetActive : t.datasetNotActive, sortable: true,
       filter: { kind: 'select', options: [{ value: t.datasetActive, label: t.datasetActive }, { value: t.datasetNotActive, label: t.datasetNotActive }] },
       cell: r => active(r) ? <Badge tone="info">{t.datasetActive}</Badge> : <Badge tone="warning">{t.datasetNotActive}</Badge> },

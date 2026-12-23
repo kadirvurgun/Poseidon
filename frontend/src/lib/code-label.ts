@@ -43,6 +43,19 @@ export function codeLabel(code: string | null | undefined, locale: Locale = curr
 export function looksLikeCode(value: string): boolean {
   return /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/.test(value) || /^[A-Z][A-Za-z0-9]+:[A-Z][A-Za-z0-9]+$/.test(value) || /^[A-Z][a-z]+(?:[A-Z][a-z0-9]+)+(?:\s+r\d+)?$/.test(value)
 }
+/**
+ * PO6-C (PO UAT 23.12.2026, "ham kod"): the last step for a server code that the owning module's copy did not name. The shared
+ * dictionary word when it knows the code; a code-shaped value it does not know is marked ("No explanation … (CODE)") instead of
+ * being printed raw; free text (a name, a sentence) is returned unchanged.
+ */
+export function codeWord(value: string, locale: Locale = currentLocale()): string {
+  const trimmed = value.trim(), code = codeText(trimmed, locale)
+  return code.known ? code.label : looksLikeCode(trimmed) ? codeLabel(trimmed, locale) : value
+}
+/** "DATE_EXPLICIT+CLOCK" → "Date written in the note + Time of day from the note"; every part through codeWord. */
+export function compositeCodeWord(value: string, locale: Locale = currentLocale()): string {
+  return value.split('+').map(part => codeWord(part, locale)).join(' + ')
+}
 /** The business word when the dictionary knows the code; otherwise the value unchanged (for fields that may hold free text). */
 export function knownCodeOr(value: string, locale: Locale = currentLocale()): string {
   const code = codeText(value, locale)

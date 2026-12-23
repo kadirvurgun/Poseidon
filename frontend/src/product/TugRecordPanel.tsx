@@ -15,6 +15,7 @@ import { tugRecordCopy, useTugNames } from './tug-names'
 import './hr.css'
 import { navigateTo } from './app-navigation';
 import { openField, useFormRules, useSavedSteps } from './form-rules';
+import { seedText } from '../lib/seed-text'
 
 // One tug job on one page: what was planned, who led it, what was recorded, and its closing by a second person with the rule of the company.
 const readiness = localizedCopy('TugReadiness_tsx_copy'), towage = localizedCopy('Towage_tsx_copy'), ops = localizedCopy('FieldOps_tsx_copy'), shifts = localizedCopy('HrShift_tsx_copy'), shell = localizedCopy('ProductApp_tsx_copy'), technical = localizedCopy('TechnicalRecords_tsx_copy')
@@ -32,7 +33,7 @@ export function TugRecordPanel({ vessel, job, version, language, user, offline, 
   const codeWords = { ...h, code_tug_closure_open_points: t.openPoints, code_tug_closure_deviation_unanswered: t.deviationUnanswered, code_tug_not_visible: t.cannot_TUG_NOT_VISIBLE, code_tug_closure_execution_changed: t.executionChanged, code_rule_changed: c.ruleChanged, code_rule_not_approved: c.noneApproved, code_invalid_state: h.code_invalid_transition,
     ...Object.fromEntries(['job_not_submitted', 'execution_missing', 'execution_not_finished', 'assigned_tug_without_execution', 'outcome_without_execution', 'execution_evidence_missing'].map(b => ['f_' + b, word(t, 'b_' + b)])),
     ...Object.fromEntries(v.deviations.map(d => ['f_deviation:' + d.executionId, names.tug(d.tugId) + ' · ' + word(t, 'd_' + d.kind)])),
-    ...Object.fromEntries((v.rule?.items ?? []).map(i => ['f_rule:' + i.key, i.text ?? i.key])) }
+    ...Object.fromEntries((v.rule?.items ?? []).map(i => ['f_rule:' + i.key, seedText(i.text) ?? i.key])) }
   // QA M7: a refused point is named in words or left out; a raw code never reaches the page.
   const notice = { ...cmd, errors: Object.fromEntries(Object.entries(cmd.errors).filter(([k]) => 'f_' + k in codeWords)) }
   const disabled = cmd.busy || offline || cmd.notice === 'uncertain' || user === null, link = (screen: string, label: string) => <a href={`/app/${screen}?vessel=${vessel}&job=${job}`}>{label}</a>

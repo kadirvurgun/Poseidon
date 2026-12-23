@@ -7,6 +7,7 @@ import { actionName, agendaName, outcomeName, personName, type ReviewCopy } from
 import { textOrNull } from './risk-api'
 import { RiskField, RiskReason, reasonValid } from './RiskWorkspaceParts'
 import { name, word } from './technical-screens-view'
+import { seedText } from '../lib/seed-text'
 
 // Every field of a draft may stay empty; the server lists what an approval would still need. No answer is preset.
 type FormProps = { x: ReviewCopy; busy: boolean; onCancel: () => void }
@@ -67,7 +68,7 @@ export function PlanEditor({ content, record, options, x, busy, onCancel, onSave
         <option value="">{x.t.notSet}</option>{inputKinds.map(kind => { const rows = offered.filter(i => i.kind === kind && !a.inputs.some(l => same(l, i)))
           return rows.length > 0 && <optgroup key={kind} label={x.input[kind]}>{rows.map(i => <option key={i.id} value={kind + ':' + i.id}>{name(i.label, i.title)}</option>)}</optgroup> })}</select></RiskField>
       <Button variant="outline" size="sm" onClick={() => set({ agenda: c.agenda.filter(v => v.key !== a.key) })}>{x.r.remove}: {a.key}</Button></fieldset>)}
-    {c.agenda.length < 100 && wanted.length > 0 && <EnterpriseActions aria-label={x.m.requiredAgenda}>{wanted.map(i => <Button key={i.key} variant="outline" onClick={() => set({ agenda: [...c.agenda, { key: i.key, title: i.text, ownerId: null, expectedOutput: null, inputs: [] }] })}>{x.m.requiredAgenda}: {i.text ?? i.key}</Button>)}</EnterpriseActions>}
+    {c.agenda.length < 100 && wanted.length > 0 && <EnterpriseActions aria-label={x.m.requiredAgenda}>{wanted.map(i => <Button key={i.key} variant="outline" onClick={() => set({ agenda: [...c.agenda, { key: i.key, title: i.text, ownerId: null, expectedOutput: null, inputs: [] }] })}>{x.m.requiredAgenda}: {seedText(i.text) ?? i.key}</Button>)}</EnterpriseActions>}
     {c.agenda.length < 100 && <EnterpriseActions><Button variant="outline" onClick={() => set({ agenda: [...c.agenda, { key: nextKey('A', [...content.agenda, ...c.agenda].map(a => a.key)), title: null, ownerId: null, expectedOutput: null, inputs: [] }] })}>{m.addAgenda}</Button></EnterpriseActions>}
     {!ordered && <p role="alert">{x.o.windowInvalid}</p>}
     <Save x={x} busy={busy} ready={ordered} onCancel={onCancel} onSave={() => onSave({ ...c, agenda: c.agenda.map(a => ({ ...a, title: tidy(a.title), expectedOutput: tidy(a.expectedOutput) })) })}/></>

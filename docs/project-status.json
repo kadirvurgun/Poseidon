@@ -1,4 +1,23 @@
 {
+  "po6_c_language_20261223": {
+    "state": "AUTHORED_LOCALLY_VERIFIED_NOT_ACCEPTED",
+    "branch": "fix/po6-c-language-20261223",
+    "base": "origin/integration/po-uat2-20261207",
+    "source": "test-po/6/POSEIDON UAT tasarım ve akış denetimi.pdf",
+    "report": "docs/phases/PO6-C-20261223.md",
+    "verification": {
+      "tsc": "PASS_EXIT_0",
+      "eslint_changed": "PASS_EXIT_0",
+      "vitest_targeted": "PASS_AFTER_FIXES_189_OF_189_RERUN_FAILED_FILES",
+      "new_tests": "PASS",
+      "browser_measurement": "DEFERRED",
+      "vitest_full": "DEFERRED",
+      "ci": "PENDING",
+      "independent_qa": "PENDING"
+    },
+    "accepted_tasks_added": 0,
+    "accepted_story_points_added": 0
+  },
   "uat_bundle_20261223": {
     "state": "DEPLOYED_TO_UAT_NOT_ACCEPTED",
     "uat_tag": "uat-20261223-82e2228",

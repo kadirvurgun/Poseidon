@@ -189,7 +189,9 @@ it('keeps a company screen without a vessel and a decision without a success col
 it('names states with the words of the owning module and keeps an unknown code visible', () => {
   expect(rowStateText('en', row({ kind: 'SafetyInvestigation', state: 'SUBMITTED' }))).not.toBe('SUBMITTED')
   expect(rowStateText('en', row({ kind: 'MembershipInvitation', state: 'PENDING' }))).toBe('Waiting')
-  expect(rowStateText('en', row({ kind: 'DepartureDecision', state: 'FICTIONAL_STATE' }))).toBe('FICTIONAL_STATE')
+  // PO6-C: an unknown code is said to have no explanation and stays visible in the words.
+  expect(rowStateText('en', row({ kind: 'DepartureDecision', state: 'FICTIONAL_STATE' }))).toContain('FICTIONAL_STATE')
+  expect(rowStateText('en', row({ kind: 'DepartureDecision', state: 'FICTIONAL_STATE' }))).not.toBe('FICTIONAL_STATE')
 })
 
 it('opens the numbered route and shows a certificate by declared values, without a validity word', async () => {

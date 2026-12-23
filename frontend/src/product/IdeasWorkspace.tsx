@@ -15,6 +15,7 @@ import { FormErrorSummary } from '../components/a11y/FormErrorSummary'
 import { useSavedSteps } from './FormField'
 import { useLeaveGuard } from './use-leave-guard'
 import { CommandState, Facts, ReadState, showDay, showInstant, showNumber, StatusBadge, Steps, ideasRiskCopy, word, type IdeasRiskCopy } from './ideas-risk-view'
+import { seedText } from '../lib/seed-text'
 
 // idea-inbox (KayitListe), idea-new (KayitForm; tablet: TabletRamak), idea-evaluation (KararKapisi), idea-benefit (Olcum) and idea-history
 // (zaman çizelgesi). v6 IDEA-01..07; 05.01 paragraph:318; 57.01 paragraph:94 (IMPROVEMENT recognition). The server decides who sees what,
@@ -210,7 +211,7 @@ function Evaluation({ t, language, data, idea, busy, send }: { t: IdeasRiskCopy;
       {data.method === null ? <StateMessage kind="unknown" title={t.methodMissing}>{t.methodMissingText}</StateMessage>
         : !idea.canEvaluate ? <StateMessage kind="info" title={t.cannotEvaluate}>{idea.mine ? t.ownIdea : t.notOpenForDecision}</StateMessage>
         : <fieldset disabled={busy} className="ir-scores"><legend>{t.scoresLegend} ({t.methodRevision} {data.method.revision})</legend>
-          {criteria.map(c => <div key={c.key} className="ir-score" role="radiogroup" aria-label={c.text ?? c.key}><span>{c.text ?? c.key}</span>
+          {criteria.map(c => <div key={c.key} className="ir-score" role="radiogroup" aria-label={seedText(c.text) ?? c.key}><span>{seedText(c.text) ?? c.key}</span>
             {Array.from({ length: maxScore - minScore + 1 }, (_, n) => n + minScore).map(n => <label key={n}><input type="radio" name={`score-${c.key}`} checked={scores[c.key] === n} onChange={() => setScores(s => ({ ...s, [c.key]: n }))}/> {n}</label>)}</div>)}
           <p className="ir-note">{t.scaleNote}</p>
           <div className="form-sheet"><EnterpriseFormGrid columns><EnterpriseField size="full" label={t.reason} htmlFor="idea-reason"><textarea id="idea-reason" rows={3} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} aria-describedby="idea-reason-hint"/>

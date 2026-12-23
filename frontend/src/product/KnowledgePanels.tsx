@@ -60,7 +60,7 @@ function Pulse({ p }: { p: Panel }) {
   if (!x) return <HrState t={v} loading={data.loading} error={data.error} retry={p.refresh}/>
   const label = (name: string) => ruleWord(v.rules, 'ar_' + name), shown = (s: Snapshot, n: number | null, unit = '') => s.state === 'UNAVAILABLE' || n === null ? <span data-state="unavailable">{v.notAvailable}</span> : n.toLocaleString(language) + unit
   return <><p className="technical-note">{v.cultureNote}</p><Method p={p} kind="SAFETY_CULTURE_METHOD" rule={x.method?.rule ?? null}/>
-    {x.method && <><p className="technical-note">{v.rules.minimumGroup}: {x.method.minimumReporters}</p><ul>{x.method.rule.items.map(i => <li key={i.key}><strong>{label(i.area ?? '')}</strong>: <bdi>{i.text}</bdi></li>)}</ul></>}
+    {x.method && <><p className="technical-note">{v.rules.minimumGroup}: {x.method.minimumReporters}</p><ul>{x.method.rule.items.map(i => <li key={i.key}><strong>{label(i.area ?? '')}</strong>: <bdi>{seedText(i.text)}</bdi></li>)}</ul></>}
     {x.canRefresh && x.method && x.nextStart && x.nextEnd ? <p><Button type="button" disabled={p.disabled} onClick={() => void p.cmd.run(knowledgeCommand('safety-culture-pulse/refresh', { id: crypto.randomUUID(), ruleId: x.method!.rule.id }))}>
       {fill(v.calculate, { period: span(p.language, x.nextStart, x.nextEnd) })}</Button></p> : x.blocker === 'period_already_published' && <p className="technical-note">{v.noNext}</p>}
     {x.snapshots.length === 0 ? <p role="status" data-state="empty">{v.empty}</p> : <div className="technical-table"><table className="pms-table"><caption>{v.hiddenValues}</caption><thead><tr><th scope="col">{v.period}</th>
@@ -195,3 +195,5 @@ function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boo
       {reply.sources.length > 0 && <><h3>{v.sources}</h3><ol>{reply.sources.map((s, i) => <li key={i}><Button type="button" variant="link" onClick={() => p.go(s.href)}><bdi>{s.title}</bdi></Button> · {ruleWord(v.rules, 'ar_' + s.group)}{s.recordedAt && ` · ${showInstant(language, s.recordedAt, v)}`}</li>)}</ol></>}
       <p className="technical-note">{fill(v.recordsUsed, { n: reply.recordsUsed })}{reply.recordsLimited && ` ${v.limited}`}</p></section>}</AssistantPanel>}</>
 }
+
+import { seedText } from '../lib/seed-text'

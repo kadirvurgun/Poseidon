@@ -37,6 +37,18 @@ it('opens exact audit history and immutable revision with current operational ca
   expect(screen.getByText('21 → 22')).toBeVisible()
 })
 
+// PO6-C (PO UAT 23.12.2026): every column of the history sorts, and a long correlation id keeps its full value as the title of its cell.
+it('sorts every history column and keeps the full correlation id', async () => {
+  const correlated = { ...record, correlationId: '0123456789abcdef0123456789abcdef' }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('?') ? { ...page, items: [correlated] } : correlated)))
+  render(<AuditWorkspace language="en" selected={null} allowed onNavigate={vi.fn()} />)
+  const code = await screen.findByText(correlated.correlationId)
+  expect(code).toHaveAttribute('title', correlated.correlationId)
+  const headers = screen.getAllByRole('columnheader').filter(h => !h.className.includes('entity-grid__'))
+  expect(headers.length).toBeGreaterThanOrEqual(5)
+  for (const header of headers) expect(header, header.textContent ?? '').toHaveAttribute('aria-sort')
+})
+
 // UAT2 T37: an unknown token withholds that one record (never shown, never opened), not the whole history.
 it('withholds only the record whose operational context includes an unknown token', async () => {
   const invalid = { ...record, id: vessel, capabilityContext: `${operationalCapabilities},notification.external-admin`, revisionHref: null }
