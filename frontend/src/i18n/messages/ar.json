@@ -13461,7 +13461,7 @@
       "externalHint": "This user signs in with the company identity provider. The second factor is managed there; POSEIDON does not see it."
     },
     "AccessMatrixWorkspaceUxf09_copy": {
-      "editableGroupsHint": "Groups your company creates and edits itself are managed in identity administration:"
+      "editableGroupsHint": "تُدار المجموعات التي تنشئها شركتك وتعدّلها بنفسها في إدارة الهوية:"
     },
     "DueNotices_tsx_copy": {
       "intro": "اختر السجلات التي تُراقَب، وعدد الأيام قبل الموعد، ومن يُبلَّغ وكيف. يكتب شخص القاعدة ويعتمدها شخص آخر.",

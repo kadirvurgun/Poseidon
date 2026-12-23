@@ -85,20 +85,18 @@ it('reads closed routes and builds the list query', () => {
   expect(listPath({ status: '', bundle: '', q: '', offset: 0, limit: 50 })).toBe('memberships/access?offset=0&limit=50')
 })
 
-// UXF-09: the member list is the standard grid in server mode: server count, page size, pager and CSV of every matching member.
-it('pages the member grid on the server, changes the page size and exports every matching member', async () => {
+// UXF-09: the member list is the standard grid in server mode: server count, page size and pager. QA-UXF-09: no CSV export (no export
+// permission and no server export audit record for the member list yet).
+it('pages the member grid on the server, changes the page size and offers no export', async () => {
   const user = userEvent.setup()
-  const createObjectURL = vi.fn(() => 'blob:members'), revokeObjectURL = vi.fn()
-  Object.assign(URL, { createObjectURL, revokeObjectURL }) // jsdom has no object URLs; the download link is all that is checked
   render(<UserAdminWorkspace/>)
   const list = await screen.findByRole('region', { name: 'Members' })
   expect(list.querySelector('[data-slot=entity-grid]')).not.toBeNull()
   await user.selectOptions(within(list).getByLabelText('Per page'), '50')
   await waitFor(() => expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('memberships/access?offset=0&limit=50'))).toBe(true))
   expect(window.location.search).toBe('?limit=50')
-  await user.click(await within(await screen.findByRole('region', { name: 'Members' })).findByRole('button', { name: /export/i }))
-  await waitFor(() => expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('memberships/access?offset=0&limit=100'))).toBe(true))
-  await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1))
+  expect(within(await screen.findByRole('region', { name: 'Members' })).queryByRole('button', { name: /export/i })).toBeNull()
+  expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('limit=100'))).toBe(false)
 })
 
 it('puts Cancel first and Create last in the action bar of the invitation form', async () => {
@@ -469,12 +467,8 @@ it('lists configuration-managed members with the operator badge and names accoun
   expect(within(list).queryByRole('button', { name: 'No linked person record' })).toBeNull()
   expect(within(list).getByText('Operator configuration').getAttribute('data-managed')).toBe('Configuration')
   expect(within(list).getByText('Managed here').getAttribute('data-managed')).toBe('Database')
-  // UXF-09: the CSV of the members never carries a sign-in e-mail, even where the screen names an account by it.
-  let csv = ''
-  Object.assign(URL, { createObjectURL: vi.fn((blob: Blob) => { void blob.text().then(text => { csv = text }); return 'blob:members' }), revokeObjectURL: vi.fn() })
-  await user.click(within(list).getByRole('button', { name: /export/i }))
-  await waitFor(() => expect(csv).toContain('88888888'))
-  expect(csv).not.toContain('@uat.invalid')
+  // QA-UXF-09: the member list offers no CSV export, so no sign-in e-mail can leave through one.
+  expect(within(list).queryByRole('button', { name: /export/i })).toBeNull()
   await user.click(within(list).getByRole('button', { name: 'adopted.admin@uat.invalid' }))
   const panel = await screen.findByTestId('user-admin-panel')
   expect(panel.querySelector('[data-granted-by="operator"]')?.textContent).toBe('Operator command (adopted from configuration)')

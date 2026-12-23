@@ -249,6 +249,13 @@ describe('OFF-08 conflict review list', () => {
     expect(within(row).getByText('under 1 hour')).toBeVisible()
     expect(within(row).getByRole('link', { name: /Open source record/ })).toHaveAttribute('href', `/app/deck-daily-log/${vessel}?id=99999999-9999-4999-8999-999999999999`)
     expect(screen.getAllByRole('note').map(n => n.textContent).join(' ')).toContain('Safety event draft (creates new drafts only, no conflicts possible)')
+    // QA-UXF-09: the person's name stays on screen but the CSV export carries no actor column.
+    let csv = ''
+    Object.assign(URL, { createObjectURL: vi.fn((blob: Blob) => { void blob.text().then(text => { csv = text }); return 'blob:conflicts' }), revokeObjectURL: vi.fn() })
+    await userEvent.setup().click(screen.getByRole('button', { name: /Export/ }))
+    await vi.waitFor(() => expect(csv).toContain('Daily record'))
+    expect(csv).not.toContain('FICTIONAL Officer')
+    expect(csv).not.toContain(owner)
   })
 
   it('OFF-08-UI-04 a caller without the review right gets an explanation, not an empty all-clear list', async () => {

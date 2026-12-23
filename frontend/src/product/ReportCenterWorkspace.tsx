@@ -116,9 +116,8 @@ function Builder({ center, id, view, onSaved, onCancel }: { center: ReportCenter
   </form>
 }
 
-function ResultTable({ result, language, t, onPage, canExport }: { result: ReportResult; language: Locale; t: ConfigCopy; onPage?: (offset: number) => void
-  /** The server's export right: without it the grid offers no CSV either. */
-  canExport: boolean }) {
+// QA-UXF-09: the result grid offers no browser-made CSV; export goes only through the server's audited export (configApi.exportHref).
+function ResultTable({ result, language, t, onPage }: { result: ReportResult; language: Locale; t: ConfigCopy; onPage?: (offset: number) => void }) {
   const a = analyticsCopy[language] as Record<string, string>
   const c = result.coverage
   // The server pages the result (onPage); the grid shows the whole page it sent, so its own pager is not used.
@@ -138,9 +137,9 @@ function ResultTable({ result, language, t, onPage, canExport }: { result: Repor
       {c.notCollected > 0 && <li>{fill(t.covNotCollected, { count: c.notCollected, total: c.vessels })}</li>}
       {c.unreadable > 0 && <li>{fill(t.covUnreadable, { count: c.unreadable, total: c.vessels })}</li>}
       {c.partial && <li>{t.covWithheld}</li>}</ul>}
-    {/* UXF-09: the result in the standard grid (sort, search, CSV of the shown page). A withheld or unknown cell sorts last and never reads as a value. */}
+    {/* UXF-09: the result in the standard grid (sort, search; no browser CSV, QA-UXF-09). A withheld or unknown cell sorts last and never reads as a value. */}
     {!result.rows.length ? <StateMessage kind="empty" title={t.emptyResult}/> : <div data-testid="report-result"><EntityGrid id={`report-result-${result.definitionId}`} label={t.result} language={language}
-      columns={columns} rows={rows} rowKey={r => String(r.key)} rowLabel={r => String(r.key + 1)} selection="none" exportName={canExport ? 'poseidon-report-page' : undefined}
+      columns={columns} rows={rows} rowKey={r => String(r.key)} rowLabel={r => String(r.key + 1)} selection="none"
       query={query} onQueryChange={setQuery} footer={null}/></div>}
     {onPage && (result.offset > 0 || result.hasMore) && <EnterprisePagination label={t.pages} previous={t.previous} next={t.next} previousDisabled={result.offset === 0} nextDisabled={!result.hasMore}
       onPrevious={() => onPage(Math.max(0, result.offset - result.limit))} onNext={() => onPage(result.offset + result.limit)}>
@@ -209,7 +208,7 @@ function Saved({ center, id, view, onNavigate }: { center: ReportCenter; id: str
         {selected.mine && <Button variant="outline" onClick={() => onNavigate(`/app/report-builder?id=${selected.id}`)}>{pt('command.edit')}</Button>}
         {selected.mine && <Button variant="outline" disabled={busy || view.offline} onClick={() => void archive(selected)}>{t.archive}</Button>}
       </EnterpriseActions>
-      {failure ? <p role="alert">{failure}</p> : !result ? <p role="status">{t.loading}</p> : <ResultTable result={result} language={language} t={t} onPage={setOffset} canExport={center.canExport}/>}
+      {failure ? <p role="alert">{failure}</p> : !result ? <p role="status">{t.loading}</p> : <ResultTable result={result} language={language} t={t} onPage={setOffset}/>}
     </DefinitionPanel>}/>
   </section>
 }
@@ -255,7 +254,7 @@ function Scheduled({ center, inbox, view }: { center: ReportCenter; inbox: Repor
         columns={[{ key: 'trigger', header: t.trigger, cell: r => r.trigger === 'SCHEDULED' ? fill(t.scheduledFor, { date: when(r.dueAt, language)! }) : t.manual }, { key: 'produced', header: t.producedAt, value: r => r.producedAt, cell: r => when(r.producedAt, language) },
           { key: 'state', header: t.status, cell: r => r.state === 'READY' ? <Badge tone="info">{fill(t.readyRows, { count: r.rowCount })}</Badge> : <Badge tone="warning">{word(t, 'err_', r.failureCode!)}</Badge> }]}
         panel={open && <DefinitionPanel title={run?.definitionName ?? t.reportUnavailable} eyebrow={t.readyBox} onClose={() => setOpen(null)} language={language} testId="ready-report">
-          {open.result ? <ResultTable result={open.result} language={language} t={t} canExport={center.canExport}/> : <p role="alert">{word(t, 'err_', open.code ?? 'request_failed')}</p>}</DefinitionPanel>}/>
+          {open.result ? <ResultTable result={open.result} language={language} t={t}/> : <p role="alert">{word(t, 'err_', open.code ?? 'request_failed')}</p>}</DefinitionPanel>}/>
     </section>
   </div>
 }

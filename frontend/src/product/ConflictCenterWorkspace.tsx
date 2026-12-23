@@ -257,7 +257,8 @@ function ReviewList({ vessel, language, refresh, online }: { vessel: string; lan
   const reviewColumns: GridColumn<SyncConflictReviewItem>[] = [
     { key: 'source', header: t.columns.source, value: label, sortable: true, filter: { kind: 'text' }, keep: true },
     { key: 'resource', header: t.columns.resource, value: item => item.resourceId, cell: item => <SystemValue value={item.resourceId}/> },
-    { key: 'actor', header: t.columns.actor, value: actorText, sortable: true, filter: { kind: 'text' },
+    // QA-UXF-09: the person's name stays on screen but never leaves in the CSV (exported: false).
+    { key: 'actor', header: t.columns.actor, value: actorText, sortable: true, filter: { kind: 'text' }, exported: false,
       cell: item => item.actorNameState === 'Visible' && item.actorName ? item.actorName : <><span>{t.actorNameStates[item.actorNameState]}</span> <SystemValue value={item.actorId}/></> },
     { key: 'captured', header: t.columns.captured, value: item => item.capturedAt, cell: item => when(item.capturedAt, t, language), sortable: true },
     { key: 'received', header: t.columns.received, value: item => item.receivedAt, cell: item => when(item.receivedAt, t, language), sortable: true },

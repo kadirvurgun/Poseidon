@@ -13461,7 +13461,7 @@
       "externalHint": "This user signs in with the company identity provider. The second factor is managed there; POSEIDON does not see it."
     },
     "AccessMatrixWorkspaceUxf09_copy": {
-      "editableGroupsHint": "Groups your company creates and edits itself are managed in identity administration:"
+      "editableGroupsHint": "贵公司自行创建和编辑的组在身份管理中管理："
     },
     "DueNotices_tsx_copy": {
       "intro": "选择要监视的记录、到期前多少天提醒、提醒谁以及如何提醒。一人编写规则，由另一人批准。",

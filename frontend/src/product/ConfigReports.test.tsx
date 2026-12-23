@@ -560,9 +560,9 @@ describe('system-branding', () => {
   })
 })
 
-// UXF-09: the report result is the standard grid: search, sort and CSV; withheld and unknown cells keep their state and sort last.
+// UXF-09: the report result is the standard grid: search and sort (CSV only from the server export); withheld and unknown cells keep their state and sort last.
 describe('UXF-09 report result grid', () => {
-  it('shows the result in the grid with search, sort and export and never shows a withheld cell as a value', async () => {
+  it('shows the result in the grid with search and sort, no browser CSV, and never shows a withheld cell as a value', async () => {
     history.replaceState(null, '', `/app/saved-reports?id=${report}`)
     replies = { 'reporting/definitions': () => json(center()), [`reporting/definitions/${report}/result`]: () => json({ definitionId: report, asOf: at, from: null, to: null,
       columns: ['vesselCode', 'expiryDate'], grouped: false, total: 3, offset: 0, limit: 100, hasMore: false, basis: 'LIVE',
@@ -574,7 +574,8 @@ describe('UXF-09 report result grid', () => {
     expect(result.querySelector('[data-slot=entity-grid]')).not.toBeNull()
     expect(result.querySelector('[data-state=ACCESS_REQUIRED]')).toBeInTheDocument()
     expect(result.querySelector('[data-state=UNKNOWN]')).toBeInTheDocument()
-    expect(within(result).getByRole('button', { name: 'Export' })).toBeEnabled()
+    // QA-UXF-09: export only through the server's audited export, never a CSV built in the browser.
+    expect(within(result).queryByRole('button', { name: 'Export' })).toBeNull()
     await user.click(within(result).getByRole('button', { name: /Vessel code/ }))
     expect([...result.querySelectorAll('tbody tr[data-row-key]')].map(r => r.querySelector('td')!.textContent)).toEqual(['FIC-1', 'FIC-2', 'FIC-3'])
     await user.type(within(result).getByRole('searchbox'), 'FIC-3')
