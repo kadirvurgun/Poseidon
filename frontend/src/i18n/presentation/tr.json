@@ -246,6 +246,7 @@
       "offline_replay_refused": "Sunucu bu çevrimdışı kaydı uygulamayı reddetti; uygulasaydı değerlendirmenin durumu veya onayı değişecekti. Hiçbir şey değişmedi.",
       "offline_effectiveness_online": "Bir kontrol önleminin etkili olduğunu beyan etmek bağlantı ve bir kişi gerektirir; çevrimdışı kayıt uygulanmadı.",
       "offline_policy_setting_unreadable": "Kayıtlı çevrimdışı politika sürümü okunamıyor ve karara bağlanamaz; yeni bir sürüm önerin.",
+      "already_signed": "Bu rol kaydın güncel revizyonunu zaten imzaladı.",
       "already_awarded": "Bu satır için zaten bir tedarikçi seçildi.",
       "approval_limit_exceeded": "Sipariş tutarı onay limitinizin üzerinde.",
       "approval_limit_not_granted": "Rolünüzün bu para birimi ve gemi için onay limiti yok.",

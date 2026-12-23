@@ -246,6 +246,7 @@
       "offline_replay_refused": "Palvelin kieltäytyi soveltamasta tätä offline-tietuetta, koska se olisi muuttanut arvioinnin tilaa tai hyväksyntää. Mitään ei muutettu.",
       "offline_effectiveness_online": "Hallintatoimenpiteen ilmoittaminen tehokkaaksi vaatii yhteyden ja henkilön; offline-tietuetta ei sovellettu.",
       "offline_policy_setting_unreadable": "Tallennettua offline-käytännön versiota ei voi lukea eikä siitä voi päättää; ehdota uutta versiota.",
+      "already_signed": "Tämä rooli on jo allekirjoittanut kirjauksen nykyisen version.",
       "already_awarded": "Tälle riville on jo valittu toimittaja.",
       "approval_limit_exceeded": "Tilauksen summa ylittää hyväksymisrajasi.",
       "approval_limit_not_granted": "Roolillasi ei ole hyväksymisrajaa tälle valuutalle ja alukselle.",

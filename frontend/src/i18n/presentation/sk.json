@@ -246,6 +246,7 @@
       "offline_replay_refused": "Server odmietol použiť tento offline záznam, pretože by zmenil stav alebo schválenie hodnotenia. Nič nebolo zmenené.",
       "offline_effectiveness_online": "Uvedenie, že kontrolné opatrenie je účinné, vyžaduje pripojenie a osobu; offline záznam nebol použitý.",
       "offline_policy_setting_unreadable": "Uloženú revíziu offline politiky nemožno prečítať ani o nej rozhodnúť; navrhnite novú revíziu.",
+      "already_signed": "Táto rola už podpísala aktuálnu revíziu záznamu.",
       "already_awarded": "Pre tento riadok už bol vybraný dodávateľ.",
       "approval_limit_exceeded": "Suma objednávky prekračuje váš schvaľovací limit.",
       "approval_limit_not_granted": "Vaša rola nemá pre túto menu a loď schvaľovací limit.",

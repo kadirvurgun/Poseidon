@@ -246,6 +246,7 @@
       "offline_replay_refused": "服务器拒绝应用此离线记录，因为它会改变评估的状态或批准。没有任何更改。",
       "offline_effectiveness_online": "声明控制措施有效需要网络连接和人员操作；离线记录未被应用。",
       "offline_policy_setting_unreadable": "无法读取已存储的离线策略修订，也无法对其作出决定；请提出新的修订。",
+      "already_signed": "该角色已签署此记录的当前修订。",
       "already_awarded": "该行已选定供应商。",
       "approval_limit_exceeded": "订单金额超过您的审批限额。",
       "approval_limit_not_granted": "您的角色没有该币种和船舶的审批限额。",

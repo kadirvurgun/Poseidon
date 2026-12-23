@@ -246,6 +246,7 @@
       "offline_replay_refused": "El servidor se negó a aplicar este registro sin conexión porque habría cambiado el estado o la aprobación de la evaluación. No se cambió nada.",
       "offline_effectiveness_online": "Declarar eficaz una medida de control requiere conexión y una persona; el registro sin conexión no se aplicó.",
       "offline_policy_setting_unreadable": "La revisión guardada de la política sin conexión no se puede leer ni decidir; proponga una nueva revisión.",
+      "already_signed": "Este rol ya ha firmado la revisión actual del registro.",
       "already_awarded": "Ya se eligió un proveedor para esta línea.",
       "approval_limit_exceeded": "El importe del pedido supera su límite de aprobación.",
       "approval_limit_not_granted": "Su rol no tiene límite de aprobación para esta moneda y buque.",

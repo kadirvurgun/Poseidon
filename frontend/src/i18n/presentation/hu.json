@@ -246,6 +246,7 @@
       "offline_replay_refused": "A szerver megtagadta ennek az offline rekordnak az alkalmazását, mert megváltoztatta volna az értékelés állapotát vagy jóváhagyását. Semmi sem változott.",
       "offline_effectiveness_online": "Egy kontrollintézkedés hatásosnak nyilvánítása kapcsolatot és egy személyt igényel; az offline rekord nem lett alkalmazva.",
       "offline_policy_setting_unreadable": "A tárolt offline szabályzatváltozat nem olvasható és nem lehet dönteni róla; javasoljon új változatot.",
+      "already_signed": "Ez a szerepkör már aláírta a nyilvántartás aktuális változatát.",
       "already_awarded": "Ehhez a sorhoz már választottak szállítót.",
       "approval_limit_exceeded": "A rendelés összege meghaladja az Ön jóváhagyási értékhatárát.",
       "approval_limit_not_granted": "Szerepkörének ehhez a pénznemhez és hajóhoz nincs jóváhagyási értékhatára.",

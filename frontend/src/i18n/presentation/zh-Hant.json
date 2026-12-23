@@ -246,6 +246,7 @@
       "offline_replay_refused": "伺服器拒絕套用此離線記錄，因為它會改變評估的狀態或核准。沒有任何變更。",
       "offline_effectiveness_online": "聲明控制措施有效需要網路連線與人員操作；離線記錄未被套用。",
       "offline_policy_setting_unreadable": "無法讀取已儲存的離線政策修訂，也無法對其作出決定；請提出新的修訂。",
+      "already_signed": "該角色已簽署此記錄的目前修訂。",
       "already_awarded": "此行已選定供應商。",
       "approval_limit_exceeded": "訂單金額超過您的核准限額。",
       "approval_limit_not_granted": "您的角色沒有此幣別與船舶的核准限額。",
