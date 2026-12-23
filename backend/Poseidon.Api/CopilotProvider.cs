@@ -151,7 +151,7 @@ internal sealed class AnthropicCopilotProvider(IHttpClientFactory clients, Copil
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
         try
         {
-            // The Claude 5 models always think, and max_tokens covers the thinking and the text together. A limit of 4096 let the thinking use it all on UAT:
+            // The Claude 5 models think adaptively (they decide when and how much), and max_tokens covers the thinking and the text together. A limit of 4096 let the thinking use it all on UAT:
             // the reply ended at max_tokens without text and the panel said that no record matched. The whole operator limit is given instead.
             var request = new MessageCreateParams { Model = model, MaxTokens = settings.MaxOutputTokens, System = ChatInstructions, Messages = ChatMessages(turns, records) };
             if (CopilotPolicy.TakesEffort(model)) request = request with { OutputConfig = new OutputConfig { Effort = Effort.Low } };

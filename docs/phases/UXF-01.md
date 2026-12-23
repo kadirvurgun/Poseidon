@@ -24,7 +24,7 @@ The UAT service answered (Anthropic 200), but `POST /api/v1/copilot/answers` sho
 See the final report of the package for exact commands and exit codes. `contracts/openapi.v1.json` and `frontend/src/generated/api.d.ts` regeneration DEFERRED to the bundle gate.
 
 ## UAT follow-up 23.12.2026 — "Copilot does not answer"
-- Cause: the Claude 5 models always think, and `max_tokens` covers the thinking and the text together. The chat sent `max_tokens` 4096
+- Cause: the Claude 5 models think adaptively by default (the model decides per request whether and how much to think; Haiku 5.5 can also turn it off), and `max_tokens` covers the thinking and the text together. The chat sent `max_tokens` 4096
   (`Math.Min(MaxOutputTokens, 4096)`); the thinking could use it all, so Anthropic returned 200 with `stop_reason: max_tokens` and no text. `CopilotChat.Status`
   turned that into `EMPTY`, and the drawer showed "Bu soruyla eşleşen bir kayıt bulunamadı" although no record search had failed. The effort setting was sent
   only to the server default, so a model chosen with `manage.py copilot-model` thought at the API default (medium). The translation (UXF-02) had the same 4096 limit.
@@ -39,3 +39,14 @@ See the final report of the package for exact commands and exit codes. `contract
   uncited reply, but labelled "Genel bilgi: bu yanıt şirketinizin kayıtlarından hiçbirine dayanmıyor" (`general`), so it is never presented as a fact from the
   records; the guardrails (no safety decision, no approval, UNKNOWN stays unknown) are unchanged. An AI reply without text says so (`emptyAi`) and offers a retry;
   the "no record matches" wording stays for the test provider. TR/EN + 15 other catalogs translated.
+
+## Upgrade note (operators) — 23.12.2026
+The server default model changed from `claude-opus-5-5` to `claude-sonnet-5-6`. `CopilotSettings.Validate` requires the server default to stand in the catalogue.
+An installation that sets `Copilot__Models` but not `Copilot__Model` now stops at start (`Invalid Copilot configuration.`) when its list does not contain
+`claude-sonnet-5-6`. Set `Copilot__Model` explicitly to a model of the list (UAT: `infra/uat/manage.py copilot-model <model>`) or add `claude-sonnet-5-6` to the list
+before deploying. Installations without `Copilot__Models` use the Claude 5 family and are not affected. Also in `docs/operations/uat-deployment.md` §6.
+
+## QA follow-up 23.12.2026
+- `AiTranslationProviderTests.The_effort_setting_is_sent_only_to_the_claude_5_family`: translation sends `effort: low` to Claude 5 family models
+  (Sonnet 5.6, Haiku 5.5, Opus 5.6) and no effort to an operator-defined model.
+- Comments in `Copilot.cs` (`TakesEffort`) and `CopilotProvider.cs` corrected: the family uses adaptive thinking by default, not "always thinks".
