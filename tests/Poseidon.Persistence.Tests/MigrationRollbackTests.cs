@@ -59,6 +59,8 @@ public sealed class MigrationRollbackTests
         var latest = new Migrations.ReportSchedulePauseMasterSignature { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
         var check = Assert.Single(latest.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", check, StringComparison.Ordinal));
         var newest = new Migrations.TugWeather { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        // The previous complete list (TugWeather) is unchecked since REPORT_SCHEDULE_RULE exists, so the way back and up again keeps those rows (CI Wave8MigrationTests).
+        Assert.DoesNotContain("'REPORT_SCHEDULE_RULE'", UncheckedRuleList(newest), StringComparison.Ordinal);
         Assert.Contains("rest_signature_authority_rollback_refused", Assert.IsType<SqlOperation>(latest.DownOperations[0]).Sql, StringComparison.Ordinal);
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
