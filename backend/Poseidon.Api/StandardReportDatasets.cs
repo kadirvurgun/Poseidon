@@ -142,8 +142,7 @@ public static partial class StandardReportEndpoints
     private static async Task<Loaded> Downtimes(DatasetInput x)
     {
         var byId = x.Vessels.ToDictionary(v => v.Id); Guid[] ids = [.. byId.Keys];
-        var found = await x.Db.Downtimes.AsNoTracking().Where(d => ids.Contains(d.VesselId) &&
-                !x.Db.RecordCancellations.Any(c => c.Module == RecordCancellationPolicy.Downtime && c.RecordId == d.Id))
+        var found = await x.Db.Downtimes.AsNoTracking().Kept(x.Db).Where(d => ids.Contains(d.VesselId))
             .OrderBy(d => d.Id).Take(StandardReports.MaxRows + 1).Select(d => new { d.Id, d.VesselId, d.FieldsJson, d.ClosureState }).ToArrayAsync(x.Ct);
         var bad = new HashSet<Guid>(); var rows = new List<StandardReportRowDto>();
         if (found.Length > StandardReports.MaxRows) return new([], Coverage(x.Vessels.Length, found.Select(d => d.VesselId).Distinct().Count(), 0), true);
