@@ -1,6 +1,6 @@
 ---
 key: mobile-task-center
-title: Moja schránka
+title: Moja doručená pošta
 roles: [Crew, Tug Master, Master, Chief Engineer]
 permissions: [directory.read]
 related: [today, mobile-operations, offline-conflict-center, safety-events]
@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Na čo slúži táto stránka
-**Moja schránka** sa otvára týmto zobrazením. Zobrazuje **iba vašu vlastnú** otvorenú prácu v jednom zozname: dokumenty čakajúce na vaše potvrdenie prečítania, opatrenia pridelené vám, nedokončené hlásenia a konflikty synchronizácie. Ostatné zobrazenia stránky sa vyberajú pod cestou stránky.
+**Moja doručená pošta** sa otvára týmto zobrazením. Zobrazuje **iba vašu vlastnú** otvorenú prácu v jednom zozname: dokumenty čakajúce na vaše potvrdenie prečítania, opatrenia pridelené vám, nedokončené hlásenia a konflikty synchronizácie. Ostatné zobrazenia stránky sa vyberajú pod cestou stránky.
 
 ## Kto ju používa
 - **Posádka, kapitán remorkéra, kapitán a hlavný strojník:** na nájdenie ďalšej práce v telefóne alebo tablete.

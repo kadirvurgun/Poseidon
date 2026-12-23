@@ -1,6 +1,6 @@
 ---
 key: mobile-task-center
-title: Beérkezett elemeim
+title: Beérkező üzeneteim
 roles: [Crew, Tug Master, Master, Chief Engineer]
 permissions: [directory.read]
 related: [today, mobile-operations, offline-conflict-center, safety-events]
@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Mire szolgál ez az oldal
-A **Beérkezett elemeim** ezzel a nézettel nyílik meg. **Csak a saját** nyitott munkáit mutatja egy listában: az olvasási visszaigazolására váró dokumentumokat, az Önhöz rendelt intézkedéseket, a be nem fejezett jelentéseket és a szinkronizálási ütközéseket. Az oldal többi nézete az oldal útvonala alatt választható.
+A **Beérkező üzeneteim** ezzel a nézettel nyílik meg. **Csak a saját** nyitott munkáit mutatja egy listában: az olvasási visszaigazolására váró dokumentumokat, az Önhöz rendelt intézkedéseket, a be nem fejezett jelentéseket és a szinkronizálási ütközéseket. Az oldal többi nézete az oldal útvonala alatt választható.
 
 ## Ki használja
 - **Személyzet, vontatóhajó-parancsnok, parancsnok és gépüzemvezető:** a következő munka megtalálásához telefonon vagy táblagépen.

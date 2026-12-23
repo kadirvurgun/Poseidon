@@ -1,6 +1,6 @@
 ---
 key: mobile-task-center
-title: La mia casella in arrivo
+title: La mia posta in arrivo
 roles: [Crew, Tug Master, Master, Chief Engineer]
 permissions: [directory.read]
 related: [today, mobile-operations, offline-conflict-center, safety-events]
@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## A cosa serve questa pagina
-**La mia casella in arrivo** si apre con questa vista. Mostra **solo il tuo** lavoro aperto in un unico elenco: documenti in attesa della tua conferma di lettura, azioni assegnate a te, segnalazioni non completate e conflitti di sincronizzazione. Le altre viste della pagina si scelgono sotto il percorso della pagina.
+**La mia posta in arrivo** si apre con questa vista. Mostra **solo il tuo** lavoro aperto in un unico elenco: documenti in attesa della tua conferma di lettura, azioni assegnate a te, segnalazioni non completate e conflitti di sincronizzazione. Le altre viste della pagina si scelgono sotto il percorso della pagina.
 
 ## Chi la usa
 - **Equipaggio, comandante di rimorchiatore, comandante e direttore di macchina:** per trovare il prossimo lavoro su telefono o tablet.
