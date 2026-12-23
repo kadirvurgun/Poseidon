@@ -1294,14 +1294,22 @@
       "columns": "Colonnes",
       "rowActions": "Actions pour {{label}}",
       "rowActionsHeader": "Actions",
-      "moreFields": "Autres champs de {{label}}"
+      "moreFields": "Autres champs de {{label}}",
+      "pageOnly": "Page {{page}}"
     },
     "context": {
       "readOnly": "Lecture seule · ne vaut pas décision",
       "declared": "Données déclarées · ne valent pas décision",
       "details": "Détails"
     },
-    "viewOptions": "Options d'affichage"
+    "viewOptions": "Options d'affichage",
+    "form": {
+      "save": "Enregistrer",
+      "saveDraft": "Enregistrer le brouillon",
+      "cancel": "Annuler",
+      "actions": "Actions du formulaire",
+      "saving": "Enregistrement…"
+    }
   },
   "person": {
     "unnamed": "Personne sans nom enregistré",
@@ -1324,8 +1332,8 @@
     "failed": "Could not copy. Select the code and copy it by hand."
   },
   "address": {
-    "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "backToList": "Retour à la liste",
+    "invalidRecord": "L'adresse de cet enregistrement n'est pas valide ou l'enregistrement ne peut pas être affiché."
   },
   "followUp": {
     "close": "Close the report",

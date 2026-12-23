@@ -38,7 +38,8 @@ export function readSurveyLocation(pathname: string, search: string): SurveyRout
   const planner = /^\/app\/survey-planner\/?$/.exec(pathname), checklist = /^\/app\/pre-survey-checklist(?:\/([0-9a-f-]{36}))?\/?$/.exec(pathname)
   const params = new URLSearchParams(search), id = params.get('id'), certificateId = params.get('certificateId'), mode = params.get('mode'), view = params.get('view')
   const strange = (own: string[]) => [...params.keys()].some(k => !own.includes(k) && !isGridKey(k) || params.getAll(k).length !== 1)
-  if (planner) return { page: 'planner', vessel: null, id: null, certificateId: null, ...(view === 'list' ? { asList: true } : {}), invalid: strange(['view']) || view !== null && view !== 'list' }
+  // PO UAT 23.12.2026 ("Grid olmayan sayfalar"): the planner opens on its list grid; the calendar is the other view (`?view=calendar`). `?view=list` stays a valid address.
+  if (planner) return { page: 'planner', vessel: null, id: null, certificateId: null, ...(view !== 'calendar' ? { asList: true } : {}), invalid: strange(['view']) || view !== null && view !== 'list' && view !== 'calendar' }
   if (!checklist) return { page: 'checklist', vessel: null, id: null, certificateId: null, invalid: true }
   const vessel = checklist[1] ?? null, list = readListState(params)
   return { page: 'checklist', vessel, id, certificateId, ...(mode === 'edit' ? { edit: true } : {}), ...(list.grid || list.all ? { list } : {}), invalid: strange(['id', 'certificateId', 'mode', 'list']) || mode !== null && (mode !== 'edit' || id === null || id === 'new') || !!vessel && !isGuid(vessel) ||
@@ -88,8 +89,8 @@ export function SurveyWorkspace() {
     {leaving}<main id="survey-main" tabIndex={-1} data-testid={route.page === 'planner' ? 'survey-planner' : 'pre-survey-checklist'}>
       <ListHeader language={language} title={title} description={route.page === 'planner' ? t.plannerDescription : t.checklistDescription} note={route.page === 'planner' ? undefined : 'survey'}
         onRefresh={() => retry(n => n + 1)} refreshDisabled={!online}
-        actions={route.page === 'planner' && allowed && <div role="group" aria-label={words.viewLabel} className="tug-board-view-toggle">{[false, true].map(list => <button key={String(list)} type="button" aria-pressed={list === route.asList}
-          onClick={() => { if (list !== route.asList) go('/app/survey-planner' + (list ? '?view=list' : '')) }}>{list ? words.viewList : localizedText(language, 'pairs.m_74edb9597529c78a')}</button>)}</div>}
+        actions={route.page === 'planner' && allowed && <div role="group" aria-label={words.viewLabel} className="tug-board-view-toggle">{[false, true].map(list => <button key={String(list)} type="button" aria-pressed={list === !!route.asList}
+          onClick={() => { if (list !== !!route.asList) go('/app/survey-planner' + (list ? '' : '?view=calendar')) }}>{list ? words.viewList : localizedText(language, 'pairs.m_74edb9597529c78a')}</button>)}</div>}
         context={route.page === 'planner' ? <span role="note">{t.coordination}</span> : route.vessel && !route.id && !route.certificateId && <Button variant="link" onClick={() => go(checklistHref(null))}>{operationCopy(language).backToAll}</Button>}/>
       {!online && <p role="status" data-state="offline">{t.offline}</p>}
       {route.invalid ? <p role="alert">{t.notFound}</p> : !identity ? (online ? <p role="status">{t.loading}</p> : null) : identity.error ? <p role="alert">{t.loadError}</p> : !allowed ? <p role="alert">{t.denied}</p> :
@@ -269,7 +270,7 @@ function CreateChecklist({ vessel, certificateId, capabilities, online, t, onCre
     <p className="form-section__description">{t.templateStatus}</p>
     {certificates && !certificates.data && <p role="alert">{failureText(t, certificates.error)}</p>}
     {failure && <p role="alert">{pending ? t.unknownOutcome : t.failed}{failure.code && <> · <SystemValue value={failure.code}/></>}</p>}
-    <RecordFormActions sticky label={t.create} problems={check.shown} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{patternText('entity.cancel')}</Button>} submit={<Button type="submit" disabled={!online || busy}>{pending ? t.retrySame : t.startCreate}</Button>}/>
+    <RecordFormActions sticky label={t.create} problems={check.shown} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{patternText('entity.cancel')}</Button>} submit={<Button type="submit" disabled={!online || busy}>{pending ? t.retrySame : patternText('form.save')}</Button>}/>
   </form></RecordForm>
 }
 

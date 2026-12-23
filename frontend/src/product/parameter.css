@@ -99,3 +99,11 @@
   .parameter-setting { grid-template-columns: minmax(0, 1fr); }
   .parameter-setting__state { justify-self: start; }
 }
+
+/* PO6-D (UAT 23.12.2026 "Şirket kuralları": the detail page scrolled sideways). A grid track and a fieldset take the width of their widest
+   word by default; here every column may shrink to the page and long codes, names and reasons wrap inside it. */
+.company-rules { min-inline-size: 0; max-inline-size: 100%; }
+.company-rules .parameter-cards { grid-template-columns: minmax(0, 1fr); }
+.company-rules :is(.parameter-cards > *, article, fieldset, dl, dl > div, ol, ul, li) { min-inline-size: 0; }
+.company-rules article :is(h3, h4, h5, p, li, dd, small, bdi) { overflow-wrap: anywhere; }
+.company-rules :is(input:not([type="checkbox"]), select, textarea) { max-inline-size: 100%; box-sizing: border-box; }

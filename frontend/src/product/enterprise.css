@@ -264,3 +264,7 @@ html { scroll-padding-top: calc(var(--shell-sticky-offset, 0px) + 8px); }
   :where(.enterprise-shell) input:is([type="checkbox"], [type="radio"]) + label[for], :where(.enterprise-shell) label[for]:has(+ input:is([type="checkbox"], [type="radio"])) { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; vertical-align: middle; }
 }
 @media (prefers-reduced-motion: reduce) { .enterprise-shell *, .enterprise-shell *::before, .enterprise-shell *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* PO6-D: Today's vessels are grid rows. A long code or name wraps inside its cell, so the row never grows wider than the window. */
+:where(.product-shell, .enterprise-shell) main .entity-grid__table > tbody > tr > td:has(> .enterprise-vessel-card-identity) { white-space: normal; }
+.entity-grid__table .enterprise-vessel-card-identity { display: block; max-inline-size: min(60ch, 70vw); white-space: normal; overflow-wrap: anywhere; }

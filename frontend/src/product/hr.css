@@ -8,6 +8,12 @@
 .hr-facts dd { margin: 0; overflow-wrap: anywhere; }
 /* DESIGN-06: the forms of HrForm are a form-sheet (components/patterns/form-layout.css); the older layout holds only for forms that are not one yet. */
 .hr-form form.form-sheet { gap: 16px; padding-block: 12px; }
+/* PO6-D: the label of a field written as a group (ship records: the answer and its value under one name). */
+.form-sheet .form-field__label { display: block; margin: 0; font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--foreground); }
+/* PO6-D: the quantity rows of a record book; a row and the add button keep the height of their controls. */
+.ship-amounts { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+.ship-amounts > .technical-actions { align-items: center; margin: 0; }
+.ship-amounts > .technical-actions > [data-slot="button"] { flex: none; block-size: auto; }
 .hr-form form:not(.form-sheet),
 .hr-filters { display: grid; gap: 0.75rem; max-width: 40rem; padding-block: 0.5rem; }
 .hr-form form:not(.form-sheet) :is(input, select, textarea),

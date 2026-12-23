@@ -46,7 +46,7 @@ export function ConfidentialReportingWorkspace() {
   const [lang, setLanguage] = useAppLanguage(), t = safetyCopy[lang], c = channelCopy[lang], title = localizedText(lang, 'pairs.m_13a0000000000003')
   const [route, setRoute] = useState(() => confidentialRoute(window.location.href)), [reload, setReload] = useState(0)
   const [loaded, setLoaded] = useState<{ user: Session; vessels: Vessel[]; channel: ConfidentialChannel | null } | null>(null), [error, setError] = useState<number | null>(null)
-  const [report, setReport] = useState<SafetyEvent | null>(null), [secret, setSecret] = useState<string | null>(null)
+  const [report, setReport] = useState<SafetyEvent | null>(null), [secret, setSecret] = useState<string | null>(null), [draft, setDraft] = useState(0)
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState<Failure | null>(null), [pending, setPending] = useState<Command | null>(null), [offline, setOffline] = useState(!navigator.onLine)
   // What a person wrote stays in this page's memory only and is dropped with the report or the vessel.
   const clear = () => { setReport(null); setSecret(null); setFailure(null); setPending(null) }
@@ -105,7 +105,8 @@ export function ConfidentialReportingWorkspace() {
           <Button type="button" variant="outline" onClick={() => setSecret(null)}>{t.secretSaved}</Button></section>}
         {open && (report
           ? <EventDetail key={`${report.id}:${report.version}`} t={t} vessel={route.vessel} event={report} busy={blocked} run={run} back={clear}/>
-          : <CaptureChooser t={t} confidential busy={blocked} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/>)}
+          // PO6-D form action standard: Cancel drops what was written (it lives in this page's memory only) and opens an empty form again.
+          : <CaptureChooser key={draft} t={t} confidential busy={blocked} onCancel={() => { setFailure(null); setPending(null); setDraft(n => n + 1) }} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/>)}
         <p>{c.drafts} <a href={`/app/safety-events?vessel=${route.vessel}`}>{t.title}</a></p>
         {!report && <FollowUpPanel t={t} csrf={loaded?.user.csrfToken ?? null} busy={busy || offline}/>}
       </>}

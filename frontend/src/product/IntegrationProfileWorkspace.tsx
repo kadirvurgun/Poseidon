@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { DeleteRecord, EntityGrid, RecordFormActions, defaultGridQuery, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
+import { DeleteRecord, EntityGrid, FormActionBar, defaultGridQuery, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
@@ -168,7 +168,7 @@ function useOptions() {
 function ProfileForm({ record, csrf, onDirty, onCancel, onSaved }: {
   record: IntegrationProfile | null; csrf: string; onDirty: (dirty: boolean) => void; onCancel: () => void; onSaved: (p: IntegrationProfile) => void
 }) {
-  const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
+  const [language] = useAppLanguage(), c = copy[language]
   const { options, failed } = useOptions()
   const [draft, setDraft] = useState<ProfileDraft>(() => record ? draftOf(record) : emptyDraft())
   const [errors, setErrors] = useState<Partial<Record<DraftKey, string>>>({})
@@ -265,9 +265,8 @@ function ProfileForm({ record, csrf, onDirty, onCancel, onSaved }: {
         {errors.events && <p id="ip-events-error" role="alert">{errors.events}</p>}
       </div> : <p className="vessel-registry__hint">{c.inboundNoEvents}</p>}
     </fieldset>
-    <RecordFormActions label={record ? c.editTitle : c.newProfile} language={language}
-      start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
-      submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
+    {/* PO6-D form action standard: Cancel · Save side by side at the bottom right, fixed to the window. */}
+    <FormActionBar label={record ? c.editTitle : c.newProfile} language={language} onCancel={onCancel} busy={busy}/>
   </form>
 }
 

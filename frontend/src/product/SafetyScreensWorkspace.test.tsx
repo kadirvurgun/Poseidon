@@ -251,3 +251,36 @@ describe('screens', () => {
     expect(await screen.findByText('You do not have the server permission for this action or record.')).toBeInTheDocument(); expect(screen.queryByText('No records.')).toBeNull()
   })
 })
+
+// PO6-D (PO UAT 23.12.2026 "Sayfalama yok"): every safety list shows the standard page size choice and page navigator, never a record count.
+describe('PO6-D paging', () => {
+  it.each([
+    ['safety-command', { 'hse/safety-work/fleet': workFleet() }],
+    ['dpa-bridge', { 'hse/safety-work/fleet': workFleet() }],
+    ['masters-command', { 'hse/safety-work/fleet': workFleet() }],
+    ['safety-inbox', { 'hse/safety-work/fleet': workFleet() }],
+    ['fleet-control-tower', { 'hse/control-status': status(null) }],
+    ['control-effectiveness', { 'hse/safety-controls/fleet': controlsFleet() }],
+    ['safety-barrier-health', { 'hse/safety-controls/fleet': controlsFleet() }],
+  ] as const)('shows the page navigator on %s', async (path, routes) => {
+    open(`/app/${path}`, routes)
+    const main = await screen.findByTestId(path)
+    await within(main).findByRole('table')
+    const pager = await within(main).findByTestId('grid-pager')
+    expect(within(pager).getByRole('navigation')).toBeInTheDocument()
+    expect(within(pager).getByLabelText('Per page')).toHaveValue('25')
+    expect(within(pager).getByRole('button', { name: 'Next' })).toBeDisabled()
+    expect(main).not.toHaveTextContent(/\d+–\d+ \/ \d+/)
+  })
+  it('moves to the next page of a long list', async () => {
+    open('/app/safety-command', { 'hse/safety-work/fleet': workFleet({ items: Array.from({ length: 30 }, (_, n) => row(100 + n, { vesselId: otherVessel })) }) })
+    const main = await screen.findByTestId('safety-command'), pager = await within(main).findByTestId('grid-pager')
+    expect(within(main).getAllByRole('row').filter(r => r.hasAttribute('data-row-key'))).toHaveLength(25)
+    await userEvent.setup().click(within(pager).getByRole('button', { name: 'Next' }))
+    expect(within(main).getAllByRole('row').filter(r => r.hasAttribute('data-row-key'))).toHaveLength(5)
+    expect(pager).toHaveTextContent('Page 2')
+    // 64.01: neither the record count nor the number of pages is shown.
+    expect(pager).not.toHaveTextContent(/of 2|\/ 2/)
+    expect(within(pager).queryByRole('button', { name: 'Last' })).toBeNull()
+  })
+})

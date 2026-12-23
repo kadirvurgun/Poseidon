@@ -1294,14 +1294,22 @@
       "columns": "الأعمدة",
       "rowActions": "إجراءات {{label}}",
       "rowActionsHeader": "إجراءات",
-      "moreFields": "حقول أخرى: {{label}}"
+      "moreFields": "حقول أخرى: {{label}}",
+      "pageOnly": "الصفحة {{page}}"
     },
     "context": {
       "readOnly": "للقراءة فقط · ليس قرارًا",
       "declared": "سجلات مصرّح بها · ليست قرارًا",
       "details": "التفاصيل"
     },
-    "viewOptions": "خيارات العرض"
+    "viewOptions": "خيارات العرض",
+    "form": {
+      "save": "حفظ",
+      "saveDraft": "حفظ المسودة",
+      "cancel": "إلغاء",
+      "actions": "إجراءات النموذج",
+      "saving": "جارٍ الحفظ…"
+    }
   },
   "person": {
     "unnamed": "شخص بلا اسم مسجل",
@@ -1324,8 +1332,8 @@
     "failed": "Could not copy. Select the code and copy it by hand."
   },
   "address": {
-    "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "backToList": "العودة إلى القائمة",
+    "invalidRecord": "عنوان هذا السجل غير صالح أو لا يمكن عرض السجل."
   },
   "followUp": {
     "close": "Close the report",

@@ -1294,14 +1294,22 @@
       "columns": "欄",
       "rowActions": "{{label}} 的操作",
       "rowActionsHeader": "操作",
-      "moreFields": "{{label}} 的其他欄位"
+      "moreFields": "{{label}} 的其他欄位",
+      "pageOnly": "第 {{page}} 頁"
     },
     "context": {
       "readOnly": "唯讀 · 不構成決定",
       "declared": "申報紀錄 · 不構成決定",
       "details": "詳細資料"
     },
-    "viewOptions": "檢視選項"
+    "viewOptions": "檢視選項",
+    "form": {
+      "save": "儲存",
+      "saveDraft": "儲存草稿",
+      "cancel": "取消",
+      "actions": "表單操作",
+      "saving": "正在儲存…"
+    }
   },
   "person": {
     "unnamed": "未登記姓名的人員",
@@ -1324,8 +1332,8 @@
     "failed": "Could not copy. Select the code and copy it by hand."
   },
   "address": {
-    "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "backToList": "返回清單",
+    "invalidRecord": "此記錄位址無效，或無法顯示該記錄。"
   },
   "followUp": {
     "close": "Close the report",

@@ -10,7 +10,7 @@ import { isGuid } from './identifiers';
 import { defectFieldInfo, emptyDefectFields, type DefectFields } from './defect-fields';
 import { defectApi, defectInputErrors, defectStatesFact, freezeDefectCommand, type DefectAttempt, type DefectAssetContext, type DefectAssetPin, type DefectCapabilities, type DefectHistory, type DefectRecord } from './defect-api';
 import { readDefectLocation, defectLocationPath, useDefectLocation, type DefectLocation } from './defect-location';
-import { DefectFieldsForm } from './DefectFieldsForm';
+import { DefectFieldsForm, defectFieldError } from './DefectFieldsForm';
 import { DefectLifecyclePanel, defectLifecycleCopy, defectStageHeading } from './DefectLifecyclePanel';
 import { DefectAssetAside, DefectRecordFacts, DefectRecordHistory, DefectSourceSummary, DefectTemporalTimeline } from './DefectRecordView';
 import { useRevalidationPending, useWorkspaceRevalidation } from './use-workspace-revalidation';
@@ -343,7 +343,7 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
     const savedRecord = editor?.record;
     // Every field that a save named, with its link; the summary takes the focus after each failed save.
     const failures = useFailureCount(failure), namedErrors = { ...failure?.errors, ...fieldErrors };
-    const fieldProblems = frozen ? [] : defectFieldInfo().filter(info => (namedErrors[info.key] ?? namedErrors['fields.' + info.key])?.length).map(info => ({ fieldId: 'defect-form-' + info.key, label: localizedLabel(info, en), message: localizedText(en, "pairs.m_11d432b5561ce971") }));
+    const fieldProblems = frozen ? [] : defectFieldInfo().filter(info => (namedErrors[info.key] ?? namedErrors['fields.' + info.key])?.length).map(info => ({ fieldId: 'defect-form-' + info.key, label: localizedLabel(info, en), message: defectFieldError(language) }));
     const snapshot = savedRecord && (current?.record?.version === savedRecord.version ? current.record : current?.history?.items.find(record => record.version === savedRecord.version) ?? savedRecord);
     const assetContext = current?.assetContext && (!editor?.asset || current.assetContext.pin.id === editor.asset.id && current.assetContext.pin.revision === editor.asset.revision && current.assetContext.pin.version === editor.asset.version && current.assetContext.pin.hash === editor.asset.hash) ? current.assetContext : undefined;
     const grid = <DefectGrid key={`${route.vessel}:${attempt}`} onVessel={id => onNavigate(defectLocationPath({ vessel: id, id: null, offset: 0 }))} vessel={route.vessel} label={title} language={language} canNew={!!owner && (!route.vessel || !!current?.caps?.canWrite)}
@@ -354,7 +354,7 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
     <main id="defect-main" tabIndex={-1}>
       {toast.node}
       {listing ? <ListHeader language={language} title={heading} description={localizedText(en, "pairs.m_84ca8f84148764ed")} context={route.vessel ? <>{current?.vessel && <strong>{current.vessel.code} · {current.vessel.name}</strong>}<Button variant="link" onClick={() => onNavigate(defectLocationPath({ vessel: null, id: null, offset: 0 }))}>{operationCopy(language).backToAll}</Button></> : undefined} onRefresh={() => retry(n => n + 1)} refreshDisabled={!online}/>
-        : <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_b8558d2f2b0907ac")} title={heading} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_84ca8f84148764ed"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={reading ? undefined : editor ? <Button variant="outline" disabled={busy} onClick={() => frozen ? leave() : onNavigate(base)}>{localizedText(en, "pairs.m_5202a626fdced394")}</Button> : undefined}/>}
+        : <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_b8558d2f2b0907ac")} title={heading} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_84ca8f84148764ed"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={reading ? undefined : editor ? <Button variant="outline" disabled={busy} onClick={() => frozen ? leave() : onNavigate(base)}>{presentationText('address.backToList', undefined, language)}</Button> : undefined}/>}
       {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_19a491edb1a111a0")}</p>
             : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_6a398444bbca90b9")}</p>
                 : !current ? <p role="status">{localizedText(en, "pairs.m_d55645954836eb66")}</p>

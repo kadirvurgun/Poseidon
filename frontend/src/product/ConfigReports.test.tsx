@@ -341,7 +341,7 @@ describe('report center', () => {
     expect(screen.getByText(/every recipient sees only what their own rights allow/)).toBeInTheDocument()
     // Without the configuration right the role list is disabled and says why.
     expect(screen.getByText('Sharing needs the right to prepare company settings.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Save report' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
   it('says e-mail delivery is off and produces the due runs on request', async () => {

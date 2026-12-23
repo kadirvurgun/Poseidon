@@ -1294,14 +1294,22 @@
       "columns": "Columns",
       "rowActions": "Actions for {{label}}",
       "rowActionsHeader": "Actions",
-      "moreFields": "More fields of {{label}}"
+      "moreFields": "More fields of {{label}}",
+      "pageOnly": "Page {{page}}"
     },
     "context": {
       "readOnly": "Read only · not a decision",
       "declared": "Declared records · not a decision",
       "details": "Details"
     },
-    "viewOptions": "View options"
+    "viewOptions": "View options",
+    "form": {
+      "save": "Save",
+      "saveDraft": "Save draft",
+      "cancel": "Cancel",
+      "actions": "Form actions",
+      "saving": "Saving…"
+    }
   },
   "person": {
     "unnamed": "Person without a recorded name",

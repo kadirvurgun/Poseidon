@@ -15,6 +15,7 @@ import { EnterpriseActions, EnterprisePageHeader, EnterpriseSearchField, Refresh
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
+import { usePageSort } from './page-sort'
 import './user-admin.css'
 import { bundleCodes, decodeInvitationIssue, invitationLink, localToIso, plausibleEmail, sendAdmin, shortId, statuses, userAdminApi, type AdminCommand, type Catalog,
   type Delegation, type GrantInput, type InvitationSettings, type ListQuery, type MemberAccess, type MemberPage, type MemberSummary, type NameState, type VesselGrant } from './user-admin-api'
@@ -316,25 +317,18 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
       cell: m => <><button type="button" className="definition-grid__open" aria-expanded={m.id === selected} onClick={event => { event.stopPropagation(); open(m.id) }}>
         <span data-member={m.id} data-name-state={m.nameState}>{memberName(t, m, language)}</span></button>
         <span className="definition-grid__meta">{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></span></> },
-    { key: 'bundle', header: t.bundle, sortable: true, value: bundleText },
-    { key: 'scope', header: mc.colScope, sortable: true, value: scopeText, cell: m => <>{scopeText(m)}
+    { key: 'bundle', header: t.bundle, value: bundleText, sortable: true },
+    { key: 'scope', header: mc.colScope, value: scopeText, sortable: true, cell: m => <>{scopeText(m)}
       {(m.tenantWideRead || m.tenantWideManage) && m.vesselGrantCount > 0 && <><br/><small>{t.vesselCount}: {m.vesselGrantCount}</small></>}</> },
-    { key: 'status', header: t.status, sortable: true, value: m => word(t, 'status_' + m.status), cell: m => <MemberBadges t={t} m={m}/> },
-    { key: 'count', header: t.permissionCount, sortable: true, value: m => m.permissionCount, align: 'end' }]
-  // PO6-B: the member list sorts by any column. The server pages without an order parameter, so the order applies to the shown page (said under the grid when there is more than one page).
-  const [sort, setSort] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(null)
-  const size = page.limit, gridQuery: GridQuery = { ...defaultGridQuery, q: query.q, page: Math.floor(page.offset / size) + 1, pageSize: size, sort: sort?.key ?? null, dir: sort?.dir ?? 'asc' }
-  const change = (next: GridQuery) => next.pageSize !== size ? filter({ ...query, offset: 0, limit: next.pageSize })
-    : next.page !== gridQuery.page ? filter({ ...query, offset: (next.page - 1) * size, limit: size })
-    : next.sort !== gridQuery.sort || next.dir !== gridQuery.dir ? setSort(next.sort ? { key: next.sort, dir: next.dir } : null) : undefined
-  const sortColumn = sort ? columns.find(c => c.key === sort.key) : undefined
-  const rows = sortColumn?.value ? [...page.items].sort((a, b) => {
-    const x = sortColumn.value!(a), y = sortColumn.value!(b)
-    const order = typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), language, { numeric: true })
-    return sort!.dir === 'asc' ? order : -order
-  }) : page.items
+    { key: 'status', header: t.status, value: m => word(t, 'status_' + m.status), cell: m => <MemberBadges t={t} m={m}/>, sortable: true },
+    { key: 'count', header: t.permissionCount, value: m => m.permissionCount, align: 'end', sortable: true }]
+  // PO6-D (UAT 23.12.2026 "Sıralama yok"): the server has no member sort order; the column headers sort the page in view.
+  const order = usePageSort(page.items, columns, language)
+  const size = page.limit, gridQuery: GridQuery = { ...defaultGridQuery, q: query.q, sort: order.sort, dir: order.dir, page: Math.floor(page.offset / size) + 1, pageSize: size }
+  const change = (next: GridQuery) => order.take(next) ? undefined : next.pageSize !== size ? filter({ ...query, offset: 0, limit: next.pageSize })
+    : next.page !== gridQuery.page ? filter({ ...query, offset: (next.page - 1) * size, limit: size }) : undefined
   const list = <div className="definition-grid" data-slot="definition-grid" data-grid-id="user-admin-members">
-    <EntityGrid id="user-admin-members" label={t.members} language={language} columns={columns} rows={rows} rowKey={m => m.id} rowLabel={m => memberName(t, m, language)}
+    <EntityGrid id="user-admin-members" label={t.members} language={language} columns={columns} rows={order.rows} rowKey={m => m.id} rowLabel={m => memberName(t, m, language)}
       mode="server" total={page.total} query={gridQuery} onQueryChange={change} searchable={false} selection="none"
       commands={[{ key: 'view', kind: 'view', run: picked => open(picked[0].id) }, ...commands]} onOpen={m => open(m.id)} openOnClick activeKey={selected}
       emptyText={<span data-state="empty">{t.empty}</span>}
@@ -354,7 +348,7 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
   return <section aria-label={t.members} className="user-admin-members">
     <h2>{t.members} <small>· {t.total}: <span data-count="total">{page.total}</span></small></h2>
     <DrawerLayout list={list} drawer={panel ?? null}/>
-    {sort && page.total > page.items.length && <p className="user-admin-sort-note"><small>{t.permSortNote}</small></p>}
+    {order.sort && page.total > page.items.length && <p className="user-admin-sort-note"><small>{t.permSortNote}</small></p>}
   </section>
 }
 
@@ -480,7 +474,7 @@ function CreateForm({ t, language, catalog, disabled, run, deliveryConfigured, o
     <div className="form-grid"><DeliveryEmailField t={t} id="ua-delivery-email" value={email} onChange={setEmail} configured={deliveryConfigured}/></div>
     <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-new" missing={check.shown.length > 0 && grant.bundles.length === 0}/>
     <RecordFormActions sticky label={t.create} problems={check.shown} language={language} start={<Button type="button" variant="outline" onClick={onCancel}>{pt('entity.cancel')}</Button>}
-      submit={<Button type="submit" disabled={disabled}>{t.create}</Button>}/>
+      submit={<Button type="submit" disabled={disabled}>{pt('form.save')}</Button>}/>
   </form></RecordForm>
 }
 
@@ -598,7 +592,7 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
           <Summary check={check}/>
           <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-edit" missing={check.shown.length > 0}/>
           <RecordFormActions sticky label={t.editGrant} problems={check.shown} language={language} start={<Button type="button" variant="outline" onClick={() => setEditing(false)}>{pt('entity.cancel')}</Button>}
-            submit={<Button type="submit" disabled={disabled}>{t.save}</Button>}/>
+            submit={<Button type="submit" disabled={disabled}>{pt('form.save')}</Button>}/>
         </form></RecordForm>}
     </Section></div>
     <Section label={t.history}>

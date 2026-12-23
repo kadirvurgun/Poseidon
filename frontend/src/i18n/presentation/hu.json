@@ -1294,14 +1294,22 @@
       "columns": "Oszlopok",
       "rowActions": "Műveletek: {{label}}",
       "rowActionsHeader": "Műveletek",
-      "moreFields": "{{label}} további mezői"
+      "moreFields": "{{label}} további mezői",
+      "pageOnly": "{{page}}. oldal"
     },
     "context": {
       "readOnly": "Csak olvasható · nem döntés",
       "declared": "Bejelentett adatok · nem döntés",
       "details": "Részletek"
     },
-    "viewOptions": "Nézetbeállítások"
+    "viewOptions": "Nézetbeállítások",
+    "form": {
+      "save": "Mentés",
+      "saveDraft": "Piszkozat mentése",
+      "cancel": "Mégse",
+      "actions": "Űrlapműveletek",
+      "saving": "Mentés folyamatban…"
+    }
   },
   "person": {
     "unnamed": "Rögzített név nélküli személy",
@@ -1324,8 +1332,8 @@
     "failed": "Could not copy. Select the code and copy it by hand."
   },
   "address": {
-    "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "backToList": "Vissza a listához",
+    "invalidRecord": "Ennek a rekordnak a címe érvénytelen, vagy a rekord nem jeleníthető meg."
   },
   "followUp": {
     "close": "Close the report",

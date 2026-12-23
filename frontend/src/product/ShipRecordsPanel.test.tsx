@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { gridRow, gridRows } from './list-grid.test-helper'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
 import { rowStateText, factText } from './CommandDashboardWorkspace'
 import type { CommandRow } from './command-dashboard-api'
 import { shipRecordsApi } from './ship-records-api'
 import { shipSections, ShipRecordsPanel } from './ShipRecordsPanel'
+import { standardBar } from '../test/form-action-bar'
 
 // SHIP-RECORD-BOOKS UI. Synthetic values only.
 const ship = '11111111-1111-4111-8111-111111111111', actor = '22222222-2222-4222-8222-222222222222', record = '33333333-3333-4333-8333-333333333333'
@@ -62,7 +64,7 @@ it('says that the book is a company record without a recorded flag acceptance an
   fireEvent.click(within(exporter).getByRole('button', { name: 'Export the book (CSV)' }))
   expect(exporter.querySelector('.form-error-summary')?.textContent).toContain('To (UTC date)')
   expect(exported).toHaveLength(1)
-  fireEvent.click(screen.getByRole('button', { name: /Handed over to a reception facility/ }))
+  fireEvent.click(await gridRow(/Handed over to a reception facility/))
   const facts = await waitFor(() => { const node = shown.container.querySelector('[data-detail]'); expect(node).toBeTruthy(); return node as HTMLElement })
   expect(facts.querySelector('[data-field=method]')?.getAttribute('data-fact')).toBe('Unknown')
   expect(within(facts).getAllByText(/FICTIONAL not read/).length).toBeGreaterThan(0)
@@ -74,7 +76,7 @@ it('says that the book is a company record without a recorded flag acceptance an
 it('returns a record with the reason of the person who decides and names a refused link by its field', async () => {
   serve(); const shown = show()
   fireEvent.click(await screen.findByRole('button', { name: 'Garbage record book' }))
-  fireEvent.click(await screen.findByRole('button', { name: /Handed over to a reception facility/ }))
+  fireEvent.click(await gridRow(/Handed over to a reception facility/))
   const form = await screen.findByRole('form', { name: 'Return', hidden: true })
   fireEvent.change(within(form).getByLabelText(/Reason/), { target: { value: 'FICTIONAL quantity not measured' } })
   await waitFor(() => expect(form.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(false))
@@ -84,7 +86,7 @@ it('returns a record with the reason of the person who decides and names a refus
 
   refusal = { status: 422, body: { code: 'linked_resource_unavailable', missing: ['tank_id'], correlationId: 'synthetic' } }
   const draft = await screen.findByRole('form', { name: 'New record', hidden: true })
-  fireEvent.click(within(draft).getByRole('button', { name: 'Save draft' }))
+  fireEvent.click(within(draft).getByRole('button', { name: 'Save' }))
   const alert = await screen.findByRole('alert')
   expect(alert.getAttribute('data-code')).toBe('linked_resource_unavailable')
   expect(alert.querySelector('[data-field=tank_id]')?.textContent).toBe('Tank')
@@ -103,7 +105,7 @@ it('offers only the conditional fields that apply and writes times in UTC', asyn
   fireEvent.change(within(draft).getByLabelText('Start *'), { target: { value: '2026-12-04T07:30' } })
   fireEvent.change(within(draft).getByLabelText('Answer for Method or equipment used *'), { target: { value: 'Unknown' } })
   fireEvent.change(within(draft).getByLabelText('Why Method or equipment used * is not known'), { target: { value: 'FICTIONAL not read' } })
-  fireEvent.click(within(draft).getByRole('button', { name: 'Save draft' }))
+  fireEvent.click(within(draft).getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(sent).toHaveLength(1))
   const body = sent[0].body as { expectedVersion: unknown; content: { fields: Record<string, unknown>; amounts: unknown[] } }
   expect(body.expectedVersion).toBeNull()
@@ -147,8 +149,9 @@ it('holds the load line result while a correction is open and keeps the verified
   replies[`ship-records/LOADLINE/${record}?vesselId=${ship}`] = detail(head)
   const shown = render(<ShipRecordsPanel screen="loadline-control" sections={['loadline_measurement']} vessel={ship} language="en"/>)
   const tab = document.querySelector<HTMLElement>('[data-kind]'); if (tab) fireEvent.click(tab)
-  const toggle = await waitFor(() => { const b = shown.container.querySelector(`[data-record="${record}"] button`); expect(b).toBeTruthy(); return b as HTMLElement })
-  expect(shown.container.querySelector(`[data-record="${record}"]`)?.textContent).toContain('Unknown')
+  // PO6-D: the records are grid rows; a click on the row opens the record beside the list.
+  const toggle = await waitFor(() => { const row = gridRows()[0]; expect(row).toBeTruthy(); return row })
+  expect(toggle.textContent).toContain('Unknown')
   fireEvent.click(toggle)
   const facts = await waitFor(() => { const node = shown.container.querySelector('[data-detail]'); expect(node).toBeTruthy(); return node as HTMLElement })
   expect(facts.querySelector('[data-hold-note]')?.textContent).toContain('on hold')
@@ -167,4 +170,21 @@ it('opens only for readable sections and names ship record rows on the command s
   expect(rowStateText('en', row)).toBe('Retraction requested')
   expect(factText('en', 'ShipRecord', { key: 'loadline_result', value: 'UNKNOWN' })).toEqual({ label: 'Result of this check', value: 'Unknown' })
   expect(factText('en', 'ShipRecord', { key: 'record_kind', value: 'BWM' })).toEqual({ label: 'Record', value: 'Ballast water record book' })
+})
+
+it('PO6-D: ends the record form with Cancel · Save fixed to the bottom, in titled sections, and Cancel drops what was typed', async () => {
+  serve(item(), { items: [] }); replies[listPath()] = list([]); show()
+  fireEvent.click(await screen.findByRole('button', { name: 'Garbage record book' }))
+  const draft = await screen.findByRole('form', { name: 'New record', hidden: true })
+  const shown = standardBar(draft); expect(shown.order).toEqual(['Cancel', 'Save']); expect(shown.inForm).toBe(true)
+  // The long form stands in titled sections in the shared column grid, not in one column of boxes.
+  expect([...draft.querySelectorAll('.form-section__title')].map(h => h.textContent)).toEqual(['Record details', 'Quantities'])
+  expect(draft.querySelector('.form-grid [data-field=operation]')).toBeTruthy()
+  expect(draft.querySelector('fieldset[data-field]')).toBeNull()
+  // "Add a quantity" stands in its own row of normal buttons and is never stretched by the form.
+  expect(within(draft).getByRole('button', { name: 'Add a quantity', hidden: true }).parentElement?.hasAttribute('data-add-amount')).toBe(true)
+  fireEvent.change(within(draft).getByLabelText('Answer for Operation *'), { target: { value: 'Known' } })
+  fireEvent.click(within(shown.bar).getByRole('button', { name: 'Cancel', hidden: true }))
+  expect((within(draft).getByLabelText('Answer for Operation *') as HTMLSelectElement).value).toBe('')
+  expect(sent).toHaveLength(0)
 })

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAppLanguage, type Locale } from '../i18n'
 import { DateTimeText } from '../components/DateTimeText'
-import { RecordFormActions, usePatternText, type GridColumn } from '../components/patterns'
+import { type GridColumn } from '../components/patterns'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { FormActionBar } from '../components/patterns'
 import { StateMessage } from '../components/ui/state-message'
 import type { Session } from './api'
 import {
@@ -97,7 +98,7 @@ function useFormExit(dirty: boolean, onCancel: () => void) {
 function StartForm({ language, w, t, vessel, disabled, onSave, onCancel }: FormProps & { vessel: string; onSave: (value: NewAppraisal) => void }) {
   const [reload, setReload] = useState(0), read = useHrData<AppraisalOptions>(`options:${vessel}:${reload}`, signal => crewAppraisalApi.options(vessel, signal)), options = read.data
   const [person, setPerson] = useState<string | null>(null), [template, setTemplate] = useState<string | null>(null), [reason, setReason] = useState<string | null>(null)
-  const [from, setFrom] = useState<string | null>(null), [to, setTo] = useState<string | null>(null), pt = usePatternText(language), id = useId()
+  const [from, setFrom] = useState<string | null>(null), [to, setTo] = useState<string | null>(null), id = useId()
   const ids = { person: id + '-person', template: id + '-template', reason: id + '-reason', from: id + '-from', to: id + '-to' }
   const check = useFormRules([!person && openField(ids.person, t.person, 'required', language), !template && openField(ids.template, w('template'), 'required', language),
     !reason && openField(ids.reason, w('reason'), 'required', language), !from && openField(ids.from, w('periodFrom'), 'required', language), !to && openField(ids.to, w('periodTo'), 'required', language)], language)
@@ -113,13 +114,13 @@ function StartForm({ language, w, t, vessel, disabled, onSave, onCancel }: FormP
     <div className="entry-form__columns"><Choice label={w('reason')} id={ids.reason} {...check.field(ids.reason)} value={reason} onChange={setReason} required empty={t.choose} options={appraisalReasons.map(r => [r, w('re_' + r)])}/>
       <DateInput label={w('periodFrom')} id={ids.from} {...check.field(ids.from)} value={from} onChange={setFrom} max={to ?? undefined} required/><DateInput label={w('periodTo')} id={ids.to} {...check.field(ids.to)} value={to} onChange={setTo} min={from ?? undefined} required/></div>
     {check.error(ids.reason)}{check.error(ids.from)}{check.error(ids.to)}
-    <RecordFormActions sticky label={w('title')} problems={check.shown} language={language} start={<Button type="button" variant="outline" onClick={exit.cancel}>{pt('entity.cancel')}</Button>}
-      submit={<Button type="submit" disabled={disabled}>{t.saveDraft}</Button>}/>
+    {/* PO6-D form action standard: Cancel · Save at the bottom right; UXF-10: Cancel leaves without the question, a failed Save names the open fields. */}
+    <FormActionBar language={language} label={w('title')} onCancel={exit.cancel} problems={check.shown} saveDisabled={disabled}/>
   </form>
 }
 
 function RatingForm({ language, w, t, item, content, disabled, onSave, onCancel }: FormProps & { item: Appraisal; content: AppraisalContent; onSave: (value: AppraisalContent) => void }) {
-  const [v, setV] = useState(content), pt = usePatternText(language), exit = useFormExit(v !== content, onCancel), set = (next: Partial<AppraisalContent>) => setV(old => ({ ...old, ...next })), planned = new Set(item.plans.map(p => p.needId))
+  const [v, setV] = useState(content), exit = useFormExit(v !== content, onCancel), set = (next: Partial<AppraisalContent>) => setV(old => ({ ...old, ...next })), planned = new Set(item.plans.map(p => p.needId))
   const answer = (question: string, next: Partial<Answer>) => {
     const old = v.answers.find(a => a.question === question) ?? { question, rating: null, remark: null, notRatedReason: null }
     set({ answers: item.template.questions.flatMap(q => q.code === question ? [{ ...old, ...next }] : v.answers.filter(a => a.question === q.code)) })
@@ -138,8 +139,8 @@ function RatingForm({ language, w, t, item, content, disabled, onSave, onCancel 
         <Button type="button" size="sm" variant="outline" disabled={planned.has(n.id)} onClick={() => set({ trainingNeeds: v.trainingNeeds.filter(x => x.id !== n.id) })}>{w('remove')}</Button></div>)}
       <EnterpriseActions aria-label={w('trainingNeeds')}><Button type="button" size="sm" variant="outline" disabled={v.trainingNeeds.length >= 20} onClick={() => set({ trainingNeeds: [...v.trainingNeeds, { id: crypto.randomUUID(), title: null }] })}>{w('add')}</Button></EnterpriseActions></fieldset>
     <TextInput label={w('summary')} value={v.summary} onChange={summary => set({ summary })} area hint={t.reasonHint} disabled={disabled}/>
-    <RecordFormActions sticky label={w('title')} language={language} start={<Button type="button" variant="outline" onClick={exit.cancel}>{pt('entity.cancel')}</Button>}
-      submit={<Button type="submit" disabled={disabled}>{t.saveDraft}</Button>}/>
+    {/* PO6-D: Cancel drops the unsaved ratings and opens the appraisal again (UXF-10: without the leave question). */}
+    <FormActionBar language={language} label={w('title')} onCancel={exit.cancel} saveDisabled={disabled}/>
   </form>
 }
 

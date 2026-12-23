@@ -10,13 +10,15 @@ import { TodayTugExplanation } from './TodayTugExplanation';
 import { Anchor, ArrowLeft, ArrowUpRight, CircleHelp, Info, Ship, TriangleAlert } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
-import { Card } from '../components/ui/card';
 import { TodayOverview } from './TodayOverview';
 import { EnterpriseActions, EnterprisePagination, RefreshButton } from './EnterprisePatterns';
 import { DateTimeText } from '../components/DateTimeText';
 import { presentTitle } from '../lib/synthetic-text';
 import { cardsCopy } from '../components/cards/cards-copy';
+import type { GridColumn } from '../components/patterns';
+import { ListGrid, occurring } from './ListGrid';
 const copy = localizedCopy("TodayWorkspace_tsx_copy");
+const analyticsCopy = localizedCopy("Analytics_tsx_copy"), commandCopy = localizedCopy("CommandDashboard_tsx_copy");
 type Load<T> = {
     state: 'loading';
 } | {
@@ -111,24 +113,9 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
     }, [id, expanded, whyAttempt, offline]);
     const refresh = () => { setCardOffset(0); setExpanded(null); setWhy({ state: 'loading' }); setData({ state: 'loading' }); setVessels({ state: 'loading' }); setAttempt(v => v + 1); };
     if (!id)
-        return <section aria-label={t.select}><h2>{t.select}</h2>{vessels.state === 'loading' ? <p role="status">{offline ? t.offlineEmpty : t.loading}</p> : vessels.state === 'error' ? <TodayError code={vessels.status} contract={vessels.contract} retry={refresh} offline={offline} t={t}/> : <>{offline && <p role="status">{t.offline}</p>}{vessels.data.items.length === 0 && <p>{t.empty}</p>}
-    <div className="enterprise-vessel-grid">{vessels.data.items.map(v => {
-      const Icon = v.kind === 'Tug' ? Anchor : Ship;
-      const identity = `${v.code} · ${v.name}`;
-      return <Card className="enterprise-vessel-card" key={v.id} role="group" aria-label={identity}>
-        <div className="enterprise-vessel-card-header">
-          <span className="enterprise-vessel-icon"><Icon aria-hidden="true"/></span>
-          <div className="enterprise-vessel-card-identity">
-            <h3 dir="auto" title={v.code}>{v.code}</h3>
-            <p dir="auto" title={v.name}>{v.name}</p>
-          </div>
-        </div>
-        {/* WCAG 2.5.3: the accessible name starts with the visible label; the vessel identity follows as hidden text. */}
-        <Button className="enterprise-vessel-card-action" variant="outline" size="sm" onClick={() => onNavigate(`/app/today/${v.id}`)}>
-          <span>{localizedText(language, "pairs.m_dc42cf81fa770206")}{' '}<span className="sr-only">{identity}</span></span><ArrowUpRight aria-hidden="true"/>
-        </Button>
-      </Card>;
-    })}</div>
+        return <section aria-label={t.select}><h2>{t.select}</h2>{vessels.state === 'loading' ? <p role="status">{offline ? t.offlineEmpty : t.loading}</p> : vessels.state === 'error' ? <TodayError code={vessels.status} contract={vessels.contract} retry={refresh} offline={offline} t={t}/> : <>{offline && <p role="status">{t.offline}</p>}
+    {/* PO 23.12.2026: the vessel choice is the standard grid (search, sort, type filter); the page of the server stays the paging below. */}
+    <TodayVesselGrid vessels={vessels.data.items} language={language} empty={t.empty} label={t.select} onOpen={v => onNavigate(`/app/today/${v.id}`)}/>
     <EnterpriseActions align="between" className="enterprise-vessel-pagination">
       <RefreshButton variant="ghost" disabled={offline} onClick={refresh} label={t.refresh}/>
       <EnterprisePagination label={t.select} previous={t.previous} next={t.next} previousDisabled={!offset || offline} nextDisabled={!vessels.data.hasMore || offline || offset >= 100000} onPrevious={() => { setVessels({ state: 'loading' }); setOffset(v => Math.max(0, v - 25)); }} onNext={() => { setVessels({ state: 'loading' }); setOffset(v => v + 25); }}/>
@@ -255,4 +242,18 @@ function TodayExplanation({ why, language, t }: {
       <p>{t.boundary}: <DateTimeText value={why.maintenance.calculation.nextDueDate} language={language} empty={t.unknown}/> / {why.maintenance.calculation.nextDueMeter ?? t.unknown}</p></>}
     <p>{t.provenance}: {why.provenance}</p><p>{t.saved}: {why.savedAt ?? t.unknown}</p><p>{t.observed}: {why.sourceObservedAt ?? t.unknown}</p><p>{t.freshness}</p>
     <p>{t.blockers}</p><ul>{why.blockers.map(b => <li key={b}>{t[b as keyof typeof t]}</li>)}</ul></>;
+}
+
+// The vessels of one server page as the standard grid. The open action keeps its visible label with the vessel identity as hidden text
+// (WCAG 2.5.3), and a double-click or Enter on the row opens the same Today context.
+function TodayVesselGrid({ vessels, language, empty, label, onOpen }: { vessels: readonly api.Vessel[]; language: AppLocale; empty: string; label: string; onOpen: (vessel: api.Vessel) => void }) {
+    const a = analyticsCopy[language], identity = (v: api.Vessel) => `${v.code} · ${v.name}`, kind = (k: string) => k === 'Tug' ? a.val_TUG : a.val_SHIP;
+    const columns: GridColumn<api.Vessel>[] = [
+        { key: 'vessel', header: a.vessel, value: identity, sortable: true, filter: { kind: 'text' }, keep: true, cell: v => { const Icon = v.kind === 'Tug' ? Anchor : Ship;
+            return <span className="enterprise-vessel-card-identity" title={identity(v)}><Icon aria-hidden="true"/> <strong dir="auto">{v.code}</strong> · <span dir="auto">{v.name}</span></span>; } },
+        { key: 'kind', header: commandCopy[language].vesselKind, value: v => v.kind, text: v => kind(v.kind), cell: v => kind(v.kind), sortable: true, filter: occurring(vessels, v => v.kind, kind) },
+        { key: 'open', header: localizedText(language, "pairs.m_dc42cf81fa770206"), searchable: false, exported: false,
+            cell: v => <Button variant="outline" size="sm" onClick={() => onOpen(v)}><span>{localizedText(language, "pairs.m_dc42cf81fa770206")}{' '}<span className="sr-only">{identity(v)}</span></span><ArrowUpRight aria-hidden="true"/></Button> },
+    ];
+    return <ListGrid id="today-vessels" label={label} language={language} rows={vessels} columns={columns} rowKey={v => v.id} rowLabel={identity} onOpen={onOpen} emptyText={empty}/>;
 }

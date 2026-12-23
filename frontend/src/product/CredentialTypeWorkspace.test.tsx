@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { gridRow, gridRows } from './list-grid.test-helper'
 import { decodeHr } from './hr-api'
 import { credentialTypeShape, parseCodes, parseDays, typeOptions, type CredentialType } from './credential-type-api'
 import { CredentialTypeWorkspace } from './CredentialTypeWorkspace'
@@ -45,4 +46,19 @@ it('lists the catalog and marks candidate content as an unverified draft', async
   expect(screen.getByText('Taslak · aday içerik, doğrulanmadı')).toBeTruthy()
   expect(document.querySelector('.state-badge[data-state="Active"]')?.textContent).toBe('Yayımlandı')
   expect(screen.queryByRole('button', { name: 'Yayımla' })).toBeNull()
+})
+
+// PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar · Belge türü kataloğu"): the catalog is the standard grid; a row opens the type beside it.
+it('PO6-D lists the catalog on the standard grid and opens a type beside the list', async () => {
+  const list = { items: [type, draft], canCreate: false, canLoadCandidates: false, groups: ['Coc', 'Cop'], defaultNoticeDays: [90, 60, 30, 7, 0], candidateCount: 30 }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('/session') ? { authenticated: false } : list),
+    { status: 200, headers: { 'Content-Type': 'application/json' } })))
+  render(<CredentialTypeWorkspace/>)
+  await waitFor(() => expect(gridRows()).toHaveLength(2))
+  expect(document.querySelector('[data-testid="credential-types"] input[type="search"]')).not.toBeNull()
+  fireEvent.click(await gridRow('STCW-VI-1-BST'))
+  const panel = await screen.findByTestId('credential-type-record')
+  expect(panel.querySelector('[data-type="55555555-5555-4555-8555-555555555555"]')).not.toBeNull()
+  // Without the right to add a type there is no New command.
+  expect(screen.queryByRole('button', { name: 'Yeni belge türü' })).toBeNull()
 })

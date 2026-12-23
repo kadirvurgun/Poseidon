@@ -120,6 +120,14 @@ describe('energy and emissions', () => {
     expect(sent[0]).toMatchObject({ method: 'POST', body: { action: 'SUBMIT', expectedVersion: 3, reason: null } })
     expect(sent[0].url).toContain(`/emissions/reports/${id}/steps?vesselId=${ship}`)
   })
+  it('PO UAT 23.12.2026: the report form ends with the standard bar "Cancel · Save", fixed at the bottom right as a direct child of the form', async () => {
+    open(`/app/emissions?vessel=${ship}&record=${id}&mode=edit`)
+    const form = await screen.findByRole('form', { name: 'Fuel report' })
+    const bar = form.querySelector(':scope > .record-form-actions') as HTMLElement
+    expect(bar).toHaveClass('record-form-actions--sticky')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Save'])
+    expect(within(bar).getByRole('button', { name: 'Save' })).toHaveAttribute('type', 'submit')
+  })
 })
 
 describe('emission factors', () => {

@@ -1294,14 +1294,22 @@
       "columns": "Stĺpce",
       "rowActions": "Akcie: {{label}}",
       "rowActionsHeader": "Akcie",
-      "moreFields": "Ďalšie polia záznamu {{label}}"
+      "moreFields": "Ďalšie polia záznamu {{label}}",
+      "pageOnly": "Strana {{page}}"
     },
     "context": {
       "readOnly": "Iba na čítanie · nie je rozhodnutím",
       "declared": "Deklarované záznamy · nie sú rozhodnutím",
       "details": "Podrobnosti"
     },
-    "viewOptions": "Možnosti zobrazenia"
+    "viewOptions": "Možnosti zobrazenia",
+    "form": {
+      "save": "Uložiť",
+      "saveDraft": "Uložiť koncept",
+      "cancel": "Zrušiť",
+      "actions": "Akcie formulára",
+      "saving": "Ukladá sa…"
+    }
   },
   "person": {
     "unnamed": "Osoba bez zaznamenaného mena",
@@ -1324,8 +1332,8 @@
     "failed": "Could not copy. Select the code and copy it by hand."
   },
   "address": {
-    "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "backToList": "Späť na zoznam",
+    "invalidRecord": "Adresa tohto záznamu nie je platná alebo záznam nemožno zobraziť."
   },
   "followUp": {
     "close": "Close the report",

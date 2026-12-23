@@ -1294,14 +1294,22 @@
       "columns": "Sarakkeet",
       "rowActions": "Toiminnot: {{label}}",
       "rowActionsHeader": "Toiminnot",
-      "moreFields": "Kohteen {{label}} muut kentät"
+      "moreFields": "Kohteen {{label}} muut kentät",
+      "pageOnly": "Sivu {{page}}"
     },
     "context": {
       "readOnly": "Vain luku · ei ole päätös",
       "declared": "Ilmoitetut tiedot · eivät ole päätös",
       "details": "Tiedot"
     },
-    "viewOptions": "Näkymäasetukset"
+    "viewOptions": "Näkymäasetukset",
+    "form": {
+      "save": "Tallenna",
+      "saveDraft": "Tallenna luonnos",
+      "cancel": "Peruuta",
+      "actions": "Lomakkeen toiminnot",
+      "saving": "Tallennetaan…"
+    }
   },
   "person": {
     "unnamed": "Henkilö ilman kirjattua nimeä",
@@ -1324,8 +1332,8 @@
     "failed": "Could not copy. Select the code and copy it by hand."
   },
   "address": {
-    "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "backToList": "Takaisin luetteloon",
+    "invalidRecord": "Tämän tietueen osoite ei ole kelvollinen tai tietuetta ei voi näyttää."
   },
   "followUp": {
     "close": "Close the report",

@@ -113,7 +113,7 @@ it('keeps filters and selected record in shareable URL context and clears cursor
   await screen.findByRole('table')
   expect(screen.getByLabelText('Vessel ID')).toHaveValue(vessel)
   await user.selectOptions(screen.getByLabelText('Action'), 'Modified')
-  await user.click(screen.getByRole('button', { name: 'Filter' }))
+  await user.click(screen.getByRole('button', { name: 'Apply filters' }))
   expect(navigate).toHaveBeenCalledWith(`/app/audit?vesselId=${vessel}&action=Modified`)
   const path = `/app/audit/${id}?vesselId=${vessel}&action=Modified`
   expect(locationPath(readLocation(path))).toBe(path)
@@ -217,4 +217,25 @@ it('U-15: a record without a known person is an unknown user, never a raw refere
   expect(await screen.findByRole('heading', { name: 'Kayıt ayrıntıları' })).toBeVisible()
   expect(screen.getAllByText('Bilinmeyen kullanıcı').length).toBeGreaterThan(0)
   expect(screen.queryByText(row.actorReference)).not.toBeInTheDocument()
+})
+
+// PO6-D (PO UAT 23.12.2026 "Filtre, sıralama ve sayfalama yok; kimlikler kesiliyor"): sort, column filters and the page navigator; the whole correlation id with a copy button.
+it('PO6-D: sorts, filters and pages the history and shows the whole correlation id with a copy button', async () => {
+  const rows = Array.from({ length: 30 }, (_, n) => ({ ...record, id: `10000000-0000-0000-0000-${String(100 + n).padStart(12, '0')}`, correlationId: n === 0 ? 'c'.repeat(32) : null, revisionHref: `/api/v1/audit/10000000-0000-0000-0000-${String(100 + n).padStart(12, '0')}/revision`, occurredAt: `2026-11-${String(1 + (n % 28)).padStart(2, '0')}T00:00:00Z` }))
+  const cursor = `${'1'.repeat(18)}~${'2'.repeat(18)}~${rows[24].id}`
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('cursor=') ? { items: rows.slice(25), total: 30, limit: 25, nextCursor: null } : { items: rows.slice(0, 25), total: 30, limit: 25, nextCursor: cursor })))
+  // userEvent.setup() puts its own clipboard in place, so the stub comes after it.
+  const user = userEvent.setup()
+  const writeText = vi.fn(async () => undefined); Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+  render(<AuditWorkspace language="en" selected={null} allowed onNavigate={vi.fn()} />)
+  await waitFor(() => expect(document.querySelectorAll('tr[data-row-key]')).toHaveLength(25))
+  expect(document.querySelectorAll('.entity-grid__sort').length).toBeGreaterThanOrEqual(5)
+  expect(document.querySelector('.entity-grid__filter-toggle')).not.toBeNull()
+  const pager = screen.getByRole('navigation', { name: 'Pages' })
+  expect(pager).toHaveTextContent('Page 1 of 2')
+  const id = screen.getByText('c'.repeat(32)); expect(id.tagName).toBe('CODE')
+  await user.click(within(id.closest('td')!).getByRole('button', { name: 'Copy' }))
+  expect(writeText).toHaveBeenCalledWith('c'.repeat(32))
+  await user.click(within(pager).getByRole('button', { name: 'Next' }))
+  expect(document.querySelectorAll('tr[data-row-key]')).toHaveLength(5)
 })

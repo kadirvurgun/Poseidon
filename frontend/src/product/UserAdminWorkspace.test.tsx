@@ -105,7 +105,7 @@ it('puts Cancel first and Create last in the action bar of the invitation form',
   render(<UserAdminWorkspace/>)
   const form = await screen.findByRole('form', { name: 'Create membership' })
   const bar = within(form).getByRole('group', { name: 'Create membership' })
-  expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Create membership'])
+  expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Save'])
   await user.click(within(bar).getByRole('button', { name: 'Cancel' }))
   await waitFor(() => expect(window.location.pathname).toBe('/app/user-admin'))
   expect(posts).toHaveLength(0)
@@ -153,12 +153,12 @@ it('creates a membership with only grantable bundles, CSRF and an idempotency ke
   const edit = () => within(form).getAllByLabelText('Can edit')[0] as HTMLInputElement
   expect(edit()).toBeDisabled(); expect(edit()).toHaveAccessibleDescription(/DEMO-SHIP/)
   // Save is open from the start; without a bundle it names the gap, takes the focus there and sends nothing.
-  expect(within(form).queryByText(/^Fix /)).toBeNull(); await user.click(within(form).getByRole('button', { name: 'Create membership' }))
+  expect(within(form).queryByText(/^Fix /)).toBeNull(); await user.click(within(form).getByRole('button', { name: 'Save' }))
   expect(posts).toHaveLength(0); expect(within(form).getByRole('group', { name: 'Fix 1 field' })).toHaveFocus()
   await user.click(within(form).getByRole('link', { name: /Role bundles/ })); expect(within(form).getByLabelText(/^Read-only/)).toHaveFocus()
   await user.click(within(form).getByLabelText(/^Read-only/)); expect(within(form).queryByText(/^Fix /)).toBeNull()
   await user.click(within(form).getByLabelText(/DEMO-SHIP/))
-  await user.click(within(form).getByRole('button', { name: 'Create membership' }))
+  await user.click(within(form).getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   const sent = posts[0]
   expect(sent.url).toBe('/api/v1/memberships')
@@ -186,7 +186,7 @@ it('shows a conflict with a reload action when the grant revision is stale', asy
   postReply = () => json({ code: 'version_conflict' }, 409)
   render(<UserAdminWorkspace/>)
   await user.click(await screen.findByRole('button', { name: 'Edit grant' }))
-  await user.click(screen.getByRole('button', { name: 'Save grant' }))
+  await user.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   expect(posts[0].url).toBe(`/api/v1/memberships/${memberId}/grant`)
   expect(JSON.parse(String(posts[0].init.body)).expectedVersion).toBe(1)
@@ -202,7 +202,7 @@ it('shows a business 409 as its own sentence without the reload action', async (
   postReply = () => json({ code: 'invalid_state' }, 409)
   render(<UserAdminWorkspace/>)
   await user.click(await screen.findByRole('button', { name: 'Edit grant' }))
-  await user.click(screen.getByRole('button', { name: 'Save grant' }))
+  await user.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(document.querySelector('[data-notice=business]')).not.toBeNull())
   const notice = document.querySelector('[data-notice=business]') as HTMLElement
   expect(notice.textContent).toContain("This action is not possible in the record's current state.")
@@ -240,7 +240,7 @@ it('invites without a subject, then shows the one-time link with copy and never 
   const form = await screen.findByRole('form', { name: 'Create membership' })
   await user.click(within(form).getByLabelText(/^Read-only/))
   await user.click(within(form).getByLabelText('Tenant-wide manage'))
-  await user.click(within(form).getByRole('button', { name: 'Create membership' }))
+  await user.click(within(form).getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   expect(JSON.parse(String(posts[0].init.body)).subject).toBeNull()
   await waitFor(() => expect(window.location.pathname).toBe(`/app/user-admin/${memberId}`))
@@ -355,10 +355,10 @@ it('sends the optional e-mail recipient with create and keeps the copy link when
   await user.type(email, 'not an address')
   await user.click(within(form).getByLabelText(/^Read-only/))
   await user.click(within(form).getByLabelText('Tenant-wide manage'))
-  await user.click(within(form).getByRole('button', { name: 'Create membership' })); expect(posts).toHaveLength(0)
+  await user.click(within(form).getByRole('button', { name: 'Save' })); expect(posts).toHaveLength(0)
   expect(email).toHaveAttribute('aria-invalid', 'true'); expect(email).toHaveAccessibleDescription(/Invalid/i)
   await user.clear(email); await user.type(email, 'invitee@example.invalid')
-  await user.click(within(form).getByRole('button', { name: 'Create membership' }))
+  await user.click(within(form).getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   expect(JSON.parse(String(posts[0].init.body)).deliveryEmail).toBe('invitee@example.invalid')
   expect(await screen.findByRole('textbox', { name: 'Invitation link' })).toBeTruthy()
@@ -521,4 +521,28 @@ it('searches the individual permissions by translated name and shows only the se
   await user.click(within(picker).getByRole('button', { name: 'Collapse all' }))
   expect(picker.querySelectorAll('details[open]')).toHaveLength(0)
   expect(picker).not.toHaveTextContent('No explanation is available for this code')
+})
+
+// PO6-D (PO UAT 23.12.2026 "Sıralama yok"): the member columns sort the page in view; the server query does not change.
+it('PO6-D: offers sortable member columns and sorts the page without a new server read', async () => {
+  fetcher.mockImplementation(async (url: string) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (url.endsWith('memberships/invitation-settings')) return json(settingsReply)
+    if (url.endsWith('memberships/catalog')) return json(catalog())
+    if (url.includes('memberships/access?')) return json({ items: [summary({ permissionCount: 2 }), summary({ id: '99999999-9999-4999-8999-999999999999', accountId: '99999999-9999-4999-8999-999999999998', permissionCount: 9 })], offset: 0, limit: 25, hasMore: false, total: 2 })
+    return json({}, 404)
+  })
+  const user = userEvent.setup()
+  render(<UserAdminWorkspace/>)
+  const list = await screen.findByRole('region', { name: 'Members' })
+  await waitFor(() => expect(list.querySelectorAll('tr[data-row-key]')).toHaveLength(2))
+  const sorts = [...list.querySelectorAll<HTMLButtonElement>('.entity-grid__sort')]
+  expect(sorts.length).toBeGreaterThanOrEqual(5)
+  const reads = fetcher.mock.calls.filter(([url]) => String(url).includes('memberships/access?')).length
+  const count = sorts.find(b => b.closest('th')!.textContent!.includes('Permission'))!
+  await user.click(count); await user.click(count)
+  expect(count.closest('th')).toHaveAttribute('aria-sort', 'descending')
+  expect([...list.querySelectorAll('tr[data-row-key]')].map(r => r.getAttribute('data-row-key'))[0]).toBe('99999999-9999-4999-8999-999999999999')
+  expect(fetcher.mock.calls.filter(([url]) => String(url).includes('memberships/access?')).length).toBe(reads)
 })

@@ -5,6 +5,7 @@
 .enterprise-shell .audit-workspace .enterprise-record-summary > div { min-width:0; }
 .enterprise-shell .audit-workspace .audit-capability-summary { grid-column:1/-1; }
 .enterprise-shell .audit-workspace .enterprise-record-summary dd { overflow-wrap:anywhere; }
-/* PO6-C (PO UAT 23.12.2026, audit): a long correlation id no longer breaks across lines or runs out of its column. It is cut
-   with an ellipsis; the full id is its title, stays the text of the cell and is shown whole in the record detail. */
-.enterprise-shell .audit-workspace code.audit-correlation { display:inline-block; max-inline-size:16ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; overflow-wrap:normal; vertical-align:bottom; }
+/* PO6-D (UAT 23.12.2026 "kimlikler kesiliyor"): the correlation id is shown whole (wrapped, never cut) with its copy button beside it. */
+.enterprise-shell .audit-workspace .audit-correlation-cell { display:inline-flex; align-items:center; gap:4px; max-width:100%; min-width:0; }
+.enterprise-shell .audit-workspace .audit-correlation { font-size:12px; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; word-break:break-all; min-width:0; }
+.enterprise-shell .audit-workspace .audit-copy { flex:none; }

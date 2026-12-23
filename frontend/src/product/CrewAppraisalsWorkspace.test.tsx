@@ -5,6 +5,7 @@ import { changeAppLanguage } from '../i18n'
 import { patternText } from '../components/patterns'
 import { AppraisalTemplatesWorkspace } from './AppraisalTemplatesWorkspace'
 import { CrewAppraisalsWorkspace } from './CrewAppraisalsWorkspace'
+import { standardBar } from '../test/form-action-bar'
 
 // NP-11 B. Mocked API only; synthetic ids and FICTIONAL names.
 const ship = '11111111-1111-4111-8111-111111111111', id = '22222222-2222-4222-8222-222222222222', need = '33333333-3333-4333-8333-333333333333', me = '44444444-4444-4444-8444-444444444444', other = '66666666-6666-4666-8666-666666666666', subject = '77777777-7777-4777-8777-777777777777'
@@ -58,7 +59,7 @@ describe('crew appraisals', () => {
     const user = userEvent.setup(); record = item({ content: { answers: [{ question: 'Q2', rating: null, remark: null, notRatedReason: 'FICTIONAL not observed' }], trainingNeeds: [], summary: null } }); open(`?vessel=${ship}&record=${id}&mode=edit`)
     const question = await screen.findByRole('group', { name: 'FICTIONAL second' }); expect(within(question).getByLabelText('Why it is not rated')).toHaveValue('FICTIONAL not observed')
     await user.selectOptions(within(question).getByLabelText('Rating'), '1'); expect(within(question).queryByLabelText('Why it is not rated')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Save draft' })); await waitFor(() => expect(sent).toHaveLength(1))
+    await user.click(screen.getByRole('button', { name: 'Save' })); await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]).toMatchObject({ method: 'PUT', body: { expectedVersion: 4, content: { answers: [{ question: 'Q2', rating: 1, notRatedReason: null }] } } })
   })
   it('tells the person that the acknowledgement is not agreement and sends the comment', async () => {
@@ -101,12 +102,13 @@ describe('crew appraisals', () => {
   it('explains an account without a person', async () => {
     refusal = json({ code: 'person_link_required' }, 403); const user = userEvent.setup(); open(`?vessel=${ship}&record=new`)
     await user.selectOptions(await screen.findByLabelText('Person'), subject); await user.selectOptions(screen.getByLabelText('Template'), other); await user.selectOptions(screen.getByLabelText('Reason for the appraisal'), 'PROMOTION')
-    fireEvent.change(screen.getByLabelText('Period from'), { target: { value: '2026-01-01' } }); fireEvent.change(screen.getByLabelText('Period to'), { target: { value: '2026-06-30' } }); await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    fireEvent.change(screen.getByLabelText('Period from'), { target: { value: '2026-01-01' } }); fireEvent.change(screen.getByLabelText('Period to'), { target: { value: '2026-06-30' } }); await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText(/Your account is not linked to a person/)).toBeInTheDocument(); expect(sent[0].body).toMatchObject({ personId: subject, templateId: other, reason: 'PROMOTION', periodFrom: '2026-01-01', periodTo: '2026-06-30' })
   })
   it('UXF-10: keeps Save open on an empty new appraisal, names the open fields and sends nothing; Cancel stands first', async () => {
     const user = userEvent.setup(); open(`?vessel=${ship}&record=new`); await screen.findByLabelText('Person')
-    const save = screen.getByRole('button', { name: 'Save draft' }), bar = save.closest('.record-form-actions') as HTMLElement
+    // PO6-D form action standard: the primary action of the bar is called "Save".
+    const save = screen.getByRole('button', { name: 'Save' }), bar = save.closest('.record-form-actions') as HTMLElement
     expect(save).toBeEnabled(); expect(within(bar).getAllByRole('button')[0]).toHaveTextContent(patternText('entity.cancel', undefined, 'en')); expect(within(bar).getAllByRole('button').at(-1)).toBe(save)
     await user.click(save)
     const summary = await find('.form-error-summary'); expect(summary).toHaveTextContent('Person'); expect(summary).toHaveTextContent('Period to'); expect(screen.getByLabelText('Person')).toHaveAttribute('aria-invalid', 'true')
@@ -118,7 +120,7 @@ describe('appraisal templates', () => {
   it('opens on a grid and prepares a change of an approved version as a new version of the same code', async () => {
     record = template(); const user = userEvent.setup(); templates(); await user.click(await screen.findByRole('button', { name: 'FICTIONAL template' }))
     await user.click(await screen.findByRole('button', { name: 'Prepare a new version' })); expect(await screen.findByLabelText('Code')).toBeDisabled(); expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Save draft' })); await waitFor(() => expect(sent).toHaveLength(1)); expect(sent[0]).toMatchObject({ method: 'POST', body: { code: 'FIC', content: { title: 'FICTIONAL template' } } }); expect(sent[0].url).toMatch(/\/appraisal-templates$/)
+    await user.click(screen.getByRole('button', { name: 'Save' })); await waitFor(() => expect(sent).toHaveLength(1)); expect(sent[0]).toMatchObject({ method: 'POST', body: { code: 'FIC', content: { title: 'FICTIONAL template' } } }); expect(sent[0].url).toMatch(/\/appraisal-templates$/)
   })
   it('refuses a template that its author approved', async () => {
     record = template({ approvedBy: other }); templates('?record=' + id); expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument(); expect(screen.queryByText('FICTIONAL basis')).toBeNull()
@@ -126,8 +128,33 @@ describe('appraisal templates', () => {
   it('builds the scale, a section and a question', async () => {
     record = template({ state: 'DRAFT', approvedBy: null, approvedAt: null, steps: [], canSave: true }); const user = userEvent.setup(); templates('?record=new'); await user.type(await screen.findByLabelText('Code'), 'FIC-2')
     await user.click(within(screen.getByTestId('template-scale')).getByRole('button', { name: 'Add' })); await user.type(screen.getByLabelText('Meaning'), 'FICTIONAL low'); await user.click(screen.getByRole('button', { name: 'Add section' })); await user.click(screen.getByRole('button', { name: 'Add question' }))
-    await user.type(screen.getByRole('textbox', { name: 'Question' }), 'FICTIONAL question'); await user.click(screen.getByRole('button', { name: 'Save draft' })); await waitFor(() => expect(sent).toHaveLength(1))
+    await user.type(screen.getByRole('textbox', { name: 'Question' }), 'FICTIONAL question'); await user.click(screen.getByRole('button', { name: 'Save' })); await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0].body).toMatchObject({ code: 'FIC-2', content: { scale: [{ value: 1, label: 'FICTIONAL low' }], sections: [{ code: 'S1', title: null }], questions: [{ code: 'Q1', section: 'S1', text: 'FICTIONAL question', required: true }], overall: 'NONE' } })
   })
   it('refuses a foreign address', async () => { templates('?record=nothing'); expect(await screen.findByText('The record was not found or is not visible to you.')).toBeInTheDocument() })
+})
+
+describe('PO6-D form action standard', () => {
+  it('ends the new appraisal form with Cancel · Save fixed to the bottom, and Cancel goes back to the list without saving', async () => {
+    const user = userEvent.setup(); open(`?vessel=${ship}&record=new`)
+    await screen.findByLabelText('Period from')
+    const shown = standardBar(); expect(shown.order).toEqual(['Cancel', 'Save']); expect(shown.inForm).toBe(true)
+    await user.click(within(shown.bar).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(window.location.search).not.toContain('record=new')); expect(sent).toHaveLength(0)
+  })
+  it('ends the rating form with Cancel · Save, and Cancel opens the appraisal again without saving', async () => {
+    const user = userEvent.setup(); open(`?vessel=${ship}&record=${id}&mode=edit`)
+    await screen.findByRole('group', { name: 'FICTIONAL second' })
+    const shown = standardBar(); expect(shown.order).toEqual(['Cancel', 'Save']); expect(shown.inForm).toBe(true)
+    await user.click(within(shown.bar).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(window.location.search).not.toContain('mode=edit')); expect(window.location.search).toContain(`record=${id}`); expect(sent).toHaveLength(0)
+  })
+  it('ends the template form with Cancel · Save and keeps "Add section" out of the bar', async () => {
+    const user = userEvent.setup(); templates('?record=new')
+    await screen.findByRole('button', { name: 'Add section' })
+    const shown = standardBar(); expect(shown.order).toEqual(['Cancel', 'Save']); expect(shown.inForm).toBe(true)
+    expect(within(shown.bar).queryByRole('button', { name: 'Add section' })).toBeNull()
+    await user.click(within(shown.bar).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(window.location.search).toBe('')); expect(sent).toHaveLength(0)
+  })
 })

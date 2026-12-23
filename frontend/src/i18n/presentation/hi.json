@@ -1294,14 +1294,22 @@
       "columns": "कॉलम",
       "rowActions": "{{label}} के लिए कार्य",
       "rowActionsHeader": "कार्य",
-      "moreFields": "{{label}} के अन्य फ़ील्ड"
+      "moreFields": "{{label}} के अन्य फ़ील्ड",
+      "pageOnly": "पृष्ठ {{page}}"
     },
     "context": {
       "readOnly": "केवल पढ़ने के लिए · यह निर्णय नहीं है",
       "declared": "घोषित रिकॉर्ड · यह निर्णय नहीं है",
       "details": "विवरण"
     },
-    "viewOptions": "दृश्य विकल्प"
+    "viewOptions": "दृश्य विकल्प",
+    "form": {
+      "save": "सहेजें",
+      "saveDraft": "ड्राफ़्ट सहेजें",
+      "cancel": "रद्द करें",
+      "actions": "फ़ॉर्म क्रियाएँ",
+      "saving": "सहेजा जा रहा है…"
+    }
   },
   "person": {
     "unnamed": "बिना दर्ज नाम वाला व्यक्ति",
@@ -1324,8 +1332,8 @@
     "failed": "Could not copy. Select the code and copy it by hand."
   },
   "address": {
-    "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "backToList": "सूची पर वापस जाएँ",
+    "invalidRecord": "इस रिकॉर्ड का पता मान्य नहीं है या रिकॉर्ड दिखाया नहीं जा सकता।"
   },
   "followUp": {
     "close": "Close the report",

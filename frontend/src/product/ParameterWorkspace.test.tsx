@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { ParameterWorkspace, filterInventory, readParameterRoute } from './ParameterWorkspace'
 import { decodeChange, decodeEffective, decodeInventory, inheritAllowed, parseInteger, revisionRefValid } from './parameter-api'
 import { changeAppLanguage } from '../i18n'
+import { gridRow, gridRows, rowAction } from './list-grid.test-helper'
+import { parameterName } from './parameter-catalog'
 
 // 54.01 CFG-S01..S07 screens. Synthetic identities and values only; no approval, activation or consumer report is fabricated.
 const actorId = '44444444-4444-4444-8444-444444444444', otherId = '22222222-2222-4222-8222-222222222222', tenantId = '55555555-5555-4555-8555-555555555555'
@@ -290,7 +292,7 @@ it('lets nobody approve the own version, names the open points and saves an unan
   const detail = within(await screen.findByTestId('company-rule-detail')); expect(detail.getByText('No question is entered')).toBeInTheDocument(); expect(detail.getByText(/has missing fields/)).toBeInTheDocument()
   await user.click(detail.getByRole('button', { name: 'Edit draft' }))
   const card = within(await screen.findByTestId('company-rule-form'))
-  await user.click(card.getByRole('button', { name: 'Add question' })); await user.type(card.getByLabelText('Question'), 'Synthetic new question'); await user.click(card.getByRole('button', { name: 'Save draft' }))
+  await user.click(card.getByRole('button', { name: 'Add question' })); await user.type(card.getByLabelText('Question'), 'Synthetic new question'); await user.click(card.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   expect(JSON.parse(String(posts[0].init.body))).toMatchObject({ id: changeId, kind: 'VOYAGE_CLOSURE_RULE', expectedVersion: 5, content: { items: [{ key: 'Q-1', text: 'Synthetic new question', area: null, required: null, allowNotApplicable: null }] } })
 })
@@ -344,4 +346,25 @@ it('PO6-B: an approved company value reads "Changed"; the default in use never r
   expect(pending.querySelector('[data-setting-state]')).toHaveTextContent('Awaiting approval')
   expect(pending.querySelector('input')).toBeNull() // nothing is changed in place while a proposal waits
   expect(within(pending).getByRole('button', { name: 'Open the change awaiting approval' })).toBeEnabled()
+})
+
+// PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar · Öneriler ve kararlar, Sistem tanımları"): both lists are standard grids.
+it('PO6-D lists the proposals and decisions on the standard grid; View opens the change record', async () => {
+  const user = userEvent.setup()
+  open('/changes')
+  const row = await gridRow(parameterName(key, 'en'))
+  expect(row).toHaveTextContent('Waiting for a decision')
+  expect(document.querySelector('[data-testid="parameter-changes"] input[type="search"]')).not.toBeNull()
+  await rowAction(row, 'View')
+  await waitFor(() => expect(window.location.pathname).toBe(`${base}/changes/${changeId}`))
+  void user
+})
+
+it('PO6-D lists the owners of the system definitions on the standard grid and opens the parameters of one owner', async () => {
+  open('/registry')
+  await waitFor(() => expect(gridRows()).toHaveLength(3))
+  const owner = document.querySelector('[data-owner="60.03"]')!.closest('tr') as HTMLElement
+  expect(owner).toHaveTextContent('1')
+  await rowAction(owner, 'View')
+  await waitFor(() => expect(window.location.search).toContain('owner=60.03'))
 })

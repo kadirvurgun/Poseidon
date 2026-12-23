@@ -65,7 +65,7 @@ const writes = (fetch: ReturnType<typeof transport>['fetch']) => fetch.mock.call
 beforeEach(() => { history.replaceState(null, '', '/app/defects/' + defectVessel); vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 async function open() { render(<DefectWorkspace />); const user = userEvent.setup(); await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled()); return user; }
-async function editNew(user: ReturnType<typeof userEvent.setup>) { await user.click(screen.getByRole('button', { name: 'New' })); await user.selectOptions(await screen.findByLabelText('Defect number value state'), 'Known'); await user.type(screen.getByLabelText('Defect number'), 'PRIVATE retained declaration'); }
+async function editNew(user: ReturnType<typeof userEvent.setup>) { await user.click(screen.getByRole('button', { name: 'New' })); await user.type(await screen.findByLabelText('Defect number'), 'PRIVATE retained declaration'); }
 describe('T-S8-004 defect workspace — authored, not executed', () => {
     it('saves an incomplete unassessed declaration then establishes current edit rights from owning GET', async () => {
         const { fetch } = transport(), user = await open();
@@ -121,13 +121,13 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
     it('keeps and explicitly discards unsaved declarations without automatic commands', async () => {
         const { fetch } = transport(), user = await open();
         await editNew(user);
-        await user.click(screen.getByRole('button', { name: 'Back to declarations' }));
+        await user.click(screen.getByRole('button', { name: 'Back to list' }));
         await user.click(screen.getByRole('button', { name: 'Keep editing' }));
         expect(screen.getByLabelText('Defect number')).toHaveValue('PRIVATE retained declaration');
         const unload = new Event('beforeunload', { cancelable: true });
         window.dispatchEvent(unload);
         expect(unload.defaultPrevented).toBe(true);
-        await user.click(screen.getByRole('button', { name: 'Back to declarations' }));
+        await user.click(screen.getByRole('button', { name: 'Back to list' }));
         await user.click(screen.getByRole('button', { name: 'Discard draft' }));
         await screen.findByText('SYN-001');
         expect(writes(fetch)).toHaveLength(0);
@@ -161,7 +161,7 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
         await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Defect records or current access are unavailable/);
         // U-07: an unknown or refused result no longer locks leaving; the frozen command stays in the page.
-        expect(screen.getByRole('button', { name: 'Back to declarations' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Back to list' })).toBeEnabled();
         state.sessionDenied = false;
         state.denyAfterReceipt = false;
         await user.click(screen.getByRole('button', { name: 'Retry source read' }));
@@ -180,9 +180,9 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
         const user = userEvent.setup();
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         await screen.findByText(/Linked equipment changed after this declaration/);
-        expect(screen.getByLabelText('Declared criticality value state')).toHaveValue('Missing');
+        expect(screen.getByLabelText('Declared criticality')).toHaveValue('');
+        expect(screen.getByLabelText('Declared criticality: Unknown')).not.toBeChecked();
         expect(screen.queryByText('Synthetic equipment')).not.toBeInTheDocument();
-        await user.selectOptions(screen.getByLabelText('Declaration notes value state'), 'Known');
         await user.type(screen.getByLabelText('Declaration notes'), 'Retain exact equipment provenance');
         await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Declaration outcome recorded for revision/);

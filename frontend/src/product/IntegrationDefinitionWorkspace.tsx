@@ -24,6 +24,7 @@ import { navigateTo } from './app-navigation';
 import { ReturnedNotice } from '../components/ReturnedNotice'
 import { BackToList } from '../components/BackToList'
 import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText, type GridCommand } from '../components/patterns'
+import { occurring } from './ListGrid'
 
 // connector-catalog and integration-mapping; 63.02 §3-7. Two lists of definitions with the same life: draft, review by another person, new
 // version, retirement. Approval covers the text. The
@@ -132,10 +133,11 @@ function Surface({ route, editing, language, onLanguage, go }: { route: Definiti
         : <DefinitionGrid<GridRow> id={`definitions-${screen}`} label={x.s.list} language={language} rows={rows} rowKey={v => v.id} selected={id}
             onSelect={key => go(`/app/${screen}?id=${key}`)} titleHeader={i.definitions} rowTitle={v => v.title} rowMeta={v => v.code}
             search={query} onSearch={setQuery} commands={commands} empty={!page.items.length ? t.empty : undefined}
-            columns={[{ key: 'state', header: patternText('status', undefined, language), cell: v => <State state={v.state} x={x}/> },
-              { key: 'version', header: i.versionNo, cell: v => v.versionNo },
-              { key: 'detail', header: catalog ? i.connectorType : i.connector, cell: v => v.detail },
-              { key: 'runtime', header: i.runtime, cell: v => v.runtime }]}
+            // PO6-D (UAT 23.12.2026 "Filtre düğmesi yok"): state, connector and runtime carry column filters, so the grid offers its Filter button.
+            columns={[{ key: 'state', header: patternText('status', undefined, language), cell: v => <State state={v.state} x={x}/>, value: v => v.state, filter: occurring(rows, v => v.state, s => definitionState(s as Head['state'], x)) },
+              { key: 'version', header: i.versionNo, cell: v => v.versionNo, value: v => v.versionNo, align: 'end' },
+              { key: 'detail', header: catalog ? i.connectorType : i.connector, cell: v => v.detail, value: v => v.detail, filter: { kind: 'text' } },
+              { key: 'runtime', header: i.runtime, cell: v => v.runtime, value: v => v.runtime, filter: occurring(rows, v => v.runtime, s => s) }]}
             toolbar={(offset > 0 || page.hasMore) ? <><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
               <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></> : undefined}
             // UAT5: a new definition and the draft editor open in the side panel; the list stays in view (PO 030 "Ayar ve tanım").
