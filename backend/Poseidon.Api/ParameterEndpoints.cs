@@ -273,7 +273,8 @@ public static partial class ParameterEndpoints
         var now = ParameterValuePolicy.Micro(http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow());
         if (command!.ExpectedVersion == null || command.DefinitionVersion == null) return await Fail(http, "ParameterCommand", 400, "invalid_request");
         var definition = ParameterRegistry.Find(command.Key);
-        if (definition == null) return await Fail(http, "ParameterCommand", 404, "resource_not_found");
+        // PO6-B: a value owned by its own screen (account.invite_hours) is never proposed through the generic registry.
+        if (definition == null || OwnedByScreen.Contains(definition.Key)) return await Fail(http, "ParameterCommand", 404, "resource_not_found");
         var (proposal, errors) = ParameterValuePolicy.Propose(definition, command.DefinitionVersion.Value, command.ScopeKind, command.Applicability,
             command.ValueMode, command.Value, command.EffectiveFrom, command.EffectiveTo, command.Reason, now);
         // An exact retry is judged at its original acceptance instant, so an elapsed effectiveFrom
@@ -325,9 +326,12 @@ public static partial class ParameterEndpoints
             return await ParameterWriter.KeyBoundAsync(db, key!, ct)
                 ? await Fail(http, "ParameterCommand", 409, "idempotency_key_reused", resource: id)
                 : await Fail(http, "ParameterCommand", 400, "invalid_request", resource: id);
-        var scope = await db.ParameterRoots.AsNoTracking().Where(x => x.Id == id).Select(x => new { x.ScopeKind, x.ScopeId }).SingleOrDefaultAsync(ct);
+        var scope = await db.ParameterRoots.AsNoTracking().Where(x => x.Id == id).Select(x => new { x.ScopeKind, x.ScopeId, x.Key }).SingleOrDefaultAsync(ct);
         if (scope == null || scope.ScopeKind == "VESSEL" && !await actor.Scope(db.Vessels.AsNoTracking()).AnyAsync(v => v.Id == scope.ScopeId, ct))
             return await Fail(http, "ParameterCommand", 404, "resource_not_found", resource: id);
+        // PO6-B: a proposal for a value owned by its own screen (opened before that rule) can still be rejected, never approved:
+        // nothing reads the generic value, so an approval would record a decision without effect.
+        if (approve && OwnedByScreen.Contains(scope.Key)) return await Fail(http, "ParameterCommand", 404, "resource_not_found", resource: id);
         var now = ParameterValuePolicy.Micro(http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow());
         var result = await ParameterWriter.DecideAsync(db, actor.Id, key!, id, command.ExpectedVersion.Value, revision, approve, reason, now,
             async () => await Revalidate(http, actor, permission)() && HumanMembership.Is(http, actor), ct);

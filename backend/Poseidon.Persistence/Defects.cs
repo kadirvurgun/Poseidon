@@ -6,12 +6,15 @@ namespace Poseidon.Persistence;
 // effectiveness assessment or safety decision is represented by these rows.
 public sealed class Defect : ITenantEntity
 {
+    public const string NumberIndex="UX_Defect_Number";
     public Guid TenantId {get;set;}
     public Guid VesselId {get;set;}
     public Guid Id {get;set;}
     public long Revision {get;set;}=1;
     public uint Version {get;set;}
     public string FieldsJson {get;set;}="{}";
+    // PO6-A: DefectPolicy.NumberKey of the declared number; unique per tenant and vessel. Null without a number.
+    public string? DefectNoKey {get;set;}
     public Guid? AssetId {get;set;}
     public long? AssetRevision {get;set;}
     public long? AssetVersion {get;set;}
@@ -63,7 +66,8 @@ internal static class DefectStorage
             b.HasOne<Vessel>().WithMany().HasForeignKey(r=>new{r.TenantId,r.VesselId}).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<AssetRevision>().WithMany().HasForeignKey(r=>new{r.TenantId,r.VesselId,r.AssetId,r.AssetRevision})
                 .HasConstraintName("FK_Defect_AssetRevision").OnDelete(DeleteBehavior.Restrict);
-            b.HasIndex(r=>new{r.TenantId,r.VesselId,r.SavedAt,r.Id});b.Property(r=>r.FieldsJson).HasColumnType("text");b.Property(r=>r.SourceVersion).HasMaxLength(192);
+            b.HasIndex(r=>new{r.TenantId,r.VesselId,r.SavedAt,r.Id});b.Property(r=>r.FieldsJson).HasColumnType("text");
+            b.Property(r=>r.DefectNoKey).HasMaxLength(256);b.HasIndex(r=>new{r.TenantId,r.VesselId,r.DefectNoKey}).IsUnique().HasFilter("\"DefectNoKey\" IS NOT NULL").HasDatabaseName(Defect.NumberIndex);b.Property(r=>r.SourceVersion).HasMaxLength(192);
             b.Property(r=>r.Hash).HasMaxLength(64);b.Property(r=>r.AssetHash).HasMaxLength(64);b.Property(r=>r.Provenance).HasMaxLength(32);
         });
         model.Entity<DefectRevision>(b=> {

@@ -53,16 +53,21 @@ public sealed class MigrationRollbackTests
     {
         var migration = new Migrations.Wave10CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
         // Kinds added after wave 10 (CyberInventoryRuleKind, QA RAD-005; SmsReview, NP-11; TugWeather and CrewRest, NP-02) are not in its list.
-        var up = UncheckedRuleList(migration); Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds.Except([Poseidon.Domain.CompanyRulePolicy.CyberInventory, Poseidon.Domain.CompanyRulePolicy.SmsReview, Poseidon.Domain.CompanyRulePolicy.TugWeather, Poseidon.Domain.CompanyRulePolicy.CrewRest]), kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
+        var up = UncheckedRuleList(migration); Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds.Except([Poseidon.Domain.CompanyRulePolicy.CyberInventory, Poseidon.Domain.CompanyRulePolicy.SmsReview, Poseidon.Domain.CompanyRulePolicy.TugWeather, Poseidon.Domain.CompanyRulePolicy.CrewRest, Poseidon.Domain.CompanyRulePolicy.ReportSchedule]), kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
         // The newest step checks the complete list against every row, so a rollback and the way up again keep the rules of later kinds.
+        // NP-10 adds REPORT_SCHEDULE_RULE (ReportSchedulePauseMasterSignature), the newest complete list.
+        var latest = new Migrations.ReportSchedulePauseMasterSignature { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        var check = Assert.Single(latest.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", check, StringComparison.Ordinal));
         var newest = new Migrations.TugWeather { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
-        var check = Assert.Single(newest.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", check, StringComparison.Ordinal));
+        // The previous complete list (TugWeather) is unchecked since REPORT_SCHEDULE_RULE exists, so the way back and up again keeps those rows (CI Wave8MigrationTests).
+        Assert.DoesNotContain("'REPORT_SCHEDULE_RULE'", UncheckedRuleList(newest), StringComparison.Ordinal);
+        Assert.Contains("rest_signature_authority_rollback_refused", Assert.IsType<SqlOperation>(latest.DownOperations[0]).Sql, StringComparison.Ordinal);
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
         // Going back over the weather package loses history and brings withdrawn drafts back to life: it refuses first while either exists (second safety QA).
         var refusal = Assert.IsType<SqlOperation>(newest.DownOperations[0]).Sql; Assert.Contains("tug_weather_rollback_refused", refusal, StringComparison.Ordinal); Assert.Contains("evidence_withdrawal_rollback_refused", refusal, StringComparison.Ordinal); Assert.Contains("readiness_change_rollback_refused", refusal, StringComparison.Ordinal);
         // Going back over the inventory rule kind keeps its rows, and so does going back over the weather limits (NP-02): the older list holds for new and changed rows only.
-        foreach (var (last, kind) in new (Migration, string)[] { (newest, "TUG_WEATHER_LIMITS"), (newest, "CREW_REST_RULE"), (new Migrations.SmsReviewsAndCrewAppraisals { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, "SMS_REVIEW_INTERVAL"), (new Migrations.CyberInventoryRuleKind { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, "CYBER_INVENTORY_RULE") })
+        foreach (var (last, kind) in new (Migration, string)[] { (latest, "REPORT_SCHEDULE_RULE"), (newest, "TUG_WEATHER_LIMITS"), (newest, "CREW_REST_RULE"), (new Migrations.SmsReviewsAndCrewAppraisals { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, "SMS_REVIEW_INTERVAL"), (new Migrations.CyberInventoryRuleKind { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, "CYBER_INVENTORY_RULE") })
         {
             Assert.DoesNotContain(last.DownOperations, o => o is AddCheckConstraintOperation { Table: "CompanyRules" } or DeleteDataOperation);
             var back = Assert.Single(last.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql;

@@ -14,6 +14,7 @@ import { CompliancePassport } from './CompliancePassport';
 import { RegulatoryProfile, type ProfileDiscardHandle } from './RegulatoryProfile';
 import { editorCopy } from './editor-copy';
 import { loginHref, readLocation, useWorkspaceLocation } from './workspace-location';
+import { splitFormHref } from './form-target';
 import { TodayWorkspace } from './TodayWorkspace';
 import { isSeparateWorkspaceDestination } from './workspace-search-api';
 import { AuditWorkspace } from './AuditWorkspace';
@@ -252,10 +253,12 @@ export function ProductApp() {
             guard(() => { committed?.(); closeEditor(); navigateTo(href); });
             return;
         }
-        const next = readLocation(href);
+        // PO6-A: a row menu asks for a form with `#edit` (formHref). The address itself is read without it, and the form part is put back
+        // after the move, so the register opens the record with its fields instead of refusing the address and doing nothing.
+        const { address, form } = splitFormHref(href), next = readLocation(address);
         if (next.invalid || (next.tab === 'companies' && !user?.canReadCompanies))
             return;
-        guard(() => { committed?.(); closeEditor(); move(next); setDrawer(false); setDetail({ state: 'loading' }); setRecords({ state: 'loading' }); setOffset(0); setSearch(''); setSearchInput(''); setAttempt(v => v + 1); document.getElementById('product-main')?.focus(); });
+        guard(() => { committed?.(); closeEditor(); move(next); if (form) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + form); setDrawer(false); setDetail({ state: 'loading' }); setRecords({ state: 'loading' }); setOffset(0); setSearch(''); setSearchInput(''); setAttempt(v => v + 1); document.getElementById('product-main')?.focus(); });
     };
     // DESIGN-02 (Detail.dc.html): an open vessel is a record page: its title, its record actions in the title row (no "new
     // record" on a record page), the key facts once, then stacked section cards.

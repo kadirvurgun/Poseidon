@@ -39,6 +39,7 @@ import './enterprise.css';
 import './design-shell.css';
 import './enterprise-rail.css';
 import './app-shell.css';
+import './control-alignment.css';
 const labels: Record<string, {
     tr: string;
     en: string;
@@ -128,7 +129,7 @@ const labels: Record<string, {
     'operational-control-library': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3102"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3102"), icon: FileCheck2, group: 'assurance' },
     'verification-gates': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3103"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3103"), icon: FileCheck2, group: 'assurance' },
     'applicability-rule-builder': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3104"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3104"), icon: FileCheck2, group: 'assurance' },
-    'my-vessel': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2501"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2501"), icon: Ship, group: 'operations' },
+    'my-vessel': { tr: sourceText("tr", "pairs.m_a2e0002000000005"), en: sourceText("en", "pairs.m_a2e0002000000005"), icon: Ship, group: 'operations' },
     'tug-workspace': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2502"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2502"), icon: Anchor, group: 'operations' },
     'operations-workspace': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2503"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2503"), icon: LayoutDashboard, group: 'operations' },
     'ship-operations': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2504"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2504"), icon: ClipboardList, group: 'operations' },
@@ -177,7 +178,7 @@ const labels: Record<string, {
     'safety-culture-pulse': { tr: sourceText("tr", "pairs.m_13b0000000000006"), en: sourceText("en", "pairs.m_13b0000000000006"), icon: ShieldCheck, group: 'assurance' },
     'customer-value': { tr: sourceText("tr", "pairs.m_13b0000000000007"), en: sourceText("en", "pairs.m_13b0000000000007"), icon: Gauge, group: 'workspace' },
     'poseidon-copilot': { tr: sourceText("tr", "pairs.m_13b0000000000008"), en: sourceText("en", "pairs.m_13b0000000000008"), icon: BookOpen, group: 'assurance' },
-    'mobile-task-center': { tr: sourceText("tr", "pairs.m_13a0000000000001"), en: sourceText("en", "pairs.m_13a0000000000001"), icon: ClipboardList, group: 'workspace' },
+    'mobile-task-center': { tr: sourceText("tr", "pairs.m_a2e0002000000002"), en: sourceText("en", "pairs.m_a2e0002000000002"), icon: ClipboardList, group: 'workspace' },
     'seafarer-welfare': { tr: sourceText("tr", "pairs.m_13a0000000000002"), en: sourceText("en", "pairs.m_13a0000000000002"), icon: Users, group: 'operations' },
     'confidential-reporting': { tr: sourceText("tr", "pairs.m_13a0000000000003"), en: sourceText("en", "pairs.m_13a0000000000003"), icon: ShieldCheck, group: 'assurance' },
     'qr-asset-scan': { tr: sourceText("tr", "pairs.m_13a0000000000004"), en: sourceText("en", "pairs.m_13a0000000000004"), icon: Wrench, group: 'operations' },
@@ -290,6 +291,9 @@ const labels: Record<string, {
     'payroll-expenses': { tr: sourceText("tr", "pairs.m_a140000000000002"), en: sourceText("en", "pairs.m_a140000000000002"), icon: ClipboardList, group: 'operations' },
     'payroll-allotments': { tr: sourceText("tr", "pairs.m_a140000000000003"), en: sourceText("en", "pairs.m_a140000000000003"), icon: ClipboardList, group: 'operations' },
     'wage-scales': { tr: sourceText("tr", "pairs.m_a140000000000004"), en: sourceText("en", "pairs.m_a140000000000004"), icon: ClipboardList, group: 'workspace' },
+    // NP-08 API keys; NP-15 AIS positions and map.
+    'api-keys': { tr: sourceText("tr", "pairs.m_a080000000000001"), en: sourceText("en", "pairs.m_a080000000000001"), icon: Upload, group: 'workspace' },
+    'ais-map': { tr: sourceText("tr", "pairs.m_a150000000000001"), en: sourceText("en", "pairs.m_a150000000000001"), icon: Ship, group: 'operations' },
     // MD-03: company lists.
     'ports': { tr: sourceText("tr", "pairs.m_d3f1000000000006"), en: sourceText("en", "pairs.m_d3f1000000000006"), icon: Anchor, group: 'workspace' },
     'suppliers': { tr: sourceText("tr", "pairs.m_d3f1000000000007"), en: sourceText("en", "pairs.m_d3f1000000000007"), icon: Building2, group: 'workspace' },

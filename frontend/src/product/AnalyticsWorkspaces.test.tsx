@@ -72,6 +72,8 @@ it('reads closed routes and builds source links', () => {
   expect(defaultPeriod(decodeReportLibrary(reports()).items[0], new Date('2026-12-04T23:00:00Z'))).toEqual({ from: '2026-12-04', to: '2027-01-03' })
   expect(indicatorHref('tug.jobs.open', tug)).toBe(`/app/tug-job-board?vessel=${tug}`)
   expect(rowHref('STD-05', { vesselId: ship, sourceId: source, cells: [], withheld: [] })).toBe(`/app/safety-events?vessel=${ship}&event=${source}`)
+  // NP-10: an office training item or a management review has no vessel and no page to open.
+  expect(rowHref('STD-07', { vesselId: null, sourceId: source, cells: [], withheld: [] })).toBeNull()
 })
 
 it('dashboard shows a partial count as a lower bound and missing data as unknown without a bar', async () => {
@@ -84,7 +86,11 @@ it('dashboard shows a partial count as a lower bound and missing data as unknown
   const [known, unknown] = within(breakdown).getAllByRole('listitem')
   expect(known.querySelector('.analytics-track > span')).not.toBeNull()
   expect(unknown).toHaveTextContent('No data (no record in this module)'); expect(unknown.querySelector('.analytics-track > span')).toBeNull()
-  await userEvent.click(within(tiles[1] as HTMLElement).getByRole('button', { name: 'Show by vessel' }))
+  // UI-ALIGN-20261223: coverage and the card action sit together in the card foot; the action is a button, not an inline link.
+  const action = within(tiles[1] as HTMLElement).getByRole('button', { name: 'Show by vessel' })
+  expect(action.closest('.analytics-tile-foot')).not.toBeNull()
+  expect(action).toHaveAttribute('data-variant', 'outline')
+  await userEvent.click(action)
   expect(within(screen.getByTestId('dashboard-breakdown')).getAllByRole('listitem')).toHaveLength(1)
   // Tug jobs do not apply to the ship: neither zero nor unknown.
   expect(within(screen.getByRole('table')).getByRole('row', { name: /FIC-1/ })).toHaveTextContent('Not in scope')

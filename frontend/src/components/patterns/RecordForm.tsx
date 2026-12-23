@@ -163,13 +163,32 @@ export function RecordFormActions({ start, draft, submit, label, sticky = false,
     observer?.observe(box)
     return () => { observer?.disconnect(); page.style.scrollPaddingBlockEnd = '' }
   }, [sticky])
+  // PO6-D form action standard (docs/design/form-actions-standard.md): every button of the bar stands together at its end, in the order
+  // Cancel · Save draft · Save, also when the bar is not fixed to the bottom of the window.
   if (!sticky) return <div className="record-form-actions" role="group" aria-label={label}>
-    {start}<span className="record-form-actions__spacer"/>{draft}{submit}
+    <span className="record-form-actions__spacer"/>{start}{draft}{submit}
   </div>
   const text = problems?.length ? <Button type="button" variant="link" onClick={() => document.getElementById(problems[0].fieldId)?.focus()}>{fixFieldsText(t, problems.length)}</Button> : note
   return <div ref={bar} className="record-form-actions record-form-actions--sticky" role="group" aria-label={label}>
     {text && <span className="record-form-actions__note">{text}</span>}<span className="record-form-actions__spacer"/>{start}{draft}{submit}
   </div>
+}
+/**
+ * PO6-D form action standard (docs/design/form-actions-standard.md): the one action bar of a record form. At the bottom right, fixed to the
+ * window while the form is longer than it, in the order "Cancel · Save draft · Save" ("Cancel · Save" when the form keeps no draft). The primary
+ * action is always called "Save"; a screen whose save does something more says so in `note` or its description, not in the button.
+ * `onSave` absent: the Save button submits the surrounding <form>.
+ */
+export function FormActionBar({ language, onCancel, onDraft, onSave, busy = false, saveDisabled = false, draftDisabled = false, problems, note, sticky = true, label }: {
+  language?: Locale; onCancel?: () => void; onDraft?: () => void; onSave?: () => void; busy?: boolean; saveDisabled?: boolean; draftDisabled?: boolean
+  problems?: readonly FormErrorItem[]; note?: ReactNode; sticky?: boolean; label?: string
+}) {
+  const t = usePatternText(language)
+  // No wrapper element: the bar stays a direct child of the form, so that position: sticky holds it at the bottom of the window.
+  return <RecordFormActions sticky={sticky} language={language} label={label ?? t('form.actions')} problems={problems} note={note}
+      start={onCancel && <Button type="button" variant="outline" disabled={busy} onClick={onCancel} data-action="cancel">{t('form.cancel')}</Button>}
+      draft={onDraft && <Button type="button" variant="outline" disabled={busy || draftDisabled} onClick={onDraft} data-action="draft">{t('form.saveDraft')}</Button>}
+      submit={<Button type={onSave ? 'button' : 'submit'} disabled={busy || saveDisabled} onClick={onSave} data-action="save">{busy ? t('form.saving') : t('form.save')}</Button>}/>
 }
 /**
  * DESIGN-06: how a form asks for what is missing. Save stays open and an untouched form warns about nothing. Pressing Save with open

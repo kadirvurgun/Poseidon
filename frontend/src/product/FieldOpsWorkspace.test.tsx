@@ -196,8 +196,18 @@ it('opens the daily logs of every tug as records; New starts a log and a submitt
   expect(await rowCommands(document, 'Other')).toEqual(['View', 'Edit']); expect(await rowCommands(document, '08–16')).toEqual(['View'])
   await user.click(screen.getByRole('button', { name: 'New' }))
   expect(location.search).toBe(`?vessel=${vessel}&new=1&list=all`)
-  await user.click(await screen.findByRole('button', { name: 'Create daily log' }))
+  await user.click(await screen.findByRole('button', { name: 'Save' }))
   await waitFor(() => expect(commands).toHaveLength(1)); await waitFor(() => expect(location.search).toMatch(/&id=[0-9a-f-]{36}&mode=edit&list=all$/))
+})
+
+it('PO UAT 23.12.2026: a new daily log and a new drydock package end with "Cancel · Save", never "Create ..."', async () => {
+  for (const address of [`/app/tug-daily-log?vessel=${vessel}&new=1`, `/app/drydock-planning?vessel=${vessel}&new=1`]) {
+    cleanup(); history.replaceState(null, '', address); render(<FieldOpsWorkspace/>)
+    const save = await screen.findByRole('button', { name: 'Save' }), bar = save.closest('.record-form-actions') as HTMLElement
+    expect(bar).toHaveClass('record-form-actions--sticky')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Save'])
+    expect(screen.queryByRole('button', { name: /^Create / })).toBeNull()
+  }
 })
 
 it('offers no step on the saved log or package while its form is open; Save names a wrong value and sends nothing', async () => {

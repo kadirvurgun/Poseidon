@@ -197,6 +197,24 @@ describe('HR talent screens', () => {
     await user.click(screen.getByRole('button', { name: 'Retired' })); expect(new URLSearchParams(window.location.search).get('state')).toBe('Retired')
   })
 
+  // PO6-A item 6 (PO UAT 23.12.2026): Edit on a position did not open its form; the route change reloaded the page and dropped the open edit.
+  it('opens the edit form of a position from its row and keeps it open', async () => {
+    const position = { id: id(40), code: 'FIC-2O', title: 'FICTIONAL second officer', department: 'FICTIONAL deck', rankLevel: null, requiredCertificates: [], requiredCompetences: [], state: 'Active',
+      updatedAt: at, revision: 1, version: 4, allowedActions: ['Edit', 'Retire'], linkedPositionIds: [] }
+    const catalog = { items: [position], truncated: false, vesselPositions: [], vesselPositionsTruncated: false, capabilities: caps() }
+    const reads: string[] = []
+    serve('/app/position-definitions', route => { reads.push(route); return route.startsWith('hr/position-definitions/') ? [] : route.startsWith('hr/position-definitions') ? catalog : undefined })
+    render(<HrTalentWorkspace/>)
+    const row = (await screen.findByRole('button', { name: 'FICTIONAL second officer' })).closest('tr')!
+    const before = reads.filter(r => r.startsWith('hr/position-definitions') && !r.includes('/')).length
+    await rowAction(row, 'Edit')
+    const title = await screen.findByLabelText('Title (required)')
+    expect(title).toHaveValue('FICTIONAL second officer')
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(screen.getByLabelText('Title (required)')).toHaveValue('FICTIONAL second officer')
+    expect(reads.filter(r => r.startsWith('hr/position-definitions') && !r.includes('/')).length).toBe(before)
+  })
+
   it('creates a catalog position with its code and keeps the code on later edits', async () => {
     const catalog = { items: [], truncated: false, vesselPositions: [], vesselPositionsTruncated: false, capabilities: caps() }
     const sent = serve('/app/position-definitions', route => route === 'hr/position-definitions' ? catalog : undefined), user = userEvent.setup()
@@ -207,5 +225,23 @@ describe('HR talent screens', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(sent[0]).toEqual({ method: 'POST', path: 'hr/position-definitions', body: { expectedVersion: null, code: 'FIC-2O', title: 'FICTIONAL second officer', department: null, rankLevel: null,
       requiredCertificates: ['FIC-CERT-1', 'FIC-CERT-2'], requiredCompetences: [], reason: null } })
+  })
+})
+
+// PO6-D (PO UAT 23.12.2026 "Filtre düğmesi yok"): the position columns carry filters, so the grid shows its Filter button and filters by state.
+describe('PO6-D position filters', () => {
+  it('shows the Filter button on position definitions and filters by a column', async () => {
+    const position = (n: number, code: string, title: string, department: string) => ({ id: id(n), code, title, department, rankLevel: null,
+      requiredCertificates: [], requiredCompetences: [], state: 'Active', updatedAt: at, revision: 1, version: 4, allowedActions: [], linkedPositionIds: [] })
+    const catalog = { items: [position(40, 'FIC-2O', 'FICTIONAL second officer', 'FICTIONAL deck'), position(41, 'FIC-CE', 'FICTIONAL chief engineer', 'FICTIONAL engine')], truncated: false, vesselPositions: [], vesselPositionsTruncated: false, capabilities: caps() }
+    serve('/app/position-definitions', route => route.startsWith('hr/position-definitions/') ? [] : route.startsWith('hr/position-definitions') ? catalog : undefined); const user = userEvent.setup()
+    render(<HrTalentWorkspace/>)
+    await screen.findByRole('button', { name: 'FICTIONAL second officer' })
+    const toggle = document.querySelector<HTMLButtonElement>('[data-grid-id="hr-position-catalog"] .entity-grid__filter-toggle')!
+    expect(toggle).not.toBeNull()
+    await user.click(toggle)
+    await user.selectOptions(screen.getByRole('combobox', { name: /Department/ }), 'FICTIONAL engine')
+    expect(screen.queryByRole('button', { name: 'FICTIONAL second officer' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'FICTIONAL chief engineer' })).toBeInTheDocument()
   })
 })

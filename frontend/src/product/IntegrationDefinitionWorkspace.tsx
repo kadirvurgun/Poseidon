@@ -12,6 +12,7 @@ import { authName, blockerText, definitionState, eventName, healthText, integrat
 import { integrationRunApi, type ActivationPage, type Run, type RunOptions, type RunPage } from './integration-run-api'
 import { ConnectorUses, RunDetail, RunList, runsHref } from './IntegrationRuns'
 import { personName } from './management-review-view'
+import { isSystemActor } from './hr-api'
 import { failureKind, freezeRiskCommand, sendRiskCommand, type RiskAttempt } from './risk-api'
 import { RiskBanner, RiskReason, reasonValid, type RiskIssue } from './RiskWorkspaceParts'
 import { utc } from './safety-screens-view'
@@ -23,6 +24,7 @@ import { navigateTo } from './app-navigation';
 import { ReturnedNotice } from '../components/ReturnedNotice'
 import { BackToList } from '../components/BackToList'
 import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText, type GridCommand } from '../components/patterns'
+import { occurring } from './ListGrid'
 
 // connector-catalog and integration-mapping; 63.02 §3-7. Two lists of definitions with the same life: draft, review by another person, new
 // version, retirement. Approval covers the text. The
@@ -131,10 +133,11 @@ function Surface({ route, editing, language, onLanguage, go }: { route: Definiti
         : <DefinitionGrid<GridRow> id={`definitions-${screen}`} label={x.s.list} language={language} rows={rows} rowKey={v => v.id} selected={id}
             onSelect={key => go(`/app/${screen}?id=${key}`)} titleHeader={i.definitions} rowTitle={v => v.title} rowMeta={v => v.code}
             search={query} onSearch={setQuery} commands={commands} empty={!page.items.length ? t.empty : undefined}
-            columns={[{ key: 'state', header: patternText('status', undefined, language), cell: v => <State state={v.state} x={x}/> },
-              { key: 'version', header: i.versionNo, cell: v => v.versionNo },
-              { key: 'detail', header: catalog ? i.connectorType : i.connector, cell: v => v.detail },
-              { key: 'runtime', header: i.runtime, cell: v => v.runtime }]}
+            // PO6-D (UAT 23.12.2026 "Filtre düğmesi yok"): state, connector and runtime carry column filters, so the grid offers its Filter button.
+            columns={[{ key: 'state', header: patternText('status', undefined, language), cell: v => <State state={v.state} x={x}/>, value: v => v.state, filter: occurring(rows, v => v.state, s => definitionState(s as Head['state'], x)) },
+              { key: 'version', header: i.versionNo, cell: v => v.versionNo, value: v => v.versionNo, align: 'end' },
+              { key: 'detail', header: catalog ? i.connectorType : i.connector, cell: v => v.detail, value: v => v.detail, filter: { kind: 'text' } },
+              { key: 'runtime', header: i.runtime, cell: v => v.runtime, value: v => v.runtime, filter: occurring(rows, v => v.runtime, s => s) }]}
             toolbar={(offset > 0 || page.hasMore) ? <><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
               <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></> : undefined}
             // UAT5: a new definition and the draft editor open in the side panel; the list stays in view (PO 030 "Ayar ve tanım").
@@ -172,6 +175,8 @@ type GridRow = { id: string; code: string; title: string; state: Head['state']; 
 
 function Detail({ head, x, busy, command, onEdit, onClose, problem, children }: { head: Head; x: IntegrationCopy; busy: boolean; command: Command; onEdit: () => void; onClose: () => void; problem: string | null; children: ReactNode }) {
   const { i, r: t } = x, [reason, setReason] = useState(''), ready = !busy && reasonValid(reason), { version: expectedVersion, contentHash } = head
+  // PO6-A: a step of the administrative import (seed) is the system, never a person.
+  const who = (id: string) => isSystemActor(id) ? i.systemActor : personName(id, head.people, x)
   const decide = (decision: string) => command('POST', `/${head.id}/decision`, { expectedVersion, contentHash, decision, reason: reason.trim() })
   const step = (suffix: 'revise' | 'retire') => command('POST', `/${head.id}/${suffix}`, { expectedVersion, reason: reason.trim() })
   const stage = head.state === 'DRAFT' || head.state === 'RETURNED' ? 'draft' as const : head.state === 'IN_REVIEW' ? 'review' as const : head.state === 'APPROVED' ? 'published' as const : 'unknown' as const
@@ -186,14 +191,14 @@ function Detail({ head, x, busy, command, onEdit, onClose, problem, children }: 
     {head.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{head.missing.map(code => <li key={code} data-missing={code}>{missingText(code, x)}</li>)}</ul></>}
     <EnterpriseActions>{head.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}
       {head.canSubmit && <Button disabled={busy} onClick={() => command('POST', `/${head.id}/submit`, { expectedVersion, contentHash })}>{t.submit}</Button>}</EnterpriseActions>
-    <ReturnedNotice state={head.state} history={head.history} person={id => personName(id, head.people, x)}/>
+    <ReturnedNotice state={head.state} history={head.history} person={who}/>
     {head.state === 'IN_REVIEW' && <FourEyesNote>{i.independent}</FourEyesNote>}
     {(head.canDecide || head.canRevise || head.canRetire) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/><EnterpriseActions>
       {head.canDecide && <><ConfirmAction label={i.approveText} disabled={!ready} onConfirm={() => decide('APPROVE')}/><Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button>
         <ConfirmAction variant="outline" label={t.reject} disabled={!ready} onConfirm={() => decide('REJECT')}/></>}
       {head.canRevise && <Button variant="outline" disabled={!ready} onClick={() => step('revise')}>{i.revise}</Button>}
       {head.canRetire && <ConfirmAction variant="outline" label={i.retire} disabled={!ready} onConfirm={() => step('retire')}/>}</EnterpriseActions></div>}
-    <details><summary>{t.revisions}</summary><ul>{head.history.map(e => <li key={e.revision}>{e.revision} · {i.versionNo} {e.versionNo} · {eventName(e.reasonCode, x)} · {definitionState(e.state, x)} · {personName(e.actorId, head.people, x)} · {utc(e.savedAt)}
+    <details><summary>{t.revisions}</summary><ul>{head.history.map(e => <li key={e.revision}>{e.revision} · {i.versionNo} {e.versionNo} · {eventName(e.reasonCode, x)} · {definitionState(e.state, x)} · {who(e.actorId)} · {utc(e.savedAt)}
       {e.reason && <> · {e.reason}</>}</li>)}</ul></details>
   </DefinitionPanel>
 }

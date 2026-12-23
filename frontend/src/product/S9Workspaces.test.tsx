@@ -106,7 +106,9 @@ describe('DEV-062 voice event draft workspace', () => {
     render(<VoiceEventDraftWorkspace/>)
     const detail = await screen.findByTestId('voice-detail')
     expect(screen.getByTestId('voice-privacy')).toHaveTextContent('audio is not stored')
-    expect(within(detail).getByText(/TYPE_EXPLICIT/)).toBeInTheDocument()
+    // PO6-C: the rule of a suggestion is named in words, never as the raw code.
+    expect(within(detail).getByText(/Type named in the note/)).toBeInTheDocument()
+    expect(within(detail).queryByText(/TYPE_EXPLICIT/)).toBeNull()
     expect(detail.querySelector('[data-field="eventType"]')).toHaveAttribute('data-origin', 'EXTRACTED')
     expect(within(detail).getByRole('status')).toHaveTextContent('When it happened')
     // Nothing missing may be confirmed.

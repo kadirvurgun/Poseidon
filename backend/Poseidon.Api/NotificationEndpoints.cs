@@ -22,7 +22,7 @@ public sealed class NotificationSettings
 public sealed record NotificationDto(Guid Id, Guid VesselId, Guid SourceId, long SourceRevision, string RuleKey,
     string PolicyVersion, string SourceState, string Severity, bool Mandatory, Guid RecipientRoleId, Guid? EscalationRoleId,
     DateOnly? DueDate, DateTimeOffset CreatedAt, DateTimeOffset? EscalateAt, string State, long Revision, uint Version,
-    string Provenance = "ConfiguredUnverified");
+    string Provenance = "ConfiguredUnverified", Guid? EscalationRuleId = null, string? EscalationTarget = null, string? EscalationIssue = null);
 // QuietHoursState: NotConfigured | Inactive | Active | Unavailable. Active defers only optional
 // notices raised inside the window until QuietUntil; mandatory/Critical routes are always returned.
 public sealed record NotificationInboxDto(NotificationDto[] Items, int Offset, bool HasMore, string PolicyState, string Delivery,
@@ -42,6 +42,16 @@ public static class NotificationEndpoints
     internal static bool CanRead(TrustedActor? actor) => actor != null && actor.CanRead && actor.HasWriteAttribution &&
         new[] { "notification.read", "maintenance.read", "equipment.read" }.All(actor.Permissions.Contains);
     private static bool Manage(TrustedActor? actor, Guid vessel) => CanRead(actor) && actor!.CanEditVessel(vessel) && actor.Permissions.Contains("notification.manage");
+    // FINAL-CLEANUP-20261223: the roles and memberships of non-service people who hold the notification read permissions and reach the vessel.
+    // The engine escalates to a tenant rule's target only when it is one of these (otherwise TargetUnavailable).
+    private static readonly string[] ReadPermissions = ["directory.read", "notification.read", "maintenance.read", "equipment.read"];
+    internal static NotificationEscalationReaders Readers(FederationSettings settings, Guid tenant, Guid vessel)
+    {
+        var people = settings.People(tenant).Where(m => m.ActorId != Guid.Empty && m.ActorKind != "Service" && m.Permissions != null &&
+            ReadPermissions.All(m.Permissions.Contains) && (m.TenantWideManage || m.TenantWideRead || (m.VesselGrants ?? []).Any(g => g.VesselId == vessel))).ToArray();
+        return new([.. people.Where(m => ActorResolver.TrustedRoleContext(m.RoleReferences) != null).SelectMany(m => m.RoleReferences!).Select(Guid.Parse).Distinct()],
+            [.. people.Select(m => AccountMembershipIds.For(tenant, m.ActorId)).Distinct()]);
+    }
     private static Guid[] Roles(TrustedActor actor) => actor.RoleContext?.Split(',').Select(Guid.Parse).ToArray() ?? [];
     private static string Rights(TrustedActor a) => RegisterStorage.Hash(JsonSerializer.Serialize(new {
         a.Id, a.TenantId, a.RoleContext, a.TenantWideRead, a.TenantWideManage, a.AuditCapabilities,
@@ -52,8 +62,11 @@ public static class NotificationEndpoints
     private static IQueryable<Notification> Visible(PoseidonDbContext db, TrustedActor actor, Guid vessel)
     {
         var roles = Roles(actor); var manage = Manage(actor, vessel);
+        // FINAL-CLEANUP-20261223: a PERSON escalation target (tenant rule) sees the escalated notice through its own membership of this tenant.
+        Guid? membership = actor.TenantId == Guid.Empty || actor.Id == Guid.Empty ? null : AccountMembershipIds.For(actor.TenantId, actor.Id);
         return db.Notifications.Where(n => n.VesselId == vessel && n.State != "SyntheticUnverified" &&
-            (manage || roles.Contains(n.RecipientRoleId) || n.EscalationRoleId != null && roles.Contains(n.EscalationRoleId.Value) &&
+            (manage || roles.Contains(n.RecipientRoleId) ||
+                (n.EscalationRoleId != null && roles.Contains(n.EscalationRoleId.Value) || membership != null && n.EscalationMembershipId == membership) &&
                 db.NotificationEvents.Any(e => e.VesselId == vessel && e.NotificationId == n.Id && e.Kind == "Escalated")));
     }
     private static async Task<IResult> Fail(HttpContext h, int status, string code)
@@ -73,7 +86,9 @@ public static class NotificationEndpoints
         await actor.Scope(db.Vessels).AnyAsync(v => v.Id == vessel, ct);
     private static NotificationDto Dto(Notification n, bool sourceCurrent) => new(n.Id, n.VesselId, n.PlanId, n.PlanRevision, n.RuleKey,
         n.PolicyVersion, n.SourceState, n.Severity, n.Mandatory, n.RecipientRoleId, n.EscalationRoleId,
-        n.DueDate, n.CreatedAt, n.EscalateAt, sourceCurrent || n.State == "SourceChanged" ? n.State : "SourceUnavailable", n.Revision, n.Version);
+        n.DueDate, n.CreatedAt, n.EscalateAt, sourceCurrent || n.State == "SourceChanged" ? n.State : "SourceUnavailable", n.Revision, n.Version,
+        "ConfiguredUnverified", n.EscalationRuleId, n.EscalationRuleId == null ? null : n.EscalationMembershipId != null ? NotificationEscalationRulePolicy.PersonTarget
+            : n.EscalationRoleId != null ? NotificationEscalationRulePolicy.RoleTarget : null, n.EscalationIssue);
 
     // Only re-resolve the bounded, already-authorized page. Missing heads or
     // unresolved source/owner state project Unavailable, never a factual clear.
@@ -193,7 +208,8 @@ public static class NotificationEndpoints
             }
         } catch (Exception e) when (e is JsonException or InvalidDataException) { return await Fail(h, 400, "invalid_request"); }
         var result = await engine.EvaluateAsync(db, vessel, a.Id, () => TechnicalEndpoints.EligibleOwners(h, vessel),
-            () => Current(h, a) && Manage(Actor(h), vessel), ct);
+            () => Current(h, a) && Manage(Actor(h), vessel), ct,
+            readers: () => Readers(h.RequestServices.GetRequiredService<FederationSettings>(), a.TenantId, vessel));
         if (result.Status != "Completed") return result.Status switch {
             "Denied" => await Fail(h, 403, "permission_denied"),
             "LeaseBusy" or "LeaseLost" or "Conflict" => await Fail(h, 409, "version_conflict"),
@@ -250,7 +266,7 @@ public static class NotificationEndpoints
                 if (notice.Version != expected) return await Replay() ?? await Fail(h, 409, "version_conflict");
                 if (notice.State is not ("Open" or "Escalated")) return await Fail(h, 409, "invalid_state");
                 if (!(await ConfirmedSources(h, db, vessel, [notice])).Contains(notice.Id)) return await Fail(h, 409, "input_review_required");
-                notice.State = "Acknowledged"; notice.Revision++;
+                NotificationEngine.ClearOpenIssue(notice); notice.State = "Acknowledged"; notice.Revision++;
                 db.NotificationEvents.Add(Event(notice, "Acknowledged", a.Id, h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow()));
                 await db.SaveChangesAsync(ct); result = new NotificationSavedDto(notice.Id, notice.Revision, notice.Version, notice.State);
             } else {

@@ -23,6 +23,8 @@ public sealed class IntegrationProfile : ITenantEntity
     public string? Schedule { get; set; }
     // Optional link to a 63.02 catalog connector of the same company (for example an ERP connector); no approval follows from it.
     public Guid? CatalogConnectorId { get; set; }
+    // NP-08: the ERP mapping template (Poseidon.Domain.ErpMappingTemplates) an ERP profile follows; null for other types or an incomplete draft.
+    public string? ErpSystem { get; set; }
     public string? Notes { get; set; }
     public string Status { get; set; } = IntegrationProfilePolicy.Draft;
     public DateTimeOffset? StatusChangedAt { get; set; }
@@ -78,6 +80,7 @@ public static class IntegrationProfileStorage
                 t.HasCheckConstraint("CK_IntegrationProfile_Text", "length(btrim(\"Name\")) BETWEEN 2 AND 120 AND \"Revision\" >= 1");
                 // A synthetic example is never switched on.
                 t.HasCheckConstraint("CK_IntegrationProfile_Synthetic", "\"Provenance\" <> 'SyntheticUnverified' OR \"Status\" <> 'ENABLED'");
+                t.HasCheckConstraint("CK_IntegrationProfile_Erp", "\"ErpSystem\" IS NULL OR (\"ConnectorType\" = 'ERP' AND \"ErpSystem\" IN (" + In(ErpMappingTemplates.Codes) + "))");
             });
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.CompanyId, x.Name }).IsUnique().HasDatabaseName("IX_IntegrationProfiles_Name");
@@ -88,7 +91,7 @@ public static class IntegrationProfileStorage
             b.Property(x => x.EndpointUrl).HasMaxLength(2048); b.Property(x => x.AuthType).HasMaxLength(24); b.Property(x => x.SecretId).HasMaxLength(200);
             b.Property(x => x.SecretVersion).HasMaxLength(16); b.Property(x => x.EventsJson).HasColumnType("text"); b.Property(x => x.Schedule).HasMaxLength(16);
             b.Property(x => x.Notes).HasMaxLength(1000); b.Property(x => x.Status).HasMaxLength(16); b.Property(x => x.LastTestOutcome).HasMaxLength(16);
-            b.Property(x => x.LastTestErrorCode).HasMaxLength(32); b.Property(x => x.Provenance).HasMaxLength(32);
+            b.Property(x => x.LastTestErrorCode).HasMaxLength(32); b.Property(x => x.Provenance).HasMaxLength(32); b.Property(x => x.ErpSystem).HasMaxLength(24);
             b.Property(x => x.Version).IsRowVersion();
         });
         model.Entity<IntegrationProfileDelivery>(b =>

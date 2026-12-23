@@ -29,6 +29,8 @@ function validFact(v: unknown, field: DefectFieldDefinition) {
   if (v.state !== 'Known' || !text(v.value, field.type === 'Narrative' ? 4000 : 256, field.type === 'Narrative')) return false
   return (field.type !== 'Code' || field.options.includes(v.value)) && (field.type !== 'Instant' || instant(v.value))
 }
+// PO6-A (PO UAT 23.12.2026): POL-DEFAULT-01 keeps an incomplete draft, but at least one fact (a Known field) or an asset must be stated.
+export const defectStatesFact = (fields: DefectFields, asset: DefectAssetPin | null | undefined) => !!asset || Object.values(fields).some(f => f.state === 'Known')
 export function defectInputErrors(fields: DefectFields) { return Object.fromEntries(defectSchema().filter(field => !validFact(fields[field.key], field)).map(field => [field.key, ['invalid_declared_value']])) }
 function validFields(v: unknown): v is DefectFields { return exact(v, defectFieldInfo().map(field => field.key)) && defectSchema().every(field => validFact(v[field.key], field)) }
 function temporal(value: unknown, fields: DefectFields): DefectTemporal {

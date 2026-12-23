@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { FieldError, RecordFacts, RecordForm, RecordFormActions, DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type FieldSize } from '../components/patterns'
+import { FieldError, FormActionBar, RecordFacts, RecordForm, RecordFormActions, DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type FieldSize } from '../components/patterns'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
@@ -131,7 +131,7 @@ type DraftKey = keyof PartDraft
 function PartForm({ record, csrf, onDirty, onCancel, onSaved }: {
   record: PartRow | null; csrf: string; onDirty: (dirty: boolean) => void; onCancel: () => void; onSaved: (row: PartRow) => void
 }) {
-  const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
+  const [language] = useAppLanguage(), c = copy[language]
   const [draft, setDraft] = useState<PartDraft>({ code: record?.code ?? '', name: record?.name ?? '', maker: record?.maker ?? '', makerPartNumber: record?.makerPartNumber ?? '',
     unit: record?.unit ?? '', equipmentType: record?.equipmentType ?? '', equipmentTypeId: record?.equipmentTypeId ?? null, notes: record?.notes ?? '', nameEn: record?.nameEn ?? '', notesEn: record?.notesEn ?? '' })
   const equipmentTypes = useEquipmentTypeOptions()
@@ -198,8 +198,8 @@ function PartForm({ record, csrf, onDirty, onCancel, onSaved }: {
       en={{ id: 'pc-notesEn', value: draft.notesEn ?? '', onChange: v => set('notesEn', v), maxLength: 1000, error: errors.notesEn }}
       renderError={(id, message) => <FieldError id={id} message={message}/>}/>
     </div>
-    <RecordFormActions sticky label={record ? c.editTitle : c.newPart} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
-      submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
+    {/* PO6-D form action standard: Cancel · Save at the bottom right, fixed to the window (a direct child of the form). */}
+    <FormActionBar language={language} label={record ? c.editTitle : c.newPart} onCancel={onCancel} busy={busy}/>
   </form></RecordForm>
 }
 

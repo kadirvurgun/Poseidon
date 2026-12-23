@@ -123,7 +123,7 @@ public static class CrewWorkRestEndpoints
                 db.CrewDutyLedgerRevisions.Add(Snapshot(ledger, "SAVE", JsonSerializer.Serialize(command.Segments, Json), command.SourceReference, null, actor.Id, Now(h)));
                 await db.SaveChangesAsync(ct);
                 return new(null, ledger.Id, ledger.Revision, ledger.Version);
-            });
+            }, maxBytes: 262144);
 
     private static Task<IResult> State(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) =>
         Command<CrewPlanningStateCommand>(h, db, WriteAction, "CrewDutyLedgerState", vessel, a => Writes(a, vessel) || Verifies(a), new { id },

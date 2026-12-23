@@ -1,10 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { SystemValue } from '../components/CodeLabel'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
+import { RecordFormActions, usePatternText } from '../components/patterns'
+import { EnterpriseField } from './EnterprisePatterns'
 import { Facts, HrState, useHrData } from './hr-shared'
 import { classifications, crewPath, crewPlanningApi, planningCommand, type Ledger, type LedgerView, type RestRow, type Segment, type WorkRest } from './crew-planning-api'
+import { openField, useFormRules } from './form-rules'
+import { useLeaveGuard } from './use-leave-guard'
+import { RestMonthRecord, RestViolationList } from './CrewRestMonth'
 import { choices, History, hours, MemberHead, memberText, RecordState, say, showInstant, Steps, type Ctx, type PlanCopy } from './crew-planning-shared'
 
 // 58.04: work/rest records (watchkeeping) and the rolling-window totals (fatigue-intelligence). Only verified records count and
@@ -45,6 +49,8 @@ export function Watchkeeping({ ctx }: { ctx: Ctx }) {
         <RecordState t={t} state={l.state}/>{selected === l.id && <LedgerCard ctx={ctx} id={l.id} categories={data.workCategories}/>}</li> })}</ul>}
       {data.canWrite && data.rows.length > 0 && <LedgerForm ctx={ctx} view={null} categories={data.workCategories} people={data.rows.map(r => [r.member.assignmentId, memberText(t, r.member)])}/>}
     </section>
+    <RestMonthRecord ctx={ctx} people={data.rows.map(r => r.member)}/>
+    <RestViolationList ctx={ctx} people={data.rows.map(r => r.member)}/>
   </>
 }
 
@@ -71,18 +77,30 @@ type Row = { start: string; end: string; kind: string; category: string }
 const toField = (iso: string) => { const s = new Date(iso).toISOString().slice(0, 19); return s.endsWith(':00') ? s.slice(0, 16) : s }
 const toIso = (v: string) => { const iso = (v.length === 16 ? v + ':00' : v.slice(0, 19)) + 'Z'; return Number.isNaN(Date.parse(iso)) ? null : iso }
 
+// The values a ledger form opens with: those of the saved record, or empty ones.
+const ledgerStart = (view: LedgerView | null) => ({ assignment: view?.ledger.assignmentId ?? '', start: view ? toField(view.ledger.coverageStart) : '', end: view ? toField(view.ledger.coverageEnd) : '',
+  source: view?.history.find(h => h.revision === view.ledger.revision)?.sourceReference ?? '',
+  rows: view?.segments.map(s => ({ start: toField(s.startUtc), end: toField(s.endUtc), kind: s.classification, category: s.workCategory ?? '' })) ?? [] as Row[] })
+
 function LedgerForm({ ctx, view, categories, people }: { ctx: Ctx; view: LedgerView | null; categories: string[]; people: [string, string][] }) {
-  const { t, vessel, disabled, run } = ctx
+  const { t, vessel, disabled, run, language } = ctx, pt = usePatternText(language)
   // One id for the whole form: a retry or a second click can never create a second record.
-  const [id] = useState(() => view?.ledger.id ?? crypto.randomUUID()), [assignment, setAssignment] = useState(view?.ledger.assignmentId ?? '')
-  const [start, setStart] = useState(view ? toField(view.ledger.coverageStart) : ''), [end, setEnd] = useState(view ? toField(view.ledger.coverageEnd) : '')
-  const [source, setSource] = useState(view?.history.find(h => h.revision === view.ledger.revision)?.sourceReference ?? ''), [invalid, setInvalid] = useState(false)
-  const [rows, setRows] = useState<Row[]>(() => view?.segments.map(s => ({ start: toField(s.startUtc), end: toField(s.endUtc), kind: s.classification, category: s.workCategory ?? '' })) ?? [])
+  const [first] = useState(() => ledgerStart(view)), box = useRef<HTMLDetailsElement>(null)
+  const [id] = useState(() => view?.ledger.id ?? crypto.randomUUID()), [assignment, setAssignment] = useState(first.assignment)
+  const [start, setStart] = useState(first.start), [end, setEnd] = useState(first.end)
+  const [source, setSource] = useState(first.source), [invalid, setInvalid] = useState(false)
+  const [rows, setRows] = useState<Row[]>(first.rows)
   const set = (i: number, patch: Partial<Row>) => setRows(x => x.map((r, n) => n === i ? { ...r, ...patch } : r))
   const label = view ? t.edit : t.newLedger, key = `ledger-${view ? id : 'new'}`
+  // UXF-10: Save names the open required fields and sends nothing; the period rules below stay as they were.
+  const check = useFormRules([!view && !assignment && openField(key + '-who', t.crewMember, 'required', language), !start && openField(key + '-from', t.f_coverageStart, 'required', language),
+    !end && openField(key + '-to', t.f_coverageEnd, 'required', language), ...rows.map((r, i) => !r.kind && openField(`${key}-${i}-k`, `${t.period} ${i + 1} · ${t.f_classification}`, 'required', language))], language)
+  const dirty = JSON.stringify({ assignment, start, end, source, rows }) !== JSON.stringify(first), guard = useLeaveGuard(dirty)
+  // Cancel puts the opening values back and closes the form.
+  const cancel = () => { setAssignment(first.assignment); setStart(first.start); setEnd(first.end); setSource(first.source); setRows(first.rows); setInvalid(false); if (box.current) box.current.open = false }
   const send = (e: FormEvent) => {
     e.preventDefault()
-    if (disabled) return
+    if (disabled || !check.pass()) return
     const from = toIso(start) ?? '', to = toIso(end) ?? '', at = (v: string) => Date.parse(v)
     const segments: Segment[] = rows.map(r => ({ startUtc: toIso(r.start) ?? '', endUtc: toIso(r.end) ?? '', classification: r.kind as Segment['classification'],
       workCategory: r.kind === 'WORK' && r.category ? r.category : null }))
@@ -94,17 +112,17 @@ function LedgerForm({ ctx, view, categories, people }: { ctx: Ctx; view: LedgerV
     if (ok) void run(planningCommand(crewPath(vessel, 'work-rest/ledgers'), { id, expectedVersion: view?.ledger.version ?? null, assignmentId: assignment, coverageStart: from, coverageEnd: to, segments,
       sourceReference: source.trim() || null }))
   }
-  return <details className="hr-form"><summary>{label}</summary><form aria-label={label} noValidate onSubmit={send}>
+  return <details ref={box} className="hr-form"><summary>{label}</summary><form aria-label={label} noValidate onSubmit={send}>{guard}{check.summary}
     <p>{t.ledgerHint} {t.utcNote}</p>
-    {!view && <EnterpriseField label={`${t.crewMember} *`} htmlFor={key + '-who'}><select id={key + '-who'} value={assignment} onChange={e => setAssignment(e.target.value)}><option value="">{t.choose}</option>
-      {people.map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select></EnterpriseField>}
-    <EnterpriseField label={`${t.f_coverageStart} *`} htmlFor={key + '-from'}><input id={key + '-from'} type="datetime-local" step="any" value={start} onChange={e => setStart(e.target.value)}/></EnterpriseField>
-    <EnterpriseField label={`${t.f_coverageEnd} *`} htmlFor={key + '-to'}><input id={key + '-to'} type="datetime-local" step="any" value={end} onChange={e => setEnd(e.target.value)}/></EnterpriseField>
+    {!view && <EnterpriseField label={`${t.crewMember} *`} htmlFor={key + '-who'}><select id={key + '-who'} {...check.field(key + '-who')} value={assignment} onChange={e => setAssignment(e.target.value)}><option value="">{t.choose}</option>
+      {people.map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select>{check.error(key + '-who')}</EnterpriseField>}
+    <EnterpriseField label={`${t.f_coverageStart} *`} htmlFor={key + '-from'}><input id={key + '-from'} type="datetime-local" step="any" {...check.field(key + '-from')} value={start} onChange={e => setStart(e.target.value)}/>{check.error(key + '-from')}</EnterpriseField>
+    <EnterpriseField label={`${t.f_coverageEnd} *`} htmlFor={key + '-to'}><input id={key + '-to'} type="datetime-local" step="any" {...check.field(key + '-to')} value={end} onChange={e => setEnd(e.target.value)}/>{check.error(key + '-to')}</EnterpriseField>
     {rows.map((r, i) => <fieldset key={i}><legend>{t.period} {i + 1}</legend>
       <EnterpriseField label={t.from} htmlFor={`${key}-${i}-s`}><input id={`${key}-${i}-s`} type="datetime-local" step="any" value={r.start} onChange={e => set(i, { start: e.target.value })}/></EnterpriseField>
       <EnterpriseField label={t.to} htmlFor={`${key}-${i}-e`}><input id={`${key}-${i}-e`} type="datetime-local" step="any" value={r.end} onChange={e => set(i, { end: e.target.value })}/></EnterpriseField>
-      <EnterpriseField label={t.f_classification} htmlFor={`${key}-${i}-k`}><select id={`${key}-${i}-k`} value={r.kind} onChange={e => set(i, { kind: e.target.value })}><option value="">{t.choose}</option>
-        {choices(t, 'k_', classifications).map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select></EnterpriseField>
+      <EnterpriseField label={t.f_classification} htmlFor={`${key}-${i}-k`}><select id={`${key}-${i}-k`} {...check.field(`${key}-${i}-k`)} value={r.kind} onChange={e => set(i, { kind: e.target.value })}><option value="">{t.choose}</option>
+        {choices(t, 'k_', classifications).map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select>{check.error(`${key}-${i}-k`)}</EnterpriseField>
       {r.kind === 'WORK' && <EnterpriseField label={t.f_workCategory} htmlFor={`${key}-${i}-c`}><select id={`${key}-${i}-c`} value={r.category} onChange={e => set(i, { category: e.target.value })}>
         <option value="">{t.notRecorded}</option>{choices(t, 'w_', categories).map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select></EnterpriseField>}
       <Button type="button" variant="outline" onClick={() => setRows(x => x.filter((_, n) => n !== i))}>{t.removePeriod}</Button></fieldset>)}
@@ -112,7 +130,8 @@ function LedgerForm({ ctx, view, categories, people }: { ctx: Ctx; view: LedgerV
       onClick={() => setRows(x => [...x, { start: x.length > 0 ? x[x.length - 1].end : start, end: '', kind: '', category: '' }])}>{t.addPeriod}</Button></p>
     <EnterpriseField label={t.f_sourceReference} htmlFor={key + '-ref'}><input id={key + '-ref'} value={source} maxLength={200} autoComplete="off" onChange={e => setSource(e.target.value)}/><small>{t.sourceHint}</small></EnterpriseField>
     {invalid && <p role="alert" data-state="invalid">{t.ledgerInvalid}</p>}
-    <EnterpriseActions layout="form" aria-label={label}><Button type="submit" disabled={disabled}>{t.saveDraft}</Button></EnterpriseActions>
+    <RecordFormActions label={label} language={language} start={<Button type="button" variant="outline" onClick={cancel}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={disabled}>{t.saveDraft}</Button>}/>
   </form></details>
 }
 

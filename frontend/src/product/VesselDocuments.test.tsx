@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { VesselDocuments } from './VesselDocuments'
@@ -62,4 +62,15 @@ it('arms the page draft guard while a document draft is dirty, with the files se
   expect(screen.getByRole('heading', { name: 'Vessel files' })).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(p.onDirty).toHaveBeenLastCalledWith(false)
+})
+
+it('UXF-10: the draft form uses the shared action row, Cancel first and Save draft last', async () => {
+  vi.spyOn(documents, 'documents').mockResolvedValue({ items: [], canWrite: true, offset: 0, hasMore: false })
+  const save = vi.spyOn(documents, 'saveDocument')
+  const user = userEvent.setup(); const callbacks = props(); render(<VesselDocuments {...callbacks} />)
+  await user.click(await screen.findByRole('button', { name: 'New document draft' }))
+  const bar = screen.getByRole('group', { name: 'Document drafts' })
+  expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Save draft'])
+  await user.click(within(bar).getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByLabelText('Draft title (optional)')).not.toBeInTheDocument(); expect(callbacks.onDirty).toHaveBeenLastCalledWith(false); expect(save).not.toHaveBeenCalled()
 })

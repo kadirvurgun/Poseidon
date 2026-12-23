@@ -1,11 +1,34 @@
-import { localizedLabel, localizedText } from "../i18n/messages";
+import { localizedCopy, localizedLabel, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
-import { useId } from 'react';
-import { EnterpriseFactField, EnterpriseFormGrid } from './EnterprisePatterns';
+import { useId, useState, type ReactNode } from 'react';
+import { EnterpriseField, EnterpriseFormGrid, type Fact, type FactInput } from './EnterprisePatterns';
 import { defectCodeLabel, defectFactLabel, defectGroups, type DefectFieldDefinition, type DefectFields } from './defect-fields';
-import { defectValue } from './defect-value';
 import './defect-workspace.css';
 import { DateTimeInput } from '../components/DateTimeInput';
+const copy = localizedCopy('DefectFieldsForm_tsx_copy');
+/** PO6-D: the message of a declared value that cannot be saved, under its field and in the error summary of the form. */
+export const defectFieldError = (language: AppLocale) => copy[language].fieldError;
+/**
+ * PO6-D (PO UAT 23.12.2026, "a separate Missing list beside every field"): one control per field. A typed value is Known, an empty field is
+ * Missing (POL-DEFAULT-01: a draft may be incomplete), and Unknown is a declaration of its own that the reader ticks. Unknown is never
+ * turned into Missing or Known by itself: the value typed before it is kept and comes back when the tick is taken away.
+ */
+function DefectFactField({ id, label, unknownLabel, fact, disabled, invalid, hint, error, size, onFact, children }: {
+    id: string; label: string; unknownLabel: string; fact: Fact; disabled: boolean; invalid: boolean; hint?: ReactNode; error: string; size: 'full' | 'medium';
+    onFact: (fact: Fact) => void; children: (input: FactInput, set: (value: string | null) => void) => ReactNode;
+}) {
+    const [kept, setKept] = useState<string | null>(null), unknown = fact.state === 'Unknown';
+    const set = (value: string | null) => { if (!disabled) onFact(value ? { state: 'Known', value } : { state: 'Missing', value: null }); };
+    const mark = (on: boolean) => { if (disabled) return; if (on) { setKept(fact.value); onFact({ state: 'Unknown', value: null }); } else { onFact(kept ? { state: 'Known', value: kept } : { state: 'Missing', value: null }); setKept(null); } };
+    const input: FactInput = { id, value: fact.value ?? '', disabled: disabled || unknown, 'aria-invalid': invalid, onChange: event => set(event.target.value),
+        'aria-describedby': [hint && id + '-help', invalid && id + '-error'].filter(Boolean).join(' ') || undefined };
+    return <EnterpriseField htmlFor={id} label={label} size={size} data-fact={fact.state}>
+      {children(input, set)}
+      <label className="defect-fact__unknown"><input type="checkbox" id={id + '-unknown'} checked={unknown} disabled={disabled} aria-label={label + ': ' + unknownLabel} onChange={event => mark(event.target.checked)}/> {unknownLabel}</label>
+      {hint && <p id={id + '-help'} className="fact-field__hint">{hint}</p>}
+      {invalid && <p id={id + '-error'} className="field-error">{error}</p>}
+    </EnterpriseField>;
+}
 export function DefectFieldsForm({ fields, schema, language, disabled, errors = {}, idPrefix, onChange }: {
     fields: DefectFields;
     schema: DefectFieldDefinition[];
@@ -23,11 +46,11 @@ export function DefectFieldsForm({ fields, schema, language, disabled, errors = 
                     return <p role="alert" key={info.key}>{localizedText(en, "pairs.m_31bd810f3ae41f5a")}{label}</p>;
                 const invalid = !!(errors[info.key]?.length || errors['fields.' + info.key]?.length);
                 // U-04: an Instant is picked as local date and time (DateTimeInput writes its own zone hint and sends UTC).
-                return <EnterpriseFactField key={info.key} id={fieldId} label={label} stateLabel={label + (localizedText(en, "pairs.m_08c5c606755993dd"))} size={field.type === 'Narrative' ? 'full' : 'medium'} disabled={disabled}
-        fact={fact} words={state => defectFactLabel(state, en)} onFact={value => onChange({ ...fields, [info.key]: value })} invalid={invalid} hint={info.key === 'lifecycle_stage' ? localizedText(en, "pairs.m_b1865e282245fbce") : undefined}
-        error={localizedText(en, "pairs.m_11d432b5561ce971")} show={value => defectValue(info.key, value, en)}>{(input, set) =>
+                return <DefectFactField key={info.key} id={fieldId} label={label} unknownLabel={defectFactLabel('Unknown', en)} size={field.type === 'Narrative' ? 'full' : 'medium'} disabled={disabled}
+        fact={fact} onFact={value => onChange({ ...fields, [info.key]: value })} invalid={invalid} hint={info.key === 'lifecycle_stage' ? localizedText(en, "pairs.m_b1865e282245fbce") : undefined}
+        error={defectFieldError(language)}>{(input, set) =>
         field.type === 'Narrative' ? <textarea {...input} maxLength={4000} rows={3}/> : field.type === 'Code' ? <select {...input}><option value="">{localizedText(en, "pairs.m_5937f0fbabdf68cc")}</option>{field.options.map(option => <option key={option} value={option}>{defectCodeLabel(option, en)}</option>)}</select>
             : field.type === 'Instant' ? <DateTimeInput id={fieldId} value={fact.value} disabled={input.disabled} aria-invalid={invalid} aria-describedby={input['aria-describedby']} onChange={set}/> : <input {...input} type="text" maxLength={256}/>}
-      </EnterpriseFactField>;
+      </DefectFactField>;
             })}</EnterpriseFormGrid>)}</div>;
 }

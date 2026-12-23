@@ -54,6 +54,8 @@ public static class DemoFixtureCommand
         await IntegrationFixtures.AddMissingSamplesAsync(db, seed.Companies, ct);
         // UXF-05: three FICTIONAL integration profiles per company (draft / switched off, ".invalid" addresses, invented secret entry names, never enabled).
         await IntegrationProfileFixtures.AddMissingAsync(db, seed.Companies, db.Clock.GetUtcNow(), ct);
+        // UXF-10: two FICTIONAL notification escalation rules per tenant (out of force, system role targets, never put in force by the seed).
+        await NotificationEscalationRuleFixtures.AddMissingAsync(db, seed.Tenants, db.Clock.GetUtcNow(), ct);
         // One FICTIONAL muster list draft without people per ship; a tester completes it and a second account approves it.
         await SafetyRecordFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // One FICTIONAL unfinished draft of the Master's review per vessel; nothing is submitted or accepted (SmsReviewFixtures).

@@ -9,6 +9,7 @@ import * as api from './api'
 import { changeAppLanguage } from '../i18n'
 import userEvent from '@testing-library/user-event'
 import { rowCommands } from './grid-test-helpers'
+import { certificatesApi } from './certificates-api'
 
 const row = (id: string, window: Planner['items'][number]['window'], fit: Planner['items'][number]['fit'], checklist: Planner['items'][number]['checklist'] = null): Planner['items'][number] => ({
   vesselId: surveyVessel, vesselCode: 'FICT-1', vesselName: 'Fictional One', vesselKind: 'Ship', certificateId: id, certificateRevision: 1, certificateVersion: 3, certificateType: 'SYNTHETIC-CERT',
@@ -32,6 +33,10 @@ describe('DEV-104/DEV-112 survey routes', () => {
     expect(readSurveyLocation('/app/survey-planner', '')).toMatchObject({ page: 'planner', invalid: false })
     expect(readSurveyLocation('/app/survey-planner', '?x=1').invalid).toBe(true)
     expect(readSurveyLocation('/app/survey-planner', '?view=list&q=cert')).toMatchObject({ asList: true, invalid: false })
+    // PO UAT 23.12.2026: the planner opens on the grid; the calendar has its own address.
+    expect(readSurveyLocation('/app/survey-planner', '')).toMatchObject({ asList: true, invalid: false })
+    expect(readSurveyLocation('/app/survey-planner', '?view=calendar')).toEqual({ page: 'planner', vessel: null, id: null, certificateId: null, invalid: false })
+    expect(readSurveyLocation('/app/survey-planner', '?view=board').invalid).toBe(true)
     expect(readSurveyLocation(`/app/pre-survey-checklist/${surveyVessel}`, '?id=new&mode=edit').invalid).toBe(true)
     expect(readSurveyLocation(`/app/pre-survey-checklist/${surveyVessel}`, `?id=${surveyChecklistId}`)).toMatchObject({ page: 'checklist', vessel: surveyVessel, id: surveyChecklistId, invalid: false })
     expect(readSurveyLocation('/app/pre-survey-checklist', `?id=${surveyChecklistId}`).invalid).toBe(true)
@@ -135,5 +140,22 @@ describe('all vessels (OP-04)', () => {
     await screen.findByText(surveyCopy.en.qualification); expect(screen.queryByRole('button', { name: save })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
     expect(location.search).toContain('mode=edit'); expect(await screen.findByRole('button', { name: save })).toBeInTheDocument()
+  })
+})
+
+describe('PO UAT 23.12.2026 form action standard', () => {
+  beforeEach(() => changeAppLanguage('en', false))
+  afterEach(() => { vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+  it('the new checklist form ends with "Cancel · Save", not "Create checklist"', async () => {
+    history.replaceState(null, '', `/app/pre-survey-checklist/${surveyVessel}?id=new`)
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+    vi.spyOn(api, 'session').mockResolvedValue({ authenticated: true, canRead: true, tenantId: surveyCertificateId, actorId: surveyChecklistId, csrfToken: 'csrf' } as api.Session)
+    vi.spyOn(surveyApi, 'capabilities').mockResolvedValue({ vesselId: surveyVessel, canWrite: true, canVerify: false, ownerOptions: [], templates: [{ code: 'FICTIONAL-T', surveyType: 'ANNUAL' }], canReadPortCalls: false } as unknown as Awaited<ReturnType<typeof surveyApi.capabilities>>)
+    vi.spyOn(certificatesApi, 'center').mockResolvedValue({ items: [] } as unknown as Awaited<ReturnType<typeof certificatesApi.center>>)
+    render(<SurveyWorkspace/>)
+    const save = await screen.findByRole('button', { name: 'Save' }), bar = save.closest('.record-form-actions') as HTMLElement
+    expect(bar).toHaveClass('record-form-actions--sticky')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Save'])
+    expect(screen.queryByRole('button', { name: surveyCopy.en.startCreate })).toBeNull()
   })
 })

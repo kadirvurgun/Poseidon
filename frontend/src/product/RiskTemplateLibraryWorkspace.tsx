@@ -15,7 +15,7 @@ import { codeLabel } from '../lib/code-label'
 import { RequestProblemNotice } from './RequestProblemNotice'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
-import { ConfirmAction, DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns'
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, FormActionBar, matchesSearch, patternText } from '../components/patterns'
 import { formatDay, formatInstant } from '../lib/datetime'
 
 // DEV-106 / T-RISK2-002 risk-template-library screen (18.01 row 107; 50.01 Rev3 §3-4).
@@ -146,7 +146,7 @@ function TemplateDetail({ detail, t, busy, onEdit, onCommand }: { detail: RiskTe
 }
 
 function TemplateEditor({ draft, t, busy, onCancel, onSave }: { draft: Draft; t: RiskCopy; busy: boolean; onCancel: () => void; onSave: (draft: Draft) => void }) {
-  const [state, setState] = useState(draft)
+  const [state, setState] = useState(draft), [language] = useAppLanguage()
   const c = state.content
   const set = (patch: Partial<RiskTemplateContent>) => setState(s => ({ ...s, content: { ...s.content, ...patch } }))
   // One hazard per line: "hazard | consequence; consequence | control; control".
@@ -169,7 +169,8 @@ function TemplateEditor({ draft, t, busy, onCancel, onSave }: { draft: Draft; t:
     <RiskField label={t.requiredBarriers}><textarea rows={2} value={c.requiredBarriers.join('\n')} onChange={e => set({ requiredBarriers: splitList(e.target.value) })}/></RiskField>
     <RiskField label={t.sourceRefs}><textarea rows={2} value={c.sourceRefs.join('\n')} onChange={e => set({ sourceRefs: splitList(e.target.value) })}/></RiskField>
     <RiskField label={t.hazards} hint="hazard | consequence; … | control; …"><textarea rows={5} defaultValue={hazardsText} onBlur={e => set({ hazards: parseHazards(e.target.value) })}/></RiskField>
-    <EnterpriseActions><Button variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button><Button disabled={busy || !valid} onClick={() => onSave(state)}>{t.save}</Button></EnterpriseActions>
+    {/* PO6-D form action standard: Cancel · Save at the bottom right, fixed to the window while the editor is longer than it. */}
+    <FormActionBar language={language} label={t.edit} onCancel={onCancel} onSave={() => onSave(state)} busy={busy} saveDisabled={!valid}/>
   </section>
 }
 
@@ -236,7 +237,7 @@ function MethodView({ method: m, t, busy, onEdit, onPublish }: { method: RiskMet
 }
 
 function MethodEditor({ initial, t, busy, onCancel, onSave }: { initial: RiskMethodContent | null; t: RiskCopy; busy: boolean; onCancel: () => void; onSave: (content: RiskMethodContent) => void }) {
-  const [form, setForm] = useState(() => methodForm(initial))
+  const [form, setForm] = useState(() => methodForm(initial)), [language] = useAppLanguage()
   const content = parseMethod(form.code, form.title, form.likelihoods, form.severities, form.cells, form.sources, form.reason)
   const complete = content.code && content.title && content.likelihoods.length >= 2 && content.severities.length >= 2 && content.sourceRefs.length > 0 && reasonValid(form.reason) &&
     content.cells.length === content.likelihoods.length * content.severities.length && content.cells.every(c => Number.isInteger(c.rank) && c.rank >= 0 && c.result)
@@ -249,6 +250,6 @@ function MethodEditor({ initial, t, busy, onCancel, onSave }: { initial: RiskMet
     <RiskField label={t.matrixCells}><textarea rows={5} value={form.cells} onChange={e => setForm({ ...form, cells: e.target.value })}/></RiskField>
     <RiskField label={t.sourceRefs}><textarea rows={2} value={form.sources} onChange={e => setForm({ ...form, sources: e.target.value })}/></RiskField>
     <RiskField label={t.changeReason}><textarea rows={2} value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })}/></RiskField>
-    <EnterpriseActions><Button variant="outline" onClick={onCancel}>{t.cancel}</Button><Button disabled={busy || !complete} onClick={() => onSave(content)}>{t.save}</Button></EnterpriseActions>
+    <FormActionBar language={language} label={t.methods} onCancel={onCancel} onSave={() => onSave(content)} busy={busy} saveDisabled={!complete}/>
   </div>
 }

@@ -31,7 +31,8 @@ La page des notifications liste les **exceptions de source configurées dans l�
 ## Signification des états
 - **Ouvert :** la notification attend un accusé de réception.
 - **Accusé de réception enregistré :** une personne a enregistré qu’elle l’a vue. Cela ne signifie pas que la maintenance a été effectuée ni que la preuve a été vérifiée.
-- **Escaladé :** la notification n’a pas fait l’objet d’un accusé de réception à temps et a été acheminée vers le rôle d’escalade de sa règle.
+- **Escaladé :** la notification n’a pas fait l’objet d’un accusé de réception à temps et a été acheminée vers le rôle d’escalade de sa règle. Une règle d'escalade de l'entreprise (Définitions › Règles d'escalade des notifications) peut aussi acheminer une notification sans un tel rôle vers un rôle ou une personne.
+- **Cible d'escalade indisponible :** une règle d'escalade de l'entreprise est échue, mais son rôle ou sa personne n'est plus disponible. Rien n'a été escaladé ; la notification reste **Ouverte** jusqu'à ce que la règle soit corrigée ou retirée.
 - **Source changed / Source unavailable :** l’enregistrement de base a changé ou ne peut pas être confirmé. La base enregistrée est conservée ; cela n’efface ni ne réarme la notification.
 - **Acheminement obligatoire · ne peut pas être désactivé :** les préférences ne peuvent pas désactiver cette notification.
 - **Unknown (Due date) :** la source n’a pas de date d’échéance. Cela ne signifie pas que rien n’est dû.

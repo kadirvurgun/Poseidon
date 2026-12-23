@@ -8,6 +8,10 @@ import { decodeChange, decodeInventory } from './parameter-api'
 import { catalogued, formatDefault, groupLabel, groupOf, parameterDescription, parameterName } from './parameter-catalog'
 import { filterGrid } from './ParameterGrid'
 import { changeAppLanguage } from '../i18n'
+import { rowAction, rowMenu } from './list-grid.test-helper'
+
+// PO6-D: a planned change is a grid row; its state badge carries the revision id.
+const planRow = (id: string) => waitFor(() => { const badge = document.querySelector(`[data-plan="${id}"]`); expect(badge).not.toBeNull(); return badge!.closest('tr') as HTMLElement })
 
 // UXF-03 (PO UAT 21.12.2026): parameter grid with a group combobox, Turkish names/descriptions, defaults, edit/reset, and a
 // working change calendar (New / View / Edit / Delete). Synthetic identities and values only.
@@ -56,7 +60,9 @@ beforeEach(async () => {
       scopeKind: 'TENANT', scopeId: tenantId, valueClass: 'PARAMETER', valueMode: null, sourceRevisionId: null, sourceScopeId: null, contentHash: null,
       ownerVerification: 'OWNER_ADAPTER_NOT_REGISTERED', applicabilityHash: 'd'.repeat(64), ...resolvedDefault(10000) }) }
     if (url.endsWith(`parameter-changes/${changeId}`)) return json(detail)
-    if (/parameter-changes(\?|$)/.test(url)) return json(page(list))
+    // An exact context read (key + scope) answers only the roots of that key, like the server.
+    if (/parameter-changes(\?|$)/.test(url)) { const p = new URL(url, 'http://local').searchParams
+      return json(page(p.get('scopeKind') ? (list as { key: string }[]).filter(i => i.key === p.get('key')) : list)) }
     return json({}, 404)
   })
   vi.stubGlobal('fetch', fetcher)
@@ -89,61 +95,162 @@ it('formats defaults as a person reads them', () => {
   expect(filterGrid(items, { q: '', owner: '55.01', risk: '', kind: '', status: '', offset: 0 }, 'tr').map(i => i.key)).toEqual([rows])
 })
 
-it('shows the grid in Turkish with a group combobox, defaults, current values and row actions', async () => {
+// PO6-B (PO UAT 23.12.2026): groups left, the settings of the chosen group right; one control per type, one state badge,
+// the key and source under "Teknik ayrıntı", one sticky bar "Vazgeç · Onaya gönder" with the reason in that step.
+it('PO6-B shows groups on the left and each setting with its control, one state badge and folded technical details', async () => {
   const user = userEvent.setup()
   open()
-  const table = await screen.findByRole('table')
-  for (const header of ['Ad', 'Açıklama', 'Geçerli değer', 'Varsayılan', 'Birim', 'Son değişiklik', 'İşlemler']) expect(within(table).getByRole('columnheader', { name: header })).toBeVisible()
-  for (const english of ['Name', 'Description', 'Current value', 'Default', 'Last change']) expect(within(table).queryByRole('columnheader', { name: english })).toBeNull()
-  // The business name is the primary label; the key is secondary.
-  const safety = within(table).getByRole('button', { name: parameterName(cache, 'tr') }).closest('tr')!
-  expect(safety).toHaveTextContent(cache)
-  expect(safety).toHaveTextContent('Şirketin onaylı değeri gerekli')
+  const settings = await screen.findByTestId('parameter-settings')
+  const groups = within(settings).getByRole('navigation', { name: 'Parametre grupları' })
+  expect(within(groups).getByRole('button', { name: /Raporlama ve gösterge panoları/ })).toBeVisible()
+  const safety = settings.querySelector(`[data-parameter="${cache}"]`) as HTMLElement
+  // A number has its unit and the allowed range; an unset safety value says so and never shows a number.
+  const input = within(safety).getByLabelText(parameterName(cache, 'tr'))
+  expect(input).toHaveValue('')
+  expect(safety).toHaveTextContent('İzin verilen: 1–60 saniye')
   expect(safety).toHaveTextContent('Önerilen: 60 saniye')
-  expect(safety.querySelector('[data-default="60"]')).toHaveTextContent('60 saniye')
-  const report = within(table).getByRole('button', { name: parameterName(rows, 'tr') }).closest('tr')!
-  expect(report.querySelector('[data-source="default"]')).toHaveTextContent('Varsayılan')
-  expect(report.querySelector('time')).not.toBeNull() // the last change is shown
-  expect(safety).toHaveTextContent('Değiştirilmedi')
-  expect(within(report).queryByRole('button', { name: /^Varsayılana dön/ })).toBeNull() // the default is already in effect
-  const toggle = within(table).getByRole('button', { name: parameterName(cross, 'tr') }).closest('tr')!
-  expect(toggle.querySelector('[data-default="false"]')).toHaveTextContent('Kapalı')
-
-  const group = screen.getByRole('combobox', { name: 'Grup' })
-  expect(within(group).getByRole('option', { name: /Raporlama ve gösterge panoları/ })).toBeInTheDocument()
-  await user.selectOptions(group, '55.01')
-  await waitFor(() => expect(window.location.search).toBe('?owner=55.01'))
-  expect(await screen.findByRole('heading', { name: /Raporlama ve gösterge panoları/ })).toBeVisible()
-  expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
+  expect(safety.querySelector('[data-setting-state]')).toHaveAttribute('data-setting-state', 'NOT_SET')
+  expect(safety.querySelector('[data-setting-state]')).toHaveTextContent('Değer yok')
+  // One state per row: the default in use is "Varsayılan", never "Uygulandı" or "Onaylandı ama etkinleştirilmedi".
+  const report = settings.querySelector(`[data-parameter="${rows}"]`) as HTMLElement
+  expect(within(report).getByLabelText(parameterName(rows, 'tr'))).toHaveValue('10000')
+  expect(report.querySelectorAll('[data-setting-state]')).toHaveLength(1)
+  expect(report.querySelector('[data-setting-state]')).toHaveTextContent('Varsayılan')
+  expect(report).not.toHaveTextContent('Uygulandı')
+  expect(report).not.toHaveTextContent('etkinleştirilmedi')
+  // On/off is a switch named after the parameter.
+  expect(within(settings.querySelector(`[data-parameter="${cross}"]`) as HTMLElement).getByRole('switch', { name: new RegExp(parameterName(cross, 'tr')) })).toHaveAttribute('aria-checked', 'false')
+  // The technical key and the source hash are folded under "Teknik ayrıntı".
+  const technical = report.querySelector('details.parameter-setting__technical') as HTMLDetailsElement
+  expect(technical.open).toBe(false)
+  expect(technical).toHaveTextContent(rows)
+  expect(technical).toHaveTextContent('a'.repeat(64))
+  expect(within(report).queryByText(rows, { selector: '.parameter-setting__text *' })).toBeNull()
+  // A group is chosen in place: the address keeps it, nothing is reloaded.
+  const reads = fetcher.mock.calls.filter(([url]) => String(url).endsWith('parameter-inventory')).length
+  await user.click(within(groups).getByRole('button', { name: /Raporlama ve gösterge panoları/ }))
+  expect(window.location.search).toBe('?owner=55.01')
+  expect(settings.querySelectorAll('[data-parameter]')).toHaveLength(1)
+  await user.type(within(settings).getByRole('searchbox'), 'zzz')
+  expect(window.location.search).toBe('?q=zzz&owner=55.01')
+  expect(within(settings).getByText('Bu grupta aramaya uyan ayar yok.')).toBeVisible()
+  expect(fetcher.mock.calls.filter(([url]) => String(url).endsWith('parameter-inventory')).length).toBe(reads)
 })
 
-// QA PR #82 (finding 8): a safety row with a default says "not set" only when it is unset; an ambiguous, blocked or unknown value keeps its own state (UNKNOWN is never shown as a plain gap).
-it('shows the real state of a safety row whose value is ambiguous, blocked or unknown', async () => {
-  const state = (status: string) => ({ ...unconfigured, status, reasonCodes: ['SYNTHETIC_REASON'] })
+it('PO6-B hides settings that cannot be changed here until "Tümünü göster"', async () => {
+  const user = userEvent.setup()
+  const fixed = row({ ordinal: 7, key: 'common.list.default_limit', ownerDomain: '58.03', classification: 'INVARIANT', risk: null, writable: false, unit: 'COUNT', minimum: '25', maximum: '25', sourceDefault: '25',
+    effective: { status: 'RESOLVED', value: 25, sourceScope: 'GLOBAL', sourceVersion: null, selectedFrom: null, fallbackUsed: false, positiveUseAllowed: true, reasonCodes: ['PRODUCT_INVARIANT'] } })
+  const missing = row({ ordinal: 8, key: 'rpt.not_built', ownerDomain: '55.01', risk: 'HIGH', status: 'NOT_IMPLEMENTED', writable: false, effectiveState: 'NOT_IMPLEMENTED', effective: null })
   fetcher.mockImplementation(async (url: string) => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
-    if (url.endsWith('parameter-inventory')) return json(inventory([row({ effective: state('AMBIGUOUS') }), row({ ordinal: 149, key: rows, effective: state('BLOCKED') }), row({ ordinal: 150, key: cross, effective: state('UNKNOWN') })]))
+    if (url.endsWith('parameter-inventory')) return json(inventory([row(), fixed, missing]))
     if (url.endsWith('parameter-definitions')) return json(definitions)
     return json(page([]))
   })
   open()
-  const table = await screen.findByRole('table')
-  for (const status of ['AMBIGUOUS', 'BLOCKED', 'UNKNOWN']) {
-    const cell = table.querySelector(`[data-effective="${status}"]`)!
-    expect(cell, status).not.toBeNull()
-    expect(cell.textContent, status).not.toContain('Şirketin onaylı değeri gerekli')
-    expect(cell.textContent, status).toContain('Önerilen: 60 saniye')
-  }
+  const settings = await screen.findByTestId('parameter-settings')
+  expect(settings.querySelectorAll('[data-parameter]')).toHaveLength(1)
+  expect(settings).toHaveTextContent('Bu ekrandan değiştirilemeyen 2 ayar gizlendi.')
+  await user.click(within(settings).getByRole('button', { name: 'Tümünü göster (3)' }))
+  expect(window.location.search).toBe('?all=1')
+  expect(settings.querySelectorAll('[data-parameter]')).toHaveLength(3)
+  // A product invariant is "Sabit", never "Değiştirildi"; an unconnected module is not a value.
+  expect(settings.querySelector('[data-parameter="common.list.default_limit"] [data-setting-state]')).toHaveAttribute('data-setting-state', 'READ_ONLY')
+  expect(settings.querySelector('[data-parameter="rpt.not_built"] [data-setting-state]')).toHaveAttribute('data-setting-state', 'NOT_CONNECTED')
+  expect(settings.querySelector('[data-parameter="rpt.not_built"] input')).toBeNull()
 })
-it('opens the audited proposal for Edit, and Reset fills the default with a reason', async () => {
+
+it('PO6-B shows the real state of a value that is ambiguous, blocked or unknown (never a positive state)', async () => {
+  const state = (status: string) => ({ ...unconfigured, status, reasonCodes: ['SYNTHETIC_REASON'] })
+  fetcher.mockImplementation(async (url: string) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (url.endsWith('parameter-inventory')) return json(inventory([row({ effective: state('AMBIGUOUS') }), row({ ordinal: 149, key: rows, effective: state('BLOCKED') }), row({ ordinal: 150, key: cross, valueType: 'BOOLEAN', unit: null, minimum: null, maximum: null, sourceDefault: 'false', effective: state('UNKNOWN') })]))
+    if (url.endsWith('parameter-definitions')) return json(definitions)
+    return json(page([]))
+  })
+  open()
+  const settings = await screen.findByTestId('parameter-settings')
+  for (const key of [cache, rows, cross]) {
+    const badge = settings.querySelector(`[data-parameter="${key}"] [data-setting-state]`)!
+    expect(badge, key).toHaveAttribute('data-setting-state', 'UNRESOLVED')
+    expect(badge, key).toHaveAttribute('data-tone', 'warning')
+    expect(badge.textContent, key).toBe('Değer belirlenemedi')
+  }
+  // QA PO6-B: a switch has no empty position, so an unknown on/off value is not drawn as "Kapalı"; it opens in the detailed form.
+  const unknownSwitch = settings.querySelector(`[data-parameter="${cross}"]`) as HTMLElement
+  expect(within(unknownSwitch).queryByRole('switch')).toBeNull()
+  expect(within(unknownSwitch).getByRole('button', { name: 'Ayrıntılı düzenle' })).toBeEnabled()
+})
+
+it('PO6-B sends changed values for approval from one sticky bar, with the reason asked in that step', async () => {
+  const user = userEvent.setup()
+  list = [summary({ pending: null })]
+  open()
+  const settings = await screen.findByTestId('parameter-settings')
+  expect(within(settings).queryByRole('region', { name: 'Gönderilmemiş değişiklikler' })).toBeNull()
+  const input = within(settings).getByLabelText(parameterName(rows, 'tr'))
+  await user.clear(input); await user.type(input, '20000')
+  const toggle = within(settings).getByRole('switch', { name: new RegExp(parameterName(cross, 'tr')) })
+  await user.click(toggle)
+  const bar = within(settings).getByRole('region', { name: 'Gönderilmemiş değişiklikler' })
+  expect(bar).toHaveTextContent('Değişiklik: 2')
+  expect(settings.querySelector(`[data-parameter="${rows}"] [data-setting-state]`)).toHaveTextContent('Henüz gönderilmedi')
+  await user.click(within(bar).getByRole('button', { name: 'Onaya gönder' }))
+  const send = within(bar).getByRole('button', { name: 'Onaya gönder' })
+  expect(send).toBeDisabled() // the reason comes first
+  await user.type(within(bar).getByLabelText('Değişiklik gerekçesi'), 'Synthetic export limit change')
+  await user.click(send)
+  await waitFor(() => expect(posts).toHaveLength(2))
+  const bodies = posts.map(p => JSON.parse(String(p.init.body)))
+  expect(bodies).toEqual(expect.arrayContaining([
+    { expectedVersion: 9, key: rows, definitionVersion: 1, scopeKind: 'TENANT', applicability: {}, valueMode: 'VALUE', value: 20000, effectiveFrom: null, effectiveTo: null, reason: 'Synthetic export limit change' },
+    expect.objectContaining({ key: cross, value: true, reason: 'Synthetic export limit change' })]))
+  for (const p of posts) {
+    expect(p.url).toBe('/api/v1/parameter-changes')
+    expect((p.init.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('synthetic-only')
+  }
+  expect(await within(settings).findByText(/Onaya gönderilen: 2/)).toBeVisible()
+  expect(within(settings).queryByText('Değişiklik: 2')).toBeNull()
+})
+
+it('PO6-B keeps a change uncertain when the session cannot be read, and sends it on retry', async () => {
+  const user = userEvent.setup()
+  const base = fetcher.getMockImplementation()!
+  let sessionDown = false
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => sessionDown && url.endsWith('auth/session') ? json({}, 503) : base(url, init))
+  open()
+  const settings = await screen.findByTestId('parameter-settings')
+  const input = within(settings).getByLabelText(parameterName(rows, 'tr'))
+  await user.clear(input); await user.type(input, '20000')
+  const bar = within(settings).getByRole('region', { name: 'Gönderilmemiş değişiklikler' })
+  await user.click(within(bar).getByRole('button', { name: 'Onaya gönder' }))
+  await user.type(within(bar).getByLabelText('Değişiklik gerekçesi'), 'Synthetic export limit change')
+  sessionDown = true
+  await user.click(within(bar).getByRole('button', { name: 'Onaya gönder' }))
+  const row = settings.querySelector(`[data-parameter="${rows}"]`) as HTMLElement
+  expect(await within(row).findByText('Bu değişikliğin sonucu belirsiz. “Tekrar dene”yi kullanın.')).toHaveAttribute('data-outcome', 'uncertain')
+  expect(posts).toHaveLength(0)
+  sessionDown = false
+  await user.click(within(bar).getByRole('button', { name: /Tekrar dene|Onaya gönder/ }))
+  await waitFor(() => expect(posts).toHaveLength(1))
+})
+
+it('PO6-B keeps an out-of-range value on the row, names it and sends nothing', async () => {
   const user = userEvent.setup()
   open()
-  const table = await screen.findByRole('table')
-  await user.click(within(table).getByRole('button', { name: `Düzenle: ${parameterName(rows, 'tr')}` }))
-  await waitFor(() => expect(window.location.pathname).toBe(`${base}/new/${rows}`))
-  // The form opens at the current value.
-  expect(await screen.findByLabelText(/Yeni değer/)).toHaveValue('10000')
+  const settings = await screen.findByTestId('parameter-settings')
+  const input = within(settings).getByLabelText(parameterName(cache, 'tr'))
+  await user.type(input, '99')
+  expect(input).toHaveAttribute('aria-invalid', 'true')
+  expect(within(settings).getByText('İzin verilen aralıkta bir tam sayı girin.')).toBeVisible()
+  const bar = within(settings).getByRole('region', { name: 'Gönderilmemiş değişiklikler' })
+  expect(within(bar).getByRole('button', { name: 'Onaya gönder' })).toBeDisabled()
+  await user.click(within(bar).getByRole('button', { name: 'Vazgeç' }))
+  expect(input).toHaveValue('')
+  expect(posts).toHaveLength(0)
 })
 
 it('sends the default for approval when a safety parameter has no company value', async () => {
@@ -171,13 +278,15 @@ it('lists planned changes with View / Edit / Delete; the author withdraws an own
   const user = userEvent.setup()
   list = [summary(), summary({ id: '88888888-8888-4888-8888-888888888888', key: cache, pending: null, scheduled: [approved] })]
   open('/schedule')
-  const grid = await screen.findByRole('table')
-  const pending = grid.querySelector(`[data-plan="${pendingId}"]`)! as HTMLElement, scheduled = grid.querySelector(`[data-plan="${approvedId}"]`)! as HTMLElement
+  // PO6-D: the calendar is the standard grid; the row commands are in the row menu.
+  const pending = await planRow(pendingId), scheduled = await planRow(approvedId)
   expect(pending).toHaveTextContent('Onay bekliyor')
   expect(scheduled).toHaveTextContent('Zamanlandı')
+  expect(document.querySelector('[data-testid="parameter-schedule"] input[type="search"]')).not.toBeNull()
   // An approved plan is never withdrawn.
-  expect(within(scheduled).getByRole('button', { name: /^Sil:/ })).toBeDisabled()
-  await user.click(within(pending).getByRole('button', { name: /^Sil:/ }))
+  expect(within(await rowMenu(scheduled)).getByRole('button', { name: 'Geri çek' })).toBeDisabled()
+  await user.keyboard('{Escape}')
+  await rowAction(pending, 'Geri çek')
   const panel = await screen.findByTestId('schedule-withdraw')
   const withdraw = within(panel).getByRole('button', { name: 'Geri çek' })
   expect(withdraw).toBeDisabled()
@@ -191,10 +300,10 @@ it('lists planned changes with View / Edit / Delete; the author withdraws an own
 it('closes Edit and Delete of another person\u2019s open proposal', async () => {
   list = [summary({ pending: revision({ authorId: otherId }) })]
   open('/schedule')
-  const row = (await screen.findByRole('table')).querySelector(`[data-plan="${pendingId}"]`)! as HTMLElement
-  expect(within(row).getByRole('button', { name: /^Düzenle:/ })).toBeDisabled()
-  expect(within(row).getByRole('button', { name: /^Sil:/ })).toBeDisabled()
-  expect(within(row).getByRole('button', { name: /^Görüntüle:/ })).toBeEnabled()
+  const menu = within(await rowMenu(await planRow(pendingId)))
+  expect(menu.getByRole('button', { name: 'Düzenle' })).toBeDisabled()
+  expect(menu.getByRole('button', { name: 'Geri çek' })).toBeDisabled()
+  expect(menu.getByRole('button', { name: 'Görüntüle' })).toBeEnabled()
 })
 
 it('edits an own open proposal in place: the edited one replaces it', async () => {

@@ -9,6 +9,7 @@ import { EnterpriseField } from './EnterprisePatterns'
 import { openField, type useFormRules } from './form-rules'
 import { tugLabel } from './tug-labels'
 import { towageWork, weatherArea, weatherMetrics, type Answer, type RuleAnswer, type RuleItem, type RuleKind, type RuleRef } from './company-rule-api'
+import { seedText } from '../lib/seed-text'
 
 // What every step shows that works with a company rule: the version in use, or which rule is missing and where it is entered.
 const own = localizedCopy('CompanyRules_tsx_copy'), risk = localizedCopy('RiskWorkspace_tsx_copy'), departure = localizedCopy('DepartureReadiness_tsx_copy'), voyage = localizedCopy('VoyageRecords_tsx_copy'),
@@ -44,7 +45,7 @@ const at = (iso: string) => formatInstant(iso)
 export function RuleLine({ rule, kind, language, go }: { rule: RuleRef | null; kind: RuleKind; language: Locale; go: (href: string) => void }) {
   const c = ruleCopyOf(language)
   if (!rule) return <div className="technical-banner risk-banner" role="status" data-rule-missing={kind}><p>{fill(c.missingRule, { name: ruleWord(c, 'kind_' + kind) })}</p><Button type="button" variant="outline" size="sm" onClick={() => go(rulesHref)}>{c.openRules}</Button></div>
-  return <p className="technical-note risk-note" data-rule={rule.kind} data-rule-revision={rule.revision}>{fill(c.definedBy, { title: rule.title, n: rule.revision, date: at(rule.approvedAt) })}{rule.state !== 'APPROVED' && <> · <Badge tone="warning">{ruleWord(c, 'st_' + rule.state)}</Badge></>}</p>
+  return <p className="technical-note risk-note" data-rule={rule.kind} data-rule-revision={rule.revision}>{fill(c.definedBy, { title: seedText(rule.title, language), n: rule.revision, date: at(rule.approvedAt) })}{rule.state !== 'APPROVED' && <> · <Badge tone="warning">{ruleWord(c, 'st_' + rule.state)}</Badge></>}</p>
 }
 
 export type AnswerDraft = Record<string, { answer: Answer | ''; note: string }>
@@ -55,19 +56,19 @@ export const answered = (items: readonly RuleItem[], draft: AnswerDraft) => item
 export const answerBody = (items: readonly RuleItem[], draft: AnswerDraft): RuleAnswer[] => items.map(i => ({ key: i.key, answer: draft[i.key].answer as Answer, note: draft[i.key].note.trim() || null }))
 
 /** The answers that are still open, for the error summary of a form. */
-export const openAnswers = (id: string, items: readonly RuleItem[], draft: AnswerDraft, language: Locale) => items.flatMap(i => { const c = ruleCopyOf(language), a = draft[i.key], name = i.text ?? i.key
+export const openAnswers = (id: string, items: readonly RuleItem[], draft: AnswerDraft, language: Locale) => items.flatMap(i => { const c = ruleCopyOf(language), a = draft[i.key], name = seedText(i.text, language) ?? i.key
   return !a?.answer ? [openField(`${id}-${i.key}`, `${c.answer}: ${name}`, 'required', language)] : explained(a.answer) && a.note.trim() === '' ? [openField(`${id}-${i.key}-note`, `${c.explanation}: ${name}`, 'required', language)] : [] })
 export function RuleAnswers({ id, items, options, draft, onChange, language, disabled, check }: { check?: Pick<ReturnType<typeof useFormRules>, 'field' | 'error'>; id: string; items: readonly RuleItem[]; options: readonly Answer[]; draft: AnswerDraft; onChange: (draft: AnswerDraft) => void; language: Locale; disabled?: boolean }) {
   const c = ruleCopyOf(language), set = (key: string, patch: Partial<AnswerDraft[string]>) => onChange({ ...draft, [key]: { ...(draft[key] ?? { answer: '', note: '' }), ...patch } })
   return <>{items.map(i => { const a = draft[i.key] ?? { answer: '', note: '' }, field = `${id}-${i.key}`
-    return <fieldset key={i.key} className="risk-rating" data-item={i.key}><legend>{i.text ?? i.key}</legend>
+    return <fieldset key={i.key} className="risk-rating" data-item={i.key}><legend>{seedText(i.text, language) ?? i.key}</legend>
       <p><small>{i.area && <>{ruleWord(c, 'ar_' + i.area)} · </>}{i.required ? c.r.required : c.optional}</small></p>
-      <EnterpriseField label={c.answer} htmlFor={field}><select id={field} {...check?.field(field)} aria-label={`${c.answer}: ${i.text ?? i.key}`} disabled={disabled} value={a.answer} onChange={e => set(i.key, { answer: e.target.value as Answer | '' })}><option value="">{c.p.choose}</option>
+      <EnterpriseField label={c.answer} htmlFor={field}><select id={field} {...check?.field(field)} aria-label={`${c.answer}: ${seedText(i.text, language) ?? i.key}`} disabled={disabled} value={a.answer} onChange={e => set(i.key, { answer: e.target.value as Answer | '' })}><option value="">{c.p.choose}</option>
         {options.filter(o => o !== 'NOT_APPLICABLE' || i.allowNotApplicable === true).map(o => <option key={o} value={o}>{ruleWord(c, 'an_' + o)}</option>)}</select>{check?.error(field)}</EnterpriseField>
-      <EnterpriseField label={`${c.explanation}${explained(a.answer) ? ' *' : ''}`} htmlFor={field + '-note'}><textarea id={field + '-note'} {...check?.field(field + '-note')} aria-label={`${c.explanation}: ${i.text ?? i.key}`} rows={2} maxLength={4000} disabled={disabled} value={a.note} onChange={e => set(i.key, { note: e.target.value })}/>{check?.error(field + '-note')}</EnterpriseField>
+      <EnterpriseField label={`${c.explanation}${explained(a.answer) ? ' *' : ''}`} htmlFor={field + '-note'}><textarea id={field + '-note'} {...check?.field(field + '-note')} aria-label={`${c.explanation}: ${seedText(i.text, language) ?? i.key}`} rows={2} maxLength={4000} disabled={disabled} value={a.note} onChange={e => set(i.key, { note: e.target.value })}/>{check?.error(field + '-note')}</EnterpriseField>
     </fieldset> })}</>
 }
 export function RuleAnswerList({ items, answers, language }: { items: readonly RuleItem[]; answers: readonly RuleAnswer[]; language: Locale }) {
   const c = ruleCopyOf(language)
-  return <ul>{answers.map(a => { const i = items.find(x => x.key === a.key); return <li key={a.key} data-answer={a.answer}>{i?.text ?? a.key}: <strong>{ruleWord(c, 'an_' + a.answer)}</strong>{a.note && <> · <bdi>{a.note}</bdi></>}</li> })}</ul>
+  return <ul>{answers.map(a => { const i = items.find(x => x.key === a.key); return <li key={a.key} data-answer={a.answer}>{seedText(i?.text, language) ?? a.key}: <strong>{ruleWord(c, 'an_' + a.answer)}</strong>{a.note && <> · <bdi>{a.note}</bdi></>}</li> })}</ul>
 }

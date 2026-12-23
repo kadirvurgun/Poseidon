@@ -40,3 +40,8 @@
   .operation-grid__vessel > select { flex: 1 1 auto; max-width: none; }
   .vessel-picker__grid { grid-template-columns: 1fr; max-height: min(55vh, 420px); overscroll-behavior: contain; }
 }
+/* PO6-C (PO UAT 23.12.2026, voyage-live): when the toolbar of a grid is too narrow for one line, the commands after the spacer
+   (view, export, New) wrapped to the start of a second line. The spacer (flex 1) takes the free space of its own line, so this only
+   moves a line without the spacer, the wrapped commands, to the end, where the commands stand on one line. Below 641 px the spacer
+   is hidden (patterns.css) and the toolbar keeps its start alignment. */
+@media (min-width: 641px) { .enterprise-shell .data-table__toolbar { justify-content: flex-end; } }

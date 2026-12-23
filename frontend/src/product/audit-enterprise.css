@@ -5,3 +5,7 @@
 .enterprise-shell .audit-workspace .enterprise-record-summary > div { min-width:0; }
 .enterprise-shell .audit-workspace .audit-capability-summary { grid-column:1/-1; }
 .enterprise-shell .audit-workspace .enterprise-record-summary dd { overflow-wrap:anywhere; }
+/* PO6-D (UAT 23.12.2026 "kimlikler kesiliyor"): the correlation id is shown whole (wrapped, never cut) with its copy button beside it. */
+.enterprise-shell .audit-workspace .audit-correlation-cell { display:inline-flex; align-items:center; gap:4px; max-width:100%; min-width:0; }
+.enterprise-shell .audit-workspace .audit-correlation { font-size:12px; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; word-break:break-all; min-width:0; }
+.enterprise-shell .audit-workspace .audit-copy { flex:none; }

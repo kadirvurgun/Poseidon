@@ -72,11 +72,12 @@ function Message({ message: m, t, onNavigate, retry }: { message: ChatMessage; t
   const general = ai && !!m.text && r.sources.length === 0
   return <div className="copilot-chat__bubble copilot-chat__bubble--assistant" data-role="assistant" data-status={status} data-provider={r.provider}>
     <span className="sr-only">{t.assistant}: </span>
+    {/* PO6-A: "general information" is a tag of the reply, not a sentence inside it (the server asks the model not to write it). */}
+    {general && <span className="copilot-chat__tag" data-testid="copilot-general" title={t.general}>{t.generalTag}<span className="sr-only">: {t.general}</span></span>}
     {m.text && <p className="copilot-chat__text"><bdi>{m.text}</bdi></p>}
     {status === 'BLOCKED' && <p>{t.blocked}</p>}
     {status === 'EMPTY' && <p>{ai ? t.emptyAi : t.empty}</p>}
     {status === 'INCOMPLETE' && <p className="copilot-chat__note">{t.incomplete}</p>}
-    {general && <p className="copilot-chat__note" data-testid="copilot-general">{t.general}</p>}
     {r.sources.length > 0 && <div className="copilot-chat__sources"><strong>{t.sources}</strong><ol>{r.sources.map((s, i) =>
       <li key={i}><a href={s.href} onClick={event => { event.preventDefault(); onNavigate(s.href) }}><bdi>{s.title}</bdi></a></li>)}</ol></div>}
     <small className="copilot-chat__label">{ai ? t.aiLabel : t.testLabel}{r.recordsLimited && ` · ${t.limited}`}</small>

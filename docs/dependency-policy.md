@@ -1,5 +1,16 @@
 # Güncel sürüm politikası
 
+## NP-15 — 23.12.2026, AIS map
+
+| Dependency | Exact version | License | Note |
+|---|---|---|---|
+| leaflet | 1.9.4 | BSD-2-Clause | Latest stable 1.x on the npm registry (2.0 is alpha, not used); lazy chunk (`AisMap`), CSS and marker drawing local, no CDN. |
+| @types/leaflet | 1.9.23 | MIT | dev only |
+
+Privacy default: no tile server. The map draws only a latitude/longitude grid and circle markers until the operator sets
+`Ais:Map:TilesEnabled=true` with an https `TileUrlTemplate` and an `Attribution`; the deployment CSP `img-src` must then
+allow that tile host. Exact pin + npm lock; full regression and dependency review run at the bundle gate (CI).
+
 ## ENTERPRISE-WORKSPACE-01 — 02.11.2026, authored / preview build only
 
 User-approved React/shadcn/ui/ECharts design work retains React19.3.1 and Vite8.3.5.

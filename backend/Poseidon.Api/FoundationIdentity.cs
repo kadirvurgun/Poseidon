@@ -235,6 +235,8 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "role.draft", "role.publish",
         // PS-VDR-AN-01 G17: VDR profile, preservation task, package import, timeline, finding draft, verification, DPA figures and exception review.
         "vdr.profile.read", "vdr.profile.edit", "vdr.applicability.assess", "vdr.task.open", "vdr.task.report", "vdr.task.verify", "vdr.package.import", "vdr.timeline.read", "vdr.finding.draft", "vdr.dashboard.read", "vdr.exception.review",
+        // PS-VDR-AN-01 G22 phases 2-3: automation setting proposal and the independent approval. Never bundled into a role.
+        "vdr.settings.draft", "vdr.settings.approve",
         // IDENTITY-LOCAL-01: built-in identity administration. identity.policy.approve and identity.impersonate are never bundled.
         "identity.account.read", "identity.account.manage", "identity.session.manage", "identity.policy.read", "identity.policy.manage",
         "identity.policy.approve", "identity.provider.manage", "identity.impersonate", "identity.group.read", "identity.group.manage",
@@ -394,6 +396,8 @@ public static class FoundationIdentity
                 }
             };
         });
+        // NP-08: the public read API key scheme, used only by the PublicApiRead policy (never a default scheme, never a session).
+        services.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, PublicApiKeyAuthenticationHandler>(PublicApiAuthentication.Scheme, _ => { });
         services.AddAuthorizationBuilder().AddPolicy("AuditRead", policy => policy.RequireAuthenticatedUser()
             .RequireAssertion(c => c.Resource is HttpContext http && http.RequestServices.GetRequiredService<ActorResolver>()
                 .Resolve(c.User)?.CanReadAudit == true)).AddPolicy("RegulatoryDraftRead", policy => policy.RequireAuthenticatedUser()
@@ -402,6 +406,8 @@ public static class FoundationIdentity
             .AddPolicy("DirectoryRead", policy => policy.RequireAuthenticatedUser()
             .RequireAssertion(c => c.Resource is HttpContext http && http.RequestServices.GetRequiredService<ActorResolver>()
                 .Resolve(c.User)?.CanRead == true))
+            .AddPolicy(PublicApiAuthentication.Policy, policy => policy.AddAuthenticationSchemes(PublicApiAuthentication.Scheme).RequireAuthenticatedUser()
+                .RequireClaim(PublicApiAuthentication.KeyClaim))
             .AddPolicy("DirectoryWrite", policy => policy.RequireAuthenticatedUser()
                 .RequireAssertion(c => c.Resource is HttpContext http && http.RequestServices.GetRequiredService<ActorResolver>()
                     .Resolve(c.User)?.Permissions.Contains("directory.write") == true));

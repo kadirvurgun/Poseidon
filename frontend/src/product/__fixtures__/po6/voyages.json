@@ -1,0 +1,53 @@
+{
+  "vesselId": "30000000-0000-0000-0000-000000000001",
+  "items": [
+    {
+      "id": "963b155a-6e7d-298d-f1c1-09da17f5f9ac",
+      "state": "DRAFT",
+      "phase": "NOT_OBSERVED",
+      "revision": 1,
+      "version": 1124,
+      "content": {
+        "code": "KURGUSAL-SFR-001",
+        "fromPort": "Mersin (TRMER)",
+        "toPort": "Istanbul (TRIST)",
+        "plannedDepartureAt": "2026-12-15T06:00:00+00:00",
+        "plannedArrivalAt": "2026-12-18T06:00:00+00:00",
+        "notes": "KURGUSAL UAT seferi; gercek bir sefer degildir."
+      },
+      "actualDepartureAt": null,
+      "actualArrivalAt": null,
+      "missingFields": [],
+      "savedAt": "2026-12-23T13:57:29.582169+00:00",
+      "closedRevision": null
+    },
+    {
+      "id": "bb251d80-edf8-5211-f171-b8f7396f7392",
+      "state": "DRAFT",
+      "phase": "NOT_OBSERVED",
+      "revision": 1,
+      "version": 1122,
+      "content": {
+        "code": "FICTIONAL-V001",
+        "fromPort": "FICTIONAL port A",
+        "toPort": null,
+        "plannedDepartureAt": null,
+        "plannedArrivalAt": null,
+        "notes": null
+      },
+      "actualDepartureAt": null,
+      "actualArrivalAt": null,
+      "missingFields": [
+        "toPort",
+        "plannedDepartureAt",
+        "plannedArrivalAt"
+      ],
+      "savedAt": "2026-12-23T13:57:29.095672+00:00",
+      "closedRevision": null
+    }
+  ],
+  "truncated": false,
+  "canWrite": true,
+  "livePosition": "NOT_CONFIGURED",
+  "closureRule": null
+}

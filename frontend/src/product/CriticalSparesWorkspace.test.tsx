@@ -61,6 +61,10 @@ describe('DEV-110 critical spares and requisitions', () => {
     await screen.findByRole('option', { name: 'SYN Supplier' }); await user.selectOptions(screen.getByLabelText('Preferred supplier'), maker)
     await user.selectOptions(screen.getByRole('combobox', { name: /^Responsible role/ }), role); await user.type(screen.getByLabelText('Reorder point'), '1')
     expect(screen.getByRole('button', { name: t.save })).toBeDisabled()
+    // PO6-D form action standard: Cancel · Save at the bottom right, fixed to the window, a direct child of the form.
+    const bar = screen.getByRole('group', { name: t.save })
+    expect(bar).toHaveClass('record-form-actions--sticky'); expect(bar.parentElement?.tagName).toBe('FORM')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual([t.cancel, t.save])
     await user.clear(screen.getByLabelText('Reorder point')); await user.type(screen.getByLabelText('Reorder point'), '4')
     await user.click(screen.getByRole('checkbox', { name: t.recordCount })); await user.clear(screen.getByLabelText(t.countedQuantity)); await user.type(screen.getByLabelText(t.countedQuantity), '3'); await user.type(screen.getByLabelText('Batch on the part'), 'SYN-LOT')
     await user.click(screen.getByRole('button', { name: t.save }))

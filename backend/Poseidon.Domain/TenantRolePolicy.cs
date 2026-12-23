@@ -232,4 +232,16 @@ public static partial class TenantRolePolicy
         var missing = added.Where(p => !authorPermissions.Contains(p)).Select(p => Classify(p)?.Module).OfType<string>().ToHashSet(StringComparer.Ordinal);
         return [.. Modules.Where(missing.Contains)];
     }
+
+    // UXF-10 custom role retire (UXF-07 rank 6). 54.02 Rev4 paragraphs 167-169: a role change never moves existing bindings, so a role that is still
+    // bound (active direct assignments or user-group links) is NOT retired implicitly: the command is refused with the counts and the administrator
+    // removes each binding first, each as its own audited act (least privilege and access review, 52.02 Rev3 paragraphs 148-151). Paragraph 187-220:
+    // history is never rewritten, so a retired role is kept (never deleted) with its revisions; it cannot be revised, published or assigned again.
+    // Fixed system bundles are product-controlled (paragraph 70) and are never retired; a synthetic fixture role is never retired either.
+    public const string RoleRetired = "role_retired", RoleInUse = "role_in_use", RoleSystem = "role_system", RoleSynthetic = "role_synthetic";
+
+    /// <summary>Null when the role may be retired now; otherwise the closed refusal code (checked in this order).</summary>
+    public static string? RetireRefusal(bool systemRole, bool operatorRole, bool retired, bool draftOpen, int activeAssignments, int groupLinks) =>
+        systemRole ? RoleSystem : retired ? RoleRetired : !operatorRole ? RoleSynthetic : draftOpen ? DraftExists
+        : activeAssignments > 0 || groupLinks > 0 ? RoleInUse : null;
 }

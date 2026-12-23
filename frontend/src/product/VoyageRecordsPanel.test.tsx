@@ -167,6 +167,24 @@ it('answers the company checklist and releases only with a safeguard of the Mast
   expect(sent[1]).toMatchObject({ path: `vessels/${ship}/arrival-assessments/${role}/decisions`, body: { decision: 'RELEASE', authorityId: role, reason: 'FICTIONAL release reason', conditions: [{ component: 'crew', safeguard: 'FICTIONAL safeguard text' }] } })
 })
 
+// PO6-A item 5 (PO UAT 23.12.2026): New said "this ship has no voyage" while the list showed one (a draft voyage cannot be assessed yet).
+it('lists every voyage for a new arrival assessment and says why a draft voyage cannot be chosen', async () => {
+  const draft = '88888888-8888-4888-8888-888888888888'
+  replies[`vessels/${ship}/arrival-assessments`] = arrival({}, [], {})
+  ;(replies[`vessels/${ship}/arrival-assessments`] as { voyages: unknown[] }).voyages = [
+    { voyage: voyage({ id: draft, state: 'DRAFT', phase: 'NOT_OBSERVED', actualDepartureAt: null }), refusal: 'voyage_not_planned', assessments: [], decisions: [], decisionSequence: 0, releaseRefusal: 'arrival_release_closed', releaseConditions: [] }]
+  const { container, unmount } = render(<VoyageRecordsPanel screen="arrival-readiness" vessel={ship} language="en" nav={nav({ record: 'new' })}/>)
+  expect(await screen.findByText("There is no planned voyage to assess in the list. Plan the draft voyage in the voyage centre first.")).toBeInTheDocument()
+  expect(screen.queryByText("There is no voyage for this ship. Create one in the voyage center first.")).toBeNull()
+  expect(container.querySelector(`[data-voyage="${draft}"]`)).toHaveTextContent("Only a planned voyage can be assessed.")
+  expect(container.querySelector(`[data-voyage="${draft}"] button`)).toBeNull()
+  unmount()
+  replies[`vessels/${ship}/arrival-assessments`] = arrival()
+  const go = vi.fn(); render(<VoyageRecordsPanel screen="arrival-readiness" vessel={ship} language="en" nav={nav({ record: 'new', go })}/>)
+  fireEvent.click(await screen.findByRole('button', { name: /FIC|–/ }))
+  expect(go).toHaveBeenCalledWith(`/app/x?record=${record}`)
+})
+
 it('closes a voyage with the company rule and shows the rule version of an earlier closing', async () => {
   const item = voyage({ phase: 'ARRIVED', actualArrivalAt: later }), closing = rule('VOYAGE_CLOSURE_RULE')
   replies[voyages] = { vesselId: ship, items: [item], truncated: false, canWrite: true, livePosition: 'NOT_CONFIGURED', closureRule: closing }

@@ -15,6 +15,9 @@ export type ProfileSchedule = typeof profileSchedules[number]
 export const profileStatuses = ['DRAFT', 'ENABLED', 'DISABLED'] as const
 export type ProfileStatus = typeof profileStatuses[number]
 export const httpTypes: readonly ProfileType[] = ['WEBHOOK_OUT', 'REST_API', 'ERP']
+// NP-08: the ERP of an ERP profile; it chooses the mapping template. Optional on a draft (POL-DEFAULT-01), reported in `missing` as 'erpSystem'.
+export const erpSystems = ['SAP_S4HANA', 'D365_BC', 'LOGO'] as const
+export type ErpSystem = typeof erpSystems[number]
 
 export type ProfileTest = Readonly<{ at: string; outcome: 'OK' | 'FAILED'; statusCode: number | null; durationMs: number | null; errorCode: string | null; current: boolean }>
 export type IntegrationProfile = Readonly<{
@@ -25,6 +28,7 @@ export type IntegrationProfile = Readonly<{
   canManage: boolean; canEdit: boolean; canDelete: boolean; canTest: boolean; provenance: string; createdAt: string; updatedAt: string
   // The address is an operator allow-list entry of the company (needed for a signed-in test and for switching on).
   endpointListed: boolean
+  erpSystem: ErpSystem | null
 }>
 export type ProfilePage = Readonly<{ items: readonly IntegrationProfile[]; offset: number; limit: number; total: number; canManage: boolean }>
 export type ProfileOptions = Readonly<{
@@ -62,7 +66,8 @@ export function decodeProfile(value: unknown): IntegrationProfile {
       !optStr(v.catalogConnectorId) || !optStr(v.catalogConnectorCode) || !optStr(v.notes) || !oneOf(profileStatuses, v.status) || !optStr(v.statusChangedAt) ||
       !count(v.revision) || typeof v.version !== 'number' || !Number.isSafeInteger(v.version) || !strings(v.missing) || !count(v.deliveries) ||
       typeof v.canManage !== 'boolean' || typeof v.canEdit !== 'boolean' || typeof v.canDelete !== 'boolean' || typeof v.canTest !== 'boolean' ||
-      typeof v.provenance !== 'string' || typeof v.createdAt !== 'string' || typeof v.updatedAt !== 'string') throw bad()
+      typeof v.provenance !== 'string' || typeof v.createdAt !== 'string' || typeof v.updatedAt !== 'string' ||
+      !(v.erpSystem === null || v.erpSystem === undefined || oneOf(erpSystems, v.erpSystem))) throw bad()
   // The answer never carries a secret value; a field with such a name is a broken contract.
   if ('secret' in v || 'secretValue' in v || 'password' in v || 'token' in v) throw bad()
   return {
@@ -71,7 +76,7 @@ export function decodeProfile(value: unknown): IntegrationProfile {
     schedule: (v.schedule as ProfileSchedule | null | undefined) ?? null, catalogConnectorId: text(v.catalogConnectorId), catalogConnectorCode: text(v.catalogConnectorCode),
     notes: text(v.notes), status: v.status, statusChangedAt: text(v.statusChangedAt), revision: v.revision as number, version: v.version, lastTest: decodeTest(v.lastTest),
     missing: v.missing, deliveries: v.deliveries as number, canManage: v.canManage, canEdit: v.canEdit, canDelete: v.canDelete, canTest: v.canTest,
-    provenance: v.provenance, createdAt: v.createdAt, updatedAt: v.updatedAt, endpointListed: v.endpointListed === true,
+    provenance: v.provenance, createdAt: v.createdAt, updatedAt: v.updatedAt, endpointListed: v.endpointListed === true, erpSystem: oneOf(erpSystems, v.erpSystem) ? v.erpSystem : null,
   }
 }
 export function decodeProfilePage(value: unknown): ProfilePage {
@@ -115,21 +120,47 @@ export function profilesPath(query: GridQuery): string {
 
 export type ProfileDraft = Readonly<{
   name: string; companyId: string; connectorType: string; direction: string; endpointUrl: string; authType: string; secretId: string; secretVersion: string
-  events: readonly string[]; schedule: string; catalogConnectorId: string; notes: string
+  events: readonly string[]; schedule: string; catalogConnectorId: string; notes: string; erpSystem: string
 }>
 export const emptyDraft = (companyId = ''): ProfileDraft => ({ name: '', companyId, connectorType: '', direction: 'OUTBOUND', endpointUrl: '', authType: 'NONE', secretId: '', secretVersion: '',
-  events: [], schedule: '', catalogConnectorId: '', notes: '' })
+  events: [], schedule: '', catalogConnectorId: '', notes: '', erpSystem: '' })
 export const draftOf = (p: IntegrationProfile): ProfileDraft => ({ name: p.name, companyId: p.companyId, connectorType: p.connectorType, direction: p.direction, endpointUrl: p.endpointUrl ?? '',
-  authType: p.authType, secretId: p.secretId ?? '', secretVersion: p.secretVersion ?? '', events: p.events, schedule: p.schedule ?? '', catalogConnectorId: p.catalogConnectorId ?? '', notes: p.notes ?? '' })
+  authType: p.authType, secretId: p.secretId ?? '', secretVersion: p.secretVersion ?? '', events: p.events, schedule: p.schedule ?? '', catalogConnectorId: p.catalogConnectorId ?? '', notes: p.notes ?? '', erpSystem: p.erpSystem ?? '' })
 /** Empty optional fields are sent as null (never a default); no secret value is part of the body, only the entry name. */
 export function profileBody(d: ProfileDraft, expectedVersion: number | null) {
   const opt = (s: string) => s.trim() || null
   const noSecret = d.authType === 'NONE'
   const body = { name: d.name.trim(), companyId: d.companyId || null, connectorType: d.connectorType || null, direction: d.direction || null, endpointUrl: opt(d.endpointUrl),
     authType: d.authType || null, secretId: noSecret ? null : opt(d.secretId), secretVersion: noSecret ? null : opt(d.secretVersion),
-    events: d.direction === 'INBOUND' ? [] : [...d.events].sort(), schedule: d.schedule || null, catalogConnectorId: d.catalogConnectorId || null, notes: opt(d.notes) }
+    events: d.direction === 'INBOUND' ? [] : [...d.events].sort(), schedule: d.schedule || null, catalogConnectorId: d.catalogConnectorId || null, notes: opt(d.notes),
+    // Only an ERP profile names an ERP system; any other type sends null.
+    erpSystem: d.connectorType === 'ERP' && oneOf(erpSystems, d.erpSystem) ? d.erpSystem : null }
   return expectedVersion === null ? body : { ...body, expectedVersion }
 }
+
+// NP-08: ERP mapping templates (/api/v1/integration/erp-templates). Proposals from public vendor documentation, never verified against a customer system.
+export const erpEntities = ['SUPPLIER', 'PURCHASE_ORDER', 'PURCHASE_ORDER_LINE', 'PURCHASE_INVOICE'] as const
+export type ErpTemplateField = Readonly<{ poseidonField: string; erpField: string; required: boolean; note: string | null }>
+export type ErpTemplateEntity = Readonly<{ entity: typeof erpEntities[number]; erpObject: string; direction: ProfileDirection; fields: readonly ErpTemplateField[] }>
+export type ErpTemplate = Readonly<{ code: string; system: string; product: string; apiFamily: string; documentation: string; verification: 'NOT_VERIFIED'; entities: readonly ErpTemplateEntity[] }>
+export function decodeErpTemplates(value: unknown): ErpTemplate[] {
+  if (!isObject(value) || value.schemaVersion !== 'erp-templates.v1' || !Array.isArray(value.templates)) throw bad()
+  return value.templates.map(t => {
+    // Only NOT_VERIFIED is a known value: a template can never arrive as verified.
+    if (!isObject(t) || typeof t.code !== 'string' || typeof t.system !== 'string' || typeof t.product !== 'string' || typeof t.apiFamily !== 'string' ||
+        typeof t.documentation !== 'string' || t.verification !== 'NOT_VERIFIED' || !Array.isArray(t.entities)) throw bad()
+    const entities = t.entities.map(e => {
+      if (!isObject(e) || !oneOf(erpEntities, e.entity) || typeof e.erpObject !== 'string' || !oneOf(profileDirections, e.direction) || !Array.isArray(e.fields)) throw bad()
+      const fields = e.fields.map(f => {
+        if (!isObject(f) || typeof f.poseidonField !== 'string' || typeof f.erpField !== 'string' || typeof f.required !== 'boolean' || !optStr(f.note)) throw bad()
+        return { poseidonField: f.poseidonField, erpField: f.erpField, required: f.required, note: text(f.note) }
+      })
+      return { entity: e.entity, erpObject: e.erpObject, direction: e.direction, fields }
+    })
+    return { code: t.code, system: t.system, product: t.product, apiFamily: t.apiFamily, documentation: t.documentation, verification: 'NOT_VERIFIED' as const, entities }
+  })
+}
+export const erpTemplates = async (signal: AbortSignal) => decodeErpTemplates(await request<unknown>('integration/erp-templates', signal))
 
 const json = (csrf: string, key: string) => ({ 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': key })
 const path = (id: string) => `integration/profiles/${encodeURIComponent(id)}`

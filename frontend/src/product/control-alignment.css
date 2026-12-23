@@ -1,0 +1,48 @@
+/* UI-ALIGN-20261223: one control height, bottom-aligned filter rows and equal-height cards.
+   Loaded after app-shell.css (EnterpriseChrome.tsx). Logical properties only, so RTL (ar) mirrors; coarse pointers and
+   narrow viewports keep the 44 px touch target. Selectors repeat the specificity of the rules they align, nothing more. */
+:root {
+  --control-height: 40px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+}
+@media (max-width: 650px), (pointer: coarse) {
+  :root { --control-height: 44px; }
+}
+
+/* ---- One control height: text inputs, selects and buttons in a row share the same block size. ---- */
+@media (pointer: fine) {
+  .enterprise-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select) { min-height: var(--control-height); }
+}
+.enterprise-shell [data-slot="button"][data-size="default"]:not([data-variant="link"]) { --button-height: var(--control-height); }
+/* A small button next to a field in a filter, search or action row takes the field's height, so their edges meet. */
+.enterprise-shell :is(.technical-actions, .technical-filters, .enterprise-actions, .directory-search, .audit-filters, .grid-filters, .ir-filters, .sr-filters, .ptw-filters, .safety-toolbar, .today-card-toolbar, .tug-board-toolbar, .form-actions, .record-form-actions) [data-slot="button"][data-size="sm"] { --button-height: var(--control-height); }
+
+/* ---- Filter and search rows: label above the field, the field and its button sit on one bottom line. ---- */
+.enterprise-shell .technical-actions:has(> :is(.enterprise-form-field, .form-field, label)),
+.enterprise-shell :is(.grid-filters, .ir-filters, .sr-filters, .ptw-filters, .safety-toolbar, .today-card-toolbar) { align-items: flex-end; gap: var(--space-2) var(--space-3); }
+/* A field in such a row grows (the command-center search no longer shrinks to its label); the button keeps its width. */
+.enterprise-shell .technical-actions > :is(.enterprise-form-field, .form-field) { flex: 1 1 16rem; min-inline-size: min(100%, 12rem); }
+.enterprise-shell .technical-actions > :is(.enterprise-form-field, .form-field) > :is(input, select) { inline-size: 100%; }
+.enterprise-shell .technical-actions > [data-slot="button"] { flex: 0 0 auto; }
+
+/* ---- Summary tiles (KpiStrip): equal height, the figure and its note on the tile's bottom edge. ---- */
+.kpi-strip-list { align-items: stretch; }
+.kpi-strip-cell:not(:has(> .kpi-strip-open)), :is(.kpi-strip, #d5) .kpi-strip-open { block-size: 100%; }
+.kpi-strip-value { margin-block-start: auto; }
+.kpi-strip-label { align-items: flex-start; line-height: 1.4; }
+.kpi-strip-dot { margin-block-start: calc(0.7em - 4px); }
+
+/* ---- Module cards (analytics tiles): equal height, heading of up to two lines, foot pinned to the bottom. ---- */
+.analytics-tiles { align-items: stretch; }
+.analytics-tile { block-size: 100%; gap: var(--space-2); }
+.analytics-tile h2 { align-items: flex-start; line-height: 1.4; min-block-size: 2.8em; }
+.analytics-tile-dot { margin-block-start: calc(0.7em - 4px); }
+.analytics-tile .analytics-value { margin-block: 0; line-height: 1.15; }
+/* The badge is as wide as its words, not the card. */
+.analytics-tile > [data-slot="badge"] { align-self: flex-start; }
+.analytics-tile > ul.technical-note { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); }
+.analytics-tile-foot { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-block-start: auto; padding-block-start: var(--space-2); }
+.analytics-tile-foot > .technical-note { margin: 0; }

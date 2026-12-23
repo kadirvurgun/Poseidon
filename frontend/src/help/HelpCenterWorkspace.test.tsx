@@ -33,31 +33,51 @@ afterEach(async () => {
 })
 
 describe('help center', () => {
+  // PO6-B (PO UAT 23.12.2026): module cards in the order of the left menu; a card opens the guides of that module.
   it('groups only the granted pages by menu section and never names a hidden page', async () => {
     const { fetcher } = mount()
     const list = await screen.findByRole('region', { name: 'Page guides' }, guideLoad)
-    expect(await within(list).findByRole('link', { name: 'Today' }, guideLoad)).toBeVisible()
-    const headings = within(list).getAllByRole('heading', { level: 3 }).map(item => item.textContent)
+    const modules = await within(list).findByRole('list', { name: 'Modules' }, guideLoad)
     // UAT2 menu v2 sections in rail order: Today, Fleet, Tug (tug work), Compliance (regulations).
-    expect(headings).toEqual(['Today', 'Fleet', 'Tug', 'Compliance'])
-    const [today, fleet] = within(list).getAllByRole('region')
-    expect(within(today).getAllByRole('link').map(link => link.textContent)).toEqual(['Today'])
-    expect(within(fleet).getAllByRole('link').map(link => link.textContent)).toEqual(['Fleet'])
-    expect(within(list).getByRole('link', { name: 'Job board' })).toBeVisible()
-    expect(within(list).getByRole('link', { name: 'Source drafts' })).toBeVisible()
+    expect(within(modules).getAllByRole('button').map(card => card.getAttribute('data-module'))).toEqual(['today', 'fleet', 'tug', 'compliance'])
+    expect(within(modules).getAllByRole('button').map(card => card.querySelector('.help-center-module__title')!.textContent)).toEqual(['Today', 'Fleet', 'Tug', 'Compliance'])
+    expect(within(modules).getByRole('button', { name: /^Tug/ })).toHaveTextContent('1 guide')
     // D3: a page outside the caller's navigation contributes nothing.
-    expect(within(list).queryByRole('link', { name: 'Users and permissions' })).toBeNull()
-    expect(within(list).getAllByRole('link')).toHaveLength(4)
-    // reviewed:false is labelled on every entry; nothing claims review.
-    expect(within(list).getAllByText('Draft')).toHaveLength(4)
+    expect(list).not.toHaveTextContent('Users and permissions')
+    await userEvent.click(within(modules).getByRole('button', { name: /^Tug/ }))
+    expect(window.location.search).toBe('?module=tug')
+    expect(screen.getByRole('heading', { level: 3, name: 'Tug' })).toHaveFocus()
+    expect(within(list).getAllByRole('link').map(link => link.textContent)).toEqual(['Job board'])
+    // The "Draft" badge is for administrators; this reader holds no administration page.
+    expect(within(list).queryByText('Draft')).toBeNull()
+    // QA PO6-B: every reader is still told that the manual is not expert-reviewed.
+    expect(screen.getByTestId('help-center-manual-draft')).toHaveTextContent('has not been reviewed by an expert')
+    await userEvent.click(within(list).getByRole('button', { name: 'All modules' }))
+    expect(window.location.search).toBe('')
+    expect(within(list).getByRole('list', { name: 'Modules' })).toBeVisible()
     // D2: listing guides issues no API request.
     expect(fetcher).not.toHaveBeenCalled()
+  }, 20000) // the first test of the file loads the guide modules cold
+
+  it('offers the way back for a module address without granted guides', async () => {
+    mount({}, '/app/help?module=settings')
+    const list = await screen.findByRole('region', { name: 'Page guides' }, guideLoad)
+    await userEvent.click(await within(list).findByRole('button', { name: 'All modules' }, guideLoad))
+    expect(window.location.search).toBe('')
+    expect(within(list).getByRole('list', { name: 'Modules' })).toBeVisible()
+  })
+
+  it('shows the draft badge of an unreviewed guide to an administrator only', async () => {
+    mount({ navigation: ready([...granted, { key: 'user-admin', href: '/app/user-admin' }]) }, '/app/help?module=fleet')
+    const list = await screen.findByRole('region', { name: 'Page guides' }, guideLoad)
+    expect(await within(list).findByRole('link', { name: 'Fleet' }, guideLoad)).toBeVisible()
+    expect(within(list).getAllByText('Draft')).toHaveLength(1)
   })
 
   it('searches titles and guide text with locale folding and reports no match', async () => {
     mount()
     const list = await screen.findByRole('region', { name: 'Page guides' }, guideLoad)
-    await within(list).findByRole('link', { name: 'Today' }, guideLoad)
+    await within(list).findByRole('list', { name: 'Modules' }, guideLoad)
     const search = screen.getByRole('searchbox', { name: 'Search guides' })
     await userEvent.type(search, 'JOB BOARD')
     expect(within(list).getAllByRole('link').map(link => link.textContent)).toEqual(['Job board'])
@@ -66,11 +86,13 @@ describe('help center', () => {
     expect(within(list).queryAllByRole('link')).toHaveLength(0)
     expect(screen.getByText('No guide matches your search.')).toBeVisible()
     await userEvent.type(search, '{Escape}')
-    expect(within(list).getAllByRole('link')).toHaveLength(4)
+    expect(within(list).queryAllByRole('link')).toHaveLength(0)
+    expect(within(list).getAllByRole('button', { name: /guide/ })).toHaveLength(4)
   })
 
   it('opens a guide with the shared panel renderer, keeps it in the URL and deep links to the page', async () => {
     const { onNavigate } = mount()
+    await userEvent.click(await screen.findByRole('button', { name: /^Fleet/ }, guideLoad))
     await userEvent.click(await screen.findByRole('link', { name: 'Fleet' }, guideLoad))
     expect(window.location.search).toBe('?page=fleet')
     expect(screen.getByRole('heading', { level: 2, name: 'Fleet' })).toBeVisible()
@@ -87,10 +109,11 @@ describe('help center', () => {
     expect(open).toHaveAttribute('href', '/app/fleet')
     await userEvent.click(open)
     expect(onNavigate).toHaveBeenCalledWith('/app/fleet')
+    // Back returns to the module the guide was opened from.
     await userEvent.click(screen.getByRole('button', { name: 'All guides' }))
-    expect(window.location.search).toBe('')
+    expect(window.location.search).toBe('?module=fleet')
     expect(await screen.findByRole('region', { name: 'Page guides' })).toBeVisible()
-    expect(screen.getByRole('heading', { level: 2, name: 'Page guides' })).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'Fleet' })).toBeVisible()
   })
 
   it('honours a ?page= deep link only for a granted page and does not reveal whether a hidden one exists', async () => {
@@ -134,7 +157,7 @@ describe('help center', () => {
   })
 
   it('offers the TR and EN manual PDFs with size and a draft label to a signed-in reader only', async () => {
-    const { fetcher } = mount()
+    const { fetcher } = mount({ navigation: ready([...granted, { key: 'tenant-configuration', href: '/app/tenant-configuration' }]) })
     const manual = screen.getByRole('region', { name: 'User manual' })
     const en = within(manual).getByRole('link', { name: /^User manual, English \(PDF, \d+(\.\d)? MB\)$/ })
     const tr = within(manual).getByRole('link', { name: /^User manual, Turkish \(PDF, \d+(\.\d)? MB\)$/ })
@@ -175,12 +198,12 @@ describe('help center', () => {
 
   it('shows the machine-drafted, not-reviewed notice for a draft locale and never for EN', async () => {
     await act(async () => { await changeAppLanguage('de', false) })
-    mount({ language: 'de' })
+    mount({ language: 'de', navigation: ready([...granted, { key: 'user-admin', href: '/app/user-admin' }]) }, '/app/help?module=today')
     expect(screen.getByTestId('help-center-translation-unreviewed')).toHaveTextContent('nicht geprüft')
     const list = await screen.findByRole('region', { name: 'Seitenanleitungen' }, guideLoad)
     expect(await within(list).findByRole('link', { name: 'Heute' }, guideLoad)).toBeVisible()
     expect(within(list).getAllByText('Entwurf').length).toBeGreaterThan(0)
-  })
+  }, 20000) // loads the German catalog and guide modules cold
 
   it('says no page has a guide when granted pages have none, not that the search found nothing', async () => {
     mount({ navigation: ready([{ key: 'equipment', href: '/app/equipment' }]) })
@@ -191,7 +214,7 @@ describe('help center', () => {
   it('announces only the result count while searching', async () => {
     mount()
     const list = await screen.findByRole('region', { name: 'Page guides' }, guideLoad)
-    await within(list).findByRole('link', { name: 'Today' }, guideLoad)
+    await within(list).findByRole('list', { name: 'Modules' }, guideLoad)
     expect(within(list).getByRole('status')).toHaveTextContent('Guides shown: 4')
     expect(list.querySelector('[aria-live]')).toBeNull()
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search guides' }), 'fleet')
@@ -222,11 +245,11 @@ describe('help center workspace', () => {
     online = true
     act(() => { window.dispatchEvent(new Event('online')) })
     const list = await screen.findByRole('region', { name: 'Sayfa kılavuzları' }, guideLoad)
-    expect(await within(list).findByRole('link', { name: 'Bugün' }, guideLoad)).toBeVisible()
+    expect(await within(list).findByRole('button', { name: /^Bugün/ }, guideLoad)).toBeVisible()
     online = false
     act(() => { window.dispatchEvent(new Event('offline')) })
     expect(screen.getByText(/Çevrimdışısınız/)).toBeVisible()
-  })
+  }, 20000) // loads the Turkish guide modules cold
 })
 
 describe('help center navigation entry', () => {

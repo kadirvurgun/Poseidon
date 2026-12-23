@@ -54,43 +54,26 @@ test.describe('Today vessel selector reflow', () => {
             });
             await page.goto('/app/today');
             await expect(page.locator('html')).toHaveAttribute('dir', scenario.locale === 'ar' ? 'rtl' : 'ltr');
-            const cards = page.locator('.enterprise-vessel-grid > [data-slot="card"]');
-            await expect(cards).toHaveCount(vessels.length);
+            // PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar"): the vessels of Today are rows of the standard grid, not cards.
+            const rows = page.locator('tr[data-row-key]');
+            await expect(rows).toHaveCount(vessels.length);
+            // The page itself never scrolls sideways: a long identity stays inside the grid frame.
             await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
             for (const vessel of vessels) {
                 const identity = `${vessel.code} · ${vessel.name}`;
-                const card = page.getByRole('group', { name: identity, exact: true });
-                await expect(card.getByRole('heading', { name: vessel.code, exact: true })).toHaveText(vessel.code);
-                await expect(card.getByText(vessel.name, { exact: true })).toHaveText(vessel.name);
-                expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
-                // WCAG 2.5.3: the action's name is its visible label followed by the hidden vessel identity.
-                const action = card.getByRole('button', { name: new RegExp(` ${identity.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) });
-                await expect(action).toHaveCount(1);
-                const button = await action.boundingBox();
-                const bounds = await card.boundingBox();
-                expect(button).not.toBeNull(); expect(bounds).not.toBeNull();
-                expect(button!.x).toBeGreaterThanOrEqual(bounds!.x);
-                expect(button!.x + button!.width).toBeLessThanOrEqual(bounds!.x + bounds!.width + 1);
+                const row = page.getByRole('row', { name: identity, exact: true });
+                await expect(row).toHaveCount(1);
+                await expect(row).toContainText(vessel.code);
+                await expect(row).toContainText(vessel.name);
+                // The row fits the page: columns that do not fit move into the row's detail instead of pushing it out of the window.
+                const box = await row.boundingBox();
+                expect(box).not.toBeNull();
+                expect(box!.x).toBeGreaterThanOrEqual(-1);
+                expect(box!.x + box!.width).toBeLessThanOrEqual(scenario.width + 1);
             }
-            if (scenario.width <= 640) {
-                // Phone: the code stays on one line above the whole name, and the entire row is the touch target of the action.
-                for (const card of await cards.all()) {
-                    const row = await card.evaluate(node => {
-                        const code = node.querySelector('h3')!, name = node.querySelector('p')!, line = parseFloat(getComputedStyle(code).lineHeight) || parseFloat(getComputedStyle(code).fontSize) * 1.6;
-                        const box = node.getBoundingClientRect(), hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest('button') === node.querySelector('button');
-                        node.scrollIntoView({ block: 'center' });
-                        const now = node.getBoundingClientRect();
-                        return { lines: code.getBoundingClientRect().height / line, below: name.getBoundingClientRect().top >= code.getBoundingClientRect().bottom - 1,
-                            whole: name.scrollWidth <= name.clientWidth + 1 && name.scrollHeight <= name.clientHeight + 1, height: box.height,
-                            hits: [hit(now.left + 8, now.top + 8), hit(now.left + now.width / 2, now.top + now.height / 2), hit(now.right - 8, now.bottom - 8)] };
-                    });
-                    expect(row.lines).toBeLessThanOrEqual(1.1);
-                    expect(row).toMatchObject({ below: true, whole: true, hits: [true, true, true] });
-                    expect(row.height).toBeGreaterThanOrEqual(44);
-                }
-            }
-            const open = cards.first().getByRole('button');
-            await open.focus(); await expect(open).toBeFocused(); await page.keyboard.press('Enter');
+            // Keyboard: the row takes the focus and Enter opens the vessel.
+            const first = rows.first();
+            await first.focus(); await expect(first).toBeFocused(); await page.keyboard.press('Enter');
             await expect(page).toHaveURL(new RegExp(`/app/today/${vessels[0].id}$`));
             expect(writes).toBe(0);
         });

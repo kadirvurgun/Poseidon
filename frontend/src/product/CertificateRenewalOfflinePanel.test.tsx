@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
@@ -49,5 +49,20 @@ describe('CertificateRenewalOfflinePanel', () => {
     unmount(); vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     render(<CertificateRenewalOfflinePanel vessel={vessel} renewal={renewal} language="en"/>)
     expect(screen.getByRole('button', { name: 'Prepare offline draft' })).toBeDisabled()
+  })
+})
+
+describe('UXF-10 shared action row of the offline renewal draft', () => {
+  it('puts Cancel first, Send in the middle and Queue last; Cancel returns to the sealed values without a capture', async () => {
+    const app = fakeApp(); vi.spyOn(RenewalOfflineApplication, 'authorize').mockResolvedValue(app as unknown as RenewalOfflineApplication)
+    const user = userEvent.setup(); render(<CertificateRenewalOfflinePanel vessel={vessel} renewal={renewal} language="en"/>)
+    await user.click(screen.getByRole('button', { name: 'Prepare offline draft' }))
+    const location = await screen.findByLabelText('Planned location')
+    const queue = screen.getByRole('button', { name: 'Queue draft' }), bar = queue.closest<HTMLElement>('.record-form-actions')!
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Send queued drafts', 'Queue draft'])
+    const cancel = within(bar).getByRole('button', { name: 'Cancel' }); expect(cancel).toBeDisabled()
+    await user.type(location, ' edited'); expect(cancel).toBeEnabled()
+    await user.click(cancel)
+    expect(location).toHaveValue('FICTIONAL base'); expect(cancel).toBeDisabled(); expect(app.capture).not.toHaveBeenCalled()
   })
 })

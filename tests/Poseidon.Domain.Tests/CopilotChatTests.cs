@@ -62,5 +62,29 @@ public sealed class CopilotChatTests
 
     [Fact]
     public void The_default_groups_hold_no_list_of_health_personal_or_safety_reports() =>
-        Assert.Equal([CopilotPolicy.Documents, CopilotPolicy.Certificates, CopilotPolicy.Maintenance, CopilotPolicy.Voyages, CopilotPolicy.Cargo, CopilotPolicy.Learning], CopilotChat.DefaultGroups);
+        Assert.Equal([CopilotPolicy.Documents, CopilotPolicy.Certificates, CopilotPolicy.Maintenance, CopilotPolicy.Voyages, CopilotPolicy.Cargo, CopilotPolicy.Learning, CopilotPolicy.Tasks], CopilotChat.DefaultGroups);
+
+    // PO6-A item 7 (PO UAT 23.12.2026): the command center showed waiting work while the assistant said it saw none.
+    [Fact]
+    public void Waiting_work_always_reaches_the_conversation_and_codes_read_as_words()
+    {
+        static CopilotPolicy.Record R(string group, string title, int minute) =>
+            new(group, "K", Guid.NewGuid(), null, title, "title: " + title, DateTimeOffset.UnixEpoch.AddMinutes(minute), "/app/x");
+        var documents = Enumerable.Range(0, 30).Select(i => R(CopilotPolicy.Documents, "FICTIONAL manual " + i, i)).ToArray();
+        var tasks = Enumerable.Range(0, 10).Select(i => R(CopilotPolicy.Tasks, "FICTIONAL review " + i, i)).ToArray();
+        var picked = CopilotChat.Pick([.. documents, .. tasks], "onay bekleyen işler neler?");
+        Assert.Equal(CopilotChat.MaxRecords, picked.Length);
+        Assert.Equal(CopilotChat.MaxTasks, picked.Count(r => r.Group == CopilotPolicy.Tasks));
+        Assert.Contains(tasks[0], picked); Assert.DoesNotContain(tasks[9], picked);
+        Assert.Equal(CopilotChat.MaxRecords, CopilotChat.Pick(documents, "manual").Length);
+
+        Assert.Equal("review required", CopilotPolicy.Plain("REVIEW_REQUIRED"));
+        Assert.Equal("not recorded", CopilotPolicy.Plain("NOT_RECORDED"));
+        Assert.Equal("unknown", CopilotPolicy.Plain("UNKNOWN"));
+        Assert.Equal("FICTIONAL-SFR-001", CopilotPolicy.Plain("FICTIONAL-SFR-001"));
+        Assert.Equal("Engine room fan", CopilotPolicy.Plain("Engine room fan"));
+        Assert.Equal("2026", CopilotPolicy.Plain("2026"));
+        Assert.Equal("SOLAS", CopilotPolicy.Plain("SOLAS", closed: false));
+        Assert.Equal("main engine", CopilotPolicy.Plain("MAIN_ENGINE", closed: false));
+    }
 }

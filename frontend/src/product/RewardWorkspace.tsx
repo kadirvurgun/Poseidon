@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { isSystemActor } from './hr-api'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { Badge, type BadgeTone } from '../components/ui/badge'
@@ -117,7 +118,7 @@ function Reason({ t, id, value, onChange }: { t: RewardCopy; id: string; value: 
 }
 const reasonOk = (v: string) => v.trim().length >= 10
 type Ctx = { t: RewardCopy; language: Locale; data: Workspace; me: string | null; name: (id: string) => string; busy: boolean; send: Send; go: (href: string) => void; selected: string | null }
-const who = (c: Ctx, id: string | null) => id === null ? c.t.notRecorded : id === c.me ? c.t.you : c.name(id)
+const who = (c: Ctx, id: string | null) => id === null ? c.t.notRecorded : isSystemActor(id) ? c.t.systemActor : id === c.me ? c.t.you : c.name(id)
 const stateOf = <T extends { state: string }>({ t }: Ctx, rows: readonly T[]): GridColumn<T> => ({ key: 'state', header: t.state, value: x => x.state, cell: x => <Status t={t} code={x.state}/>, sortable: true, filter: occurring(rows, x => x.state, v => word(t, 'st_', v)) })
 const peopleOptions = (c: Ctx, exclude: readonly (string | null)[]) => [['', c.t.choose] as const, ...c.data.people.filter(p => !exclude.includes(p.id) && p.id !== c.me)
   .map(p => [p.id, `${c.name(p.id)}${p.roles.length ? ` · ${p.roles.join(', ')}` : ''}`] as const)]

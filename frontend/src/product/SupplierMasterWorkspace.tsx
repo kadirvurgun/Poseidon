@@ -6,6 +6,7 @@ import { EntityWorkspace } from './EntityWorkspace'
 import { frame, supplyApi, type Supplier, type SupplierContent, type Suppliers } from './purchasing-api'
 import { SupplyGrid, useSupplyPage } from './purchasing-list'
 import { CommandNote, currencyOptions, editText, Facts, forbiddenText, FormActions, PageTop, ReadGate, Section, SelectField, StateBadge, Table, TextField, textOrNull, usePurchasingLanguage, useReasonFocus, useSupplyCommand, useSupplyList } from './purchasing-view'
+import { CheckedForm } from './checked-form'
 
 // NP-12 supplier master: the companies material is bought from. The approved company list (SUPPLIER_LIST) stays as it is; its entries are taken over
 // by a person. A supplier is made inactive, never deleted, because orders name it.
@@ -47,7 +48,7 @@ function SupplierForm({ data, session, go, reload, setDirty, row }: Ctx & { row:
   const contact = (index: number, change: Partial<SupplierContent['contacts'][number]>) => set({ contacts: draft.contacts.map((x, i) => i === index ? { ...x, ...change } : x) })
   if (!data.canWrite) return <p role="alert">{forbiddenText(language)}</p>
   return <><PageTop title={row ? row.content.name : c.t_suppliers} back={back} c={c} go={go}/>
-    <form className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send<Supplier>('PUT', `purchasing/suppliers/${id}`, { expectedVersion: row?.version ?? 0, content: { ...draft, code: draft.code.trim(), name: draft.name.trim(),
+    <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send<Supplier>('PUT', `purchasing/suppliers/${id}`, { expectedVersion: row?.version ?? 0, content: { ...draft, code: draft.code.trim(), name: draft.name.trim(),
       categories: categories.split('\n').map(x => x.trim()).filter(Boolean), contacts: draft.contacts.map(x => ({ name: x.name.trim(), role: textOrNull(x.role ?? ''), email: textOrNull(x.email ?? ''), phone: textOrNull(x.phone ?? '') })), notes: textOrNull(draft.notes ?? '') } },
       () => { setDirty(false); reload(); go(`${base}/${id}`) }) }}>
       <CommandNote command={command} c={c} language={language}/>
@@ -61,7 +62,7 @@ function SupplierForm({ data, session, go, reload, setDirty, row }: Ctx & { row:
         <Button type="button" variant="outline" size="sm" onClick={() => set({ contacts: [...draft.contacts, { name: '', role: null, email: null, phone: null }] })}>{c.addLine}</Button></fieldset>
       <TextField id="su-notes" label={c.notes} value={draft.notes ?? ''} max={1000} multiline onChange={notes => set({ notes })}/>
       <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/>
-    </form></>
+    </CheckedForm></>
 }
 
 function SupplierRecord({ data, session, go, reload, row, retire }: Ctx & { row: Supplier; retire: boolean }) {

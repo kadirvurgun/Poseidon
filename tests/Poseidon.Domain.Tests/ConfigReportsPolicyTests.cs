@@ -162,4 +162,42 @@ public sealed class ConfigReportsPolicyTests
         Assert.Equal(["vesselCode", "expiryDate"], table.Headers);
         Assert.Equal("MV-1", table.Rows[1][0]);
     }
+
+    [Fact]
+    [Trait("Requirement", "NP-10")]
+    public void A_company_dataset_takes_no_vessel_and_a_delivery_is_retried_at_most_three_times()
+    {
+        var reviews = StandardReports.Find(StandardReports.ManagementReview)!;
+        Assert.Equal(["not_allowed"], ReportDesignPolicy.Errors("FICTIONAL", new(["reviewNo"], Guid.NewGuid(), null, null), reviews, [], [])["design.vesselId"]);
+        Assert.Empty(ReportDesignPolicy.Errors("FICTIONAL", new(["reviewNo", "state"], null, 30, "state"), reviews, [], []));
+        Assert.Empty(ReportDesignPolicy.Errors("FICTIONAL", new(["vesselCode"], Guid.NewGuid(), null, null), StandardReports.Find(StandardReports.TugUtilization)!, [], []));
+        Assert.Equal(3, ReportDesignPolicy.MaxDeliveryAttempts);
+        Assert.True(ReportDesignPolicy.RetryAfter(1) < ReportDesignPolicy.RetryAfter(2));
+        Assert.Equal(["PENDING", "SENT", "FAILED", "NOT_CONFIGURED"], ReportDesignPolicy.DeliveryStates);
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-10")]
+    public void A_failing_schedule_waits_longer_each_time_and_pauses_at_the_company_limit()
+    {
+        Assert.Equal(TimeSpan.FromMinutes(5), ReportDesignPolicy.Backoff(1));
+        Assert.Equal(TimeSpan.FromMinutes(10), ReportDesignPolicy.Backoff(2));
+        Assert.Equal(TimeSpan.FromHours(24), ReportDesignPolicy.Backoff(30));
+        Assert.Equal(TimeSpan.FromMinutes(5), ReportDesignPolicy.Backoff(-4));
+        Assert.Equal(5, ReportDesignPolicy.FailuresBeforePause(null));
+        Assert.Equal(5, ReportDesignPolicy.FailuresBeforePause(0));
+        Assert.Equal(5, ReportDesignPolicy.FailuresBeforePause(21));
+        Assert.Equal(3, ReportDesignPolicy.FailuresBeforePause(3));
+        Assert.Equal((1, Now.AddMinutes(5), false), ReportDesignPolicy.AfterFailure(0, 3, Now));
+        Assert.Equal((3, Now.AddMinutes(20), true), ReportDesignPolicy.AfterFailure(2, 3, Now));
+        Assert.Equal(4, ReportDesignPolicy.PauseReasons.Length);
+        Assert.Equal(CompanyRulePolicy.ApprovePermission, ReportDesignPolicy.ResumePermission);
+        // The company rule kind: draft without a limit, submission needs 1..20.
+        var rule = CompanyRuleContent.Empty with { Title = "FICTIONAL pause rule", Basis = Why };
+        Assert.Contains(CompanyRulePolicy.ReportSchedule, CompanyRulePolicy.Kinds);
+        Assert.Contains("minimum_present", CompanyRulePolicy.Missing(CompanyRulePolicy.ReportSchedule, rule));
+        Assert.DoesNotContain("minimum_present", CompanyRulePolicy.Missing(CompanyRulePolicy.ReportSchedule, rule with { MinimumPresent = 5 }));
+        Assert.True(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.ReportSchedule, rule with { MinimumPresent = 20 }));
+        Assert.False(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.ReportSchedule, rule with { MinimumPresent = 21 }));
+    }
 }

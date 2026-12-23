@@ -23,6 +23,7 @@ import { CodeLabel, SystemValue } from '../components/CodeLabel';
 import { codeText } from '../lib/code-label';
 import { rulesHref } from './CompanyRuleParts';
 import { operationCopy } from './OperationGrid'
+import { CheckedForm } from './checked-form'
 
 // S9 WP-A DEV-058 departure readiness (crew/technical/statutory/emergency/safety + "Why" list) and DEV-059 Master sign-off.
 // UNKNOWN/REVIEW_REQUIRED is never shown as ready; READY is informational (no green "go" tone). A sign-off is the
@@ -155,14 +156,16 @@ function WindowForm({ from, to, t, disabled, onSubmit }: { from: string; to: str
   const today = new Date().toISOString().slice(0, 10)
   const [start, setStart] = useState(from || today), [end, setEnd] = useState(to || today)
   const valid = day(start) && day(end) && end >= start
-  return <form aria-label={t.window} onSubmit={e => { e.preventDefault(); if (valid) onSubmit(start, end) }}>
+  // UXF-10: Assess stays open; an empty or reversed window is named on Assess and nothing is read. The assessment and the sign-off rules are unchanged.
+  return <CheckedForm aria-label={t.window} onSubmit={e => { e.preventDefault(); if (valid) onSubmit(start, end) }}
+    extra={[!valid && start !== '' && end !== '' && { fieldId: 'departure-to', label: t.to, message: t.invalidWindow }]}>
     <fieldset><legend>{t.window}</legend>
       <label htmlFor="departure-from">{t.from}</label><input id="departure-from" type="date" required value={start} onChange={e => setStart(e.target.value)}/>
       <label htmlFor="departure-to">{t.to}</label><input id="departure-to" type="date" required min={start} value={end} onChange={e => setEnd(e.target.value)}/>
     </fieldset>
     {!valid && <p role="alert">{t.invalidWindow}</p>}
-    <EnterpriseActions layout="form" aria-label={t.window}><Button type="submit" disabled={disabled || !valid}>{t.assess}</Button></EnterpriseActions>
-  </form>
+    <EnterpriseActions layout="form" aria-label={t.window}><Button type="submit" disabled={disabled}>{t.assess}</Button></EnterpriseActions>
+  </CheckedForm>
 }
 
 // Guide finding 22.11.2026: RELEASE needs a CURRENT READY assessment (60.01 p952). Explain exactly which categories keep it

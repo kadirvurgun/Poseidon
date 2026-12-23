@@ -106,6 +106,8 @@ import { FinanceBudgetWorkspace } from './product/FinanceBudgetWorkspace';
 import { FinanceInvoiceWorkspace } from './product/FinanceInvoiceWorkspace';
 import { FinanceSettingsWorkspace } from './product/FinanceSettingsWorkspace';
 import { SupplierPortalLinksWorkspace } from './product/SupplierPortalLinksWorkspace';
+import { ApiKeysWorkspace } from './product/ApiKeysWorkspace';
+import { AisMapWorkspace } from './product/AisMapWorkspace';
 import { SupplierPortalPage } from './product/SupplierPortalPage';
 import { PayrollAllotmentsWorkspace, PayrollExpensesWorkspace, PayrollWorkspace } from './product/PayrollWorkspace';
 import { WageScalesWorkspace } from './product/WageScalesWorkspace';
@@ -260,6 +262,9 @@ const appRoutes: readonly AppRouteRule[] = [
     ['FinanceInvoiceWorkspace', path => /^\/app\/finance-invoices(?:\/|$)/.test(path), () => <FinanceInvoiceWorkspace />],
     ['FinanceSettingsWorkspace', path => /^\/app\/finance-settings(?:\/|$)/.test(path), () => <FinanceSettingsWorkspace />],
     ['SupplierPortalLinksWorkspace', path => /^\/app\/supplier-portal-links(?:\/|$)/.test(path), () => <SupplierPortalLinksWorkspace />],
+    // NP-08 read-only API keys; NP-15 AIS positions and map.
+    ['ApiKeysWorkspace', path => /^\/app\/api-keys(?:\/|$)/.test(path), () => <ApiKeysWorkspace />],
+    ['AisMapWorkspace', path => /^\/app\/ais-map(?:\/|$)/.test(path), () => <AisMapWorkspace />],
     // NP-13: the public supplier portal (no sign-in; the link secret is in the address fragment).
     ['SupplierPortalPage', path => /^\/app\/supplier-portal\/?$/.test(path), () => <SupplierPortalPage />],
     // NP-14: payroll (monthly pay accounts, crew expenses, allotments) and wage scales.

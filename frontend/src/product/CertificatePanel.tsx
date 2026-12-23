@@ -4,8 +4,8 @@ import { presentationLabel } from '../i18n/labels'
 import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
-import { RecordFormSection } from '../components/patterns';
-import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns';
+import { RecordFormActions, RecordFormSection } from '../components/patterns';
+import { EnterpriseField } from './EnterprisePatterns';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { ApiError, request } from './api';
 import { crewFileVersions, type CrewFileVersion } from './crew-files-api';
@@ -175,7 +175,7 @@ export function CertificatePanel({ vessel, assignment, language, csrf, onDirty, 
         <Button type="button" variant="outline" size="sm" disabled={!!editor} onClick={() => { setEditor({ id: r.id, version: r.version, metadata: structuredClone(r.metadata) }); onDirty(true); }}>{localizedText(en, "pairs.m_59e5e4b44fb02a49")}</Button></li>)}</ul>
       <a href={`/app/excel-migration/${vessel}?assignment=${assignment}`}>{localizedText(en, "pairs.m_1825999a24d3a86b")}</a>
     </>}
-    {editor && <form className="form-sheet" aria-label={localizedText(en, "pairs.m_c40a21c926ace158")} onSubmit={e => { e.preventDefault(); void save(); }}><RecordFormSection columns fieldset disabled={busy || uncertain} title={localizedText(en, "pairs.m_c40a21c926ace158")}>
+    {editor && <form className="form-sheet" noValidate aria-label={localizedText(en, "pairs.m_c40a21c926ace158")} onSubmit={e => { e.preventDefault(); void save(); }}><RecordFormSection columns fieldset disabled={busy || uncertain} title={localizedText(en, "pairs.m_c40a21c926ace158")}>
       {declarationFields.map(([key, field, type]) => <EnterpriseField key={key} size={type === 'date' ? 'short' : 'medium'} htmlFor={`${fid}-${key}`} label={label(field, language)}><input id={`${fid}-${key}`} type={type} value={editor.metadata.declaration[key] ?? ''} onChange={e => { const value = e.target.value || null; setEditor({ ...editor, metadata: { ...editor.metadata, declaration: { ...editor.metadata.declaration, [key]: value } } }); }}/></EnterpriseField>)}
       <EnterpriseField htmlFor={`${fid}-document`} label={label('document_ref', language)}><select id={`${fid}-document`} value={editor.metadata.documentReference ?? ''} onChange={e => setEditor({ ...editor, metadata: { ...editor.metadata, documentReference: e.target.value || null } })}>
         <option value="">{localizedText(en, "pairs.m_9aa28c27df900212")}</option>
@@ -187,8 +187,9 @@ export function CertificatePanel({ vessel, assignment, language, csrf, onDirty, 
       <EnterpriseField htmlFor={`${fid}-endorsement`} label={label('endorsement_required', language)}><select id={`${fid}-endorsement`} value={editor.metadata.endorsementRequired == null ? '' : String(editor.metadata.endorsementRequired)} onChange={e => setEditor({ ...editor, metadata: { ...editor.metadata, endorsementRequired: e.target.value === '' ? null : e.target.value === 'true' } })}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option><option value="true">{localizedText(en, "pairs.m_b0df697bd7b8694e")}</option><option value="false">{localizedText(en, "pairs.m_63083b11c5b758e1")}</option></select></EnterpriseField>
     </RecordFormSection>
       {uncertain && <p role="alert">{localizedText(en, "pairs.m_8836c9831e0c9d9d")}</p>}
-      <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_c40a21c926ace158")}><Button variant="outline" disabled={busy || uncertain} type="button" onClick={() => { setEditor(null); onDirty(false); attempt.current = null; }}>{localizedText(en, "pairs.m_dad8ecb8343080c2")}</Button>
-      <Button disabled={busy} type="submit">{uncertain ? (localizedText(en, "pairs.m_171cd3e729d37709")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button></EnterpriseActions>
+      {/* UXF-10: the shared action row (cancel first, save last). Every metadata field is optional, so there is nothing to name before saving. */}
+      <RecordFormActions label={localizedText(en, "pairs.m_c40a21c926ace158")} start={<Button variant="outline" disabled={busy || uncertain} type="button" onClick={() => { setEditor(null); onDirty(false); attempt.current = null; }}>{localizedText(en, "pairs.m_dad8ecb8343080c2")}</Button>}
+        submit={<Button disabled={busy} type="submit">{uncertain ? (localizedText(en, "pairs.m_171cd3e729d37709")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button>}/>
     </form>}
   </section>;
 }

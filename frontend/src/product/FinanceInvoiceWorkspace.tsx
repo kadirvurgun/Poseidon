@@ -11,6 +11,7 @@ import { FinanceBadge, negated, NotConfigured, useFinanceLanguage, type FinanceC
 import { ChoiceField } from './finance-choice'
 import { endCommand, SupplyGrid, useSupplyPage } from './purchasing-list'
 import { Amount, ashore, CommandNote, currencyOptions, dayText, decimalText, editText, Facts, forbiddenText, FormActions, HistoryPanel, Link, PageTop, ReadGate, routeVessel, Section, SelectField, StateBadge, StepPanel, Table, TextField, textOrNull, useSupplyCommand, useSupplyList, vesselOrShore, withShore, word } from './purchasing-view'
+import { CheckedForm } from './checked-form'
 
 // NP-13 invoices: purchase invoices from suppliers (with the three-way match against the order and its goods receipts) and sales invoices to customers.
 // The person who recorded an invoice never approves it for payment, also not under another account of the same person. Payments are records of what
@@ -91,7 +92,7 @@ function InvoiceForm({ data, row, kind, vessel, session, go, reload, setDirty }:
     issuedOn: issued || null, dueOn: due || null, currency, costCentre: textOrNull(costCentre), category: textOrNull(category), notes: textOrNull(notes),
     lines: lines.map((l): InvoiceLineInput => ({ description: l.description.trim(), quantity: l.quantity.trim(), unitPrice: l.unitPrice.trim(), taxAmount: textOrNull(l.taxAmount), orderLineNo: purchase && order && l.orderLineNo.trim() ? Number(l.orderLineNo) : null })) } })
   return <><PageTop title={row ? row.number : c['k_' + kind as 'k_PURCHASE']} intro={ship ? `${ship.code} · ${ship.name}` : c.shore} back={back} c={c} go={go}/>
-    <form className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', at(`finance/invoices/${id}`, vessel), body(), () => { setDirty(false); reload(); go(`${base}/${id}`) }) }}>
+    <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', at(`finance/invoices/${id}`, vessel), body(), () => { setDirty(false); reload(); go(`${base}/${id}`) }) }}>
       <CommandNote command={command} c={c} language={language}/><p className="vessel-registry__hint">{c.draftNote}</p>
       {purchase ? <div className="purchasing-form__row"><ChoiceField id="fi-supplier" label={c.supplier} kind="suppliers" value={supplier} onChange={v => { setSupplier(v); setOrder(null); if (v?.currency && !currency) setCurrency(v.currency); setDirty(true) }}/>
         <ChoiceField id="fi-order" label={c.order} kind="orders" params={supplier ? 'supplierId=' + supplier.id : ''} value={order} disabled={!supplier} onChange={v => { setOrder(v); if (v?.currency) setCurrency(v.currency); setDirty(true) }}/></div>
@@ -108,7 +109,7 @@ function InvoiceForm({ data, row, kind, vessel, session, go, reload, setDirty }:
       <div><Button type="button" size="sm" variant="outline" onClick={() => { setLines(all => [...all, emptyLine()]); setDirty(true) }}>{c.addLine}</Button></div>
       <p className="vessel-registry__hint">{c.taxNote}</p>
       <TextField id="fi-notes" label={c.notes} value={notes} max={2000} multiline onChange={change(setNotes)}/>
-      <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></form></>
+      <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></CheckedForm></>
 }
 
 function baseText(row: Invoice, c: FinanceCopy, language: Locale) {
@@ -152,13 +153,13 @@ function Payments({ row, session, reload }: { row: Invoice; session: Session | n
     {row.payments.length > 0 && <Table label={c.payments} head={[c.date, c.amount, c.method, c.payReference, c.reason, c.person, '']}>{row.payments.map(p => <tr key={p.id} data-replaced={p.reversedById ? '' : undefined}><td>{dayText(p.paidOn, language)}<small><DateTimeText value={p.recordedAt}/></small></td>
       <td><Amount value={p.amount} currency={p.currency} language={language}/>{p.reversesId && <small>{c.reversal}</small>}{p.reversedById && <small>{c.reversed}</small>}</td><td>{word(c, p.method, 'pm_')}</td><td>{p.reference ?? '—'}</td><td>{p.reason ?? '—'}</td><td><PersonRef id={p.actorId}/></td>
       <td>{row.state === 'APPROVED' && !p.reversesId && !p.reversedById && <Button size="sm" variant="outline" disabled={command.busy} onClick={() => { setReversing(p); setReason('') }}>{c.reverse}</Button>}</td></tr>)}</Table>}
-    {reversing && <form className="purchasing-form" aria-label={c.reverse} onSubmit={e => { e.preventDefault(); void command.send('POST', path, { expectedVersion: row.version, amount: negated(reversing.amount), currency: reversing.currency, paidOn: today(), method: reversing.method, reference: reversing.reference, reversesId: reversing.id, reason: reason.trim() }, () => { setReversing(null); reload() }) }}>
+    {reversing && <CheckedForm language={language} className="purchasing-form" aria-label={c.reverse} onSubmit={e => { e.preventDefault(); void command.send('POST', path, { expectedVersion: row.version, amount: negated(reversing.amount), currency: reversing.currency, paidOn: today(), method: reversing.method, reference: reversing.reference, reversesId: reversing.id, reason: reason.trim() }, () => { setReversing(null); reload() }) }}>
       <p>{c.reverseNote.replace('{{amount}}', `${decimalText(reversing.amount, language)} ${reversing.currency}`)}</p><TextField id="fi-reverse-reason" label={c.reason} value={reason} max={2000} multiline required onChange={setReason}/>
-      <FormActions c={c} language={language} busy={command.busy} label={c.reverse} onCancel={() => setReversing(null)}/></form>}
-    {row.canPay && <form className="purchasing-form" aria-label={c.recordPayment} onSubmit={e => { e.preventDefault(); void command.send('POST', path, { expectedVersion: row.version, amount: amount.trim(), currency: row.currency, paidOn, method, reference: textOrNull(reference), reversesId: null, reason: null }, () => { setAmount(''); setReference(''); reload() }) }}>
+      <FormActions c={c} language={language} busy={command.busy} label={c.reverse} onCancel={() => setReversing(null)}/></CheckedForm>}
+    {row.canPay && <CheckedForm language={language} className="purchasing-form" aria-label={c.recordPayment} onSubmit={e => { e.preventDefault(); void command.send('POST', path, { expectedVersion: row.version, amount: amount.trim(), currency: row.currency, paidOn, method, reference: textOrNull(reference), reversesId: null, reason: null }, () => { setAmount(''); setReference(''); reload() }) }}>
       <h3>{c.recordPayment}</h3><div className="purchasing-form__row"><TextField id="fi-pay-amount" label={`${c.amount} (${row.currency})`} value={amount} max={24} decimal required hint={c.decimalHint} onChange={setAmount}/>
         <TextField id="fi-pay-date" label={c.paidOn} value={paidOn} type="date" required onChange={setPaidOn}/><SelectField id="fi-pay-method" label={c.method} value={method} empty={c.choose} required options={methods} onChange={setMethod}/>
         <TextField id="fi-pay-reference" label={c.payReference} value={reference} max={100} onChange={setReference}/></div>
-      <FormActions c={c} language={language} busy={command.busy} label={c.recordPayment}/></form>}
+      <FormActions c={c} language={language} busy={command.busy} label={c.recordPayment}/></CheckedForm>}
   </Section>
 }

@@ -163,7 +163,7 @@ public static partial class DefectEndpoints
                 RecordVersion=applied.Record.Version,Fingerprint=fingerprint,OutcomeJson=outcome,SavedAt=now});await db.SaveChangesAsync(ct);
             if(!await Current(h,vessel,rights,previous,true,command.Asset,!unchangedAsset))return await Fail(h,403,"permission_denied");await tx.CommitAsync(ct);
         }catch(DbUpdateConcurrencyException){if(tx!=null)await tx.RollbackAsync(CancellationToken.None);db.ChangeTracker.Clear();return await Replay()??await Fail(h,409,"version_conflict");}
-        catch(Exception ex)when(PostgresFailure.IsDatabase(ex)){if(tx!=null)await tx.RollbackAsync(CancellationToken.None);db.ChangeTracker.Clear();var conflict=PostgresFailure.IsSerialization(ex)||PostgresFailure.Provider(ex)?.SqlState=="23505";return await Replay()??await Fail(h,conflict?409:503,conflict?"version_conflict":"service_unavailable");}
+        catch(Exception ex)when(PostgresFailure.IsDatabase(ex)){if(tx!=null)await tx.RollbackAsync(CancellationToken.None);db.ChangeTracker.Clear();var number=PostgresFailure.Provider(ex) is {SqlState:"23505",ConstraintName:Defect.NumberIndex};var conflict=number||PostgresFailure.IsSerialization(ex)||PostgresFailure.Provider(ex)?.SqlState=="23505";return await Replay()??await Fail(h,conflict?409:503,number?DefectPolicy.NumberTaken:conflict?"version_conflict":"service_unavailable");}
         finally{if(tx!=null)await tx.DisposeAsync();}
         return await Outcome(outcome!);
     }

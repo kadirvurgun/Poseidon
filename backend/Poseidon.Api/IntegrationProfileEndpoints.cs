@@ -18,7 +18,7 @@ namespace Poseidon.Api;
 // is read for one outbound call and never stored, logged or answered.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record IntegrationProfileCommand(string? Name, Guid? CompanyId, string? ConnectorType, string? Direction, string? EndpointUrl, string? AuthType,
-    string? SecretId, string? SecretVersion, string[]? Events, string? Schedule, Guid? CatalogConnectorId, string? Notes, uint? ExpectedVersion)
+    string? SecretId, string? SecretVersion, string[]? Events, string? Schedule, Guid? CatalogConnectorId, string? Notes, uint? ExpectedVersion, string? ErpSystem = null)
 { public override string ToString() => nameof(IntegrationProfileCommand); }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record IntegrationProfileStatusCommand(string? Status, uint? ExpectedVersion);
@@ -30,7 +30,7 @@ public sealed record IntegrationProfileTestDto(DateTimeOffset At, string Outcome
 public sealed record IntegrationProfileDto(Guid Id, Guid CompanyId, string CompanyName, string Name, string ConnectorType, string Direction, string? EndpointUrl,
     string AuthType, string? SecretId, string? SecretVersion, bool SecretAvailable, string[] Events, string? Schedule, Guid? CatalogConnectorId, string? CatalogConnectorCode,
     string? Notes, string Status, DateTimeOffset? StatusChangedAt, long Revision, uint Version, IntegrationProfileTestDto? LastTest, string[] Missing, int Deliveries,
-    bool CanManage, bool CanEdit, bool CanDelete, bool CanTest, string Provenance, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, bool EndpointListed);
+    bool CanManage, bool CanEdit, bool CanDelete, bool CanTest, string Provenance, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, bool EndpointListed, string? ErpSystem);
 public sealed record IntegrationProfilePageDto(IntegrationProfileDto[] Items, int Offset, int Limit, int Total, bool CanManage);
 public sealed record IntegrationProfileCompanyDto(Guid Id, string Code, string Name);
 public sealed record IntegrationProfileConnectorDto(Guid Id, Guid CompanyId, string Code, string State);
@@ -102,13 +102,13 @@ public static class IntegrationProfileEndpoints
     private static IntegrationProfileDto Dto(IntegrationProfile p, string company, string? connector, bool manage, int deliveries, IntegrationSecrets secrets, IntegrationEndpointPolicies endpoints)
     {
         var events = EventsOf(p.EventsJson);
-        var missing = IntegrationProfilePolicy.Missing(p.ConnectorType, p.Direction, p.EndpointUrl, p.AuthType, p.SecretId, events, p.Schedule);
+        var missing = IntegrationProfilePolicy.Missing(p.ConnectorType, p.Direction, p.EndpointUrl, p.AuthType, p.SecretId, events, p.Schedule, p.ErpSystem);
         var test = p.LastTestAt is { } at && p.LastTestOutcome is { } outcome ? new IntegrationProfileTestDto(at, outcome, p.LastTestStatusCode, p.LastTestDurationMs, p.LastTestErrorCode, p.LastTestRevision == p.Revision) : null;
         var available = p.SecretId != null && secrets.Available(p.TenantId, p.CompanyId, new SecretReference(p.SecretId, p.SecretVersion!));
         return new(p.Id, p.CompanyId, company, p.Name, p.ConnectorType, p.Direction, p.EndpointUrl, p.AuthType, p.SecretId, p.SecretVersion, available, events, p.Schedule,
             p.CatalogConnectorId, connector, p.Notes, p.Status, p.StatusChangedAt, p.Revision, p.Version, test, missing, deliveries,
             manage, manage && IntegrationProfilePolicy.CanEdit(p.Status), manage && IntegrationProfilePolicy.CanDelete(p.Status), manage && IntegrationProfilePolicy.Testable(p.ConnectorType),
-            p.Provenance, p.CreatedAt, p.UpdatedAt, endpoints.Lists(p.TenantId, p.CompanyId, p.EndpointUrl));
+            p.Provenance, p.CreatedAt, p.UpdatedAt, endpoints.Lists(p.TenantId, p.CompanyId, p.EndpointUrl), p.ErpSystem);
     }
 
     private static async Task<IntegrationProfileDto[]> Dtos(PoseidonDbContext db, IntegrationProfile[] rows, bool manage, IntegrationSecrets secrets, IntegrationEndpointPolicies endpoints, CancellationToken ct)
@@ -314,7 +314,7 @@ public static class IntegrationProfileEndpoints
             if (target!.Status == status) return await Fail(409, "status_unchanged");
             if (status == IntegrationProfilePolicy.Enabled)
             {
-                var missing = IntegrationProfilePolicy.Missing(target.ConnectorType, target.Direction, target.EndpointUrl, target.AuthType, target.SecretId, EventsOf(target.EventsJson), target.Schedule);
+                var missing = IntegrationProfilePolicy.Missing(target.ConnectorType, target.Direction, target.EndpointUrl, target.AuthType, target.SecretId, EventsOf(target.EventsJson), target.Schedule, target.ErpSystem);
                 if (target.Provenance == "SyntheticUnverified") missing = [.. missing, "review"];
                 var refusal = IntegrationProfilePolicy.EnableRefusal(missing, target.LastTestOutcome, target.LastTestRevision, target.Revision);
                 if (refusal == "profile_incomplete") return await Fail(409, refusal, new() { ["missing"] = missing });
@@ -383,7 +383,7 @@ public static class IntegrationProfileEndpoints
     }
 
     internal static IntegrationProfileInput Input(IntegrationProfileCommand c) =>
-        new(c.Name, c.CompanyId, c.ConnectorType, c.Direction, c.EndpointUrl, c.AuthType, c.SecretId, c.SecretVersion, c.Events, c.Schedule, c.CatalogConnectorId, c.Notes);
+        new(c.Name, c.CompanyId, c.ConnectorType, c.Direction, c.EndpointUrl, c.AuthType, c.SecretId, c.SecretVersion, c.Events, c.Schedule, c.CatalogConnectorId, c.Notes, c.ErpSystem);
 
     private static void Apply(IntegrationProfile p, IntegrationProfileCommand c, string? endpoint, string[] events)
     {
@@ -391,6 +391,7 @@ public static class IntegrationProfileEndpoints
         var noSecret = c.AuthType == IntegrationProfilePolicy.NoAuth;
         p.SecretId = noSecret ? null : Trimmed(c.SecretId); p.SecretVersion = p.SecretId == null ? null : Trimmed(c.SecretVersion);
         p.EventsJson = JsonSerializer.Serialize(events); p.Schedule = c.Schedule; p.CatalogConnectorId = c.CatalogConnectorId; p.Notes = Trimmed(c.Notes);
+        p.ErpSystem = c.ConnectorType == IntegrationProfilePolicy.Erp ? c.ErpSystem : null;
     }
 
     // A connection test (S1 SecurityObservation): one real outbound call from the server, recorded on the profile with the revision it tested.

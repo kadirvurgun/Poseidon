@@ -11,10 +11,11 @@ import { presentationText } from '../i18n/presentation'
 import { personLabel } from '../lib/person-label'
 import { StepProgress, type StepState } from '../components/patterns/StepProgress'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
+import { EnterpriseActions, EnterprisePageHeader, EnterpriseSearchField, RefreshButton } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
+import { usePageSort } from './page-sort'
 import './user-admin.css'
 import { bundleCodes, decodeInvitationIssue, invitationLink, localToIso, plausibleEmail, sendAdmin, shortId, statuses, userAdminApi, type AdminCommand, type Catalog,
   type Delegation, type GrantInput, type InvitationSettings, type ListQuery, type MemberAccess, type MemberPage, type MemberSummary, type NameState, type VesselGrant } from './user-admin-api'
@@ -25,6 +26,8 @@ import { FieldError, fieldErrorText, fixFieldsText, invalidProps, patternText, R
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
 import { AccountIdentityPanel } from '../identity/AccountIdentityPanel';
+import { TechnicalDetails } from '../components/TechnicalDetails'
+import { permissionDescription, permissionModuleName, permissionName } from './permission-text'
 
 // USER-ADMIN-01 "Kullanıcılar ve yetkiler" (13.03 §9 paragraph:102-106). Server authority only: the page renders
 // nothing about permissions until the membership catalog read succeeds, never grants in the browser, and keeps the
@@ -310,20 +313,22 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
   const scopeText = (m: MemberSummary) => m.tenantWideManage ? t.tenantWideManage : m.tenantWideRead ? t.tenantWideRead : m.vesselGrantCount > 0 ? fillText(mc.scopeVessels, { count: m.vesselGrantCount }) : mc.scopeNone
   const bundleText = (m: MemberSummary) => m.bundles.length > 0 ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none
   const columns: GridColumn<MemberSummary>[] = [
-    { key: 'person', header: t.person, className: 'definition-grid__name', keep: true, value: m => memberName(t, m, language),
+    { key: 'person', header: t.person, className: 'definition-grid__name', keep: true, sortable: true, value: m => memberName(t, m, language),
       cell: m => <><button type="button" className="definition-grid__open" aria-expanded={m.id === selected} onClick={event => { event.stopPropagation(); open(m.id) }}>
         <span data-member={m.id} data-name-state={m.nameState}>{memberName(t, m, language)}</span></button>
         <span className="definition-grid__meta">{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></span></> },
-    { key: 'bundle', header: t.bundle, value: bundleText },
-    { key: 'scope', header: mc.colScope, value: scopeText, cell: m => <>{scopeText(m)}
+    { key: 'bundle', header: t.bundle, value: bundleText, sortable: true },
+    { key: 'scope', header: mc.colScope, value: scopeText, sortable: true, cell: m => <>{scopeText(m)}
       {(m.tenantWideRead || m.tenantWideManage) && m.vesselGrantCount > 0 && <><br/><small>{t.vesselCount}: {m.vesselGrantCount}</small></>}</> },
-    { key: 'status', header: t.status, value: m => word(t, 'status_' + m.status), cell: m => <MemberBadges t={t} m={m}/> },
-    { key: 'count', header: t.permissionCount, value: m => m.permissionCount, align: 'end' }]
-  const size = page.limit, gridQuery: GridQuery = { ...defaultGridQuery, q: query.q, page: Math.floor(page.offset / size) + 1, pageSize: size }
-  const change = (next: GridQuery) => next.pageSize !== size ? filter({ ...query, offset: 0, limit: next.pageSize })
+    { key: 'status', header: t.status, value: m => word(t, 'status_' + m.status), cell: m => <MemberBadges t={t} m={m}/>, sortable: true },
+    { key: 'count', header: t.permissionCount, value: m => m.permissionCount, align: 'end', sortable: true }]
+  // PO6-D (UAT 23.12.2026 "Sıralama yok"): the server has no member sort order; the column headers sort the page in view.
+  const order = usePageSort(page.items, columns, language)
+  const size = page.limit, gridQuery: GridQuery = { ...defaultGridQuery, q: query.q, sort: order.sort, dir: order.dir, page: Math.floor(page.offset / size) + 1, pageSize: size }
+  const change = (next: GridQuery) => order.take(next) ? undefined : next.pageSize !== size ? filter({ ...query, offset: 0, limit: next.pageSize })
     : next.page !== gridQuery.page ? filter({ ...query, offset: (next.page - 1) * size, limit: size }) : undefined
   const list = <div className="definition-grid" data-slot="definition-grid" data-grid-id="user-admin-members">
-    <EntityGrid id="user-admin-members" label={t.members} language={language} columns={columns} rows={page.items} rowKey={m => m.id} rowLabel={m => memberName(t, m, language)}
+    <EntityGrid id="user-admin-members" label={t.members} language={language} columns={columns} rows={order.rows} rowKey={m => m.id} rowLabel={m => memberName(t, m, language)}
       mode="server" total={page.total} query={gridQuery} onQueryChange={change} searchable={false} selection="none"
       commands={[{ key: 'view', kind: 'view', run: picked => open(picked[0].id) }, ...commands]} onOpen={m => open(m.id)} openOnClick activeKey={selected}
       emptyText={<span data-state="empty">{t.empty}</span>}
@@ -343,6 +348,7 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
   return <section aria-label={t.members} className="user-admin-members">
     <h2>{t.members} <small>· {t.total}: <span data-count="total">{page.total}</span></small></h2>
     <DrawerLayout list={list} drawer={panel ?? null}/>
+    {order.sort && page.total > page.items.length && <p className="user-admin-sort-note"><small>{t.permSortNote}</small></p>}
   </section>
 }
 
@@ -353,14 +359,27 @@ function groupByModule(catalog: Catalog, codes: string[]) {
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))
 }
 
+// PO6-B (PO UAT 23.12.2026: the permission panel was ~41,000 px of raw codes): permissions are grouped by translated module,
+// folded per group, named and described in the reader's language; the codes of a group sit under its technical details.
 function PermissionGroups({ t, catalog, codes }: { t: Copy; catalog: Catalog; codes: string[] }) {
+  const [language] = useAppLanguage()
   const decision = new Set(catalog.permissions.filter(p => p.decisionAuthority).map(p => p.code))
   if (codes.length === 0) return <p data-state="empty">{t.noPermissions}</p>
-  return <div className="user-admin-permission-groups">{groupByModule(catalog, codes).map(([module, list]) => <div key={module} data-module={module}>
-    <h4><SystemValue value={module}/></h4>
-    <ul>{list.map(p => <li key={p}><SystemValue value={p}/>{decision.has(p) && <> <Badge tone="warning">{t.decisionAuthority}</Badge></>}</li>)}</ul>
-  </div>)}</div>
+  return <div className="user-admin-permission-groups">{sortedModules(groupByModule(catalog, codes), language).map(([module, list]) => <details key={module} data-module={module}>
+    <summary>{permissionModuleName(module, language)} <span className="user-admin-perm-count">({list.length})</span></summary>
+    <ul className="user-admin-perm-list">{list.map(p => <li key={p} data-permission={p}><span className="user-admin-perm-name">{permissionName(p, language)}</span>
+      {decision.has(p) && <> <Badge tone="warning">{t.decisionAuthority}</Badge></>}
+      {permissionDescription(p, language) && <small className="user-admin-perm-desc">{permissionDescription(p, language)}</small>}</li>)}</ul>
+    <TechnicalDetails language={language}><span className="user-admin-perm-codes">{t.permCodes}: {list.map(p => <code key={p}>{p}</code>)}</span></TechnicalDetails>
+  </details>)}</div>
 }
+/** Groups in the order of their translated names (the reader's language), permissions inside by translated name. */
+function sortedModules(groups: [string, string[]][], language: AppLocale): [string, string[]][] {
+  return groups.map(([module, list]) => [module, [...list].sort((a, b) => permissionName(a, language).localeCompare(permissionName(b, language), language))] as [string, string[]])
+    .sort(([a], [b]) => permissionModuleName(a, language).localeCompare(permissionModuleName(b, language), language))
+}
+const permissionText = (code: string, language: AppLocale) => foldText([code, permissionName(code, language), permissionDescription(code, language) ?? ''].join(' '), language)
+const foldText = (value: string, language: AppLocale) => value.toLocaleLowerCase(language).normalize('NFD').replace(/\p{M}/gu, '')
 
 const requiredText = () => fieldErrorText({ x: ['required'] }, 'x') ?? ''
 const bundleProblem = (t: Copy, catalog: Catalog, grant: GrantInput, prefix: string) => grant.bundles.length > 0 ? []
@@ -369,7 +388,12 @@ const Summary = ({ check }: { check: ReturnType<typeof useFormAttempt> }) => <Fo
 
 function GrantFields({ t, catalog, value, onChange, prefix, missing = false }: { t: Copy; catalog: Catalog; value: GrantInput; onChange: (g: GrantInput) => void; prefix: string; missing?: boolean }) {
   const toggle = (list: string[], item: string, on: boolean) => on ? [...new Set([...list, item])].sort() : list.filter(x => x !== item)
-  const modules = useMemo(() => groupByModule(catalog, catalog.permissions.map(p => p.code)), [catalog])
+  const [language] = useAppLanguage()
+  const modules = useMemo(() => sortedModules(groupByModule(catalog, catalog.permissions.map(p => p.code)), language), [catalog, language])
+  const [permQuery, setPermQuery] = useState(''), [selectedOnly, setSelectedOnly] = useState(false), [openModules, setOpenModules] = useState<Set<string>>(() => new Set())
+  const needle = foldText(permQuery.trim(), language)
+  const shownModules = modules.map(([module, list]) => [module, list.filter(p => (!selectedOnly || value.permissions.includes(p)) &&
+    (!needle || permissionText(p, language).includes(needle) || foldText(permissionModuleName(module, language), language).includes(needle)))] as [string, string[]]).filter(([, list]) => list.length > 0)
   const option = new Map(catalog.permissions.map(p => [p.code, p]))
   const fromBundles = new Set(value.bundles.flatMap(b => catalog.bundles.find(x => x.code === b)?.permissions ?? []))
   return <>
@@ -383,17 +407,30 @@ function GrantFields({ t, catalog, value, onChange, prefix, missing = false }: {
           {!b.grantable && <small data-state="not-grantable"> · {t.notGrantable}</small>}
         </div> })}
     </fieldset>
-    <fieldset><legend>{t.individualPermissions}</legend>
+    <fieldset className="user-admin-perm-picker"><legend>{t.individualPermissions}</legend>
       <p><small>{t.decisionHint}</small></p>
-      {modules.map(([module, list]) => <details key={module} data-module={module}>
-        <summary><SystemValue value={module}/> ({list.filter(p => value.permissions.includes(p)).length}/{list.length})</summary>
-        {list.map(p => { const o = option.get(p)!, checked = value.permissions.includes(p), id = `${prefix}-p-${p}`
-          return <div key={p}>
-            <input id={id} type="checkbox" checked={checked} disabled={!o.grantable && !checked}
+      {/* PO6-B: searchable, foldable permission groups; a search opens the matching groups. */}
+      <div className="user-admin-perm-toolbar">
+        <EnterpriseSearchField id={`${prefix}-perm-q`} label={t.permSearch} maxLength={80} value={permQuery} onChange={e => setPermQuery(e.target.value)}/>
+        <span className="form-inline-check"><input id={`${prefix}-perm-only`} type="checkbox" checked={selectedOnly} onChange={e => setSelectedOnly(e.target.checked)}/>
+          <label htmlFor={`${prefix}-perm-only`}>{t.permSelectedOnly}</label></span>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setOpenModules(new Set(shownModules.map(([m]) => m)))}>{t.permExpandAll}</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setOpenModules(new Set())}>{t.permCollapseAll}</Button>
+        <span className="user-admin-perm-count" data-count="selected-permissions">{fillText(t.permSelected, { selected: value.permissions.length, total: catalog.permissions.length })}</span>
+      </div>
+      {shownModules.length === 0 && <p data-state="empty">{t.permNoMatch}</p>}
+      {shownModules.map(([module, list]) => <details key={module} data-module={module} open={needle !== '' || openModules.has(module)}
+        onToggle={e => { const open = (e.currentTarget as HTMLDetailsElement).open; if (needle === '') setOpenModules(s => { const n = new Set(s); if (open) n.add(module); else n.delete(module); return n }) }}>
+        <summary>{permissionModuleName(module, language)} <span className="user-admin-perm-count">({list.filter(p => value.permissions.includes(p)).length}/{list.length})</span></summary>
+        <ul className="user-admin-perm-list">{list.map(p => { const o = option.get(p)!, checked = value.permissions.includes(p), id = `${prefix}-p-${p}`, about = permissionDescription(p, language)
+          return <li key={p} data-permission={p}>
+            <input id={id} type="checkbox" checked={checked} disabled={!o.grantable && !checked} aria-describedby={about ? id + '-d' : undefined}
               onChange={e => onChange({ ...value, permissions: toggle(value.permissions, p, e.target.checked) })}/>
-            <label htmlFor={id}><SystemValue value={p}/>{o.decisionAuthority && <> <Badge tone="warning">{t.decisionAuthority}</Badge></>}
-              {fromBundles.has(p) && <small> · {t.bundles}</small>}{!o.grantable && <small> · {t.notGrantablePermission}</small>}</label>
-          </div> })}
+            <label htmlFor={id}><span className="user-admin-perm-name">{permissionName(p, language)}</span>{o.decisionAuthority && <> <Badge tone="warning">{t.decisionAuthority}</Badge></>}
+              {fromBundles.has(p) && <small> · {t.permFromBundle}</small>}{!o.grantable && <small> · {t.notGrantablePermission}</small>}</label>
+            {about && <small id={id + '-d'} className="user-admin-perm-desc">{about}</small>}
+          </li> })}</ul>
+        <TechnicalDetails language={language}><span className="user-admin-perm-codes">{t.permCodes}: {list.map(p => <code key={p}>{p}</code>)}</span></TechnicalDetails>
       </details>)}
     </fieldset>
     <fieldset><legend>{t.vesselGrants}</legend>
@@ -437,7 +474,7 @@ function CreateForm({ t, language, catalog, disabled, run, deliveryConfigured, o
     <div className="form-grid"><DeliveryEmailField t={t} id="ua-delivery-email" value={email} onChange={setEmail} configured={deliveryConfigured}/></div>
     <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-new" missing={check.shown.length > 0 && grant.bundles.length === 0}/>
     <RecordFormActions sticky label={t.create} problems={check.shown} language={language} start={<Button type="button" variant="outline" onClick={onCancel}>{pt('entity.cancel')}</Button>}
-      submit={<Button type="submit" disabled={disabled}>{t.create}</Button>}/>
+      submit={<Button type="submit" disabled={disabled}>{pt('form.save')}</Button>}/>
   </form></RecordForm>
 }
 
@@ -555,7 +592,7 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
           <Summary check={check}/>
           <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-edit" missing={check.shown.length > 0}/>
           <RecordFormActions sticky label={t.editGrant} problems={check.shown} language={language} start={<Button type="button" variant="outline" onClick={() => setEditing(false)}>{pt('entity.cancel')}</Button>}
-            submit={<Button type="submit" disabled={disabled}>{t.save}</Button>}/>
+            submit={<Button type="submit" disabled={disabled}>{pt('form.save')}</Button>}/>
         </form></RecordForm>}
     </Section></div>
     <Section label={t.history}>
@@ -570,7 +607,7 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
         {t.delegator} <Button type="button" variant="link" onClick={() => open(d.delegatorMembershipId)}>{member(d.delegatorMembershipId)}</Button> →{' '}
         {t.delegate} <Button type="button" variant="link" onClick={() => open(d.delegateMembershipId)}>{member(d.delegateMembershipId)}</Button>{' '}
         <Badge tone={d.state === 'Effective' ? 'info' : d.state === 'Pending' ? 'neutral' : 'warning'}>{d.state}</Badge>
-        <p>{word(t, 'reason_' + d.reasonCode)} · <DateTimeText value={d.validFrom}/> – <DateTimeText value={d.validUntil}/> · {d.permissions.map(p => <code key={p}>{p} </code>)}</p>
+        <p>{word(t, 'reason_' + d.reasonCode)} · <DateTimeText value={d.validFrom}/> – <DateTimeText value={d.validUntil}/> · {d.permissions.map(p => permissionName(p, language)).join(', ')}</p>
         {catalog.canManage && d.status === 'Active' && <Button type="button" variant="outline" disabled={disabled} onClick={() => void run(userAdminApi.revokeDelegation(d.id, d.version))}>{t.revoke}</Button>}
       </li>)}</ul>}
       {catalog.canManage && m.status === 'Active' && !m.self && <DelegationForm t={t} language={language} catalog={catalog} access={access} active={active} disabled={disabled} run={run}/>}
@@ -604,7 +641,7 @@ function DelegationForm({ t, language, catalog, access, active, disabled, run }:
     <fieldset className="form-choices"><legend>{t.delegationPermissions}</legend>{note(`ua-d-p-${offered[0]}`)}
       {offered.length === 0 ? <p data-state="empty">{t.noPermissions}</p> : offered.map(p => <div key={p}>
         <input id={`ua-d-p-${p}`} type="checkbox" checked={permissions.includes(p)}
-          onChange={e => setPermissions(list => e.target.checked ? [...list, p] : list.filter(x => x !== p))}/><label htmlFor={`ua-d-p-${p}`}><SystemValue value={p}/></label></div>)}
+          onChange={e => setPermissions(list => e.target.checked ? [...list, p] : list.filter(x => x !== p))}/><label htmlFor={`ua-d-p-${p}`}>{permissionName(p, language)}</label></div>)}
     </fieldset>
     <div className="form-field"><label htmlFor="ua-d-from">{t.validFrom}</label><input id="ua-d-from" type="datetime-local" required {...wrong('ua-d-from')} value={from} onChange={e => setFrom(e.target.value)}/>{note('ua-d-from')}</div>
     <div className="form-field"><label htmlFor="ua-d-until">{t.validUntil}</label><input id="ua-d-until" type="datetime-local" required {...wrong('ua-d-until')} value={until} onChange={e => setUntil(e.target.value)}/>{note('ua-d-until')}</div>

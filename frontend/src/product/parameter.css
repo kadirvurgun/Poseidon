@@ -49,3 +49,61 @@
 .parameter-advanced { margin-top: 0.75rem; }
 .parameter-advanced > summary { cursor: pointer; color: var(--muted-foreground); }
 .parameter-workspace .muted { color: var(--muted-foreground); }
+
+/* PO6-B: settings layout - groups left, settings of the chosen group right, one sticky commit bar. */
+.parameter-settings { display: grid; grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr); gap: 1rem 1.5rem; align-items: start; }
+.parameter-settings__groups { position: sticky; top: 0.5rem; max-height: calc(100vh - 1rem); overflow-y: auto; border: 1px solid var(--border); border-radius: max(0px, calc(8px + var(--radius-delta))); background: var(--card); padding: 0.25rem; }
+.parameter-settings__groups ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.parameter-settings__groups button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 40px; padding: 0.375rem 0.625rem;
+  border: 0; border-radius: max(0px, calc(6px + var(--radius-delta))); background: transparent; color: var(--foreground); font: inherit; font-size: 0.875rem; text-align: start; cursor: pointer; }
+.parameter-settings__groups button:hover { background: var(--accent); }
+.parameter-settings__groups button[aria-current='true'] { background: var(--accent); color: var(--accent-foreground); font-weight: 600; }
+.parameter-settings__groups button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.parameter-settings__groups button span { color: var(--muted-foreground); font-variant-numeric: tabular-nums; font-weight: 400; }
+.parameter-settings__main { min-width: 0; display: grid; gap: 0.75rem; }
+.parameter-settings__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.parameter-settings__bar h2 { margin: 0; margin-inline-end: auto; font-size: 1.05rem; }
+.parameter-settings__bar form { display: flex; min-width: min(100%, 20rem); }
+.parameter-settings__bar form .enterprise-search-field { flex: 1; }
+.parameter-settings__bar > button, .parameter-settings__bar .enterprise-search-field { height: 36px; min-height: 36px; }
+.parameter-settings__hidden { margin: 0; color: var(--muted-foreground); font-size: 0.875rem; }
+.parameter-settings__list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: max(0px, calc(8px + var(--radius-delta))); background: var(--card); }
+.parameter-setting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem) minmax(7rem, auto); gap: 0.5rem 1rem; align-items: start; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+.parameter-setting:last-child { border-bottom: 0; }
+.parameter-setting[data-dirty] { background: color-mix(in oklch, var(--primary) 6%, transparent); }
+.parameter-setting__text { min-width: 0; }
+.parameter-setting__name { font-weight: 600; overflow-wrap: anywhere; }
+.parameter-setting__text p { margin: 0.25rem 0 0; color: var(--muted-foreground); font-size: 0.875rem; line-height: 1.45; }
+.parameter-setting__control { display: grid; gap: 0.25rem; min-width: 0; justify-items: start; }
+.parameter-setting__control small { color: var(--muted-foreground); }
+.parameter-setting__number { display: inline-flex; align-items: center; gap: 0.5rem; }
+.parameter-setting__number input { width: 8rem; height: 36px; text-align: end; font-variant-numeric: tabular-nums; }
+.parameter-setting__error { color: var(--destructive) !important; }
+.parameter-setting__state { justify-self: end; }
+.parameter-setting__technical { grid-column: 1 / -1; font-size: 0.8125rem; }
+.parameter-setting__technical > summary { cursor: pointer; color: var(--muted-foreground); width: fit-content; }
+.parameter-setting__technical code { overflow-wrap: anywhere; }
+.parameter-settings__commit { position: sticky; bottom: 0; z-index: 5; display: grid; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: max(0px, calc(8px + var(--radius-delta)));
+  background: var(--background); box-shadow: 0 -6px 18px color-mix(in oklch, var(--foreground) 10%, transparent); }
+.parameter-settings__commit p { margin: 0; }
+.parameter-settings__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.parameter-settings__actions > [data-count] { margin-inline-end: auto; font-weight: 600; }
+.parameter-settings__actions > [data-state='invalid'] { color: var(--destructive); }
+.parameter-settings__reason { display: grid; gap: 0.25rem; }
+.parameter-settings__reason textarea { width: 100%; min-width: 0; }
+@media (max-width: 56rem) {
+  .parameter-settings { grid-template-columns: minmax(0, 1fr); }
+  .parameter-settings__groups { position: static; max-height: none; }
+  .parameter-settings__groups ul { display: flex; overflow-x: auto; }
+  .parameter-settings__groups button { white-space: nowrap; }
+  .parameter-setting { grid-template-columns: minmax(0, 1fr); }
+  .parameter-setting__state { justify-self: start; }
+}
+
+/* PO6-D (UAT 23.12.2026 "Şirket kuralları": the detail page scrolled sideways). A grid track and a fieldset take the width of their widest
+   word by default; here every column may shrink to the page and long codes, names and reasons wrap inside it. */
+.company-rules { min-inline-size: 0; max-inline-size: 100%; }
+.company-rules .parameter-cards { grid-template-columns: minmax(0, 1fr); }
+.company-rules :is(.parameter-cards > *, article, fieldset, dl, dl > div, ol, ul, li) { min-inline-size: 0; }
+.company-rules article :is(h3, h4, h5, p, li, dd, small, bdi) { overflow-wrap: anywhere; }
+.company-rules :is(input:not([type="checkbox"]), select, textarea) { max-inline-size: 100%; box-sizing: border-box; }

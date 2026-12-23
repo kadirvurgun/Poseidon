@@ -124,4 +124,45 @@ public sealed class PermitReportAuditBeforeAfterTests
         Assert.Equal("OwnerReference", removedFields["Binding"].GetProperty("before").GetString());
         Assert.True(CriticalWriteCoverageCapture.BeforeAfter(removed, NoCommittedVersion, removedFields));
     }
+
+    // NP-10: the e-mail delivery of a scheduled run carries its revision step and closed state; the recipient is never in the audit summary.
+    [Fact]
+    [Trait("Requirement", "NP-10")]
+    public void A_report_delivery_carries_its_state_step_and_withholds_the_recipient()
+    {
+        using var db = Db();
+        var delivery = new ReportRunDelivery { TenantId = Tenant, Id = Guid.NewGuid(), RunId = Guid.NewGuid(), OwnerId = Guid.NewGuid(), State = ReportDesignPolicy.DeliveryPending,
+            NextAttemptAt = T0, CreatedAt = T0, Revision = 1, Version = 3 };
+        var added = db.Entry(delivery); added.State = EntityState.Added;
+        var (created, createdFields) = Row(added, "ReportDueRunsProduce", "PREPARATION_COMMAND");
+        Assert.Equal((delivery.RunId, (long?)null, 1L), (created.ResourceId!.Value, created.BeforeRevision, created.AfterRevision!.Value));
+        Assert.Equal("ValuesWithheld", createdFields["Recipient"].GetProperty("evidence").GetString());
+        Assert.True(CriticalWriteCoverageCapture.BeforeAfter(created, NoCommittedVersion, createdFields));
+
+        added.State = EntityState.Detached;
+        var entry = db.Attach(delivery);
+        delivery.State = ReportDesignPolicy.DeliverySent; delivery.CompletedAt = T0; delivery.NextAttemptAt = null; delivery.Attempts = 1; delivery.Revision++;
+        db.ChangeTracker.DetectChanges();
+        var (row, fields) = Row(entry, "ReportScheduleDelivery", "PREPARATION_COMMAND");
+        Assert.Equal((1L, 2L), (row.BeforeRevision!.Value, row.AfterRevision!.Value));
+        Assert.Equal(("PENDING", "SENT"), (fields["State"].GetProperty("before").GetString(), fields["State"].GetProperty("after").GetString()));
+        Assert.True(CriticalWriteCoverageCapture.BeforeAfter(row, NoCommittedVersion, fields));
+    }
+
+    // NP-10: the report e-mail names the report, the time, the row count and the link, and nothing of the rows.
+    [Theory]
+    [Trait("Requirement", "NP-10")]
+    [InlineData("tr", "POSEIDON zamanlanmış rapor: FICTIONAL rapor", "Satır sayısı: 7")]
+    [InlineData("en", "POSEIDON scheduled report: FICTIONAL rapor", "Rows: 7")]
+    public void The_report_mail_carries_no_row_and_links_to_the_ready_reports(string language, string subject, string rows)
+    {
+        var mail = ReportMail.Compose("owner@example.invalid", language, "FICTIONAL rapor\r\nBcc: x@example.invalid", T0, ReportDesignPolicy.Ready, null, 7, "https://poseidon.example.invalid/");
+        Assert.StartsWith(subject, mail.Subject);
+        Assert.DoesNotContain("\n", mail.Subject);
+        Assert.Contains(rows, mail.Body);
+        Assert.Contains("https://poseidon.example.invalid/app/scheduled-reports", mail.Body);
+        Assert.Contains("2026-12-01 00:00 UTC", mail.Body);
+        var refused = ReportMail.Compose("owner@example.invalid", language, null, T0, ReportDesignPolicy.Refused, ReportDesignPolicy.OwnerUnavailable, 0, "https://poseidon.example.invalid");
+        Assert.Contains(ReportDesignPolicy.OwnerUnavailable, refused.Body);
+    }
 }

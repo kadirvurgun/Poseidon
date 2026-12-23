@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../components/ui/button'
+import { FormErrorSummary, type FormErrorItem } from '../components/a11y/FormErrorSummary'
+import { fixFieldsText, RecordFormActions, useFormAttempt, usePatternText } from '../components/patterns'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
@@ -28,7 +30,7 @@ const emptyDraft = (attribute: IdentityAttribute = 'Name'): IdentityDraft => ({ 
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 export function VesselIdentityHistorySection({ vesselId, session, onDirty }: { vesselId: string; session: api.Session | null; onDirty: (dirty: boolean) => void }) {
-  const [language] = useAppLanguage(), c = copy[language]
+  const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   const [draft, setDraft] = useState<IdentityDraft>(() => emptyDraft())
   const [errors, setErrors] = useState<Partial<Record<IdentityField, string>>>({})
@@ -47,13 +49,19 @@ export function VesselIdentityHistorySection({ vesselId, session, onDirty }: { v
   const change = (next: Partial<IdentityDraft>) => { setDraft({ ...draft, ...next }); setNote(null); onDirty(true) }
   const correct = (entry: IdentityEntry) => {
     setDraft({ attribute: entry.attribute, value: entry.value, effectiveFrom: entry.effectiveFrom, sourceReference: entry.sourceReference ?? '', note: '', supersedesId: entry.id })
-    setErrors({}); setNote(null); setFailure(null); onDirty(true)
+    setErrors({}); setNamed(false); setNote(null); setFailure(null); onDirty(true)
   }
-  const reset = () => { setDraft(emptyDraft(draft.attribute)); setErrors({}); onDirty(false) }
+  // UXF-10: Save stays open; pressing it with open fields names them in the error summary (and at the fields) and sends nothing.
+  const fieldLabel = (field: IdentityField) => ({ value: c.colValue, effectiveFrom: c.colEffective, sourceReference: c.colSource, note: draft.supersedesId ? c.correctionReason : c.colNote })[field]
+  const problems: FormErrorItem[] = Object.entries(readIdentityDraft(draft, todayIso()).errors).filter(([, code]) => !!code)
+    .map(([field, code]) => ({ fieldId: `vih-${field}`, label: fieldLabel(field as IdentityField), message: fieldText(c, code as string) }))
+  const attempt = useFormAttempt(problems), [named, setNamed] = useState(true)
+  const reset = () => { setDraft(emptyDraft(draft.attribute)); setErrors({}); setNamed(false); onDirty(false) }
   const save = async () => {
     const read = readIdentityDraft(draft, todayIso())
     setErrors(read.errors); setNote(null); setFailure(null)
-    if (!read.body || !session) return
+    setNamed(true)
+    if (!attempt.pass() || !read.body || !session) return
     setBusy(true)
     try {
       const data = await recordIdentityEntry(vesselId, read.body, session.csrfToken, command.keyFor(JSON.stringify(read.body)), new AbortController().signal)
@@ -106,8 +114,9 @@ export function VesselIdentityHistorySection({ vesselId, session, onDirty }: { v
         </table></div>
         {load.data.total > load.data.items.length && <p className="vessel-registry__hint" role="note">{c.more.replace('{{count}}', String(load.data.items.length)).replace('{{total}}', String(load.data.total))}</p>}
       </>}
-      {load.data.canRecord && <form className="form-sheet" aria-labelledby="vih-form" onSubmit={e => { e.preventDefault(); void save() }}>
+      {load.data.canRecord && <form className="form-sheet" noValidate aria-labelledby="vih-form" onSubmit={e => { e.preventDefault(); void save() }}>
         <h3 id="vih-form">{draft.supersedesId ? c.correctTitle : c.addTitle}</h3>
+        <FormErrorSummary title={fixFieldsText(pt, named ? attempt.shown.length : 0)} errors={named ? attempt.shown : []} attempt={attempt.attempt}/>
         {draft.supersedesId && <p className="vessel-registry__hint">{c.correctHint}</p>}
         <div className="form-grid">
           <div className="form-field"><label htmlFor="vih-attribute">{c.colAttribute}</label>
@@ -123,11 +132,10 @@ export function VesselIdentityHistorySection({ vesselId, session, onDirty }: { v
           {input('note', draft.supersedesId ? c.correctionReason : c.colNote, (id, d) => <textarea id={id} value={draft.note} maxLength={1000} aria-invalid={d ? true : undefined}
             aria-describedby={d} onChange={e => { change({ note: e.target.value }); setErrors({ ...errors, note: undefined }) }}/>)}
         </div>
-        <div className="vessel-registry__actions">
-          {!session && <p className="vessel-registry__hint" role="note">{c.sessionRequired}</p>}
-          {(draft.supersedesId || draft.value) && <Button type="button" variant="outline" disabled={busy} onClick={reset}>{c.cancel}</Button>}
-          <Button type="submit" disabled={busy || !session}>{draft.supersedesId ? c.saveCorrection : c.save}</Button>
-        </div>
+        {!session && <p className="vessel-registry__hint" role="note">{c.sessionRequired}</p>}
+        <RecordFormActions label={draft.supersedesId ? c.correctTitle : c.addTitle}
+          start={(draft.supersedesId || draft.value) ? <Button type="button" variant="outline" disabled={busy} onClick={reset}>{c.cancel}</Button> : null}
+          submit={<Button type="submit" disabled={busy || !session}>{draft.supersedesId ? c.saveCorrection : c.save}</Button>}/>
       </form>}
     </>}
     {note && <p role="status">{note}</p>}

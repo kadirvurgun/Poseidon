@@ -7,14 +7,16 @@ import type { Locale } from '../i18n'
 import { analyticsCopy } from './AnalyticsShell'
 import { ApiError } from './api'
 import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns'
-import { configApi, cadences, minuteToTime, timeToMinute, type Cadence, type ReportCenter, type ReportDefinition, type ReportDesign, type ReportInbox, type ReportResult } from './config-reports-api'
+import { configApi, cadences, minuteToTime, timeToMinute, type Cadence, type PausedSchedule, type ReportCenter, type ReportDefinition, type ReportDesign, type ReportInbox, type ReportResult } from './config-reports-api'
 import { ConfigShell, configCopy, day, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 import { isGuid } from './identifiers'
 import { DefinitionGrid, DefinitionPanel, EntityGrid, RecordFormActions, defaultGridQuery, patternText, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
+import { BarList, ChartCard, type BarItem } from '../components/insights/chart-card'
 import { localizeCsvHeader } from '../lib/csv-header'
 
 // v6 report-builder / saved-reports / scheduled-reports (Raporlar design). Sources are the active standard reports the reader may read; every result
-// is computed with the reader's own rights, also for a report someone shared. E-mail delivery is not configured: schedules fill the in-app box.
+// is computed with the reader's own rights, also for a report someone shared. NP-10: the server produces due schedules into the in-app box with the
+// owner's current rights and, when asked, e-mails the owner's own verified address (no rows); a grouped result also shows as a bar chart.
 const paths = ['/app/report-builder', '/app/saved-reports', '/app/scheduled-reports'] as const
 type Tab = 'builder' | 'saved' | 'scheduled'
 export function reportRoute(href: string): { tab: Tab; id: string | null } | null {
@@ -25,7 +27,10 @@ export function reportRoute(href: string): { tab: Tab; id: string | null } | nul
   return { tab: match[1] === 'report-builder' ? 'builder' : match[1] === 'saved-reports' ? 'saved' : 'scheduled', id: id?.toLowerCase() ?? null }
 }
 const bundles = localizedCopy('UserAdmin_tsx_copy')
-const codeColumns = ['vesselKind', 'dateState', 'verification', 'actionKind', 'dueState']
+// NP-10: closed codes of the owning modules are shown with their label (an unknown code stays as it is).
+export const codeColumns = ['vesselKind', 'dateState', 'verification', 'actionKind', 'dueState', 'state', 'criticality', 'postponement', 'observation', 'jobType', 'downtimeType',
+  'lossOfHire', 'closureState', 'kind', 'endorsementExpiry']
+const SHORE = 'SHORE'
 type Loaded = { center: ReportCenter; inbox?: ReportInbox }
 
 export function ReportCenterWorkspace() {
@@ -112,7 +117,7 @@ function Builder({ center, id, view, onSaved, onCancel }: { center: ReportCenter
     </ol>
     <RecordFormActions sticky label={existing ? t.editReport : t.newReport} language={language}
       start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button>}
-      submit={<Button type="submit" disabled={busy || view.offline || !name.trim() || !design.columns.length}>{t.saveReport}</Button>}/>
+      submit={<Button type="submit" disabled={busy || view.offline || !name.trim() || !design.columns.length}>{patternText('form.save', undefined, language)}</Button>}/>
   </form>
 }
 
@@ -126,21 +131,30 @@ function ResultTable({ result, language, t, onPage }: { result: ReportResult; la
   const rows: Row[] = result.rows.map((row, i) => ({ key: result.offset + i, cells: row.cells, withheld: row.withheld }))
   const isWithheld = (r: Row, j: number) => r.withheld.includes(result.columns[j]) || result.grouped && j === 0 && r.withheld.length > 0
   const shown = (r: Row, j: number) => { const cell = r.cells[j], column = result.columns[j]
-    return isWithheld(r, j) ? t.withheld : cell === null ? t.unknown : codeColumns.includes(column) ? a['val_' + cell] ?? String(cell) : String(cell) }
+    return isWithheld(r, j) ? t.withheld : cell === null ? t.unknown : codeColumns.includes(column) || column === 'vesselCode' && cell === SHORE ? a['val_' + cell] ?? String(cell) : String(cell) }
+  // One bar per group: the count is the server's row count of the group; a group named UNKNOWN or ACCESS_REQUIRED keeps its own label.
+  const bars = (list: Row[]): BarItem[] => list.map(r => {
+    const name = shown(r, 0), count = r.cells[1] === null ? null : Number(r.cells[1]), state = isWithheld(r, 0) ? 'ACCESS_REQUIRED' : r.cells[0] === null ? 'UNKNOWN' : undefined
+    return { id: String(r.key), name, label: <span data-state={state}>{name}</span>, value: count !== null && Number.isFinite(count) ? count : null, text: count === null ? t.unknown : String(count) }
+  })
   const columns: GridColumn<Row>[] = result.columns.map((column, j) => ({ key: column + ':' + j, header: col(language, column), sortable: true,
     value: r => isWithheld(r, j) || r.cells[j] === null ? null : shown(r, j),
     text: r => shown(r, j),
     cell: r => <span data-state={isWithheld(r, j) ? 'ACCESS_REQUIRED' : r.cells[j] === null ? 'UNKNOWN' : undefined}>{shown(r, j)}</span> }))
+  const grid = <div data-testid="report-result"><EntityGrid id={`report-result-${result.definitionId}`} label={t.result} language={language}
+    columns={columns} rows={rows} rowKey={r => String(r.key)} rowLabel={r => String(r.key + 1)} selection="none"
+    query={query} onQueryChange={setQuery} footer={null}/></div>
   return <>
     <p className="config-meta">{fill(t.asOf, { date: when(result.asOf, language)! })}{result.from && <> · {fill(t.period, { from: day(result.from, language)!, to: day(result.to, language)! })}</>}</p>
     {(c.notCollected > 0 || c.unreadable > 0 || c.partial) && <ul className="config-coverage">
       {c.notCollected > 0 && <li>{fill(t.covNotCollected, { count: c.notCollected, total: c.vessels })}</li>}
       {c.unreadable > 0 && <li>{fill(t.covUnreadable, { count: c.unreadable, total: c.vessels })}</li>}
       {c.partial && <li>{t.covWithheld}</li>}</ul>}
-    {/* UXF-09: the result in the standard grid (sort, search; no browser CSV, QA-UXF-09). A withheld or unknown cell sorts last and never reads as a value. */}
-    {!result.rows.length ? <StateMessage kind="empty" title={t.emptyResult}/> : <div data-testid="report-result"><EntityGrid id={`report-result-${result.definitionId}`} label={t.result} language={language}
-      columns={columns} rows={rows} rowKey={r => String(r.key)} rowLabel={r => String(r.key + 1)} selection="none"
-      query={query} onQueryChange={setQuery} footer={null}/></div>}
+    {/* UXF-09: the result in the standard grid (sort, search; no browser CSV, QA-UXF-09). A withheld or unknown cell sorts last and never reads as a value.
+        NP-10: a grouped result is also a bar chart (Grafik | Tablo); the UNKNOWN and ACCESS_REQUIRED groups stay their own bars and are never 0 or dropped. */}
+    {!result.rows.length ? <StateMessage kind="empty" title={t.emptyResult}/> : result.grouped
+      ? <ChartCard title={fill(t.chartTitle, { column: col(language, result.columns[0]) })} note={t.chartNote} data-testid="report-chart" chart={<BarList label={t.result} items={bars(rows)}/>} table={grid}/>
+      : grid}
     {onPage && (result.offset > 0 || result.hasMore) && <EnterprisePagination label={t.pages} previous={t.previous} next={t.next} previousDisabled={result.offset === 0} nextDisabled={!result.hasMore}
       onPrevious={() => onPage(Math.max(0, result.offset - result.limit))} onNext={() => onPage(result.offset + result.limit)}>
       {fill(t.rowsSummary, { first: result.offset + 1, last: result.offset + result.rows.length, total: result.total })}</EnterprisePagination>}
@@ -226,25 +240,51 @@ function Scheduled({ center, inbox, view }: { center: ReportCenter; inbox: Repor
   const [schedule, setSchedule] = useState<string | null>(null), [editing, setEditing] = useState(false), chosen = mine.find(d => d.id === schedule) ?? null
   const openSchedule = (id: string, edit: boolean) => { setEditing(edit); setSchedule(id) }, edit = patternText('entity.command.edit', undefined, language)
   const schedules: GridCommand<ReportDefinition>[] = [{ key: 'edit', kind: 'edit', disabledReason: () => view.offline ? t.offline : null, run: picked => openSchedule(picked[0].id, true) }]
-  const next = (d: ReportDefinition) => d.schedule ? d.schedule.active ? when(d.schedule.nextRunAt, language) : t.paused : t.notScheduled
+  // NP-10: a schedule the server paused says why (invalid owner or repeated failures); one the owner switched off says "paused".
+  const next = (d: ReportDefinition) => d.schedule ? d.schedule.active ? when(d.schedule.nextRunAt, language) : d.schedule.pausedReason ? word(t, 'pause_', d.schedule.pausedReason) : t.paused : t.notScheduled
+  const resume = async (scheduleId: string, version: number) => {
+    if (!user.csrfToken) return
+    setBusy(true); setMessage(null)
+    try { await configApi.resumeSchedule(scheduleId, version, user.csrfToken, crypto.randomUUID()); setMessage(t.resumed); view.reload() } catch (error) { setMessage(failureText(t, error)) } finally { setBusy(false) }
+  }
+  const [pausedOpen, setPausedOpen] = useState<string | null>(null), others = center.canResumeOthers ? center.pausedSchedules.filter(p => !p.mine) : []
+  const pausedRow = others.find(p => p.scheduleId === pausedOpen) ?? null
   const run = open && inbox.items.find(r => r.id === open.id)
   const show = async (runId: string) => {
     try { const detail = await configApi.run(runId, new AbortController().signal); setOpen({ id: runId, result: detail.result, code: detail.run.failureCode }) }
     catch (error) { setMessage(failureText(t, error)) }
   }
   return <div className="config-stack">
-    <StateMessage kind="info" title={t.deliveryTitle}>{t.deliveryNote}</StateMessage>
+    {center.delivery === 'EMAIL' ? <StateMessage kind="info" title={t.deliveryOnTitle}>{t.deliveryOnNote}</StateMessage>
+      : <StateMessage kind="info" title={t.deliveryTitle}>{t.deliveryNote}</StateMessage>}
     <section className="config-panel" aria-labelledby="schedules-title">
       <h2 id="schedules-title">{t.schedules}</h2>
       <DefinitionGrid id="report-schedules" label={t.schedules} language={language} rows={mine} rowKey={d => d.id} rowTitle={d => d.name} titleHeader={t.reportName} selected={schedule} onSelect={key => openSchedule(key, false)}
         commands={schedules} exportName="rapor-zamanlamalari" empty={mine.length ? undefined : t.noOwnReports}
         columns={[{ key: 'cadence', header: t.cadence, cell: d => d.schedule ? word(t, 'cadence_', d.schedule.cadence) : '—' }, { key: 'time', header: t.timeUtc, cell: d => d.schedule ? minuteToTime(d.schedule.minuteOfDay) : '—' }, { key: 'next', header: t.nextRun, cell: next }]}
         panel={chosen && <DefinitionPanel title={chosen.name} eyebrow={t.schedules} onClose={() => setSchedule(null)} language={language} testId="report-schedule"
-          actions={!editing ? <Button variant="outline" disabled={view.offline} onClick={() => setEditing(true)}>{edit}</Button> : undefined}>
-          {editing ? <ScheduleForm key={`${chosen.id}:${chosen.schedule?.version ?? 0}`} definition={chosen} view={view} onCancel={() => setEditing(false)} onSaved={() => setEditing(false)}/>
-            : <dl className="config-facts"><dt>{t.cadence}</dt><dd>{chosen.schedule ? word(t, 'cadence_', chosen.schedule.cadence) : t.notScheduled}</dd>{chosen.schedule && <><dt>{t.timeUtc}</dt><dd>{minuteToTime(chosen.schedule.minuteOfDay)}</dd><dt>{t.nextRun}</dt><dd>{next(chosen)}</dd></>}</dl>}
+          actions={!editing ? <>{chosen.schedule?.pausedReason && <Button disabled={busy || view.offline} data-testid="resume-own" onClick={() => void resume(chosen.schedule!.id, chosen.schedule!.version)}>{t.resume}</Button>}
+            <Button variant="outline" disabled={view.offline} onClick={() => setEditing(true)}>{edit}</Button></> : undefined}>
+          {editing ? <ScheduleForm key={`${chosen.id}:${chosen.schedule?.version ?? 0}`} definition={chosen} center={center} view={view} onCancel={() => setEditing(false)} onSaved={() => setEditing(false)}/>
+            : <dl className="config-facts"><dt>{t.cadence}</dt><dd>{chosen.schedule ? word(t, 'cadence_', chosen.schedule.cadence) : t.notScheduled}</dd>{chosen.schedule && <><dt>{t.timeUtc}</dt><dd>{minuteToTime(chosen.schedule.minuteOfDay)}</dd><dt>{t.nextRun}</dt><dd>{next(chosen)}</dd>
+              <dt>{t.emailDelivery}</dt><dd>{chosen.schedule.emailDelivery ? t.emailOn : t.emailOff}</dd>
+              {chosen.schedule.pausedReason && <><dt>{t.pausedBecause}</dt><dd data-testid="pause-reason" data-reason={chosen.schedule.pausedReason}>{word(t, 'pause_', chosen.schedule.pausedReason)} ({when(chosen.schedule.pausedAt, language)})</dd></>}
+              {chosen.schedule.consecutiveFailures > 0 && <><dt>{t.failuresInRow}</dt><dd>{chosen.schedule.consecutiveFailures}{chosen.schedule.retryAt && <> · {fill(t.retryAt, { date: when(chosen.schedule.retryAt, language)! })}</>}</dd></>}</>}</dl>}
         </DefinitionPanel>}/>
     </section>
+    {others.length > 0 && <section className="config-panel" aria-labelledby="paused-title">
+      <h2 id="paused-title">{t.pausedSchedules}</h2>
+      <p className="config-hint">{t.pausedSchedulesHint}</p>
+      <DefinitionGrid id="paused-schedules" label={t.pausedSchedules} language={language} rows={others} rowKey={(p: PausedSchedule) => p.scheduleId} rowTitle={p => p.definitionName} titleHeader={t.reportName}
+        selected={pausedOpen} onSelect={key => setPausedOpen(key)} exportName="duraklatilan-zamanlamalar"
+        columns={[{ key: 'owner', header: t.owner, cell: p => p.ownerName ?? '—' }, { key: 'reason', header: t.pausedBecause, cell: p => <Badge tone="warning">{word(t, 'pause_', p.pausedReason)}</Badge> },
+          { key: 'at', header: t.pausedAt, value: p => p.pausedAt, cell: p => when(p.pausedAt, language) }]}
+        panel={pausedRow && <DefinitionPanel title={pausedRow.definitionName} eyebrow={t.pausedSchedules} onClose={() => setPausedOpen(null)} language={language} testId="paused-schedule"
+          actions={<Button disabled={busy || view.offline} data-testid="resume-other" onClick={() => void resume(pausedRow.scheduleId, pausedRow.version)}>{t.resume}</Button>}>
+          <dl className="config-facts"><dt>{t.owner}</dt><dd>{pausedRow.ownerName ?? '—'}</dd><dt>{t.pausedBecause}</dt><dd>{word(t, 'pause_', pausedRow.pausedReason)}</dd>
+            <dt>{t.pausedAt}</dt><dd>{when(pausedRow.pausedAt, language)}</dd>{pausedRow.consecutiveFailures > 0 && <><dt>{t.failuresInRow}</dt><dd>{pausedRow.consecutiveFailures}</dd></>}</dl>
+        </DefinitionPanel>}/>
+    </section>}
     <section className="config-panel" aria-labelledby="inbox-title">
       <h2 id="inbox-title">{t.readyBox}</h2>
       {message && <p role="status">{message}</p>}
@@ -252,18 +292,23 @@ function Scheduled({ center, inbox, view }: { center: ReportCenter; inbox: Repor
       <DefinitionGrid id="ready-reports" label={t.readyBox} language={language} rows={inbox.items} rowKey={r => r.id} rowTitle={r => r.definitionName ?? t.reportUnavailable} titleHeader={t.reportName} selected={open?.id ?? null}
         onSelect={key => void show(key)} exportName="hazir-raporlar" empty={inbox.items.length ? undefined : t.boxEmpty}
         columns={[{ key: 'trigger', header: t.trigger, cell: r => r.trigger === 'SCHEDULED' ? fill(t.scheduledFor, { date: when(r.dueAt, language)! }) : t.manual }, { key: 'produced', header: t.producedAt, value: r => r.producedAt, cell: r => when(r.producedAt, language) },
-          { key: 'state', header: t.status, cell: r => r.state === 'READY' ? <Badge tone="info">{fill(t.readyRows, { count: r.rowCount })}</Badge> : <Badge tone="warning">{word(t, 'err_', r.failureCode!)}</Badge> }]}
+          { key: 'state', header: t.status, cell: r => r.state === 'READY' ? <Badge tone="info">{fill(t.readyRows, { count: r.rowCount })}</Badge> : <Badge tone="warning">{word(t, 'err_', r.failureCode!)}</Badge> },
+          // NP-10: the e-mail of the run as the server recorded it; none when no e-mail was asked.
+          { key: 'delivery', header: t.deliveryColumn, value: r => r.deliveryState ?? '', cell: r => r.deliveryState ? <span data-testid="run-delivery" data-state={r.deliveryState}>
+            <Badge tone={r.deliveryState === 'SENT' || r.deliveryState === 'PENDING' ? 'info' : 'warning'}>{word(t, 'delivery_', r.deliveryState)}</Badge>
+            {r.deliveryFailureCode && r.deliveryState === 'FAILED' && <> {word(t, 'deliveryErr_', r.deliveryFailureCode)}</>}</span> : '—' }]}
         panel={open && <DefinitionPanel title={run?.definitionName ?? t.reportUnavailable} eyebrow={t.readyBox} onClose={() => setOpen(null)} language={language} testId="ready-report">
           {open.result ? <ResultTable result={open.result} language={language} t={t}/> : <p role="alert">{word(t, 'err_', open.code ?? 'request_failed')}</p>}</DefinitionPanel>}/>
     </section>
   </div>
 }
 
-function ScheduleForm({ definition: d, view, onCancel, onSaved }: { definition: ReportDefinition; view: ConfigView; onCancel: () => void; onSaved: () => void }) {
+function ScheduleForm({ definition: d, center, view, onCancel, onSaved }: { definition: ReportDefinition; center: ReportCenter; view: ConfigView; onCancel: () => void; onSaved: () => void }) {
   const { t, language, user } = view
   const s = d.schedule
   const [cadence, setCadence] = useState<Cadence>(s?.cadence ?? 'WEEKLY'), [time, setTime] = useState(minuteToTime(s?.minuteOfDay ?? 450))
   const [weekday, setWeekday] = useState(s?.weekday ?? 1), [monthDay, setMonthDay] = useState(s?.monthDay ?? 1), [active, setActive] = useState(s?.active ?? true)
+  const [email, setEmail] = useState(s?.emailDelivery ?? false)
   const [message, setMessage] = useState<string | null>(null), [errors, setErrors] = useState<Record<string, string[]>>({}), [busy, setBusy] = useState(false)
   const minute = timeToMinute(time)
   const save = async () => {
@@ -271,7 +316,7 @@ function ScheduleForm({ definition: d, view, onCancel, onSaved }: { definition: 
     setBusy(true); setMessage(null); setErrors({})
     try {
       await configApi.saveSchedule({ id: s?.id ?? crypto.randomUUID(), definitionId: d.id, expectedVersion: s?.version ?? null, cadence, minuteOfDay: minute,
-        weekday: cadence === 'WEEKLY' ? weekday : null, monthDay: cadence === 'MONTHLY' ? monthDay : null, active }, user.csrfToken, crypto.randomUUID())
+        weekday: cadence === 'WEEKLY' ? weekday : null, monthDay: cadence === 'MONTHLY' ? monthDay : null, active, emailDelivery: email }, user.csrfToken, crypto.randomUUID())
       onSaved(); view.reload()
     } catch (error) { setErrors(error instanceof ApiError ? error.errors : {}); setMessage(failureText(t, error)) }
     finally { setBusy(false) }
@@ -287,6 +332,9 @@ function ScheduleForm({ definition: d, view, onCancel, onSaved }: { definition: 
     {fieldError(t, errors, 'monthDay') && <span className="config-error">{fieldError(t, errors, 'monthDay')}</span>}
     <label htmlFor={id}>{t.timeUtc}</label><input id={id} type="time" value={time} onChange={e => setTime(e.target.value)}/>
     <label className="config-check"><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)}/>{t.activeSchedule}</label>
+    {/* NP-10: the only recipient is the owner's own verified sign-in e-mail; no address can be typed. */}
+    <label className="config-check"><input type="checkbox" checked={email} aria-describedby={id + '-email-hint'} onChange={e => setEmail(e.target.checked)}/>{t.emailDelivery}</label>
+    <p id={id + '-email-hint'} className="config-hint" data-testid="email-hint">{center.delivery !== 'EMAIL' ? t.emailNotConfigured : !center.emailAddressVerified ? t.emailNoAddress : t.emailHint}</p>
     <RecordFormActions label={`${t.schedule}: ${d.name}`} language={language} start={<Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button>}
       submit={<Button type="submit" disabled={busy || view.offline || minute === null}>{t.saveSchedule}</Button>}/>
   </form>

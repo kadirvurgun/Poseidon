@@ -8552,6 +8552,482 @@
         "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
       }
     },
+    "/api/v1/notification-escalation-rules": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "CreateNotificationEscalationRule",
+        "description": "Create a rule (name unique in the tenant ⇒ 409 duplicate_name). Every field but notes is required; waitMinutes 5-43200; a ROLE target names a system bundle or a published tenant role, a PERSON target an active membership (otherwise 422 escalation_target_unavailable). Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.",
+        "operationId": "CreateNotificationEscalationRule",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationEscalationRuleCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEscalationRuleDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "get": {
+        "tags": [
+          "NotificationEscalationRuleEndpoints"
+        ],
+        "description": "Rule grid: q searches the name; active true|false|all; sourceKind; sort name|sourceKind|minSeverity|waitMinutes|active|updatedAt; dir asc|desc; offset/limit (1-100). engineReadsRules is true: the engine applies in-force maintenance-family rules (other kinds stay definitions).",
+        "operationId": "ListNotificationEscalationRules",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceKind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dir",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEscalationRulePageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/notification-escalation-rules/{id}": {
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "UpdateNotificationEscalationRule",
+        "description": "Edit a rule, including switching it in or out of force (active). A synthetic example becomes the editor's own declaration. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.",
+        "operationId": "UpdateNotificationEscalationRule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationEscalationRuleCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEscalationRuleDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "delete": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "DeleteNotificationEscalationRule",
+        "description": "Delete a rule. Notices it already escalated keep its id as history; an open TargetUnavailable issue it caused is withdrawn at the next engine run. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.",
+        "operationId": "DeleteNotificationEscalationRule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationEscalationRuleVersionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "get": {
+        "tags": [
+          "NotificationEscalationRuleEndpoints"
+        ],
+        "operationId": "GetNotificationEscalationRule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEscalationRuleDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/integration/erp-templates": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "NP-08 ERP field mapping templates (SAP S/4HANA, Dynamics 365 Business Central, Logo). Starting points from public vendor references; always NOT_VERIFIED.",
+        "operationId": "ErpTemplateList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErpTemplatesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/recommendation-inbox": {
       "get": {
         "tags": [
@@ -11251,6 +11727,110 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TenantRoleDiscardCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantRoleDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/access/roles/{id}/retire": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "TenantRoleRetire",
+        "description": "Retires a company (tenant) role (role.publish: retiring is irreversible, so it needs the publication right, not only drafting). expectedVersion is the role's version (stale ⇒ 409 version_conflict); reason 1-1000 characters. A fixed system role ⇒ 409 role_system; a synthetic fixture role ⇒ 409 role_synthetic; already retired ⇒ 409 role_retired; an open draft ⇒ 409 role_draft_exists (discard it first). A role that is still bound ⇒ 409 role_in_use with assignedCount (active member assignments) and groupCount (user-group links): each binding is removed first as its own act, nothing is removed implicitly. A retired role keeps its history, grants nothing and cannot be revised, published or assigned again (409 role_retired).",
+        "operationId": "TenantRoleRetire",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantRoleRetireCommand"
               }
             }
           },
@@ -20099,6 +20679,252 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/vdr/settings": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "The company's VDR automation setting (phase 2 intake, phase 3 AI summary): approved, pending and history. Off until a second person approves.",
+        "operationId": "VdrSettingsRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Propose the VDR automation switches with a reason (vdr.settings.draft). One open proposal per company; enables nothing until another person approves.",
+        "operationId": "VdrSettingPropose",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VdrSettingProposeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrSettingRevisionDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vdr/settings/{id}/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "APPROVE or REJECT by a person other than the proposer (vdr.settings.approve; 403 separation_of_duties), or WITHDRAW by the proposer.",
+        "operationId": "VdrSettingDecide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VdrSettingDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrSettingRevisionDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vdr/intakes": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Automatic intake queue of the cases this reader may see.",
+        "operationId": "VdrIntakeList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrIntakeListDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vdr/cases/{caseId}/intakes": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Phase 2 read-only automatic intake of one onboard export (POSEIDON_DERIVED_CSV_1, base64). Digest check, clamd scan, once per device and digest. The result is AUTO_RECEIVED_UNREVIEWED or QUARANTINED.",
+        "operationId": "VdrIntake",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VdrIntakeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrIntakeDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vdr/intakes/{intakeId}/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "A person other than the uploader accepts the automatic intake for review or rejects it with a reason. Acceptance is not verification.",
+        "operationId": "VdrIntakeDecide",
+        "parameters": [
+          {
+            "name": "intakeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VdrIntakeDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrIntakeDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vdr/cases/{caseId}/ai-summary": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Phase 3 AI draft summary of the derived timeline with citations. Not a safety or accident assessment; changes no state; stored nowhere.",
+        "operationId": "VdrAiSummary",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VdrAiSummaryCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrAiSummaryDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
+      }
+    },
     "/api/v1/noon-reports": {
       "get": {
         "tags": [
@@ -27349,6 +28175,310 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CrewPlanningStateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/months": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRestMonth",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "assignmentId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewRestMonthView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/violations": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRestViolations",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewRestViolationView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/violations/export": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "CSV copy of the vessel's breach list for one month, evaluated with the reader's rights. Every copy is audited.",
+        "operationId": "CrewRestViolationExport",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/ledgers/{id}/export": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "CSV or PDF copy of one monthly rest-hour record with its day checks and signatures. Every copy is audited.",
+        "operationId": "CrewRestRecordExport",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/ledgers/{id}/signatures": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRestSignature",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewRestSignCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/exceptions": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRestExceptionSave",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewRestExceptionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/exceptions/{id}/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRestExceptionDecide",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewRestExceptionDecisionCommand"
               }
             }
           },
@@ -40586,6 +41716,49 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/reporting/definitions/schedules/{id}/resume": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Starts a schedule the server paused (invalid owner or repeated failures). The owner, or a person with config.approve for another person's schedule. The next occurrence is after now.",
+        "operationId": "ReportScheduleResume",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportScheduleResumeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportScheduleDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/reporting/definitions/{id}/result": {
       "get": {
         "tags": [
@@ -40764,7 +41937,7 @@
         "tags": [
           "Poseidon.Api"
         ],
-        "summary": "Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; e-mail delivery is not configured.",
+        "summary": "Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; the server also produces them on its own schedule. A run of an e-mailed schedule records its delivery state.",
         "operationId": "ReportDueRunsProduce",
         "requestBody": {
           "content": {
@@ -42531,6 +43704,311 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/IntegrationProfileDeliveryPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/notification-escalation-rules/options": {
+      "get": {
+        "tags": [
+          "NotificationEscalationRuleEndpoints"
+        ],
+        "description": "Closed notice kinds, severities and target kinds, the wait window, the roles (fixed system bundles and published, not retired tenant roles) and the active people of the tenant.",
+        "operationId": "NotificationEscalationRuleOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEscalationRuleOptionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/integration/api-keys": {
+      "get": {
+        "tags": [
+          "PublicApiKeyEndpoints"
+        ],
+        "operationId": "ApiKeyList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeysDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Issue a read-only API key (integration administrator). The key is returned once, in this answer; only the SHA-256 hash of its secret is kept. Use it as 'Authorization: Bearer <key>' on GET /api/v1/public/*.",
+        "operationId": "ApiKeyIssue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyIssueCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/api-keys/{id}": {
+      "get": {
+        "tags": [
+          "PublicApiKeyEndpoints"
+        ],
+        "operationId": "ApiKeyRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/integration/api-keys/{id}/revoke": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Revoke a key with a reason (final; the key stops working at once).",
+        "operationId": "ApiKeyRevoke",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyRevokeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/public/vessels": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Read-only vessel list for an API key with scope vessels.read ('Authorization: Bearer <key>'). offset (0..100000), limit (1..200).",
+        "operationId": "PublicVesselList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicVesselsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-API-KEY-READ-1"
+      }
+    },
+    "/api/v1/public/purchase-orders": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Read-only approved/issued purchase orders with lines for an API key with scope purchase-orders.read. updatedSince (ISO 8601) filters on the last save; offset, limit (1..200).",
+        "operationId": "PublicPurchaseOrderList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPurchaseOrdersDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-API-KEY-READ-1"
+      }
+    },
+    "/api/v1/ais/status": {
+      "get": {
+        "tags": [
+          "AisEndpoints"
+        ],
+        "description": "NP-15: whether an AIS provider is configured (NOT_CONFIGURED by default) and the map settings (external tiles off unless the operator turns them on).",
+        "operationId": "AisStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AisStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/ais/positions": {
+      "get": {
+        "tags": [
+          "AisEndpoints"
+        ],
+        "description": "NP-15: latest AIS observation per vessel the caller may see (optional vesselId). NOT_CONFIGURED without a provider; never an invented position. An AIS observation replaces no human record.",
+        "operationId": "AisPositions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AisPositionsDto"
                 }
               }
             }
@@ -68655,6 +70133,189 @@
           }
         }
       },
+      "AisMapDto": {
+        "required": [
+          "tilesEnabled",
+          "tileUrlTemplate",
+          "attribution",
+          "maxZoom"
+        ],
+        "type": "object",
+        "properties": {
+          "tilesEnabled": {
+            "type": "boolean"
+          },
+          "tileUrlTemplate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "attribution": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxZoom": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AisPositionDto": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "mmsi",
+          "state",
+          "latitude",
+          "longitude",
+          "speedKnots",
+          "courseDegrees",
+          "headingDegrees",
+          "navigationalStatus",
+          "observedAt",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "mmsi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "speedKnots": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "courseDegrees": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "headingDegrees": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "navigationalStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "observedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "AisPositionsDto": {
+        "required": [
+          "schemaVersion",
+          "state",
+          "provider",
+          "retrievedAt",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "provider": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "retrievedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AisPositionDto"
+            }
+          }
+        }
+      },
+      "AisStatusDto": {
+        "required": [
+          "schemaVersion",
+          "state",
+          "provider",
+          "map"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "provider": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "map": {
+            "$ref": "#/components/schemas/AisMapDto"
+          }
+        }
+      },
       "AllotmentContent": {
         "required": [
           "beneficiary",
@@ -68900,6 +70561,219 @@
             "format": "int32"
           },
           "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ApiKeyDto": {
+        "required": [
+          "id",
+          "name",
+          "companyId",
+          "companyName",
+          "keyPrefix",
+          "scopes",
+          "state",
+          "createdBy",
+          "createdAt",
+          "expiresAt",
+          "revokedBy",
+          "revokedAt",
+          "revokeReason",
+          "revision",
+          "version",
+          "canRevoke",
+          "secret"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "companyId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "companyName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "keyPrefix": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "state": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "revokedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "revokeReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "canRevoke": {
+            "type": "boolean"
+          },
+          "secret": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ApiKeyIssueCommand": {
+        "required": [
+          "id",
+          "name",
+          "companyId",
+          "scopes",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "companyId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApiKeyRevokeCommand": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApiKeysDto": {
+        "required": [
+          "schemaVersion",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "canManage",
+          "scopes",
+          "maxDays",
+          "rateLimitPerMinute"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rateLimitPerMinute": {
             "type": "integer",
             "format": "int32"
           }
@@ -84575,6 +86449,457 @@
           }
         }
       },
+      "CrewRestExceptionCommand": {
+        "required": [
+          "id",
+          "expectedVersion",
+          "assignmentId",
+          "periodStart",
+          "periodEnd",
+          "basis",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrewRestExceptionDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrewRestExceptionDto": {
+        "required": [
+          "id",
+          "assignmentId",
+          "periodStart",
+          "periodEnd",
+          "basis",
+          "reason",
+          "state",
+          "requestedByYou",
+          "requestedAt",
+          "decidedAt",
+          "decisionReason",
+          "revision",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "requestedByYou": {
+            "type": "boolean"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decisionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        }
+      },
+      "CrewRestMonthView": {
+        "required": [
+          "vesselId",
+          "month",
+          "member",
+          "ledger",
+          "grid",
+          "days",
+          "contentRevision",
+          "signatures",
+          "exceptions",
+          "ruleState",
+          "ruleReason",
+          "assessedAt",
+          "canWrite",
+          "canVerify",
+          "canSignAsSeafarer",
+          "canSignAsMaster",
+          "aligned",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "month": {
+            "type": "string"
+          },
+          "member": {
+            "$ref": "#/components/schemas/CrewMemberLabel"
+          },
+          "ledger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DutyLedgerDto"
+              }
+            ]
+          },
+          "grid": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            }
+          },
+          "contentRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "signatures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRestSignatureDto"
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRestExceptionDto"
+            }
+          },
+          "ruleState": {
+            "type": "string"
+          },
+          "ruleReason": {
+            "type": "string"
+          },
+          "assessedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "canVerify": {
+            "type": "boolean"
+          },
+          "canSignAsSeafarer": {
+            "type": "boolean"
+          },
+          "canSignAsMaster": {
+            "type": "boolean"
+          },
+          "aligned": {
+            "type": "boolean"
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CrewRestSignatureDto": {
+        "required": [
+          "id",
+          "role",
+          "contentRevision",
+          "current",
+          "signerName",
+          "signerIsYou",
+          "signedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "contentRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "signerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signerIsYou": {
+            "type": "boolean"
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "authorityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "appointmentCurrent": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "CrewRestSignCommand": {
+        "required": [
+          "expectedVersion",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrewRestUnknownRow": {
+        "required": [
+          "member",
+          "unknownDays",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/CrewMemberLabel"
+          },
+          "unknownDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "CrewRestViolationRow": {
+        "required": [
+          "member",
+          "day",
+          "state",
+          "reason",
+          "excepted",
+          "exceptionId"
+        ],
+        "type": "object",
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/CrewMemberLabel"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "excepted": {
+            "type": "boolean"
+          },
+          "exceptionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "CrewRestViolationView": {
+        "required": [
+          "vesselId",
+          "month",
+          "rows",
+          "unknown",
+          "exceptions",
+          "ruleState",
+          "ruleReason",
+          "truncated",
+          "assessedAt",
+          "canRequestException",
+          "canDecideException",
+          "exceptionBases",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "month": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRestViolationRow"
+            }
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRestUnknownRow"
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRestExceptionDto"
+            }
+          },
+          "ruleState": {
+            "type": "string"
+          },
+          "ruleReason": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "assessedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canRequestException": {
+            "type": "boolean"
+          },
+          "canDecideException": {
+            "type": "boolean"
+          },
+          "exceptionBases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CrewRoleAssessmentReference": {
         "type": "object",
         "properties": {
@@ -90323,6 +92648,51 @@
             "type": "boolean"
           },
           "sourceVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "Day": {
+        "required": [
+          "date",
+          "workSeconds",
+          "restSeconds",
+          "unknownSeconds",
+          "restPeriods",
+          "longestRestSeconds",
+          "state",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "workSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "restSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unknownSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "restPeriods": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "longestRestSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
             "type": "string"
           }
         }
@@ -98221,6 +100591,160 @@
           }
         },
         "additionalProperties": false
+      },
+      "ErpEntityMap": {
+        "required": [
+          "entity",
+          "erpObject",
+          "direction",
+          "fields"
+        ],
+        "type": "object",
+        "properties": {
+          "entity": {
+            "type": "string"
+          },
+          "erpObject": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErpFieldMap"
+            }
+          }
+        }
+      },
+      "ErpFieldMap": {
+        "required": [
+          "poseidonField",
+          "erpField",
+          "required",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "poseidonField": {
+            "type": "string"
+          },
+          "erpField": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ErpTemplate": {
+        "required": [
+          "code",
+          "system",
+          "product",
+          "apiFamily",
+          "documentation",
+          "verification",
+          "entities"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "apiFamily": {
+            "type": "string"
+          },
+          "documentation": {
+            "type": "string"
+          },
+          "verification": {
+            "type": "string"
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErpEntityMap"
+            }
+          }
+        }
+      },
+      "ErpTemplatesDto": {
+        "required": [
+          "schemaVersion",
+          "templates"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErpTemplate"
+            }
+          }
+        }
+      },
+      "EscalationPersonOptionDto": {
+        "required": [
+          "membershipId",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "EscalationRoleOptionDto": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "system"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "system": {
+            "type": "boolean"
+          }
+        }
       },
       "EtsResult": {
         "required": [
@@ -112442,6 +114966,12 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "erpSystem": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -112626,7 +115156,8 @@
           "provenance",
           "createdAt",
           "updatedAt",
-          "endpointListed"
+          "endpointListed",
+          "erpSystem"
         ],
         "type": "object",
         "properties": {
@@ -112768,6 +115299,12 @@
           },
           "endpointListed": {
             "type": "boolean"
+          },
+          "erpSystem": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -120794,8 +123331,328 @@
           "provenance": {
             "type": "string",
             "default": "ConfiguredUnverified"
+          },
+          "escalationRuleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "escalationTarget": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "escalationIssue": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
+      },
+      "NotificationEscalationRuleCommand": {
+        "required": [
+          "name",
+          "sourceKind",
+          "minSeverity",
+          "waitMinutes",
+          "targetKind",
+          "targetRoleId",
+          "targetMembershipId",
+          "active",
+          "notes",
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "minSeverity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "waitMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "targetKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetRoleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "targetMembershipId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "active": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NotificationEscalationRuleDto": {
+        "required": [
+          "id",
+          "name",
+          "sourceKind",
+          "minSeverity",
+          "waitMinutes",
+          "targetKind",
+          "targetRoleId",
+          "targetMembershipId",
+          "targetCode",
+          "targetName",
+          "targetAvailable",
+          "active",
+          "notes",
+          "revision",
+          "version",
+          "provenance",
+          "createdAt",
+          "updatedAt",
+          "canManage"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sourceKind": {
+            "type": "string"
+          },
+          "minSeverity": {
+            "type": "string"
+          },
+          "waitMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "targetKind": {
+            "type": "string"
+          },
+          "targetRoleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "targetMembershipId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "targetCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetAvailable": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canManage": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationEscalationRuleOptionsDto": {
+        "required": [
+          "sourceKinds",
+          "severities",
+          "targetKinds",
+          "minimumWaitMinutes",
+          "maximumWaitMinutes",
+          "roles",
+          "people",
+          "canManage",
+          "engineReadsRules"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceKinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "severities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetKinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minimumWaitMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximumWaitMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EscalationRoleOptionDto"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EscalationPersonOptionDto"
+            }
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "engineReadsRules": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationEscalationRulePageDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total",
+          "canManage",
+          "engineReadsRules"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationEscalationRuleDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "engineReadsRules": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationEscalationRuleVersionCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
       },
       "NotificationInboxDto": {
         "required": [
@@ -125548,6 +128405,62 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "PausedScheduleDto": {
+        "required": [
+          "scheduleId",
+          "definitionId",
+          "definitionName",
+          "ownerName",
+          "mine",
+          "pausedReason",
+          "pausedAt",
+          "consecutiveFailures",
+          "revision",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "definitionName": {
+            "type": "string"
+          },
+          "ownerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "pausedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consecutiveFailures": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
           }
         }
       },
@@ -133597,6 +136510,252 @@
         },
         "additionalProperties": false
       },
+      "PublicPurchaseOrderDto": {
+        "required": [
+          "id",
+          "number",
+          "orderRevision",
+          "vesselId",
+          "vesselCode",
+          "supplierId",
+          "supplierCode",
+          "supplierName",
+          "state",
+          "currency",
+          "total",
+          "deliveryOn",
+          "deliveryPlace",
+          "approvedAt",
+          "issuedAt",
+          "savedAt",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderRevision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "supplierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierCode": {
+            "type": "string"
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          },
+          "deliveryOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "deliveryPlace": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "approvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "issuedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPurchaseOrderLineDto"
+            }
+          }
+        }
+      },
+      "PublicPurchaseOrderLineDto": {
+        "required": [
+          "lineNo",
+          "description",
+          "quantity",
+          "unit",
+          "unitPrice"
+        ],
+        "type": "object",
+        "properties": {
+          "lineNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": "string"
+          }
+        }
+      },
+      "PublicPurchaseOrdersDto": {
+        "required": [
+          "schemaVersion",
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPurchaseOrderDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PublicVesselDto": {
+        "required": [
+          "id",
+          "companyId",
+          "code",
+          "name",
+          "kind",
+          "status",
+          "imoNumber",
+          "mmsi",
+          "callSign"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "imoNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mmsi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "callSign": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PublicVesselsDto": {
+        "required": [
+          "schemaVersion",
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicVesselDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "PurchaseEventDto": {
         "required": [
           "revision",
@@ -139451,7 +142610,10 @@
           "canShare",
           "canExport",
           "dueRuns",
-          "delivery"
+          "delivery",
+          "emailAddressVerified",
+          "canResumeOthers",
+          "pausedSchedules"
         ],
         "type": "object",
         "properties": {
@@ -139491,6 +142653,18 @@
           },
           "delivery": {
             "type": "string"
+          },
+          "emailAddressVerified": {
+            "type": "boolean"
+          },
+          "canResumeOthers": {
+            "type": "boolean"
+          },
+          "pausedSchedules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PausedScheduleDto"
+            }
           }
         }
       },
@@ -139808,7 +142982,9 @@
           "producedAt",
           "state",
           "failureCode",
-          "rowCount"
+          "rowCount",
+          "deliveryState",
+          "deliveryFailureCode"
         ],
         "type": "object",
         "properties": {
@@ -139852,6 +143028,18 @@
           "rowCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "deliveryState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "deliveryFailureCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -139906,6 +143094,12 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "emailDelivery": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -139921,7 +143115,12 @@
           "nextRunAt",
           "lastRunAt",
           "revision",
-          "version"
+          "version",
+          "emailDelivery",
+          "pausedReason",
+          "pausedAt",
+          "consecutiveFailures",
+          "retryAt"
         ],
         "type": "object",
         "properties": {
@@ -139971,8 +143170,48 @@
           "version": {
             "type": "integer",
             "format": "uint32"
+          },
+          "emailDelivery": {
+            "type": "boolean"
+          },
+          "pausedReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pausedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "consecutiveFailures": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "retryAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
+      },
+      "ReportScheduleResumeCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
       },
       "ReportSourceDto": {
         "required": [
@@ -152644,6 +155883,33 @@
           }
         }
       },
+      "SettingContent": {
+        "required": [
+          "automaticIntake",
+          "aiSummary",
+          "aiObservationText",
+          "intakeConsentRef"
+        ],
+        "type": "object",
+        "properties": {
+          "automaticIntake": {
+            "type": "boolean"
+          },
+          "aiSummary": {
+            "type": "boolean"
+          },
+          "aiObservationText": {
+            "type": "boolean"
+          },
+          "intakeConsentRef": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "SetupChecklistDto": {
         "required": [
           "contractVersion",
@@ -155692,7 +158958,10 @@
         "type": "object",
         "properties": {
           "vesselId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "sourceId": {
@@ -158966,6 +162235,29 @@
           }
         }
       },
+      "TenantRoleRetireCommand": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "TenantRoleReviseCommand": {
         "required": [
           "sourceRevision",
@@ -159083,7 +162375,10 @@
           "draftRevision",
           "draftAuthor",
           "assignedCount",
-          "createdAt"
+          "createdAt",
+          "groupCount",
+          "retiredAt",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -159137,6 +162432,21 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "groupCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "retiredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
           }
         }
       },
@@ -168951,6 +172261,139 @@
         },
         "additionalProperties": false
       },
+      "VdrAiCitationDto": {
+        "required": [
+          "sourceId",
+          "kind",
+          "source",
+          "channel",
+          "fromUtc",
+          "toUtc",
+          "intake"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "channel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fromUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "toUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "intake": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "VdrAiSummaryCommand": {
+        "required": [
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VdrAiSummaryDto": {
+        "required": [
+          "status",
+          "label",
+          "provider",
+          "model",
+          "text",
+          "citations",
+          "rowsSent",
+          "rowsWithheld",
+          "observationTextSent",
+          "unreviewedIncluded",
+          "partial",
+          "incompleteReason",
+          "answeredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VdrAiCitationDto"
+            }
+          },
+          "rowsSent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rowsWithheld": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "observationTextSent": {
+            "type": "boolean"
+          },
+          "unreviewedIncluded": {
+            "type": "boolean"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "incompleteReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "VdrApplicabilityCommand": {
         "required": [
           "expectedVersion",
@@ -168998,7 +172441,8 @@
           "reviews",
           "rights",
           "automaticIntake",
-          "aiSummary"
+          "aiSummary",
+          "intakes"
         ],
         "type": "object",
         "properties": {
@@ -169073,6 +172517,12 @@
           },
           "aiSummary": {
             "type": "boolean"
+          },
+          "intakes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VdrIntakeDto"
+            }
           }
         }
       },
@@ -170004,6 +173454,194 @@
           }
         }
       },
+      "VdrIntakeCommand": {
+        "required": [
+          "id",
+          "deviceId",
+          "sha256",
+          "sourceSha256",
+          "contentBase64",
+          "localRef"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "sourceSha256": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentBase64": {
+            "type": "string"
+          },
+          "localRef": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VdrIntakeDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "decision",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "VdrIntakeDto": {
+        "required": [
+          "id",
+          "caseId",
+          "vesselId",
+          "vesselName",
+          "eventNo",
+          "state",
+          "errorCode",
+          "packageId",
+          "copyId",
+          "sampleCount",
+          "excludedCount",
+          "byteCount",
+          "sha256",
+          "receivedAt",
+          "receivedByMe",
+          "decidedAt",
+          "decisionNote",
+          "version",
+          "canDecide"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "eventNo": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "errorCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "packageId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "copyId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sampleCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "excludedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "byteCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receivedByMe": {
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "canDecide": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VdrIntakeListDto": {
+        "required": [
+          "items",
+          "automaticIntake"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VdrIntakeDto"
+            }
+          },
+          "automaticIntake": {
+            "type": "boolean"
+          }
+        }
+      },
       "VdrLinkCommand": {
         "required": [
           "id",
@@ -170227,6 +173865,12 @@
             "items": {
               "$ref": "#/components/schemas/VdrCopyDto"
             }
+          },
+          "intake": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -170487,6 +174131,212 @@
           }
         },
         "additionalProperties": false
+      },
+      "VdrSettingDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "contentHash",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VdrSettingProposeCommand": {
+        "required": [
+          "id",
+          "expectedApprovedVersion",
+          "content",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedApprovedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/SettingContent"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VdrSettingRevisionDto": {
+        "required": [
+          "id",
+          "revision",
+          "version",
+          "state",
+          "content",
+          "hash",
+          "proposalReason",
+          "proposedAt",
+          "proposedByMe",
+          "decidedAt",
+          "decisionReason",
+          "decidedByMe",
+          "canApprove",
+          "canReject",
+          "canWithdraw",
+          "approveBlockedReason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SettingContent"
+              }
+            ]
+          },
+          "hash": {
+            "type": "string"
+          },
+          "proposalReason": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "proposedByMe": {
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decisionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decidedByMe": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "canReject": {
+            "type": "boolean"
+          },
+          "canWithdraw": {
+            "type": "boolean"
+          },
+          "approveBlockedReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "VdrSettingsDto": {
+        "required": [
+          "effective",
+          "approved",
+          "pending",
+          "history",
+          "canPropose",
+          "canApprove",
+          "aiBlocker",
+          "maxIntakeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "effective": {
+            "$ref": "#/components/schemas/SettingContent"
+          },
+          "approved": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VdrSettingRevisionDto"
+              }
+            ]
+          },
+          "pending": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VdrSettingRevisionDto"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VdrSettingRevisionDto"
+            }
+          },
+          "canPropose": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "aiBlocker": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxIntakeBytes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "VdrStatementCommand": {
         "required": [
@@ -171096,6 +174946,12 @@
             "format": "uuid"
           },
           "evidenceRef": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "intake": {
             "type": [
               "null",
               "string"
@@ -179031,6 +182887,9 @@
       "name": "IntegrationProfileEndpoints"
     },
     {
+      "name": "NotificationEscalationRuleEndpoints"
+    },
+    {
       "name": "InvoiceEndpoints"
     },
     {
@@ -179185,6 +183044,12 @@
     },
     {
       "name": "SafetyWorkEndpoints"
+    },
+    {
+      "name": "PublicApiKeyEndpoints"
+    },
+    {
+      "name": "AisEndpoints"
     },
     {
       "name": "SupplierEndpoints"

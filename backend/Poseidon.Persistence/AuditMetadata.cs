@@ -82,18 +82,25 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             CommandReceipt r when EquipmentTypeReceiptActions.Contains(r.Action) => "Tenant",
             // UXF-05 integration profiles, their deliveries and their receipts (a delete receipt outlives its row).
             IntegrationProfile or IntegrationProfileDelivery => "Tenant",
+            // NP-08 public read API keys.
+            PublicApiKey => "Tenant",
             CommandReceipt r when IntegrationProfileReceiptActions.Contains(r.Action) => "Tenant",
+            // UXF-10 notification escalation rules and their receipts (a delete receipt outlives its row).
+            NotificationEscalationRule => "Tenant",
+            CommandReceipt r when EscalationRuleReceiptActions.Contains(r.Action) => "Tenant",
             // IDENTITY-LOCAL-01 WP-D: identity administration receipts (job titles, account profiles, user groups, identity policy, tenancy).
             CommandReceipt r when IdentityReceiptActions.Contains(r.Action) => "Tenant",
             CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
             CyberAsset { VesselId: null } or CyberRevision { VesselId: null } => "Tenant",
             CommandReceipt r when r.Action is "CyberCompanyAssetSave" or "CyberCompanyAssetState" => "Tenant",
             CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
-            TenantDefinition or ReportDefinition or ReportSchedule or ReportRun or TenantBranding => "Tenant",
+            TenantDefinition or ReportDefinition or ReportSchedule or ReportRun or ReportRunDelivery or TenantBranding => "Tenant",
             // OFF-09: tenant offline policy setting revisions.
             OfflinePolicySetting => "Tenant",
             // UXF-02: tenant AI feature switches.
             TenantAiSetting => "Tenant",
+            // PS-VDR-AN-01 G22: the company's VDR automation setting (phases 2-3).
+            VdrSetting => "Tenant",
             InboxNotice { VesselId: null } => "Tenant",
             DueNoticeRule or DueNoticeEmission { VesselId: null } or NoticeDelivery or NoticeChannelPreference => "Tenant",
             // NP-07: a push device belongs to one person; its outbox row is a company delivery record like NoticeDelivery.
@@ -141,6 +148,8 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
     internal static readonly string[] PartCatalogReceiptActions = ["PartCatalogCreate", "PartCatalogUpdate", "PartCatalogStatusChange", "PartCatalogDelete"];
 
     internal static readonly string[] TrainingTypeReceiptActions = ["TrainingTypeCreate", "TrainingTypeUpdate", "TrainingTypeStatusChange", "TrainingTypeDelete"];
+
+    internal static readonly string[] EscalationRuleReceiptActions = ["EscalationRuleCreate", "EscalationRuleUpdate", "EscalationRuleDelete"];
 
     internal static readonly string[] IntegrationProfileReceiptActions = ["IntegrationProfileCreate", "IntegrationProfileUpdate", "IntegrationProfileStatusChange", "IntegrationProfileDelete", "IntegrationProfileTest"];
 
@@ -463,6 +472,16 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             return new(dutyRevision.VesselId,dutyRevision.LedgerId,"CrewDutyLedgerRevision",null,dutyRevision.Revision,Fields(
                 Field("State",null,Closed(dutyRevision.State,Poseidon.Domain.CrewWorkRestPolicy.States)),Field("Segments",null,null,"ValuesWithheld"),
                 Field("Reason",null,null,"ValuesWithheld"),Field("Binding",null,"DeclaredUnverified")));
+        if(entry.Entity is CrewRestSignature restSignature)
+            return new(restSignature.VesselId,restSignature.LedgerId,"CrewRestSignature",null,restSignature.ContentRevision,Fields(
+                Field("Role",null,Closed(restSignature.Role,Poseidon.Domain.CrewRestRecordPolicy.SignatureRoles)),Field("Signer",null,null,"ValuesWithheld"),
+                // NP-04: which Master appointment signed (a reference, no person data), so the audit shows the appointment even after it ended.
+                Field("Authority",null,restSignature.AuthorityId is {} authority?authority.ToString("D"):"None"),Field("Binding",null,"OwnerReference")));
+        if(entry.Entity is CrewRestException restException)
+            return new(restException.VesselId,restException.Id,"CrewRestException",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,restException.Revision,Fields(
+                Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CrewRestRecordPolicy.ExceptionStates),Closed(restException.State,Poseidon.Domain.CrewRestRecordPolicy.ExceptionStates)),
+                Field("Basis",null,Closed(restException.Basis,Poseidon.Domain.CrewRestRecordPolicy.ExceptionBases)),Field("Period",null,null,"ValuesWithheld"),
+                Field("Reason",null,null,"ValuesWithheld"),Field("Binding",null,"OwnerReference")));
         if(entry.Entity is CrewEmergencyDuty emergencyDuty)
             return new(emergencyDuty.VesselId,emergencyDuty.Id,"CrewEmergencyDuty",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,emergencyDuty.Revision,Fields(
                 Field("Status",entry.State==EntityState.Added?null:Closed((string)entry.Property("Status").OriginalValue!,Poseidon.Domain.EmergencyRolePolicy.Statuses),Closed(emergencyDuty.Status,Poseidon.Domain.EmergencyRolePolicy.Statuses)),
@@ -637,9 +656,20 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 episode.Revision, Fields(Field("Revision", entry.State == EntityState.Added ? null : Number((long)entry.Property("Revision").OriginalValue!), Number(episode.Revision)),
                     Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference")));
         if (entry.Entity is Notification notice)
-            return new(notice.VesselId, notice.Id, "Notification", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue,
-                notice.Revision, Fields(Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"),
-                    Field("Revision", entry.State == EntityState.Added ? null : Number((long)entry.Property("Revision").OriginalValue!), Number(notice.Revision))));
+        {
+            var added = entry.State == EntityState.Added;
+            // FINAL-CLEANUP-20261223: the state, the escalation target kind and the visible escalation issue before/after (closed codes, no ids).
+            static string? TargetKind(Guid? membership, Guid? role, Guid? rule) => rule == null ? null : membership != null ? "PERSON" : role != null ? "ROLE" : null;
+            string? Issue(string? value) => value == null ? null : Closed(value, Poseidon.Domain.NotificationEscalationRulePolicy.EscalationIssues);
+            return new(notice.VesselId, notice.Id, "Notification", added ? null : (long?)entry.Property("Revision").OriginalValue,
+                notice.Revision, Fields(Field("Binding", added ? null : "OwnerReference", "OwnerReference"),
+                    Field("Revision", added ? null : Number((long)entry.Property("Revision").OriginalValue!), Number(notice.Revision)),
+                    Field("State", added ? null : Closed((string)entry.Property("State").OriginalValue!, NotificationStorage.States), Closed(notice.State, NotificationStorage.States)),
+                    Field("EscalationTarget", added ? null : TargetKind((Guid?)entry.Property(nameof(Notification.EscalationMembershipId)).OriginalValue,
+                        (Guid?)entry.Property(nameof(Notification.EscalationRoleId)).OriginalValue, (Guid?)entry.Property(nameof(Notification.EscalationRuleId)).OriginalValue),
+                        TargetKind(notice.EscalationMembershipId, notice.EscalationRoleId, notice.EscalationRuleId)),
+                    Field("EscalationIssue", added ? null : Issue((string?)entry.Property(nameof(Notification.EscalationIssue)).OriginalValue), Issue(notice.EscalationIssue))));
+        }
         if (entry.Entity is NotificationEvent notificationEvent)
             return new(notificationEvent.VesselId, notificationEvent.NotificationId, "NotificationEvent", null, notificationEvent.Sequence,
                 Fields(Field("Revision", null, Number(notificationEvent.Sequence)), Field("Binding", null, "OwnerReference")));
@@ -752,8 +782,12 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
         if (entry.Entity is TenantRole tenantRole)
         {
             var priorRevision = entry.State == EntityState.Added ? null : (int?)entry.Property(nameof(TenantRole.PublishedRevision)).OriginalValue;
+            // UXF-10: a retired role reads Withdrawn (retire reason withheld; the retire moment and actor are in the audit row itself).
+            var priorRetired = entry.State != EntityState.Added && entry.Property(nameof(TenantRole.RetiredAt)).OriginalValue != null;
+            static string RoleLifecycle(int? revision, bool retired) => retired ? "Withdrawn" : revision == null ? "DRAFT" : "IN_FORCE";
             return new(null, tenantRole.Id, "TenantRole", entry.State == EntityState.Added ? null : priorRevision ?? 0, tenantRole.PublishedRevision ?? 0, Fields(
-                Field("State", entry.State == EntityState.Added ? null : priorRevision == null ? "DRAFT" : "IN_FORCE", tenantRole.PublishedRevision == null ? "DRAFT" : "IN_FORCE"),
+                Field("State", entry.State == EntityState.Added ? null : RoleLifecycle(priorRevision, priorRetired), RoleLifecycle(tenantRole.PublishedRevision, tenantRole.RetiredAt != null)),
+                Field("RetireReason", null, null, "ValuesWithheld"),
                 Field("PublishedRevision", priorRevision is { } b ? Number(b) : null, tenantRole.PublishedRevision is { } a ? Number(a) : null),
                 Field("Code", null, null, "ValuesWithheld"), Field("Automated", null, tenantRole.Automated ? "true" : "false"),
                 Field("Provenance", null, Closed(tenantRole.Provenance, "Operator", "SyntheticUnverified")), Field("Binding", OwnerBinding(), "OwnerReference")));
@@ -793,7 +827,7 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Fields(Field("Action", null, Closed(membershipReceipt.Action, "MembershipImport", "MembershipSuspend", "MembershipResume", "MembershipRevoke",
                     "MembershipSecuritySuspend", "DelegationCreate", "DelegationRevoke", "MembershipCreate", "MembershipGrantUpdate",
                     "MembershipInvitationReissue", "MembershipInvitationAccept", "InvitationLifetimeUpdate", "TenantRoleCreate", "TenantRoleDraftSave", "TenantRoleRevise",
-                    "TenantRolePublish", "TenantRoleDiscard", "TenantRoleAssign", "TenantRoleUnassign")), Field("Binding", null, "CommittedResource")));
+                    "TenantRolePublish", "TenantRoleDiscard", "TenantRoleAssign", "TenantRoleUnassign", "TenantRoleRetire")), Field("Binding", null, "CommittedResource")));
         // USER-ADMIN-03: the recipient address and token (ProtectedPayload) are never copied; closed state, attempt count and
         // closed error code only. A dispatcher change is a System actor write (ReasonStatus SystemOperation).
         if (entry.Entity is InvitationDelivery delivery)
@@ -1403,7 +1437,13 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("Design", null, null, "ValuesWithheld"))),
             ReportSchedule r => new(null, r.DefinitionId, "ReportSchedule", Before(), r.Revision, Fields(
                 Field("Revision", Before() is { } b ? Number(b) : null, Number(r.Revision)), Field("Cadence", null, Closed(r.Cadence, Poseidon.Domain.ReportDesignPolicy.Cadences)),
-                Field("Active", null, r.Active ? "True" : "False"))),
+                Field("Active", null, r.Active ? "True" : "False"), Field("EmailDelivery", null, r.EmailDelivery ? "True" : "False"),
+                // NP-10: a pause by the server (or its end) is audited with its closed reason and the failure count.
+                Field("PausedReason", null, r.PausedReason == null ? "None" : Closed(r.PausedReason, Poseidon.Domain.ReportDesignPolicy.PauseReasons)), Field("ConsecutiveFailures", null, Number(r.ConsecutiveFailures)))),
+            // NP-10: the e-mail delivery of a run; the closed state and attempt count only. No address is stored, so none is copied.
+            ReportRunDelivery d => new(null, d.RunId, "ReportRunDelivery", Before(), d.Revision, Fields(
+                Field("Revision", Before() is { } b ? Number(b) : null, Number(d.Revision)), Field("State", BeforeState(Poseidon.Domain.ReportDesignPolicy.DeliveryStates), Closed(d.State, Poseidon.Domain.ReportDesignPolicy.DeliveryStates)),
+                Field("Attempts", null, Number(d.Attempts)), Field("Recipient", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             // A stored run is append-only and bound to its definition (the resource); a retention removal keeps that binding as its before side.
             ReportRun r => new(null, r.DefinitionId, "ReportRun", null, null, Fields(
                 Field("Trigger", null, Closed(r.Trigger, Poseidon.Domain.ReportDesignPolicy.Triggers)), Field("State", null, Closed(r.State, Poseidon.Domain.ReportDesignPolicy.RunStates)),
@@ -1587,6 +1627,10 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             FinanceEvent x => new(x.VesselId, x.Id, "FinanceEvent", null, x.Revision, Fields(Field("Action", null, Closed(x.Action, FinanceStorage.EventActions)), Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             FinanceSettingSet x => new(null, x.Id, "FinanceSettingSet", Before("Revision"), x.Revision, Fields(
                 Field("Revision", entry.State == EntityState.Added ? null : Number(x.Revision), Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.CompanyRulePolicy.States), Closed(x.State, Poseidon.Domain.CompanyRulePolicy.States)), Field("Content", null, null, "ValuesWithheld"))),
+            // NP-08: revision, state and scopes (closed codes) only; name, hash, hint and reason are withheld.
+            PublicApiKey x => new(null, x.Id, "PublicApiKey", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } wasKey ? Number(wasKey) : null, Number(x.Revision)), Field("State", entry.State == EntityState.Added ? null : "ACTIVE", x.RevokedAt == null ? "ACTIVE" : "REVOKED"),
+                Field("Scopes", null, string.Join(",", System.Text.Json.JsonSerializer.Deserialize<string[]>(x.ScopesJson)!.Select(s => Closed(s, Poseidon.Domain.PublicApiPolicy.Scopes)))), Field("Content", null, null, "ValuesWithheld"))),
             SupplierPortalLink x => new(null, x.Id, "SupplierPortalLink", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } wasLink ? Number(wasLink) : null, Number(x.Revision)), Field("State", null, x.RevokedAt == null ? "ACTIVE" : "REVOKED"), Field("Content", null, null, "ValuesWithheld"))),
             SupplierPortalSubmission x => new(x.VesselId, x.Id, "SupplierPortalSubmission", Before("Revision"), x.Revision, Fields(
@@ -1692,8 +1736,19 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             IntegrationProfile x => new(null, x.Id, "IntegrationProfile", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } was ? Number(was) : null, entry.State == EntityState.Deleted ? null : Number(x.Revision)),
                 Field("Status", BeforeState("Status", Poseidon.Domain.IntegrationProfilePolicy.Statuses), entry.State == EntityState.Deleted ? null : Closed(x.Status, Poseidon.Domain.IntegrationProfilePolicy.Statuses)),
-                Field("ConnectorType", null, Closed(x.ConnectorType, Poseidon.Domain.IntegrationProfilePolicy.ConnectorTypes)), Field("AuthType", null, Closed(x.AuthType, Poseidon.Domain.IntegrationProfilePolicy.AuthTypes)),
+                Field("ConnectorType", null, Closed(x.ConnectorType, Poseidon.Domain.IntegrationProfilePolicy.ConnectorTypes)), Field("ErpSystem", null, x.ErpSystem == null ? null : Closed(x.ErpSystem, Poseidon.Domain.ErpMappingTemplates.Codes)), Field("AuthType", null, Closed(x.AuthType, Poseidon.Domain.IntegrationProfilePolicy.AuthTypes)),
                 Field("LastTestOutcome", null, x.LastTestOutcome == null ? null : Closed(x.LastTestOutcome, Poseidon.Domain.IntegrationProfilePolicy.TestOk, Poseidon.Domain.IntegrationProfilePolicy.TestFailed)),
+                Field("Content", null, null, "ValuesWithheld"))),
+            // UXF-10: closed codes, wait minutes, target kind and the in-force flag; name, notes and the target identifiers are never copied.
+            // A deleted rule carries its last revision on both sides (as IntegrationProfile).
+            NotificationEscalationRule x => new(null, x.Id, "NotificationEscalationRule", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, entry.State == EntityState.Deleted ? null : Number(x.Revision)),
+                Field("Active", entry.State == EntityState.Added ? null : (bool)entry.Property(nameof(NotificationEscalationRule.Active)).OriginalValue! ? "true" : "false",
+                    entry.State == EntityState.Deleted ? null : x.Active ? "true" : "false"),
+                Field("SourceKind", BeforeState("SourceKind", Poseidon.Domain.NotificationEscalationRulePolicy.SourceKinds), entry.State == EntityState.Deleted ? null : Closed(x.SourceKind, Poseidon.Domain.NotificationEscalationRulePolicy.SourceKinds)),
+                Field("MinSeverity", BeforeState("MinSeverity", Poseidon.Domain.NotificationEscalationRulePolicy.Severities), entry.State == EntityState.Deleted ? null : Closed(x.MinSeverity, Poseidon.Domain.NotificationEscalationRulePolicy.Severities)),
+                Field("WaitMinutes", entry.State == EntityState.Added ? null : Number((int)entry.Property(nameof(NotificationEscalationRule.WaitMinutes)).OriginalValue!), entry.State == EntityState.Deleted ? null : Number(x.WaitMinutes)),
+                Field("TargetKind", BeforeState("TargetKind", Poseidon.Domain.NotificationEscalationRulePolicy.TargetKinds), entry.State == EntityState.Deleted ? null : Closed(x.TargetKind, Poseidon.Domain.NotificationEscalationRulePolicy.TargetKinds)),
                 Field("Content", null, null, "ValuesWithheld"))),
             IntegrationProfileDelivery x => new(null, x.ProfileId, "IntegrationProfileDelivery", null, null, Fields(
                 Field("State", BeforeState("State", Poseidon.Domain.IntegrationProfilePolicy.DeliveryStates), Closed(x.State, Poseidon.Domain.IntegrationProfilePolicy.DeliveryStates)),
@@ -2202,19 +2257,21 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
         "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodUpdate", "RiskMethodPublish", "RiskStarterCopy", "CrewCredentialDraftCreate", "CrewCredentialDraftWithdraw", "CrewCredentialDraftReview", "CrewCorrectionRequestCreate", "CrewCorrectionRequestDecide", "InboxNoticeMarkRead", "DueNoticeRuleSave", "DueNoticeRuleDecide", "NoticePreferenceSave", "PushSubscriptionSave", "PushSubscriptionRevoke",
-        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "CompanyRuleDiscard", "TenantDefinitionSave", "OfflinePolicyPropose", "OfflinePolicyDecide", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "TenantLogoSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "PermitSimopsReview", "SimopsReviewCreate", "SimopsReviewUpdate", "SimopsReviewSubmit", "SimopsReviewDecide", "SimopsReviewRevise", "SimopsReviewWithdraw", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
+        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "CompanyRuleDiscard", "TenantDefinitionSave", "OfflinePolicyPropose", "OfflinePolicyDecide", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportScheduleResume", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "TenantLogoSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "PermitSimopsReview", "SimopsReviewCreate", "SimopsReviewUpdate", "SimopsReviewSubmit", "SimopsReviewDecide", "SimopsReviewRevise", "SimopsReviewWithdraw", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw", "RewardRubricCreate", "RewardRubricDraftSave", "RewardRubricCommand", "RewardCatalogCreate", "RewardCatalogDraftSave", "RewardCatalogCommand", "RewardProgramSettingsSave", "RewardReviewOpen", "RewardReviewCommand", "RewardLedgerReverse", "RewardAwardCreate", "RewardAwardCommand", "RewardAppealCreate", "RewardAppealCommand", "IdeaSave", "IdeaSubmit", "IdeaEvaluate", "IdeaBenefitRecord", "IdeaImplement", "IdeaWithdraw", "RiskReviewDecide",
         "SupplierSave", "SupplierStatus", "SupplierImport", "StockLocationSave", "StockLocationStatus", "StockLevelSave", "StockMovementPost", "SpareStockLink", "PurchaseRequisitionSave", "PurchaseRequisitionStep", "PurchaseRfqSave", "PurchaseRfqStep",
-        "FinanceSettingSave", "FinanceSettingDecide", "BudgetSave", "BudgetStep", "InvoiceSave", "InvoiceStep", "PaymentRecord", "SupplierPortalLinkIssue", "SupplierPortalLinkRevoke", "SupplierPortalSubmissionDecide",
+        "FinanceSettingSave", "FinanceSettingDecide", "BudgetSave", "BudgetStep", "InvoiceSave", "InvoiceStep", "PaymentRecord", "SupplierPortalLinkIssue", "SupplierPortalLinkRevoke", "SupplierPortalSubmissionDecide", "ApiKeyIssue", "ApiKeyRevoke",
         "WageScaleSave", "WageScaleStep", "PayrollStatementSave", "PayrollStatementStep", "ExpenseClaimSave", "ExpenseClaimStep", "AllotmentRequest", "AllotmentEnd", "AllotmentDecide",
         "PurchaseQuotationRecord", "PurchaseAwardRecord", "ExchangeRateRecord", "PurchaseOrderSave", "PurchaseOrderStep", "PurchaseOrderReceive", "PurchaseOrderTakeOver", "PurchaseLimitSave", "PurchaseLimitDecide",
         "WorkflowDefinitionCreate", "WorkflowDefinitionDraftSave", "WorkflowDefinitionSubmit", "WorkflowDefinitionDecide", "WorkflowDefinitionRevise", "WorkflowDefinitionRetire",
         "WorkflowDefinitionPublish", "WorkflowDefinitionUnpublish", "WorkflowSettingCreate", "WorkflowSettingDraftSave", "WorkflowSettingSubmit", "WorkflowSettingDecide", "WorkflowSettingRevise", "WorkflowSettingRetire",
         "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign", "AppraisalTemplateCreate", "AppraisalTemplateSave", "AppraisalTemplateStep", "CrewAppraisalCreate", "CrewAppraisalSave", "CrewAppraisalStep", "CrewAppraisalTrainingPlan", "SmsReviewCreate", "SmsReviewSave", "SmsReviewStep", "EmissionFactorSetCreate", "EmissionFactorSetSave", "EmissionFactorSetStep", "EmissionReportCreate", "EmissionReportSave", "EmissionReportStep", "SmsReviewRecommendationStep", "SafetyRecordCreate", "SafetyRecordSave", "SafetyRecordStep", "TugWeatherCreate", "TugWeatherCorrect", "TugWeatherReview", "TugWeatherWithdraw", "TugWeatherWithdrawDecide",
         // PS-VDR-AN-01 phase 1 commands (VdrEndpoints).
-        "VdrApplicabilityAssess", "VdrCopyChunk", "VdrCopyCreate", "VdrCopySeal", "VdrDeviceSave", "VdrEntryRecord", "VdrPackageCheck", "VdrPackageRegister", "VdrReviewDecide", "VdrReviewSave", "VdrTaskOpen", "VdrTaskStatement", "VdrTestRecord", "VdrTestTaskOpen", "VdrTugLink"];
+        "VdrApplicabilityAssess", "VdrCopyChunk", "VdrCopyCreate", "VdrCopySeal", "VdrDeviceSave", "VdrEntryRecord", "VdrPackageCheck", "VdrPackageRegister", "VdrReviewDecide", "VdrReviewSave", "VdrTaskOpen", "VdrTaskStatement", "VdrTestRecord", "VdrTestTaskOpen", "VdrTugLink",
+        // PS-VDR-AN-01 phases 2-3 (23.12.2026): company setting, automatic intake and its human decision.
+        "VdrSettingPropose", "VdrSettingDecide", "VdrIntake", "VdrIntakeDecide"];
 
     // PLAN-1511-5201: closed HR audit summaries. Names, legal names, registration values, employee numbers,
     // source references and reasons are never copied into audit summaries.

@@ -31,7 +31,8 @@ Bildirimler sayfası, seçili gemi veya römorkör için **uygulama içi yapıla
 ## Durumlar ne anlama gelir
 - **Açık:** bildirim alındı bildirilmeyi bekliyor.
 - **Alındı bildirildi:** bir kişi bildirimi gördüğünü kaydetti. Bu, bakımın yapıldığı veya kanıtın doğrulandığı anlamına gelmez.
-- **Üst role iletildi:** bildirim süresinde alınmadığı için yönlendirme kuralındaki üst role iletildi.
+- **Üst role iletildi:** bildirim süresinde alınmadığı için yönlendirme kuralındaki üst role iletildi. Böyle bir rolü olmayan bildirimi bir şirket yükseltme kuralı (Tanımlar › Bildirim yükseltme kuralları) da bir role veya kişiye yönlendirebilir.
+- **Yükseltme hedefi kullanılamıyor:** bir şirket yükseltme kuralının bekleme süresi doldu ancak rolü veya kişisi artık kullanılamıyor. Yükseltme yapılmadı; kural düzeltilene veya yürürlükten kaldırılana kadar bildirim **Açık** kalır.
 - **Kaynak değişti / Kaynak kullanılamıyor:** dayanak kayıt değişti veya teyit edilemiyor. Kaydedilen dayanak korunur; bildirim kapanmış veya yeniden başlamış sayılmaz.
 - **Zorunlu yol · susturulamaz:** bu bildirim tercihlerle susturulamaz.
 - **Bilinmiyor (Son tarih):** kaynakta son tarih yok. Bu, vadenin olmadığı anlamına gelmez.

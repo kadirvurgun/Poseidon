@@ -27,6 +27,12 @@ Mürettebatın gerçekleşen çalışma ve dinlenme sürelerini kaydeder ve baş
 4. Kaydı listeden açıp kontrol edin ve **Onaya gönder**'e basın.
 5. Başka bir yetkili kaydı açar, kontrol ettiğini işaretler ve **Doğrula**'ya basar. Hata varsa gerekçe yazıp **Geri gönder**'i kullanır.
 6. Doğrulanmış kayıtta hata bulursanız gerekçe yazarak **Yeniden aç**'ı kullanın.
+7. **Aylık dinlenme saatleri kaydı** bölümünde denizciyi ve ayı seçin. Her satır bir gün, her hücre yarım saattir (UTC).
+8. **Dinlenme**, **Çalışma** veya **Kaydedilmedi** fırçasını seçip hücrelere tıklayın ya da üzerlerinde sürükleyin. **Önceki günü kopyala** düzenli bir günü tekrarlar. **Ayı taslak olarak kaydet**'e, sonra **Onaya gönder**'e basın.
+9. Başka bir yetkili ayı doğrular. Ardından denizci kendi kaydını, kaptan (veya kaptanın yetkilendirdiği kişi) da kaydı imzalar. İmza, oturum açmış kullanıcının eylemidir ve denetim kaydına yazılır; kimse başkası adına imzalayamaz.
+10. İmzalı bir ay yeniden açılıp değiştirilirse yeni revizyon açılır. Önceki imzalar "önceki revizyon" olarak görünür kalır ve ay yeniden imzalanmalıdır.
+11. **CSV indir** ve **PDF indir**, ayın gün sonuçları ve imzalarıyla bir kopyasını verir (denizcinin kopya alma hakkı vardır, MLC A2.3.12). Her indirme denetim kaydına yazılır.
+12. Gün sütunları dinlenme, çalışma, kaydedilmemiş süre, dinlenme parçası sayısı, en uzun dinlenme ve onaylı şirket kuralının sonucunu gösterir. Onaylı kural yoksa her gün **Bilinmiyor** olur.
 
 ## Durumlar ne anlama gelir
 - **Doğrulanmış kayıt yok:** hesaplanacak bilgi yok.
@@ -39,13 +45,17 @@ Mürettebatın gerçekleşen çalışma ve dinlenme sürelerini kaydeder ve baş
 - **Herhangi bir anda biten:** olası her 24 saat. Bir dinlenmeyi yalnız 24 saatin kenarı üçüncü parçaya bölüyorsa sonuç **Dinlenmenin nasıl bölündüğüne bir kişi bakmalı** olur ve bilinmiyor kalır.
 - **Dinlenme sayılan en kısa süre:** onaylı dinlenme kuralı bunu da yazmalıdır; 1 ile 6 saat arası. MLC 2006 Standart A2.3 kısa molaların dinlenme olmadığını söyler, ama süre vermez: bu sayı şirketinizin seçimidir, mevzuattan alıntı değildir. Dinlenme diye yazılmış daha kısa süre her kontrolde çalışma sayılır. Süre yazılmamışsa sonuç **Onaylı dinlenme kuralı hangi en kısa sürenin dinlenme sayıldığını söylemiyor** olur ve bilinmiyor kalır.
 - **Onaylı dinlenme kuralı 24 saatin nasıl sayıldığını söylemiyor:** eski kuralda yöntem yok. Yöntemi yazan yeni sürümü ikinci bir kişi onaylayana kadar sonuç bilinmiyor kalır.
-
+- **İhlal listesi** bir ay için, doğrulanmış kayıtlarda onaylı kuralı bozan her günü gösterir (24 saatte 10 saat, 7 günde 77 saat, en çok iki parça ve birinin en az 6 saat olması, dinlenmeler arası en çok 14 saat). Değerlendirilemeyen günler ayrı sayılır, asla uygun gösterilmez.
+- **İstisna iste**, MLC A2.3.14 kapsamındaki bir askıya almayı (geminin, gemidekilerin veya yükün emniyeti, başka gemilere veya tehlikedeki kişilere yardım) en çok 7 gün için kaydeder. Kararı ikinci bir kişi verir; isteyen kişi ve ilgili denizci veremez.
+- Onaylı istisna ihlali silmez: gün listede "istisna kapsamında" olarak kalır ve telafi dinlenmesi verilmelidir.
+- Listenin altındaki **CSV indir** ayın ihlallerini ve bilinmeyen günlerini verir; indirme denetlenir.
 ## Yapamazsınız / dikkat
 - Eksik süreyi dinlenme olarak doldurmayın; yalnız gerçekte olanı yazın.
 - Herhangi bir zamanda girdiğiniz, gönderdiğiniz veya yeniden açtığınız kaydı, önceki bir doğrulamadan önce olsa da doğrulayamazsınız.
 - Aynı kişi için aynı saatlerde iki kayıt olamaz, başka bir gemide bile.
 - Sağlık bilgisi veya hastalık nedeni yazmayın.
-- İlgili kişinin kendi teyidi henüz kaydedilmiyor. Gemideki resmî çizelge ve imza yükümlülükleriniz sürer.
+- İmzalar sistemde kaydedilir; ancak bayrak devleti gemide kâğıt veya onaylı kayıt isteyebilir. Bu yükümlülüğünüz sürer.
+- Kaptan olarak yalnız bu gemide geçerli bir kaptan (Master) ataması olan kişi imzalayabilir. İmza, verildiği atamayla birlikte saklanır; atama sonradan biterse imza geçerli kalır ve kayıtta atamanın sona erdiği yazar.
 
 ## Sorun olursa
 - **Kişiyi ve saatleri kontrol edin:** dilimler sıralı, çakışmasız, kaydın içinde ve geçmişte olmalıdır.

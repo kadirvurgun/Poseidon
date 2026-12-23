@@ -137,7 +137,11 @@ it('labels an AI reply without a quoted record as general information', async ()
   answer = async () => json(reply({ sources: [], text: 'FICTIONAL general explanation' }))
   render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={() => {}} onClose={() => {}}/>)
   ask('Genel soru'); await screen.findByText(/FICTIONAL general explanation/)
-  expect(screen.getByTestId('copilot-general').textContent).toBe('Genel bilgi: bu yanıt şirketinizin kayıtlarından hiçbirine dayanmıyor.')
+  // PO6-A: a tag of the reply (before its text), not a sentence after it.
+  const tag = screen.getByTestId('copilot-general')
+  expect(tag).toHaveClass('copilot-chat__tag'); expect(tag.firstChild?.textContent).toBe('Genel bilgi')
+  expect(tag).toHaveAttribute('title', 'Genel bilgi: bu yanıt şirketinizin kayıtlarından hiçbirine dayanmıyor.')
+  expect(tag.compareDocumentPosition(screen.getByText(/FICTIONAL general explanation/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Yeniden dene' })).toBeNull()
 })
 

@@ -45,9 +45,9 @@ it('saves the company name and shows it in the shell at once', async () => {
   await waitFor(() => expect(screen.getByTestId('shell-name')).toHaveTextContent('FICTIONAL Denizcilik'))
   // UXF-09: the fields stand in the shared column section and the save sits in the shared action row.
   expect(name.closest('fieldset.form-section')).not.toBeNull()
-  expect(screen.getByRole('button', { name: 'Save brand' }).closest('[role="group"]')).toHaveClass('record-form-actions')
+  expect(screen.getByRole('button', { name: 'Save' }).closest('[role="group"]')).toHaveClass('record-form-actions')
   fireEvent.change(name, { target: { value: '  FICTIONAL Liman A.Ş.  ' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save brand' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(sent[0]).toEqual({ path: 'tenant-branding', body: { expectedVersion: 5, displayName: 'FICTIONAL Liman A.Ş.', shortName: 'FD', palette: 'harbor', mode: 'system' } }))
   await waitFor(() => expect(screen.getByTestId('shell-name')).toHaveTextContent('FICTIONAL Liman A.Ş.'))
   expect(await screen.findByText('Brand saved.')).toBeInTheDocument()
@@ -68,7 +68,7 @@ it('refuses a short mark with spaces or symbols before sending it', async () => 
   const mark = await screen.findByRole('textbox', { name: 'Short mark' })
   fireEvent.change(mark, { target: { value: 'F D' } })
   expect(screen.getByText(/can only be 1–4 letters or digits/)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Save brand' })).toBeDisabled(); expect(sent).toHaveLength(0)
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled(); expect(sent).toHaveLength(0)
 })
 
 it('keeps the logo upload folded and names formats, recommended sizes and the size limit', async () => {
