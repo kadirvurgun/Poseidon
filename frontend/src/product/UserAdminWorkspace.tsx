@@ -5,7 +5,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { fillText, useManageCopy } from '../components/manage'
 import { ConfirmAction, DefinitionPanel } from '../components/patterns/DefinitionGrid'
-import { EntityGrid, defaultGridQuery, gridCsv, gridPageSizes, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns/EntityGrid'
+import { EntityGrid, defaultGridQuery, gridPageSizes, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns/EntityGrid'
 import { DrawerLayout } from '../components/manage/drawer'
 import { presentationText } from '../i18n/presentation'
 import { personLabel } from '../lib/person-label'
@@ -302,17 +302,15 @@ const grantKey = (m: MemberSummary) => `${m.id}:${m.grantRevision}`
 function MemberList({ t, language, catalog, page, query, selected, open, filter, panel, commands }: { commands: readonly GridCommand<MemberSummary>[]; t: Copy; language: AppLocale; catalog: Catalog; page: MemberPage
   query: ListQuery; selected: string | null; open: (id: string) => void; filter: (q: ListQuery) => void; panel: ReactNode }) {
   const [q, setQ] = useState(query.q), [status, setStatus] = useState(query.status), [bundle, setBundle] = useState(query.bundle), mc = useManageCopy()
-  const [exportFailed, setExportFailed] = useState(false)
   // DESIGN-D6-20261206 / UAT5 (PO 021 Kullanıcılar): the member grid with the side panel. Only server facts: the person's name as
   // the server allows it, never an e-mail, last sign-in or MFA state.
   // UXF-09: the standard grid in server mode. The server pages (offset/limit, page size 10-100) and searches (the filter form);
-  // the grid shows the server count, the pager, the page size and exports every matching member as CSV.
+  // the grid shows the server count, the pager and the page size. No CSV export (QA-UXF-09): there is no export permission and no
+  // server-side export audit record for the member list yet (docs/security-baseline.md), so the list offers none, as before.
   const scopeText = (m: MemberSummary) => m.tenantWideManage ? t.tenantWideManage : m.tenantWideRead ? t.tenantWideRead : m.vesselGrantCount > 0 ? fillText(mc.scopeVessels, { count: m.vesselGrantCount }) : mc.scopeNone
   const bundleText = (m: MemberSummary) => m.bundles.length > 0 ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none
   const columns: GridColumn<MemberSummary>[] = [
-    // The CSV never carries a sign-in e-mail (shown on screen to credential readers only): the name the server allows and the account id.
     { key: 'person', header: t.person, className: 'definition-grid__name', keep: true, value: m => memberName(t, m, language),
-      text: m => `${memberName(t, { ...m, loginEmail: null }, language)} · ${shortId(m.accountId)}`,
       cell: m => <><button type="button" className="definition-grid__open" aria-expanded={m.id === selected} onClick={event => { event.stopPropagation(); open(m.id) }}>
         <span data-member={m.id} data-name-state={m.nameState}>{memberName(t, m, language)}</span></button>
         <span className="definition-grid__meta">{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></span></> },
@@ -324,23 +322,11 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
   const size = page.limit, gridQuery: GridQuery = { ...defaultGridQuery, q: query.q, page: Math.floor(page.offset / size) + 1, pageSize: size }
   const change = (next: GridQuery) => next.pageSize !== size ? filter({ ...query, offset: 0, limit: next.pageSize })
     : next.page !== gridQuery.page ? filter({ ...query, offset: (next.page - 1) * size, limit: size }) : undefined
-  // Every member the current filters match (the server pages at most 100 at a time), never only the page on screen.
-  const exportAll = async () => {
-    setExportFailed(false)
-    try {
-      const rows: MemberSummary[] = []
-      for (let offset = 0, more = true; more && offset < 10000; offset += 100) {
-        const next = await userAdminApi.list({ ...query, offset, limit: 100 }, new AbortController().signal)
-        rows.push(...next.items); more = next.hasMore
-      }
-      downloadCsv('user-admin-members.csv', gridCsv(rows, columns, language))
-    } catch { setExportFailed(true) }
-  }
   const list = <div className="definition-grid" data-slot="definition-grid" data-grid-id="user-admin-members">
     <EntityGrid id="user-admin-members" label={t.members} language={language} columns={columns} rows={page.items} rowKey={m => m.id} rowLabel={m => memberName(t, m, language)}
       mode="server" total={page.total} query={gridQuery} onQueryChange={change} searchable={false} selection="none"
       commands={[{ key: 'view', kind: 'view', run: picked => open(picked[0].id) }, ...commands]} onOpen={m => open(m.id)} openOnClick activeKey={selected}
-      onExport={() => void exportAll()} error={exportFailed ? t.error : null} emptyText={<span data-state="empty">{t.empty}</span>}
+      emptyText={<span data-state="empty">{t.empty}</span>}
       toolbar={<form role="search" aria-label={t.search} className="user-admin-filters" onSubmit={e => { e.preventDefault(); filter({ q, status, bundle, offset: 0, limit: query.limit }) }}>
         <label htmlFor="ua-q">{t.search}</label>
         <input id="ua-q" type="search" maxLength={255} value={q} aria-describedby="ua-q-hint" onChange={e => setQ(e.target.value)}/>
@@ -358,13 +344,6 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
     <h2>{t.members} <small>· {t.total}: <span data-count="total">{page.total}</span></small></h2>
     <DrawerLayout list={list} drawer={panel ?? null}/>
   </section>
-}
-
-function downloadCsv(name: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' })), anchor = document.createElement('a')
-  anchor.href = url; anchor.download = name; anchor.rel = 'noopener'
-  document.body.appendChild(anchor); anchor.click(); anchor.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
 function groupByModule(catalog: Catalog, codes: string[]) {
