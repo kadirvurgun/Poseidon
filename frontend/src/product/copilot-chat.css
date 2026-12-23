@@ -9,6 +9,9 @@
 /* A wide screen keeps the page usable beside the panel. */
 @media (min-width: 1100px) { html[data-copilot-open] .product-shell { padding-right: min(420px, 100vw); } }
 @media (max-width: 767px) { .copilot-drawer { top: 0; width: 100vw; border-left: 0; } }
+/* PO UAT 23.12.2026: from 1100px the shell (top bar included) makes room for the panel, so the bar stops where the panel begins. A panel that
+   started under the bar left an empty strip above its header; it now runs the full height, its header level with the top bar. */
+@media (min-width: 1100px) { html:has(.product-shell) .copilot-drawer { top: 0; } }
 /* PO6-A (PO UAT 23.12.2026): the person menu, the notices and the other top-bar panels opened under the assistant. While the top bar is in use
    (focus inside it, or the person menu open) it comes above the panel; the panel starts under the bar, so the bar never covers it otherwise. */
 @media (min-width: 768px) { html[data-copilot-open] .enterprise-shell .enterprise-topbar.app-topbar:is(:focus-within, :has(.user-menu[data-open])) { z-index: 56; } }
