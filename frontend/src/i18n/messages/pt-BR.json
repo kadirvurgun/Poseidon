@@ -11083,7 +11083,11 @@
       "notice": "Notice",
       "severity": "Severity",
       "rule": "Notification rule",
-      "searchPlaceholder": "Search rule, source or state"
+      "searchPlaceholder": "Search rule, source or state",
+      "escalatedRole": "Este aviso foi escalonado para a função indicada em uma regra de escalonamento da empresa.",
+      "escalatedPerson": "Este aviso foi escalonado para a pessoa indicada em uma regra de escalonamento da empresa.",
+      "escalationTargetUnavailable": "Uma regra de escalonamento da empresa venceu, mas seu destino não está mais disponível (função desativada ou pessoa inativa). Nada foi escalonado; corrija a regra em Definições › Regras de escalonamento de notificações.",
+      "escalationIssueShort": "Destino do escalonamento indisponível"
     },
     "CompanyGrid_copy": {
       "companies": "Companies",
@@ -15555,7 +15559,7 @@
     "Uxf10BeRoleRetire": {
       "retire": "Aposentar",
       "title": "Aposentar função: {{name}}",
-      "intro": "Uma função aposentada não concede permissões e não pode ser atribuída novamente. Histórico e auditoria são mantidos. Não pode ser desfeito.",
+      "intro": "Uma função desativada não concede permissões e não pode ser atribuída novamente. Histórico e auditoria são mantidos. Não pode ser desfeito.",
       "reason": "Motivo",
       "reasonHint": "1–1000 caracteres. Guardado com o registro.",
       "required": "Informe um motivo.",
@@ -15582,7 +15586,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Regras de escalonamento de notificações",
       "intro": "Qual tipo de aviso, a partir de qual gravidade, sem confirmação por quantos minutos, é escalonado para quem: a definição da sua empresa.",
-      "engineNote": "Estas regras são definições: o mecanismo de notificações ainda não as lê e não escalona nada sozinho. O escalonamento automático funciona apenas com a configuração de servidor aprovada do operador.",
+      "engineNote": "O mecanismo de notificações aplica as regras em vigor para avisos de manutenção (manutenção vencida, revisão necessária, qualquer) aos avisos sem rota de escalonamento na configuração do servidor do operador. Se o destino de uma regra não estiver mais disponível, o aviso permanece aberto e informa isso. As regras para avisos de certificados, exercícios, treinamentos e MoC são, por enquanto, apenas definições.",
       "colName": "Nome",
       "colSource": "Tipo de aviso",
       "colSeverity": "Gravidade mínima",
@@ -18920,7 +18924,7 @@
     "m_a2e000100000000d": "System",
     "m_a2e000100000000e": "Project",
     "m_a2e0002000000001": "Today",
-    "m_a2e0002000000002": "My inbox",
+    "m_a2e0002000000002": "Minha caixa de entrada",
     "m_a2e0002000000003": "Sync conflicts",
     "m_a2e0002000000004": "Fleet overview",
     "m_a2e0002000000005": "Vessel workspace",

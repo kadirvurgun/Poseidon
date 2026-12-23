@@ -11083,7 +11083,11 @@
       "notice": "Notice",
       "severity": "Severity",
       "rule": "Notification rule",
-      "searchPlaceholder": "Search rule, source or state"
+      "searchPlaceholder": "Search rule, source or state",
+      "escalatedRole": "此通知已升級至公司升級規則中指定的角色。",
+      "escalatedPerson": "此通知已升級至公司升級規則中指定的人員。",
+      "escalationTargetUnavailable": "公司升級規則已到期，但其目標已無法使用（角色已停用或人員未啟用）。未進行任何升級；請在「定義 › 通知升級規則」中更正該規則。",
+      "escalationIssueShort": "升級目標無法使用"
     },
     "CompanyGrid_copy": {
       "companies": "Companies",
@@ -15582,7 +15586,7 @@
     "Uxf10BeEscalationRules": {
       "title": "通知升級規則",
       "intro": "哪種通知、從哪個嚴重等級起、多少分鐘未確認時升級給誰：貴公司的定義。",
-      "engineNote": "這些規則僅為定義：通知引擎目前不讀取它們，也不會自行升級。自動升級只依營運方已核准的伺服器設定執行。",
+      "engineNote": "通知引擎將現行的維護通知規則（維護到期、需要審查、全部）套用於在營運方伺服器設定中沒有升級路徑的通知。若規則的目標已無法使用，通知將保持開啟並顯示此情況。證書、演習、訓練與變更管理（MoC）通知的規則目前僅為定義。",
       "colName": "名稱",
       "colSource": "通知類型",
       "colSeverity": "最低嚴重等級",
@@ -18920,7 +18924,7 @@
     "m_a2e000100000000d": "System",
     "m_a2e000100000000e": "Project",
     "m_a2e0002000000001": "Today",
-    "m_a2e0002000000002": "My inbox",
+    "m_a2e0002000000002": "我的收件匣",
     "m_a2e0002000000003": "Sync conflicts",
     "m_a2e0002000000004": "Fleet overview",
     "m_a2e0002000000005": "Vessel workspace",

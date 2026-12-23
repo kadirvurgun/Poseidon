@@ -31,7 +31,8 @@ The notifications page lists the **in-app configured source exceptions** (mainte
 ## What the states mean
 - **Open:** the notification waits for acknowledgement.
 - **Acknowledged:** a person recorded that they saw it. This does not mean the maintenance was done or evidence verified.
-- **Escalated:** the notification was not acknowledged in time and was routed to the escalation role of its rule.
+- **Escalated:** the notification was not acknowledged in time and was routed to the escalation role of its rule. A company escalation rule (Definitions › Notification escalation rules) can also route a notification without such a role to a role or a person.
+- **Escalation target unavailable:** a company escalation rule is due, but its role or person is no longer available. Nothing was escalated and the notification stays **Open** until the rule is corrected or taken out of force.
 - **Source changed / Source unavailable:** the basis record changed or cannot be confirmed. The recorded basis is retained; this does not clear or rearm the notification.
 - **Mandatory route · cannot be muted:** preferences cannot mute this notification.
 - **Unknown (Due date):** the source has no due date. This does not mean nothing is due.

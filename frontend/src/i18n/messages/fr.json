@@ -11083,7 +11083,11 @@
       "notice": "Notice",
       "severity": "Severity",
       "rule": "Notification rule",
-      "searchPlaceholder": "Search rule, source or state"
+      "searchPlaceholder": "Search rule, source or state",
+      "escalatedRole": "Cette notification a été escaladée vers le rôle désigné dans une règle d'escalade de l'entreprise.",
+      "escalatedPerson": "Cette notification a été escaladée vers la personne désignée dans une règle d'escalade de l'entreprise.",
+      "escalationTargetUnavailable": "Une règle d'escalade de l'entreprise est échue, mais sa cible n'est plus disponible (rôle retiré ou personne inactive). Rien n'a été escaladé ; corrigez la règle dans Définitions › Règles d'escalade des notifications.",
+      "escalationIssueShort": "Cible d'escalade indisponible"
     },
     "CompanyGrid_copy": {
       "companies": "Companies",
@@ -15582,7 +15586,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Règles d'escalade des notifications",
       "intro": "Quel type de notification, à partir de quelle gravité, non acquitté depuis combien de minutes, est escaladé vers qui : la définition de votre entreprise.",
-      "engineNote": "Ces règles sont des définitions : le moteur de notification ne les lit pas encore et n'escalade rien de lui-même. L'escalade automatique ne fonctionne qu'avec la configuration serveur approuvée de l'exploitant.",
+      "engineNote": "Le moteur de notification applique les règles en vigueur pour les notifications de maintenance (maintenance échue, revue requise, toutes) aux notifications sans voie d'escalade dans la configuration serveur de l'exploitant. Si la cible d'une règle n'est plus disponible, la notification reste ouverte et l'indique. Les règles pour les notifications de certificats, d'exercices, de formation et de MoC ne sont pour l'instant que des définitions.",
       "colName": "Nom",
       "colSource": "Type de notification",
       "colSeverity": "Gravité minimale",
@@ -18920,7 +18924,7 @@
     "m_a2e000100000000d": "System",
     "m_a2e000100000000e": "Project",
     "m_a2e0002000000001": "Today",
-    "m_a2e0002000000002": "My inbox",
+    "m_a2e0002000000002": "Ma boîte de réception",
     "m_a2e0002000000003": "Sync conflicts",
     "m_a2e0002000000004": "Fleet overview",
     "m_a2e0002000000005": "Vessel workspace",

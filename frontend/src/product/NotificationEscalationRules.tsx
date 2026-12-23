@@ -61,7 +61,7 @@ export function NotificationEscalationRules({ session, language }: { session: ap
   return <section className="vessel-registry__section" aria-labelledby="esc-rules-title" data-testid="escalation-rules">
     <h2 id="esc-rules-title">{c.title}</h2>
     <p className="vessel-registry__hint">{c.intro}</p>
-    {/* Shown whatever the server answers; engineReadsRules is false on every answer. */}
+    {/* Shown whatever the server answers: the engine applies in-force maintenance-family rules only (FINAL-CLEANUP-20261223). */}
     <p className="config-note" role="note" data-testid="escalation-engine-note">{c.engineNote}</p>
     {notice && <p role={notice.tone}>{notice.text}</p>}
     {mode.kind === 'list' ? <RuleList c={c} language={language} session={session} list={list} query={query} setQuery={setQuery} setMode={m => { setNotice(null); setMode(m) }}

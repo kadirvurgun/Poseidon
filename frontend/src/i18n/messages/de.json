@@ -11083,7 +11083,11 @@
       "notice": "Notice",
       "severity": "Severity",
       "rule": "Notification rule",
-      "searchPlaceholder": "Search rule, source or state"
+      "searchPlaceholder": "Search rule, source or state",
+      "escalatedRole": "Diese Benachrichtigung wurde an die in einer Eskalationsregel des Unternehmens genannte Rolle eskaliert.",
+      "escalatedPerson": "Diese Benachrichtigung wurde an die in einer Eskalationsregel des Unternehmens genannte Person eskaliert.",
+      "escalationTargetUnavailable": "Eine Eskalationsregel des Unternehmens ist fällig, ihr Ziel ist aber nicht mehr verfügbar (stillgelegte Rolle oder inaktive Person). Es wurde nichts eskaliert; korrigieren Sie die Regel unter Definitionen › Eskalationsregeln für Benachrichtigungen.",
+      "escalationIssueShort": "Eskalationsziel nicht verfügbar"
     },
     "CompanyGrid_copy": {
       "companies": "Companies",
@@ -15582,7 +15586,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Eskalationsregeln für Benachrichtigungen",
       "intro": "Welche Benachrichtigungsart ab welcher Schwere nach wie vielen Minuten ohne Bestätigung an wen eskaliert wird: die Definition Ihres Unternehmens.",
-      "engineNote": "Diese Regeln sind Definitionen: Die Benachrichtigungs-Engine liest sie derzeit nicht und eskaliert nichts selbstständig. Automatische Eskalation läuft nur über die freigegebene Serverkonfiguration des Betreibers.",
+      "engineNote": "Die Benachrichtigungs-Engine wendet gültige Regeln für Wartungsbenachrichtigungen (Wartung fällig, Prüfung erforderlich, alle) auf Benachrichtigungen ohne Eskalationsweg in der Serverkonfiguration des Betreibers an. Ist das Ziel einer Regel nicht mehr verfügbar, bleibt die Benachrichtigung offen und zeigt dies an. Regeln für Zertifikats-, Übungs-, Schulungs- und MoC-Benachrichtigungen sind vorerst nur Definitionen.",
       "colName": "Name",
       "colSource": "Benachrichtigungsart",
       "colSeverity": "Mindestschwere",
@@ -18920,7 +18924,7 @@
     "m_a2e000100000000d": "System",
     "m_a2e000100000000e": "Project",
     "m_a2e0002000000001": "Today",
-    "m_a2e0002000000002": "My inbox",
+    "m_a2e0002000000002": "Mein Posteingang",
     "m_a2e0002000000003": "Sync conflicts",
     "m_a2e0002000000004": "Fleet overview",
     "m_a2e0002000000005": "Vessel workspace",

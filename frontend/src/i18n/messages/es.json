@@ -11083,7 +11083,11 @@
       "notice": "Notice",
       "severity": "Severity",
       "rule": "Notification rule",
-      "searchPlaceholder": "Search rule, source or state"
+      "searchPlaceholder": "Search rule, source or state",
+      "escalatedRole": "Este aviso se escaló al rol indicado en una regla de escalado de la empresa.",
+      "escalatedPerson": "Este aviso se escaló a la persona indicada en una regla de escalado de la empresa.",
+      "escalationTargetUnavailable": "Una regla de escalado de la empresa ha vencido, pero su destino ya no está disponible (rol retirado o persona inactiva). No se escaló nada; corrija la regla en Definiciones › Reglas de escalado de notificaciones.",
+      "escalationIssueShort": "Destino de escalado no disponible"
     },
     "CompanyGrid_copy": {
       "companies": "Companies",
@@ -15582,7 +15586,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Reglas de escalado de notificaciones",
       "intro": "Qué tipo de aviso, desde qué gravedad y tras cuántos minutos sin confirmar se escala a quién: la definición de su empresa.",
-      "engineNote": "Estas reglas son definiciones: el motor de notificaciones aún no las lee y no escala nada por sí mismo. El escalado automático solo funciona con la configuración de servidor aprobada del operador.",
+      "engineNote": "El motor de notificaciones aplica las reglas vigentes para avisos de mantenimiento (mantenimiento vencido, revisión requerida, cualquiera) a los avisos sin ruta de escalado en la configuración del servidor del operador. Si el destino de una regla ya no está disponible, el aviso permanece abierto y lo indica. Las reglas para avisos de certificados, simulacros, formación y MoC son por ahora solo definiciones.",
       "colName": "Nombre",
       "colSource": "Tipo de aviso",
       "colSeverity": "Gravedad mínima",
@@ -18920,7 +18924,7 @@
     "m_a2e000100000000d": "System",
     "m_a2e000100000000e": "Project",
     "m_a2e0002000000001": "Today",
-    "m_a2e0002000000002": "My inbox",
+    "m_a2e0002000000002": "Mi bandeja de entrada",
     "m_a2e0002000000003": "Sync conflicts",
     "m_a2e0002000000004": "Fleet overview",
     "m_a2e0002000000005": "Vessel workspace",

@@ -31,7 +31,8 @@ Die Seite „Benachrichtigungen“ listet die **in der App konfigurierten Quelle
 ## Was die Zustände bedeuten
 - **Offen:** Die Benachrichtigung wartet auf Kenntnisnahme.
 - **Zur Kenntnis genommen:** Eine Person hat erfasst, dass sie sie gesehen hat. Das bedeutet nicht, dass die Instandhaltung ausgeführt oder ein Nachweis verifiziert wurde.
-- **Eskaliert:** Die Benachrichtigung wurde nicht rechtzeitig zur Kenntnis genommen und an die Eskalationsrolle ihrer Regel weitergeleitet.
+- **Eskaliert:** Die Benachrichtigung wurde nicht rechtzeitig zur Kenntnis genommen und an die Eskalationsrolle ihrer Regel weitergeleitet. Eine Eskalationsregel des Unternehmens (Definitionen › Eskalationsregeln für Benachrichtigungen) kann eine Benachrichtigung ohne eine solche Rolle auch an eine Rolle oder eine Person weiterleiten.
+- **Eskalationsziel nicht verfügbar:** eine Eskalationsregel des Unternehmens ist fällig, aber ihre Rolle oder Person ist nicht mehr verfügbar. Es wurde nichts eskaliert; die Benachrichtigung bleibt **Offen**, bis die Regel korrigiert oder außer Kraft gesetzt wird.
 - **Source changed / Source unavailable:** Der zugrunde liegende Datensatz hat sich geändert oder kann nicht bestätigt werden. Die erfasste Grundlage bleibt erhalten; die Benachrichtigung wird dadurch weder aufgehoben noch neu ausgelöst.
 - **Verbindlicher Meldeweg · kann nicht stummgeschaltet werden:** Einstellungen können diese Benachrichtigung nicht stummschalten.
 - **Unknown (Due date):** Die Quelle hat kein Fälligkeitsdatum. Das bedeutet nicht, dass nichts fällig ist.

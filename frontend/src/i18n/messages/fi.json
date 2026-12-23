@@ -11083,7 +11083,11 @@
       "notice": "Notice",
       "severity": "Severity",
       "rule": "Notification rule",
-      "searchPlaceholder": "Search rule, source or state"
+      "searchPlaceholder": "Search rule, source or state",
+      "escalatedRole": "Tämä ilmoitus eskaloitiin yrityksen eskalointisäännössä nimetylle roolille.",
+      "escalatedPerson": "Tämä ilmoitus eskaloitiin yrityksen eskalointisäännössä nimetylle henkilölle.",
+      "escalationTargetUnavailable": "Yrityksen eskalointisääntö on erääntynyt, mutta sen kohde ei ole enää käytettävissä (poistettu rooli tai passiivinen henkilö). Mitään ei eskaloitu; korjaa sääntö kohdassa Määritykset › Ilmoitusten eskalointisäännöt.",
+      "escalationIssueShort": "Eskaloinnin kohde ei ole käytettävissä"
     },
     "CompanyGrid_copy": {
       "companies": "Companies",
@@ -15582,7 +15586,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Ilmoitusten eskalointisäännöt",
       "intro": "Mikä ilmoitustyyppi, mistä vakavuudesta alkaen ja kuinka monen minuutin kuittaamattomuuden jälkeen eskaloidaan kenelle: yrityksenne määritys.",
-      "engineNote": "Nämä säännöt ovat määrityksiä: ilmoitusmoottori ei vielä lue niitä eikä eskaloi mitään itsestään. Automaattinen eskalointi toimii vain operaattorin hyväksymällä palvelinmäärityksellä.",
+      "engineNote": "Ilmoitusmoottori soveltaa voimassa olevia huoltoilmoitusten sääntöjä (huolto erääntynyt, tarkastus vaaditaan, kaikki) ilmoituksiin, joilla ei ole eskalointireittiä operaattorin palvelinmäärityksissä. Jos säännön kohde ei ole enää käytettävissä, ilmoitus pysyy avoimena ja kertoo sen. Todistus-, harjoitus-, koulutus- ja MoC-ilmoitusten säännöt ovat toistaiseksi vain määrityksiä.",
       "colName": "Nimi",
       "colSource": "Ilmoitustyyppi",
       "colSeverity": "Vähimmäisvakavuus",
@@ -18920,7 +18924,7 @@
     "m_a2e000100000000d": "System",
     "m_a2e000100000000e": "Project",
     "m_a2e0002000000001": "Today",
-    "m_a2e0002000000002": "My inbox",
+    "m_a2e0002000000002": "Omat saapuneet",
     "m_a2e0002000000003": "Sync conflicts",
     "m_a2e0002000000004": "Fleet overview",
     "m_a2e0002000000005": "Vessel workspace",

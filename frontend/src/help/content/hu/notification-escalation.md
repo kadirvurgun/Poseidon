@@ -31,7 +31,8 @@ Az értesítések oldal a kiválasztott hajóra vagy vontatóhajóra vonatkozó 
 ## Mit jelentenek az állapotok
 - **Nyitott:** az értesítés tudomásulvételre vár.
 - **Tudomásul véve:** egy személy rögzítette, hogy látta. Ez nem jelenti azt, hogy a karbantartást elvégezték, vagy a bizonyítékot ellenőrizték.
-- **Eszkalálva:** az értesítést nem vették tudomásul időben, és a szabálya szerinti eszkalációs szerepkörhöz irányították.
+- **Eszkalálva:** az értesítést nem vették tudomásul időben, és a szabálya szerinti eszkalációs szerepkörhöz irányították. Egy vállalati eszkalációs szabály (Definíciók › Értesítési eszkalációs szabályok) az ilyen szerepkör nélküli értesítést is továbbíthatja egy szerepkörnek vagy egy személynek.
+- **Az eszkaláció célja nem érhető el:** egy vállalati eszkalációs szabály esedékes, de a szerepköre vagy személye már nem érhető el. Nem történt eszkaláció; az értesítés **Nyitott** marad, amíg a szabályt ki nem javítják vagy hatályon kívül nem helyezik.
 - **Forrás megváltozott / Forrás nem érhető el:** az alapul szolgáló rekord megváltozott, vagy nem erősíthető meg. A rögzített alap megmarad; ez nem törli és nem élesíti újra az értesítést.
 - **Kötelező útvonal · nem némítható:** a beállítások nem némíthatják ezt az értesítést.
 - **Ismeretlen (Határidő):** a forrásnak nincs határideje. Ez nem jelenti azt, hogy semmi sem esedékes.

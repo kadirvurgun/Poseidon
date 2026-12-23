@@ -11083,7 +11083,11 @@
       "notice": "Notice",
       "severity": "Severity",
       "rule": "Notification rule",
-      "searchPlaceholder": "Search rule, source or state"
+      "searchPlaceholder": "Search rule, source or state",
+      "escalatedRole": "This notice was escalated to the role named in a company escalation rule.",
+      "escalatedPerson": "This notice was escalated to the person named in a company escalation rule.",
+      "escalationTargetUnavailable": "A company escalation rule is due, but its target is no longer available (retired role or inactive person). Nothing was escalated; correct the rule under Definitions › Notification escalation rules.",
+      "escalationIssueShort": "Escalation target unavailable"
     },
     "CompanyGrid_copy": {
       "companies": "Companies",
@@ -15582,7 +15586,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Notification escalation rules",
       "intro": "Which notice kind, from which severity, unacknowledged for how many minutes, is escalated to whom: your company's definition.",
-      "engineNote": "These rules are definitions: the notification engine does not read them yet and escalates nothing on its own. Automatic escalation runs only from the operator's approved server configuration.",
+      "engineNote": "The notification engine applies in-force rules for maintenance notices (maintenance due, review required, any) to notices that have no escalation route in the operator's server configuration. If a rule's target is no longer available, the notice stays open and says so. Rules for certificate, drill, training and MoC notices are definitions only for now.",
       "colName": "Name",
       "colSource": "Notice kind",
       "colSeverity": "Minimum severity",
