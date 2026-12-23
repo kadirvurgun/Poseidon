@@ -365,7 +365,8 @@
       "vdr_ai_disabled": "The VDR AI summary is off for this company. It opens only after a second person approves the setting.",
       "intake_duplicate": "This export was already received for this device; the same package is never taken twice.",
       "intake_format_invalid": "The export is not a readable POSEIDON derived CSV (header, columns, values or duplicate rows).",
-      "intake_too_large": "The export is larger than the automatic intake limit."
+      "intake_too_large": "The export is larger than the automatic intake limit.",
+      "intake_not_reviewed": "This package came from an automatic intake that no person has accepted for review; it cannot be copied."
     }
   },
   "code": {

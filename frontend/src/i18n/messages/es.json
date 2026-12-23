@@ -15381,7 +15381,11 @@
       "err_pending_change_exists": "Ya hay una propuesta esperando una decisión.",
       "err_share_consent_required": "La recepción automática necesita una referencia de consentimiento para compartir.",
       "err_profile_mismatch": "El dispositivo no tiene modelo ni perfil de archivo descritos para la lectura automática.",
-      "err_file_settings_unavailable": "El análisis de archivos no está configurado; no se recibió nada."
+      "err_file_settings_unavailable": "El análisis de archivos no está configurado; no se recibió nada.",
+      "err_intake_not_reviewed": "Este paquete procede de una recepción automática que nadie ha aceptado para revisión; no se puede copiar.",
+      "minimiseCaveat": "La eliminación es automática y aproximada; no es una revisión completa de privacidad.",
+      "aiUncited": "El borrador no cita ninguna fila de la línea de tiempo, así que no se puede comprobar: INCOMPLETO.",
+      "aiPartial": "No todas las filas llegaron al modelo (límites o texto retenido); este borrador no cubre todo el suceso."
     },
     "PersonCredentials_tsx_copy": {
       "title": "Documents and certificates",

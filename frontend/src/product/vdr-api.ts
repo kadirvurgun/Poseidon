@@ -62,9 +62,9 @@ const copy = rec<Copy>({ id: guid, packageId: guid, mappingRevision: text, chann
   unmappedCount: int, contentHash: nul(text), version: int, createdAt: time, sealedAt: nul(time) })
 export type Package = { id: string; deviceId: string; sha256: string; sourceSha256: string | null; hashBasis: string; byteCount: number; contentClass: string; format: string
   sourceVersion: string | null; rangeFrom: string | null; rangeTo: string | null; scanResult: string; state: typeof packageStates[number]; errorCode: string | null; onboardOnly: boolean
-  receivedBy: string; receivedAt: string; copies: Copy[] }
+  receivedBy: string; receivedAt: string; copies: Copy[]; intake: string | null }
 const pkg = rec<Package>({ id: guid, deviceId: guid, sha256: text, sourceSha256: nul(text), hashBasis: text, byteCount: int, contentClass: text, format: text, sourceVersion: nul(text),
-  rangeFrom: nul(text), rangeTo: nul(text), scanResult: text, state: one(packageStates), errorCode: nul(text), onboardOnly: bool, receivedBy: guid, receivedAt: time, copies: arr(copy, 50) })
+  rangeFrom: nul(text), rangeTo: nul(text), scanResult: text, state: one(packageStates), errorCode: nul(text), onboardOnly: bool, receivedBy: guid, receivedAt: time, copies: arr(copy, 50), intake: nul(text) })
 export type Entry = { id: string; source: string; tugJobId: string | null; sourceTime: string | null; utc: string | null; timeQuality: string; observation: string; value: number | null
   unit: string | null; evidenceRef: string | null; actorId: string; savedAt: string }
 const entry = rec<Entry>({ id: guid, source: one(entrySources), tugJobId: nul(guid), sourceTime: nul(text), utc: nul(time), timeQuality: one(timeQualities), observation: any, value: nul(num),
@@ -176,9 +176,9 @@ export const aiLabel = 'AI_DRAFT_NOT_A_SAFETY_ASSESSMENT'
 export type AiCitation = { sourceId: string; kind: 'SAMPLES' | 'ENTRY'; source: string; channel: string | null; fromUtc: string | null; toUtc: string | null; intake: string | null }
 const aiCitation = rec<AiCitation>({ sourceId: guid, kind: one(['SAMPLES', 'ENTRY']), source: text, channel: nul(text), fromUtc: nul(time), toUtc: nul(time), intake: nul(text) })
 export type AiSummary = { status: typeof aiStatuses[number]; label: typeof aiLabel; provider: string; model: string | null; text: string; citations: AiCitation[]; rowsSent: number
-  rowsWithheld: number; observationTextSent: boolean; unreviewedIncluded: boolean; answeredAt: string }
+  rowsWithheld: number; observationTextSent: boolean; unreviewedIncluded: boolean; partial: boolean; answeredAt: string }
 const aiSummary0 = rec<AiSummary>({ status: one(aiStatuses), label: (v): v is typeof aiLabel => v === aiLabel, provider: text, model: nul(text), text: (v): v is string => typeof v === 'string' && v.length <= 40000,
-  citations: arr(aiCitation, 40), rowsSent: int, rowsWithheld: int, observationTextSent: bool, unreviewedIncluded: bool, answeredAt: time })
+  citations: arr(aiCitation, 40), rowsSent: int, rowsWithheld: int, observationTextSent: bool, unreviewedIncluded: bool, partial: bool, answeredAt: time })
 
 const postPlain = async <T,>(check: Check<T>, path: string, body: unknown, csrf: string, key: string | null) =>
   decodeHr(check, await request<unknown>(path, new AbortController().signal, {

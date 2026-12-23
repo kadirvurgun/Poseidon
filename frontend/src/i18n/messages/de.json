@@ -15381,7 +15381,11 @@
       "err_pending_change_exists": "Ein Vorschlag wartet bereits auf eine Entscheidung.",
       "err_share_consent_required": "Die automatische Übernahme braucht eine Referenz der Freigabezustimmung.",
       "err_profile_mismatch": "Das Gerät hat kein beschriebenes Modell und Dateiprofil für automatisches Lesen.",
-      "err_file_settings_unavailable": "Der Dateiscan ist nicht konfiguriert; nichts wurde übernommen."
+      "err_file_settings_unavailable": "Der Dateiscan ist nicht konfiguriert; nichts wurde übernommen.",
+      "err_intake_not_reviewed": "Dieses Paket stammt aus einer automatischen Übernahme, die niemand zur Prüfung angenommen hat; es kann nicht kopiert werden.",
+      "minimiseCaveat": "Die Entfernung ist automatisch und nach bestem Bemühen; sie ist keine vollständige Datenschutzprüfung.",
+      "aiUncited": "Der Entwurf zitiert keine Zeile der Zeitleiste und kann daher nicht geprüft werden: UNVOLLSTÄNDIG.",
+      "aiPartial": "Nicht alle Zeilen gingen an das Modell (Grenzen oder zurückgehaltener Text); dieser Entwurf deckt nicht das ganze Ereignis ab."
     },
     "PersonCredentials_tsx_copy": {
       "title": "Documents and certificates",

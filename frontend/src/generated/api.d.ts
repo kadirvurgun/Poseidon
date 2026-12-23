@@ -45962,6 +45962,7 @@ export interface components {
             rowsWithheld: number;
             observationTextSent: boolean;
             unreviewedIncluded: boolean;
+            partial: boolean;
             /** Format: date-time */
             answeredAt: string;
         };
@@ -46327,6 +46328,7 @@ export interface components {
             /** Format: date-time */
             receivedAt: string;
             copies: components["schemas"]["VdrCopyDto"][];
+            intake?: null | string;
         };
         VdrReviewCommand: {
             /** Format: uuid */

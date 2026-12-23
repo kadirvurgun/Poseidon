@@ -15381,7 +15381,11 @@
       "err_pending_change_exists": "Ehdotus odottaa jo päätöstä.",
       "err_share_consent_required": "Automaattinen vastaanotto vaatii jakamissuostumuksen viitteen.",
       "err_profile_mismatch": "Laitteelle ei ole kuvattu mallia ja tiedostoprofiilia automaattista lukemista varten.",
-      "err_file_settings_unavailable": "Tiedostojen tarkastusta ei ole määritetty; mitään ei vastaanotettu."
+      "err_file_settings_unavailable": "Tiedostojen tarkastusta ei ole määritetty; mitään ei vastaanotettu.",
+      "err_intake_not_reviewed": "Tämä paketti on peräisin automaattisesta vastaanotosta, jota kukaan ei ole hyväksynyt tarkastettavaksi; sitä ei voi kopioida.",
+      "minimiseCaveat": "Poisto on automaattinen ja parhaan yrityksen mukainen; se ei ole täydellinen tietosuoja-arvio.",
+      "aiUncited": "Luonnos ei viittaa yhteenkään aikajanan riviin, joten sitä ei voi tarkistaa: KESKENERÄINEN.",
+      "aiPartial": "Kaikki rivit eivät menneet mallille (rajat tai pidätetty teksti); tämä luonnos ei kata koko tapahtumaa."
     },
     "PersonCredentials_tsx_copy": {
       "title": "Documents and certificates",

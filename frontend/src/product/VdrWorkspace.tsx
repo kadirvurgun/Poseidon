@@ -340,7 +340,7 @@ function PackagePanel({ c, v, busy, run, vesselId, csrf }: PanelProps) {
     <p className="ir-note">{c.packagesNote}</p>
     {v.packages.length === 0 ? <p>{c.noPackages}</p> : <table className="data-table"><caption className="sr-only">{c.ct_packages}</caption>
       <thead><tr><th scope="col">{c.sha}</th><th scope="col">{c.state}</th><th scope="col">{c.hashBasis}</th><th scope="col">{c.contentClass}</th><th scope="col">{c.range}</th><th scope="col">{c.copies}</th></tr></thead>
-      <tbody>{v.packages.map(p => <tr key={p.id} data-state={p.state}><td><code title={p.sha256}>{p.sha256.slice(0, 12)}…</code></td><td><Badge c={c} prefix="ps_" value={p.state}/>{p.errorCode && <> · {word(c, 'pe_', p.errorCode)}</>}</td>
+      <tbody>{v.packages.map(p => <tr key={p.id} data-state={p.state}><td><code title={p.sha256}>{p.sha256.slice(0, 12)}…</code></td><td><Badge c={c} prefix="ps_" value={p.state}/>{p.errorCode && <> · {word(c, 'pe_', p.errorCode)}</>}{p.intake && <> · <Badge c={c} prefix="is_" value={p.intake}/></>}</td>
         <td>{word(c, 'hb_', p.hashBasis)}</td><td>{word(c, 'cc_', p.contentClass)}</td><td>{p.rangeFrom ?? '?'} – {p.rangeTo ?? '?'}</td>
         <td>{p.copies.length === 0 ? c.none : p.copies.map(k => `${k.mappingRevision} (${word(c, 'cp_', k.state)}, ${k.sampleCount})`).join('; ')}</td></tr>)}</tbody></table>}
     {v.rights.import && v.packages.filter(p => p.state === 'QUEUED' || p.state === 'VERIFYING' || p.contentClass === 'UNKNOWN' && p.state !== 'QUARANTINED').map(p =>
@@ -528,7 +528,7 @@ function SettingsView({ c, csrf }: { c: Copy; csrf: string | null }) {
       {f.automaticIntake && <label>{c.intakeConsentRef} <input value={f.intakeConsentRef ?? ''} onChange={e => setF({ ...f, intakeConsentRef: e.target.value })} maxLength={200} required/></label>}
       <label><input type="checkbox" checked={f.aiSummary} onChange={e => setF({ ...f, aiSummary: e.target.checked })}/> {c.sw_aiSummary}</label>
       {f.aiSummary && <label><input type="checkbox" checked={f.aiObservationText} onChange={e => setF({ ...f, aiObservationText: e.target.checked })}/> {c.sw_aiObservationText}</label>}
-      <p className="ir-note">{c.minimiseNote}</p>
+      <p className="ir-note">{c.minimiseNote} {c.minimiseCaveat}</p>
       <label>{c.reason} <textarea value={f.reason} onChange={e => setF({ ...f, reason: e.target.value })} maxLength={1000} required/></label>
       <Button type="submit" disabled={busy || !csrf || !valid}>{c.proposeSetting}</Button>
     </form>}
@@ -632,7 +632,8 @@ function AiPanel({ c, v, vesselId, csrf, language }: { c: Copy; v: Case; vesselI
     {v.aiSummary && v.rights.readTimeline && <Button type="button" disabled={busy || !csrf} onClick={() => void ask()}>{c.aiAsk}</Button>}
     {draft && draft.label === aiLabel && <article data-testid="vdr-ai-draft" data-status={draft.status}>
       <p role="note"><strong>{c.aiLabel}</strong></p>
-      {draft.status === 'INCOMPLETE' && <p role="status" data-testid="vdr-ai-incomplete">{c.aiIncomplete}</p>}
+      {draft.status === 'INCOMPLETE' && <p role="status" data-testid="vdr-ai-incomplete">{draft.citations.length === 0 ? c.aiUncited : c.aiIncomplete}</p>}
+      {draft.partial && <p role="status" data-testid="vdr-ai-partial">{c.aiPartial}</p>}
       {draft.status === 'BLOCKED' && <p role="status">{c.aiBlockedReply}</p>}
       {draft.status === 'EMPTY' && <p role="status">{c.aiEmpty}</p>}
       {draft.text && <div className="ir-prose" style={{ whiteSpace: 'pre-wrap' }}>{draft.text}</div>}

@@ -105,10 +105,19 @@ public static partial class VdrPolicy
     // Capitalised word pairs ("Ahmet Yılmaz", "Capt. John Smith") are treated as possible names.
     [GeneratedRegex(@"(?:\b(?:Capt|Kpt|Mr|Mrs|Ms)\.\s?)?\b\p{Lu}\p{Ll}+(?:\s+\p{Lu}\p{Ll}+)+\b", RegexOptions.CultureInvariant)]
     private static partial Regex Name();
-    // Data minimisation before anything goes to the model: e-mail addresses, phone-like numbers and possible person names are replaced.
-    public static string Redact(string text) => Name().Replace(Phone().Replace(Email().Replace(text, "[e-mail]"), "[number]"), "[name]");
+    // A rank or role followed by a word ("C/O Ahmet", "Bosun Ali", "Kaptan Veli", "pilot SMITH") names a person.
+    [GeneratedRegex(@"(?:(?<![\p{L}/])(?:capt|kpt|kaptan|master|pilot|kılavuz|bosun|lostromo|oow|ab|mate|officer|zabit|chief|c/o|2/o|3/o|c/e|2/e|3/e|ch\.?\s?eng)\.?)\s+\p{L}[\p{L}'-]*", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex RankName();
+    // Upper-case word runs ("AHMET YILMAZ"), as ship logs often write names.
+    [GeneratedRegex(@"\b\p{Lu}{2,}(?:\s+\p{Lu}{2,})+\b", RegexOptions.CultureInvariant)]
+    private static partial Regex UpperRun();
+    // Best-effort data minimisation before anything goes to the model: e-mail addresses, phone-like numbers, a rank followed by a word, capitalised
+    // word pairs and upper-case word runs are replaced. It is rule based and over-removes on purpose; it is not a full privacy review.
+    public static string Redact(string text) =>
+        UpperRun().Replace(Name().Replace(RankName().Replace(Phone().Replace(Email().Replace(text, "[e-mail]"), "[number]"), "[name]"), "[name]"), "[name]");
+    public const int AiMaxEntryRecords = 8;
 
     // Closed audit codes of phases 2 and 3 (SecurityEventCodes): refusals and what went to the model, never content.
-    public static readonly string[] AutomationCodes = ["vdr_intake_disabled", "vdr_ai_disabled", "intake_duplicate", "intake_format_invalid", "intake_too_large",
+    public static readonly string[] AutomationCodes = ["vdr_intake_disabled", "vdr_ai_disabled", "intake_duplicate", "intake_format_invalid", "intake_too_large", "intake_not_reviewed",
         .. CopilotPolicy.Providers.SelectMany(p => new[] { CopilotPolicy.Sent(p, AiTimelineGroup), CopilotPolicy.Sent(p, AiObservationGroup) })];
 }

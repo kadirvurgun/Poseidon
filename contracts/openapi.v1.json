@@ -169298,6 +169298,7 @@
           "rowsWithheld",
           "observationTextSent",
           "unreviewedIncluded",
+          "partial",
           "answeredAt"
         ],
         "type": "object",
@@ -169338,6 +169339,9 @@
             "type": "boolean"
           },
           "unreviewedIncluded": {
+            "type": "boolean"
+          },
+          "partial": {
             "type": "boolean"
           },
           "answeredAt": {
@@ -170817,6 +170821,12 @@
             "items": {
               "$ref": "#/components/schemas/VdrCopyDto"
             }
+          },
+          "intake": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

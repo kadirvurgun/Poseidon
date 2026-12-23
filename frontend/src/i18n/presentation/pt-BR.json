@@ -365,7 +365,8 @@
       "vdr_ai_disabled": "O resumo de IA do VDR está desligado para esta empresa. Ele só abre depois que uma segunda pessoa aprova a configuração.",
       "intake_duplicate": "Esta exportação já foi recebida para este dispositivo; o mesmo pacote nunca é recebido duas vezes.",
       "intake_format_invalid": "A exportação não é um CSV derivado POSEIDON legível (cabeçalho, colunas, valores ou linhas duplicadas).",
-      "intake_too_large": "A exportação é maior que o limite do recebimento automático."
+      "intake_too_large": "A exportação é maior que o limite do recebimento automático.",
+      "intake_not_reviewed": "Este pacote veio de um recebimento automático que ninguém aceitou para revisão; não pode ser copiado."
     }
   },
   "code": {

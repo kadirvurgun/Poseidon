@@ -191,8 +191,9 @@ internal sealed class AnthropicCopilotProvider(IHttpClientFactory clients, Copil
             if (CopilotPolicy.TakesEffort(model)) request0 = request0 with { OutputConfig = new OutputConfig { Effort = Effort.Medium } };
             var message = await client.Messages.Create(request0, deadline.Token);
             if (message.StopReason != StopReason.EndTurn && message.StopReason != StopReason.MaxTokens) return new(true, false, "", []);
-            var blocks = message.Content.Select(b => b.Value).OfType<TextBlock>().ToArray();
-            return new(false, message.StopReason == StopReason.MaxTokens, CopilotPolicy.Cut(string.Concat(blocks.Select(t => t.Text)), CopilotChat.MaxReply), [.. blocks.SelectMany(Quotes)]);
+            var blocks = message.Content.Select(b => b.Value).OfType<TextBlock>().ToArray(); var whole = string.Concat(blocks.Select(t => t.Text));
+            // Cut by the model's token limit or by our own reply limit: either way the draft is incomplete.
+            return new(false, message.StopReason == StopReason.MaxTokens || whole.Length > CopilotChat.MaxReply, CopilotPolicy.Cut(whole, CopilotChat.MaxReply), [.. blocks.SelectMany(Quotes)]);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new CopilotUnavailableException(); }
         catch (AnthropicApiException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) { throw new CopilotUnavailableException(CopilotUnavailableException.KeyRefused); }

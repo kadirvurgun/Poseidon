@@ -150,6 +150,8 @@ public static partial class VdrEndpoints
         var reviews = await db.VdrReviews.AsNoTracking().Where(r => r.CaseId == caseId).OrderBy(r => r.Revision).ToArrayAsync(ct);
         var copyHashes = copies.ToDictionary(k => k.Id, k => k.ContentHash);
         var (_, setting) = await CurrentSetting(db, ct);
+        var packageIdList = packages.Select(p => p.Id).ToArray();
+        var packageIntakes = await db.VdrIntakes.AsNoTracking().Where(i => i.PackageId != null && packageIdList.Contains(i.PackageId.Value)).ToDictionaryAsync(i => i.PackageId!.Value, i => i.State, ct);
         var rights = new VdrCaseRights(Writer(a, VdrPolicy.TaskOpen), Writer(a, VdrPolicy.TaskReport), Writer(a, VdrPolicy.TaskVerify), Writer(a, VdrPolicy.ExceptionReviewPermission),
             Writer(a, VdrPolicy.PackageImport), Writer(a, VdrPolicy.FindingDraft), Writer(a, VdrPolicy.TaskVerify) && SafetyEventAccess.Reviewer(a) && CertificateRenewalEndpoints.Human(h, a),
             Has(a, VdrPolicy.TimelineRead));
@@ -160,7 +162,7 @@ public static partial class VdrEndpoints
                 [.. statements[t.Id].Select(s => new VdrStatementDto(s.Id, s.Seq, s.Kind, s.FromState, s.ToState, s.OccurredAtSource, s.OccurredAtUtc, s.Method, s.EvidenceRef, s.Reason, s.AlternativeSource, s.ActorId, s.SavedAt))],
                 AllowedStatements(a, t)))],
             [.. packages.Select(p => new VdrPackageDto(p.Id, p.DeviceId, p.Sha256, p.SourceSha256, p.HashBasis, p.ByteCount, p.ContentClass, p.Format, p.SourceVersion, p.RangeFrom, p.RangeTo, p.ScanResult,
-                p.State, p.ErrorCode, p.ContentClass != VdrPolicy.NoAudio, p.ReceivedBy, p.ReceivedAt, [.. copies.Where(k => k.PackageId == p.Id).Select(CopyDto)]))],
+                p.State, p.ErrorCode, p.ContentClass != VdrPolicy.NoAudio, p.ReceivedBy, p.ReceivedAt, [.. copies.Where(k => k.PackageId == p.Id).Select(CopyDto)], packageIntakes.GetValueOrDefault(p.Id)))],
             [.. entries.Select(x => new VdrEntryDto(x.Id, x.Source, x.TugJobId, x.SourceTime, x.Utc, x.TimeQuality, x.Observation, x.ValueNumber, x.Unit, x.EvidenceRef, x.ActorId, x.SavedAt))],
             [.. links.Where(l => l.Kind == "TUG_JOB").Select(l => new VdrTugLinkDto(l.Id, l.TargetId, jobs.GetValueOrDefault(l.TargetId)?.JobNumber,
                 jobs.GetValueOrDefault(l.TargetId)?.VesselId, jobs.GetValueOrDefault(l.TargetId) is { } j ? tugs.GetValueOrDefault(j.VesselId) : null, l.Reason, l.LinkedAt))],

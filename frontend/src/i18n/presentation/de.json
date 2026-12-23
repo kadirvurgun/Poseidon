@@ -365,7 +365,8 @@
       "vdr_ai_disabled": "Die KI-Zusammenfassung für VDR ist für dieses Unternehmen aus. Sie wird erst geöffnet, wenn eine zweite Person die Einstellung genehmigt.",
       "intake_duplicate": "Dieser Export wurde für dieses Gerät bereits übernommen; dasselbe Paket wird nie zweimal übernommen.",
       "intake_format_invalid": "Der Export ist keine lesbare abgeleitete POSEIDON-CSV (Kopfzeile, Spalten, Werte oder doppelte Zeilen).",
-      "intake_too_large": "Der Export ist größer als die Grenze der automatischen Übernahme."
+      "intake_too_large": "Der Export ist größer als die Grenze der automatischen Übernahme.",
+      "intake_not_reviewed": "Dieses Paket stammt aus einer automatischen Übernahme, die niemand zur Prüfung angenommen hat; es kann nicht kopiert werden."
     }
   },
   "code": {

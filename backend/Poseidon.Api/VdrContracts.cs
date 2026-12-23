@@ -69,7 +69,7 @@ public sealed record VdrStatementDto(Guid Id, long Seq, string Kind, string From
 public sealed record VdrTaskDto(Guid Id, Guid? DeviceId, string State, int AttemptNo, Guid? PreviousTaskId, string? PolicyRef, string OpenReason, Guid OpenedBy, DateTimeOffset OpenedAt,
     Guid? AssigneeId, DateTimeOffset? DueAt, long Revision, bool ExceptionReviewed, VdrStatementDto[] Statements, string[] Allowed);
 public sealed record VdrPackageDto(Guid Id, Guid DeviceId, string Sha256, string? SourceSha256, string HashBasis, long ByteCount, string ContentClass, string Format, string? SourceVersion,
-    string? RangeFrom, string? RangeTo, string ScanResult, string State, string? ErrorCode, bool OnboardOnly, Guid ReceivedBy, DateTimeOffset ReceivedAt, VdrCopyDto[] Copies);
+    string? RangeFrom, string? RangeTo, string ScanResult, string State, string? ErrorCode, bool OnboardOnly, Guid ReceivedBy, DateTimeOffset ReceivedAt, VdrCopyDto[] Copies, string? Intake = null);
 public sealed record VdrCopyDto(Guid Id, Guid PackageId, string MappingRevision, string[] Channels, string State, int ChunkCount, int[] Chunks, int SampleCount, int UnmappedCount,
     string? ContentHash, uint Version, DateTimeOffset CreatedAt, DateTimeOffset? SealedAt);
 public sealed record VdrEntryDto(Guid Id, string Source, Guid? TugJobId, string? SourceTime, DateTimeOffset? Utc, string TimeQuality, string Observation, decimal? Value, string? Unit,
@@ -127,5 +127,6 @@ public sealed record VdrAiSummaryCommand([property: JsonRequired] string Languag
 public sealed record VdrAiCitationDto(Guid SourceId, string Kind, string Source, string? Channel, DateTimeOffset? FromUtc, DateTimeOffset? ToUtc, string? Intake);
 // Status: CopilotChat.Statuses (INCOMPLETE when the length limit cut the draft). Label is always VdrPolicy.AiLabel. RowsWithheld: rows and texts not sent
 // (personal statements, unresolved times, observation text without the setting, rows past the limit).
+// Partial: not every row of the timeline went to the model (limits, withheld text or rows); the draft is then not a summary of the whole event.
 public sealed record VdrAiSummaryDto(string Status, string Label, string Provider, string? Model, string Text, VdrAiCitationDto[] Citations, int RowsSent, int RowsWithheld,
-    bool ObservationTextSent, bool UnreviewedIncluded, DateTimeOffset AnsweredAt);
+    bool ObservationTextSent, bool UnreviewedIncluded, bool Partial, DateTimeOffset AnsweredAt);

@@ -365,7 +365,8 @@
       "vdr_ai_disabled": "Bu şirkette VDR YZ özeti kapalı. Ayar ikinci bir kişi tarafından onaylanınca açılır.",
       "intake_duplicate": "Bu dışa aktarım bu cihaz için zaten alındı; aynı paket iki kez alınmaz.",
       "intake_format_invalid": "Dışa aktarım okunabilir bir POSEIDON türetilmiş CSV değil (başlık, sütun, değer veya tekrarlanan satır).",
-      "intake_too_large": "Dışa aktarım otomatik alım sınırından büyük."
+      "intake_too_large": "Dışa aktarım otomatik alım sınırından büyük.",
+      "intake_not_reviewed": "Bu paket, kimsenin incelemeye kabul etmediği bir otomatik alımdan geldi; kopyalanamaz."
     }
   },
   "code": {

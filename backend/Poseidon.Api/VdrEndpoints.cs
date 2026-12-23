@@ -301,6 +301,8 @@ public static partial class VdrEndpoints
         // The mapping must be an approved mapping of the package format (G05 step 4): MappingRevision starts with the format code.
         if (!x.MappingRevision.StartsWith(package.Format + "/", StringComparison.Ordinal)) return RiskOutcome.Fail(422, "profile_mismatch");
         if (VdrPolicy.CopyRefusal(package.State, package.ContentClass, x.ConsentRef, x.Channels) is { } refusal) return RiskOutcome.Fail(refusal == "invalid_request" ? 400 : 422, refusal);
+        // Phase 2: a package from an automatic intake is copied by hand only after a person accepted the intake for review (never unreviewed or rejected).
+        if (await c.Db.VdrIntakes.AnyAsync(i => i.PackageId == package.Id && i.State != VdrPolicy.IntakeReviewed, c.Ct)) return RiskOutcome.Fail(422, "intake_not_reviewed");
         if (await c.Db.VdrDerivedCopies.AnyAsync(k => k.PackageId == package.Id && k.MappingRevision == x.MappingRevision, c.Ct)) return RiskOutcome.Fail(409, "copy_exists");
         // The device must declare each channel present or at least unverified; an ABSENT channel is never filled in.
         var device = await c.Db.VdrDevices.AsNoTracking().SingleAsync(d => d.Id == package.DeviceId, c.Ct);

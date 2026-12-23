@@ -15381,7 +15381,11 @@
       "err_pending_change_exists": "已有提议在等待决定。",
       "err_share_consent_required": "自动接收需要共享同意参考号。",
       "err_profile_mismatch": "该设备没有为自动读取描述的型号和文件配置。",
-      "err_file_settings_unavailable": "文件扫描未配置；未接收任何内容。"
+      "err_file_settings_unavailable": "文件扫描未配置；未接收任何内容。",
+      "err_intake_not_reviewed": "此数据包来自无人接受审查的自动接收，不能复制。",
+      "minimiseCaveat": "删除是自动的、尽力而为的，并非完整的隐私审查。",
+      "aiUncited": "草稿未引用时间线的任何行，因此无法核对：不完整。",
+      "aiPartial": "并非所有行都发送给了模型（上限或保留的文本）；此草稿未覆盖整个事件。"
     },
     "PersonCredentials_tsx_copy": {
       "title": "Documents and certificates",

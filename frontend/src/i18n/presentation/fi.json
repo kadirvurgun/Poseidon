@@ -365,7 +365,8 @@
       "vdr_ai_disabled": "VDR:n tekoälytiivistelmä on pois päältä tässä yrityksessä. Se avautuu vasta, kun toinen henkilö hyväksyy asetuksen.",
       "intake_duplicate": "Tämä vienti on jo vastaanotettu tälle laitteelle; samaa pakettia ei koskaan oteta vastaan kahdesti.",
       "intake_format_invalid": "Vienti ei ole luettava POSEIDON-johdettu CSV (otsikko, sarakkeet, arvot tai toistuvat rivit).",
-      "intake_too_large": "Vienti on suurempi kuin automaattisen vastaanoton raja."
+      "intake_too_large": "Vienti on suurempi kuin automaattisen vastaanoton raja.",
+      "intake_not_reviewed": "Tämä paketti on peräisin automaattisesta vastaanotosta, jota kukaan ei ole hyväksynyt tarkastettavaksi; sitä ei voi kopioida."
     }
   },
   "code": {

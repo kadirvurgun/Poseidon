@@ -365,7 +365,8 @@
       "vdr_ai_disabled": "Súhrn AI pre VDR je pre túto spoločnosť vypnutý. Otvorí sa až po schválení nastavenia druhou osobou.",
       "intake_duplicate": "Tento export už bol pre toto zariadenie prijatý; rovnaký balík sa nikdy neprijíma dvakrát.",
       "intake_format_invalid": "Export nie je čitateľný odvodený CSV POSEIDON (hlavička, stĺpce, hodnoty alebo duplicitné riadky).",
-      "intake_too_large": "Export je väčší ako limit automatického príjmu."
+      "intake_too_large": "Export je väčší ako limit automatického príjmu.",
+      "intake_not_reviewed": "Tento balík pochádza z automatického príjmu, ktorý nikto neprijal na preskúmanie; nemožno ho kopírovať."
     }
   },
   "code": {

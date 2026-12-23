@@ -15381,7 +15381,11 @@
       "err_pending_change_exists": "Karar bekleyen bir öneri zaten var.",
       "err_share_consent_required": "Otomatik alım için paylaşım onayı referansı gerekir.",
       "err_profile_mismatch": "Cihazın otomatik okuma için tanımlı modeli ve dosya profili yok.",
-      "err_file_settings_unavailable": "Dosya tarama yapılandırılmamış; hiçbir şey alınmadı."
+      "err_file_settings_unavailable": "Dosya tarama yapılandırılmamış; hiçbir şey alınmadı.",
+      "err_intake_not_reviewed": "Bu paket, kimsenin incelemeye kabul etmediği bir otomatik alımdan geldi; kopyalanamaz.",
+      "minimiseCaveat": "Çıkarma otomatiktir ve en iyi çaba esaslıdır; tam bir gizlilik değerlendirmesi değildir.",
+      "aiUncited": "Taslak zaman çizelgesinin hiçbir satırına atıf yapmıyor, bu yüzden denetlenemez: EKSİK.",
+      "aiPartial": "Tüm satırlar modele gitmedi (sınırlar veya gönderilmeyen metin); bu taslak olayın tamamını kapsamaz."
     },
     "PersonCredentials_tsx_copy": {
       "title": "Belgeler ve sertifikalar",

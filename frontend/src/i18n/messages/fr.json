@@ -15381,7 +15381,11 @@
       "err_pending_change_exists": "Une proposition attend déjà une décision.",
       "err_share_consent_required": "La réception automatique exige une référence de consentement de partage.",
       "err_profile_mismatch": "L'appareil n'a ni modèle ni profil de fichier décrits pour la lecture automatique.",
-      "err_file_settings_unavailable": "L'analyse des fichiers n'est pas configurée ; rien n'a été reçu."
+      "err_file_settings_unavailable": "L'analyse des fichiers n'est pas configurée ; rien n'a été reçu.",
+      "err_intake_not_reviewed": "Ce paquet provient d'une réception automatique que personne n'a acceptée pour examen ; il ne peut pas être copié.",
+      "minimiseCaveat": "La suppression est automatique et approximative ; ce n'est pas un examen complet de confidentialité.",
+      "aiUncited": "Le brouillon ne cite aucune ligne de la chronologie et ne peut donc pas être vérifié : INCOMPLET.",
+      "aiPartial": "Toutes les lignes ne sont pas allées au modèle (limites ou texte retenu) ; ce brouillon ne couvre pas tout l'événement."
     },
     "PersonCredentials_tsx_copy": {
       "title": "Documents and certificates",

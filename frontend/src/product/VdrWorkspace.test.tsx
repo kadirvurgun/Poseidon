@@ -32,7 +32,7 @@ const revision = (patch: Record<string, unknown> = {}) => ({ id: actor, revision
 const settings = (patch: Record<string, unknown> = {}) => ({ effective: content(), approved: null, pending: null, history: [], canPropose: true, canApprove: false, aiBlocker: null, maxIntakeBytes: 184320, ...patch })
 const summary = (patch: Record<string, unknown> = {}) => ({ status: 'ANSWER', label: 'AI_DRAFT_NOT_A_SAFETY_ASSESSMENT', provider: 'TEST_EXTRACT', model: null, text: 'FICTIONAL draft line', citations: [
   { sourceId: taskId, kind: 'SAMPLES', source: 'VDR', channel: 'SOG', fromUtc: at, toUtc: at, intake: 'AUTO_RECEIVED_UNREVIEWED' }], rowsSent: 3, rowsWithheld: 1, observationTextSent: false,
-  unreviewedIncluded: true, answeredAt: at, ...patch })
+  unreviewedIncluded: true, partial: true, answeredAt: at, ...patch })
 let settingsReply: () => Response, intakesReply: () => Response
 let deviceReply: () => Response, caseReply: () => Response, postReply: () => Response
 let calls: { url: string; body: Record<string, unknown>; headers: Record<string, string> }[] = []
@@ -110,7 +110,7 @@ describe('vdr workspace', () => {
   it('records the scan and the class of a package still being checked', async () => {
     const sha = 'b'.repeat(64)
     caseReply = () => json(theCase({ packages: [{ id: taskId, deviceId, sha256: sha, sourceSha256: null, hashBasis: 'FIRST_RECEIPT', byteCount: 10, contentClass: 'UNKNOWN', format: 'POSEIDON_DERIVED_CSV_1',
-      sourceVersion: null, rangeFrom: null, rangeTo: null, scanResult: 'NOT_SCANNED', state: 'VERIFYING', errorCode: null, onboardOnly: true, receivedBy: actor, receivedAt: at, copies: [] }] }))
+      sourceVersion: null, rangeFrom: null, rangeTo: null, scanResult: 'NOT_SCANNED', state: 'VERIFYING', errorCode: null, onboardOnly: true, receivedBy: actor, receivedAt: at, copies: [], intake: null }] }))
     history.replaceState(null, '', `/app/vdr/${caseId}?vessel=${ship}`)
     render(<VdrWorkspace/>)
     await userEvent.click(await screen.findByRole('tab', { name: 'Recording packages' }))
@@ -178,7 +178,8 @@ describe('vdr phases 2-3 (G22)', () => {
     expect(screen.getByTestId('vdr-ai-label')).toHaveTextContent('AI draft — not a safety or accident assessment, human review required')
     await userEvent.click(screen.getByRole('button', { name: 'Prepare AI draft' }))
     const draft = await screen.findByTestId('vdr-ai-draft')
-    expect(within(draft).getByTestId('vdr-ai-incomplete')).toBeInTheDocument()
+    expect(within(draft).getByTestId('vdr-ai-incomplete')).toHaveTextContent('length limit')
+    expect(within(draft).getByTestId('vdr-ai-partial')).toBeInTheDocument()
     expect(within(draft).getByText(/not a safety or accident assessment/)).toBeInTheDocument()
     expect(calls[0].url).toBe(`/api/v1/vdr/cases/${caseId}/ai-summary?vesselId=${ship}`)
     expect(calls[0].body).toEqual({ language: 'en' })

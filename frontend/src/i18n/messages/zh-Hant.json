@@ -15381,7 +15381,11 @@
       "err_pending_change_exists": "已有提議在等待決定。",
       "err_share_consent_required": "自動接收需要分享同意參考號。",
       "err_profile_mismatch": "該裝置沒有為自動讀取描述的型號和檔案設定。",
-      "err_file_settings_unavailable": "檔案掃描未設定；未接收任何內容。"
+      "err_file_settings_unavailable": "檔案掃描未設定；未接收任何內容。",
+      "err_intake_not_reviewed": "此資料包來自無人接受審查的自動接收，不能複製。",
+      "minimiseCaveat": "刪除是自動的、盡力而為的，並非完整的隱私審查。",
+      "aiUncited": "草稿未引用時間線的任何列，因此無法核對：不完整。",
+      "aiPartial": "並非所有列都傳送給了模型（上限或保留的文字）；此草稿未涵蓋整個事件。"
     },
     "PersonCredentials_tsx_copy": {
       "title": "Documents and certificates",

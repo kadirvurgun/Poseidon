@@ -104,6 +104,14 @@ public sealed partial class DirectoryWorkspaceTests
             var reviewed = await RiskOk<VdrIntakeDto>(await Send(c, Vdr($"intakes/{taken.Id}/decision"), new VdrIntakeDecisionCommand(taken.Version, VdrPolicy.IntakeAccept, null)));
             Assert.Equal(VdrPolicy.IntakeReviewed, reviewed.State);
             await VdrCode(await Send(c, Vdr($"intakes/{bad.Id}/decision"), new VdrIntakeDecisionCommand(bad.Version, VdrPolicy.IntakeAccept, null)), HttpStatusCode.Conflict, "invalid_state");
+            // QA VDR-PHASE23: a rejected intake's package is never copied by hand into the review path.
+            await VdrAs(c, host.Services, uploader, VdrAll);
+            var other = await RiskOk<VdrIntakeDto>(await Send(c, Vdr($"cases/{caseId}/intakes"), VdrIntakeCmd(device.Id, VdrCsv + "SOG,9,2026-12-15T10:14:30Z,2,,kn,MEASURED\n")));
+            await VdrCode(await Send(c, Vdr($"packages/{other.PackageId}/copies"), new VdrCopyCommand(Guid.NewGuid(), VdrPolicy.SyntheticCsv + "/r1", ["SOG"], "FICTIONAL-CONSENT")), HttpStatusCode.UnprocessableEntity, "intake_not_reviewed");
+            await VdrAs(c, host.Services, reviewer, VdrAll);
+            await RiskOk<VdrIntakeDto>(await Send(c, Vdr($"intakes/{other.Id}/decision"), new VdrIntakeDecisionCommand(other.Version, VdrPolicy.IntakeReject, "FICTIONAL export of another voyage")));
+            await VdrCode(await Send(c, Vdr($"packages/{other.PackageId}/copies"), new VdrCopyCommand(Guid.NewGuid(), VdrPolicy.SyntheticCsv + "/r1", ["SOG"], "FICTIONAL-CONSENT")), HttpStatusCode.UnprocessableEntity, "intake_not_reviewed");
+            Assert.Equal(VdrPolicy.IntakeRejected, (await VdrGet<VdrCaseDto>(c, $"cases/{caseId}")).Packages.Single(p => p.Id == other.PackageId).Intake);
             var queue = (await c.GetFromJsonAsync<VdrIntakeListDto>("/api/v1/vdr/intakes", Ct))!;
             Assert.True(queue.AutomaticIntake); Assert.Contains(queue.Items, i => i.Id == taken.Id && i.State == VdrPolicy.IntakeReviewed);
             await using var db = Db();
@@ -190,5 +198,27 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("line parted", text); Assert.DoesNotContain("Mehmet", text); Assert.DoesNotContain("532", text);
         await VdrAs(c, host.Services, Guid.NewGuid(), SafetyEventPolicy.ReadPermission, VdrPolicy.ProfileRead);
         await VdrCode(await Send(c, Vdr($"cases/{caseId}/ai-summary"), new VdrAiSummaryCommand("en"), ""), HttpStatusCode.Forbidden, "permission_denied");
+    }
+
+    [Fact]
+    [Trait("Requirement", "PS-VDR-AN-01-G22")]
+    public async Task Ai_summary_never_sends_free_text_of_an_unreviewed_intake()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "poseidon-vdr-ai-intake-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
+        try
+        {
+            var service = new VdrCopilot();
+            using var peer = new ScanPeer("stream: OK\0", repeat: true); await using var host = CopilotHost(FileHost(root, peer.Port), service); using var c = Client(host);
+            var device = (await VdrDevice(c, host.Services)).Device!; var caseId = await VdrCase();
+            await VdrEnable(c, host.Services, VdrAllOn with { AiObservationText = true });
+            await VdrAs(c, host.Services, Guid.NewGuid(), VdrAll);
+            await RiskOk<VdrIntakeDto>(await Send(c, Vdr($"cases/{caseId}/intakes"), VdrIntakeCmd(device.Id, VdrCsv.Replace("FULL AHEAD", "Ahmet Yilmaz ordered"))));
+            VdrAiSummaryDto draft;
+            using (var r = await Send(c, Vdr($"cases/{caseId}/ai-summary"), new VdrAiSummaryCommand("en"), "")) { Assert.Equal(HttpStatusCode.OK, r.StatusCode); draft = (await r.Content.ReadFromJsonAsync<VdrAiSummaryDto>(Ct))!; }
+            var sent = string.Join('\n', Assert.Single(service.Sent).Select(x => x.Text));
+            Assert.DoesNotContain("Ahmet", sent); Assert.Contains("[text withheld]", sent); Assert.Contains("automatic intake, not reviewed", sent);
+            Assert.True(draft.UnreviewedIncluded); Assert.True(draft.Partial); Assert.False(draft.ObservationTextSent);
+        }
+        finally { Directory.Delete(root, true); }
     }
 }

@@ -195,6 +195,10 @@ public sealed class VdrPolicyTests
         var text = VdrPolicy.Redact("Called Ahmet Yilmaz on +90 532 000 00 00, mail fictional@example.test, line parted");
         Assert.DoesNotContain("Ahmet", text); Assert.DoesNotContain("532", text); Assert.DoesNotContain("example.test", text);
         Assert.Contains("line parted", text);
+        // QA VDR-PHASE23: upper-case names and a rank followed by a name are removed too.
+        var logged = VdrPolicy.Redact("AHMET YILMAZ on deck, C/O Veli called, Bosun ali ready, kaptan Mehmet ordered, towline parted");
+        Assert.DoesNotContain("AHMET", logged); Assert.DoesNotContain("Veli", logged); Assert.DoesNotContain("ali", logged); Assert.DoesNotContain("Mehmet", logged);
+        Assert.Contains("towline parted", logged);
         Assert.True(VdrPolicy.PersonalStatement(VdrPolicy.MasterStatement)); Assert.True(VdrPolicy.PersonalStatement(VdrPolicy.WitnessStatement));
         Assert.False(VdrPolicy.PersonalStatement(VdrPolicy.TugLog));
         Assert.Equal("AI_DRAFT_NOT_A_SAFETY_ASSESSMENT", VdrPolicy.AiLabel);

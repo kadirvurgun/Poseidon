@@ -15381,7 +15381,11 @@
       "err_pending_change_exists": "A proposal is already waiting for a decision.",
       "err_share_consent_required": "Automatic intake needs a share consent reference.",
       "err_profile_mismatch": "The device has no described model and file profile for automatic reading.",
-      "err_file_settings_unavailable": "File scanning is not configured; nothing was taken."
+      "err_file_settings_unavailable": "File scanning is not configured; nothing was taken.",
+      "err_intake_not_reviewed": "This package came from an automatic intake that no person has accepted for review; it cannot be copied.",
+      "minimiseCaveat": "Removal is automatic and best-effort; it is not a full privacy review.",
+      "aiUncited": "The draft cites no row of the timeline, so it cannot be checked: INCOMPLETE.",
+      "aiPartial": "Not every row went to the model (limits or withheld text); this draft does not cover the whole event."
     },
     "PersonCredentials_tsx_copy": {
       "title": "Documents and certificates",

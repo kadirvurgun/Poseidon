@@ -15381,7 +15381,11 @@
       "err_pending_change_exists": "Na rozhodnutí již čeká návrh.",
       "err_share_consent_required": "Automatický příjem vyžaduje odkaz na souhlas se sdílením.",
       "err_profile_mismatch": "Zařízení nemá popsaný model a profil souboru pro automatické čtení.",
-      "err_file_settings_unavailable": "Prověřování souborů není nastaveno; nic nebylo přijato."
+      "err_file_settings_unavailable": "Prověřování souborů není nastaveno; nic nebylo přijato.",
+      "err_intake_not_reviewed": "Tento balíček pochází z automatického příjmu, který nikdo nepřijal k přezkumu; nelze jej kopírovat.",
+      "minimiseCaveat": "Odstranění je automatické a nejlepší snahou; není to úplný přezkum ochrany soukromí.",
+      "aiUncited": "Koncept necituje žádný řádek časové osy, proto jej nelze ověřit: NEÚPLNÝ.",
+      "aiPartial": "Do modelu nešly všechny řádky (limity nebo zadržený text); tento koncept nepokrývá celou událost."
     },
     "PersonCredentials_tsx_copy": {
       "title": "Documents and certificates",

@@ -15381,7 +15381,11 @@
       "err_pending_change_exists": "Una proposta attende già una decisione.",
       "err_share_consent_required": "La ricezione automatica richiede un riferimento del consenso alla condivisione.",
       "err_profile_mismatch": "Il dispositivo non ha un modello e un profilo file descritti per la lettura automatica.",
-      "err_file_settings_unavailable": "La scansione dei file non è configurata; non è stato ricevuto nulla."
+      "err_file_settings_unavailable": "La scansione dei file non è configurata; non è stato ricevuto nulla.",
+      "err_intake_not_reviewed": "Questo pacchetto proviene da una ricezione automatica che nessuno ha accettato per la revisione; non può essere copiato.",
+      "minimiseCaveat": "La rimozione è automatica e approssimativa; non è una revisione completa della privacy.",
+      "aiUncited": "La bozza non cita alcuna riga della cronologia, quindi non è verificabile: INCOMPLETA.",
+      "aiPartial": "Non tutte le righe sono andate al modello (limiti o testo trattenuto); questa bozza non copre l'intero evento."
     },
     "PersonCredentials_tsx_copy": {
       "title": "Documents and certificates",

@@ -365,7 +365,8 @@
       "vdr_ai_disabled": "El resumen IA de VDR está desactivado para esta empresa. Solo se activa cuando una segunda persona aprueba el ajuste.",
       "intake_duplicate": "Esta exportación ya se recibió para este dispositivo; el mismo paquete nunca se recibe dos veces.",
       "intake_format_invalid": "La exportación no es un CSV derivado de POSEIDON legible (cabecera, columnas, valores o filas duplicadas).",
-      "intake_too_large": "La exportación supera el límite de la recepción automática."
+      "intake_too_large": "La exportación supera el límite de la recepción automática.",
+      "intake_not_reviewed": "Este paquete procede de una recepción automática que nadie ha aceptado para revisión; no se puede copiar."
     }
   },
   "code": {

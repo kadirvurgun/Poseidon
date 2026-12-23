@@ -15381,7 +15381,11 @@
       "err_pending_change_exists": "Már vár egy javaslat döntésre.",
       "err_share_consent_required": "Az automatikus átvételhez megosztási hozzájárulás hivatkozása kell.",
       "err_profile_mismatch": "Az eszköznek nincs leírt modellje és fájlprofilja az automatikus olvasáshoz.",
-      "err_file_settings_unavailable": "A fájlvizsgálat nincs beállítva; semmi sem került átvételre."
+      "err_file_settings_unavailable": "A fájlvizsgálat nincs beállítva; semmi sem került átvételre.",
+      "err_intake_not_reviewed": "Ez a csomag olyan automatikus átvételből származik, amelyet senki sem fogadott el felülvizsgálatra; nem másolható.",
+      "minimiseCaveat": "Az eltávolítás automatikus és legjobb szándékú; nem teljes adatvédelmi felülvizsgálat.",
+      "aiUncited": "A vázlat nem hivatkozik az idővonal egyetlen sorára sem, ezért nem ellenőrizhető: HIÁNYOS.",
+      "aiPartial": "Nem minden sor került a modellhez (korlátok vagy visszatartott szöveg); ez a vázlat nem fedi le a teljes eseményt."
     },
     "PersonCredentials_tsx_copy": {
       "title": "Documents and certificates",
