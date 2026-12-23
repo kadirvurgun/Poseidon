@@ -16493,7 +16493,9 @@
       "workorder-release": "Arbeitsaufträge freigeben",
       "workorder-verify": "Arbeitsaufträge verifizieren",
       "workorder-write": "Arbeitsaufträge bearbeiten",
-      "workspace-search": "Arbeitsbereich durchsuchen"
+      "workspace-search": "Arbeitsbereich durchsuchen",
+      "vdr-settings-draft": "VDR-Automatisierungseinstellungen vorschlagen",
+      "vdr-settings-approve": "VDR-Automatisierungseinstellungen genehmigen"
     },
     "PermissionDescription_copy": {
       "ai-copilot-read": "Kann den KI-Copiloten um Vorschläge und Zusammenfassungen bitten; die Ergebnisse sind nur beratend und ersetzen niemals Entscheidungen.",
@@ -16943,7 +16945,9 @@
       "workorder-release": "Kann einen vorbereiteten Arbeitsauftrag zur Ausführung freigeben.",
       "workorder-verify": "Kann prüfen und persönlich verifizieren, dass Aufgaben von Arbeitsaufträgen korrekt ausgeführt wurden.",
       "workorder-write": "Kann Arbeitsaufträge anlegen und deren Angaben aktualisieren.",
-      "workspace-search": "Kann eine allgemeine Suche über alle Datensätze ausführen, die er oder sie sehen darf."
+      "workspace-search": "Kann eine allgemeine Suche über alle Datensätze ausführen, die er oder sie sehen darf.",
+      "vdr-settings-draft": "Die VDR-Automatisierungsschalter des Unternehmens mit Begründung vorschlagen; nichts wird aktiviert, bis eine andere Person genehmigt.",
+      "vdr-settings-approve": "Eine von einer anderen Person vorgeschlagene VDR-Automatisierungseinstellung genehmigen oder ablehnen."
     },
     "DefectFieldsForm_tsx_copy": {
       "fieldError": "Korrigieren oder löschen Sie den Wert oder markieren Sie ihn als unbekannt."

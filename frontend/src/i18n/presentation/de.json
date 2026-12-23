@@ -1535,7 +1535,8 @@
     "s123": "Betrifft die Änderung diesen Bereich: Ausrüstung?",
     "s124": "Betrifft die Änderung diesen Bereich: Schulung?",
     "s125": "Betrifft die Änderung diesen Bereich: Vorschriften?",
-    "s126": "FIKTIV Beispiel für Tests. Codes folgen UN/LOCODE; das Unternehmen prüft und genehmigt seine eigene Liste."
+    "s126": "FIKTIV Beispiel für Tests. Codes folgen UN/LOCODE; das Unternehmen prüft und genehmigt seine eigene Liste.",
+    "s127": "FIKTIV Pausenregel für Berichtszeitpläne für Tests"
   },
   "uatScenario": {
     "S_UAT_01": {

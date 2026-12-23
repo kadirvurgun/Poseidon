@@ -16493,7 +16493,9 @@
       "workorder-release": "Vapauta työmääräykset",
       "workorder-verify": "Vahvista työmääräykset",
       "workorder-write": "Muokkaa työmääräyksiä",
-      "workspace-search": "Hae työtilasta"
+      "workspace-search": "Hae työtilasta",
+      "vdr-settings-draft": "Ehdota VDR-automaation asetuksia",
+      "vdr-settings-approve": "Hyväksy VDR-automaation asetukset"
     },
     "PermissionDescription_copy": {
       "ai-copilot-read": "Voi pyytää tekoälyavustajalta ehdotuksia ja yhteenvetoja; tulokset ovat neuvoa-antavia eivätkä koskaan korvaa päätöksiä.",
@@ -16943,7 +16945,9 @@
       "workorder-release": "Voi vapauttaa valmistellun työmääräyksen suoritettavaksi.",
       "workorder-verify": "Voi tarkastaa ja itse vahvistaa, että työmääräyksen tehtävät tehtiin oikein.",
       "workorder-write": "Voi luoda työmääräyksiä ja päivittää niiden tietoja.",
-      "workspace-search": "Voi tehdä yleishaun niistä tietueista, joiden tarkasteluun hänellä on oikeus."
+      "workspace-search": "Voi tehdä yleishaun niistä tietueista, joiden tarkasteluun hänellä on oikeus.",
+      "vdr-settings-draft": "Ehdota yrityksen VDR-automaation kytkimiä perusteluineen; mitään ei oteta käyttöön ennen kuin toinen henkilö hyväksyy.",
+      "vdr-settings-approve": "Hyväksy tai hylkää toisen henkilön ehdottama VDR-automaation asetus."
     },
     "DefectFieldsForm_tsx_copy": {
       "fieldError": "Korjaa tai tyhjennä arvo tai merkitse se tuntemattomaksi."

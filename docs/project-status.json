@@ -1,4 +1,23 @@
 {
+  "x": {
+    "state": "INTEGRATED_LOCALLY_VERIFIED_CI_PENDING_NOT_ACCEPTED",
+    "branch": "integration/uat-20261224",
+    "base": "integration/po-uat2-20261207@c341c22b",
+    "report": "docs/phases/UAT-BUNDLE-20261224.md",
+    "verification": {
+      "dotnet_build": "PASS_0_ERRORS",
+      "domain_tests": "PASS_3442_OF_3442",
+      "ef_pending_model": "PASS_NO_CHANGES",
+      "tsc": "PASS_EXIT_0",
+      "eslint_changed": "PASS_EXIT_0",
+      "vitest_full": "5953_OF_5964_FIRST_RUN_3_REAL_FIXED_8_TIMEOUTS_PASS_ON_RERUN",
+      "api_pg": "DEFERRED_TO_CI",
+      "independent_qa": "ACCEPT_WITH_FIXES_FIXED",
+      "required_ci": "PENDING"
+    },
+    "accepted_tasks_added": 0,
+    "accepted_story_points_added": 0
+  },
   "po6_c_language_20261223": {
     "state": "AUTHORED_LOCALLY_VERIFIED_NOT_ACCEPTED",
     "branch": "fix/po6-c-language-20261223",

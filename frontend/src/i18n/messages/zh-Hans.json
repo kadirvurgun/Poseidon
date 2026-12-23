@@ -16493,7 +16493,9 @@
       "workorder-release": "下达工单",
       "workorder-verify": "核实工单",
       "workorder-write": "编辑工单",
-      "workspace-search": "搜索工作区"
+      "workspace-search": "搜索工作区",
+      "vdr-settings-draft": "提议 VDR 自动化设置",
+      "vdr-settings-approve": "批准 VDR 自动化设置"
     },
     "PermissionDescription_copy": {
       "ai-copilot-read": "可向 AI 助手请求建议和摘要；输出仅供参考，绝不替代决定。",
@@ -16943,7 +16945,9 @@
       "workorder-release": "可将已准备的工单下达执行。",
       "workorder-verify": "可检查并由本人核实工单任务已正确完成。",
       "workorder-write": "可创建工单并更新其详情。",
-      "workspace-search": "可在本人有权查看的记录中进行全面搜索。"
+      "workspace-search": "可在本人有权查看的记录中进行全面搜索。",
+      "vdr-settings-draft": "附理由提议公司的 VDR 自动化开关；在另一人批准之前不会启用任何内容。",
+      "vdr-settings-approve": "批准或拒绝由他人提议的 VDR 自动化设置。"
     },
     "DefectFieldsForm_tsx_copy": {
       "fieldError": "请更正或清除该值，或将其标记为“未知”。"

@@ -16493,7 +16493,9 @@
       "workorder-release": "Uvoľňovať pracovné príkazy",
       "workorder-verify": "Overovať pracovné príkazy",
       "workorder-write": "Upravovať pracovné príkazy",
-      "workspace-search": "Vyhľadávať v pracovnom priestore"
+      "workspace-search": "Vyhľadávať v pracovnom priestore",
+      "vdr-settings-draft": "Navrhnúť nastavenia automatizácie VDR",
+      "vdr-settings-approve": "Schváliť nastavenia automatizácie VDR"
     },
     "PermissionDescription_copy": {
       "ai-copilot-read": "Môže žiadať AI kopilota o návrhy a zhrnutia; výstupy majú len odporúčací charakter a nikdy nenahrádzajú rozhodnutia.",
@@ -16943,7 +16945,9 @@
       "workorder-release": "Môže uvoľniť pripravený pracovný príkaz na vykonanie.",
       "workorder-verify": "Môže kontrolovať a osobne overiť, že úlohy pracovného príkazu boli vykonané správne.",
       "workorder-write": "Môže vytvárať pracovné príkazy a aktualizovať ich údaje.",
-      "workspace-search": "Môže vykonávať všeobecné vyhľadávanie v záznamoch, na ktoré má oprávnenie."
+      "workspace-search": "Môže vykonávať všeobecné vyhľadávanie v záznamoch, na ktoré má oprávnenie.",
+      "vdr-settings-draft": "Navrhnúť prepínače automatizácie VDR spoločnosti s odôvodnením; nič sa nezapne, kým to neschváli iná osoba.",
+      "vdr-settings-approve": "Schváliť alebo zamietnuť nastavenie automatizácie VDR navrhnuté inou osobou."
     },
     "DefectFieldsForm_tsx_copy": {
       "fieldError": "Opravte alebo vymažte hodnotu, alebo ju označte ako neznámu."

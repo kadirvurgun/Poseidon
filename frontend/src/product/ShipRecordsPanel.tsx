@@ -376,7 +376,7 @@ function RecordForm({ ctx, fields, record, open, onCancel }: { ctx: Ctx; fields:
         {/* PO6-D: the add button keeps the height of a small button: it stands in a row of its own and is never stretched by the grid of the form. */}
         {amounts.length < 100 && <div className="technical-actions" data-add-amount=""><Button type="button" variant="outline" size="sm" onClick={() => setAmounts(x => [...x, { by: 'tank', tankId: '', name: '', quantity: '', unit: kind === 'BWM' ? 'm3' : '', quality: 'MEASURED' }])}>{v.addAmount}</Button></div>}
         {invalid.includes('amounts') && <small data-invalid>{v.required}</small>}</div></RecordFormSection>}
-      <FormActionBar language={ctx.language} onCancel={cancel} saveDisabled={disabled}/>
+      <FormActionBar language={ctx.language} onCancel={cancel} saveDisabled={disabled} problems={problems}/>
     </form></details>
 }
 

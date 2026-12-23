@@ -1535,7 +1535,8 @@
     "s123": "Le changement affecte-t-il ce domaine : équipements ?",
     "s124": "Le changement affecte-t-il ce domaine : formation ?",
     "s125": "Le changement affecte-t-il ce domaine : réglementation ?",
-    "s126": "FICTIF exemple pour les tests. Les codes suivent UN/LOCODE ; l'entreprise vérifie et approuve sa propre liste."
+    "s126": "FICTIF exemple pour les tests. Les codes suivent UN/LOCODE ; l'entreprise vérifie et approuve sa propre liste.",
+    "s127": "FICTIF règle de suspension des planifications de rapports pour les tests"
   },
   "uatScenario": {
     "S_UAT_01": {

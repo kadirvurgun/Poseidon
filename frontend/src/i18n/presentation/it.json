@@ -1535,7 +1535,8 @@
     "s123": "La modifica riguarda quest'area: attrezzature?",
     "s124": "La modifica riguarda quest'area: formazione?",
     "s125": "La modifica riguarda quest'area: normativa?",
-    "s126": "FITTIZIO esempio per i test. I codici seguono UN/LOCODE; l'azienda verifica e approva il proprio elenco."
+    "s126": "FITTIZIO esempio per i test. I codici seguono UN/LOCODE; l'azienda verifica e approva il proprio elenco.",
+    "s127": "FITTIZIO regola di sospensione delle pianificazioni dei report per i test"
   },
   "uatScenario": {
     "S_UAT_01": {

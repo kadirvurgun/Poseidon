@@ -1535,7 +1535,8 @@
     "s123": "Değişiklik şu alanı etkiliyor mu: teçhizat?",
     "s124": "Değişiklik şu alanı etkiliyor mu: eğitim?",
     "s125": "Değişiklik şu alanı etkiliyor mu: mevzuat?",
-    "s126": "KURGUSAL test için örnek. Kodlar UN/LOCODE'a uyar; şirket kendi listesini kontrol eder ve onaylar."
+    "s126": "KURGUSAL test için örnek. Kodlar UN/LOCODE'a uyar; şirket kendi listesini kontrol eder ve onaylar.",
+    "s127": "KURGUSAL test için rapor zamanlamalarının duraklatma kuralı"
   },
   "uatScenario": {
     "S_UAT_01": {

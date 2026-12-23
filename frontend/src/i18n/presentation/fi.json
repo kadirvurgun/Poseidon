@@ -1535,7 +1535,8 @@
     "s123": "Vaikuttaako muutos tähän alueeseen: laitteet?",
     "s124": "Vaikuttaako muutos tähän alueeseen: koulutus?",
     "s125": "Vaikuttaako muutos tähän alueeseen: säädökset?",
-    "s126": "KUVITELTU esimerkki testausta varten. Koodit noudattavat UN/LOCODEa; yritys tarkistaa ja hyväksyy oman luettelonsa."
+    "s126": "KUVITELTU esimerkki testausta varten. Koodit noudattavat UN/LOCODEa; yritys tarkistaa ja hyväksyy oman luettelonsa.",
+    "s127": "KUVITELTU raporttiaikataulujen keskeytyssääntö testausta varten"
   },
   "uatScenario": {
     "S_UAT_01": {

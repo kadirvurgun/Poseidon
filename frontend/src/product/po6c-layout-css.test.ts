@@ -38,9 +38,10 @@ it('wraps the grid commands as one group at the end of the toolbar line', () => 
   expect(read('../components/patterns/patterns.css')).toMatch(/\.data-table__toolbar > \.data-table__toolbar-spacer \{ flex: 1 1 0;/)
 })
 
-it('cuts long job numbers and audit correlation ids with an ellipsis instead of overflowing', () => {
+it('cuts long job numbers with an ellipsis and wraps audit correlation ids whole instead of overflowing', () => {
   expect(read('tug.css')).toMatch(/\.tug-job-number \{[^}]*text-overflow: ellipsis[^}]*white-space: nowrap/)
-  expect(read('audit-enterprise.css')).toMatch(/code\.audit-correlation \{[^}]*text-overflow:ellipsis[^}]*white-space:nowrap/)
+  // PO6-D (integration 24.12) supersedes the PO6-C ellipsis: the id is shown whole, wrapped inside its column, with a copy button; the title still carries it.
+  expect(read('audit-enterprise.css')).toMatch(/\.audit-correlation \{[^}]*white-space:normal[^}]*overflow-wrap:anywhere/)
 })
 
 it('lets the company rule detail shrink to the page instead of scrolling sideways', () => {

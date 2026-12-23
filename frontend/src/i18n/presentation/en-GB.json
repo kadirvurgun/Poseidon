@@ -1535,7 +1535,8 @@
     "s123": "Does the change affect this area: equipment?",
     "s124": "Does the change affect this area: training?",
     "s125": "Does the change affect this area: regulatory?",
-    "s126": "FICTIONAL example for testing. Codes follow UN/LOCODE; the company checks and approves its own list."
+    "s126": "FICTIONAL example for testing. Codes follow UN/LOCODE; the company checks and approves its own list.",
+    "s127": "FICTIONAL pause rule of report schedules for testing"
   },
   "uatScenario": {
     "S_UAT_01": {

@@ -152,7 +152,7 @@ const planTopicCopy = localizedCopy('RegulatoryPlanTopics_copy')
 export function planTopic(language: Locale, item: { id: string; topic: string }): string {
   const own = (planTopicCopy.en as Record<string, string>)[item.id]
   // PO6-C keeps its own regPlan catalogue (lib/seed-text): a topic this catalogue does not know is read there before it is shown as stored.
-  return own !== undefined && own === item.topic ? (planTopicCopy[language] as Record<string, string>)[item.id] ?? item.topic : seedPlanTopic(item.id, item.topic, language)
+  return own !== undefined && own === item.topic ? (planTopicCopy[language] as Record<string, string>)[item.id] ?? seedPlanTopic(item.id, item.topic, language) : seedPlanTopic(item.id, item.topic, language)
 }
 const coverageKey = (r: Coverage) => r.family + '|' + (r.clause ?? '')
 function CoverageTable({ rows, ...view }: View & { rows: Coverage[] }) {

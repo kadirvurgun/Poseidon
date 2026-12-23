@@ -1535,7 +1535,8 @@
     "s123": "¿Afecta el cambio a esta área: equipos?",
     "s124": "¿Afecta el cambio a esta área: formación?",
     "s125": "¿Afecta el cambio a esta área: normativa?",
-    "s126": "FICTICIO ejemplo para pruebas. Los códigos siguen UN/LOCODE; la empresa revisa y aprueba su propia lista."
+    "s126": "FICTICIO ejemplo para pruebas. Los códigos siguen UN/LOCODE; la empresa revisa y aprueba su propia lista.",
+    "s127": "FICTICIO regla de pausa de las programaciones de informes para pruebas"
   },
   "uatScenario": {
     "S_UAT_01": {

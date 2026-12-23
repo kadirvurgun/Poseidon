@@ -1535,7 +1535,8 @@
     "s123": "Ovplyvňuje zmena túto oblasť: vybavenie?",
     "s124": "Ovplyvňuje zmena túto oblasť: výcvik?",
     "s125": "Ovplyvňuje zmena túto oblasť: predpisy?",
-    "s126": "FIKTÍVNE príklad na testovanie. Kódy zodpovedajú UN/LOCODE; spoločnosť svoj zoznam kontroluje a schvaľuje."
+    "s126": "FIKTÍVNE príklad na testovanie. Kódy zodpovedajú UN/LOCODE; spoločnosť svoj zoznam kontroluje a schvaľuje.",
+    "s127": "FIKTÍVNE pravidlo pozastavenia plánov zostáv na testovanie"
   },
   "uatScenario": {
     "S_UAT_01": {

@@ -16493,7 +16493,9 @@
       "workorder-release": "Liberar ordens de serviço",
       "workorder-verify": "Verificar ordens de serviço",
       "workorder-write": "Editar ordens de serviço",
-      "workspace-search": "Pesquisar na área de trabalho"
+      "workspace-search": "Pesquisar na área de trabalho",
+      "vdr-settings-draft": "Propor configurações de automação do VDR",
+      "vdr-settings-approve": "Aprovar configurações de automação do VDR"
     },
     "PermissionDescription_copy": {
       "ai-copilot-read": "Pode pedir sugestões e resumos ao copiloto de IA; os resultados são apenas consultivos e nunca substituem decisões.",
@@ -16943,7 +16945,9 @@
       "workorder-release": "Pode liberar para execução uma ordem de serviço preparada.",
       "workorder-verify": "Pode inspecionar e verificar pessoalmente que as tarefas das ordens de serviço foram executadas corretamente.",
       "workorder-write": "Pode criar ordens de serviço e atualizar seus detalhes.",
-      "workspace-search": "Pode fazer uma pesquisa geral nos registros que está autorizado a ver."
+      "workspace-search": "Pode fazer uma pesquisa geral nos registros que está autorizado a ver.",
+      "vdr-settings-draft": "Propor as chaves de automação do VDR da empresa com um motivo; nada é ativado até que outra pessoa aprove.",
+      "vdr-settings-approve": "Aprovar ou rejeitar uma configuração de automação do VDR proposta por outra pessoa."
     },
     "DefectFieldsForm_tsx_copy": {
       "fieldError": "Corrija ou apague o valor, ou marque-o como desconhecido."

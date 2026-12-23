@@ -16493,7 +16493,9 @@
       "workorder-release": "Munkautasítások kiadása",
       "workorder-verify": "Munkautasítások ellenőrzése",
       "workorder-write": "Munkautasítások szerkesztése",
-      "workspace-search": "Keresés a munkaterületen"
+      "workspace-search": "Keresés a munkaterületen",
+      "vdr-settings-draft": "VDR-automatizálási beállítások javaslása",
+      "vdr-settings-approve": "VDR-automatizálási beállítások jóváhagyása"
     },
     "PermissionDescription_copy": {
       "ai-copilot-read": "Javaslatokat és összefoglalókat kérhet az AI-asszisztenstől; ezek csak tájékoztató jellegűek, és soha nem helyettesítik a döntéseket.",
@@ -16943,7 +16945,9 @@
       "workorder-release": "Végrehajtásra kiadhat egy elkészített munkautasítást.",
       "workorder-verify": "Megvizsgálhatja, és személyesen igazolhatja, hogy a munkautasítás feladatait helyesen végezték el.",
       "workorder-write": "Munkautasításokat hozhat létre, és frissítheti azok adatait.",
-      "workspace-search": "Általános keresést futtathat azokban a nyilvántartásokban, amelyek megtekintésére jogosult."
+      "workspace-search": "Általános keresést futtathat azokban a nyilvántartásokban, amelyek megtekintésére jogosult.",
+      "vdr-settings-draft": "A vállalat VDR-automatizálási kapcsolóinak javaslása indoklással; semmi sem kapcsol be, amíg egy másik személy jóvá nem hagyja.",
+      "vdr-settings-approve": "Egy másik személy által javasolt VDR-automatizálási beállítás jóváhagyása vagy elutasítása."
     },
     "DefectFieldsForm_tsx_copy": {
       "fieldError": "Javítsa vagy törölje az értéket, vagy jelölje ismeretlenként."

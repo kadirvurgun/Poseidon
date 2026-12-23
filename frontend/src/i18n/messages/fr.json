@@ -16493,7 +16493,9 @@
       "workorder-release": "Lancer les ordres de travail",
       "workorder-verify": "Vérifier les ordres de travail",
       "workorder-write": "Modifier les ordres de travail",
-      "workspace-search": "Rechercher dans l’espace de travail"
+      "workspace-search": "Rechercher dans l’espace de travail",
+      "vdr-settings-draft": "Proposer les paramètres d'automatisation du VDR",
+      "vdr-settings-approve": "Approuver les paramètres d'automatisation du VDR"
     },
     "PermissionDescription_copy": {
       "ai-copilot-read": "Peut demander des suggestions et des synthèses au copilote IA ; les résultats sont indicatifs et ne remplacent jamais les décisions.",
@@ -16943,7 +16945,9 @@
       "workorder-release": "Peut lancer l’exécution d’un ordre de travail préparé.",
       "workorder-verify": "Peut inspecter et vérifier personnellement que les tâches d’un ordre de travail ont été correctement réalisées.",
       "workorder-write": "Peut créer des ordres de travail et mettre à jour leurs informations.",
-      "workspace-search": "Peut effectuer une recherche générale parmi les enregistrements qu’il est autorisé à consulter."
+      "workspace-search": "Peut effectuer une recherche générale parmi les enregistrements qu’il est autorisé à consulter.",
+      "vdr-settings-draft": "Proposer les commutateurs d'automatisation VDR de l'entreprise avec un motif ; rien n'est activé tant qu'une autre personne n'a pas approuvé.",
+      "vdr-settings-approve": "Approuver ou rejeter un paramètre d'automatisation VDR proposé par une autre personne."
     },
     "DefectFieldsForm_tsx_copy": {
       "fieldError": "Corrigez ou effacez la valeur, ou cochez « Inconnu »."

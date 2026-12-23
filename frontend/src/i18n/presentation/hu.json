@@ -1535,7 +1535,8 @@
     "s123": "Érinti a változás ezt a területet: berendezések?",
     "s124": "Érinti a változás ezt a területet: képzés?",
     "s125": "Érinti a változás ezt a területet: szabályozás?",
-    "s126": "FIKTÍV példa teszteléshez. A kódok az UN/LOCODE-ot követik; a vállalat saját listáját ellenőrzi és jóváhagyja."
+    "s126": "FIKTÍV példa teszteléshez. A kódok az UN/LOCODE-ot követik; a vállalat saját listáját ellenőrzi és jóváhagyja.",
+    "s127": "FIKTÍV jelentésütemezések szüneteltetési szabálya teszteléshez"
   },
   "uatScenario": {
     "S_UAT_01": {

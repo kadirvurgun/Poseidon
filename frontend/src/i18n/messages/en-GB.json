@@ -16493,7 +16493,9 @@
       "workorder-release": "Release work orders",
       "workorder-verify": "Verify work orders",
       "workorder-write": "Edit work orders",
-      "workspace-search": "Search workspace"
+      "workspace-search": "Search workspace",
+      "vdr-settings-draft": "Propose VDR automation settings",
+      "vdr-settings-approve": "Approve VDR automation settings"
     },
     "PermissionDescription_copy": {
       "ai-copilot-read": "Can ask the AI copilot for suggestions and summaries; outputs are advisory and never replace decisions.",
@@ -16943,7 +16945,9 @@
       "workorder-release": "Can release a prepared work order for execution.",
       "workorder-verify": "Can inspect and personally verify that work order tasks were done correctly.",
       "workorder-write": "Can create work orders and update their details.",
-      "workspace-search": "Can run a general search across records they are authorised to see."
+      "workspace-search": "Can run a general search across records they are authorised to see.",
+      "vdr-settings-draft": "Propose the company's VDR automation switches with a reason; nothing is enabled until another person approves.",
+      "vdr-settings-approve": "Approve or reject a VDR automation setting proposed by another person."
     },
     "DefectFieldsForm_tsx_copy": {
       "fieldError": "Correct or clear the value, or mark it as Unknown."

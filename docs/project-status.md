@@ -1,5 +1,8 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## UAT-BUNDLE-20261224 — integration wave 2 (23.12.2026)
+- `integration/uat-20261224`: PO6 A–D, UI align, UXF-10, NP-04/08/10/15, VDR phases 2–3 and the crew 40P01 fix merged into one bundle; conflicts resolved keeping both sides, OpenAPI exported again. Local: build 0, Domain 3442/3442, EF model clean, tsc/eslint 0, vitest green after fixes (timeouts only). Independent QA ACCEPT_WITH_FIXES, fixes applied. Integration package, not accepted. Details: `docs/phases/UAT-BUNDLE-20261224.md`.
+
 ## PO6-C — Ham kodlar, İngilizce metin ve yanıltıcı durumlar (PO UAT 23.12.2026); yerel doğrulandı, kabul edilmedi
 - Ortak kod→etiket katmanı (`codeWord`), 126 kod etiketi 17 dilde ve 13 backend dosyasının kod literallerini denetleyen test. Örnek kural metinleri, mevzuat planı konuları ve rol UAT senaryoları 17 dilde (yalnız bilinen kaynak metne eşleşince). Filo matrisinde "Veri yok" artık yeşil değil; başlık/menü uyumu; düzen düzeltmeleri (iş numarası, denetim kimliği ve sıralama, kural detayı, araç çubuğu, "Miktar ekle"). Yerel: tsc 0, eslint 0, hedefli vitest geçti. CI 51369273762 (13a10624) 7/7 yeşil. Bağımsız QA: ACCEPT WITH NOTES; MINOR bulgular düzeltildi. Tarayıcı ölçümü DEFERRED. Dal `fix/po6-c-language-20261223`. Ayrıntı: `docs/phases/PO6-C-20261223.md`.
 

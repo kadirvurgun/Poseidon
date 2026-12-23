@@ -16493,7 +16493,9 @@
       "workorder-release": "İş emrini serbest bırakma",
       "workorder-verify": "İş emrini doğrulama",
       "workorder-write": "İş emri düzenleme",
-      "workspace-search": "Çalışma alanında arama"
+      "workspace-search": "Çalışma alanında arama",
+      "vdr-settings-draft": "VDR otomasyon ayarlarını önerme",
+      "vdr-settings-approve": "VDR otomasyon ayarlarını onaylama"
     },
     "PermissionDescription_copy": {
       "ai-copilot-read": "Yapay zekâ asistanından öneri ve özet alabilir; öneriler bilgi amaçlıdır ve karar yerine geçmez.",
@@ -16943,7 +16945,9 @@
       "workorder-release": "Hazırlanan iş emrini uygulanmak üzere serbest bırakabilir.",
       "workorder-verify": "İş emrindeki işlerin doğru yapıldığını inceleyip kendisi doğrulayabilir.",
       "workorder-write": "İş emri oluşturup bilgilerini güncelleyebilir.",
-      "workspace-search": "Erişim yetkisi olduğu tüm kayıtlar içinde tek bir arama kutusundan genel arama yapabilir."
+      "workspace-search": "Erişim yetkisi olduğu tüm kayıtlar içinde tek bir arama kutusundan genel arama yapabilir.",
+      "vdr-settings-draft": "Şirketin VDR otomasyon anahtarlarını gerekçesiyle önerme; başka bir kişi onaylayana kadar hiçbir şey açılmaz.",
+      "vdr-settings-approve": "Başka bir kişinin önerdiği VDR otomasyon ayarını onaylama veya reddetme."
     },
     "DefectFieldsForm_tsx_copy": {
       "fieldError": "Değeri düzeltin veya silin; bilinmiyorsa Bilinmiyor’u işaretleyin."
