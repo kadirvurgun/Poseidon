@@ -111,6 +111,7 @@ public sealed class PoseidonDbContext(
     public DbSet<ReportDefinition> ReportDefinitions => Set<ReportDefinition>();
     public DbSet<ReportSchedule> ReportSchedules => Set<ReportSchedule>();
     public DbSet<ReportRun> ReportRuns => Set<ReportRun>();
+    public DbSet<ReportRunDelivery> ReportRunDeliveries => Set<ReportRunDelivery>();
     public DbSet<TenantBranding> TenantBrandings => Set<TenantBranding>();
     public DbSet<ValueMeasurement> ValueMeasurements => Set<ValueMeasurement>();
     public DbSet<LearningCard> LearningCards => Set<LearningCard>();
@@ -1057,6 +1058,7 @@ public sealed class PoseidonDbContext(
         model.Entity<ReportDefinition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<ReportSchedule>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<ReportRun>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<ReportRunDelivery>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<TenantBranding>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         ValueMeasurementStorage.Configure(model);
         model.Entity<ValueMeasurement>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);

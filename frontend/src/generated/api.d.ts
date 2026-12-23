@@ -13951,7 +13951,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; e-mail delivery is not configured. */
+        /** Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; the server also produces them on its own schedule. A run of an e-mailed schedule records its delivery state. */
         post: operations["ReportDueRunsProduce"];
         delete?: never;
         options?: never;
@@ -38548,6 +38548,7 @@ export interface components {
             /** Format: int32 */
             dueRuns: number;
             delivery: string;
+            emailAddressVerified: boolean;
         };
         ReportDefinitionCommand: {
             /** Format: uuid */
@@ -38640,6 +38641,8 @@ export interface components {
             failureCode: null | string;
             /** Format: int32 */
             rowCount: number;
+            deliveryState: null | string;
+            deliveryFailureCode: null | string;
         };
         ReportScheduleCommand: {
             /** Format: uuid */
@@ -38656,6 +38659,7 @@ export interface components {
             /** Format: int32 */
             monthDay: null | number;
             active: boolean;
+            emailDelivery?: null | boolean;
         };
         ReportScheduleDto: {
             /** Format: uuid */
@@ -38676,6 +38680,7 @@ export interface components {
             revision: number;
             /** Format: uint32 */
             version: number;
+            emailDelivery: boolean;
         };
         ReportSourceDto: {
             id: string;
@@ -42614,7 +42619,7 @@ export interface components {
         };
         StandardReportRowDto: {
             /** Format: uuid */
-            vesselId: string;
+            vesselId: null | string;
             /** Format: uuid */
             sourceId: string;
             cells: string[];

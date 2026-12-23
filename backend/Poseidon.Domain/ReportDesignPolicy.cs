@@ -5,7 +5,8 @@ namespace Poseidon.Domain;
 // v6 "report-builder", "saved-reports", "scheduled-reports" on top of the standard report library (55.01 RPT 01/04). A saved report is
 // one active standard report as its data source with a chosen subset of its columns, a vessel and period filter and an optional
 // grouping. It is always evaluated with the reader's own current rights: sharing a definition with a role shares the question,
-// never data. A schedule produces a run into the owner's in-app "ready reports" box; e-mail delivery is not configured.
+// never data. A schedule produces a run into the owner's in-app "ready reports" box (NP-10: on the server's own schedule) and, when the owner
+// asks, an e-mail to the owner's own verified address that names the report and links to it (no rows).
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ReportDesign([property: JsonRequired] string[] Columns, Guid? VesselId, int? PeriodDays, string? GroupBy)
 { public override string ToString() => nameof(ReportDesign); }
@@ -20,6 +21,15 @@ public static class ReportDesignPolicy
     public static readonly string[] Triggers = [Manual, Scheduled];
     public const string Ready = "READY", Refused = "REFUSED";
     public static readonly string[] RunStates = [Ready, Refused];
+    // NP-10 e-mail delivery of a scheduled run (to the owner's own verified address only).
+    public const string DeliveryPending = "PENDING", DeliverySent = "SENT", DeliveryFailed = "FAILED", DeliveryNotConfigured = "NOT_CONFIGURED";
+    public static readonly string[] DeliveryStates = [DeliveryPending, DeliverySent, DeliveryFailed, DeliveryNotConfigured];
+    public const string AddressUnavailable = "address_unavailable", Rejected = "rejected", Exhausted = "exhausted", OwnerUnavailable = "owner_unavailable";
+    // The report center says what really happens to a schedule: e-mail can be sent from this server, or only the in-app box is filled.
+    public const string DeliveryEmail = "EMAIL", DeliveryInAppOnly = "IN_APP_ONLY";
+    public const int MaxDeliveryAttempts = 3;
+    // Retry wait after a transient failure of the given attempt (1-based).
+    public static TimeSpan RetryAfter(int attempt) => TimeSpan.FromMinutes(attempt <= 1 ? 5 : 30);
     // Sharing a definition with roles changes what other people see in their list: tenant configuration (config.draft).
     public const string SharePermission = CompanyRulePolicy.DraftPermission;
     public const int MaxNameLength = 120, MaxShared = 9, MaxDefinitionsPerOwner = 100, MaxSchedulesPerOwner = 20, KeptRunsPerOwner = 20,
@@ -38,6 +48,8 @@ public static class ReportDesignPolicy
             if (design.GroupBy != null && !design.Columns.Contains(design.GroupBy)) errors["design.groupBy"] = ["unknown_code"];
             if (design.PeriodDays != null && (source.PeriodField == null || design.PeriodDays is < 1 or > MaxPeriodDays)) errors["design.periodDays"] = ["out_of_range"];
             if (design.VesselId == Guid.Empty) errors["design.vesselId"] = ["invalid_value"];
+            // NP-10: a company dataset (STD-10) has no vessel filter.
+            else if (design.VesselId != null && !source.Filters.Contains("vesselId")) errors["design.vesselId"] = ["not_allowed"];
         }
         if (shared == null || shared.Length > MaxShared || shared.Any(r => !roleCodes.Contains(r)) || shared.Distinct(StringComparer.Ordinal).Count() != shared.Length)
             errors["sharedRoles"] = ["unknown_code"];

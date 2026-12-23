@@ -93,18 +93,18 @@ public static class ManagementReviewEndpoints
 
     private static bool Writer(HttpContext h, TrustedActor a) => CanWrite(a) && CertificateRenewalEndpoints.Human(h, a);
     private static bool Steps(HttpContext h, TrustedActor a) => CanRead(a) && a.HasWriteAttribution && CertificateRenewalEndpoints.Human(h, a);
-    private static T Content<T>(string json) => JsonSerializer.Deserialize<T>(json, RiskCommands.Json) ?? throw new InvalidDataException("management_review_content_unavailable");
+    internal static T Content<T>(string json) => JsonSerializer.Deserialize<T>(json, RiskCommands.Json) ?? throw new InvalidDataException("management_review_content_unavailable");
     private static RiskOutcome Failed(ReviewStep s) => RiskOutcome.Fail(s.Failure switch { "invalid_request" => 400, "management_review_incomplete" or "linked_resource_unavailable" => 422, "permission_denied" or "separation_of_duties" => 403, _ => 409 }, s.Failure!, s.Missing.Length == 0 ? null : s.Missing);
     // With an active company in the session only that company's reviews exist for the caller.
-    private static IQueryable<ManagementReview> Visible(PoseidonDbContext db, TrustedActor a) => a.ActiveCompanyId is { } company ? db.ManagementReviews.Where(r => r.CompanyId == company) : db.ManagementReviews;
-    private static IQueryable<Company> Companies(PoseidonDbContext db, TrustedActor a) => a.ActiveCompanyId is { } company ? db.Companies.AsNoTracking().Where(c => c.Id == company) : db.Companies.AsNoTracking();
+    internal static IQueryable<ManagementReview> Visible(PoseidonDbContext db, TrustedActor a) => a.ActiveCompanyId is { } company ? db.ManagementReviews.Where(r => r.CompanyId == company) : db.ManagementReviews;
+    internal static IQueryable<Company> Companies(PoseidonDbContext db, TrustedActor a) => a.ActiveCompanyId is { } company ? db.Companies.AsNoTracking().Where(c => c.Id == company) : db.Companies.AsNoTracking();
     // Accounts hold no name (52.02): a person is offered with the role bundles of the membership.
     internal static ReviewPersonDto[] People(HttpContext h, Guid tenant) => [.. h.RequestServices.GetRequiredService<FederationSettings>().People(tenant)
         .Where(m => m.ActorKind == "Human" && ActorResolver.TrustedRoleContext(m.RoleReferences) != null).GroupBy(m => m.ActorId).Where(m => m.Count() == 1)
         .Select(m => new ReviewPersonDto(m.Key, [.. MembershipRoleBundles.All.Where(b => m.Single().RoleReferences!.Contains(b.RoleId.ToString("D"), StringComparer.OrdinalIgnoreCase)).Select(b => b.Code)]))
         .OrderBy(p => string.Join(',', p.Roles), StringComparer.Ordinal).ThenBy(p => p.Id)];
     // Only the newest revision of the plan, the minutes and every decision key.
-    private static IQueryable<ManagementReviewItem> Latest(PoseidonDbContext db) => db.ManagementReviewItems.AsNoTracking()
+    internal static IQueryable<ManagementReviewItem> Latest(PoseidonDbContext db) => db.ManagementReviewItems.AsNoTracking()
         .Where(i => !db.ManagementReviewItems.Any(n => n.ReviewId == i.ReviewId && n.Kind == i.Kind && n.ItemKey == i.ItemKey && n.ItemRevision > i.ItemRevision));
     private static Task<ReviewFact[]> Facts(PoseidonDbContext db, Guid review, CancellationToken ct) => db.ManagementReviewFacts.AsNoTracking().Where(f => f.ReviewId == review)
         .OrderBy(f => f.RecordedAt).ThenBy(f => f.Id).Select(f => new ReviewFact(f.Id, f.SessionId, f.Kind, f.OccurredAt, f.PersonId, f.Disposition, f.SupersedesId)).ToArrayAsync(ct);

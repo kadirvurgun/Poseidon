@@ -162,4 +162,17 @@ public sealed class ConfigReportsPolicyTests
         Assert.Equal(["vesselCode", "expiryDate"], table.Headers);
         Assert.Equal("MV-1", table.Rows[1][0]);
     }
+
+    [Fact]
+    [Trait("Requirement", "NP-10")]
+    public void A_company_dataset_takes_no_vessel_and_a_delivery_is_retried_at_most_three_times()
+    {
+        var reviews = StandardReports.Find(StandardReports.ManagementReview)!;
+        Assert.Equal(["not_allowed"], ReportDesignPolicy.Errors("FICTIONAL", new(["reviewNo"], Guid.NewGuid(), null, null), reviews, [], [])["design.vesselId"]);
+        Assert.Empty(ReportDesignPolicy.Errors("FICTIONAL", new(["reviewNo", "state"], null, 30, "state"), reviews, [], []));
+        Assert.Empty(ReportDesignPolicy.Errors("FICTIONAL", new(["vesselCode"], Guid.NewGuid(), null, null), StandardReports.Find(StandardReports.TugUtilization)!, [], []));
+        Assert.Equal(3, ReportDesignPolicy.MaxDeliveryAttempts);
+        Assert.True(ReportDesignPolicy.RetryAfter(1) < ReportDesignPolicy.RetryAfter(2));
+        Assert.Equal(["PENDING", "SENT", "FAILED", "NOT_CONFIGURED"], ReportDesignPolicy.DeliveryStates);
+    }
 }

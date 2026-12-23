@@ -20,7 +20,9 @@ import { localizeCsvHeader } from '../lib/csv-header'
 type Dashboard = { key: string; href: string; name: string; place: string; kind: 'role' | 'analysis' }
 type Loaded = { library: ReportLibrary; report?: StandardReport; result?: ReportResult; dashboards?: readonly EnterpriseDestination[] }
 type Common = { library: ReportLibrary; report: StandardReport; filter: ReportFilter; t: AnalyticsCopy; onNavigate: (href: string) => void }
-const codeColumns = ['vesselKind', 'dateState', 'verification', 'actionKind', 'dueState']
+// NP-10: the code columns of the new standard datasets too; SHORE in the vessel column is an office item (STD-07).
+const codeColumns = ['vesselKind', 'dateState', 'verification', 'actionKind', 'dueState', 'state', 'criticality', 'postponement', 'observation', 'jobType', 'downtimeType',
+  'lossOfHire', 'closureState', 'kind', 'endorsementExpiry']
 export const rowHref = (id: string, row: ReportRow) => id === 'STD-02' ? `/app/certificate-command-center/${row.vesselId}` :
   id === 'STD-05' ? `/app/safety-events?vessel=${row.vesselId}&event=${row.sourceId}` : `/app/fleet/${row.vesselId}`
 // RPT-01 (docs/analysis/product-ux-gap-20261211.md §2.1): dashboards are reached from the Reports area. The catalog lists the role
@@ -129,7 +131,7 @@ function ReportTable({ library, report, result, filter, t, onNavigate }: Common 
   const rows: Row[] = result.rows.map((row, index) => ({ key: result.offset + index, row }))
   const known = (r: Row, i: number) => !r.row.withheld.includes(result.columns[i]) && r.row.cells[i] !== null
   const shown = (r: Row, i: number) => { const column = result.columns[i], cell = r.row.cells[i]
-    return r.row.withheld.includes(column) ? t.withheld : cell === null ? t.unknown : codeColumns.includes(column) ? word(t, 'val_', cell) : cell }
+    return r.row.withheld.includes(column) ? t.withheld : cell === null ? t.unknown : codeColumns.includes(column) || column === 'vesselCode' && cell === 'SHORE' ? word(t, 'val_', cell) : cell }
   const columns: GridColumn<Row>[] = result.columns.map((column, i) => ({ key: column, header: word(t, 'col_', column), sortable: true, keep: i === 0 || undefined,
     value: r => known(r, i) ? shown(r, i) : null, text: r => shown(r, i),
     cell: r => i === 0 ? <Button variant="link" onClick={() => onNavigate(rowHref(report.id, r.row))}>{shown(r, i)}</Button>

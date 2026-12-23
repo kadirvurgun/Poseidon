@@ -41068,7 +41068,7 @@
         "tags": [
           "Poseidon.Api"
         ],
-        "summary": "Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; e-mail delivery is not configured.",
+        "summary": "Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; the server also produces them on its own schedule. A run of an e-mailed schedule records its delivery state.",
         "operationId": "ReportDueRunsProduce",
         "requestBody": {
           "content": {
@@ -140238,7 +140238,8 @@
           "canShare",
           "canExport",
           "dueRuns",
-          "delivery"
+          "delivery",
+          "emailAddressVerified"
         ],
         "type": "object",
         "properties": {
@@ -140278,6 +140279,9 @@
           },
           "delivery": {
             "type": "string"
+          },
+          "emailAddressVerified": {
+            "type": "boolean"
           }
         }
       },
@@ -140595,7 +140599,9 @@
           "producedAt",
           "state",
           "failureCode",
-          "rowCount"
+          "rowCount",
+          "deliveryState",
+          "deliveryFailureCode"
         ],
         "type": "object",
         "properties": {
@@ -140639,6 +140645,18 @@
           "rowCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "deliveryState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "deliveryFailureCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -140693,6 +140711,12 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "emailDelivery": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -140708,7 +140732,8 @@
           "nextRunAt",
           "lastRunAt",
           "revision",
-          "version"
+          "version",
+          "emailDelivery"
         ],
         "type": "object",
         "properties": {
@@ -140758,6 +140783,9 @@
           "version": {
             "type": "integer",
             "format": "uint32"
+          },
+          "emailDelivery": {
+            "type": "boolean"
           }
         }
       },
@@ -156479,7 +156507,10 @@
         "type": "object",
         "properties": {
           "vesselId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "sourceId": {

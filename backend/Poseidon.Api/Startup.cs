@@ -108,6 +108,10 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddHostedService(sp => sp.GetRequiredService<DueNoticeEvaluator>());
         services.AddSingleton<NoticeDeliveryDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<NoticeDeliveryDispatcher>());
+        // NP-10: scheduled reports produced on the server's clock with the owner's current rights, and their e-mail over the same SMTP settings.
+        services.AddSingleton((configuration.GetSection("ReportSchedules").Get<ReportScheduleSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new()).Validated());
+        services.AddSingleton<ReportScheduleWorker>();
+        services.AddHostedService(sp => sp.GetRequiredService<ReportScheduleWorker>());
         // NP-07: web push over VAPID. Without keys it is NOT_CONFIGURED; the private key comes from an operator secret reference only.
         services.AddSingleton(WebPushVapid.From(configuration.GetSection("WebPush").Get<WebPushSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new(), Environment.GetEnvironmentVariable));
         WebPushSender.Register(services);
