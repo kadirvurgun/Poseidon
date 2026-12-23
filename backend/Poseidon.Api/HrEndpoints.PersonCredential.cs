@@ -35,7 +35,10 @@ public sealed record PersonCredentialSaveCommand(uint? ExpectedVersion, string? 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PersonCredentialStepCommand(uint? ExpectedVersion, string? Reason);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record PersonCredentialVerifyCommand(uint? ExpectedVersion, long? CredentialRevision, string? Decision, string? ReasonCode, string? Rationale, Guid? EvidenceFileId);
+// AuthorityId (UAT 23.12): the CredentialVerification appointment under which a Verified decision is given; without it the server takes the one appointment
+// the verifier holds now (the lowest id when several). A Verified decision without any current appointment is recorded but never counts as current.
+public sealed record PersonCredentialVerifyCommand(uint? ExpectedVersion, long? CredentialRevision, string? Decision, string? ReasonCode, string? Rationale, Guid? EvidenceFileId,
+    Guid? AuthorityId = null);
 
 public static partial class HrEndpoints
 {
@@ -255,9 +258,20 @@ public static partial class HrEndpoints
         if (row.EvidenceFileId != cmd.EvidenceFileId || !await c.Db.PersonCredentialFiles.AnyAsync(f => f.Id == cmd.EvidenceFileId && f.CredentialId == row.Id && f.State == "CleanTransport", c.Ct))
             return Outcome.Fail(403, "credential_document_required");
         if ((await Declarers(c.Db, row, c.Ct)).Contains(c.ActorId)) return Outcome.Fail(403, "separation_of_duties");
+        // NP-02 rule on person documents: a Verified decision records the verifier's current CredentialVerification appointment; readiness counts it only
+        // while that appointment lasts (PersonCredentialFacts.AuthorizedAsync). A named appointment that the verifier does not hold now is refused.
+        CrewAuthority? authority = null;
+        if (cmd.Decision == PersonCredentialDecisions.Verified)
+        {
+            var held = CrewAuthorityResolver.ResolveAnyVessel(c.Http.RequestServices.GetRequiredService<FederationSettings>(), c.Actor, CrewAuthorityResolver.CredentialVerification, c.Now);
+            if (cmd.AuthorityId is { } named && (authority = held.SingleOrDefault(g => g.Id == named)) == null) return Outcome.Fail(403, "authority_not_current");
+            authority ??= held.OrderBy(g => g.Id).FirstOrDefault();
+        }
+        else if (cmd.AuthorityId != null) return Outcome.Fail(400, "validation_failed", new() { ["authorityId"] = ["only_with_verified"] });
         var sequence = await c.Db.PersonCredentialVerifications.Where(v => v.CredentialId == row.Id).MaxAsync(v => (long?)v.Sequence, c.Ct) ?? 0;
         c.Db.PersonCredentialVerifications.Add(new() { TenantId = row.TenantId, Id = Guid.NewGuid(), CredentialId = row.Id, CredentialRevision = row.Revision, Sequence = sequence + 1,
-            Decision = cmd.Decision!, ReasonCode = cmd.ReasonCode, Rationale = cmd.Rationale!.Trim(), EvidenceFileId = cmd.EvidenceFileId!.Value, ActorId = c.ActorId, RecordedAt = c.Now });
+            Decision = cmd.Decision!, ReasonCode = cmd.ReasonCode, Rationale = cmd.Rationale!.Trim(), EvidenceFileId = cmd.EvidenceFileId!.Value, ActorId = c.ActorId, RecordedAt = c.Now,
+            AuthorityId = authority?.Id, AuthorityRoleId = authority?.RoleId, AuthorityVesselId = authority?.VesselId });
         if (cmd.Decision == PersonCredentialDecisions.Inconclusive) return Outcome.Ok(row.Id);
         (row.State, row.Revision) = (cmd.Decision == PersonCredentialDecisions.Verified ? PersonCredentialStates.Verified : PersonCredentialStates.Rejected, checked(row.Revision + 1));
         CredentialEvent(c, row, "Verify");

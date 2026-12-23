@@ -357,6 +357,7 @@
       "copy_sealed": "Kopya mühürlendi; değiştirilemez.",
       "credential_not_editable": "Yalnız taslak belge düzenlenebilir; gönderilmiş veya doğrulanmış belge yenilenir.",
       "credential_renewal_open": "Bu belgenin açık bir yenilemesi zaten var.",
+      "authority_not_current": "Belirtilen belge doğrulama görevlendirmesi şu anda sizde değil.",
       "credential_type_code_duplicate": "Bu kodu kullanan başka bir taslak veya yayımlanmış belge türü var.",
       "credential_type_not_editable": "Yalnız taslak belge türü düzenlenebilir; yayımlanmış türü kullanımdan kaldırıp yenisini yayımlayın.",
       "credential_type_candidates_loaded": "Aday belge türlerinin hepsi zaten katalogda."

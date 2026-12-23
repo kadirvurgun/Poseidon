@@ -18416,6 +18416,15 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<Guid?>("AuthorityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AuthorityRoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AuthorityVesselId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("CredentialId")
                         .HasColumnType("uuid");
 
@@ -18454,7 +18463,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("PersonCredentialVerifications", "crew", t =>
                         {
-                            t.HasCheckConstraint("CK_PersonCredentialVerification_Values", "\"Decision\" IN ('Verified','Rejected','Inconclusive') AND \"CredentialRevision\">0 AND \"Sequence\">0 AND (\"Decision\"<>'Rejected' OR \"ReasonCode\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_PersonCredentialVerification_Values", "\"Decision\" IN ('Verified','Rejected','Inconclusive') AND \"CredentialRevision\">0 AND \"Sequence\">0 AND (\"Decision\"<>'Rejected' OR \"ReasonCode\" IS NOT NULL) AND ((\"AuthorityId\" IS NULL AND \"AuthorityRoleId\" IS NULL AND \"AuthorityVesselId\" IS NULL) OR (\"AuthorityId\" IS NOT NULL AND \"AuthorityRoleId\" IS NOT NULL AND \"AuthorityVesselId\" IS NOT NULL AND \"Decision\"='Verified'))");
                         });
                 });
 

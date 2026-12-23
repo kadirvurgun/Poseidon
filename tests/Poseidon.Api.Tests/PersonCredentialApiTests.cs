@@ -84,7 +84,13 @@ public sealed partial class DirectoryWorkspaceTests
 
         // The declarer never verifies; another human records the decision once.
         Assert.Equal("separation_of_duties", HrCode(await HrJson(await HrSend(author, $"hr/person-credentials/{id}/verifications", Decide(row, "Verified", evidence)), HttpStatusCode.Forbidden)));
+        // UAT 23.12 (NP-02 rule): an appointment the verifier does not hold is refused; without any CredentialVerification appointment the decision is
+        // recorded with none, and such a verification is never a current one for crew eligibility (PersonCredentialVerifierApiTests).
+        Assert.Equal("authority_not_current", HrCode(await HrJson(await HrSend(approver, $"hr/person-credentials/{id}/verifications", new { expectedVersion = row.GetProperty("version").GetUInt32(),
+            credentialRevision = row.GetProperty("revision").GetInt64(), decision = "Verified", reasonCode = (string?)null, rationale = "FICTIONAL check against the original", evidenceFileId = evidence,
+            authorityId = Guid.NewGuid() }), HttpStatusCode.Forbidden)));
         row = await HrJson(await HrSend(approver, $"hr/person-credentials/{id}/verifications", Decide(row, "Verified", evidence)));
+        await using (var vdb = Db()) Assert.Null(await vdb.PersonCredentialVerifications.AsNoTracking().Where(v => v.CredentialId == id).Select(v => v.AuthorityId).SingleAsync(Ct));
         Assert.Equal("Verified", row.GetProperty("state").GetString()); Assert.DoesNotContain("CREDENTIAL_UNVERIFIED", row.GetProperty("reasons").EnumerateArray().Select(r => r.GetString()));
 
         // The person's list is the single register, read by every assignment.

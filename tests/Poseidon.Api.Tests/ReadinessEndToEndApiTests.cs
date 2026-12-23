@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -102,6 +103,8 @@ public sealed partial class DirectoryWorkspaceTests
         CrewAssignment[] seeded; await using (var db = Db()) seeded = await db.CrewAssignments.AsNoTracking().Where(a => a.VesselId == vessel).ToArrayAsync(Ct);
         foreach (var old in seeded) { using var ended = await Send(c, crew, Person(today.AddDays(-40), today.AddDays(-10)) with { Id = old.Id, PersonId = old.PersonId, BaseVersion = old.Version }); Assert.True(ended.IsSuccessStatusCode, await ended.Content.ReadAsStringAsync(Ct)); }
         var declaration = Person(today.AddDays(-9), today.AddDays(30)); using (var saved = await Send(c, crew, declaration)) Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
+        // STCW-01: the documents are entered on the person the declaration created and are read by the assignment.
+        Guid holder; await using (var db = Db()) holder = await db.CrewAssignments.AsNoTracking().Where(a => a.Id == declaration.Id).Select(a => a.PersonId).SingleAsync(Ct);
 
         foreach (var (type, reference) in new[] { (CrewRequirementTypes.Medical, "FICTIONAL-MEDICAL"), (CrewRequirementTypes.Competence, "FICTIONAL-TOWAGE"), (CrewRequirementTypes.Familiarization, "FICTIONAL-SHIP") })
             await Accepted(c, crew + "/competence-matrix", new CrewCompetenceRequirementCommand(Guid.NewGuid(), null, position, type, reference, true, null, null, null, null, null, "ACTIVE"));
@@ -114,12 +117,22 @@ public sealed partial class DirectoryWorkspaceTests
             await As(author); var id = Guid.NewGuid();
             if (CrewRequirementTypes.CredentialBacked(r.RequirementType))
             {
-                var path = $"{crew}/{declaration.Id}/personal-files/CertificateDocument/versions/{credentials.Count + 1}";
-                using var staged = await Send(c, path, PersonalPng("CertificateDocument")); Assert.True(staged.IsSuccessStatusCode, await staged.Content.ReadAsStringAsync(Ct)); var file = (await staged.Content.ReadFromJsonAsync<FileDto>(Ct))!;
-                using var uploaded = await PutPersonalPng(c, path, file.Id); Assert.Equal(HttpStatusCode.OK, uploaded.StatusCode);
-                using var saved = await Send(c, $"{crew}/{declaration.Id}/certificates", new CredentialSaveCommand(id, null, new(new(r.Reference, "FICTIONAL", "FICTIONAL issuer", today.AddYears(-1), today.AddYears(1), null),
-                    EndorsementRequired: r.RequirementType == CrewRequirementTypes.Endorsement, EndorsementNumber: "FICTIONAL", EndorsementExpiry: today.AddYears(1), DocumentReference: file.Id))); Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
-                await As(second); await Accepted(c, $"{crew}/{declaration.Id}/certificates/{id}/verification", new CrewCredentialAssertionCommand(1, 0, verifier.Id, "Verified", FullReason)); credentials.Add(id);
+                // STCW-01 (UAT 23.12): the document is the person's. One person declares it against a published catalog type and attaches the scanned copy;
+                // another person, under the CredentialVerification appointment, verifies it, and the appointment is recorded with the decision (NP-02 rule).
+                await As(author); var type = await HrJson(await HrSend(c, "hr/credential-types", CredentialTypeBody(null, r.Reference)));
+                await As(second); await HrJson(await HrSend(c, $"hr/credential-types/{type.GetProperty("id").GetGuid()}/status",
+                    new { expectedVersion = type.GetProperty("version").GetUInt32(), targetState = "Active", reason = "FICTIONAL content checked" }));
+                await As(author); var row = await HrJson(await HrSend(c, $"hr/people/{holder}/credentials", CredentialBody(null, r.Reference, issue: today.AddYears(-1), expiry: today.AddYears(1))));
+                id = row.GetProperty("id").GetGuid();
+                await HrJson(await HrSend(c, $"hr/person-credentials/{id}/submit", new { expectedVersion = row.GetProperty("version").GetUInt32(), reason = (string?)null }));
+                var stage = await HrJson(await HrSend(c, $"hr/person-credentials/{id}/files", new { mime = "image/png", length = Png.Length, checksum = Convert.ToHexString(SHA256.HashData(Png)) }));
+                await HrJson(await HrPutFile(c, $"person-credentials/{id}/files/{stage.GetProperty("id").GetGuid()}/bytes", Png));
+                await As(second); row = (await HrGet(c, $"hr/person-credentials/{id}")).GetProperty("credential");
+                row = await HrJson(await HrSend(c, $"hr/person-credentials/{id}/verifications", new { expectedVersion = row.GetProperty("version").GetUInt32(), credentialRevision = row.GetProperty("revision").GetInt64(),
+                    decision = "Verified", reasonCode = (string?)null, rationale = FullReason, evidenceFileId = row.GetProperty("evidenceFileId").GetGuid(), authorityId = verifier.Id }));
+                Assert.Equal("Verified", row.GetProperty("state").GetString()); credentials.Add(id);
+                await using (var db = Db()) Assert.Equal((verifier.Id, verifier.RoleId, verifier.VesselId), await db.PersonCredentialVerifications.AsNoTracking().Where(v => v.CredentialId == id)
+                    .Select(v => new ValueTuple<Guid, Guid, Guid>(v.AuthorityId!.Value, v.AuthorityRoleId!.Value, v.AuthorityVesselId!.Value)).SingleAsync(Ct));
             }
             else
             {

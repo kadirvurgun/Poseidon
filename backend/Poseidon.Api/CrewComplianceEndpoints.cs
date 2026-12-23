@@ -277,6 +277,7 @@ public static partial class CrewComplianceEndpoints
             .OrderBy(c => c.ExpiryDate == null).ThenBy(c => c.ExpiryDate).ThenBy(c => c.Id).Take(limit * 2 + 1).ToArrayAsync(ct);
         var ids = credentials.Select(c => c.Id).ToArray();
         var catalog = await PersonCredentialFacts.CatalogAsync(db, credentials, ct);
+        var authorized = await PersonCredentialFacts.AuthorizedAsync(db, h.RequestServices.GetRequiredService<FederationSettings>(), credentials, Now(h), ct);
         var decisions = (await db.PersonCredentialVerifications.AsNoTracking().Where(v => ids.Contains(v.CredentialId)).ToArrayAsync(ct))
             .GroupBy(v => v.CredentialId).ToDictionary(g => g.Key, g => g.OrderByDescending(v => v.Sequence).First());
         // Position texts and names belong to the crew list; a name also needs the identity right of the crew identity policy.
@@ -286,7 +287,7 @@ public static partial class CrewComplianceEndpoints
         foreach (var c in credentials)
             foreach (var assignment in assignments.Where(a => a.PersonId == c.PersonId).Take(1))
             {
-                var fact = PersonCredentialFacts.Fact(c, catalog); var decision = decisions.GetValueOrDefault(c.Id);
+                var fact = PersonCredentialFacts.Fact(c, catalog, authorized); var decision = decisions.GetValueOrDefault(c.Id);
                 var post = assignment.PositionId is { } p ? posts.GetValueOrDefault(p) : null; var name = names.GetValueOrDefault(c.PersonId);
                 var status = c.State == PersonCredentialStates.Draft ? "DRAFT_NOT_SUBMITTED" : CrewEligibilityPolicy.CredentialStatus(fact, reference);
                 items.Add(new(c.Id, assignment.Id, assignment.PositionId, c.TypeCode, c.ExpiryDate, fact.EndorsementRequired, c.EndorsementExpiry, c.Revision,

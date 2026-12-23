@@ -21,7 +21,8 @@ public sealed class SecondPersonGuardTests
     {
         ["ReadinessEasing.cs"] = (0, 1, 6, "the helper itself (PersonAccounts.Distinct/Resolved/Linked); readiness-change confirm and its Blocked flag (Involved)"),
         ["CertificateAssertions.cs"] = (0, 2, 0, "certificate Verified (VerifierRefusal): verifier against every writer of the certificate; QA8 reader: a recorded Verified is current only with distinct resolved persons (Decorate -> Counter)"),
-        ["CrewEligibilityEvaluator.cs"] = (1, 1, 0, "QA8 reader: credential verifications and competence sign-offs count only when verifier, declarers and recorders are distinct resolved persons (Counter); PersonsOf keeps out the crew member's own person"),
+        ["CrewEligibilityEvaluator.cs"] = (1, 1, 0, "QA8 reader: competence sign-offs count only when assessor and recorders are distinct resolved persons (Counter); PersonsOf keeps out the crew member's own person"),
+        ["PersonCredentialFacts.cs"] = (1, 1, 0, "QA8 reader of person documents (UAT 23.12): a Verified document counts only when verifier and declarers are distinct resolved persons (Counter), the verifier is not the holder (PersonsOf) and the recorded CredentialVerification appointment still holds; every person document reader uses it"),
         ["EmergencyReadinessReader.cs"] = (0, 1, 0, "QA8 reader: approved muster lists and reviewed drills count only with an approver or reviewer distinct from every author by person (Decided -> Counter)"),
         ["CrewComplianceEndpoints.cs"] = (1, 2, 2, "credential verification against every declarer (Declarer keeps unattributed revisions out); competence sign-off against every recorder; holder and subject checks query the links directly"),
         ["WorkOrderExecutionEndpoints.cs"] = (1, 1, 0, "work-order VERIFY against every executor, starter and submitter; Matcher feeds the policy comparison"),

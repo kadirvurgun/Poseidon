@@ -128787,6 +128787,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "authorityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
         "additionalProperties": false

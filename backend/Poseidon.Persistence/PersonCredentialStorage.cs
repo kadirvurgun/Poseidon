@@ -85,6 +85,11 @@ public sealed class PersonCredentialVerification : ITenantEntity
     public Guid EvidenceFileId { get; set; }
     public required string ActorId { get; set; }
     public DateTimeOffset RecordedAt { get; set; }
+    // UAT 23.12 (NP-02 rule on person documents): the CredentialVerification appointment the verifier held when a Verified decision was recorded.
+    // All three are set together or not at all; a decision without them is never a current verification.
+    public Guid? AuthorityId { get; set; }
+    public Guid? AuthorityRoleId { get; set; }
+    public Guid? AuthorityVesselId { get; set; }
 }
 
 // The scanned document of a credential (53.01 §10). Same transport/scan life cycle as an HR contract file.
@@ -179,7 +184,9 @@ internal static class PersonCredentialStorage
         model.Entity<PersonCredentialVerification>(b => {
             b.ToTable("PersonCredentialVerifications", "crew", t => t.HasCheckConstraint("CK_PersonCredentialVerification_Values",
                 In("Decision", PersonCredentialDecisions.All) + " AND \"CredentialRevision\">0 AND \"Sequence\">0" +
-                " AND (\"Decision\"<>'Rejected' OR \"ReasonCode\" IS NOT NULL)"));
+                " AND (\"Decision\"<>'Rejected' OR \"ReasonCode\" IS NOT NULL)" +
+                " AND ((\"AuthorityId\" IS NULL AND \"AuthorityRoleId\" IS NULL AND \"AuthorityVesselId\" IS NULL) OR" +
+                " (\"AuthorityId\" IS NOT NULL AND \"AuthorityRoleId\" IS NOT NULL AND \"AuthorityVesselId\" IS NOT NULL AND \"Decision\"='Verified'))"));
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.CredentialId, x.Sequence }).IsUnique();
             b.HasOne<PersonCredential>().WithMany().HasForeignKey(x => new { x.TenantId, x.CredentialId }).OnDelete(DeleteBehavior.Restrict);

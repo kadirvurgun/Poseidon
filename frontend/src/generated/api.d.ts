@@ -35578,6 +35578,8 @@ export interface components {
             rationale: null | string;
             /** Format: uuid */
             evidenceFileId: null | string;
+            /** Format: uuid */
+            authorityId?: null | string;
         };
         PilotChecklistItem: {
             code: string;

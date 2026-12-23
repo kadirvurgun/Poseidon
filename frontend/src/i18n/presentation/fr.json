@@ -357,6 +357,7 @@
       "copy_sealed": "La copie est scellée et ne peut pas changer.",
       "credential_not_editable": "Only a draft document can be edited; renew a submitted or verified document instead.",
       "credential_renewal_open": "A renewal of this document is already open.",
+      "authority_not_current": "Vous ne détenez pas actuellement la désignation de vérification des documents indiquée.",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
       "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
