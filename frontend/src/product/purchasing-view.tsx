@@ -14,6 +14,7 @@ import type { PurchaseEvent, SupplyStep } from './purchasing-api'
 import { sendSupply } from './purchasing-api'
 import { readProblem } from './request-problem'
 import { usePersonLabels } from './person-directory'
+import { useCheckedProblems } from './checked-form'
 import './purchasing.css'
 
 // NP-12: shared words, states and form parts of the supplier, stock and purchasing screens. What the server does not know is shown as unknown;
@@ -117,16 +118,17 @@ export const SelectField = ({ id, label, value, onChange, options, empty, hint, 
   id: string; label: string; value: string; onChange: (value: string) => void; options: readonly (readonly [string, string])[]; empty?: string; hint?: string; required?: boolean; disabled?: boolean
 }) => <FormField id={id} label={label} hint={hint} required={required}><select {...fieldProps(id, null, !!hint)} value={value} disabled={disabled} required={required} onChange={e => onChange(e.target.value)}>
   {empty !== undefined && <option value="">{empty}</option>}{options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}</select></FormField>
-export const Check = ({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }) =>
-  <label className="purchasing-check"><input type="checkbox" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)}/> {label}</label>
+export const Check = ({ id, label, checked, onChange, disabled }: { id?: string; label: string; checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }) =>
+  <label className="purchasing-check"><input id={id} type="checkbox" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)}/> {label}</label>
 export function currencyOptions(codes: readonly string[], language: Locale): (readonly [string, string])[] {
   const names = new Intl.DisplayNames(language, { type: 'currency' }); return codes.map(code => [code, `${code} · ${names.of(code) ?? code}`] as const)
 }
 /** DESIGN-06 action bar: Cancel, then the save of the form at the end. A whole record form (no own label, with Cancel) keeps the bar at the bottom of the screen;
- * a step inside a record (Reverse, Record payment, Issue link...) keeps its row in place. */
+ * a step inside a record (Reverse, Record payment, Issue link...) keeps its row in place. UXF-10: inside a CheckedForm, Save stays open and is closed only
+ * while the command is sent (`busy`); after a failed Save the bar names how many fields are open and leads to the first one. */
 export function FormActions({ c, language, busy, onCancel, label, sticky }: { c: PurchasingCopy; language: Locale; busy: boolean; onCancel?: () => void; label?: string; sticky?: boolean }) {
-  const pt = usePatternText(language)
-  return <RecordFormActions sticky={sticky ?? (label === undefined && onCancel !== undefined)} language={language} label={label ?? c.save}
+  const pt = usePatternText(language), problems = useCheckedProblems()
+  return <RecordFormActions sticky={sticky ?? (label === undefined && onCancel !== undefined)} language={language} label={label ?? c.save} problems={problems}
     start={onCancel && <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
     submit={<Button type="submit" disabled={busy}>{label ?? c.save}</Button>}/>
 }

@@ -144,6 +144,8 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['required-certificates-page', 'settings', 'definitions', 'pairs.m_d3f1000000000009', null, 'admin'], // Zorunlu sertifikalar
   ['companies-page', 'settings', 'definitions', 'pairs.m_3ff4996c5348b429', null, 'admin'], // Şirketler
   ['code-lists', 'settings', 'definitions', 'pairs.m_c0f1a2b3c4d5e601', null, 'admin'], // Kod listeleri ve ek alanlar
+  // UXF-10: the company's notification escalation rules are a company definition (the notification page with its rule grid opens here).
+  ['notification-escalation-page', 'settings', 'definitions', 'pairs.m_e5c1000000000001', null, 'admin'], // Bildirim yükseltme kuralları
   // SET-01: the first-time setup checklist opens the Organizasyon group.
   ['setup-checklist-page', 'settings', 'organization', 'pairs.m_d3f100000000000b', null, 'admin'], // İlk kurulum
   ['companies-users', 'settings', 'organization', 'pairs.m_7c3d9a1e5b2f4a68', null, 'admin'], // Kullanıcılar ve yetkiler (UX-03: Şirketler moved to Tanımlar)
@@ -345,7 +347,7 @@ const sheetRows: [key: string, page: string, placement: MenuPlacement, formerNam
   ['integration-mapping', 'integrations', 'tab', "Alan eşlemeleri"],
   ['integration-events', 'integrations', 'tab', "Veri alışverişi kayıtları"],
   ['workflow-engine', 'workflow-notifications', 'page', "İş akışı ve onaylar"],
-  ['notification-escalation', 'workflow-notifications', 'tab', "Bildirimler"],
+  ['notification-escalation', 'notification-escalation-page', 'page', "Bildirimler"],
   ['system-health', 'system-status', 'page', "Sistem sağlığı"],
   ['production-readiness', 'system-status', 'tab', "Canlı kullanıma geçiş kontrolü"],
   ['audit', 'system-status', 'tab', "İşlem geçmişi"],

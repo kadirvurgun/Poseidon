@@ -7,7 +7,7 @@ import { fill } from './AnalyticsShell'
 import { type Session } from './api'
 import { checkAnswers } from './company-rule-api'
 import { answerBody, openAnswers, ruleCopyOf, RuleAnswerList, RuleAnswers, RuleLine, type AnswerDraft } from './CompanyRuleParts'
-import { RecordFormSection } from '../components/patterns'
+import { RecordFormActions, RecordFormSection } from '../components/patterns'
 import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { Facts, hrCopy, HrNotice, HrState, showTime, useHrCommand, useHrData } from './hr-shared'
 import { closureCommand, closureOutcomes, sendClosure, tugRecordApi, type JobRecord } from './tug-record-api'
@@ -75,7 +75,7 @@ function Ask({ v, language, disabled, unsaved, run }: Part) {
     {v.deviations.map(d => <EnterpriseField required size="full" key={d.executionId} label={dName(d)} htmlFor={'tug-close-d-' + d.executionId}>
       <textarea id={'tug-close-d-' + d.executionId} required minLength={10} maxLength={2000} rows={2} {...check.field('tug-close-d-' + d.executionId, 'tug-close-d-hint')} value={stated[d.executionId] ?? ''} onChange={e => setStated(x => ({ ...x, [d.executionId]: e.target.value }))}/>{check.error('tug-close-d-' + d.executionId)}</EnterpriseField>)}</RecordFormSection>
     <RuleAnswers id="tug-close" items={items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} check={check}/>
-    <EnterpriseActions layout="form" aria-label={label}>{steps.reason}<Button type="submit" disabled={disabled} {...steps.step()}>{label}</Button></EnterpriseActions></form>
+    <RecordFormActions label={label} language={language} submit={<>{steps.reason}<Button type="submit" disabled={disabled} {...steps.step()}>{label}</Button></>}/></form>
 }
 function Answer({ v, language, disabled, unsaved, run }: Part) {
   const h = hrCopy[language], s = stepWords(language), [reason, setReason] = useState(''), steps = useSavedSteps(unsaved, language)

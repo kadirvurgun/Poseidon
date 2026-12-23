@@ -187,6 +187,8 @@ public sealed class PoseidonDbContext(
     // UXF-05 integration profiles and their event deliveries.
     public DbSet<IntegrationProfile> IntegrationProfiles => Set<IntegrationProfile>();
     public DbSet<IntegrationProfileDelivery> IntegrationProfileDeliveries => Set<IntegrationProfileDelivery>();
+    // UXF-10 notification escalation rules (tenant definitions; not read by the notification engine).
+    public DbSet<NotificationEscalationRule> NotificationEscalationRules => Set<NotificationEscalationRule>();
     public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
     public DbSet<WorkflowDefinitionRevision> WorkflowDefinitionRevisions => Set<WorkflowDefinitionRevision>();
     public DbSet<WorkflowDefinitionDecision> WorkflowDefinitionDecisions => Set<WorkflowDefinitionDecision>();
@@ -1324,6 +1326,9 @@ public sealed class PoseidonDbContext(
         IntegrationProfileStorage.Configure(model);
         model.Entity<IntegrationProfile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<IntegrationProfileDelivery>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        // UXF-10 notification escalation rules (tenant definitions).
+        NotificationEscalationRuleStorage.Configure(model);
+        model.Entity<NotificationEscalationRule>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         VesselIdentityHistoryStorage.Configure(model);
         model.Entity<VesselIdentityEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<VesselProfile>(b =>

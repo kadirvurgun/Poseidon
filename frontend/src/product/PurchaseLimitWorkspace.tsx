@@ -10,6 +10,7 @@ import { PersonRef } from './person-directory'
 import { supplyApi, type Limit, type Limits, type LimitSet } from './purchasing-api'
 import { endCommand } from './purchasing-list'
 import { Amount, CommandNote, decimalText, currencyOptions, editText, Facts, failureText, forbiddenText, FormActions, Missing, PageTop, ReadGate, refusalText, Section, SelectField, StateBadge, StepPanel, Table, TextField, textOrNull, usePurchasingLanguage, useSupplyCommand, useSupplyList, word } from './purchasing-view'
+import { CheckedForm } from './checked-form'
 
 // NP-12 approval limits: a versioned company setting. One person writes a set, another one approves it; only then can anybody approve an order.
 const base = '/app/purchase-approval-limits', members = localizedCopy('UserAdmin_tsx_copy')
@@ -42,7 +43,7 @@ function LimitForm({ data, row, session, go, reload, setDirty }: { data: Limits;
   const { language, c } = usePurchasingLanguage(), command = useSupplyCommand(session), [id] = useState(() => row?.id ?? crypto.randomUUID()), [title, setTitle] = useState(row?.content.title ?? ''), [basis, setBasis] = useState(row?.content.basis ?? ''), [limits, setLimits] = useState<Limit[]>(() => row?.content.limits ?? [emptyLimit()]), [tolerance, setTolerance] = useState(row?.content.receiptTolerancePercent ?? '')
   if (row ? !row.canEdit : !data.canDraft) return <p role="alert">{forbiddenText(language)}</p>
   const line = (index: number, change: Partial<Limit>) => { setLimits(all => all.map((l, i) => i === index ? { ...l, ...change } : l)); setDirty(true) }, back = row ? `${base}/${row.id}` : base
-  return <><PageTop title={c.t_limits} back={back} c={c} go={go}/><form className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', `purchasing/approval-limits/${id}`, { expectedVersion: row?.version ?? 0, content: { title: title.trim(), basis: basis.trim(), limits: limits.map(l => ({ ...l, maximumAmount: l.maximumAmount.trim() })), receiptTolerancePercent: textOrNull(tolerance) } }, () => { setDirty(false); reload(); go(`${base}/${id}`) }) }}>
+  return <><PageTop title={c.t_limits} back={back} c={c} go={go}/><CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', `purchasing/approval-limits/${id}`, { expectedVersion: row?.version ?? 0, content: { title: title.trim(), basis: basis.trim(), limits: limits.map(l => ({ ...l, maximumAmount: l.maximumAmount.trim() })), receiptTolerancePercent: textOrNull(tolerance) } }, () => { setDirty(false); reload(); go(`${base}/${id}`) }) }}>
     <CommandNote command={command} c={c} language={language}/><TextField id="li-title" label={c.title} value={title} required onChange={v => { setTitle(v); setDirty(true) }}/><TextField id="li-basis" label={c.basis} value={basis} max={2000} multiline required onChange={v => { setBasis(v); setDirty(true) }}/>
     <TextField id="li-tolerance" label={c.tolerance} hint={c.toleranceHint} value={tolerance} max={6} decimal onChange={v => { setTolerance(v); setDirty(true) }}/>
     {limits.map((l, i) => <fieldset key={i} className="purchasing-form__line"><legend>{c.line} {i + 1}</legend><div className="purchasing-form__row"><SelectField id={`li-role-${i}`} label={c.role} value={l.role} empty={c.choose} required options={data.roles.map(r => [r, roleName(r, language)])} onChange={role => line(i, { role })}/>
@@ -50,7 +51,7 @@ function LimitForm({ data, row, session, go, reload, setDirty }: { data: Limits;
       <TextField id={`li-max-${i}`} label={c.highest} value={l.maximumAmount} max={24} decimal required hint={i === 0 ? c.decimalHint : undefined} onChange={maximumAmount => line(i, { maximumAmount })}/></div>
       {limits.length > 1 && <div><Button type="button" size="sm" variant="outline" aria-label={`${c.remove}: ${c.line} ${i + 1}`} onClick={() => { setLimits(all => all.filter((_, n) => n !== i)); setDirty(true) }}>{c.remove}</Button></div>}</fieldset>)}
     <div><Button type="button" size="sm" variant="outline" onClick={() => { setLimits(all => [...all, emptyLimit()]); setDirty(true) }}>{c.addLine}</Button></div>
-    <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></form></>
+    <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></CheckedForm></>
 }
 function LimitRecord({ data, row, withdraw, session, go, reload }: { data: Limits; row: LimitSet; withdraw: boolean; session: Session | null; go: Go; reload: () => void }) {
   const { language, c } = usePurchasingLanguage(), command = useSupplyCommand(session)

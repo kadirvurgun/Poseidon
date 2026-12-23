@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
+import { patternText } from '../components/patterns'
 import { AppraisalTemplatesWorkspace } from './AppraisalTemplatesWorkspace'
 import { CrewAppraisalsWorkspace } from './CrewAppraisalsWorkspace'
 
@@ -102,6 +103,14 @@ describe('crew appraisals', () => {
     await user.selectOptions(await screen.findByLabelText('Person'), subject); await user.selectOptions(screen.getByLabelText('Template'), other); await user.selectOptions(screen.getByLabelText('Reason for the appraisal'), 'PROMOTION')
     fireEvent.change(screen.getByLabelText('Period from'), { target: { value: '2026-01-01' } }); fireEvent.change(screen.getByLabelText('Period to'), { target: { value: '2026-06-30' } }); await user.click(screen.getByRole('button', { name: 'Save draft' }))
     expect(await screen.findByText(/Your account is not linked to a person/)).toBeInTheDocument(); expect(sent[0].body).toMatchObject({ personId: subject, templateId: other, reason: 'PROMOTION', periodFrom: '2026-01-01', periodTo: '2026-06-30' })
+  })
+  it('UXF-10: keeps Save open on an empty new appraisal, names the open fields and sends nothing; Cancel stands first', async () => {
+    const user = userEvent.setup(); open(`?vessel=${ship}&record=new`); await screen.findByLabelText('Person')
+    const save = screen.getByRole('button', { name: 'Save draft' }), bar = save.closest('.record-form-actions') as HTMLElement
+    expect(save).toBeEnabled(); expect(within(bar).getAllByRole('button')[0]).toHaveTextContent(patternText('entity.cancel', undefined, 'en')); expect(within(bar).getAllByRole('button').at(-1)).toBe(save)
+    await user.click(save)
+    const summary = await find('.form-error-summary'); expect(summary).toHaveTextContent('Person'); expect(summary).toHaveTextContent('Period to'); expect(screen.getByLabelText('Person')).toHaveAttribute('aria-invalid', 'true')
+    expect(sent).toHaveLength(0)
   })
 })
 

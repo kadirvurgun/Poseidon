@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ConfidentialReportingWorkspace, confidentialRoute } from './ConfidentialReportingWorkspace'
 import { decodeChannel, emptyDraft } from './safety-events-api'
@@ -94,4 +94,24 @@ it('offers no form while the channel is closed or its answer is not valid', asyn
   expect(await screen.findByText(/closed for this session/)).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull()
   first.unmount(); answer = channel({ count: 0 }); open()
   expect(await screen.findByText('The service is unavailable. Try again.')).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull()
+})
+
+it('lists the vessels on the standard grid without a CSV export and opens the channel of the chosen one', async () => {
+  const user = userEvent.setup()
+  fetcher.mockImplementation(async (url: string) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId: other, tenantId: other, csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (url.includes('/vessels?')) return json({ items: [{ id: vessel, companyId: other, code: 'FIC-1', name: 'FICTIONAL Vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
+    reads.push(url)
+    return url.includes('/confidential-reporting?') ? json(answer) : json({}, 404)
+  })
+  open('')
+  const grid = (await screen.findByText('FIC-1 · FICTIONAL Vessel')).closest('section')!
+  // Nothing of this channel leaves the page as a file.
+  expect(document.querySelector('[data-command="export"]')).toBeNull()
+  expect(screen.queryByRole('button', { name: /export|csv/i })).toBeNull()
+  await user.click(within(grid).getByRole('radio'))
+  await user.click(within(grid.querySelector<HTMLElement>('.entity-grid__selection')!).getByRole('button', { name: 'View' }))
+  expect(location.search).toBe(`?vessel=${vessel}`)
+  expect(await screen.findByText(/the report is confidential, not anonymous/)).toBeTruthy()
 })

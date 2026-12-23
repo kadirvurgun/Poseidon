@@ -4,19 +4,21 @@ import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import './record-form.css'
 
 // NP-11: the plain controls of a record form, and the closed form of one step with its reason. One column on a phone, 44 px for a finger.
-type Common = { label: string; disabled?: boolean; required?: boolean }
+type Common = { label: string; disabled?: boolean; required?: boolean
+  /** UXF-10: a form that names its open fields (useFormRules) gives the control its own id and error props. */
+  id?: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string }
 // An empty field is "not recorded", never an empty text.
 export function TextInput({ label, value, onChange, max = 4000, area = false, hint, ...rest }: Common & { value: string | null; onChange: (value: string | null) => void; max?: number; area?: boolean; hint?: string }) {
-  const id = useId(), given = { id, value: value ?? '', maxLength: max, 'aria-describedby': hint ? id + '-hint' : undefined, ...rest }
+  const own = useId(), id = rest.id ?? own, given = { id, value: value ?? '', maxLength: max, 'aria-describedby': hint ? id + '-hint' : undefined, ...rest }
   return <EnterpriseField label={label} htmlFor={id}>{area ? <textarea rows={3} {...given} onChange={e => onChange(e.target.value || null)}/> : <input type="text" autoComplete="off" {...given} onChange={e => onChange(e.target.value || null)}/>}
     {hint && <small id={id + '-hint'}>{hint}</small>}</EnterpriseField>
 }
 export function DateInput({ label, value, onChange, ...rest }: Common & { value: string | null; onChange: (value: string | null) => void; min?: string; max?: string }) {
-  const id = useId()
+  const own = useId(), id = rest.id ?? own
   return <EnterpriseField label={label} htmlFor={id}><input id={id} type="date" value={value ?? ''} {...rest} onChange={e => onChange(e.target.value || null)}/></EnterpriseField>
 }
 export function Choice({ label, value, onChange, options, empty, ...rest }: Common & { value: string | null; onChange: (value: string | null) => void; options: readonly (readonly [string, string])[]; empty: string }) {
-  const id = useId()
+  const own = useId(), id = rest.id ?? own
   return <EnterpriseField label={label} htmlFor={id}><select id={id} value={value ?? ''} {...rest} onChange={e => onChange(e.target.value || null)}>
     <option value="">{empty}</option>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select></EnterpriseField>
 }

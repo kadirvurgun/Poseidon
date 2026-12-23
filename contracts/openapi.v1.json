@@ -8552,6 +8552,454 @@
         "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
       }
     },
+    "/api/v1/notification-escalation-rules": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "CreateNotificationEscalationRule",
+        "description": "Create a rule (name unique in the tenant ⇒ 409 duplicate_name). Every field but notes is required; waitMinutes 5-43200; a ROLE target names a system bundle or a published tenant role, a PERSON target an active membership (otherwise 422 escalation_target_unavailable). Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). A definition only: the notification engine does not read these rules.",
+        "operationId": "CreateNotificationEscalationRule",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationEscalationRuleCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEscalationRuleDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "get": {
+        "tags": [
+          "NotificationEscalationRuleEndpoints"
+        ],
+        "description": "Rule grid: q searches the name; active true|false|all; sourceKind; sort name|sourceKind|minSeverity|waitMinutes|active|updatedAt; dir asc|desc; offset/limit (1-100). engineReadsRules is false: the rules are definitions only.",
+        "operationId": "ListNotificationEscalationRules",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceKind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dir",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEscalationRulePageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/notification-escalation-rules/{id}": {
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "UpdateNotificationEscalationRule",
+        "description": "Edit a rule, including switching it in or out of force (active). A synthetic example becomes the editor's own declaration. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). A definition only: the notification engine does not read these rules.",
+        "operationId": "UpdateNotificationEscalationRule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationEscalationRuleCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEscalationRuleDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "delete": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "DeleteNotificationEscalationRule",
+        "description": "Delete a rule. No notice refers to a rule, so nothing else changes. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). A definition only: the notification engine does not read these rules.",
+        "operationId": "DeleteNotificationEscalationRule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationEscalationRuleVersionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "get": {
+        "tags": [
+          "NotificationEscalationRuleEndpoints"
+        ],
+        "operationId": "GetNotificationEscalationRule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEscalationRuleDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/recommendation-inbox": {
       "get": {
         "tags": [
@@ -11251,6 +11699,110 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TenantRoleDiscardCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantRoleDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/access/roles/{id}/retire": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "TenantRoleRetire",
+        "description": "Retires a company (tenant) role (role.publish: retiring is irreversible, so it needs the publication right, not only drafting). expectedVersion is the role's version (stale ⇒ 409 version_conflict); reason 1-1000 characters. A fixed system role ⇒ 409 role_system; a synthetic fixture role ⇒ 409 role_synthetic; already retired ⇒ 409 role_retired; an open draft ⇒ 409 role_draft_exists (discard it first). A role that is still bound ⇒ 409 role_in_use with assignedCount (active member assignments) and groupCount (user-group links): each binding is removed first as its own act, nothing is removed implicitly. A retired role keeps its history, grants nothing and cannot be revised, published or assigned again (409 role_retired).",
+        "operationId": "TenantRoleRetire",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantRoleRetireCommand"
               }
             }
           },
@@ -42546,6 +43098,34 @@
           },
           "404": {
             "description": "Not Found"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/notification-escalation-rules/options": {
+      "get": {
+        "tags": [
+          "NotificationEscalationRuleEndpoints"
+        ],
+        "description": "Closed notice kinds, severities and target kinds, the wait window, the roles (fixed system bundles and published, not retired tenant roles) and the active people of the tenant.",
+        "operationId": "NotificationEscalationRuleOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEscalationRuleOptionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "x-poseidon-profile": "NATIVE-READ-1"
@@ -98222,6 +98802,52 @@
         },
         "additionalProperties": false
       },
+      "EscalationPersonOptionDto": {
+        "required": [
+          "membershipId",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "EscalationRoleOptionDto": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "system"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "system": {
+            "type": "boolean"
+          }
+        }
+      },
       "EtsResult": {
         "required": [
           "applicability",
@@ -120796,6 +121422,307 @@
             "default": "ConfiguredUnverified"
           }
         }
+      },
+      "NotificationEscalationRuleCommand": {
+        "required": [
+          "name",
+          "sourceKind",
+          "minSeverity",
+          "waitMinutes",
+          "targetKind",
+          "targetRoleId",
+          "targetMembershipId",
+          "active",
+          "notes",
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "minSeverity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "waitMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "targetKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetRoleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "targetMembershipId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "active": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NotificationEscalationRuleDto": {
+        "required": [
+          "id",
+          "name",
+          "sourceKind",
+          "minSeverity",
+          "waitMinutes",
+          "targetKind",
+          "targetRoleId",
+          "targetMembershipId",
+          "targetCode",
+          "targetName",
+          "targetAvailable",
+          "active",
+          "notes",
+          "revision",
+          "version",
+          "provenance",
+          "createdAt",
+          "updatedAt",
+          "canManage"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sourceKind": {
+            "type": "string"
+          },
+          "minSeverity": {
+            "type": "string"
+          },
+          "waitMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "targetKind": {
+            "type": "string"
+          },
+          "targetRoleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "targetMembershipId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "targetCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetAvailable": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canManage": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationEscalationRuleOptionsDto": {
+        "required": [
+          "sourceKinds",
+          "severities",
+          "targetKinds",
+          "minimumWaitMinutes",
+          "maximumWaitMinutes",
+          "roles",
+          "people",
+          "canManage",
+          "engineReadsRules"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceKinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "severities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetKinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minimumWaitMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maximumWaitMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EscalationRoleOptionDto"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EscalationPersonOptionDto"
+            }
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "engineReadsRules": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationEscalationRulePageDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "total",
+          "canManage",
+          "engineReadsRules"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationEscalationRuleDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "engineReadsRules": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationEscalationRuleVersionCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
       },
       "NotificationInboxDto": {
         "required": [
@@ -158966,6 +159893,29 @@
           }
         }
       },
+      "TenantRoleRetireCommand": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "TenantRoleReviseCommand": {
         "required": [
           "sourceRevision",
@@ -159083,7 +160033,10 @@
           "draftRevision",
           "draftAuthor",
           "assignedCount",
-          "createdAt"
+          "createdAt",
+          "groupCount",
+          "retiredAt",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -159137,6 +160090,21 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "groupCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "retiredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
           }
         }
       },
@@ -179029,6 +179997,9 @@
     },
     {
       "name": "IntegrationProfileEndpoints"
+    },
+    {
+      "name": "NotificationEscalationRuleEndpoints"
     },
     {
       "name": "InvoiceEndpoints"

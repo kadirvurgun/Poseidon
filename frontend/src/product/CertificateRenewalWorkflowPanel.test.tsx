@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CertificateRenewalWorkflowPanel } from './CertificateRenewalWorkflowPanel'
@@ -113,5 +113,21 @@ describe('DEV-044 renewal workflow panel', () => {
     renderPanel(preparing())
     expect(await screen.findByText(/You are offline/)).toBeVisible()
     expect(screen.getByRole('button', { name: 'Record step' })).toBeDisabled()
+  })
+})
+
+describe('UXF-10 shared action row of the renewal step form', () => {
+  it('puts Cancel first and the step last; Cancel clears the chosen step and its named fields without sending', async () => {
+    const send = vi.spyOn(certificatesApi, 'transitionRenewal'), user = userEvent.setup()
+    renderPanel(preparing())
+    const stepSelect = await screen.findByLabelText('Step'); await waitFor(() => expect(stepSelect).toBeEnabled())
+    const submit = document.querySelector<HTMLButtonElement>('form button[type=submit]')!, bar = submit.closest<HTMLElement>('.record-form-actions')!
+    const buttons = within(bar).getAllByRole('button')
+    expect(buttons[0]).toHaveTextContent('Cancel'); expect(buttons[buttons.length - 1]).toBe(submit)
+    expect(buttons[0]).toBeDisabled()
+    await user.click(submit); expect(screen.getByText('Fix 1 field')).toBeVisible(); expect(send).not.toHaveBeenCalled()
+    await user.selectOptions(stepSelect, 'CANCEL'); expect(buttons[0]).toBeEnabled()
+    await user.click(buttons[0])
+    expect(stepSelect).toHaveValue(''); expect(screen.queryByText('Fix 1 field')).toBeNull(); expect(send).not.toHaveBeenCalled()
   })
 })

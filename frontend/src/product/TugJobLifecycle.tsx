@@ -4,7 +4,7 @@ import { localizedCopy } from '../i18n/messages';
 import { type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { RecordFormSection } from '../components/patterns';
+import { RecordFormActions, RecordFormSection } from '../components/patterns';
 import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns';
 import { ApiError, session } from './api';
 import { finalJobState, TugLifecycleError, tugApi, type TugJobState, type TugLifecycleAttempt, type TugRequest } from './tug-api';
@@ -111,10 +111,9 @@ export function TugJobLifecycle({ record, vessel, canWrite, offline, language, o
               <RecordFormSection columns title={t.cancel}><EnterpriseField size="full" required htmlFor={reasonId} label={t.cancelReason}>
               <textarea autoFocus id={reasonId} required maxLength={500} value={reason} disabled={busy} {...check.field(reasonId, `tug-cancel-hint-${record.id}`)} onChange={event => setReason(event.target.value)}/>
               <small id={`tug-cancel-hint-${record.id}`}>{t.cancelHint}</small>{unsaved && <p role="status" data-state="plan-not-saved">{t.cancelKeepsPlan}</p>}{check.error(reasonId)}</EnterpriseField></RecordFormSection>
-              <EnterpriseActions layout="form" aria-label={t.cancel}>
-                <Button type="button" variant="outline" disabled={busy} onClick={() => { setConfirming(false); setReason(''); }}>{t.keep}</Button>
-                <Button type="submit" variant="destructive" disabled={disabled}><XCircle aria-hidden="true"/>{t.cancelConfirm}</Button>
-              </EnterpriseActions>
+              <RecordFormActions label={t.cancel} language={language}
+                start={<Button type="button" variant="outline" disabled={busy} onClick={() => { setConfirming(false); setReason(''); }}>{t.keep}</Button>}
+                submit={<Button type="submit" variant="destructive" disabled={disabled}><XCircle aria-hidden="true"/>{t.cancelConfirm}</Button>}/>
             </form>
           : <EnterpriseActions layout="form" aria-label={t.lifecycle}>{steps.reason}
               <Button type="button" variant="outline" disabled={disabled} onClick={() => setConfirming(true)}><XCircle aria-hidden="true"/>{t.cancel}</Button>

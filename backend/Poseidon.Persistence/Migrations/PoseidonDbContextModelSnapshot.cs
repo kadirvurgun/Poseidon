@@ -15717,7 +15717,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("MembershipCommandReceipts", "identity", t =>
                         {
-                            t.HasCheckConstraint("CK_MembershipCommandReceipts_Action", "\"Action\" IN ('MembershipImport','MembershipSuspend','MembershipResume','MembershipRevoke','MembershipSecuritySuspend','DelegationCreate','DelegationRevoke','MembershipCreate','MembershipGrantUpdate','MembershipInvitationReissue','MembershipInvitationAccept','InvitationLifetimeUpdate','TenantRoleCreate','TenantRoleDraftSave','TenantRoleRevise','TenantRolePublish','TenantRoleDiscard','TenantRoleAssign','TenantRoleUnassign')");
+                            t.HasCheckConstraint("CK_MembershipCommandReceipts_Action", "\"Action\" IN ('MembershipImport','MembershipSuspend','MembershipResume','MembershipRevoke','MembershipSecuritySuspend','DelegationCreate','DelegationRevoke','MembershipCreate','MembershipGrantUpdate','MembershipInvitationReissue','MembershipInvitationAccept','InvitationLifetimeUpdate','TenantRoleCreate','TenantRoleDraftSave','TenantRoleRevise','TenantRolePublish','TenantRoleDiscard','TenantRoleAssign','TenantRoleUnassign','TenantRoleRetire')");
                         });
                 });
 
@@ -16607,6 +16607,102 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("NotificationEpisodes", "engagement", t =>
                         {
                             t.HasCheckConstraint("CK_NotificationEpisode_State", "\"Revision\" > 0 AND \"Episode\" >= 0 AND (\"Active\" IS NULL OR \"Active\" IS NOT DISTINCT FROM \"LastKnownActive\") AND (\"Active\" IS DISTINCT FROM TRUE OR (\"Episode\" > 0 AND \"SourceContextHash\" IS NOT NULL))");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.NotificationEscalationRule", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("MinSeverity")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SourceKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("TargetKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("TargetMembershipId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TargetRoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("WaitMinutes")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("IX_NotificationEscalationRules_Name");
+
+                    b.HasIndex("TenantId", "TargetMembershipId");
+
+                    b.HasIndex("TenantId", "Active", "SourceKind")
+                        .HasDatabaseName("IX_NotificationEscalationRules_Active");
+
+                    b.ToTable("NotificationEscalationRules", "engagement", t =>
+                        {
+                            t.HasCheckConstraint("CK_NotificationEscalationRule_Codes", "\"SourceKind\" IN ('MAINTENANCE_DUE','MAINTENANCE_REVIEW_REQUIRED','VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','TEMPORARY_MOC','ANY') AND \"MinSeverity\" IN ('INFO','WARNING','CRITICAL') AND \"TargetKind\" IN ('ROLE','PERSON') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified')");
+
+                            t.HasCheckConstraint("CK_NotificationEscalationRule_Synthetic", "\"Provenance\" <> 'SyntheticUnverified' OR NOT \"Active\"");
+
+                            t.HasCheckConstraint("CK_NotificationEscalationRule_Target", "(\"TargetKind\" = 'ROLE' AND \"TargetRoleId\" IS NOT NULL AND \"TargetMembershipId\" IS NULL) OR (\"TargetKind\" = 'PERSON' AND \"TargetMembershipId\" IS NOT NULL AND \"TargetRoleId\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_NotificationEscalationRule_Text", "length(btrim(\"Name\")) BETWEEN 2 AND 120 AND \"WaitMinutes\" BETWEEN 5 AND 43200 AND \"Revision\" >= 1 AND length(\"CreatedBy\") > 0");
                         });
                 });
 
@@ -27157,6 +27253,17 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<int?>("PublishedRevision")
                         .HasColumnType("integer");
 
+                    b.Property<string>("RetireReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RetiredBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -27171,7 +27278,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("TenantRoles", "identity", t =>
                         {
-                            t.HasCheckConstraint("CK_TenantRoles_Closed", "\"Code\" ~ '^[A-Z][A-Z0-9_]{2,63}$' AND length(\"Name\") BETWEEN 1 AND 120 AND length(\"CreatedBy\") > 0 AND (\"PublishedRevision\" IS NULL OR \"PublishedRevision\" >= 1) AND \"Provenance\" IN ('Operator','SyntheticUnverified') AND (\"Provenance\" = 'Operator' OR \"PublishedRevision\" IS NULL)");
+                            t.HasCheckConstraint("CK_TenantRoles_Closed", "\"Code\" ~ '^[A-Z][A-Z0-9_]{2,63}$' AND length(\"Name\") BETWEEN 1 AND 120 AND length(\"CreatedBy\") > 0 AND (\"PublishedRevision\" IS NULL OR \"PublishedRevision\" >= 1) AND \"Provenance\" IN ('Operator','SyntheticUnverified') AND (\"Provenance\" = 'Operator' OR \"PublishedRevision\" IS NULL) AND ((\"RetiredAt\" IS NULL AND \"RetiredBy\" IS NULL AND \"RetireReason\" IS NULL) OR (\"RetiredAt\" IS NOT NULL AND length(\"RetiredBy\") > 0 AND length(\"RetireReason\") BETWEEN 1 AND 1000 AND \"Provenance\" = 'Operator'))");
                         });
                 });
 
@@ -37890,6 +37997,15 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_NotificationEpisode_Plan");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.NotificationEscalationRule", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.AccountMembership", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TargetMembershipId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_NotificationEscalationRules_Membership");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.NotificationEvent", b =>

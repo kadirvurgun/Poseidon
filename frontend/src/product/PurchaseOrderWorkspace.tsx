@@ -9,6 +9,8 @@ import { PersonRef } from './person-directory'
 import { frame, supplyApi, supplyPath, type Choice, type Order, type Orders, type Rfq } from './purchasing-api'
 import { endCommand, Picker, SupplyGrid, useLinkedChoice, useSupplyPage } from './purchasing-list'
 import { Check, CommandNote, dayText, decimalText, editText, Facts, forbiddenText, FormActions, HistoryPanel, Link, PageTop, Price, Quantity, ReadGate, refusalText, Section, SelectField, StateBadge, StepPanel, Table, TextField, textOrNull, usePurchasingLanguage, useSupplyCommand, useSupplyList, word } from './purchasing-view'
+import { CheckedForm } from './checked-form'
+import { openField } from './form-rules'
 
 // NP-12 purchase order: made from chosen quotations, in one currency. Approval needs an approved limit of the company for the role, vessel and currency, and
 // another person than the ones who asked, chose and wrote. A receipt of catalog goods posts the stock movement.
@@ -66,15 +68,16 @@ function OrderForm({ row, source, session, go, reload, setDirty }: { row: Order 
   const [lines, setLines] = useState<DraftLine[]>(() => row ? fromOrder(row) : fromAwards(source!.rfq, source!.supplier)), [place, setPlace] = useState(row?.deliveryPlace ?? ''), [on, setOn] = useState(row?.deliveryOn ?? ''), [terms, setTerms] = useState(row?.terms ?? '')
   if (row && !row.canEdit) return <p role="alert">{forbiddenText(language)}</p>
   const line = (no: number, change: Partial<DraftLine>) => { setLines(all => all.map(l => l.no === no ? { ...l, ...change } : l)); setDirty(true) }, chosen = lines.filter(l => l.on)
-  return <form className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', supplyPath(`purchasing/orders/${id}`, row?.vesselId ?? source!.rfq.vesselId), { expectedVersion: row?.version ?? 0, rfqId: row?.rfqId ?? source!.rfq.id, supplierId: row?.supplier.id ?? source!.supplier, deliveryPlace: textOrNull(place), deliveryOn: on || null, terms: textOrNull(terms),
+  // UXF-10: Save stays open; with no line taken it names the first line instead of sending.
+  return <CheckedForm language={language} extra={[chosen.length === 0 && lines[0] && openField(`po-on-${lines[0].no}`, `${lines[0].no}. ${lines[0].text}`, 'required', language)]} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', supplyPath(`purchasing/orders/${id}`, row?.vesselId ?? source!.rfq.vesselId), { expectedVersion: row?.version ?? 0, rfqId: row?.rfqId ?? source!.rfq.id, supplierId: row?.supplier.id ?? source!.supplier, deliveryPlace: textOrNull(place), deliveryOn: on || null, terms: textOrNull(terms),
     lines: chosen.map(l => ({ lineNo: l.no, quantity: l.quantity.trim(), requiresMaterialDeclaration: l.md, requiresConformityDeclaration: l.sdoc })) }, () => { setDirty(false); reload(); go(`${base}/${id}`) }) }}>
     <CommandNote command={command} c={c} language={language}/>
-    {lines.map((l, i) => <fieldset key={l.no} className="purchasing-form__line"><legend>{l.no}. {l.text}</legend><Check label={`${c.unitPrice}: ${l.price} / ${l.unit}`} checked={l.on} onChange={v => line(l.no, { on: v })}/>
+    {lines.map((l, i) => <fieldset key={l.no} className="purchasing-form__line"><legend>{l.no}. {l.text}</legend><Check id={`po-on-${l.no}`} label={`${c.unitPrice}: ${l.price} / ${l.unit}`} checked={l.on} onChange={v => line(l.no, { on: v })}/>
       {l.on && <><TextField id={`po-qty-${l.no}`} label={`${c.quantity} (${l.unit})`} value={l.quantity} max={24} decimal required hint={i === 0 ? c.decimalHint : undefined} onChange={quantity => line(l.no, { quantity })}/>
         <Check label={c.materialDeclaration} checked={l.md} onChange={md => line(l.no, { md })}/><Check label={c.conformityDeclaration} checked={l.sdoc} onChange={sdoc => line(l.no, { sdoc })}/></>}</fieldset>)}
     <div className="purchasing-form__row"><TextField id="po-place" label={c.deliveryPlace} value={place} onChange={v => { setPlace(v); setDirty(true) }}/><TextField id="po-on" label={c.deliveryOn} type="date" value={on} onChange={v => { setOn(v); setDirty(true) }}/></div>
     <TextField id="po-terms" label={c.terms} value={terms} max={2000} multiline onChange={v => { setTerms(v); setDirty(true) }}/>
-    <FormActions c={c} language={language} busy={command.busy || chosen.length === 0} onCancel={() => { setDirty(false); go(row ? `${base}/${row.id}` : base) }}/></form>
+    <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(row ? `${base}/${row.id}` : base) }}/></CheckedForm>
 }
 
 function OrderRecord({ data, row, cancel, session, go, reload }: { data: Orders; row: Order; cancel: boolean; session: Session | null; go: Go; reload: () => void }) {
@@ -112,17 +115,18 @@ function RelatedOrders({ related, go }: { related: NonNullable<Order['related']>
 // The goods are already here: one confirmed step moves them from the excess into the order. A second receipt would count them twice.
 function TakeOverForm({ row, session, reload }: { row: Order; session: Session | null; reload: () => void }) {
   const { language, c } = usePurchasingLanguage(), command = useSupplyCommand(session), [place, setPlace] = useState<Choice | null>(null), taken = row.lines.filter(l => l.takeOver !== '0'), stocked = taken.some(l => l.itemId !== null)
-  return <form className="vessel-registry__section purchasing-form" aria-labelledby="ge-title" onSubmit={e => { e.preventDefault(); void command.send('POST', supplyPath(`purchasing/orders/${row.id}/excess`, row.vesselId), { expectedVersion: row.version, locationId: place?.id ?? null }, reload) }}>
+  return <CheckedForm language={language} className="vessel-registry__section purchasing-form" aria-labelledby="ge-title" onSubmit={e => { e.preventDefault(); void command.send('POST', supplyPath(`purchasing/orders/${row.id}/excess`, row.vesselId), { expectedVersion: row.version, locationId: place?.id ?? null }, reload) }}>
     <h2 id="ge-title">{c.takeOverTitle}</h2><CommandNote command={command} c={c} language={language}/><p>{c.takeOverNote}</p>
     <ul>{taken.map(l => <li key={l.lineNo}>{l.lineNo}. {l.description}: <Quantity value={l.takeOver} unit={l.unit} language={language} c={c}/></li>)}</ul>
     {stocked && <Picker id="ge-place" label={c.location} kind="locations" params={`vesselId=${row.vesselId}&shore=true`} value={place} required single onChange={setPlace}/>}
-    <FormActions c={c} language={language} busy={command.busy} label={c.takeOverExcess}/></form>
+    <FormActions c={c} language={language} busy={command.busy} label={c.takeOverExcess}/></CheckedForm>
 }
 type ReceivedDraft = { received: string; damaged: string; reason: string; note: string }
 function ReceiptForm({ data, row, session, reload }: { data: Orders; row: Order; session: Session | null; reload: () => void }) {
   const { language, c } = usePurchasingLanguage(), command = useSupplyCommand(session), [place, setPlace] = useState<Choice | null>(null), [note, setNote] = useState(''), [at, setAt] = useState(() => new Date(Math.floor(Date.now() / 60000) * 60000).toISOString())
   const [lines, setLines] = useState<Record<number, ReceivedDraft>>({}), of = (no: number) => lines[no] ?? { received: '', damaged: '', reason: '', note: '' }, set = (no: number, change: Partial<ReceivedDraft>) => setLines(all => ({ ...all, [no]: { ...of(no), ...change } })), filled = row.lines.filter(l => of(l.lineNo).received.trim())
-  return <form className="vessel-registry__section purchasing-form" aria-labelledby="gr-title" onSubmit={e => { e.preventDefault(); void command.send('POST', supplyPath(`purchasing/orders/${row.id}/receipts`, row.vesselId), { expectedVersion: row.version, locationId: place?.id ?? null, deliveryNote: textOrNull(note), receivedAt: at,
+  // UXF-10: Save stays open; with no received quantity it names the first line instead of sending.
+  return <CheckedForm language={language} extra={[filled.length === 0 && row.lines[0] && openField(`gr-in-${row.lines[0].lineNo}`, `${row.lines[0].lineNo}. ${row.lines[0].description}`, 'required', language)]} className="vessel-registry__section purchasing-form" aria-labelledby="gr-title" onSubmit={e => { e.preventDefault(); void command.send('POST', supplyPath(`purchasing/orders/${row.id}/receipts`, row.vesselId), { expectedVersion: row.version, locationId: place?.id ?? null, deliveryNote: textOrNull(note), receivedAt: at,
     lines: filled.map(l => { const x = of(l.lineNo); return { lineNo: l.lineNo, received: x.received.trim(), damaged: textOrNull(x.damaged), reasonCode: x.reason || null, note: textOrNull(x.note) } }) }, reload) }}>
     <h2 id="gr-title">{c.recordReceipt}</h2><CommandNote command={command} c={c} language={language}/>
     <div className="purchasing-form__row"><Picker id="gr-place" label={c.location} kind="locations" params={`vesselId=${row.vesselId}&shore=true`} value={place} single onChange={setPlace}/><TextField id="gr-note" label={c.deliveryNote} value={note} max={100} onChange={setNote}/>
@@ -131,5 +135,5 @@ function ReceiptForm({ data, row, session, reload }: { data: Orders; row: Order;
     {row.lines.map((l, i) => { const x = of(l.lineNo); return <fieldset key={l.lineNo} className="purchasing-form__line"><legend>{l.lineNo}. {l.description} · {c.outstanding}: {l.outstanding} {l.unit}</legend><div className="purchasing-form__row">
       <TextField id={`gr-in-${l.lineNo}`} label={`${c.received} (${l.unit})`} value={x.received} max={24} decimal hint={i === 0 ? c.decimalHint : undefined} onChange={received => set(l.lineNo, { received })}/><TextField id={`gr-bad-${l.lineNo}`} label={`${c.damaged} (${l.unit})`} value={x.damaged} max={24} decimal onChange={damaged => set(l.lineNo, { damaged })}/>
       <SelectField id={`gr-why-${l.lineNo}`} label={c.difference} value={x.reason} empty={c.none} options={data.discrepancyReasons.map(r => [r, word(c, r)])} onChange={reason => set(l.lineNo, { reason })}/><TextField id={`gr-text-${l.lineNo}`} label={c.remarks} value={x.note} max={500} onChange={v => set(l.lineNo, { note: v })}/></div></fieldset> })}
-    <FormActions c={c} language={language} busy={command.busy || filled.length === 0}/></form>
+    <FormActions c={c} language={language} busy={command.busy}/></CheckedForm>
 }

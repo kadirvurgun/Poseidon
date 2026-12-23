@@ -135,3 +135,32 @@ it.each([
   expect(screen.queryByRole('button', { name: 'Reload' }) !== null).toBe(reload)
   expect(document.body.textContent).not.toContain(code)
 })
+
+// UXF-10: the shared action row. Record stays open; pressing it without a decision or reason names them and sends nothing. GO stays closed.
+it('UXF-10: names the open decision fields when Record is pressed and sends nothing', async () => {
+  history.replaceState(null, '', `/app/tug-readiness?vessel=${vessel}&assignment=${assignmentId}`)
+  const user = userEvent.setup()
+  render(<TugReadinessWorkspace/>)
+  expect(await screen.findAllByText('Review required')).not.toHaveLength(0)
+  const record = screen.getByRole('button', { name: 'Record' })
+  expect(record).toBeEnabled(); expect(record.closest('.record-form-actions')).not.toBeNull()
+  await user.click(record)
+  const summary = document.querySelector('.form-error-summary')!
+  expect(summary).not.toBeNull(); expect(summary.querySelectorAll('li')).toHaveLength(2)
+  expect(screen.getByLabelText('Reason')).toHaveAttribute('aria-invalid', 'true')
+  expect(screen.getByRole('radio', { name: 'GO' })).toBeDisabled()
+  expect(commands).toHaveLength(0)
+})
+
+it('UXF-10: puts Cancel first in the tow equipment form and names a missing kind instead of sending', async () => {
+  history.replaceState(null, '', `/app/tug-equipment-readiness?vessel=${vessel}`)
+  const user = userEvent.setup()
+  render(<TugReadinessWorkspace/>)
+  await user.click(await screen.findByRole('button', { name: 'Add equipment' }))
+  const form = document.querySelector<HTMLFormElement>('form.tug-tow-form')!, bar = form.querySelector<HTMLElement>('.record-form-actions')!
+  const buttons = bar.querySelectorAll('button')
+  expect(buttons[0]).toHaveTextContent('Cancel'); expect(buttons[buttons.length - 1]).toHaveTextContent('Save'); expect(buttons[buttons.length - 1]).toBeEnabled()
+  await user.click(buttons[buttons.length - 1])
+  expect(form.querySelector('.form-error-summary')).not.toBeNull(); expect(form.querySelector('#tow-kind')).toHaveAttribute('aria-invalid', 'true')
+  expect(commands).toHaveLength(0)
+})

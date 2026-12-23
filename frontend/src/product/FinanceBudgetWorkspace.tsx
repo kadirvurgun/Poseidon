@@ -9,6 +9,7 @@ import { financeApi, type Budget, type BudgetLineInput, type Budgets } from './f
 import { MaybeAmount, monthName, useFinanceLanguage, type FinanceCopy } from './finance-view'
 import { endCommand, SupplyGrid, useSupplyPage } from './purchasing-list'
 import { Amount, ashore, CommandNote, currencyOptions, decimalText, editText, Facts, forbiddenText, FormActions, HistoryPanel, PageTop, ReadGate, routeVessel, Section, SelectField, StateBadge, StepPanel, Table, TextField, textOrNull, useSupplyCommand, useSupplyList, vesselOrShore, withShore, word } from './purchasing-view'
+import { CheckedForm } from './checked-form'
 
 // NP-13 budget: a plan of one year, cost centre and vessel (or the office), month by month and by category. One person writes and submits it, another
 // approves it; a change of an approved plan is its next version. What was used is read from approved purchase invoices and approved orders; a month
@@ -70,7 +71,7 @@ function BudgetForm({ data, row, from, vessel, session, go, reload, setDirty }: 
   const line = (index: number, change: Partial<BudgetLineInput>) => { setLines(all => all.map((l, i) => i === index ? { ...l, ...change } : l)); setDirty(true) }, back = row ? `${base}/${row.id}` : from ? `${base}/${from.id}` : base
   const change = (set: (v: string) => void) => (v: string) => { set(v); setDirty(true) }, ship = data.vessels.find(v => v.id === vessel), months = Array.from({ length: 12 }, (_, i) => [String(i + 1), monthName(i + 1, language)] as const)
   return <><PageTop title={row ? `${row.year} · ${row.costCentre}` : from ? `${c.newVersion}: ${from.year} · ${from.costCentre}` : c.t_budgets} intro={ship ? `${ship.code} · ${ship.name}` : c.shore} back={back} c={c} go={go}/>
-    <form className="vessel-registry__section purchasing-form" onSubmit={e => {
+    <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => {
       e.preventDefault()
       void command.send('PUT', at(`finance/budgets/${id}`, vessel), { expectedVersion: row?.version ?? 0, revisesId: from?.id ?? null, content: { title: title.trim(), year: Number(year), costCentre: costCentre.trim(), currency, notes: textOrNull(notes),
         lines: lines.map(l => ({ period: Number(l.period), category: l.category.trim(), amount: l.amount.trim() })) } }, () => { setDirty(false); reload(); go(`${base}/${id}`) })
@@ -87,7 +88,7 @@ function BudgetForm({ data, row, from, vessel, session, go, reload, setDirty }: 
         {lines.length > 1 && <div><Button type="button" size="sm" variant="outline" aria-label={`${c.remove}: ${c.line} ${i + 1}`} onClick={() => { setLines(all => all.filter((_, n) => n !== i)); setDirty(true) }}>{c.remove}</Button></div>}</fieldset>)}
       <div><Button type="button" size="sm" variant="outline" onClick={() => { setLines(all => [...all, emptyLine()]); setDirty(true) }}>{c.addLine}</Button></div>
       <TextField id="fb-notes" label={c.notes} value={notes} max={2000} multiline onChange={change(setNotes)}/>
-      <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></form></>
+      <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></CheckedForm></>
 }
 function BudgetRecord({ row, withdraw, session, go, reload }: { row: Budget; withdraw: boolean; session: Session | null; go: Go; reload: () => void }) {
   const { language, c } = useFinanceLanguage(), command = useSupplyCommand(session), u = row.use, money = (value: string | null) => <MaybeAmount value={value} currency={row.currency} language={language} c={c} unconverted={u.unconverted}/>
