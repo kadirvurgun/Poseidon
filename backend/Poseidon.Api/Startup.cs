@@ -52,6 +52,13 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddSingleton<IIntegrationProfileTransport>(sp => new IntegrationProfileTransport(sp.GetRequiredService<IntegrationProfileSettings>(), sp.GetRequiredService<ILogger<IntegrationProfileTransport>>()));
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<IntegrationProfileDeliveryWorker>(sp));
         services.AddHostedService(sp => sp.GetRequiredService<IntegrationProfileDeliveryWorker>());
+        // NP-08 public read API limits (PublicApi:MaxKeyDays, PublicApi:RequestsPerMinute) and NP-15 AIS provider/map settings (Ais:*; none by default).
+        var publicApi = configuration.GetSection("PublicApi").Get<PublicApiSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new(); publicApi.Validate();
+        services.AddSingleton(publicApi);
+        services.AddSingleton<PublicApiLimiter>();
+        var ais = configuration.GetSection("Ais").Get<AisSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new(); ais.Validate();
+        services.AddSingleton(ais);
+        services.AddSingleton<IAisProvider>(_ => ais.Configured ? new HttpJsonAisProvider(ais, new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) }) : new NotConfiguredAisProvider());
         services.AddSingleton(configuration.GetSection("Notifications").Get<NotificationSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddScoped<NotificationEngine>();
         services.AddSingleton(configuration.GetSection("DailyOffline").Get<DailyOfflineSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
@@ -431,6 +438,9 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapIntegrationDefinitions(); // 63.02 s3-7
             endpoints.MapIntegrationRuns(); // 63.02 s9-14
             endpoints.MapIntegrationProfiles(); // UXF-05 integration profiles
+            endpoints.MapPublicApiKeys(); // NP-08 API keys and ERP mapping templates
+            endpoints.MapPublicApi(); // NP-08 read-only public API (API key scheme)
+            endpoints.MapAis(); // NP-15 AIS position and map
             endpoints.MapRecommendations(); // 17.01 s34
             endpoints.MapRecognition(); // 57.01
             endpoints.MapReward(); // 57.01 Rev3 reward and incentive

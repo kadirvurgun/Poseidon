@@ -2091,6 +2091,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integration/erp-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description NP-08 ERP field mapping templates (SAP S/4HANA, Dynamics 365 Business Central, Logo). Starting points from public vendor references; always NOT_VERIFIED. */
+        get: operations["ErpTemplateList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recommendation-inbox": {
         parameters: {
             query?: never;
@@ -14520,6 +14537,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integration/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ApiKeyList"];
+        put?: never;
+        /** @description Issue a read-only API key (integration administrator). The key is returned once, in this answer; only the SHA-256 hash of its secret is kept. Use it as 'Authorization: Bearer <key>' on GET /api/v1/public/*. */
+        post: operations["ApiKeyIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/api-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ApiKeyRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/api-keys/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Revoke a key with a reason (final; the key stops working at once). */
+        post: operations["ApiKeyRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/vessels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read-only vessel list for an API key with scope vessels.read ('Authorization: Bearer <key>'). offset (0..100000), limit (1..200). */
+        get: operations["PublicVesselList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read-only approved/issued purchase orders with lines for an API key with scope purchase-orders.read. updatedSince (ISO 8601) filters on the last save; offset, limit (1..200). */
+        get: operations["PublicPurchaseOrderList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ais/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description NP-15: whether an AIS provider is configured (NOT_CONFIGURED by default) and the map settings (external tiles off unless the operator turns them on). */
+        get: operations["AisStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ais/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description NP-15: latest AIS observation per vessel the caller may see (optional vesselId). NOT_CONFIGURED without a provider; never an invented position. An AIS observation replaces no human record. */
+        get: operations["AisPositions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recommendation-reviews/{id}": {
         parameters: {
             query?: never;
@@ -20650,6 +20785,49 @@ export interface components {
             chatChoice: null | boolean;
             chatSource: string;
         };
+        AisMapDto: {
+            tilesEnabled: boolean;
+            tileUrlTemplate: null | string;
+            attribution: null | string;
+            /** Format: int32 */
+            maxZoom: number;
+        };
+        AisPositionDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            mmsi: null | string;
+            state: string;
+            /** Format: double */
+            latitude: null | number;
+            /** Format: double */
+            longitude: null | number;
+            /** Format: double */
+            speedKnots: null | number;
+            /** Format: double */
+            courseDegrees: null | number;
+            /** Format: double */
+            headingDegrees: null | number;
+            navigationalStatus: null | string;
+            /** Format: date-time */
+            observedAt: null | string;
+            source: string;
+        };
+        AisPositionsDto: {
+            schemaVersion: string;
+            state: string;
+            provider: null | string;
+            /** Format: date-time */
+            retrievedAt: null | string;
+            items: components["schemas"]["AisPositionDto"][];
+        };
+        AisStatusDto: {
+            schemaVersion: string;
+            state: string;
+            provider: null | string;
+            map: components["schemas"]["AisMapDto"];
+        };
         AllotmentContent: {
             beneficiary: string;
             relationship: string;
@@ -20718,6 +20896,65 @@ export interface components {
             page: number;
             /** Format: int32 */
             pageSize: number;
+        };
+        ApiKeyDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            companyId: null | string;
+            companyName: null | string;
+            keyPrefix: string;
+            scopes: string[];
+            state: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            revokedBy: null | string;
+            /** Format: date-time */
+            revokedAt: null | string;
+            revokeReason: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            canRevoke: boolean;
+            secret: null | string;
+        };
+        ApiKeyIssueCommand: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            companyId: null | string;
+            scopes: string[];
+            /** Format: int32 */
+            days: number;
+        };
+        ApiKeyRevokeCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        ApiKeysDto: {
+            schemaVersion: string;
+            items: components["schemas"]["ApiKeyDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            canManage: boolean;
+            scopes: string[];
+            /** Format: int32 */
+            maxDays: number;
+            /** Format: int32 */
+            rateLimitPerMinute: number;
         };
         ApplicabilityOverrideCommand: {
             /** Format: uuid */
@@ -28091,6 +28328,31 @@ export interface components {
             nameEn?: null | string;
             descriptionEn?: null | string;
         };
+        ErpEntityMap: {
+            entity: string;
+            erpObject: string;
+            direction: string;
+            fields: components["schemas"]["ErpFieldMap"][];
+        };
+        ErpFieldMap: {
+            poseidonField: string;
+            erpField: string;
+            required: boolean;
+            note: null | string;
+        };
+        ErpTemplate: {
+            code: string;
+            system: string;
+            product: string;
+            apiFamily: string;
+            documentation: string;
+            verification: string;
+            entities: components["schemas"]["ErpEntityMap"][];
+        };
+        ErpTemplatesDto: {
+            schemaVersion: string;
+            templates: components["schemas"]["ErpTemplate"][];
+        };
         EtsResult: {
             applicability: string;
             applicabilityReasons: string[];
@@ -31584,6 +31846,7 @@ export interface components {
             notes: null | string;
             /** Format: uint32 */
             expectedVersion: null | number;
+            erpSystem?: null | string;
         };
         IntegrationProfileCompanyDto: {
             /** Format: uuid */
@@ -31670,6 +31933,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             endpointListed: boolean;
+            erpSystem: null | string;
         };
         IntegrationProfileEventDto: {
             code: string;
@@ -36848,6 +37112,74 @@ export interface components {
             reason: null | string;
             /** Format: uuid */
             replacesRevisionId?: null | string;
+        };
+        PublicPurchaseOrderDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** Format: int32 */
+            orderRevision: number;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierCode: string;
+            supplierName: string;
+            state: string;
+            currency: string;
+            total: string;
+            /** Format: date */
+            deliveryOn: null | string;
+            deliveryPlace: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            issuedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            lines: components["schemas"]["PublicPurchaseOrderLineDto"][];
+        };
+        PublicPurchaseOrderLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            description: string;
+            quantity: string;
+            unit: string;
+            unitPrice: string;
+        };
+        PublicPurchaseOrdersDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PublicPurchaseOrderDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+        };
+        PublicVesselDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            name: string;
+            kind: string;
+            status: string;
+            imoNumber: null | string;
+            mmsi: null | string;
+            callSign: null | string;
+        };
+        PublicVesselsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PublicVesselDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
         };
         PurchaseEventDto: {
             /** Format: int64 */
@@ -55470,6 +55802,40 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
+            };
+        };
+    };
+    ErpTemplateList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpTemplatesDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -79461,6 +79827,325 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntegrationProfileDeliveryPageDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ApiKeyList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeysDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ApiKeyIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyIssueCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyDto"];
+                };
+            };
+        };
+    };
+    ApiKeyRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ApiKeyRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyRevokeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyDto"];
+                };
+            };
+        };
+    };
+    PublicVesselList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicVesselsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicPurchaseOrderList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPurchaseOrdersDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AisStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AisStatusDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AisPositions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AisPositionsDto"];
                 };
             };
             /** @description Bad Request */

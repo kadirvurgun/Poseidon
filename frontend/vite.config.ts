@@ -23,7 +23,8 @@ export default defineConfig({
   // UAT 23.12 bundle: the merged application outgrew the 8 MiB per-file limit of the offline shell inventory (offline-shell-build.ts).
   // Third-party code and the two built-in catalogues (TR/EN, imported statically) are emitted as their own static chunks; every one is still loaded at start
   // and listed in the offline manifest. The other languages stay lazy chunks of their own.
-  build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/]/ },
+  // NP-15: Leaflet stays out of the vendor chunk so the AIS map (React.lazy) is a chunk of its own, loaded only on /app/ais-map.
+  build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/](?!leaflet[\\/])/ },
     { name: 'messages-base', test: /[\\/]src[\\/]i18n[\\/]messages[\\/](?:en|tr)\.json$/ }] } } } },
   server: { port: 5173, strictPort: true, proxy },
   preview: { host: '127.0.0.1', port: uiPort, strictPort: true, proxy },

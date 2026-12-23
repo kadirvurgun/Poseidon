@@ -13701,6 +13701,10 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
 
+                    b.Property<string>("ErpSystem")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
                     b.Property<string>("EventsJson")
                         .IsRequired()
                         .HasColumnType("text");
@@ -13783,6 +13787,8 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("Profiles", "integration", t =>
                         {
                             t.HasCheckConstraint("CK_IntegrationProfile_Codes", "\"Status\" IN ('DRAFT','ENABLED','DISABLED') AND \"ConnectorType\" IN ('WEBHOOK_OUT','REST_API','SFTP_CSV','EMAIL','ERP') AND \"Direction\" IN ('OUTBOUND','INBOUND') AND \"AuthType\" IN ('NONE','BEARER_TOKEN','BASIC','HMAC_SIGNATURE') AND (\"Schedule\" IS NULL OR \"Schedule\" IN ('ON_EVENT','HOURLY','DAILY','MANUAL')) AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified')");
+
+                            t.HasCheckConstraint("CK_IntegrationProfile_Erp", "\"ErpSystem\" IS NULL OR (\"ConnectorType\" = 'ERP' AND \"ErpSystem\" IN ('SAP_S4HANA','D365_BC','LOGO'))");
 
                             t.HasCheckConstraint("CK_IntegrationProfile_Secret", "(\"SecretId\" IS NULL) = (\"SecretVersion\" IS NULL) AND (\"AuthType\" <> 'NONE' OR \"SecretId\" IS NULL)");
 
@@ -19646,6 +19652,84 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("PreSurveyReceipts", "assurance", t =>
                         {
                             t.HasCheckConstraint("CK_PreSurveyReceipt_Action", "\"Action\" IN ('PreSurveySave','PreSurveyVerify')");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PublicApiKey", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Hint")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RevokeReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RevokedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ScopesJson")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<string>("SecretHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("SecretHash")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PublicApiKeys_SecretHash");
+
+                    b.HasIndex("TenantId", "CompanyId");
+
+                    b.HasIndex("TenantId", "CreatedAt")
+                        .HasDatabaseName("IX_PublicApiKeys_Created");
+
+                    b.ToTable("ApiKeys", "integration", t =>
+                        {
+                            t.HasCheckConstraint("CK_PublicApiKey_Revoked", "(\"RevokedBy\" IS NULL) = (\"RevokedAt\" IS NULL) AND (\"RevokedAt\" IS NULL) = (\"RevokeReason\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_PublicApiKey_Values", "\"Revision\" >= 1 AND \"SecretHash\" ~ '^[0-9a-f]{64}$' AND length(\"Hint\") = 6 AND \"ExpiresAt\" > \"CreatedAt\" AND length(btrim(\"Name\")) BETWEEN 2 AND 120 AND \"ScopesJson\" <> '[]'");
                         });
                 });
 
@@ -38460,6 +38544,15 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_PreSurveyReceipt_Checklist");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PublicApiKey", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_PublicApiKeys_Company");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.PurchaseAward", b =>

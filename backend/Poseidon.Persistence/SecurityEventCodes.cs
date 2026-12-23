@@ -111,6 +111,8 @@ public static class SecurityEventCodes
         "AiSettingRead", "AiSettingCommand", "AiTranslation",
         // UXF-05 integration profiles (grid, form, connection test).
         "IntegrationProfileRead", "IntegrationProfileCreate", "IntegrationProfileUpdate", "IntegrationProfileStatusChange", "IntegrationProfileDelete", "IntegrationProfileTest",
+        // NP-08 public read API keys (grid, issue, revoke), ERP mapping templates and every public API request; NP-15 AIS reads.
+        "ApiKeyRead", "ApiKeyCommand", "PublicApiRead", "ErpTemplateRead", "AisRead",
         // NP-06 crew self-service: the own profile and commands, and the HR review of drafts and correction requests.
         "CrewSelfServiceRead", "CrewSelfServiceCommand", "CrewSelfServiceReviewRead", "CrewSelfServiceReviewCommand",
     }.ToFrozenSet(StringComparer.Ordinal);
@@ -299,6 +301,8 @@ public static class SecurityEventCodes
         .. Poseidon.Domain.AiTranslationPolicy.Codes,
         // UXF-05 integration profile refusals and connection test results (closed codes, never a message of the other side).
         .. Poseidon.Domain.IntegrationProfilePolicy.AuditCodes, .. Poseidon.Domain.IntegrationProfilePolicy.ResultCodes,
+        // NP-08 public API refusals and NP-15 provider states (closed codes, never a provider message).
+        .. Poseidon.Domain.PublicApiPolicy.AuditCodes, .. Poseidon.Domain.AisPolicy.ProviderStates,
         // NP-06: a draft is verified only by a known person and only with a scanned document.
         "reviewer_person_required", "credential_file_missing",
         // NP-12 purchasing and stock.

@@ -360,7 +360,9 @@
       "authority_not_current": "Al momento non detiene la nomina di verifica dei documenti indicata.",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "invalid_reason": "Il motivo manca o non è valido; inserire un motivo.",
+      "company_unavailable": "La società scelta non è stata trovata o non è accessibile."
     }
   },
   "code": {

@@ -1,5 +1,8 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## NP-08 + NP-15 — ERP eşleme şablonları, salt okunur API anahtarı, AIS konumu ve harita; yerel doğrulandı, CI bekliyor, kabul edilmedi (23.12.2026)
+- Dal `feature/np-08-15-20261223` (PR yok). SAP/BC/Logo şablonları NOT_VERIFIED; API anahtarı yalnız hash, bir kez gösterim, kapsam/süre/iptal/hız sınırı/denetim; yalnız `/api/v1/public/` GET, `NATIVE-API-KEY-READ-1` profili ve güvenlik kapısı kuralı. AIS sağlayıcı yoksa NOT_CONFIGURED, dış karo varsayılan kapalı. Yerel: Domain 37/37, API birim 7/7, PG 4/4, profil kaydı 5/5, tsc 0, ilgili vitest geçti. Ayrıntı: `docs/phases/NP-08.md`, `docs/phases/NP-15.md`.
+
 ## UXF-09 — Kalan ekranlarda grid ve düğme düzeni; yerel alt paket, bağımsız QA bulguları düzeltildi (23.12.2026)
 - 19 ekran/ekran grubu ortak EntityGrid ve RecordFormActions düzenine geçti (çakışma merkezi, rol UAT, pilot kapısı, veri güven merkezi, içe aktarma geçmişi, çevrimdışı politika, kullanıcı yönetimi sunucu grid'i (CSV yok; QA kararı), kod listeleri, entegrasyon teslimatları, rapor sonuçları, İK eğitim açıkları, eğitim tipleri, şirket listeleri, şirketler, kimlik yönetimi sekmeleri, platform yönetimi, marka). Yerel: tsc 0, eslint 0, vitest 5575/5575. QA düzeltmeleri: kullanıcı listesi ve rapor sonucu tarayıcı CSV'si kaldırıldı, çakışma CSV'sinden kişi adı çıkarıldı, editableGroupsHint 14 dile çevrildi. Ayrıntı: `docs/phases/UXF-09-GRID-FINISH.md`.
 

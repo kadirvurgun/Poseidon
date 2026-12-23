@@ -394,6 +394,8 @@ public static class FoundationIdentity
                 }
             };
         });
+        // NP-08: the public read API key scheme, used only by the PublicApiRead policy (never a default scheme, never a session).
+        services.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, PublicApiKeyAuthenticationHandler>(PublicApiAuthentication.Scheme, _ => { });
         services.AddAuthorizationBuilder().AddPolicy("AuditRead", policy => policy.RequireAuthenticatedUser()
             .RequireAssertion(c => c.Resource is HttpContext http && http.RequestServices.GetRequiredService<ActorResolver>()
                 .Resolve(c.User)?.CanReadAudit == true)).AddPolicy("RegulatoryDraftRead", policy => policy.RequireAuthenticatedUser()
@@ -402,6 +404,8 @@ public static class FoundationIdentity
             .AddPolicy("DirectoryRead", policy => policy.RequireAuthenticatedUser()
             .RequireAssertion(c => c.Resource is HttpContext http && http.RequestServices.GetRequiredService<ActorResolver>()
                 .Resolve(c.User)?.CanRead == true))
+            .AddPolicy(PublicApiAuthentication.Policy, policy => policy.AddAuthenticationSchemes(PublicApiAuthentication.Scheme).RequireAuthenticatedUser()
+                .RequireClaim(PublicApiAuthentication.KeyClaim))
             .AddPolicy("DirectoryWrite", policy => policy.RequireAuthenticatedUser()
                 .RequireAssertion(c => c.Resource is HttpContext http && http.RequestServices.GetRequiredService<ActorResolver>()
                     .Resolve(c.User)?.Permissions.Contains("directory.write") == true));

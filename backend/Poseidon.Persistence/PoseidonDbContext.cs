@@ -187,6 +187,8 @@ public sealed class PoseidonDbContext(
     // UXF-05 integration profiles and their event deliveries.
     public DbSet<IntegrationProfile> IntegrationProfiles => Set<IntegrationProfile>();
     public DbSet<IntegrationProfileDelivery> IntegrationProfileDeliveries => Set<IntegrationProfileDelivery>();
+    // NP-08 public read API keys.
+    public DbSet<PublicApiKey> PublicApiKeys => Set<PublicApiKey>();
     public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
     public DbSet<WorkflowDefinitionRevision> WorkflowDefinitionRevisions => Set<WorkflowDefinitionRevision>();
     public DbSet<WorkflowDefinitionDecision> WorkflowDefinitionDecisions => Set<WorkflowDefinitionDecision>();
@@ -1324,6 +1326,9 @@ public sealed class PoseidonDbContext(
         IntegrationProfileStorage.Configure(model);
         model.Entity<IntegrationProfile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<IntegrationProfileDelivery>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        // NP-08 public read API keys (tenant records; the presented key names its tenant, the lookup runs in that tenant's context).
+        PublicApiStorage.Configure(model);
+        model.Entity<PublicApiKey>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         VesselIdentityHistoryStorage.Configure(model);
         model.Entity<VesselIdentityEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<VesselProfile>(b =>

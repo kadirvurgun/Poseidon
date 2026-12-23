@@ -360,7 +360,9 @@
       "authority_not_current": "您当前不具备所指定的证件核验任命。",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "invalid_reason": "缺少原因或原因无效；请填写原因。",
+      "company_unavailable": "未找到所选公司，或您无权访问。"
     }
   },
   "code": {

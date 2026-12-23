@@ -67,7 +67,7 @@ describe('integration profile contract', () => {
   it('sends empty optional fields as null, no secret entry without authentication and no events for inbound', () => {
     const draft = { ...emptyDraft(companyId), name: ' Kurgusal ', connectorType: 'ERP', direction: 'INBOUND', secretId: 'x', events: ['INTEGRATION_RUN_FINISHED'] }
     expect(profileBody(draft, null)).toEqual({ name: 'Kurgusal', companyId, connectorType: 'ERP', direction: 'INBOUND', endpointUrl: null, authType: 'NONE',
-      secretId: null, secretVersion: null, events: [], schedule: null, catalogConnectorId: null, notes: null })
+      secretId: null, secretVersion: null, events: [], schedule: null, catalogConnectorId: null, notes: null, erpSystem: null })
     expect(profileBody({ ...draft, authType: 'BEARER_TOKEN', secretVersion: 'v1' }, 4)).toMatchObject({ secretId: 'x', secretVersion: 'v1', expectedVersion: 4 })
   })
 })
@@ -181,6 +181,64 @@ describe('integration profile page', () => {
     history.replaceState(null, '', `/app/integration-hub/${draftId}/edit`)
     render(<IntegrationProfileWorkspace/>)
     expect(await screen.findByText(/Adres, sunucu yöneticisinin izin verdiği adresler listesinde olmalı\./)).toBeInTheDocument()
+  })
+})
+
+// NP-08: ERP system of an ERP profile and its mapping template, always shown as NOT verified.
+const erpId = '66666666-6666-4666-8666-666666666603'
+const templates = { schemaVersion: 'erp-templates.v1', templates: [{ code: 'SAP_S4HANA_PO', system: 'SAP_S4HANA', product: 'SAP S/4HANA Cloud', apiFamily: 'OData V2',
+  documentation: 'SAP Business Accelerator Hub: API_PURCHASEORDER_PROCESS_SRV', verification: 'NOT_VERIFIED', entities: [
+    { entity: 'PURCHASE_ORDER', erpObject: 'A_PurchaseOrder', direction: 'OUTBOUND', fields: [{ poseidonField: 'orderNumber', erpField: 'PurchaseOrder', required: true, note: null }] }] }] }
+describe('NP-08 ERP mapping template', () => {
+  const erp = (patch: Record<string, unknown> = {}) => profile({ id: erpId, name: 'Kurgusal SAP', connectorType: 'ERP', authType: 'NONE', secretId: null, secretVersion: null, events: [],
+    erpSystem: 'SAP_S4HANA', lastTest: { at: '2026-12-21T09:00:00Z', outcome: 'OK', statusCode: 200, durationMs: 80, errorCode: null, current: true }, ...patch })
+  const serve = (record: unknown) => {
+    const base = fetcher.getMockImplementation()!
+    fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.endsWith('/integration/erp-templates') ? json(templates)
+      : url.endsWith(`/integration/profiles/${erpId}`) ? json(record) : base(url, init))
+  }
+  it('decodes the ERP system and sends it only for an ERP profile', () => {
+    expect(decodeProfile(erp()).erpSystem).toBe('SAP_S4HANA')
+    expect(() => decodeProfile(erp({ erpSystem: 'ORACLE' }))).toThrow()
+    const draft = { ...emptyDraft(companyId), name: 'Kurgusal', connectorType: 'ERP', erpSystem: 'LOGO' }
+    expect(profileBody(draft, null).erpSystem).toBe('LOGO')
+    expect(profileBody({ ...draft, connectorType: 'REST_API' }, null).erpSystem).toBeNull()
+  })
+  it('shows the template as not verified even after a successful connection test', async () => {
+    const user = userEvent.setup()
+    serve(erp())
+    history.replaceState(null, '', `/app/integration-hub/${erpId}`)
+    render(<IntegrationProfileWorkspace/>)
+    await user.click(await screen.findByRole('tab', { name: 'Eşleştirme' }))
+    const template = await screen.findByTestId('erp-template')
+    expect(within(template).getByText('Doğrulanmadı')).toHaveAttribute('data-tone', 'warning')
+    expect(template).toHaveTextContent('Gerçek müşteri sistemiyle bağlantı test edilmedi. Alan adları müşterinin sürümünde doğrulanmalı.')
+    expect(within(template).getByText('A_PurchaseOrder')).toBeInTheDocument()
+    expect(within(template).getByText('PurchaseOrder')).toBeInTheDocument()
+    expect(template.querySelector('[data-tone="success"]')).toBeNull()
+  })
+  it('asks for the ERP system when none is chosen and offers it in the form only for ERP', async () => {
+    const user = userEvent.setup()
+    serve(erp({ erpSystem: null, missing: ['erpSystem'] }))
+    history.replaceState(null, '', `/app/integration-hub/${erpId}`)
+    render(<IntegrationProfileWorkspace/>)
+    expect(await screen.findByTestId('ip-missing')).toHaveTextContent('ERP sistemi')
+    await user.click(screen.getByRole('tab', { name: 'Eşleştirme' }))
+    expect(screen.getByTestId('erp-template-choose')).toBeInTheDocument()
+    expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('/integration/erp-templates'))).toBe(false)
+  })
+  it('shows the ERP system choice in the form only for the ERP type', async () => {
+    const user = userEvent.setup()
+    history.replaceState(null, '', '/app/integration-hub/new')
+    render(<IntegrationProfileWorkspace/>)
+    await screen.findByLabelText('Ad')
+    expect(screen.queryByLabelText('ERP sistemi')).toBeNull()
+    await user.selectOptions(screen.getByLabelText('Bağlantı türü'), 'ERP')
+    await user.selectOptions(screen.getByLabelText('ERP sistemi'), 'D365_BC')
+    await user.type(screen.getByLabelText('Ad'), 'Kurgusal BC')
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }))
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0].body).toMatchObject({ connectorType: 'ERP', erpSystem: 'D365_BC' })
   })
 })
 

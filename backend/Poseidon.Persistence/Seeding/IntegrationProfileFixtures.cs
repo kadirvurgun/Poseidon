@@ -11,14 +11,17 @@ namespace Poseidon.Persistence.Seeding;
 // Add-missing by deterministic id and name; operator rows and edits are kept.
 public static class IntegrationProfileFixtures
 {
-    public static readonly (string Key, string Name, string Type, string Direction, string? Endpoint, string Auth, string? Secret, string[] Events, string? Schedule, string Status)[] Profiles =
+    // NP-08: the ERP profiles follow a mapping template (ErpMappingTemplates); the templates themselves stay NOT_VERIFIED.
+    public static readonly (string Key, string Name, string Type, string Direction, string? Endpoint, string Auth, string? Secret, string[] Events, string? Schedule, string Status, string? Erp)[] Profiles =
     [
         ("webhook", "KURGUSAL olay bildirimi (webhook)", IntegrationProfilePolicy.Webhook, IntegrationProfilePolicy.Outbound, "https://hooks.fictional-partner.invalid/poseidon",
-            IntegrationProfilePolicy.Hmac, "fictional/webhook-signing", [IntegrationProfilePolicy.RunFinished], IntegrationProfilePolicy.OnEvent, IntegrationProfilePolicy.Draft),
+            IntegrationProfilePolicy.Hmac, "fictional/webhook-signing", [IntegrationProfilePolicy.RunFinished], IntegrationProfilePolicy.OnEvent, IntegrationProfilePolicy.Draft, null),
         ("erp", "KURGUSAL ERP bağlantısı", IntegrationProfilePolicy.Erp, IntegrationProfilePolicy.Inbound, "https://erp.fictional-partner.invalid/api",
-            IntegrationProfilePolicy.Bearer, "fictional/erp-api", [], "DAILY", IntegrationProfilePolicy.Draft),
+            IntegrationProfilePolicy.Bearer, "fictional/erp-api", [], "DAILY", IntegrationProfilePolicy.Draft, ErpMappingTemplates.Sap),
+        ("erp-logo", "KURGUSAL Logo sipariş aktarımı", IntegrationProfilePolicy.Erp, IntegrationProfilePolicy.Outbound, "https://logo.fictional-partner.invalid/rest",
+            IntegrationProfilePolicy.Bearer, "fictional/logo-api", [], "DAILY", IntegrationProfilePolicy.Draft, ErpMappingTemplates.Logo),
         ("sftp", "KURGUSAL SFTP CSV aktarımı", IntegrationProfilePolicy.SftpCsv, IntegrationProfilePolicy.Outbound, null,
-            IntegrationProfilePolicy.NoAuth, null, [], "MANUAL", IntegrationProfilePolicy.Disabled),
+            IntegrationProfilePolicy.NoAuth, null, [], "MANUAL", IntegrationProfilePolicy.Disabled, null),
     ];
 
     public static Guid Id(Guid company, string key) =>
@@ -35,7 +38,7 @@ public static class IntegrationProfileFixtures
                 db.IntegrationProfiles.Add(new IntegrationProfile
                 {
                     TenantId = company.TenantId, Id = id, CompanyId = company.Id, Name = p.Name, ConnectorType = p.Type, Direction = p.Direction, EndpointUrl = p.Endpoint,
-                    AuthType = p.Auth, SecretId = p.Secret, SecretVersion = p.Secret == null ? null : "v1", EventsJson = System.Text.Json.JsonSerializer.Serialize(p.Events), Schedule = p.Schedule,
+                    AuthType = p.Auth, SecretId = p.Secret, SecretVersion = p.Secret == null ? null : "v1", EventsJson = System.Text.Json.JsonSerializer.Serialize(p.Events), Schedule = p.Schedule, ErpSystem = p.Erp,
                     Notes = "FICTIONAL demo profile; not a real connection. Edit the address and the secret entry name before testing it.",
                     Status = p.Status, StatusChangedAt = p.Status == IntegrationProfilePolicy.Draft ? null : now, CreatedAt = now, UpdatedAt = now, Provenance = "SyntheticUnverified",
                 });

@@ -30,6 +30,8 @@
     "InvoiceStep": "HUMAN_REVIEW_WORKFLOW",
     "PaymentRecord": "PREPARATION_COMMAND",
     "SupplierPortalLinkIssue": "PREPARATION_COMMAND",
+    "ApiKeyIssue": "PREPARATION_COMMAND",
+    "ApiKeyRevoke": "PREPARATION_COMMAND",
     "SupplierPortalLinkRevoke": "PREPARATION_COMMAND",
     "SupplierPortalSubmissionDecide": "HUMAN_REVIEW_WORKFLOW",
     "SafetyRecordCreate": "PREPARATION_COMMAND",

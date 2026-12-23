@@ -360,7 +360,9 @@
       "authority_not_current": "Belirtilen belge doğrulama görevlendirmesi şu anda sizde değil.",
       "credential_type_code_duplicate": "Bu kodu kullanan başka bir taslak veya yayımlanmış belge türü var.",
       "credential_type_not_editable": "Yalnız taslak belge türü düzenlenebilir; yayımlanmış türü kullanımdan kaldırıp yenisini yayımlayın.",
-      "credential_type_candidates_loaded": "Aday belge türlerinin hepsi zaten katalogda."
+      "credential_type_candidates_loaded": "Aday belge türlerinin hepsi zaten katalogda.",
+      "invalid_reason": "Gerekçe eksik veya geçersiz; bir gerekçe yazın.",
+      "company_unavailable": "Seçilen şirket bulunamadı veya erişiminize açık değil."
     }
   },
   "code": {
