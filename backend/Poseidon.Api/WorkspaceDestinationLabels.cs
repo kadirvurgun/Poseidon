@@ -88,7 +88,7 @@ internal static class WorkspaceDestinationLabels
         ["integration-hub"] = ["Entegrasyon merkezi", "Integration hub"],
         ["decision-center"] = ["Karar merkezi", "Decision center"],
         ["mobile-operations"] = ["Mobil operasyon", "Mobile operations"],
-        ["mobile-task-center"] = ["Mobil görevlerim", "My mobile tasks"],
+        ["mobile-task-center"] = ["Gelen kutum", "My inbox"],
         ["recommendation-inbox"] = ["Öneri takibi", "Recommendation follow-up"],
         ["safety-digital-twin"] = ["Kayıtlı emniyet durumu", "Recorded safety state"],
         ["future-regulation-sandbox"] = ["Gelecekteki kural denemesi", "Future rule trial"],
