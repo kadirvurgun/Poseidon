@@ -1115,7 +1115,7 @@
     "CHIEF_OFFICER": "Birinci zabit",
     "SECOND_ENGINEER": "İkinci mühendis",
     "ABLE_SEAFARER_DECK": "Usta gemici",
-    "TUG_ENGINEER": "Römorkör başmühendisi",
+    "TUG_ENGINEER": "Römorkör mühendisi",
     "DECKHAND": "Gemici",
     "SERVICE_PROVIDER": "Servis sağlayıcı",
     "ENGINEER_NAME": "Servis mühendisinin adı",
@@ -1582,5 +1582,8 @@
       "journey": "Mod değişimi",
       "passProof": "Gemi ve Römorkör \"Bugün\" ekranları ile menüleri seçilen bağlama göre değişir"
     }
+  },
+  "listNote": {
+    "sortWithinPage": "Sıralama yalnız bu sayfadaki kayıtlara uygulanır; kayıtlar sunucudan en yeniden en eskiye gelir."
   }
 }

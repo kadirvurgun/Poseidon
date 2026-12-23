@@ -1582,5 +1582,8 @@
       "journey": "Changement de mode",
       "passProof": "Les écrans « Aujourd'hui » et les menus navire et remorqueur changent selon le contexte sélectionné"
     }
+  },
+  "listNote": {
+    "sortWithinPage": "Le tri ne s’applique qu’aux enregistrements de cette page ; le serveur envoie les enregistrements du plus récent au plus ancien."
   }
 }

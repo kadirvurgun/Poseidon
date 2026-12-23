@@ -10,6 +10,7 @@ import { ApiError, session as readSession } from './api'
 import { fill } from './AnalyticsShell'
 import type { RuleKind } from './company-rule-api'
 import { ruleCopyOf, RuleLine, rulesHref, ruleWord } from './CompanyRuleParts'
+import { seedText } from '../lib/seed-text'
 import { planningCopy, RecordState, say, showInstant } from './crew-planning-shared'
 import { EnterpriseField, RefreshButton } from './EnterprisePatterns'
 import { openField, useFormRules } from './form-rules'
@@ -195,5 +196,3 @@ function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boo
       {reply.sources.length > 0 && <><h3>{v.sources}</h3><ol>{reply.sources.map((s, i) => <li key={i}><Button type="button" variant="link" onClick={() => p.go(s.href)}><bdi>{s.title}</bdi></Button> · {ruleWord(v.rules, 'ar_' + s.group)}{s.recordedAt && ` · ${showInstant(language, s.recordedAt, v)}`}</li>)}</ol></>}
       <p className="technical-note">{fill(v.recordsUsed, { n: reply.recordsUsed })}{reply.recordsLimited && ` ${v.limited}`}</p></section>}</AssistantPanel>}</>
 }
-
-import { seedText } from '../lib/seed-text'

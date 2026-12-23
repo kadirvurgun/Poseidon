@@ -42,7 +42,7 @@ function gridRows(list: CompanyRules, c: RuleCopy, who: (id: string) => string):
   const rows = list.items.map((r): GridRow => {
     const status = ruleStatus(r), approved = r.state !== 'DRAFT' && r.approvedAt !== null
     const changedAt = r.endedAt ?? (approved ? r.approvedAt : r.savedAt), by = r.state === 'APPROVED' && r.approvedBy ? r.approvedBy : r.actorId
-    return { key: r.id, kind: r.kind, name: ruleWord(c, 'kind_' + r.kind), title: presentTitle(r.content.title) ?? null, status, rule: r, revision: r.revision, changedAt, changedBy: by ? who(by) : r.actorId === null ? c.exampleWriter : null }
+    return { key: r.id, kind: r.kind, name: ruleWord(c, 'kind_' + r.kind), title: presentTitle(seedText(r.content.title)) ?? null, status, rule: r, revision: r.revision, changedAt, changedBy: by ? who(by) : r.actorId === null ? c.exampleWriter : null }
   })
   const missing = ruleKinds.filter(k => !list.items.some(r => r.kind === k && (r.state === 'APPROVED' || r.state === 'DRAFT')))
   return [...rows, ...missing.map((kind): GridRow => ({ key: 'kind:' + kind, kind, name: ruleWord(c, 'kind_' + kind), title: null, status: 'NOT_DEFINED', rule: null, revision: null, changedAt: null, changedBy: null }))]
@@ -122,7 +122,7 @@ function RuleDetail({ rule: r, ctx, withdraw, back, edit, canEdit, discard, draf
       {canEdit && <Button type="button" onClick={edit}>{r.state === 'APPROVED' && !draftId ? c.ux_newRevision : c.r.edit}</Button>}
       {r.state === 'DRAFT' && r.canEdit && !confirming && <Button type="button" variant="outline" disabled={disabled} onClick={() => setConfirming(true)}>{c.ux_delete}</Button>}
     </EnterpriseActions>
-    {confirming && <div role="alertdialog" aria-label={c.ux_delete} className="hr-form"><p>{fill(c.ux_deleteConfirm, { name: presentTitle(r.content.title) ?? ruleWord(c, 'kind_' + r.kind) })}</p>
+    {confirming && <div role="alertdialog" aria-label={c.ux_delete} className="hr-form"><p>{fill(c.ux_deleteConfirm, { name: presentTitle(seedText(r.content.title, ctx.language)) ?? ruleWord(c, 'kind_' + r.kind) })}</p>
       <EnterpriseActions align="start"><Button type="button" disabled={disabled} onClick={() => { setConfirming(false); discard() }}>{c.ux_delete}</Button>
         <Button type="button" variant="outline" onClick={() => setConfirming(false)}>{c.ux_cancel}</Button></EnterpriseActions></div>}
     {withdraw && r.canWithdraw && <p role="note">{c.ux_withdrawHint}</p>}
@@ -198,7 +198,7 @@ function Rule({ rule: r, ctx, inline = true }: { rule: CompanyRule; ctx: Ctx; in
   const { c, language, list, disabled, run } = ctx, x = reviewCopyOf(language), who = (id: string) => personName(id, list.people, x), [reason, setReason] = useState(''), ready = !disabled && reason.trim().length >= 10, field = 'reason-' + r.id
   const decide = (decision: 'APPROVE' | 'WITHDRAW') => void run(companyRuleCommand(`/${r.id}/decision`, { expectedVersion: r.version, contentHash: r.hash, decision, reason: reason.trim() }))
   return <article data-rule-state={r.state}>
-    <h4>{presentTitle(r.content.title) ?? c.p.notRecorded} · {c.r.revision} {r.revision} <Badge tone={r.state === 'APPROVED' ? 'info' : r.state === 'DRAFT' ? 'warning' : 'neutral'}>{ruleWord(c, 'st_' + r.state)}</Badge></h4>
+    <h4>{presentTitle(seedText(r.content.title, language)) ?? c.p.notRecorded} · {c.r.revision} {r.revision} <Badge tone={r.state === 'APPROVED' ? 'info' : r.state === 'DRAFT' ? 'warning' : 'neutral'}>{ruleWord(c, 'st_' + r.state)}</Badge></h4>
     {r.provenance === 'SyntheticUnverified' && <p role="note" data-state="fictional"><Badge tone="warning">{c.fictional}</Badge></p>}
     <Content kind={r.kind} content={r.content} ctx={ctx}/>
     <p><small>{r.actorId ? who(r.actorId) : <span data-writer="example">{c.exampleWriter}</span>} · {when(r.savedAt)}{r.approvedBy && <> · {ruleWord(c, 'st_APPROVED')}: {who(r.approvedBy)} · {when(r.approvedAt!)} · <bdi>{r.approvalReason}</bdi></>}{r.endedAt && <> · {when(r.endedAt)} · <bdi>{r.endReason}</bdi></>}</small></p>
@@ -226,7 +226,7 @@ const roleName = (role: string, c: RuleCopy) => (c.roles as Readonly<Record<stri
 
 function Content({ kind, content: v, ctx }: { kind: RuleKind; content: RuleContent; ctx: Ctx }) {
   const { c, language } = ctx, shape = ruleShape[kind], l = labelsOf(kind, c), none = c.p.notRecorded, yes = (b: boolean | null) => b === null ? none : b ? c.r.yes : c.r.no
-  const facts: [string, ReactNode][] = [[c.basis, seedText(v.basis) ?? none]]
+  const facts: [string, ReactNode][] = [[c.basis, seedText(v.basis, language) ?? none]]
   if (shape.validity) facts.push([l.validity, v.validityMinutes ?? none])
   if (shape.covered) facts.push([l.covered, v.acceptableAreas.map(a => ruleWord(c, 'ar_' + a)).join(', ') || c.p.none])
   if (kind === 'VOYAGE_CLOSURE_RULE') facts.push([c.requireDeparture, yes(v.requireDeparture)])
@@ -237,7 +237,7 @@ function Content({ kind, content: v, ctx }: { kind: RuleKind; content: RuleConte
   if (kind === 'COPILOT_USE_RULE') facts.push([c.model, <ModelValue model={v.model ?? null} ctx={ctx}/>])
   if (kind === 'GOVERNANCE_INDEPENDENCE_POLICY') facts.push(...independence.map(([key, label]): [string, ReactNode] => [c[label], yes(v[key])]))
   return <><dl className="hr-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    {v.items.length > 0 && <><h5>{listKinds.includes(kind) ? c.entries : l.items}</h5><ol>{v.items.map(i => <li key={i.key}><SystemValue value={i.key}/> {shape.control && <>{seedText(i.control) ?? none} · </>}{restMethods.some(m => m === i.text) && i.area === 'REST_COUNT_METHOD' ? ruleWord(c, 'rm_' + i.text) : seedText(i.text) ?? none}{i.textEn && <> · <bdi lang="en">{i.textEn}</bdi></>}<small>{i.area && <> · {ruleWord(c, 'ar_' + i.area)}</>}{i.required !== null && <> · {i.required ? c.r.required : c.optional}</>}{i.allowNotApplicable && <> · {c.allowNa}</>}{i.intervalDays != null && <> · {l.days}: {i.intervalDays}</>}</small></li>)}</ol></>}
+    {v.items.length > 0 && <><h5>{listKinds.includes(kind) ? c.entries : l.items}</h5><ol>{v.items.map(i => <li key={i.key}><SystemValue value={i.key}/> {shape.control && <>{seedText(i.control, language) ?? none} · </>}{restMethods.some(m => m === i.text) && i.area === 'REST_COUNT_METHOD' ? ruleWord(c, 'rm_' + i.text) : seedText(i.text, language) ?? none}{i.textEn && <> · <bdi lang="en">{i.textEn}</bdi></>}<small>{i.area && <> · {ruleWord(c, 'ar_' + i.area)}</>}{i.required !== null && <> · {i.required ? c.r.required : c.optional}</>}{i.allowNotApplicable && <> · {c.allowNa}</>}{i.intervalDays != null && <> · {l.days}: {i.intervalDays}</>}</small></li>)}</ol></>}
     {v.mandates.length > 0 && <><h5>{c.mandates}</h5><ul>{v.mandates.map((m, n) => <li key={n}>{mandateName(m, ctx)}: {m.approvals.map(a => approvalName(a, c)).join(', ') || none}</li>)}</ul></>}</>
 }
 

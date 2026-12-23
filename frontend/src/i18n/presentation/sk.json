@@ -1582,5 +1582,8 @@
       "journey": "Prepnutie režimu",
       "passProof": "Obrazovky „Dnes“ a ponuky pre loď a remorkér sa menia podľa zvoleného kontextu"
     }
+  },
+  "listNote": {
+    "sortWithinPage": "Zoradenie platí len pre záznamy na tejto stránke; server posiela záznamy od najnovšieho po najstarší."
   }
 }

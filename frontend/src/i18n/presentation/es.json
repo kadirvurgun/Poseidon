@@ -1582,5 +1582,8 @@
       "journey": "Cambio de modo",
       "passProof": "Las pantallas «Hoy» y los menús de buque y remolcador cambian según el contexto seleccionado"
     }
+  },
+  "listNote": {
+    "sortWithinPage": "La ordenación solo se aplica a los registros de esta página; el servidor envía los registros del más reciente al más antiguo."
   }
 }

@@ -1582,5 +1582,8 @@
       "journey": "Módváltás",
       "passProof": "A hajó és a vontatóhajó „Ma” nézete és menüi a kiválasztott környezettel együtt változnak"
     }
+  },
+  "listNote": {
+    "sortWithinPage": "A rendezés csak az ezen az oldalon lévő bejegyzésekre vonatkozik; a szerver a legújabbtól a legrégebbiig küldi a bejegyzéseket."
   }
 }

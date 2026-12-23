@@ -47,6 +47,8 @@ it('sorts every history column and keeps the full correlation id', async () => {
   const headers = screen.getAllByRole('columnheader').filter(h => !h.className.includes('entity-grid__'))
   expect(headers.length).toBeGreaterThanOrEqual(5)
   for (const header of headers) expect(header, header.textContent ?? '').toHaveAttribute('aria-sort')
+  // The sort works inside the page the server sent; the page says so, so it never reads as an ordering of the whole history.
+  expect(screen.getByText(/Sorting applies only to the records on this page/)).toBeVisible()
 })
 
 // UAT2 T37: an unknown token withholds that one record (never shown, never opened), not the whole history.

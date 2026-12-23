@@ -1582,5 +1582,8 @@
       "journey": "Cambio di modalità",
       "passProof": "Le schermate «Oggi» e i menu di nave e rimorchiatore cambiano in base al contesto selezionato"
     }
+  },
+  "listNote": {
+    "sortWithinPage": "L’ordinamento si applica solo ai record di questa pagina; il server invia i record dal più recente al meno recente."
   }
 }

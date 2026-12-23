@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { ApiError } from './api';
 import { auditDetail, auditEntityCodes, auditPage, auditRecordHref, auditTypes, changes } from './audit-api';
 import type { AuditPage, AuditRecord } from './audit-api';
+import { presentationText } from '../i18n/presentation'
 type Load<T> = {
     state: 'loading';
 } | {
@@ -138,12 +139,12 @@ export function AuditWorkspace({ language, selected, query = '', allowed, onNavi
       {page.data.withheld > 0 && <p role="status" data-state="withheld">{copy(language, 'withheld', { count: page.data.withheld })}</p>}
       {!page.data.items.length ? <p>{localizedText(en, "pairs.m_b6bca76490f43354")}</p> :
         // DEF-GRID-20261215: the history is evidence, so the grid has no command but the open row. The server filters and pages it (form above, pager below).
-        <EntityGrid id="audit-history" label={localizedText(en, "pairs.m_9f8662ba28b5b4fc")} language={language} rows={page.data.items} rowKey={row => row.id} rowLabel={row => `${auditEntityLabel(row.entityCode, language)} ${auditLocalTime(row.occurredAt, language)}`}
+        <><p className="technical-note" data-note="sort-within-page">{presentationText('listNote.sortWithinPage', undefined, language)}</p><EntityGrid id="audit-history" label={localizedText(en, "pairs.m_9f8662ba28b5b4fc")} language={language} rows={page.data.items} rowKey={row => row.id} rowLabel={row => `${auditEntityLabel(row.entityCode, language)} ${auditLocalTime(row.occurredAt, language)}`}
           selection="none" searchable={false} openOnClick onOpen={row => onNavigate(href(row.id))} activeKey={selected} footer={<span/>}
           columns={[{ key: 'at', header: localizedText(en, "pairs.m_c4caad84b0f6020d"), value: row => row.occurredAt, sortable: true, cell: row => <time dateTime={row.occurredAt}>{auditLocalTime(row.occurredAt, language)}</time> },
             { key: 'record', header: localizedText(en, "pairs.m_d0c23c0c7de86db7"), value: row => auditEntityLabel(row.entityCode, language), sortable: true, cell: row => <Button variant="link" className="audit-record-link" onClick={event => { event.stopPropagation(); onNavigate(href(row.id)); }}>{auditEntityLabel(row.entityCode, language)}</Button> },
             { key: 'action', header: localizedText(en, "pairs.m_d3e6f26569c924d2"), value: row => auditActionText(row.action, language), sortable: true, cell: row => auditActionText(row.action, language) }, { key: 'actor', header: copy(language, "actorColumn"), value: row => auditActorLabel(row.actorDisplay, language), sortable: true, cell: row => auditActorLabel(row.actorDisplay, language) },
-            { key: 'correlation', header: copy(language, "correlationColumn"), value: row => row.correlationId ?? '', sortable: true, cell: row => <code className="audit-correlation" title={row.correlationId ?? undefined}>{row.correlationId ?? "—"}</code> }]}/>}
+            { key: 'correlation', header: copy(language, "correlationColumn"), value: row => row.correlationId ?? '', sortable: true, cell: row => <code className="audit-correlation" title={row.correlationId ?? undefined}>{row.correlationId ?? "—"}</code> }]}/></>}
       <EnterprisePagination label={localizedText(en, "pairs.m_9f8662ba28b5b4fc")} previous={localizedText(en, "pairs.m_85b1371021e15e99")} next={localizedText(en, "pairs.m_93a493ffda9a1959")} previousDisabled={!new URLSearchParams(query).has('cursor')} nextDisabled={!page.data.nextCursor} onPrevious={() => { const q = new URLSearchParams(query); q.delete('cursor'); onNavigate(href(null, q.toString())); }} onNext={() => { const q = new URLSearchParams(query); q.set('cursor', page.data.nextCursor!); onNavigate(href(null, q.toString())); }}/></>}
     {selected && detail.state === 'ok' && page.state === 'ok' && <section className="product-detail" aria-label={localizedText(en, "pairs.m_2c31f8cf42dde138")}><EnterpriseSectionHeader title={localizedText(en, "pairs.m_2c31f8cf42dde138")} actions={<Button variant="ghost" size="icon" aria-label={localizedText(en, "pairs.m_99627faa6a096fa8")} title={localizedText(en, "pairs.m_99627faa6a096fa8")} onClick={() => onNavigate(href(null))}><X aria-hidden="true"/></Button>}/><dl className="enterprise-record-summary">
       <div><dt>{localizedText(en, "pairs.m_ec4066bcd7e4ac55")}</dt><dd>{auditActorLabel(detail.data.actorDisplay, language)}</dd></div>

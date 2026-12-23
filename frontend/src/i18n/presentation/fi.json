@@ -1582,5 +1582,8 @@
       "journey": "Tilan vaihto",
       "passProof": "Laivan ja hinaajan ”Tänään”-näkymät ja valikot muuttuvat valitun kontekstin mukaan"
     }
+  },
+  "listNote": {
+    "sortWithinPage": "Lajittelu koskee vain tämän sivun tietueita; palvelin lähettää tietueet uusimmasta vanhimpaan."
   }
 }

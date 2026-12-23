@@ -3,7 +3,6 @@
 // reader's language; the fictional and unverified nature is always kept visible.
 import type { Locale } from '../i18n'
 import { currentLocale, presentationText } from '../i18n/presentation'
-import { isSeedText, seedText } from './seed-text'
 
 const known: Record<string, string> = {
   'FICTIONAL training source — unverified': 'synthetic.trainingSource',
@@ -24,7 +23,5 @@ export function syntheticText(value: string, locale: Locale = currentLocale()): 
 }
 /** A record title for display: a legacy fictional title is translated, every other title is shown as written. */
 export function presentTitle<T extends string | null | undefined>(value: T): T {
-  // PO6-C: a known synthetic example rule text is shown in the reader's language first.
-  if (isSeedText(value)) return seedText(value)
   return (typeof value === 'string' && value.startsWith('FICTIONAL') ? syntheticText(value) : value) as T
 }

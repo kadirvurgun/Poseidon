@@ -44,7 +44,8 @@ describe('synthetic example rule texts', () => {
     expect(seedText(null, 'tr')).toBeNull()
     // The fictional mark stays visible in the translation.
     expect(seedText('FICTIONAL impact questions', 'tr')).toMatch(/^KURGUSAL/)
-    expect(presentTitle('FICTIONAL impact questions')).not.toBe('FICTIONAL impact questions')
+    // presentTitle no longer translates a title only because it equals an example text; rule screens call seedText themselves.
+    expect(presentTitle('Safety performance')).toBe('Safety performance')
   })
 })
 
@@ -79,14 +80,18 @@ describe('regulatory plan topics and UAT scenarios', () => {
 describe('shared code words', () => {
   it('words a known code, a code without a label and plain text', () => {
     expect(codeWord('MAINTENANCE_REVIEW_REQUIRED', 'tr')).toBe('Bakım incelemesi gerekli')
-    expect(codeWord('SOME_FUTURE_CODE', 'tr')).not.toContain('SOME_FUTURE_CODE_')
+    expect(codeWord('SOME_FUTURE_CODE', 'tr')).toContain('SOME_FUTURE_CODE')
+    expect(codeWord('SOME_FUTURE_CODE', 'tr')).not.toBe('SOME_FUTURE_CODE')
     expect(codeWord('Plain words', 'tr')).toBe('Plain words')
     expect(compositeCodeWord('DATE_EXPLICIT+CLOCK', 'tr')).toBe('Tarih notta belirtilmiş + Saat bilgisi nottan alındı')
   })
   it('words a crew position, falls back to the rank and never shows the raw position code', () => {
     expect(crewRoleText('ABLE_SEAFARER_DECK', null, 'tr')).toBe('Usta gemici')
-    expect(crewRoleText('TUG_ENGINEER', 'Chief Engineer', 'tr')).toBe('Römorkör başmühendisi')
-    expect(crewRoleText('TUG_ENGINEER', 'Chief Engineer', 'tr')).not.toMatch(/TUG_ENGINEER|·/)
+    expect(crewRoleText('TUG_ENGINEER', 'Chief Engineer', 'tr')).toBe('Römorkör mühendisi · Başmühendis')
+    expect(crewRoleText('TUG_ENGINEER', 'Chief Engineer', 'en')).not.toMatch(/TUG_ENGINEER/)
+    // A company's own position code without a word is never shown bare.
+    expect(crewRoleText('OWN_POSITION_X', null, 'tr')).not.toBe('OWN_POSITION_X')
+    expect(crewRoleText('OWN_POSITION_X', 'Bosun', 'tr')).toBe('Bosun')
   })
 })
 

@@ -24,7 +24,7 @@ it('never colours an unknown, missing or out-of-scope state with the positive or
 })
 
 it('gives a fleet matrix cell or bar without a value the unknown colour, also when it is a link', () => {
-  expect(read('analytics.css')).toContain('.analytics-table td:not([data-state="VALUE"]) [data-slot="button"], .analytics-bars li:not([data-state="VALUE"]) :is(.analytics-bar-value, [data-slot="button"]) { color:var(--unknown-text); }')
+  expect(read('analytics.css')).toContain('.analytics-table td[data-state]:not([data-state="VALUE"]) [data-slot="button"], .analytics-bars li[data-state]:not([data-state="VALUE"]) .analytics-bar-value { color:var(--unknown-text); }')
 })
 
 it('keeps the add amount button of a record book at its own height', () => {
@@ -33,7 +33,9 @@ it('keeps the add amount button of a record book at its own height', () => {
 })
 
 it('wraps the grid commands as one group at the end of the toolbar line', () => {
-  expect(read('operation-grid.css')).toContain('.enterprise-shell .data-table__toolbar > .data-table__toolbar-spacer + * { margin-inline-start: auto; }')
+  expect(read('operation-grid.css')).toContain('@media (min-width: 641px) { .enterprise-shell .data-table__toolbar { justify-content: flex-end; } }')
+  // The spacer takes the free space of its line, so the line of the filters is not moved.
+  expect(read('../components/patterns/patterns.css')).toMatch(/\.data-table__toolbar > \.data-table__toolbar-spacer \{ flex: 1 1 0;/)
 })
 
 it('cuts long job numbers and audit correlation ids with an ellipsis instead of overflowing', () => {

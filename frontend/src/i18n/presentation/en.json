@@ -1582,5 +1582,8 @@
       "journey": "Mode switch",
       "passProof": "The Ship and Tug \"Today\" views and menus change with the selected context"
     }
+  },
+  "listNote": {
+    "sortWithinPage": "Sorting applies only to the records on this page; the server sends the records from newest to oldest."
   }
 }

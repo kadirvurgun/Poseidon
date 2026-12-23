@@ -116,7 +116,8 @@ const po6cFiles = ['Poseidon.Domain/CommandDashboards.cs', 'Poseidon.Api/Command
 const po6cNotReasons = new Set(['VESSEL_OPTIONAL', 'POSEIDON_VOICE_EVENT_DRAFT_V1', 'ASSESSMENT_OUTDATED', 'FIELDS_UNREADABLE'])
 // A code also has its word when the copy of the screen that shows it has a key ending in _CODE (why_, row_, state_ of the dashboard; et_, loc_, rr_ of the voice draft).
 const screenCopy = JSON.parse(readFileSync(resolve(process.cwd(), 'src/i18n/messages/en.json'), 'utf8')).copies as Record<string, Record<string, unknown>>
-const screenWords = new Set(['CommandDashboard_tsx_copy', 'S9Wpc_tsx_copy'].flatMap(name => Object.keys(screenCopy[name]).map(key => key.replace(/^[a-z]+_/, ''))))
+const screenPrefixes: Record<string, readonly string[]> = { CommandDashboard_tsx_copy: ['why_', 'row_', 'state_'], S9Wpc_tsx_copy: ['et_', 'loc_', 'rr_', 'vo_', 'fo_', 'hint_'] }
+const screenWords = new Set(Object.entries(screenPrefixes).flatMap(([name, prefixes]) => Object.keys(screenCopy[name]).flatMap(key => prefixes.filter(p => key.startsWith(p)).map(p => key.slice(p.length)))))
 const upperCodes = (text: string) => [...text.matchAll(/"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"/g)].map(m => m[1])
 describe('PO6-C codes of the dashboards, PMS, metrics, pilot gate and voice drafts', () => {
   it('labels every code literal in all 17 languages', () => {

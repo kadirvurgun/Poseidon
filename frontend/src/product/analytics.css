@@ -49,4 +49,4 @@
 .analytics-tile[data-selected] { outline-color:var(--focus-ring); }
 /* PO6-C (PO UAT 23.12.2026, fleet-dashboard): a cell or bar without a value ("Veri yok", unknown, out of scope) is never shown in the
    link (primary) colour, which read as a positive state; the link keeps working and takes the unknown colour. */
-.analytics-table td:not([data-state="VALUE"]) [data-slot="button"], .analytics-bars li:not([data-state="VALUE"]) :is(.analytics-bar-value, [data-slot="button"]) { color:var(--unknown-text); }
+.analytics-table td[data-state]:not([data-state="VALUE"]) [data-slot="button"], .analytics-bars li[data-state]:not([data-state="VALUE"]) .analytics-bar-value { color:var(--unknown-text); }

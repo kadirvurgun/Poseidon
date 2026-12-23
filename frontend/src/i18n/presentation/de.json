@@ -1582,5 +1582,8 @@
       "journey": "Moduswechsel",
       "passProof": "Die Ansichten „Heute“ und die Menüs für Schiff und Schlepper wechseln mit dem gewählten Kontext"
     }
+  },
+  "listNote": {
+    "sortWithinPage": "Die Sortierung gilt nur für die Einträge dieser Seite; der Server liefert die Einträge vom neuesten zum ältesten."
   }
 }

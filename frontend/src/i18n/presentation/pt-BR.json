@@ -1582,5 +1582,8 @@
       "journey": "Troca de modo",
       "passProof": "As telas \"Hoje\" e os menus de navio e rebocador mudam conforme o contexto selecionado"
     }
+  },
+  "listNote": {
+    "sortWithinPage": "A ordenação vale apenas para os registros desta página; o servidor envia os registros do mais recente para o mais antigo."
   }
 }
