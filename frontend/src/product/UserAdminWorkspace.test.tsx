@@ -145,7 +145,11 @@ it('creates a membership with only grantable bundles, CSRF and an idempotency ke
   expect(within(form).queryByLabelText(/IdP|issuer|subject/i)).toBeNull()
   expect(form.textContent).not.toMatch(/paragraph|§|13\.03/)
   expect((within(form).getByLabelText(/^Master/) as HTMLInputElement).disabled).toBe(true)
-  expect((within(form).getByLabelText(/departure\.decide/) as HTMLInputElement).disabled).toBe(true)
+  // PO6-B: a permission is named and described in the reader's language; its code is under the technical details only.
+  expect((within(form).getByLabelText(/^Decide departure/) as HTMLInputElement).disabled).toBe(true)
+  expect(form.querySelector('[data-permission="departure.decide"] .user-admin-perm-desc')!.textContent!.length).toBeGreaterThan(10)
+  expect(within(form).queryByLabelText(/departure\.decide/)).toBeNull()
+  expect(form).not.toHaveTextContent('No explanation is available for this code')
   const edit = () => within(form).getAllByLabelText('Can edit')[0] as HTMLInputElement
   expect(edit()).toBeDisabled(); expect(edit()).toHaveAccessibleDescription(/DEMO-SHIP/)
   // Save is open from the start; without a bundle it names the gap, takes the focus there and sends nothing.
@@ -494,4 +498,27 @@ it('gives every member the standard row commands and never a delete; Edit opens 
   expect(line.getAllByRole('listitem').map(i => i.querySelector('button')!.dataset.command)).toEqual(['view', 'edit', 'retire'])
   await user.click(line.getByRole('button', { name: 'Edit' }))
   expect(await screen.findByRole('form', { name: 'Edit grant' })).toBeInTheDocument()
+})
+
+// PO6-B (PO UAT 23.12.2026): the individual permission picker is grouped, searchable and folded; the codes sit under "Technical details".
+it('searches the individual permissions by translated name and shows only the selected ones on request', async () => {
+  const user = userEvent.setup()
+  history.replaceState(null, '', '/app/user-admin/new')
+  render(<UserAdminWorkspace/>)
+  const form = await screen.findByRole('form', { name: 'Create membership' })
+  const picker = form.querySelector('.user-admin-perm-picker') as HTMLElement
+  expect(picker.querySelectorAll('details[open]')).toHaveLength(0)
+  await user.type(within(picker).getByRole('searchbox', { name: 'Search permissions' }), 'decide departure')
+  const shown = [...picker.querySelectorAll('[data-permission]')].map(li => li.getAttribute('data-permission'))
+  expect(shown).toEqual(['departure.decide'])
+  expect(picker.querySelector('details[data-module="departure"]')).toHaveAttribute('open')
+  await user.clear(within(picker).getByRole('searchbox', { name: 'Search permissions' }))
+  await user.click(within(picker).getByLabelText('Only selected'))
+  expect(within(picker).getByText('No permission matches the search.')).toBeVisible()
+  await user.click(within(picker).getByLabelText('Only selected'))
+  await user.click(within(picker).getByRole('button', { name: 'Expand all' }))
+  expect(picker.querySelectorAll('details[open]').length).toBeGreaterThan(0)
+  await user.click(within(picker).getByRole('button', { name: 'Collapse all' }))
+  expect(picker.querySelectorAll('details[open]')).toHaveLength(0)
+  expect(picker).not.toHaveTextContent('No explanation is available for this code')
 })

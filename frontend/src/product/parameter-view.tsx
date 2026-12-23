@@ -17,6 +17,11 @@ export function When({ lang, value }: { lang: AppLocale; value: string }) {
   return <time dateTime={value}><bdi>{format('UTC')} UTC</bdi>{zone && zone !== 'UTC' && <small> (<bdi>{format(zone)} {zone}</bdi>)</small>}</time>
 }
 
+/** PO6-B: one time in the reader's own zone; the UTC pair stays under the technical details. */
+export function LocalWhen({ lang, value }: { lang: AppLocale; value: string }) {
+  return <time dateTime={value}>{new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))}</time>
+}
+
 export function ValueView({ t, value, unit, inherit = false }: { t: Copy; value: ParameterValue; unit?: string | null; inherit?: boolean }) {
   if (inherit) return <span data-value="inherit">{t.mode_INHERIT}</span>
   if (value === null) return <span data-value="none">{t.noValue}</span>
@@ -39,8 +44,10 @@ export function EffectiveView({ t, lang, effective, unit }: { t: Copy; lang: App
       {effective.status === 'RESOLVED' && <ValueView t={t} value={effective.value} unit={unit}/>}</p>
     <p><small>{effective.sourceScope && <>{t.valueSource}: {word(t, 'scope_' + effective.sourceScope)}{effective.sourceVersion !== null && <> · {t.revision} {effective.sourceVersion}</>}
       {effective.selectedFrom && <> · <When lang={lang} value={effective.selectedFrom}/></>}</>}</small></p>
-    {effective.status === 'RESOLVED' && !effective.positiveUseAllowed && <p data-state="not-activated"><small>{t.notActivated}</small></p>}
-    {effective.reasonCodes.length > 0 && <ul aria-label={t.why}>{effective.reasonCodes.map(c => <li key={c} data-reason={c}><small>{word(t, 'why_' + c)}</small></li>)}</ul>}
+    {/* PO6-B: "approved but not activated" belongs to an approved company value only; the default in use never reads as an unactivated approval. */}
+    {effective.status === 'RESOLVED' && !effective.positiveUseAllowed && !effective.fallbackUsed && <p data-state="not-activated"><small>{t.notActivated}</small></p>}
+    {effective.reasonCodes.length > 0 && <details className="parameter-advanced"><summary>{t.why}</summary>
+      <ul aria-label={t.why}>{effective.reasonCodes.map(c => <li key={c} data-reason={c}><small>{word(t, 'why_' + c)}</small></li>)}</ul></details>}
   </div>
 }
 

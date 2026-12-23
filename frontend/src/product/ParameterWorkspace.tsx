@@ -15,6 +15,7 @@ import { ChangeDetail, DefinitionDetail, DraftForm } from './ParameterPanels'
 import { RevisionBadge, RiskBadge, ScopeView, ValueView, When, parameterCopy, word, type Copy } from './parameter-view'
 import { ParameterGrid, filterGrid, gridHref } from './ParameterGrid'
 import { ParameterSchedule } from './ParameterSchedule'
+import { ParameterSettings, lastSettingsHref } from './ParameterSettings'
 import { parameterName } from './parameter-catalog'
 import { classifications, inventoryStatuses, parameterApi, parameterKey, risks, sendParameter, type Change, type ChangePage, type ChangeSummary, type Definition, type Inventory,
   type InventoryItem } from './parameter-api'
@@ -32,7 +33,7 @@ import { personLabel } from '../lib/person-label'
 // listed with its owner document and can never be edited; nothing on this page invents a value, an impact or a heartbeat.
 const base = '/app/tenant-configuration'
 const pageSize = 25
-export type InventoryQuery = { q: string; owner: string; risk: string; kind: string; status: string; offset: number }
+export type InventoryQuery = { q: string; owner: string; risk: string; kind: string; status: string; offset: number; all?: boolean }
 const emptyQuery: InventoryQuery = { q: '', owner: '', risk: '', kind: '', status: '', offset: 0 }
 export type ParameterRoute = { invalid: boolean } & (
   { view: 'inventory'; query: InventoryQuery } | { view: 'definition'; key: string } | { view: 'new'; key: string; change: string | null; revision: string | null; reset: boolean } |
@@ -49,9 +50,10 @@ export function readParameterRoute(href: string): ParameterRoute {
   if (!m || !/^\d{1,6}$/.test(offsetText)) return invalid
   const [, section, id] = m, offset = Number(offsetText)
   if (section === undefined) {
-    const query = { q: p.get('q') ?? '', owner: p.get('owner') ?? '', risk: p.get('risk') ?? '', kind: p.get('kind') ?? '', status: p.get('status') ?? '', offset }
+    // PO6-B: all=1 also lists the settings that cannot be changed on this screen.
+    const query = { q: p.get('q') ?? '', owner: p.get('owner') ?? '', risk: p.get('risk') ?? '', kind: p.get('kind') ?? '', status: p.get('status') ?? '', offset, all: p.get('all') === '1' }
     const known = (value: string, values: readonly string[]) => value === '' || values.includes(value)
-    return only('q', 'owner', 'risk', 'kind', 'status', 'offset') && query.q.length <= 128 && query.owner.length <= 64 && known(query.risk, risks) && known(query.kind, classifications) &&
+    return only('q', 'owner', 'risk', 'kind', 'status', 'offset', 'all') && [null, '1'].includes(p.get('all')) && query.q.length <= 128 && query.owner.length <= 64 && known(query.risk, risks) && known(query.kind, classifications) &&
       known(query.status, inventoryStatuses) ? { view: 'inventory', query, invalid: false } : invalid
   }
   if (section === 'definitions' && parameterKey(id) && only()) return { view: 'definition', key: id, invalid: false }
@@ -116,7 +118,7 @@ export function ParameterWorkspace() {
         route.view === 'changes' ? parameterApi.changes({ state: route.all ? '' : 'PENDING', offset: route.offset }, s) : route.view === 'schedule' ? parameterApi.changes({ state: 'PLANNED', offset: route.offset }, s)
           : route.view === 'definition' && implemented ? parameterApi.changes({ key: route.key }, s) : null,
         route.view === 'change' ? parameterApi.change(route.id, s) : route.view === 'new' && route.change ? parameterApi.change(route.change, s) : null,
-        route.view === 'registry' || route.view === 'consumers' || route.view === 'schedule' || implemented ? parameterApi.definitions(s) : []])
+        route.view === 'registry' || route.view === 'consumers' || route.view === 'schedule' || route.view === 'inventory' || implemented ? parameterApi.definitions(s) : []])
       if (change && route.view === 'new' && (change.key !== route.key || !change.revisions.some(r => r.id === route.revision))) throw new ApiError(404, 'resource_not_found')
       const summary = change && route.view === 'change' ? await parameterApi.exactChange(change, s) : null
       return { inventory, page, change, summary, definitions }
@@ -149,10 +151,10 @@ export function ParameterWorkspace() {
         <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : t.error}</p>
         {error.code !== 'invalid_route' && error.status !== 403 && <Button type="button" variant="outline" onClick={refresh}>{t.retry}</Button>}</div>}
       {!loading && !error && data && <>
-        {route.view === 'inventory' && <ParameterGrid key={window.location.search} t={t} lang={lang} inventory={data.inventory} query={route.query} move={move}/>}
+        {route.view === 'inventory' && <ParameterSettings key={reload} t={t} lang={lang} inventory={data.inventory} definitions={data.definitions} query={route.query} user={user} offline={offline} move={move}/>}
         {item && (route.view === 'definition' || route.view === 'new') && <DrawerLayout
-          list={<ParameterGrid t={t} lang={lang} inventory={data.inventory} query={{ ...emptyQuery, offset: pageOf(data.inventory, item.key) }} move={move} selected={item.key} compact/>}
-          drawer={<DetailDrawer eyebrow={t.tab_inventory} title={parameterName(item.key, lang)} onClose={() => move(base)} data-testid="parameter-drawer">
+          list={<ParameterGrid t={t} lang={lang} inventory={data.inventory} query={besideQuery(data.inventory, item.key, lang)} move={move} selected={item.key} compact/>}
+          drawer={<DetailDrawer eyebrow={t.tab_inventory} title={parameterName(item.key, lang)} onClose={() => move(lastSettingsHref())} data-testid="parameter-drawer">
         {route.view === 'definition' && <DefinitionDetail t={t} lang={lang} item={item} inventory={data.inventory} definition={definition ?? null} page={data.page} disabled={offline || cmd.busy} move={move}/>}
         {route.view === 'new' && (item.writable && definition && data.inventory.canDraft
           ? <DraftForm t={t} lang={lang} item={item} definitionVersion={definition.definitionVersion} canResolve={data.inventory.canResolve} change={data.change}
@@ -177,8 +179,14 @@ export function ParameterWorkspace() {
 }
 
 type Move = (href: string) => void
-// The page of the inventory that holds one key (the list next to the drawer opens there).
-const pageOf = (inventory: Inventory, key: string) => Math.max(0, Math.floor(inventory.items.findIndex(i => i.key === key) / pageSize) * pageSize)
+// PO6-B: the list next to the drawer keeps the search and group of the settings list it was opened from, on the page that holds the key.
+function besideQuery(inventory: Inventory, key: string, lang: AppLocale): InventoryQuery {
+  const last = readParameterRoute(lastSettingsHref()), kept = last.view === 'inventory' ? { ...emptyQuery, q: last.query.q, owner: last.query.owner } : emptyQuery
+  const matches = filterInventory(inventory.items, kept, lang)
+  const index = matches.findIndex(i => i.key === key)
+  if (index < 0) return { ...emptyQuery, offset: Math.max(0, Math.floor(inventory.items.findIndex(i => i.key === key) / pageSize) * pageSize) }
+  return { ...kept, offset: Math.floor(index / pageSize) * pageSize }
+}
 
 function ChangeList({ t, lang, page, inventory, heading, empty, move, href, action }: { t: Copy; lang: AppLocale; page: ChangePage; inventory: Inventory; heading: string; empty: string
   move: Move; href: (offset: number) => string; action?: ReactNode }) {
