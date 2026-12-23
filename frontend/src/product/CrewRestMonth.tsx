@@ -1,0 +1,155 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import './crew-rest-month.css'
+import { SystemValue } from '../components/CodeLabel'
+import { DataTable } from '../components/patterns/DataTable'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
+import { HrState, useHrData } from './hr-shared'
+import { crewPath, gridSegments, monthDays, monthEndMs, monthStartIso, planningCommand, restRecordApi, type Member, type RestDay, type RestException } from './crew-planning-api'
+import { choices, hours, memberText, RecordState, say, showInstant, Steps, type Ctx } from './crew-planning-shared'
+
+// NP-04 (MLC 2006 Standard A2.3, STCW Code A-VIII/1): the monthly record of hours of rest of one seafarer in half-hour cells, the checks of every day under the approved company
+// rule, the signatures of the seafarer and of the master, A2.3.14 exceptions decided by a second person, the vessel's breach list and audited CSV/PDF copies.
+// A cell that nobody entered is unknown and never rest. Without an approved rule no day is shown as compliant.
+const thisMonth = () => new Date().toISOString().slice(0, 7)
+const brushes = ['R', 'W', 'U'] as const
+const cellTone: Record<string, string> = { W: 'rest-cell--work', R: 'rest-cell--rest', U: 'rest-cell--unknown', M: 'rest-cell--mixed' }
+
+function DayResult({ ctx, day }: { ctx: Ctx; day: RestDay | undefined }) {
+  const { t } = ctx
+  if (!day) return <span data-state="not-begun">–</span>
+  const tone = day.state === 'NON_COMPLIANT' ? 'danger' : day.state === 'COMPLIANT' ? 'neutral' : 'warning'
+  return <Badge tone={tone} data-day-state={day.state}>{day.state === 'COMPLIANT' ? t.rr_dayWithin : day.state === 'NON_COMPLIANT' ? t.rr_dayBreach : t.rr_dayUnknown} <SystemValue value={day.reason}/></Badge>
+}
+
+export function RestMonthRecord({ ctx, people }: { ctx: Ctx; people: Member[] }) {
+  const { t, vessel, reload, refresh } = ctx
+  const [assignment, setAssignment] = useState(people[0]?.assignmentId ?? ''), [month, setMonth] = useState(thisMonth)
+  const { data, error, loading } = useHrData(assignment ? `rest-month:${vessel}:${assignment}:${month}:${reload}` : null, signal => restRecordApi.month(vessel, assignment, month, signal))
+  return <section aria-label={t.rr_title} className="rest-month"><h2>{t.rr_title}</h2>
+    <p>{t.rr_hint}</p>
+    <div className="rest-month__pick">
+      <EnterpriseField label={t.rr_person} htmlFor="rest-month-person"><select id="rest-month-person" value={assignment} onChange={e => setAssignment(e.target.value)}>
+        {people.map(m => <option key={m.assignmentId} value={m.assignmentId}>{memberText(t, m)}</option>)}</select></EnterpriseField>
+      <EnterpriseField label={t.rr_month} htmlFor="rest-month-month"><input id="rest-month-month" type="month" value={month} max={thisMonth()} onChange={e => e.target.value && setMonth(e.target.value)}/></EnterpriseField>
+    </div>
+    {!assignment ? <p data-state="empty">{t.noMembers}</p> : !data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : <MonthBody key={`${data.month}:${data.ledger?.version ?? 'new'}`} ctx={ctx} view={data}/>}
+  </section>
+}
+
+function MonthBody({ ctx, view }: { ctx: Ctx; view: NonNullable<Awaited<ReturnType<typeof restRecordApi.month>>> }) {
+  const { t, vessel, run, disabled, language } = ctx
+  const l = view.ledger, editable = view.canWrite && (!l || l.state === 'DRAFT' || l.state === 'RETURNED')
+  const days = monthDays(view.month), [grid, setGrid] = useState<string[]>(() => view.grid.length === days ? view.grid : Array.from({ length: days }, () => 'U'.repeat(48)))
+  const [brush, setBrush] = useState<typeof brushes[number]>('R'), painting = useRef(false), [id] = useState(() => l?.id ?? crypto.randomUUID())
+  useEffect(() => { const stop = () => { painting.current = false }; window.addEventListener('pointerup', stop); return () => window.removeEventListener('pointerup', stop) }, [])
+  const paint = (d: number, c: number) => setGrid(g => g.map((row, i) => i === d && row[c] !== brush ? row.slice(0, c) + brush + row.slice(c + 1) : row))
+  const copyPrevious = (d: number) => setGrid(g => g.map((row, i) => i === d && d > 0 ? g[d - 1] : row))
+  const save = () => {
+    const end = monthEndMs(view.month, Date.now()), start = Date.parse(monthStartIso(view.month))
+    if (disabled || end <= start) return
+    void run(planningCommand(crewPath(vessel, 'work-rest/ledgers'), { id, expectedVersion: l?.version ?? null, assignmentId: view.member.assignmentId, coverageStart: monthStartIso(view.month),
+      coverageEnd: new Date(end).toISOString().replace('.000Z', 'Z'), segments: gridSegments(view.month, grid, end), sourceReference: null }))
+  }
+  const sign = (role: string) => l && void run(planningCommand(crewPath(vessel, `work-rest/ledgers/${l.id}/signatures`), { expectedVersion: l.version, role }))
+  const draft = l && (l.state === 'DRAFT' || l.state === 'RETURNED'), actions = l ? [...draft && view.canWrite ? ['SUBMIT'] : [], ...l.state === 'SUBMITTED' && view.canVerify ? ['VERIFY', 'RETURN'] : [],
+    ...l.state === 'VERIFIED' && view.canWrite ? ['REOPEN'] : []] : []
+  const local = (row: string) => [...row].reduce((s, c) => ({ ...s, [c]: (s[c] ?? 0) + 1800 }), {} as Record<string, number>)
+  return <>
+    <p data-state={view.ruleState === 'APPROVED' ? 'rule-approved' : 'rule-review'}>{view.ruleState === 'APPROVED' ? t.ruleApproved : t.rr_ruleReview} <SystemValue value={view.ruleReason}/></p>
+    {l ? <p>{t.rr_record}: <RecordState t={t} state={l.state}/> · {t.rr_revision} {l.revision}{view.contentRevision !== null && <> · {t.rr_contentRevision} {view.contentRevision}</>}</p> : <p data-state="empty">{t.rr_noRecord}</p>}
+    {!editable && l && <p role="status">{t.rr_readOnly}</p>}
+    {editable && <div className="rest-month__brush" role="radiogroup" aria-label={t.rr_brush}>{t.rr_brush}: {brushes.map(b =>
+      <label key={b}><input type="radio" name="rest-brush" checked={brush === b} onChange={() => setBrush(b)}/> <span className={'rest-cell ' + cellTone[b]} aria-hidden="true"/> {say(t, 'rr_cell_' + b)}</label>)}</div>}
+    <div className="rest-month__scroll"><table className="rest-grid" aria-label={t.rr_title}>
+      <thead><tr><th scope="col">{t.rr_day}</th>{Array.from({ length: 24 }, (_, h) => <th key={h} scope="col" colSpan={2}>{String(h).padStart(2, '0')}</th>)}
+        <th scope="col">{t.rr_rest}</th><th scope="col">{t.rr_work}</th><th scope="col">{t.rr_unknown}</th><th scope="col">{t.rr_periods}</th><th scope="col">{t.rr_longest}</th><th scope="col">{t.rr_result}</th>{editable && <th scope="col"/>}</tr></thead>
+      <tbody>{grid.map((row, d) => { const server = view.days[d], sums = local(row); return <tr key={d} data-day={d + 1}>
+        <th scope="row">{String(d + 1).padStart(2, '0')}</th>
+        {[...row].map((cell, c) => <td key={c} className={'rest-cell ' + cellTone[cell]} data-cell={cell} title={`${String(Math.floor(c / 2)).padStart(2, '0')}:${c % 2 ? '30' : '00'} ${say(t, 'rr_cell_' + cell)}`}
+          onPointerDown={editable ? e => { e.preventDefault(); painting.current = true; paint(d, c) } : undefined} onPointerEnter={editable ? () => { if (painting.current) paint(d, c) } : undefined}>
+          {editable ? <button type="button" className="rest-cell__button" aria-label={`${d + 1} ${String(Math.floor(c / 2)).padStart(2, '0')}:${c % 2 ? '30' : '00'} ${say(t, 'rr_cell_' + cell)}`} onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); paint(d, c) } }}/> : null}</td>)}
+        <td>{hours(sums.R ?? 0, t)}</td><td>{hours(sums.W ?? 0, t)}</td><td>{hours((sums.U ?? 0) + (sums.M ?? 0), t)}</td><td>{server?.restPeriods ?? '–'}</td><td>{server ? hours(server.longestRestSeconds, t) : '–'}</td>
+        <td><DayResult ctx={ctx} day={server}/></td>
+        {editable && <td>{d > 0 && <Button type="button" variant="outline" size="sm" onClick={() => copyPrevious(d)}>{t.rr_copyPrevious}</Button>}</td>}</tr> })}</tbody></table></div>
+    {editable && <EnterpriseActions layout="form" aria-label={t.rr_title}><Button type="button" disabled={disabled} onClick={save}>{t.rr_save}</Button></EnterpriseActions>}
+    {l && <Steps ctx={ctx} id={l.id} path={crewPath(vessel, `work-rest/ledgers/${l.id}/state`)} version={l.version} actions={actions}/>}
+    <section aria-label={t.rr_signatures}><h3>{t.rr_signatures}</h3><p>{t.rr_signNote}</p>
+      <ul className="hr-list">{(['SEAFARER', 'MASTER'] as const).map(role => { const s = view.signatures.find(x => x.current && x.role === role); return <li key={role} data-signature={role}>
+        {say(t, 'rr_role_' + role)}: {s ? <>{s.signerName ?? t.otherPerson}{s.signerIsYou && <> ({t.you})</>} · {showInstant(language, s.signedAt, t)}</> : <span data-state="unsigned">{t.rr_notSigned}</span>}</li> })}
+        {view.signatures.filter(s => !s.current).map(s => <li key={s.id} data-state="earlier">{say(t, 'rr_role_' + s.role)} · {t.rr_earlier} {s.contentRevision} · {showInstant(language, s.signedAt, t)}</li>)}</ul>
+      {view.canSignAsSeafarer && <Button type="button" disabled={disabled} onClick={() => sign('SEAFARER')}>{t.rr_signSeafarer}</Button>}{' '}
+      {view.canSignAsMaster && <Button type="button" disabled={disabled} onClick={() => sign('MASTER')}>{t.rr_signMaster}</Button>}
+    </section>
+    {l && <p className="rest-month__export"><a className="config-link-button" href={restRecordApi.exportHref(vessel, l.id, 'csv')} download>{t.rr_exportCsv}</a>{' '}
+      <a className="config-link-button" href={restRecordApi.exportHref(vessel, l.id, 'pdf')} download>{t.rr_exportPdf}</a></p>}
+    {view.exceptions.length > 0 && <ExceptionList ctx={ctx} rows={view.exceptions} decide={false}/>}
+  </>
+}
+
+function ExceptionList({ ctx, rows, decide }: { ctx: Ctx; rows: RestException[]; decide: boolean }) {
+  const { t, vessel, run, disabled, language } = ctx
+  const step = (e: RestException, decision: string, reason: string | null) => void run(planningCommand(crewPath(vessel, `work-rest/exceptions/${e.id}/decision`), { expectedVersion: e.version, decision, reason }))
+  return <section aria-label={t.rr_exceptions}><h3>{t.rr_exceptions}</h3><ul className="hr-list">{rows.map(e => <li key={e.id} data-exception={e.state}>
+    <Badge tone={e.state === 'APPROVED' ? 'neutral' : 'warning'}>{say(t, 'rr_ex_' + e.state)}</Badge> {say(t, 'rr_basis_' + e.basis)} · {showInstant(language, e.periodStart, t)} – {showInstant(language, e.periodEnd, t)}
+    <br/><bdi>{e.reason}</bdi>{e.decisionReason && <><br/><bdi>{e.decisionReason}</bdi></>}
+    {decide && e.state === 'REQUESTED' && !e.requestedByYou && <DecisionForm ctx={ctx} onSend={(d, r) => step(e, d, r)} disabled={disabled}/>}
+    {decide && e.state === 'REQUESTED' && e.requestedByYou && <p role="status">{t.rr_secondPerson}</p>}</li>)}</ul></section>
+}
+
+function DecisionForm({ ctx, onSend, disabled }: { ctx: Ctx; onSend: (decision: string, reason: string | null) => void; disabled: boolean }) {
+  const { t } = ctx, [reason, setReason] = useState(''), [checked, setChecked] = useState(false)
+  return <div className="rest-month__decision"><EnterpriseField label={t.rr_reason} htmlFor="rest-ex-decision"><input id="rest-ex-decision" value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}/></EnterpriseField>
+    <label><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)}/> {t.reviewed}</label>{' '}
+    <Button type="button" disabled={disabled || !checked} onClick={() => onSend('APPROVE', reason.trim() || null)}>{t.rr_approve}</Button>{' '}
+    <Button type="button" variant="outline" disabled={disabled || !reason.trim()} onClick={() => onSend('REJECT', reason.trim())}>{t.rr_reject}</Button></div>
+}
+
+// The fields hold UTC wall time, like the other work/rest forms.
+const toIso = (v: string) => { const iso = (v.length === 16 ? v + ':00' : v.slice(0, 19)) + 'Z'; return Number.isNaN(Date.parse(iso)) ? null : iso }
+
+function ExceptionForm({ ctx, people, bases }: { ctx: Ctx; people: Member[]; bases: string[] }) {
+  const { t, vessel, run, disabled } = ctx
+  // One id per form: a retry can never create a second exception; a saved request reloads the page and the form starts again with a new id.
+  const [id] = useState(() => crypto.randomUUID()), [assignment, setAssignment] = useState(''), [from, setFrom] = useState(''), [to, setTo] = useState(''), [basis, setBasis] = useState(''), [reason, setReason] = useState('')
+  const [invalid, setInvalid] = useState(false)
+  const send = (e: FormEvent) => {
+    e.preventDefault(); if (disabled) return
+    const a = toIso(from), b = toIso(to), ok = !!assignment && !!a && !!b && Date.parse(b) > Date.parse(a) && Date.parse(b) - Date.parse(a) <= 7 * 86400000 && Date.parse(a) <= Date.now() && !!basis && !!reason.trim()
+    setInvalid(!ok)
+    if (ok) void run(planningCommand(crewPath(vessel, 'work-rest/exceptions'), { id, expectedVersion: null, assignmentId: assignment, periodStart: a, periodEnd: b, basis, reason: reason.trim() }))
+  }
+  return <details className="hr-form"><summary>{t.rr_requestException}</summary><form aria-label={t.rr_requestException} noValidate onSubmit={send}>
+    <p>{t.rr_exceptionHint} {t.utcNote}</p>
+    <EnterpriseField label={`${t.rr_person} *`} htmlFor="rest-ex-who"><select id="rest-ex-who" value={assignment} onChange={e => setAssignment(e.target.value)}><option value="">{t.choose}</option>
+      {people.map(m => <option key={m.assignmentId} value={m.assignmentId}>{memberText(t, m)}</option>)}</select></EnterpriseField>
+    <EnterpriseField label={`${t.rr_from} *`} htmlFor="rest-ex-from"><input id="rest-ex-from" type="datetime-local" value={from} onChange={e => setFrom(e.target.value)}/></EnterpriseField>
+    <EnterpriseField label={`${t.rr_to} *`} htmlFor="rest-ex-to"><input id="rest-ex-to" type="datetime-local" value={to} onChange={e => setTo(e.target.value)}/></EnterpriseField>
+    <EnterpriseField label={`${t.rr_basis} *`} htmlFor="rest-ex-basis"><select id="rest-ex-basis" value={basis} onChange={e => setBasis(e.target.value)}><option value="">{t.choose}</option>
+      {choices(t, 'rr_basis_', bases).map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select></EnterpriseField>
+    <EnterpriseField label={`${t.rr_reason} *`} htmlFor="rest-ex-reason"><textarea id="rest-ex-reason" value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}/></EnterpriseField>
+    {invalid && <p role="alert" data-state="invalid">{t.ledgerInvalid}</p>}
+    <EnterpriseActions layout="form" aria-label={t.rr_requestException}><Button type="submit" disabled={disabled}>{t.rr_requestException}</Button></EnterpriseActions>
+  </form></details>
+}
+
+export function RestViolationList({ ctx, people }: { ctx: Ctx; people: Member[] }) {
+  const { t, vessel, reload, refresh, language } = ctx, [month, setMonth] = useState(thisMonth)
+  const { data, error, loading } = useHrData(`rest-violations:${vessel}:${month}:${reload}`, signal => restRecordApi.violations(vessel, month, signal))
+  return <section aria-label={t.rr_violations} className="rest-violations"><h2>{t.rr_violations}</h2>
+    <EnterpriseField label={t.rr_month} htmlFor="rest-violations-month"><input id="rest-violations-month" type="month" value={month} max={thisMonth()} onChange={e => e.target.value && setMonth(e.target.value)}/></EnterpriseField>
+    {!data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : <>
+      <p data-state={data.ruleState === 'APPROVED' ? 'rule-approved' : 'rule-review'}>{data.ruleState === 'APPROVED' ? t.ruleApproved : t.rr_ruleReview} <SystemValue value={data.ruleReason}/> · {t.rr_onlyVerified}</p>
+      {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+      {data.rows.length === 0 ? <p data-state="empty">{t.rr_noViolations}</p> : <DataTable id="rest-violations" label={t.rr_violations} language={language}><div><table>
+        <thead><tr><th scope="col">{t.rr_day}</th><th scope="col">{t.rr_person}</th><th scope="col">{t.rr_result}</th><th scope="col">{t.rr_reasonCode}</th></tr></thead>
+        <tbody>{data.rows.map(r => <tr key={r.member.assignmentId + r.day} data-violation={r.state}><td>{r.day}</td><td>{memberText(t, r.member)}</td>
+          <td><Badge tone={r.excepted ? 'warning' : 'danger'}>{say(t, 'rr_state_' + r.state)}</Badge></td><td><SystemValue value={r.reason}/></td></tr>)}</tbody></table></div></DataTable>}
+      {data.unknown.length > 0 && <><h3>{t.rr_unknownDays}</h3><ul className="hr-list">{data.unknown.map(u => <li key={u.member.assignmentId} data-state="unknown">{memberText(t, u.member)}: {u.unknownDays} · <SystemValue value={u.reason}/></li>)}</ul></>}
+      <p><a className="config-link-button" href={restRecordApi.violationsHref(vessel, month)} download>{t.rr_exportCsv}</a></p>
+      {data.exceptions.length > 0 && <ExceptionList ctx={ctx} rows={data.exceptions} decide={data.canDecideException}/>}
+      {data.canRequestException && people.length > 0 && <ExceptionForm key={reload} ctx={ctx} people={people} bases={data.exceptionBases}/>}
+    </>}
+  </section>
+}

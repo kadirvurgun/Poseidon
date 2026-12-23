@@ -463,6 +463,14 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             return new(dutyRevision.VesselId,dutyRevision.LedgerId,"CrewDutyLedgerRevision",null,dutyRevision.Revision,Fields(
                 Field("State",null,Closed(dutyRevision.State,Poseidon.Domain.CrewWorkRestPolicy.States)),Field("Segments",null,null,"ValuesWithheld"),
                 Field("Reason",null,null,"ValuesWithheld"),Field("Binding",null,"DeclaredUnverified")));
+        if(entry.Entity is CrewRestSignature restSignature)
+            return new(restSignature.VesselId,restSignature.LedgerId,"CrewRestSignature",null,restSignature.ContentRevision,Fields(
+                Field("Role",null,Closed(restSignature.Role,Poseidon.Domain.CrewRestRecordPolicy.SignatureRoles)),Field("Signer",null,null,"ValuesWithheld"),Field("Binding",null,"OwnerReference")));
+        if(entry.Entity is CrewRestException restException)
+            return new(restException.VesselId,restException.Id,"CrewRestException",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,restException.Revision,Fields(
+                Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CrewRestRecordPolicy.ExceptionStates),Closed(restException.State,Poseidon.Domain.CrewRestRecordPolicy.ExceptionStates)),
+                Field("Basis",null,Closed(restException.Basis,Poseidon.Domain.CrewRestRecordPolicy.ExceptionBases)),Field("Period",null,null,"ValuesWithheld"),
+                Field("Reason",null,null,"ValuesWithheld"),Field("Binding",null,"OwnerReference")));
         if(entry.Entity is CrewEmergencyDuty emergencyDuty)
             return new(emergencyDuty.VesselId,emergencyDuty.Id,"CrewEmergencyDuty",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,emergencyDuty.Revision,Fields(
                 Field("Status",entry.State==EntityState.Added?null:Closed((string)entry.Property("Status").OriginalValue!,Poseidon.Domain.EmergencyRolePolicy.Statuses),Closed(emergencyDuty.Status,Poseidon.Domain.EmergencyRolePolicy.Statuses)),

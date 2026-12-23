@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 773,
-  "criticalRouteTemplates": 727,
-  "criticalOperations": 762,
+  "mutationRouteTemplates": 776,
+  "criticalRouteTemplates": 730,
+  "criticalOperations": 765,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "AppraisalTemplateCreate", "method": "POST", "routePattern": "/api/v1/appraisal-templates", "family": "CrewAppraisal", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AppraisalTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -105,6 +105,9 @@
     {"operationId": "CyberRestoreTestReview", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/cyber-restore-tests/{id:guid}/review", "family": "Cyber", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CyberControlCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "CrewDutyLedgerSave", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/ledgers", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "CrewDutyLedgerState", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/ledgers/{id:guid}/state", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "CrewRestSignature", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/ledgers/{id:guid}/signatures", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "CrewRestExceptionSave", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/exceptions", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "CrewRestExceptionDecide", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/exceptions/{id:guid}/decision", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "SafeManningDecisionRecord", "method": "POST", "routePattern": "/api/v1/vessels/{id:guid}/safe-manning/decisions", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "SafeManningCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     { "operationId": "UatThresholdRecord", "method": "POST", "routePattern": "/api/v1/uat/thresholds", "family": "Uat", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "UatCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "UatRunCreate", "method": "POST", "routePattern": "/api/v1/uat/runs", "family": "Uat", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "UatCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },

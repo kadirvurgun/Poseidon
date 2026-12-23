@@ -9022,6 +9022,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vessels/{vessel}/crew/work-rest/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewRestMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/violations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewRestViolations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/violations/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CSV copy of the vessel's breach list for one month, evaluated with the reader's rights. Every copy is audited. */
+        get: operations["CrewRestViolationExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/ledgers/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CSV or PDF copy of one monthly rest-hour record with its day checks and signatures. Every copy is audited. */
+        get: operations["CrewRestRecordExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/ledgers/{id}/signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewRestSignature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewRestExceptionSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/exceptions/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewRestExceptionDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/watch-handovers": {
         parameters: {
             query?: never;
@@ -24644,6 +24758,121 @@ export interface components {
             requirementType: string;
             reference: string;
         };
+        CrewRestExceptionCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+            basis: string;
+            reason: string;
+        };
+        CrewRestExceptionDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: null | string;
+        };
+        CrewRestExceptionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+            basis: string;
+            reason: string;
+            state: string;
+            requestedByYou: boolean;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+        };
+        CrewRestMonthView: {
+            /** Format: uuid */
+            vesselId: string;
+            month: string;
+            member: components["schemas"]["CrewMemberLabel"];
+            ledger: null | components["schemas"]["DutyLedgerDto"];
+            grid: string[];
+            days: components["schemas"]["Day"][];
+            /** Format: int64 */
+            contentRevision: null | number;
+            signatures: components["schemas"]["CrewRestSignatureDto"][];
+            exceptions: components["schemas"]["CrewRestExceptionDto"][];
+            ruleState: string;
+            ruleReason: string;
+            /** Format: date-time */
+            assessedAt: string;
+            canWrite: boolean;
+            canVerify: boolean;
+            canSignAsSeafarer: boolean;
+            canSignAsMaster: boolean;
+            qualifications: string[];
+        };
+        CrewRestSignatureDto: {
+            /** Format: uuid */
+            id: string;
+            role: string;
+            /** Format: int64 */
+            contentRevision: number;
+            current: boolean;
+            signerName: null | string;
+            signerIsYou: boolean;
+            /** Format: date-time */
+            signedAt: string;
+        };
+        CrewRestSignCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            role: string;
+        };
+        CrewRestUnknownRow: {
+            member: components["schemas"]["CrewMemberLabel"];
+            /** Format: int32 */
+            unknownDays: number;
+            reason: string;
+        };
+        CrewRestViolationRow: {
+            member: components["schemas"]["CrewMemberLabel"];
+            /** Format: date */
+            day: string;
+            state: string;
+            reason: string;
+            excepted: boolean;
+            /** Format: uuid */
+            exceptionId: null | string;
+        };
+        CrewRestViolationView: {
+            /** Format: uuid */
+            vesselId: string;
+            month: string;
+            rows: components["schemas"]["CrewRestViolationRow"][];
+            unknown: components["schemas"]["CrewRestUnknownRow"][];
+            exceptions: components["schemas"]["CrewRestExceptionDto"][];
+            ruleState: string;
+            ruleReason: string;
+            truncated: boolean;
+            /** Format: date-time */
+            assessedAt: string;
+            canRequestException: boolean;
+            canDecideException: boolean;
+            exceptionBases: string[];
+            qualifications: string[];
+        };
         CrewRoleAssessmentReference: {
             /** Format: uuid */
             assignmentId?: null | string;
@@ -26132,6 +26361,22 @@ export interface components {
             withheld: number;
             truncated: boolean;
             sourceVersion: string;
+        };
+        Day: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            workSeconds: number;
+            /** Format: int64 */
+            restSeconds: number;
+            /** Format: int64 */
+            unknownSeconds: number;
+            /** Format: int32 */
+            restPeriods: number;
+            /** Format: int64 */
+            longestRestSeconds: number;
+            state: string;
+            reason: string;
         };
         DecideParameterChange: {
             /** Format: uint32 */
@@ -68798,6 +69043,180 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CrewPlanningStateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CrewRestMonth: {
+        parameters: {
+            query?: {
+                assignmentId?: string;
+                month?: string;
+            };
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewRestMonthView"];
+                };
+            };
+        };
+    };
+    CrewRestViolations: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewRestViolationView"];
+                };
+            };
+        };
+    };
+    CrewRestViolationExport: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewRestRecordExport: {
+        parameters: {
+            query?: {
+                format?: string;
+            };
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewRestSignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewRestSignCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CrewRestExceptionSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewRestExceptionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CrewRestExceptionDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewRestExceptionDecisionCommand"];
             };
         };
         responses: {

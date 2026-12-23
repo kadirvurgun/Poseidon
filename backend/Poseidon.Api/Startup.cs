@@ -361,6 +361,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCrewPlanning();
             endpoints.MapCrewAssignmentSuitability();
             endpoints.MapCrewWorkRest();
+            endpoints.MapCrewRestRecords();
             endpoints.MapWatchHandovers(); // SCREENS-VOYAGE
             endpoints.MapRecordCancellations(); // UX-OPS-REMOVE
             endpoints.MapVoyages();
