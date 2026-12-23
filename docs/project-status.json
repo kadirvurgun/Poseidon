@@ -1,4 +1,15 @@
 {
+  "uat_bundle_20261223": {
+    "state": "DEPLOYED_TO_UAT_NOT_ACCEPTED",
+    "uat_tag": "uat-20261223-82e2228",
+    "source_commit": "82e2228c1ed52e1e1b128985bcb1312bf5a0fd7e",
+    "previous_uat_tag": "uat-20261216-db89165",
+    "deployed_at_utc": "2026-12-23T07:42:54Z",
+    "report": "docs/phases/UAT-BUNDLE-20261223.md",
+    "verification": { "deploy": "PASS_DEPLOY_OK", "migrations": "PASS_APPLIED", "health_live": "PASS_ALIVE", "app_http": "PASS_200", "anonymous_api": "PASS_401_COMPANIES_AND_14_NEW_ROUTES", "api_log_errors": "PASS_0", "copilot_model": "claude-sonnet-5-6", "profiles_render": "PASS_DECISION_PERMISSIONS_ONLY_ADMIN_ONAY_ONAY_8_NEVER_OPENED_ABSENT", "copilot_live_answer": "DEFERRED", "screen_uat": "DEFERRED" },
+    "accepted_tasks_added": 0,
+    "accepted_story_points_added": 0
+  },
   "uxf_09_grid_finish": {
     "state": "AUTHORED_LOCALLY_VERIFIED_NOT_ACCEPTED",
     "branch": "feature/uxf-09-grid-finish",
