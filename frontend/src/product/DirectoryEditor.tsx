@@ -1,6 +1,6 @@
 import { localizedCopy, localizedText } from "../i18n/messages";
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import * as api from './api';
 import { editorCopy } from './editor-copy';
 import type { Language } from './editor-copy';
@@ -26,9 +26,24 @@ type Props = {
     onCancel: () => void;
     onReload: () => void;
     onSaved: (record: api.DirectoryRecord) => void;
+    /** PO6-D (one Save per form): another part of the same record that is saved with the same Save, before the directory fields. */
+    extra?: DirectoryExtra;
 };
-export function DirectoryEditor({ target, language, csrf, onDirty, onSaving, onCancel, onReload, onSaved }: Props) {
+/**
+ * PO6-D form action standard (docs/design/form-actions-standard.md): "Aynı kaydın iki bölümü tek Kaydet ile birlikte kaydedilir". The part is shown
+ * inside this form above the one action bar. `check` validates it and marks its own fields (nothing is sent while either part is wrong); `save` sends it
+ * when it changed and says the record version it left (both parts share the record's version), or null when it sent nothing. A refused or failed
+ * part shows its own message and stops the save; the directory fields are then not sent.
+ */
+export type DirectoryExtra = {
+    node: ReactNode;
+    check: () => boolean;
+    save: () => Promise<{ ok: true; version: number | null } | { ok: false }>;
+};
+export function DirectoryEditor({ target, language, csrf, onDirty, onSaving, onCancel, onReload, onSaved, extra }: Props) {
     const initial = target.record;
+    // The record version after a save of the extra part (the directory save must name it, or the server answers version_conflict).
+    const knownVersion = useRef<number | null>(null);
     const [code, setCode] = useState(initial?.code ?? '');
     const [name, setName] = useState(initial?.name ?? '');
     const [kind, setKind] = useState('');
@@ -98,16 +113,15 @@ export function DirectoryEditor({ target, language, csrf, onDirty, onSaving, onC
         if (vesselCreate && !companyId)
             fields.companyId = ['required'];
         setErrors(fields);
+        // Both parts are checked before anything is sent, so that every wrong field is named at once.
+        const extraValid = extra ? extra.check() : true;
         if (Object.keys(fields).length) {
             // DEV-025 / 65.03 paragraph 167: focus the error summary; each entry links to its field.
             setSubmitAttempt(n => n + 1);
             return;
         }
-        const body = vesselCreate ? { code: code.trim(), name: name.trim(), kind: kind as 'Ship' | 'Tug', companyId } :
-            { code: code.trim(), name: name.trim(), ...(initial ? { expectedVersion: initial.version } : {}) };
-        const payload = JSON.stringify(body);
-        if (!command.current.key || command.current.payload !== payload)
-            command.current = { key: crypto.randomUUID(), payload };
+        if (!extraValid)
+            return;
         busy.current = true;
         onDirty(true);
         setSaving(true);
@@ -118,6 +132,25 @@ export function DirectoryEditor({ target, language, csrf, onDirty, onSaving, onC
         const timeout = setTimeout(() => controller.abort(), 15000);
         let navigationFrozen = false;
         try {
+            if (extra) {
+                const step = await extra.save();
+                if (!step.ok)
+                    return;
+                if (step.version !== null)
+                    knownVersion.current = step.version;
+            }
+            const version = knownVersion.current ?? initial?.version;
+            // Only the other part changed: it is saved and the directory fields need no second command.
+            if (initial && extra && code.trim() === initial.code && name.trim() === initial.name) {
+                onDirty(false);
+                onSaved({ ...initial, version: version ?? initial.version });
+                return;
+            }
+            const body = vesselCreate ? { code: code.trim(), name: name.trim(), kind: kind as 'Ship' | 'Tug', companyId } :
+                { code: code.trim(), name: name.trim(), ...(initial ? { expectedVersion: version } : {}) };
+            const payload = JSON.stringify(body);
+            if (!command.current.key || command.current.payload !== payload)
+                command.current = { key: crypto.randomUUID(), payload };
             const record = await api.saveDirectory(target.resource, initial?.id, body, csrf, command.current.key, controller.signal);
             onDirty(false);
             onSaved(record);
@@ -168,6 +201,7 @@ export function DirectoryEditor({ target, language, csrf, onDirty, onSaving, onC
         </>}
       </RecordFormSection>
       {initial && 'kind' in initial && <RecordFacts className="record-facts--inline" groups={[{ items: [{ key: 'kind', label: t.kind, value: initial.kind === 'Ship' ? t.ship : t.tug }] }]}><p className="technical-note">{t.immutable}</p></RecordFacts>}
+      {extra?.node}
       {failure && <div role="alert"><p>{errorText}</p>{failure.correlationId && <p>{t.reference}: <SystemValue value={failure.correlationId}/></p>}{failure.code === 'version_conflict' && <Button variant="outline" onClick={onReload}>{t.reload}</Button>}</div>}
       <RecordFormActions sticky language={language} label={localizedText(language, "pairs.m_ae1f2ff34e96c6a8")} start={<Button type="button" variant="outline" disabled={saving} onClick={onCancel}>{t.cancel}</Button>}
         submit={<Button type="submit" disabled={saving || failure?.code === 'version_conflict'}>{saving ? t.saving : uncertain ? t.retry : t.save}</Button>}/>

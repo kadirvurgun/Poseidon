@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ConfidentialReportingWorkspace, confidentialRoute } from './ConfidentialReportingWorkspace'
 import { decodeChannel, emptyDraft } from './safety-events-api'
 import { changeAppLanguage } from '../i18n'
+import { standardBar } from '../test/form-action-bar'
 
 // SCREENS-REMAINING-A. Synthetic identities and FICTIONAL content only.
 const vessel = '11111111-1111-4111-8111-111111111111', eventId = '22222222-2222-4222-8222-222222222222', other = '33333333-3333-4333-8333-333333333333'
@@ -94,4 +95,14 @@ it('offers no form while the channel is closed or its answer is not valid', asyn
   expect(await screen.findByText(/closed for this session/)).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull()
   first.unmount(); answer = channel({ count: 0 }); open()
   expect(await screen.findByText('The service is unavailable. Try again.')).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull()
+})
+
+it('PO6-D: ends the report form with Cancel before its save, fixed to the bottom, and Cancel drops what was written', async () => {
+  const user = userEvent.setup()
+  open()
+  await user.selectOptions(await screen.findByLabelText('Event type'), 'FATIGUE')
+  const shown = standardBar(); expect(shown.order).toEqual(['Cancel', 'Save draft']); expect(shown.inForm).toBe(true)
+  await user.click(within(shown.bar).getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect((screen.getByLabelText('Event type') as HTMLSelectElement).value).toBe(''))
+  expect(writes).toHaveLength(0)
 })

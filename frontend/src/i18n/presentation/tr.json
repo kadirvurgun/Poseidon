@@ -1166,7 +1166,8 @@
       "columns": "Sütunlar",
       "rowActions": "{{label}} işlemleri",
       "rowActionsHeader": "İşlemler",
-      "moreFields": "{{label}} için diğer alanlar"
+      "moreFields": "{{label}} için diğer alanlar",
+      "pageOnly": "Sayfa {{page}}"
     },
     "context": {
       "readOnly": "Yalnız okunur · karar yerine geçmez",

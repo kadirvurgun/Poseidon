@@ -210,5 +210,8 @@ describe('UXF-09 grid and form bar', () => {
     await screen.findByLabelText('Ad')
     const bar = screen.getByRole('group', { name: 'Profili düzenle' })
     expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Vazgeç', 'Kaydet'])
+    // PO6-D form action standard: the two buttons stand together at the end of a bar fixed to the window, a direct child of the form.
+    expect(bar).toHaveClass('record-form-actions--sticky'); expect(bar.parentElement?.tagName).toBe('FORM')
+    expect(bar.querySelector('.record-form-actions__spacer')?.nextElementSibling?.textContent).toBe('Vazgeç')
   })
 })

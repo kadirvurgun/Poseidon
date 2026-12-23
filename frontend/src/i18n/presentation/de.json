@@ -1166,7 +1166,8 @@
       "columns": "Spalten",
       "rowActions": "Aktionen für {{label}}",
       "rowActionsHeader": "Aktionen",
-      "moreFields": "Weitere Felder von {{label}}"
+      "moreFields": "Weitere Felder von {{label}}",
+      "pageOnly": "Seite {{page}}"
     },
     "context": {
       "readOnly": "Nur lesbar · keine Entscheidung",
@@ -1203,8 +1204,8 @@
     "failed": "Could not copy. Select the code and copy it by hand."
   },
   "address": {
-    "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "backToList": "Zurück zur Liste",
+    "invalidRecord": "Diese Datensatzadresse ist ungültig oder der Datensatz kann nicht angezeigt werden."
   },
   "followUp": {
     "close": "Close the report",

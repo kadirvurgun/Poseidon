@@ -13,11 +13,13 @@ import { CompanyRulesPanel } from './CompanyRulesPanel'
 import { UsageHealthPanel } from './UsageHealthPanel'
 import { ChangeDetail, DefinitionDetail, DraftForm } from './ParameterPanels'
 import { RevisionBadge, RiskBadge, ScopeView, ValueView, When, parameterCopy, word, type Copy } from './parameter-view'
+import { ListGrid } from './ListGrid'
+import type { GridColumn } from '../components/patterns'
 import { ParameterGrid, filterGrid, gridHref } from './ParameterGrid'
 import { ParameterSchedule } from './ParameterSchedule'
 import { parameterName } from './parameter-catalog'
 import { classifications, inventoryStatuses, parameterApi, parameterKey, risks, sendParameter, type Change, type ChangePage, type ChangeSummary, type Definition, type Inventory,
-  type InventoryItem } from './parameter-api'
+  type InventoryItem, type ParameterValue } from './parameter-api'
 import './parameter.css'
 import { DetailDrawer, DrawerLayout } from '../components/manage'
 import { SystemValue } from '../components/CodeLabel'
@@ -180,24 +182,43 @@ type Move = (href: string) => void
 // The page of the inventory that holds one key (the list next to the drawer opens there).
 const pageOf = (inventory: Inventory, key: string) => Math.max(0, Math.floor(inventory.items.findIndex(i => i.key === key) / pageSize) * pageSize)
 
+// PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar · Öneriler ve kararlar"): the proposals and decisions are the standard grid over the
+// server page (search, sort and column filters act on the rows of this page; the server pages them). View opens the change record, where the
+// decision is taken; nothing here decides. A value whose end has passed keeps its warning.
+type ChangeState = 'IN_REVIEW' | 'SCHEDULED' | 'NONE'
+const changeState = (c: ChangeSummary): ChangeState => c.pending ? 'IN_REVIEW' : c.scheduled.length ? 'SCHEDULED' : 'NONE'
+const valueText = (t: Copy, value: ParameterValue, inherit: boolean) => inherit ? t.mode_INHERIT : value === null ? t.noValue : typeof value === 'boolean' ? (value ? t.yes : t.no) : typeof value === 'object' ? JSON.stringify(value) : String(value)
 function ChangeList({ t, lang, page, inventory, heading, empty, move, href, action }: { t: Copy; lang: AppLocale; page: ChangePage; inventory: Inventory; heading: string; empty: string
   move: Move; href: (offset: number) => string; action?: ReactNode }) {
-  return <section aria-label={heading}>
+  const itemOf = (c: ChangeSummary) => inventory.items.find(i => i.key === c.key)
+  const stateText = (c: ChangeSummary) => { const s = changeState(c); return s === 'IN_REVIEW' ? word(t, 'revision_IN_REVIEW') : s === 'SCHEDULED' ? t.scheduled : t.selectedValue }
+  const expired = (c: ChangeSummary) => !!c.current?.effectiveTo && Date.parse(c.current.effectiveTo) <= Date.parse(page.asOf)
+  const next = (c: ChangeSummary) => c.pending ?? c.scheduled[0] ?? null
+  const columns: GridColumn<ChangeSummary>[] = [
+    { key: 'parameter', header: t.parameter, keep: true, value: c => parameterName(c.key, lang), sortable: true, filter: { kind: 'text' },
+      cell: c => <>{parameterName(c.key, lang)}<span className="definition-grid__meta"><bdi dir="ltr">{c.key}</bdi></span></> },
+    { key: 'risk', header: t.risk, value: c => itemOf(c)?.risk ?? '', text: c => { const r = itemOf(c)?.risk; return r ? word(t, 'risk_' + r) : t.notDeclared }, sortable: true,
+      filter: { kind: 'select', options: risks.map(r => ({ value: r, label: word(t, 'risk_' + r) })) }, cell: c => <RiskBadge t={t} risk={itemOf(c)?.risk ?? null}/> },
+    { key: 'scope', header: t.scope, value: c => c.scopeLabel ?? word(t, 'scope_' + c.scopeKind), sortable: true, cell: c => <ScopeView t={t} root={c} label={c.scopeLabel}/> },
+    { key: 'state', header: t.status, value: changeState, text: stateText, sortable: true,
+      filter: { kind: 'select', options: (['IN_REVIEW', 'SCHEDULED', 'NONE'] as const).map(s => ({ value: s, label: s === 'IN_REVIEW' ? word(t, 'revision_IN_REVIEW') : s === 'SCHEDULED' ? t.scheduled : t.selectedValue })) },
+      cell: c => c.pending ? <RevisionBadge t={t} state="IN_REVIEW"/> : c.scheduled.length ? <Badge tone="neutral">{t.scheduled}</Badge> : <Badge tone="neutral">{t.selectedValue}</Badge> },
+    { key: 'proposed', header: t.newValue, value: c => { const r = next(c); return r ? valueText(t, r.value, r.valueMode === 'INHERIT') : '' },
+      cell: c => { const r = next(c); return r ? <ValueView t={t} value={r.value} unit={itemOf(c)?.unit} inherit={r.valueMode === 'INHERIT'}/> : '—' } },
+    { key: 'from', header: t.effectiveFrom, sortable: true, value: c => c.pending?.effectiveFrom ?? c.scheduled[0]?.decision?.selectedFrom ?? '',
+      cell: c => { const at = c.pending?.effectiveFrom ?? c.scheduled[0]?.decision?.selectedFrom; return at ? <When lang={lang} value={at}/> : '—' } },
+    { key: 'current', header: t.selectedValue, value: c => c.current ? valueText(t, c.current.value, c.current.valueMode === 'INHERIT') : t.noValue,
+      cell: c => <>{c.current ? <ValueView t={t} value={c.current.value} unit={itemOf(c)?.unit} inherit={c.current.valueMode === 'INHERIT'}/> : t.noValue}
+        {expired(c) && <> <Badge tone="warning" data-expired="true">{t.expired}</Badge></>}</> },
+    { key: 'author', header: t.author, value: c => { const r = next(c); return r ? personLabel(r.authorId, { locale: lang }) : null }, sortable: true },
+    { key: 'decider', header: t.approver, value: c => c.scheduled.map(r => personLabel(r.decision!.deciderId, { locale: lang })).join(', ') || null },
+  ]
+  return <section aria-label={heading} data-testid="parameter-changes">
     <div className="parameter-heading"><h2>{heading}</h2>{action}</div>
-    {page.items.length === 0 ? <p data-state="empty">{empty}</p> : <ul className="parameter-cards">{page.items.map(c => {
-      const item = inventory.items.find(i => i.key === c.key), unit = item?.unit
-      return <li key={c.id} data-change={c.id}>
-        <p><Button type="button" variant="link" title={c.key} onClick={() => move(`${base}/changes/${c.id}`)}>{parameterName(c.key, lang)}</Button>{' '}<RiskBadge t={t} risk={item?.risk ?? null}/></p>
-        <p><ScopeView t={t} root={c} label={c.scopeLabel}/></p>
-        {c.pending && <div><RevisionBadge t={t} state="IN_REVIEW"/> <ValueView t={t} value={c.pending.value} unit={unit} inherit={c.pending.valueMode === 'INHERIT'}/>
-          {' '}<small>{t.effectiveFrom}: <When lang={lang} value={c.pending.effectiveFrom}/></small></div>}
-        {c.scheduled.map(r => <div key={r.id} data-scheduled={r.id}><Badge tone="neutral">{t.scheduled}</Badge> <ValueView t={t} value={r.value} unit={unit} inherit={r.valueMode === 'INHERIT'}/>
-          {' '}<small>{t.effectiveFrom}: <When lang={lang} value={r.decision!.selectedFrom!}/> · {t.author}: {personLabel(r.authorId, { locale: lang })} · {t.approver}: {personLabel(r.decision!.deciderId, { locale: lang })}</small></div>)}
-        <div><small>{t.selectedValue}:</small> {c.current ? <ValueView t={t} value={c.current.value} unit={unit} inherit={c.current.valueMode === 'INHERIT'}/> : t.noValue}
-          {c.current?.effectiveTo && Date.parse(c.current.effectiveTo) <= Date.parse(page.asOf) && <> <Badge tone="warning" data-expired="true">{t.expired}</Badge></>}</div>
-      </li> })}</ul>}
-    <EnterprisePagination label={heading} previous={t.previous} next={t.next} previousDisabled={page.offset === 0} nextDisabled={!page.hasMore}
-      onPrevious={() => move(href(Math.max(0, page.offset - page.limit)))} onNext={() => move(href(page.offset + page.limit))}/>
+    <ListGrid id="parameter-changes" label={heading} language={lang} rows={page.items} columns={columns} rowKey={c => c.id} rowLabel={c => parameterName(c.key, lang)}
+      onOpen={c => move(`${base}/changes/${c.id}`)} exportName="parameter-changes" emptyText={<span data-state="empty">{empty}</span>}
+      footer={<EnterprisePagination label={heading} previous={t.previous} next={t.next} previousDisabled={page.offset === 0} nextDisabled={!page.hasMore}
+        onPrevious={() => move(href(Math.max(0, page.offset - page.limit)))} onNext={() => move(href(page.offset + page.limit))}/>}/>
   </section>
 }
 
@@ -211,12 +232,16 @@ function Registry({ t, lang, inventory, move }: { t: Copy; lang: AppLocale; inve
     <h2>{t.tab_registry}</h2>
     <p>{t.registryNote}</p>
     <TechnicalDetails language={lang}><small>{t.sourceDocument}: <span className="parameter-wrap">{inventory.source.path}</span> · SHA-256 <SystemValue value={inventory.source.sha256}/></small></TechnicalDetails>
-    <div className="parameter-table"><table>
-      <thead><tr><th scope="col">{t.owner}</th><th scope="col">{t.sourceDocument}</th><th scope="col">{t.total}</th><th scope="col">{t.implementedCount}</th><th scope="col">{t.status_NOT_IMPLEMENTED}</th></tr></thead>
-      <tbody>{owners.map(o => <tr key={o.owner} data-owner={o.owner}>
-        <th scope="row"><Button type="button" variant="link" title={o.owner} onClick={() => move(inventoryHref({ ...emptyQuery, owner: o.owner }))}>{documentTitle(o.document) ?? o.owner}</Button></th>
-        <td data-label={t.sourceDocument}>{documentTitle(o.document) ?? t.notDeclared}<TechnicalDetails language={lang}><bdi dir="ltr">{o.owner} · {o.document ?? t.notDeclared}</bdi></TechnicalDetails></td><td data-label={t.total}>{o.total}</td><td data-label={t.implementedCount}>{o.usable}</td>
-        <td data-label={t.status_NOT_IMPLEMENTED}>{o.total - o.usable}</td></tr>)}</tbody></table></div>
+    {/* PO6-D ("Sistem tanımları"): the owners of the definitions as the standard grid; View opens the parameter list of that owner. */}
+    <ListGrid id="parameter-registry" label={t.tab_registry} language={lang} rows={owners} rowKey={o => o.owner} rowLabel={o => documentTitle(o.document) ?? o.owner}
+      onOpen={o => move(inventoryHref({ ...emptyQuery, owner: o.owner }))} exportName="parameter-registry" columns={[
+        { key: 'owner', header: t.owner, keep: true, value: o => documentTitle(o.document) ?? o.owner, sortable: true, filter: { kind: 'text' },
+          cell: o => <span data-owner={o.owner}>{documentTitle(o.document) ?? o.owner}</span> },
+        { key: 'document', header: t.sourceDocument, value: o => documentTitle(o.document) ?? t.notDeclared, sortable: true,
+          cell: o => <>{documentTitle(o.document) ?? t.notDeclared}<TechnicalDetails language={lang}><bdi dir="ltr">{o.owner} · {o.document ?? t.notDeclared}</bdi></TechnicalDetails></> },
+        { key: 'total', header: t.total, value: o => o.total, sortable: true, align: 'end' },
+        { key: 'usable', header: t.implementedCount, value: o => o.usable, sortable: true, align: 'end' },
+        { key: 'missing', header: t.status_NOT_IMPLEMENTED, value: o => o.total - o.usable, sortable: true, align: 'end' }]}/>
     {/* U-20 (moved here by UXF-06 from the old consumer tab): values kept on their owner record, with the screen where they are entered. */}
     <OwnerApplied t={t} inventory={inventory} move={move}/>
   </section>

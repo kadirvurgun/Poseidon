@@ -48,8 +48,9 @@ describe('mobile approval inbox', () => {
       () => json({ ok: true }))
     const user = userEvent.setup()
     render(<MobileInbox language="en" csrf="synthetic-csrf" go={vi.fn()}/>)
-    const card = (await screen.findByText(/FICTIONAL-RA-1/)).closest('li')!
-    await user.click(within(card).getByRole('button', { name: 'Decide' }))
+    const row = await screen.findByRole('row', { name: /FICTIONAL-RA-1/ })
+    await user.click(within(row).getByRole('button', { name: 'Decide' }))
+    const card = await screen.findByTestId('mobile-inbox-decision')
     const save = await within(card).findByRole('button', { name: 'Save' })
     await user.click(save)
     expect(within(card).getByText('Choose a decision.')).toBeTruthy()
@@ -87,6 +88,30 @@ describe('mobile approval inbox', () => {
     await user.click(await screen.findByRole('button', { name: 'Mark as read' }))
     await waitFor(() => expect(posts().map(p => p.url)).toEqual([`me/notices/${noticeId}/read`]))
     expect(await screen.findByText(/It approves no record/)).toBeTruthy()
+  })
+
+  // PO 23.12.2026 "grid olmayan sayfalar": tasks and notices are the standard grid; the decision panel opens from the row.
+  it('lists tasks and notices on searchable, sortable grids and opens the decision from the row', async () => {
+    const later = { ...mine, id: id(11), reference: 'FICTIONAL-RA-0', dueAt: '2026-12-29T08:00:00Z', phase: 'ON_TIME' }
+    const posts = serve({ 'workflows/tasks': { asOf: at, items: [later, mine], total: 2 }, 'me/notices?unread=true': { items: [notice], offset: 0, hasMore: false, unreadCount: 1, delivery: 'InAppOnly', sourceVersion: '58.01' }, [`workflows/instances/${runId}`]: run },
+      () => json({ ok: true }))
+    const user = userEvent.setup()
+    render(<MobileInbox language="en" csrf="synthetic-csrf" go={vi.fn()}/>)
+    const tasks = (await screen.findByRole('heading', { name: /Tasks waiting for you/ })).closest('section')!
+    const notices = screen.getByRole('heading', { name: /New notices/ }).closest('section')!
+    for (const part of [tasks, notices]) { expect(within(part).getByRole('table')).toBeInTheDocument(); expect(within(part).getByRole('searchbox')).toBeInTheDocument() }
+    const sort = within(tasks).getByRole('button', { name: 'Due' })
+    await user.click(sort)
+    expect(sort.closest('th')).toHaveAttribute('aria-sort', 'ascending')
+    expect(within(tasks).getAllByRole('row').slice(1).map(r => r.getAttribute('aria-label'))).toEqual([expect.stringContaining('FICTIONAL-RA-1'), expect.stringContaining('FICTIONAL-RA-0')])
+    expect(within(notices).getByRole('button', { name: 'Mark as read' })).toBeInTheDocument()
+    await user.dblClick(within(tasks).getByRole('row', { name: /FICTIONAL-RA-1/ }))
+    const panel = await screen.findByTestId('mobile-inbox-decision')
+    expect(await within(panel).findByRole('radio', { name: /Approve/i })).toBeInTheDocument()
+    expect(within(panel).getByLabelText(/Reason/)).toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByTestId('mobile-inbox-decision')).toBeNull())
+    expect(posts()).toHaveLength(0)
   })
 
   it('gives every action a touch target of at least 44px through the token-only style sheet', () => {

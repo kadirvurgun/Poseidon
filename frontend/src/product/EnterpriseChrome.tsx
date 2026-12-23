@@ -177,7 +177,7 @@ const labels: Record<string, {
     'safety-culture-pulse': { tr: sourceText("tr", "pairs.m_13b0000000000006"), en: sourceText("en", "pairs.m_13b0000000000006"), icon: ShieldCheck, group: 'assurance' },
     'customer-value': { tr: sourceText("tr", "pairs.m_13b0000000000007"), en: sourceText("en", "pairs.m_13b0000000000007"), icon: Gauge, group: 'workspace' },
     'poseidon-copilot': { tr: sourceText("tr", "pairs.m_13b0000000000008"), en: sourceText("en", "pairs.m_13b0000000000008"), icon: BookOpen, group: 'assurance' },
-    'mobile-task-center': { tr: sourceText("tr", "pairs.m_13a0000000000001"), en: sourceText("en", "pairs.m_13a0000000000001"), icon: ClipboardList, group: 'workspace' },
+    'mobile-task-center': { tr: sourceText("tr", "pairs.m_a2e0002000000002"), en: sourceText("en", "pairs.m_a2e0002000000002"), icon: ClipboardList, group: 'workspace' },
     'seafarer-welfare': { tr: sourceText("tr", "pairs.m_13a0000000000002"), en: sourceText("en", "pairs.m_13a0000000000002"), icon: Users, group: 'operations' },
     'confidential-reporting': { tr: sourceText("tr", "pairs.m_13a0000000000003"), en: sourceText("en", "pairs.m_13a0000000000003"), icon: ShieldCheck, group: 'assurance' },
     'qr-asset-scan': { tr: sourceText("tr", "pairs.m_13a0000000000004"), en: sourceText("en", "pairs.m_13a0000000000004"), icon: Wrench, group: 'operations' },

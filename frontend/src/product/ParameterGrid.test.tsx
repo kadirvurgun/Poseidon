@@ -8,6 +8,10 @@ import { decodeChange, decodeInventory } from './parameter-api'
 import { catalogued, formatDefault, groupLabel, groupOf, parameterDescription, parameterName } from './parameter-catalog'
 import { filterGrid } from './ParameterGrid'
 import { changeAppLanguage } from '../i18n'
+import { rowAction, rowMenu } from './list-grid.test-helper'
+
+// PO6-D: a planned change is a grid row; its state badge carries the revision id.
+const planRow = (id: string) => waitFor(() => { const badge = document.querySelector(`[data-plan="${id}"]`); expect(badge).not.toBeNull(); return badge!.closest('tr') as HTMLElement })
 
 // UXF-03 (PO UAT 21.12.2026): parameter grid with a group combobox, Turkish names/descriptions, defaults, edit/reset, and a
 // working change calendar (New / View / Edit / Delete). Synthetic identities and values only.
@@ -171,13 +175,15 @@ it('lists planned changes with View / Edit / Delete; the author withdraws an own
   const user = userEvent.setup()
   list = [summary(), summary({ id: '88888888-8888-4888-8888-888888888888', key: cache, pending: null, scheduled: [approved] })]
   open('/schedule')
-  const grid = await screen.findByRole('table')
-  const pending = grid.querySelector(`[data-plan="${pendingId}"]`)! as HTMLElement, scheduled = grid.querySelector(`[data-plan="${approvedId}"]`)! as HTMLElement
+  // PO6-D: the calendar is the standard grid; the row commands are in the row menu.
+  const pending = await planRow(pendingId), scheduled = await planRow(approvedId)
   expect(pending).toHaveTextContent('Onay bekliyor')
   expect(scheduled).toHaveTextContent('Zamanlandı')
+  expect(document.querySelector('[data-testid="parameter-schedule"] input[type="search"]')).not.toBeNull()
   // An approved plan is never withdrawn.
-  expect(within(scheduled).getByRole('button', { name: /^Sil:/ })).toBeDisabled()
-  await user.click(within(pending).getByRole('button', { name: /^Sil:/ }))
+  expect(within(await rowMenu(scheduled)).getByRole('button', { name: 'Geri çek' })).toBeDisabled()
+  await user.keyboard('{Escape}')
+  await rowAction(pending, 'Geri çek')
   const panel = await screen.findByTestId('schedule-withdraw')
   const withdraw = within(panel).getByRole('button', { name: 'Geri çek' })
   expect(withdraw).toBeDisabled()
@@ -191,10 +197,10 @@ it('lists planned changes with View / Edit / Delete; the author withdraws an own
 it('closes Edit and Delete of another person\u2019s open proposal', async () => {
   list = [summary({ pending: revision({ authorId: otherId }) })]
   open('/schedule')
-  const row = (await screen.findByRole('table')).querySelector(`[data-plan="${pendingId}"]`)! as HTMLElement
-  expect(within(row).getByRole('button', { name: /^Düzenle:/ })).toBeDisabled()
-  expect(within(row).getByRole('button', { name: /^Sil:/ })).toBeDisabled()
-  expect(within(row).getByRole('button', { name: /^Görüntüle:/ })).toBeEnabled()
+  const menu = within(await rowMenu(await planRow(pendingId)))
+  expect(menu.getByRole('button', { name: 'Düzenle' })).toBeDisabled()
+  expect(menu.getByRole('button', { name: 'Geri çek' })).toBeDisabled()
+  expect(menu.getByRole('button', { name: 'Görüntüle' })).toBeEnabled()
 })
 
 it('edits an own open proposal in place: the edited one replaces it', async () => {

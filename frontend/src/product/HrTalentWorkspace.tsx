@@ -4,7 +4,7 @@ import { localizedCopy } from '../i18n/messages'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { DefinitionGrid, DefinitionPanel, EntityGrid, matchesSearch, type GridCommand } from '../components/patterns'
+import { DefinitionGrid, DefinitionPanel, EntityGrid, matchesSearch, type GridCommand, type GridFilter } from '../components/patterns'
 import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
 import type { FieldSize } from '../components/patterns/RecordFacts'
 import { DecisionForm, openField, useDecisionForm, type DecisionFormState } from './decision-form'
@@ -193,8 +193,11 @@ function Positions({ t, language, data, route, me, go, busy, send }: ViewProps<P
       onSelect={key => openRow(key)} commands={commands} titleHeader={t.titleField} rowTitle={x => x.title} rowMeta={x => x.code}
       categories={[{ key: '', label: t.all }, ...positionStates.map(s => ({ key: s, label: word(t, 'st_', s) }))]} category={route.state ?? ''} onCategory={key => go(list(key || null))}
       search={query} onSearch={setQuery} empty={data.items.length === 0 ? <StateMessage kind="empty" title={t.noPositions}>{t.noPositionsText}</StateMessage> : undefined}
-      columns={[{ key: 'department', header: t.department, cell: x => x.department ?? t.notRecorded }, { key: 'rank', header: t.rankLevel, cell: x => x.rankLevel ?? t.notRecorded },
-        { key: 'linked', header: t.linkedPositions, cell: x => x.linkedPositionIds.length }, { key: 'state', header: t.state, cell: x => <Status t={t} prefix="st_" code={x.state}/> }]}
+      // PO6-D (UAT 23.12.2026 "Filtre düğmesi yok"): the columns carry their own filters, so the grid offers its Filter button.
+      columns={[{ key: 'department', header: t.department, cell: x => x.department ?? t.notRecorded, value: x => x.department ?? '', filter: occurring(data.items, x => x.department, v => v) as GridFilter },
+        { key: 'rank', header: t.rankLevel, cell: x => x.rankLevel ?? t.notRecorded, value: x => x.rankLevel ?? '', filter: occurring(data.items, x => x.rankLevel, v => v) as GridFilter },
+        { key: 'linked', header: t.linkedPositions, cell: x => x.linkedPositionIds.length, value: x => x.linkedPositionIds.length, align: 'end' },
+        { key: 'state', header: t.state, cell: x => <Status t={t} prefix="st_" code={x.state}/>, value: x => x.state, filter: { kind: 'select', options: positionStates.map(s => ({ value: s, label: word(t, 'st_', s) })) } }]}
       panel={panel}/>
     {data.truncated && <p className="ir-note">{t.listTruncated}</p>}
   </section>

@@ -5,6 +5,7 @@ import { hasPersonalAppearance, resetToTenantAppearance } from '../theme/appeara
 import { ApiError } from './api'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { RecordFormActions, RecordFormSection } from '../components/patterns/RecordForm'
+import { patternText } from '../components/patterns'
 import { configApi, modes, palettes, type Branding } from './config-reports-api'
 import { ConfigShell, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigView } from './ConfigShell'
 import { publishTenantBranding } from './tenant-branding'
@@ -65,7 +66,7 @@ function BrandingForm({ data, view, saved, onSaved }: { data: Branding; view: Co
           <input type="radio" name="brand-mode" value={m} checked={mode === m} onChange={() => setMode(m)}/>{word(t, 'mode_', m)}</label>)}</fieldset>
       </RecordFormSection>
       {!data.canEdit && <p className="config-hint">{t.brandingNeedsRight}</p>}
-      {data.canEdit && <RecordFormActions label={t.brandingForm} submit={<Button type="submit" disabled={busy || view.offline || !displayName.trim() || !shortName.trim() || markInvalid}>{t.saveBranding}</Button>}/>}
+      {data.canEdit && <RecordFormActions label={t.brandingForm} submit={<Button type="submit" disabled={busy || view.offline || !displayName.trim() || !shortName.trim() || markInvalid}>{patternText('form.save', undefined, language)}</Button>}/>}
     </form>
     <section className="config-panel" aria-labelledby="branding-preview">
       <h2 id="branding-preview">{t.preview}</h2>

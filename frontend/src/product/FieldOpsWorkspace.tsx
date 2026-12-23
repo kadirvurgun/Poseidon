@@ -355,7 +355,7 @@ function NewLog({ vessel, t, disabled, offline, run, language, nav, canWrite, cr
           {watches.map(w => <option key={w} value={w}>{label(t, 'watch_' + w)}</option>)}</select></Pair>
       </RecordFormSection>
       <RecordFormActions sticky label={t.createLog} start={<Button type="button" variant="outline" disabled={disabled} onClick={() => nav.go(nav.back)}>{patternText('entity.cancel')}</Button>}
-        submit={<Button type="submit" disabled={disabled}>{offline ? t.queueOffline : t.createLog}</Button>}/></form></RecordForm>}
+        submit={<Button type="submit" disabled={disabled}>{offline ? t.queueOffline : patternText('form.save')}</Button>}/></form></RecordForm>}
   </section>;
 }
 const numberOk = (v: string | null) => v === null || /^\d{1,9}(?:\.\d{1,2})?$/.test(v);
@@ -441,7 +441,7 @@ function NewPackage({ vessel, t, disabled, offline, run, language, nav, canWrite
   const [id] = useState(() => crypto.randomUUID());
   return <section aria-label={t.createPackage}><RecordHead language={language} nav={nav} title={t.createPackage}/>
     {!canWrite ? <p role="alert">{t.denied}</p> : <RecordFormActions sticky label={t.createPackage} start={<Button type="button" variant="outline" onClick={() => nav.go(nav.back)}>{patternText('entity.cancel')}</Button>}
-      submit={<Button type="button" disabled={disabled || offline} onClick={() => void run(fieldOpsApi.saveDrydock(vessel, id, null, emptyDrydock()), { screen: 'drydock-planning', extra: created(id) })}>{t.createPackage}</Button>}/>}
+      submit={<Button type="button" disabled={disabled || offline} onClick={() => void run(fieldOpsApi.saveDrydock(vessel, id, null, emptyDrydock()), { screen: 'drydock-planning', extra: created(id) })}>{patternText('form.save')}</Button>}/>}
   </section>;
 }
 // DESIGN-D5-20261206 (Takvim.dc.html "Havuzlama"): the packages on one time axis from their planned dates. A package without a

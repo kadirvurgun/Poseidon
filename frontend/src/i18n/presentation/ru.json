@@ -1166,7 +1166,8 @@
       "columns": "Столбцы",
       "rowActions": "Действия: {{label}}",
       "rowActionsHeader": "Действия",
-      "moreFields": "Другие поля: {{label}}"
+      "moreFields": "Другие поля: {{label}}",
+      "pageOnly": "Страница {{page}}"
     },
     "context": {
       "readOnly": "Только чтение · не является решением",
@@ -1203,8 +1204,8 @@
     "failed": "Could not copy. Select the code and copy it by hand."
   },
   "address": {
-    "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "backToList": "Вернуться к списку",
+    "invalidRecord": "Адрес этой записи недействителен, или запись невозможно показать."
   },
   "followUp": {
     "close": "Close the report",

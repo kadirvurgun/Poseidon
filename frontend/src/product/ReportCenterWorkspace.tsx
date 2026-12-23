@@ -112,7 +112,7 @@ function Builder({ center, id, view, onSaved, onCancel }: { center: ReportCenter
     </ol>
     <RecordFormActions sticky label={existing ? t.editReport : t.newReport} language={language}
       start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button>}
-      submit={<Button type="submit" disabled={busy || view.offline || !name.trim() || !design.columns.length}>{t.saveReport}</Button>}/>
+      submit={<Button type="submit" disabled={busy || view.offline || !name.trim() || !design.columns.length}>{patternText('form.save', undefined, language)}</Button>}/>
   </form>
 }
 

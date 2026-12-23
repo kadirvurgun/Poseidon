@@ -1,4 +1,5 @@
 import { localizedCopy } from '../i18n/messages';
+import { presentationText } from '../i18n/presentation';
 import { localizedLabel, localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -285,7 +286,7 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
     <EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="ship-operations-main"/>
     <main id="ship-operations-main" tabIndex={-1}>
       {!route.invalid && !editor && !route.id ? <ListHeader language={language} title={title} description={localizedText(en, "pairs.m_7d504248eecee6fd")} context={<><span role="note">{listCopy[language].entered}</span>{route.vessel ? <>{current?.vessel && <strong>{current.vessel.code} · {current.vessel.name}</strong>}<Button variant="link" onClick={() => onNavigate(shipOpsLocationPath({ kind: route.kind, vessel: null, id: null, offset: 0 }))}>{operationCopy(language).backToAll}</Button></> : undefined}</>} onRefresh={() => retry(n => n + 1)} refreshDisabled={!online}/>
-        : <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_42b4db07862c5e4f")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_7d504248eecee6fd"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={reading ? undefined : editor ? <Button variant="outline" disabled={busy || !!frozen} onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_acb48ca5df9828f0")}</Button> : undefined}/>}
+        : <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_42b4db07862c5e4f")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_7d504248eecee6fd"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={reading ? undefined : editor ? <Button variant="outline" disabled={busy || !!frozen} onClick={() => onNavigate(base)}>{presentationText('address.backToList', undefined, language)}</Button> : undefined}/>}
       {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_04b499ffcaabe049")}</p>
             : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_a59fbca1d04d1951")}</p>
                 : !current ? <p role="status">{localizedText(en, "pairs.m_ea18acc2e8bd7625")}</p>

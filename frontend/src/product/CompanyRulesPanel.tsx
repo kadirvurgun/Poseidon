@@ -13,9 +13,10 @@ import { HrNotice, HrState, useHrCommand, useHrData } from './hr-shared'
 import { nextKey } from './management-review-api'
 import { personName, reviewCopyOf } from './management-review-view'
 import './hr.css'
+import './parameter.css'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
-import { EntityGrid, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { EntityGrid, FormActionBar, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 
 // 54.01 tenant configuration: the rules the sources leave to the company. config.draft enters a version, config.approve of another person approves it.
 // The page shows the approved version first; the server decides who may do what.
@@ -89,7 +90,7 @@ export function CompanyRulesPanel({ language, user, offline }: { language: Local
       run: rows => { const r = rows[0].rule; if (r) void discard(r) } },
   ] : []
   const shown = mode.page === 'view' ? list?.items.find(r => r.id === mode.id) : undefined
-  return <section className="hr-workspace" aria-label={c.title} data-testid="company-rules" data-page={mode.page}>
+  return <section className="hr-workspace company-rules" aria-label={c.title} data-testid="company-rules" data-page={mode.page}>
     <h2>{c.title}</h2>{mode.page === 'list' && <p role="note">{c.note}</p>}
     <HrNotice t={t} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {!list || !ctx ? <HrState t={c.p} loading={data.loading} error={data.error} retry={refresh}/>
@@ -318,6 +319,7 @@ function Editor({ kind, content, rule, ctx, onCancel }: { kind: RuleKind; conten
       <Button type="button" variant="outline" size="sm" onClick={() => set({ mandates: v.mandates.filter((_, i) => i !== n) })}>{c.r.remove}: {n + 1}</Button></fieldset>)}
       {v.mandates.length < 200 && <EnterpriseActions><Button type="button" variant="outline" onClick={() => set({ mandates: [...v.mandates, { role: null, personId: null, approvals: [] }] })}>{c.addMandate}</Button></EnterpriseActions>}</>}
     {!valid && <p role="note" className="config-error" data-state="form-invalid">{c.ux_formInvalid}</p>}
-    <EnterpriseActions layout="form"><Button type="submit" disabled={disabled || !valid}>{c.r.save}</Button>{onCancel && <Button type="button" variant="outline" onClick={onCancel}>{c.ux_cancel}</Button>}</EnterpriseActions>
+    {/* PO6-D form action standard: Cancel · Save at the bottom right, fixed to the window while the form is longer than it (a direct child of the form). */}
+    <FormActionBar language={language} label={`${rule ? c.r.edit : c.newDraft}: ${ruleWord(c, 'kind_' + kind)}`} onCancel={onCancel} saveDisabled={disabled || !valid}/>
   </form>
 }

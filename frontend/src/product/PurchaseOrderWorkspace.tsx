@@ -74,7 +74,7 @@ function OrderForm({ row, source, session, go, reload, setDirty }: { row: Order 
         <Check label={c.materialDeclaration} checked={l.md} onChange={md => line(l.no, { md })}/><Check label={c.conformityDeclaration} checked={l.sdoc} onChange={sdoc => line(l.no, { sdoc })}/></>}</fieldset>)}
     <div className="purchasing-form__row"><TextField id="po-place" label={c.deliveryPlace} value={place} onChange={v => { setPlace(v); setDirty(true) }}/><TextField id="po-on" label={c.deliveryOn} type="date" value={on} onChange={v => { setOn(v); setDirty(true) }}/></div>
     <TextField id="po-terms" label={c.terms} value={terms} max={2000} multiline onChange={v => { setTerms(v); setDirty(true) }}/>
-    <FormActions c={c} language={language} busy={command.busy || chosen.length === 0} onCancel={() => { setDirty(false); go(row ? `${base}/${row.id}` : base) }}/></form>
+    <FormActions c={c} language={language} busy={command.busy} saveDisabled={chosen.length === 0} onCancel={() => { setDirty(false); go(row ? `${base}/${row.id}` : base) }}/></form>
 }
 
 function OrderRecord({ data, row, cancel, session, go, reload }: { data: Orders; row: Order; cancel: boolean; session: Session | null; go: Go; reload: () => void }) {
@@ -131,5 +131,5 @@ function ReceiptForm({ data, row, session, reload }: { data: Orders; row: Order;
     {row.lines.map((l, i) => { const x = of(l.lineNo); return <fieldset key={l.lineNo} className="purchasing-form__line"><legend>{l.lineNo}. {l.description} · {c.outstanding}: {l.outstanding} {l.unit}</legend><div className="purchasing-form__row">
       <TextField id={`gr-in-${l.lineNo}`} label={`${c.received} (${l.unit})`} value={x.received} max={24} decimal hint={i === 0 ? c.decimalHint : undefined} onChange={received => set(l.lineNo, { received })}/><TextField id={`gr-bad-${l.lineNo}`} label={`${c.damaged} (${l.unit})`} value={x.damaged} max={24} decimal onChange={damaged => set(l.lineNo, { damaged })}/>
       <SelectField id={`gr-why-${l.lineNo}`} label={c.difference} value={x.reason} empty={c.none} options={data.discrepancyReasons.map(r => [r, word(c, r)])} onChange={reason => set(l.lineNo, { reason })}/><TextField id={`gr-text-${l.lineNo}`} label={c.remarks} value={x.note} max={500} onChange={v => set(l.lineNo, { note: v })}/></div></fieldset> })}
-    <FormActions c={c} language={language} busy={command.busy || filled.length === 0}/></form>
+    <FormActions c={c} language={language} busy={command.busy} saveDisabled={filled.length === 0}/></form>
 }

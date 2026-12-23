@@ -1166,7 +1166,8 @@
       "columns": "列",
       "rowActions": "{{label}} 的操作",
       "rowActionsHeader": "操作",
-      "moreFields": "{{label}} 的其他字段"
+      "moreFields": "{{label}} 的其他字段",
+      "pageOnly": "第 {{page}} 页"
     },
     "context": {
       "readOnly": "只读 · 不构成决定",
@@ -1203,8 +1204,8 @@
     "failed": "Could not copy. Select the code and copy it by hand."
   },
   "address": {
-    "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "backToList": "返回列表",
+    "invalidRecord": "此记录地址无效，或无法显示该记录。"
   },
   "followUp": {
     "close": "Close the report",

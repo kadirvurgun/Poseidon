@@ -85,13 +85,14 @@ describe('company list pages', () => {
     await user.click(within(view).getByRole('button', { name: 'Düzenle' }))
     // UXF-08: the name comes with its English wording; the first text box is the Turkish name.
     const form = within(screen.getByTestId('company-entry-form')), [name, nameEn] = form.getAllByRole('textbox')
-    // UXF-09: the shared RecordFormActions row, Vazgeç first and the save last.
-    const bar = form.getByRole('button', { name: 'Taslağı kaydet' }).closest('[role="group"]') as HTMLElement
-    expect(bar).toHaveClass('record-form-actions')
-    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Vazgeç', 'Taslağı kaydet'])
+    // PO6-D form action standard: one FormActionBar, Vazgeç · Kaydet side by side, fixed to the window and a direct child of the form.
+    const bar = form.getByRole('button', { name: 'Kaydet' }).closest('[role="group"]') as HTMLElement
+    expect(bar).toHaveClass('record-form-actions', 'record-form-actions--sticky')
+    expect(bar.parentElement?.tagName).toBe('FORM')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Vazgeç', 'Kaydet'])
     expect(nameEn).toHaveValue('')
     expect(name).toHaveValue('FICTIONAL North Harbour')
-    await user.clear(name); await user.type(name, 'FICTIONAL North Port'); await user.click(form.getByRole('button', { name: 'Taslağı kaydet' }))
+    await user.clear(name); await user.type(name, 'FICTIONAL North Port'); await user.click(form.getByRole('button', { name: 'Kaydet' }))
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0].body).toMatchObject({ kind: 'PORT_LIST', content: { title: 'FICTIONAL list', items: [{ key: 'FIC-NORTH', text: 'FICTIONAL North Port' }, { key: 'FIC-SOUTH' }] } })
   })
@@ -142,7 +143,7 @@ describe('company list pages', () => {
     const form = within(screen.getByTestId('company-entry-form'))
     const [code, name] = form.getAllByRole('textbox')
     await user.type(code, 'fic-sup-b'); await user.type(name, 'FICTIONAL Supplier B')
-    await user.click(form.getByRole('button', { name: 'Taslağı kaydet' }))
+    await user.click(form.getByRole('button', { name: 'Kaydet' }))
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0].body).toMatchObject({ kind: 'SUPPLIER_LIST', expectedVersion: null, content: { items: [{ key: 'FIC-SUP-A' }, { key: 'FIC-SUP-B', text: 'FICTIONAL Supplier B' }] } })
   }, 20000)
@@ -154,5 +155,27 @@ describe('company list pages', () => {
     const grid = await screen.findByRole('table')
     expect(within(grid).getByText('FIC-IOPP')).toBeInTheDocument()
     expect(within(grid).getAllByRole('columnheader').length).toBeGreaterThanOrEqual(3)
+  })
+})
+
+// PO6-D UAT 23.12.2026 ("Grid olup eksik olanlar": Limanlar, Tedarikçiler, İş izni iş türleri had no Filter button).
+describe('company list filters', () => {
+  it.each(['ports', 'suppliers', 'ptw-work-types'] as const)('%s offers the Filter button with a code and a state filter', async page => {
+    const user = userEvent.setup()
+    items = [rule({ kind: page === 'ports' ? 'PORT_LIST' : page === 'suppliers' ? 'SUPPLIER_LIST' : 'PTW_WORK_TYPES' })]
+    history.replaceState(null, '', '/app/' + page)
+    render(<CompanyListWorkspace page={page}/>)
+    await screen.findByText('FIC-NORTH')
+    const toggle = document.querySelector<HTMLButtonElement>('.entity-grid__filter-toggle')
+    expect(toggle).not.toBeNull()
+    await user.click(toggle!)
+    const row = document.querySelector('.entity-grid__filters') as HTMLElement
+    expect(row).not.toBeNull()
+    const state = within(row).getByRole('combobox')
+    expect([...(state as HTMLSelectElement).options].map(o => o.value)).toEqual(expect.arrayContaining(['APPROVED', 'DRAFT', 'changed', 'removed']))
+    // The code filter narrows the rows.
+    await user.type(within(row).getByRole('searchbox'), 'SOUTH')
+    await waitFor(() => expect(screen.queryByText('FIC-NORTH')).toBeNull())
+    expect(screen.getByText('FIC-SOUTH')).toBeInTheDocument()
   })
 })

@@ -5,6 +5,7 @@ import { CrewPlanningWorkspace, readPlanningRoute } from './CrewPlanningWorkspac
 import { crewPlanningApi, crewPlanningKeys } from './crew-planning-api'
 import { isSeparateWorkspaceDestination } from './workspace-search-api'
 import { changeAppLanguage } from '../i18n'
+import { standardBar } from '../test/form-action-bar'
 
 // SCREENS-CREW. Fictional people, vessel and records only.
 const id = '11111111-1111-4111-8111-111111111111', ref = '22222222-2222-4222-8222-222222222222', vessel = '33333333-3333-4333-8333-333333333333'
@@ -269,4 +270,17 @@ it('offers the vessel step as a grid with the vessel kind, and a row opens that 
   expect(within(grid).getByText('Tug')).toBeTruthy()
   await userEvent.setup().dblClick(within(grid).getByText('DEMO-TUG · FICTIONAL tug'))
   await waitFor(() => expect(location.pathname).toBe(`/app/crew-eligibility/${vessel}`))
+})
+
+it('PO6-D: ends the draft edit of a definition with Cancel · Save fixed to the bottom; Cancel drops the change and closes the form', async () => {
+  const user = userEvent.setup()
+  routes = { [`competency-pool/${id}`]: view() }
+  open('competency-pool', `/${id}`)
+  const title = await waitFor(() => { const e = document.getElementById('definition-title'); if (!e) throw new Error('definition-title'); return e as HTMLInputElement })
+  const form = title.closest('form')!, box = form.closest('details')!
+  const shown = standardBar(form); expect(shown.order).toEqual(['Cancel', 'Save']); expect(shown.inForm).toBe(true)
+  box.open = true
+  await user.clear(title); await user.type(title, 'FICTIONAL unsaved title')
+  await user.click(within(shown.bar).getByRole('button', { name: 'Cancel', hidden: true }))
+  expect(title.value).toBe('FICTIONAL pump room entry'); expect(box.open).toBe(false); expect(writes).toHaveLength(0)
 })

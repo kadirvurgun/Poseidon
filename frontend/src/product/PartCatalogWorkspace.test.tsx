@@ -95,6 +95,10 @@ describe('part catalog page', () => {
     history.replaceState(null, '', '/app/part-catalog/new')
     render(<PartCatalogWorkspace/>)
     const code = await screen.findByLabelText(/^Kod \(/)
+    // PO6-D form action standard: Vazgeç · Kaydet side by side in a bar fixed to the window, a direct child of the form.
+    const bar = screen.getByRole('button', { name: 'Kaydet' }).closest('[role="group"]') as HTMLElement
+    expect(bar).toHaveClass('record-form-actions--sticky'); expect(bar.parentElement?.tagName).toBe('FORM')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Vazgeç', 'Kaydet'])
     await user.click(screen.getByRole('button', { name: 'Kaydet' }))
     expect(screen.getAllByText('! Zorunlu alan.')).toHaveLength(3)
     expect(calls).toHaveLength(0)

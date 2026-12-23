@@ -4,6 +4,7 @@ import { DateTimeText } from '../components/DateTimeText'
 import { DefinitionGrid } from '../components/patterns'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { FormActionBar } from '../components/patterns'
 import { StateMessage } from '../components/ui/state-message'
 import type { Session } from './api'
 import { appraisalTemplateApi, emptyTemplate, templateReasoned, templateStates, type Template, type TemplateContent, type TemplateList } from './crew-appraisal-api'
@@ -72,7 +73,7 @@ function TemplatePage({ language, w, user, offline, route, go }: { language: Loc
       badges={!fresh && item && <><Mark w={w} state={item.state}/><Badge tone="neutral">{w('versionNo')} {item.versionNo}</Badge></>}
       actions={!fresh && item && rights?.canWrite && ['APPROVED', 'SUPERSEDED', 'WITHDRAWN'].includes(item.state) && <Button type="button" size="sm" variant="outline" onClick={() => go(href('new', '&from=' + item.id))}>{w('newVersion')}</Button>}/>
     <HrNotice t={t} cmd={cmd} offline={offline} reload={again}/>
-    {editing ? <TemplateForm key={item?.version ?? 'new'} w={w} t={t} code={item?.code ?? null} content={item?.content ?? emptyTemplate} disabled={disabled}
+    {editing ? <TemplateForm key={item?.version ?? 'new'} language={language} onCancel={() => go(fresh || !item ? route.from ? href(route.from) : base : href(item.id))} w={w} t={t} code={item?.code ?? null} content={item?.content ?? emptyTemplate} disabled={disabled}
       onSave={(code, value) => void cmd.run(fresh || !item ? appraisalTemplateApi.create(code, value) : appraisalTemplateApi.save(item, value), id => href(id))}/>
       : item && <TemplateView language={language} w={w} t={t} item={item} disabled={disabled} self={user?.actorId ?? null} run={c => void cmd.run(c)}/>}
   </article>
@@ -97,7 +98,7 @@ function TemplateView({ language, w, t, item, disabled, self, run }: { language:
 // The next free short key of a section or question. An answer points to it, so it never changes inside a template.
 const nextKey = (prefix: string, used: string[]) => { let n = used.length + 1; while (used.includes(prefix + n)) n++; return prefix + n }
 const scaleValues = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0]
-function TemplateForm({ w, t, code: given, content, disabled, onSave }: { w: Words; t: HrCopy; code: string | null; content: TemplateContent; disabled: boolean; onSave: (code: string, content: TemplateContent) => void }) {
+function TemplateForm({ language, w, t, code: given, content, disabled, onCancel, onSave }: { language: Locale; w: Words; t: HrCopy; code: string | null; content: TemplateContent; disabled: boolean; onCancel: () => void; onSave: (code: string, content: TemplateContent) => void }) {
   const [v, setV] = useState(content), [code, setCode] = useState(given), [ranks, setRanks] = useState<string | null>(content.ranks.join('\n') || null), set = (next: Partial<TemplateContent>) => setV(old => ({ ...old, ...next }))
   const save = () => { if (code) onSave(code, { ...v, ranks: v.allRanks ? [] : [...new Set((ranks ?? '').split('\n').map(r => r.trim()).filter(Boolean))] }) }
   return <form className="entry-form" aria-label={w('template')} onSubmit={e => { e.preventDefault(); save() }}>
@@ -121,7 +122,8 @@ function TemplateForm({ w, t, code: given, content, disabled, onSave }: { w: Wor
       <EnterpriseActions aria-label={s.title ?? w('section')}><Button type="button" size="sm" variant="outline" disabled={v.questions.length >= 100}
         onClick={() => set({ questions: [...v.questions, { code: nextKey('Q', v.questions.map(q => q.code)), section: s.code, text: null, required: true }] })}>{w('addQuestion')}</Button>
         <Button type="button" size="sm" variant="outline" onClick={() => set({ sections: v.sections.filter(x => x.code !== s.code), questions: v.questions.filter(q => q.section !== s.code) })}>{w('removeSection')}</Button></EnterpriseActions></fieldset>)}
-    <EnterpriseActions layout="form" aria-label={w('template')}><Button type="button" variant="outline" disabled={disabled || v.sections.length >= 20} onClick={() => set({ sections: [...v.sections, { code: nextKey('S', v.sections.map(s => s.code)), title: null }] })}>{w('addSection')}</Button>
-      <Button type="submit" disabled={disabled || !code?.trim()}>{t.saveDraft}</Button></EnterpriseActions>
+    <EnterpriseActions align="start" aria-label={w('addSection')}><Button type="button" variant="outline" disabled={disabled || v.sections.length >= 20} onClick={() => set({ sections: [...v.sections, { code: nextKey('S', v.sections.map(s => s.code)), title: null }] })}>{w('addSection')}</Button></EnterpriseActions>
+    {/* PO6-D form action standard: Cancel · Save at the bottom right; "Add section" belongs to the form body, not to its action bar. */}
+    <FormActionBar language={language} label={w('template')} onCancel={onCancel} saveDisabled={disabled || !code?.trim()}/>
   </form>
 }

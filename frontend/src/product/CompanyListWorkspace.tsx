@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { ConfirmAction, DefinitionFacts, DefinitionGrid, DefinitionPanel, FormField, RecordFormActions, fieldProps, patternText, type GridCommand } from '../components/patterns'
+import { ConfirmAction, DefinitionFacts, DefinitionGrid, DefinitionPanel, FormActionBar, FormField, fieldProps, patternText, type GridCommand } from '../components/patterns'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { formatInstant } from '../lib/datetime'
@@ -74,7 +74,8 @@ function CompanyEntryGrid({ page, kind, view }: { page: CompanyListPage; kind: R
     { key: 'edit', kind: 'edit', hidden: r => r.state === 'removed', disabledReason: () => blocked, run: picked => setMode({ kind: 'edit', key: picked[0].item.key }) },
     { key: 'delete', kind: 'delete', selection: 'one', hidden: r => r.state === 'removed', disabledReason: () => blocked, confirm: picked => deleteText(picked[0]?.item.key ?? ''), run: picked => remove(picked[0].item.key) },
   ] : []
-  const badge = (r: Entry) => <Badge tone={r.state === 'APPROVED' ? 'success' : 'warning'} data-entry-state={r.state}>{r.state === 'changed' ? pt('changedInDraft') : r.state === 'removed' ? pt('removedInDraft') : ruleWord(rc, 'st_' + r.state)}</Badge>
+  const stateText = (state: Entry['state']) => state === 'changed' ? pt('changedInDraft') : state === 'removed' ? pt('removedInDraft') : ruleWord(rc, 'st_' + state)
+  const badge = (r: Entry) => <Badge tone={r.state === 'APPROVED' ? 'success' : 'warning'} data-entry-state={r.state}>{stateText(r.state)}</Badge>
   const row = mode && 'key' in mode ? rows.find(r => r.item.key === mode.key) ?? null : null, close = () => setMode(null), editable = list.canDraft && !blocked
   const panel = mode?.kind === 'versions' ? <DefinitionPanel title={pt('versions')} eyebrow={title} onClose={close} language={language} testId="company-list-versions"
         stage={draft ? 'review' : approved ? 'published' : 'unknown'} fourEyes={!!draft && list.canApprove}>{versions}</DefinitionPanel>
@@ -96,9 +97,11 @@ function CompanyEntryGrid({ page, kind, view }: { page: CompanyListPage; kind: R
     <DefinitionGrid id={page} label={title} language={language} rows={rows} rowKey={r => r.item.key} rowTitle={r => r.item.text === null ? r.item.key : localizedText(language, r.item.text, r.item.textEn)} titleHeader={rc.entryName} commands={commands}
       selected={row?.item.key ?? null} onSelect={key => setMode({ kind: 'view', key })} exportName={page} empty={approved ? c.empty : c.noneApproved} panel={panel}
       toolbar={<Button type="button" variant="outline" size="sm" aria-pressed={mode?.kind === 'versions'} onClick={() => setMode({ kind: 'versions' })}>{pt('versions')}</Button>}
-      columns={[{ key: 'key', header: rc.entryCode, cell: r => r.item.key, value: r => r.item.key },
+      // PO6-D ("Grid olup eksik olanlar": Limanlar, Tedarikçiler, İş izni iş türleri had no Filter button): the code and the state are column filters.
+      columns={[{ key: 'key', header: rc.entryCode, cell: r => r.item.key, value: r => r.item.key, filter: { kind: 'text' as const } },
         ...(areas ? [{ key: 'area', header: rc.vessels, cell: (r: Entry) => areaName(r.item.area), value: (r: Entry) => r.item.area, filter: { kind: 'select' as const, options: areas.map(a => ({ value: a, label: ruleWord(rc, 'ar_' + a) })) } }] : []),
-        { key: 'state', header: patternText('status', undefined, language), cell: badge }]}/>
+        { key: 'state', header: patternText('status', undefined, language), cell: badge, value: (r: Entry) => r.state,
+          filter: { kind: 'select' as const, options: (['APPROVED', 'DRAFT', 'changed', 'removed'] as const).map(state => ({ value: state, label: stateText(state) })) } }]}/>
   </>
 }
 
@@ -117,8 +120,8 @@ function EntryForm({ item, taken, areas, rc, title, onClose, onSave }: { item: R
         en={{ id: 'company-entry-nameEn', value: textEn, onChange: setTextEn, maxLength: 200 }}/>
       {areas && <FormField id="company-entry-area" label={rc.vessels} required language={language}><select {...fieldProps('company-entry-area')} value={area} onChange={e => setArea(e.target.value)}>
         <option value="">{rc.p.choose}</option>{areas.map(a => <option key={a} value={a}>{ruleWord(rc, 'ar_' + a)}</option>)}</select></FormField>}
-      <RecordFormActions label={label} start={<Button type="button" variant="outline" onClick={onClose}>{patternText('entity.cancel', undefined, language)}</Button>}
-        submit={<Button type="submit" disabled={!ready}>{rc.r.save}</Button>}/>
+      {/* PO6-D form action standard: Cancel · Save side by side at the bottom right, fixed to the window. */}
+      <FormActionBar language={language} label={label} onCancel={onClose} saveDisabled={!ready}/>
     </form>
   </DefinitionPanel>
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { FormField, RecordFormActions, fieldProps, patternText, usePatternText } from '../components/patterns'
+import { FormActionBar, FormField, RecordFormActions, fieldProps, patternText, usePatternText } from '../components/patterns'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { DateTimeText } from '../components/DateTimeText'
@@ -122,13 +122,15 @@ export const Check = ({ label, checked, onChange, disabled }: { label: string; c
 export function currencyOptions(codes: readonly string[], language: Locale): (readonly [string, string])[] {
   const names = new Intl.DisplayNames(language, { type: 'currency' }); return codes.map(code => [code, `${code} · ${names.of(code) ?? code}`] as const)
 }
-/** DESIGN-06 action bar: Cancel, then the save of the form at the end. A whole record form (no own label, with Cancel) keeps the bar at the bottom of the screen;
- * a step inside a record (Reverse, Record payment, Issue link...) keeps its row in place. */
-export function FormActions({ c, language, busy, onCancel, label, sticky }: { c: PurchasingCopy; language: Locale; busy: boolean; onCancel?: () => void; label?: string; sticky?: boolean }) {
+/** DESIGN-06 action bar. A whole record form (no own label) uses the standard bar of docs/design/form-actions-standard.md: "Cancel · Save" at the
+ * bottom right, fixed to the window while the form has Cancel (PO UAT 23.12.2026, "Düğme düzeni bozuk formlar"). A step inside a record (Reverse,
+ * Record payment, Issue link...) keeps its own name and its row in place. `saveDisabled` closes Save alone (nothing chosen yet), `busy` the whole bar. */
+export function FormActions({ c, language, busy, saveDisabled = false, onCancel, label, sticky }: { c: PurchasingCopy; language: Locale; busy: boolean; saveDisabled?: boolean; onCancel?: () => void; label?: string; sticky?: boolean }) {
   const pt = usePatternText(language)
-  return <RecordFormActions sticky={sticky ?? (label === undefined && onCancel !== undefined)} language={language} label={label ?? c.save}
+  if (label === undefined) return <FormActionBar language={language} busy={busy} saveDisabled={saveDisabled} onCancel={onCancel} sticky={sticky ?? onCancel !== undefined}/>
+  return <RecordFormActions sticky={sticky ?? false} language={language} label={label ?? c.save}
     start={onCancel && <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
-    submit={<Button type="submit" disabled={busy}>{label ?? c.save}</Button>}/>
+    submit={<Button type="submit" disabled={busy || saveDisabled}>{label}</Button>}/>
 }
 
 /** A command of the list toolbar that needs a reason opens the record with the reason field in focus. */

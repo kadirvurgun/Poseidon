@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { gridRow, gridRows } from './list-grid.test-helper'
 import { changeAppLanguage } from '../i18n'
 import { CommandDashboardWorkspace, commandTitles, factText, rowStateText } from './CommandDashboardWorkspace'
 import { commandScopes, decodeCommandDashboard, readCommandRoute, type CommandRow } from './command-dashboard-api'
@@ -239,4 +240,149 @@ it('opens the assistant page as the full-width conversation of the signed-in per
 
 it.each([['safety-culture-pulse', 'culture-measures'], ['customer-value', 'customer-value']] as const)('opens %s without a number of its own', async (id, panel) => {
   open('/app/' + id, dashboard(id, { vesselId: null, vessels, sections: [] })); expect(await screen.findByTestId(panel)).toBeInTheDocument(); expect(screen.queryByTestId('machine-limits')).toBeNull()
+})
+
+// PO 23.12.2026 "grid olmayan sayfalar": the work queue, the vessel choice and the fleet table are the standard grid.
+const at2 = at, scope2 = { kind: 'TENANT_VISIBLE', vesselId: null, expectedSources: 2, readSources: 1, withheldSources: 0, unreadableSources: 0, notCollectedSources: 1 }
+const metric2 = (metricId: string) => ({ metricId, definitionVersion: 1, ownerModule: 'FICTIONAL owner', state: 'VALUE', value: '3', unitCode: 'defect', quality: 'PARTIAL', asOf: at2, sourceProjectionId: 'projection.fictional.v1',
+  sourceWatermark: at2, scope: scope2, unknownCount: 1, reasons: ['PARTIAL_SOURCE_COVERAGE', 'SOURCE_NOT_COLLECTED'], basis: 'DECLARED_UNVERIFIED', freshnessRule: 'LIVE_READ', source: '55.01' })
+
+it.each(['command-center', 'tug-workspace', 'decision-center', 'mobile-task-center'] as const)('shows the work queue of %s as a sortable, searchable grid', async id => {
+  const tasks = section({ kind: 'TASK', total: 2, rows: [row(), row({ sourceId: ship, reference: 'FIC-EV-2', title: 'FICTIONAL second', reasons: [], dueDate: '2026-12-09' })] })
+  const scoped = commandScopes[id] === 'SELF'
+  open(scoped ? '/app/' + id : `/app/${id}?vessel=${ship}`, dashboard(id, { vesselId: scoped ? null : ship, vessels: scoped ? vessels : [vessels[0]], sections: [tasks], queue: tasks.rows, openTasks: { value: 2, partial: false } }))
+  const queue = await screen.findByTestId('command-queue')
+  expect(within(queue).getByRole('table')).toBeInTheDocument()
+  expect(within(queue).getByRole('searchbox')).toBeInTheDocument()
+  const sort = within(queue).getByRole('button', { name: 'Record' })
+  expect(within(queue).getByRole('button', { name: 'FIC-EV-1 · FICTIONAL action' })).toBeVisible()
+  expect(queue).toHaveTextContent('Overdue')
+  sort.click()
+  await waitFor(() => expect(sort.closest('th')).toHaveAttribute('aria-sort', 'ascending'))
+  const names = within(queue).getAllByRole('button', { name: /^FIC-EV-/ }).map(b => b.textContent)
+  expect(names).toEqual(['FIC-EV-1 · FICTIONAL action', 'FIC-EV-2 · FICTIONAL second'])
+})
+
+it('names the inbox page like its menu entry', async () => {
+  open('/app/mobile-task-center', dashboard('mobile-task-center', { vesselId: null, vessels, sections: [] }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'My inbox' })).toBeVisible()
+  expect(commandTitles['mobile-task-center']).toBe('pairs.m_a2e0002000000002')
+})
+
+it('offers the vessel choice of a vessel screen as a grid that opens the chosen vessel', async () => {
+  open('/app/my-vessel', dashboard('my-vessel', { vesselId: null, vessels, sections: [] }))
+  const open1 = await screen.findByRole('button', { name: 'FIC-1 · FICTIONAL ship' })
+  const grid = open1.closest('[data-slot="entity-grid"]') as HTMLElement
+  expect(grid).not.toBeNull(); expect(within(grid).getByRole('searchbox')).toBeInTheDocument()
+  expect(within(grid).getByRole('button', { name: /^Vessel type/ })).toBeInTheDocument()
+  open1.click()
+  await waitFor(() => expect(window.location.search).toBe('?vessel=' + ship))
+})
+
+it('shows the fleet as a grid and a figure without records as unknown, never as a coloured link', async () => {
+  const value = (vesselId: string, patch: Record<string, unknown> = {}) => ({ vesselId, state: 'VALUE', value: '3', quality: 'COMPLETE', unknownCount: 0, reasons: [], ...patch })
+  const indicators = [{ metric: metric2('technical.defects.open'), byVessel: [value(ship), value(tug, { state: 'UNKNOWN', value: null, quality: 'UNKNOWN', unknownCount: 1, reasons: ['SOURCE_NOT_COLLECTED'] })] }]
+  open('/app/fleet-dashboard', dashboard('fleet-dashboard', { vesselId: null, vessels, sections: [], indicators }))
+  const fleet = await screen.findByTestId('fleet-grid')
+  expect(within(fleet).getByRole('table')).toBeInTheDocument()
+  expect(within(fleet).getByRole('searchbox')).toBeInTheDocument()
+  const none = within(fleet).getByText(/No data/)
+  expect(none.closest('button')).toBeNull(); expect(none.closest('[data-tone]')).toHaveAttribute('data-tone', 'unknown')
+  expect(within(fleet).getByRole('button', { name: /FIC-1 · .*: 3/ })).toBeVisible()
+})
+
+
+// PO UAT 23.12.2026 ("Grid olmayan sayfalar"): the certificate, survey, PSC and statutory record lists are on the standard grid.
+const certificateRow = (patch: Partial<CommandRow> = {}) => row({ section: 'certificates', kind: 'Certificate', reference: null, title: 'FICTIONAL Load Line certificate', state: 'UNKNOWN', dueDate: '2027-03-01',
+  reasons: ['CRITICALITY_UNKNOWN', 'CERTIFICATE_FILE_NOT_LINKED'], href: `/app/certificate-command-center/${ship}?id=${source}`, facts: [{ key: 'issuer', value: 'FICTIONAL issuer' }, { key: 'verification', value: 'NOT_RECORDED' }], ...patch })
+const gridOf = (key: string) => document.querySelector<HTMLElement>(`[data-section="${key}"] [data-grid-id="command-${key}"]`)
+
+it('shows the PSC preparation lists on the grid without raw codes and without a green unknown', async () => {
+  open(`/app/psc-readiness-2026?vessel=${ship}`, dashboard('psc-readiness-2026', { sections: [section({ key: 'certificates', group: 'ASSURANCE', kind: 'RECORD', rows: [certificateRow()] }),
+    missing('authority_inspections', 'UNAVAILABLE', { reason: 'SOURCE_WITHHELD' })] }))
+  await waitFor(() => expect(gridOf('certificates')).not.toBeNull())
+  const grid = gridOf('certificates')!
+  expect(within(grid).getByRole('button', { name: 'FICTIONAL Load Line certificate' })).toBeVisible()
+  // Search, sortable columns and the column filters of the shared grid.
+  expect(within(grid).getByRole('searchbox')).toBeInTheDocument(); expect(grid.querySelectorAll('.entity-grid__sort').length).toBeGreaterThan(2)
+  expect(within(grid).getByRole('columnheader', { name: /Notes/ })).toBeInTheDocument(); expect(grid).toHaveTextContent('FICTIONAL issuer')
+  expect(grid).toHaveTextContent('Criticality unknown'); expect(grid).toHaveTextContent('No certificate file is linked')
+  const cells = [...grid.querySelectorAll('tbody td, tbody th')].map(c => c.textContent ?? '').join(' ')
+  expect(cells).not.toMatch(/CRITICALITY_UNKNOWN|CERTIFICATE_FILE_NOT_LINKED|NOT_RECORDED/)
+  // UNKNOWN is never green: the state badge stays neutral and no cell carries a success tone.
+  expect(grid.querySelector('[data-state="UNKNOWN"]')).toHaveAttribute('data-tone', 'neutral'); expect(grid.querySelector('[data-tone="success"]')).toBeNull()
+  const withheld = document.querySelector<HTMLElement>('[data-section="authority_inspections"]')!
+  expect(withheld).toHaveTextContent('You do not have the right to see the records of this list'); expect(withheld).not.toHaveTextContent('SOURCE_WITHHELD')
+})
+
+it('opens the statutory page on the vessel grid', async () => {
+  open('/app/statutory-readiness', dashboard('statutory-readiness', { vesselId: null, vessels, sections: [] }))
+  const tug1 = await screen.findByRole('button', { name: 'FIC-2 · FICTIONAL tug' }); expect(tug1.closest('[data-grid-id="command-vessel-choice"]')).not.toBeNull()
+})
+
+it('lists the survey certificates of one vessel on the grid', async () => {
+  open(`/app/statutory-readiness?vessel=${ship}`, dashboard('statutory-readiness', { sections: [section({ key: 'survey_certificates', group: 'ASSURANCE', kind: 'RECORD', rows: [certificateRow({ section: 'survey_certificates' })] })] }))
+  await waitFor(() => expect(gridOf('survey_certificates')).not.toBeNull())
+  expect(gridOf('survey_certificates')!.querySelectorAll('tr[data-row-key]')).toHaveLength(1)
+})
+
+it('lists the certificate and document register of every vessel with a vessel filter', async () => {
+  open('/app/cert-document-register', dashboard('cert-document-register', { vesselId: null, vessels, sections: [section({ key: 'certificate_register', group: 'ASSURANCE', kind: 'RECORD',
+    rows: [certificateRow({ section: 'certificate_register' }), certificateRow({ section: 'certificate_register', sourceId: ship, vesselId: tug, title: 'FICTIONAL tug certificate' })], total: 2 })] }))
+  await waitFor(() => expect(gridOf('certificate_register')).not.toBeNull())
+  const grid = gridOf('certificate_register')!
+  expect(grid.querySelectorAll('tr[data-row-key]')).toHaveLength(2); expect(within(grid).getByRole('columnheader', { name: /Vessel/ })).toBeInTheDocument()
+  expect(grid).toHaveTextContent('FIC-2 · FICTIONAL tug')
+})
+
+it.each([['ism-certification', 'ism_certificates'], ['mlc-certification', 'mlc_certificates'], ['isps-security', 'security_certificates'],
+  ['bwm-compliance', 'ballast_certificates'], ['loadline-control', 'loadline_certificates'], ['environmental-records', 'marpol_certificates']] as const)('lists the certificates of %s on the grid', async (id, key) => {
+  open(`/app/${id}?vessel=${ship}`, dashboard(id, { sections: [section({ key, group: 'ASSURANCE', kind: 'RECORD', rows: [certificateRow({ section: key })] })] }))
+  await waitFor(() => expect(gridOf(key)).not.toBeNull())
+  expect(gridOf(key)!.querySelector('[data-state="UNKNOWN"]')).toHaveAttribute('data-tone', 'neutral')
+  expect(document.querySelector(`[data-section="${key}"] .analytics-table`)).toBeNull()
+})
+
+it.each([['bwm-compliance', 'ballast_records', 'bwm-compliance-bwm'], ['loadline-control', 'loadline_measurement', 'loadline-control'], ['environmental-records', 'environmental_record_book', 'environmental-records-oil_part_i']] as const)(
+  'opens the record books of %s on the record grid instead of a plain list', async (id, own, grid) => {
+    expect(readCommandRoute(`/app/${id}?vessel=${ship}&record=${source}`)).toMatchObject({ screen: id, invalid: false, record: { record: source } })
+    open(`/app/${id}?vessel=${ship}`, dashboard(id, { sections: [section({ key: own, group: 'ASSURANCE', kind: 'RECORD', total: 0, rows: [] })] }))
+    await waitFor(() => expect(document.querySelector(`[data-record-grid="${grid}"]`)).not.toBeNull())
+    expect(document.querySelector('[data-testid="ship-records"] .hr-list')).toBeNull()
+  })
+
+it('names the ballast record book in the address and opens the vessel grid when the fleet list is refused', async () => {
+  expect(readCommandRoute(`/app/bwm-compliance?vessel=${ship}&kind=BWM_CONTEXT`)).toMatchObject({ invalid: false, record: { kind: 'BWM_CONTEXT' } })
+  expect(readCommandRoute(`/app/loadline-control?vessel=${ship}&kind=LOADLINE`).invalid).toBe(true)
+  open('/app/loadline-control', dashboard('loadline-control', { vesselId: null, vessels, sections: [] }))
+  expect((await screen.findByRole('button', { name: 'FIC-1 · FICTIONAL ship' })).closest('[data-grid-id="command-vessel-choice"]')).not.toBeNull()
+})
+
+// PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar · Personel ve denetim, Ayarlar"): the inspection history, the audit and finding review,
+// the auditor view, the data exchange records and the seafarer welfare lists are standard grids; a position code is a readable name.
+it('PO6-D the audit, inspection and data exchange lists are standard grids with search and View', async () => {
+  for (const screenId of ['inspection-memory', 'assurance-review', 'auditor-mode', 'integration-events'] as const) {
+    open(`/app/${screenId}?vessel=${ship}`, dashboard(screenId, { sections: [section(), section({ key: 'safety_events', rows: [row({ section: 'safety_events', reference: 'FIC-EV-2', title: 'FICTIONAL event', href: null, reasons: [] })] })] }))
+    await waitFor(() => expect(gridRows()).toHaveLength(2))
+    const own = document.querySelector<HTMLElement>('[data-section="safety_actions"]')!
+    expect(own.querySelector('input[type="search"]')).not.toBeNull()
+    // Each list has its own query: a search in one list leaves the other one whole, and the address keeps no grid key.
+    fireEvent.change(own.querySelector('input[type="search"]')!, { target: { value: 'nothing-matches' } })
+    await waitFor(() => expect(gridRows()).toHaveLength(1))
+    expect(window.location.search).toBe(`?vessel=${ship}`)
+    // OVERDUE stays red, no state is green.
+    expect(document.querySelector('.badge-success, [data-tone="success"]')).toBeNull()
+    cleanup()
+  }
+})
+
+it('PO6-D the welfare page lists crew terms on a grid and names the position, never its code', async () => {
+  const terms = row({ section: 'crew_terms', kind: 'CrewAssignment', reference: null, title: 'ABLE_SEAFARER_DECK', state: 'DECLARED', dueDate: '2027-01-31', reasons: [], href: `/app/crew-roster/${ship}`, facts: [{ key: 'assignment_start', value: '2026-11-01' }] })
+  open(`/app/seafarer-welfare?vessel=${ship}`, dashboard('seafarer-welfare', { sections: [section({ key: 'crew_terms', group: 'CREW', kind: 'RECORD', rows: [terms] })] }))
+  const crew = await gridRow('Able Seafarer Deck')
+  expect(crew.textContent).not.toContain('ABLE_SEAFARER_DECK')
+  cleanup()
+  await changeAppLanguage('tr', false)
+  open(`/app/seafarer-welfare?vessel=${ship}`, dashboard('seafarer-welfare', { sections: [section({ key: 'crew_terms', group: 'CREW', kind: 'RECORD', rows: [terms] })] }))
+  expect((await gridRow('Usta gemici (güverte)')).textContent).not.toContain('ABLE_SEAFARER_DECK')
 })

@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
-import { type GridColumn, type GridCommand } from '../components/patterns'
+import { FormActionBar, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import type { Session } from './api'
 import { EntityWorkspace } from './EntityWorkspace'
 import { frame, supplyApi, type Supplier, type SupplierContent, type Suppliers } from './purchasing-api'
 import { SupplyGrid, useSupplyPage } from './purchasing-list'
-import { CommandNote, currencyOptions, editText, Facts, forbiddenText, FormActions, PageTop, ReadGate, Section, SelectField, StateBadge, Table, TextField, textOrNull, usePurchasingLanguage, useReasonFocus, useSupplyCommand, useSupplyList } from './purchasing-view'
+import { CommandNote, currencyOptions, editText, Facts, forbiddenText, PageTop, ReadGate, Section, SelectField, StateBadge, Table, TextField, textOrNull, usePurchasingLanguage, useReasonFocus, useSupplyCommand, useSupplyList } from './purchasing-view'
 
 // NP-12 supplier master: the companies material is bought from. The approved company list (SUPPLIER_LIST) stays as it is; its entries are taken over
 // by a person. A supplier is made inactive, never deleted, because orders name it.
@@ -60,7 +60,8 @@ function SupplierForm({ data, session, go, reload, setDirty, row }: Ctx & { row:
         <Button type="button" variant="outline" size="sm" onClick={() => set({ contacts: draft.contacts.filter((_, n) => n !== i) })}>{c.remove}</Button></div>)}
         <Button type="button" variant="outline" size="sm" onClick={() => set({ contacts: [...draft.contacts, { name: '', role: null, email: null, phone: null }] })}>{c.addLine}</Button></fieldset>
       <TextField id="su-notes" label={c.notes} value={draft.notes ?? ''} max={1000} multiline onChange={notes => set({ notes })}/>
-      <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/>
+      {/* PO6-D form action standard: Cancel · Save at the bottom right, fixed to the window (a direct child of the form). */}
+      <FormActionBar language={language} label={c.save} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/>
     </form></>
 }
 

@@ -1,6 +1,6 @@
 import { gridRows, rowActions } from './list-grid.test-helper'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
 import { localizedText } from '../i18n/messages'
 import { RegulatoryScreensWorkspace, regulatoryTitles } from './RegulatoryScreensWorkspace'
@@ -197,4 +197,41 @@ it('shows saved criteria, an unreadable rule and the example mark', async () => 
   expect(first).toHaveTextContent('vessel.gt'); expect(first).toHaveTextContent('Example rule'); expect(first).toHaveTextContent('Review blocked')
   await openRecord(1); expect(await screen.findByTestId('regulatory-rule')).toHaveTextContent('Its criteria are unknown')
   expect(() => decodeRegulatoryScreen(body('applicability-rule-builder', { rules: page([rule({ state: 'UNREADABLE' })]) }), readRegulatoryRoute('/app/applicability-rule-builder'))).toThrow()
+})
+
+// PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar · Mevzuat tabloları"): the coverage map, the ISM / SOLAS maps and the common schema are
+// standard grids, and a planned topic of the work plan is shown in the reader's language.
+it('PO6-D the coverage map is a grid with the planned topic in the reader language and the plan cells in the side panel', async () => {
+  await changeAppLanguage('tr', false)
+  const solasV = { ...plan, id: 'SOLAS-V', family: 'SOLAS', clause: 'V', topic: 'V Safety of navigation' }
+  open('/app/regulatory-coverage-matrix', body('regulatory-coverage-matrix', { coverage: [coverage({ family: 'SOLAS', clause: 'V', planned: [solasV] }), coverage()] }))
+  await waitFor(() => expect(gridRows()).toHaveLength(2))
+  expect(document.body.textContent).toContain('V Seyir emniyeti')
+  expect(document.body.textContent).not.toContain('Safety of navigation')
+  // A topic the server words differently from the work plan stays as written.
+  expect(document.body.textContent).toContain('FICTIONAL topic')
+  expect(document.querySelector('[data-testid="regulatory-coverage"] input[type="search"]')).not.toBeNull()
+  const row = gridRows().find(r => r.textContent!.includes('Seyir emniyeti'))!
+  fireEvent.click(row)
+  const panel = await screen.findByTestId('regulatory-coverage-record')
+  expect(panel.querySelector('[data-plan="SOLAS-V"]')).not.toBeNull()
+  expect(panel.querySelector('[data-state="UNKNOWN"]')).not.toBeNull()
+})
+
+it('PO6-D the ISM and SOLAS maps open on the same grid and keep a clause without a record unknown', async () => {
+  for (const screenId of ['ism-complete-map', 'solas-chapters'] as const) {
+    open(`/app/${screenId}`, body(screenId, { ...(screenId === 'ism-complete-map' ? { summary: summary() } : {}), coverage: [coverage({ family: screenId === 'ism-complete-map' ? 'ISM' : 'SOLAS' })] }))
+    await waitFor(() => expect(gridRows()).toHaveLength(1))
+    expect(gridRows()[0].querySelector('[data-state="UNKNOWN"]')?.textContent).toBe('No requirement recorded')
+    cleanup()
+  }
+})
+
+it('PO6-D the common schema lists its fields on the standard grid; a field the product does not store is not counted', async () => {
+  open('/app/regulatory-schema', body('regulatory-schema', { schema: [{ key: 'imo', owner: 'VESSEL_PROFILE', known: 1, unknown: 0, missing: 2 }, { key: 'cargo_mode', owner: 'NOT_STORED', known: null, unknown: null, missing: null }] }))
+  await waitFor(() => expect(gridRows()).toHaveLength(2))
+  const stored = gridRows().find(r => r.textContent!.includes('Not stored in the product yet'))
+  expect(stored).toBeTruthy()
+  expect(stored!.textContent).not.toMatch(/\b0\b/)
+  expect(document.querySelector('[data-testid="regulatory-schema"] input[type="search"]')).not.toBeNull()
 })

@@ -127,7 +127,7 @@ function MovementForm({ from, vessel, ship, session, go, setDirty }: FormProps &
         {kind === 'ISSUE' && vessel !== null && <Picker id="sm-order" label={c.workOrder} kind="work-orders" params={here} value={order} onChange={choose(setOrder)}/>}
         <div className="form-field"><label htmlFor="sm-at">{c.date}</label><DateTimeInput id="sm-at" value={at} required onChange={v => { setAt(v); setDirty(true) }}/></div></div>
       <TextField id="sm-reason" label={c.reason} value={reason} max={500} multiline required={kind === 'ADJUSTMENT'} onChange={change(setReason)}/>
-      <FormActions c={c} language={language} busy={command.busy || !held} onCancel={() => { setDirty(false); go(from ? balanceHref(from.locationId, from.itemId) : ledgerBase) }}/></form></>
+      <FormActions c={c} language={language} busy={command.busy} saveDisabled={!held} onCancel={() => { setDirty(false); go(from ? balanceHref(from.locationId, from.itemId) : ledgerBase) }}/></form></>
 }
 function BalanceOne({ location, item, session, go }: { location: string; item: string; session: Session | null; go: Go }) {
   const { language } = usePurchasingLanguage(), one = useSupplyList(useCallback((signal: AbortSignal) => supplyApi.balance(location, item, signal), [location, item]))

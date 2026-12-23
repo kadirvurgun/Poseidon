@@ -1166,7 +1166,8 @@
       "columns": "Sloupce",
       "rowActions": "Akce: {{label}}",
       "rowActionsHeader": "Akce",
-      "moreFields": "Další pole záznamu {{label}}"
+      "moreFields": "Další pole záznamu {{label}}",
+      "pageOnly": "Strana {{page}}"
     },
     "context": {
       "readOnly": "Pouze ke čtení · není rozhodnutím",
@@ -1203,8 +1204,8 @@
     "failed": "Could not copy. Select the code and copy it by hand."
   },
   "address": {
-    "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "backToList": "Zpět na seznam",
+    "invalidRecord": "Adresa tohoto záznamu není platná nebo záznam nelze zobrazit."
   },
   "followUp": {
     "close": "Close the report",

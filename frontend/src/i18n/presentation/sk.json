@@ -1166,7 +1166,8 @@
       "columns": "Stĺpce",
       "rowActions": "Akcie: {{label}}",
       "rowActionsHeader": "Akcie",
-      "moreFields": "Ďalšie polia záznamu {{label}}"
+      "moreFields": "Ďalšie polia záznamu {{label}}",
+      "pageOnly": "Strana {{page}}"
     },
     "context": {
       "readOnly": "Iba na čítanie · nie je rozhodnutím",
@@ -1203,8 +1204,8 @@
     "failed": "Could not copy. Select the code and copy it by hand."
   },
   "address": {
-    "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "backToList": "Späť na zoznam",
+    "invalidRecord": "Adresa tohto záznamu nie je platná alebo záznam nemožno zobraziť."
   },
   "followUp": {
     "close": "Close the report",

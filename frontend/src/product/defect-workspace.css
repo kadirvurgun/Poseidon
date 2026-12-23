@@ -12,3 +12,5 @@
 @media(max-width:600px) { .enterprise-shell .defect-summary-grid { grid-template-columns:minmax(0,1fr); } .enterprise-shell .defect-source,.enterprise-shell .defect-asset-context,.enterprise-shell .defect-timeline { padding:16px; } }
 
 .enterprise-shell .defect-declared-text { white-space:pre-wrap; overflow-wrap:anywhere; }
+/* PO6-D: the Unknown declaration of a field is one small tick under its control, not a second list beside it. */
+.form-sheet .defect-fields label.defect-fact__unknown { min-block-size: 32px; font-size: 13px; font-weight: 400; color: var(--muted-foreground); }

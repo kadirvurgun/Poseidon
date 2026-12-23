@@ -4,6 +4,7 @@ import { DateTimeText } from '../components/DateTimeText'
 import type { GridColumn } from '../components/patterns'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { FormActionBar } from '../components/patterns'
 import { StateMessage } from '../components/ui/state-message'
 import type { Session } from './api'
 import {
@@ -76,14 +77,14 @@ function AppraisalPage({ language, w, user, offline, vessel, record, mode, go }:
     <RecordHead language={language} nav={{ back, go }} title={item ? <PersonName t={t} person={item.person}/> : w('title')} edit={!editing && item?.canSave ? () => go(href(item.id, 'edit')) : null}
       badges={item && <><Mark w={w} state={item.state}/>{item.own && <Badge tone="info" data-own="true">{w('own')}</Badge>}</>}/>
     <HrNotice t={t} cmd={cmd} offline={offline} reload={again}/>
-    {!item ? <StartForm w={w} t={t} vessel={vessel} disabled={disabled} onSave={value => void cmd.run(crewAppraisalApi.create(vessel, value), id => href(id, 'edit'))}/>
-      : editing && item.content ? <RatingForm key={item.version} w={w} t={t} item={item} content={item.content} disabled={disabled} onSave={value => void cmd.run(crewAppraisalApi.save(item, value), id => href(id))}/>
+    {!item ? <StartForm language={language} w={w} t={t} vessel={vessel} disabled={disabled} onCancel={() => go(back)} onSave={value => void cmd.run(crewAppraisalApi.create(vessel, value), id => href(id, 'edit'))}/>
+      : editing && item.content ? <RatingForm key={item.version} language={language} w={w} t={t} item={item} content={item.content} disabled={disabled} onCancel={() => go(href(item.id))} onSave={value => void cmd.run(crewAppraisalApi.save(item, value), id => href(id))}/>
       : <AppraisalView language={language} w={w} t={t} item={item} disabled={disabled} removing={mode === 'remove'} self={user?.actorId ?? null} run={c => void cmd.run(c)}/>}
   </article>
 }
 
 // Who, when, why and with which template: fixed from the start, so that the person is always asked about the same thing.
-function StartForm({ w, t, vessel, disabled, onSave }: { w: Words; t: HrCopy; vessel: string; disabled: boolean; onSave: (value: NewAppraisal) => void }) {
+function StartForm({ language, w, t, vessel, disabled, onCancel, onSave }: { language: Locale; w: Words; t: HrCopy; vessel: string; disabled: boolean; onCancel: () => void; onSave: (value: NewAppraisal) => void }) {
   const [reload, setReload] = useState(0), read = useHrData<AppraisalOptions>(`options:${vessel}:${reload}`, signal => crewAppraisalApi.options(vessel, signal)), options = read.data
   const [person, setPerson] = useState<string | null>(null), [template, setTemplate] = useState<string | null>(null), [reason, setReason] = useState<string | null>(null)
   const [from, setFrom] = useState<string | null>(null), [to, setTo] = useState<string | null>(null)
@@ -96,11 +97,12 @@ function StartForm({ w, t, vessel, disabled, onSave }: { w: Words; t: HrCopy; ve
     <Choice label={w('template')} value={template} onChange={setTemplate} required empty={t.choose} options={options.templates.map(x => [x.id, `${x.title} · ${x.versionNo}${x.allRanks ? '' : ` (${x.ranks.join(', ')})`}`])}/>
     <div className="entry-form__columns"><Choice label={w('reason')} value={reason} onChange={setReason} required empty={t.choose} options={appraisalReasons.map(r => [r, w('re_' + r)])}/>
       <DateInput label={w('periodFrom')} value={from} onChange={setFrom} max={to ?? undefined} required/><DateInput label={w('periodTo')} value={to} onChange={setTo} min={from ?? undefined} required/></div>
-    <EnterpriseActions layout="form" aria-label={w('title')}><Button type="submit" disabled={disabled || !person || !template || !reason || !from || !to}>{t.saveDraft}</Button></EnterpriseActions>
+    {/* PO6-D form action standard: Cancel · Save at the bottom right; Cancel goes back to the list without saving. */}
+    <FormActionBar language={language} label={w('title')} onCancel={onCancel} saveDisabled={disabled || !person || !template || !reason || !from || !to}/>
   </form>
 }
 
-function RatingForm({ w, t, item, content, disabled, onSave }: { w: Words; t: HrCopy; item: Appraisal; content: AppraisalContent; disabled: boolean; onSave: (value: AppraisalContent) => void }) {
+function RatingForm({ language, w, t, item, content, disabled, onCancel, onSave }: { language: Locale; w: Words; t: HrCopy; item: Appraisal; content: AppraisalContent; disabled: boolean; onCancel: () => void; onSave: (value: AppraisalContent) => void }) {
   const [v, setV] = useState(content), set = (next: Partial<AppraisalContent>) => setV(old => ({ ...old, ...next })), planned = new Set(item.plans.map(p => p.needId))
   const answer = (question: string, next: Partial<Answer>) => {
     const old = v.answers.find(a => a.question === question) ?? { question, rating: null, remark: null, notRatedReason: null }
@@ -120,7 +122,8 @@ function RatingForm({ w, t, item, content, disabled, onSave }: { w: Words; t: Hr
         <Button type="button" size="sm" variant="outline" disabled={planned.has(n.id)} onClick={() => set({ trainingNeeds: v.trainingNeeds.filter(x => x.id !== n.id) })}>{w('remove')}</Button></div>)}
       <EnterpriseActions aria-label={w('trainingNeeds')}><Button type="button" size="sm" variant="outline" disabled={v.trainingNeeds.length >= 20} onClick={() => set({ trainingNeeds: [...v.trainingNeeds, { id: crypto.randomUUID(), title: null }] })}>{w('add')}</Button></EnterpriseActions></fieldset>
     <TextInput label={w('summary')} value={v.summary} onChange={summary => set({ summary })} area hint={t.reasonHint} disabled={disabled}/>
-    <EnterpriseActions layout="form" aria-label={w('title')}><Button type="submit" disabled={disabled}>{t.saveDraft}</Button></EnterpriseActions>
+    {/* PO6-D: Cancel drops the unsaved ratings and opens the appraisal again. */}
+    <FormActionBar language={language} label={w('title')} onCancel={onCancel} saveDisabled={disabled}/>
   </form>
 }
 

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import type { Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
-import { Button } from '../components/ui/button'
 import { DetailDrawer, DrawerLayout } from '../components/manage'
-import { DataTable } from '../components/patterns/DataTable'
+import type { GridColumn, GridCommand } from '../components/patterns'
+import { ListGrid } from './ListGrid'
 import { personLabel } from '../lib/person-label'
 import type { AdminCommand } from './user-admin-api'
-import { EnterpriseActions, EnterpriseField, EnterprisePagination } from './EnterprisePatterns'
+import { EnterpriseField, EnterprisePagination } from './EnterprisePatterns'
 import { DraftForm, WithdrawForm } from './ParameterPanels'
 import { uxCopy } from './ParameterGrid'
 import { groupLabel, groupOf, parameterName } from './parameter-catalog'
@@ -39,42 +39,43 @@ export function ParameterSchedule({ t, lang, page, inventory, definitions, actor
   const rows = planRows(page)
   const writable = inventory.items.filter(i => i.writable && definitions.some(d => d.key === i.key))
   const unitOf = (key: string) => inventory.items.find(i => i.key === key)?.unit ?? null
+  // PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar · Takvim"): the calendar is the standard grid. Search, sort and column filters act on
+  // the planned changes of this page; the server pages them. View, Edit (own open proposal), Plan again (approved plan) and Delete (withdraw
+  // an own open proposal) are row commands; an approved plan is never withdrawn, so its Delete stays visible but off with the reason.
+  const offReason = () => disabled ? t.offline : null
+  const stateText = (row: Row) => row.state === 'SCHEDULED' ? u.planState_SCHEDULED : u.planState_PENDING
+  const columns: GridColumn<Row>[] = [
+    { key: 'parameter', header: t.parameter, keep: true, value: row => parameterName(row.summary.key, lang), sortable: true, filter: { kind: 'text' },
+      cell: row => <>{parameterName(row.summary.key, lang)}<span className="definition-grid__meta"><bdi dir="ltr">{row.summary.key}</bdi></span></> },
+    { key: 'scope', header: t.scope, value: row => row.summary.scopeLabel ?? row.summary.scopeKind, cell: row => <ScopeView t={t} root={row.summary} label={row.summary.scopeLabel}/>, sortable: true },
+    { key: 'value', header: u.newValueCol, value: row => row.revision.valueMode === 'INHERIT' ? t.mode_INHERIT : row.revision.value === null ? t.noValue : typeof row.revision.value === 'object' ? JSON.stringify(row.revision.value) : String(row.revision.value),
+      cell: row => <ValueView t={t} value={row.revision.value} unit={unitOf(row.summary.key)} inherit={row.revision.valueMode === 'INHERIT'}/> },
+    { key: 'starts', header: u.starts, value: row => row.revision.decision?.selectedFrom ?? row.revision.effectiveFrom, sortable: true, cell: row => <When lang={lang} value={row.revision.decision?.selectedFrom ?? row.revision.effectiveFrom}/> },
+    { key: 'ends', header: u.ends, value: row => row.revision.effectiveTo ?? '', sortable: true, cell: row => row.revision.effectiveTo ? <When lang={lang} value={row.revision.effectiveTo}/> : u.openEnded },
+    { key: 'state', header: t.status, value: row => row.state, text: stateText, sortable: true,
+      filter: { kind: 'select', options: [{ value: 'PENDING', label: u.planState_PENDING }, { value: 'SCHEDULED', label: u.planState_SCHEDULED }] },
+      cell: row => <Badge tone={row.state === 'SCHEDULED' ? 'info' : 'warning'} data-plan={row.revision.id} data-state={row.state}>{stateText(row)}</Badge> },
+    { key: 'author', header: u.preparedBy, value: row => personLabel(row.revision.authorId, { self: actorId, locale: lang }), sortable: true },
+  ]
+  const editable = (row: Row) => inventory.canDraft && !!inventory.items.find(i => i.key === row.summary.key)?.writable
+  const commands: GridCommand<Row>[] = [
+    { key: 'edit', kind: 'edit', label: u.edit, hidden: row => row.state !== 'PENDING' || !editable(row),
+      disabledReason: ([row]) => offReason() ?? (row && !own(row.revision, actorId) ? u.onlyAuthor : null), run: ([row]) => move(`${base}/new/${row.summary.key}?change=${row.summary.id}&revision=${row.revision.id}`) },
+    { key: 'plan-again', kind: 'custom', label: u.planAgain, selection: 'one', hidden: row => row.state !== 'SCHEDULED' || !editable(row),
+      disabledReason: ([row]) => offReason() ?? (row?.summary.pending ? t.code_pending_change_exists : null), run: ([row]) => move(`${base}/new/${row.summary.key}?change=${row.summary.id}&revision=${row.revision.id}`) },
+    { key: 'withdraw', kind: 'custom', label: u.delete, selection: 'one', hidden: () => !inventory.canDraft,
+      disabledReason: ([row]) => row?.state === 'SCHEDULED' ? u.approvedLocked : offReason() ?? (row && !own(row.revision, actorId) ? u.onlyAuthor : null), run: ([row]) => setPanel({ kind: 'withdraw', row }) },
+  ]
   const list = <section aria-label={u.scheduleTitle} data-testid="parameter-schedule">
-    <div className="parameter-heading"><h2>{u.scheduleTitle}</h2>
-      {inventory.canDraft && <Button type="button" disabled={disabled || writable.length === 0} onClick={() => setPanel({ kind: 'new', key: '' })}>{u.newPlan}</Button>}</div>
+    <div className="parameter-heading"><h2>{u.scheduleTitle}</h2></div>
     <p>{u.scheduleIntro}</p>
     {!inventory.canDraft && <p data-state="cannot-draft">{t.cannotDraft}</p>}
-    {rows.length === 0 ? <div data-state="empty" className="parameter-empty"><p><strong>{u.planEmpty}</strong></p><p>{u.planEmptyHint}</p>
-      {inventory.canDraft && <EnterpriseActions align="start"><Button type="button" variant="outline" disabled={disabled || writable.length === 0} onClick={() => setPanel({ kind: 'new', key: '' })}>{u.newPlan}</Button></EnterpriseActions>}</div>
-      : <DataTable id="parameter-schedule" label={u.scheduleTitle} language={lang}><div className="parameter-table"><table>
-        <thead><tr><th scope="col">{t.parameter}</th><th scope="col">{t.scope}</th><th scope="col">{u.newValueCol}</th><th scope="col">{u.starts}</th><th scope="col">{u.ends}</th>
-          <th scope="col">{t.status}</th><th scope="col">{u.preparedBy}</th><th scope="col">{u.actions}</th></tr></thead>
-        <tbody>{rows.map(row => {
-          const { summary: s, revision: r } = row, name = parameterName(s.key, lang), mine = own(r, actorId), item = inventory.items.find(i => i.key === s.key)
-          const canEdit = inventory.canDraft && !!item?.writable
-          return <tr key={r.id} data-plan={r.id} data-state={row.state}>
-            <th scope="row">{name}<span className="definition-grid__meta"><bdi dir="ltr">{s.key}</bdi></span></th>
-            <td data-label={t.scope}><ScopeView t={t} root={s} label={s.scopeLabel}/></td>
-            <td data-label={u.newValueCol}><ValueView t={t} value={r.value} unit={unitOf(s.key)} inherit={r.valueMode === 'INHERIT'}/></td>
-            <td data-label={u.starts}><When lang={lang} value={r.decision?.selectedFrom ?? r.effectiveFrom}/></td>
-            <td data-label={u.ends}>{r.effectiveTo ? <When lang={lang} value={r.effectiveTo}/> : u.openEnded}</td>
-            <td data-label={t.status}><Badge tone={row.state === 'SCHEDULED' ? 'info' : 'warning'}>{row.state === 'SCHEDULED' ? u.planState_SCHEDULED : u.planState_PENDING}</Badge></td>
-            <td data-label={u.preparedBy}>{personLabel(r.authorId, { self: actorId, locale: lang })}</td>
-            <td data-label={u.actions}><span className="parameter-row-actions">
-              <Button type="button" size="sm" variant="outline" aria-label={`${u.view}: ${name}`} onClick={() => move(`${base}/changes/${s.id}`)}>{u.view}</Button>
-              {canEdit && (row.state === 'SCHEDULED'
-                ? <Button type="button" size="sm" aria-label={`${u.planAgain}: ${name}`} disabled={disabled || !!s.pending} title={s.pending ? t.code_pending_change_exists : undefined}
-                    onClick={() => move(`${base}/new/${s.key}?change=${s.id}&revision=${r.id}`)}>{u.planAgain}</Button>
-                : <Button type="button" size="sm" aria-label={`${u.edit}: ${name}`} disabled={disabled || !mine} title={mine ? undefined : u.onlyAuthor}
-                    onClick={() => move(`${base}/new/${s.key}?change=${s.id}&revision=${r.id}`)}>{u.edit}</Button>)}
-              {row.state === 'PENDING'
-                ? <Button type="button" size="sm" variant="destructive" aria-label={`${u.delete}: ${name}`} disabled={disabled || !mine || !inventory.canDraft} title={mine ? undefined : u.onlyAuthor}
-                    onClick={() => setPanel({ kind: 'withdraw', row })}>{u.delete}</Button>
-                : <Button type="button" size="sm" variant="destructive" aria-label={`${u.delete}: ${name}`} disabled title={u.approvedLocked}>{u.delete}</Button>}
-            </span>{row.state === 'SCHEDULED' && <small className="sr-only">{u.approvedLocked}</small>}</td>
-          </tr> })}</tbody></table></div></DataTable>}
-    <EnterprisePagination label={u.scheduleTitle} previous={t.previous} next={t.next} previousDisabled={page.offset === 0} nextDisabled={!page.hasMore}
-      onPrevious={() => move(href(Math.max(0, page.offset - page.limit)))} onNext={() => move(href(page.offset + page.limit))}/>
+    <ListGrid id="parameter-schedule" label={u.scheduleTitle} language={lang} rows={rows} columns={columns} rowKey={row => row.revision.id} rowLabel={row => parameterName(row.summary.key, lang)}
+      onOpen={row => move(`${base}/changes/${row.summary.id}`)} commands={commands} exportName="parameter-schedule"
+      create={inventory.canDraft ? { label: u.newPlan, run: () => setPanel({ kind: 'new', key: '' }), blocked: offReason() ?? (writable.length === 0 ? t.cannotDraft : null) } : null}
+      emptyText={<div data-state="empty" className="parameter-empty"><p><strong>{u.planEmpty}</strong></p><p>{u.planEmptyHint}</p></div>}
+      footer={<EnterprisePagination label={u.scheduleTitle} previous={t.previous} next={t.next} previousDisabled={page.offset === 0} nextDisabled={!page.hasMore}
+        onPrevious={() => move(href(Math.max(0, page.offset - page.limit)))} onNext={() => move(href(page.offset + page.limit))}/>}/>
   </section>
   const chosen = panel?.kind === 'new' ? writable.find(i => i.key === panel.key) : undefined
   const definition = chosen && definitions.find(d => d.key === chosen.key)

@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ListHeader } from './ListHeader'
 import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns'
+import { RecordFormActions } from '../components/patterns'
 import * as api from './api'
 import { isGuid } from './identifiers'
 import { decodeTodayVessels } from './today-api'
@@ -265,10 +266,11 @@ export function SpareForm({ vessel, sources, record, t, busy, retrying, onSave, 
     {mode && count && <><label>{d.batchNo}<input value={batchNo} maxLength={120} onChange={e => setBatchNo(e.target.value)}/></label>
       <label>{d.expiresOn}<input type="date" value={expiresOn} onChange={e => setExpiresOn(e.target.value)}/></label></>}
     <p className="work-order-hint">{mode === 'CORRECT' ? t.correctCountHint : t.countHint}</p>
-    <EnterpriseActions aria-label={t.save}>
-      <Button type="button" variant="outline" disabled={busy && !retrying} onClick={onCancel}>{t.cancel}</Button>
-      <Button type="submit" disabled={busy || !valid}>{retrying ? t.retrySame : t.save}</Button>
-    </EnterpriseActions>
+    {/* PO6-D form action standard: Cancel · Save at the bottom right, fixed to the window (a direct child of the form). An uncertain save keeps its
+        "retry the same command" wording, so that the person knows the same command is sent again. */}
+    <RecordFormActions sticky language={language} label={t.save}
+      start={<Button type="button" variant="outline" disabled={busy && !retrying} onClick={onCancel}>{t.cancel}</Button>}
+      submit={<Button type="submit" disabled={busy || !valid}>{retrying ? t.retrySame : t.save}</Button>}/>
   </form>
 }
 

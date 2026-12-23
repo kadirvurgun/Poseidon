@@ -240,3 +240,13 @@ describe('NP-12 layout', () => {
     open('purchase-orders/' + orderId); render(<PurchaseOrderWorkspace/>); await screen.findByRole('heading', { level: 1 }); await waitFor(() => expect(document.querySelector('.purchasing-context')?.textContent).toBeTruthy())
   })
 })
+
+// PO6-D form action standard (UAT 23.12.2026 "Tedarikçiler": the buttons stood apart): Cancel · Save together in a bar fixed to the window.
+describe('NP-12 supplier form actions', () => {
+  it('puts Cancel and Save side by side at the end of a sticky bar that is a direct child of the form', async () => {
+    open('supplier-master/' + supplierId + '/edit'); render(<SupplierMasterWorkspace/>)
+    const bar = (await screen.findByRole('button', { name: 'Save' })).closest('[role="group"]') as HTMLElement
+    expect(bar).toHaveClass('record-form-actions--sticky'); expect(bar.parentElement?.tagName).toBe('FORM')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Save'])
+  })
+})
