@@ -110,7 +110,8 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(TugReadinessEngine.NotReady, view.State);
         Assert.Contains("briefing:TowageBriefingMissing", view.CriticalBlockers);
         Assert.Contains("communication:CommunicationSourceUnavailable", view.ReviewReasons);
-        Assert.Contains("weather:WholeWindowWeatherSourceUnavailable", view.ReviewReasons);
+        // NP-02: the source exists; nobody has written weather down and no limit is approved.
+        Assert.Contains("weather:WeatherRecordMissing", view.ReviewReasons); Assert.Contains("weather:WeatherLimitSettingMissing", view.ReviewReasons);
         Assert.Contains("assignment:MasterAcknowledgementPending", view.ReviewReasons);
         Assert.Equal(TugReadinessEngine.DecisionAuthority, view.DecisionAuthority); Assert.True(view.CanDecide);
         var go = await Send(c, $"tug-readiness/decisions?vessel={Tug.Id}", new TugReadinessDecisionCommand(proposal.Id, view.AssessmentHash, "GO", "FICTIONAL reason", TugMasterGrant));

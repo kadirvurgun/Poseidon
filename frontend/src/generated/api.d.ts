@@ -1083,6 +1083,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evidence/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EvidenceWithdrawCommand"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EvidenceWithdrawOutcome"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessel-compliance-passport": {
         parameters: {
             query?: never;
@@ -2058,6 +2099,86 @@ export interface paths {
             cookie?: never;
         };
         get: operations["RecommendationInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/choices/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceChoiceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-portal/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierPortalView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-portal/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierPortalQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-portal/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierPortalInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/persons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollPersonChoices"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6030,6 +6151,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PushStatusRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PushSubscriptionSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/push/subscriptions/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PushSubscriptionRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/due-notices/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DueNoticeRuleList"];
+        put?: never;
+        post: operations["DueNoticeRuleSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/due-notices/rules/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DueNoticeRuleDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/due-notices/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DueNoticeDeliveryList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notice-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NoticePreferenceRead"];
+        put?: never;
+        post: operations["NoticePreferenceSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/noon-reports": {
         parameters: {
             query?: never;
@@ -7304,6 +7537,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["IssueDocumentFileAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/payroll-expenses/{claim}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListExpenseReceipts"];
+        put?: never;
+        post: operations["StageExpenseReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/payroll-expenses/{claim}/receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetExpenseReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/payroll-expenses/{claim}/receipts/{id}/bytes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DownloadExpenseReceipt"];
+        put: operations["UploadExpenseReceipt"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/payroll-expenses/{claim}/receipts/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IssueExpenseReceiptAccess"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10823,6 +11120,694 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tug-weather": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TugWeatherList"];
+        put?: never;
+        post: operations["TugWeatherCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TugWeatherDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugWeatherCorrect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugWeatherReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugWeatherWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}/withdraw/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugWeatherWithdrawDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/readiness-changes/{vessel}/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReadinessChangeRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/readiness-changes/{vessel}/{kind}/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReadinessChangeConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsReviewList"];
+        put?: never;
+        post: operations["SmsReviewCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsReviewDue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsReviewOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsReviewDetail"];
+        put: operations["SmsReviewSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SmsReviewStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/{id}/recommendations/{recommendationId}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SmsReviewRecommendationStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/factor-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionFactorSetList"];
+        put?: never;
+        post: operations["EmissionFactorSetCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/factor-sets/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionFactorProposalList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/factor-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionFactorSetRead"];
+        put: operations["EmissionFactorSetSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/factor-sets/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmissionFactorSetStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionReportList"];
+        put?: never;
+        post: operations["EmissionReportCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionReportRead"];
+        put: operations["EmissionReportSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/reports/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmissionReportStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/vessels/{vesselId}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionSummaryRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emissions/vessels/{vesselId}/waste-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WasteBalanceRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appraisal-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AppraisalTemplateList"];
+        put?: never;
+        post: operations["AppraisalTemplateCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appraisal-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AppraisalTemplateDetail"];
+        put: operations["AppraisalTemplateSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appraisal-templates/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AppraisalTemplateStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewAppraisalOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewAppraisalList"];
+        put?: never;
+        post: operations["CrewAppraisalCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewAppraisalDetail"];
+        put: operations["CrewAppraisalSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals/{id}/training-needs/{needId}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewAppraisalTrainingPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewAppraisalStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewSelfProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/credential-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewCredentialDraftCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/credential-drafts/{id}/bytes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CrewCredentialDraftUpload"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/credential-drafts/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewCredentialDraftWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/correction-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewCorrectionRequestCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-self-service/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewSelfServiceReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-self-service/credential-drafts/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewCredentialDraftReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-self-service/credential-drafts/{id}/file-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewCredentialDraftFileAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-self-service/credential-drafts/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewCredentialDraftFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-self-service/correction-requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewCorrectionRequestDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/risk-starters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RiskStarterList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/risk-starters/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RiskStarterCopy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/safety-event-offline": {
         parameters: {
             query?: never;
@@ -13769,6 +14754,950 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["IdeaWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplierList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplierRead"];
+        put: operations["SupplierSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/suppliers/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/suppliers/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StockLocationList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StockLocationRead"];
+        put: operations["StockLocationSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StockBalanceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/balances/{id}/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StockBalanceRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StockMovementList"];
+        put?: never;
+        post: operations["StockMovementPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/spare-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SpareStockLinkList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/locations/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StockLocationStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/locations/{id}/levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["StockLevelSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/spare-links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SpareStockLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/choices/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplyChoiceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/requisitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseRequisitionList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/requisitions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseRequisitionRead"];
+        put: operations["PurchaseRequisitionSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/requisitions/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseRequisitionStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rfqs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseRfqList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rfqs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseRfqRead"];
+        put: operations["PurchaseRfqSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rfqs/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseRfqStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rfqs/{id}/quotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseQuotationRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/rfqs/{id}/awards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseAwardRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/exchange-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExchangeRateList"];
+        put?: never;
+        post: operations["ExchangeRateRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseOrderList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseOrderRead"];
+        put: operations["PurchaseOrderSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/orders/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseOrderStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/orders/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseOrderReceive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/orders/{id}/excess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseOrderTakeOver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/approval-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PurchaseLimitList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/approval-limits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PurchaseLimitSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/approval-limits/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseLimitDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceSettingList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/settings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["FinanceSettingSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/settings/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceSettingDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BudgetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/budgets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BudgetRead"];
+        put: operations["BudgetSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/budgets/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BudgetStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InvoiceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InvoiceRead"];
+        put: operations["InvoiceSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InvoiceStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/portal-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplierPortalLinkList"];
+        put?: never;
+        post: operations["SupplierPortalLinkIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/portal-links/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierPortalLinkRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/portal-submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplierPortalSubmissionList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/portal-submissions/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SupplierPortalSubmissionDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/scales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WageScaleList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/scales/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WageScaleRead"];
+        put: operations["WageScaleSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/scales/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WageScaleStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollStatementList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/statements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollStatementRead"];
+        put: operations["PayrollStatementSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/statements/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PayrollStatementStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExpenseClaimList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExpenseClaimRead"];
+        put: operations["ExpenseClaimSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/expenses/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExpenseClaimStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/payroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PayrollSelf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/allotments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AllotmentRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/allotments/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AllotmentEnd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/allotments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AllotmentList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/allotments/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AllotmentDecide"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18179,6 +20108,75 @@ export interface components {
             chatChoice: null | boolean;
             chatSource: string;
         };
+        AllotmentContent: {
+            beneficiary: string;
+            relationship: string;
+            payeeReference: string;
+            amount: string;
+            currency: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: null | string;
+        };
+        AllotmentDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: null | string;
+        };
+        AllotmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            beneficiary: string;
+            relationship: string;
+            payeeReference: string;
+            amount: string;
+            currency: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: null | string;
+            state: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: uuid */
+            decidedBy: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            confirmRefusal: null | string;
+            declineRefusal: null | string;
+            canEnd: boolean;
+        };
+        AllotmentEndCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        AllotmentRequestCommand: {
+            /** Format: uuid */
+            id: string;
+            content: components["schemas"]["AllotmentContent"];
+        };
+        AllotmentsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["AllotmentDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
         ApplicabilityOverrideCommand: {
             /** Format: uuid */
             evaluationId: string;
@@ -18281,6 +20279,130 @@ export interface components {
             hasMore: boolean;
             /** @default 18.01/Backlog/row:41;60.03/paragraph:154-166,575-580 */
             source: string;
+        };
+        AppraisalAnswer: {
+            question: string;
+            /** Format: int32 */
+            rating: null | number;
+            remark: null | string;
+            notRatedReason: null | string;
+        };
+        AppraisalContent: {
+            answers: components["schemas"]["AppraisalAnswer"][];
+            trainingNeeds: components["schemas"]["AppraisalTrainingNeed"][];
+            summary: null | string;
+        };
+        AppraisalOverall: {
+            state: string;
+            /** Format: double */
+            value: null | number;
+        };
+        AppraisalQuestion: {
+            code: string;
+            section: string;
+            text: null | string;
+            required: boolean;
+        };
+        AppraisalScaleStep: {
+            /** Format: int32 */
+            value: number;
+            label: null | string;
+        };
+        AppraisalSection: {
+            code: string;
+            title: null | string;
+        };
+        AppraisalTemplateContent: {
+            title: null | string;
+            basis: null | string;
+            scale: components["schemas"]["AppraisalScaleStep"][];
+            sections: components["schemas"]["AppraisalSection"][];
+            questions: components["schemas"]["AppraisalQuestion"][];
+            allRanks: boolean;
+            ranks: string[];
+            overall: string;
+        };
+        AppraisalTemplateCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            content: components["schemas"]["AppraisalTemplateContent"];
+        };
+        AppraisalTemplateDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: int32 */
+            versionNo: number;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            content: components["schemas"]["AppraisalTemplateContent"];
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            history: components["schemas"]["AppraisalTemplateHistoryDto"][];
+        };
+        AppraisalTemplateHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        AppraisalTemplateListDto: {
+            items: components["schemas"]["AppraisalTemplateRowDto"][];
+            truncated: boolean;
+            canWrite: boolean;
+        };
+        AppraisalTemplateRowDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: int32 */
+            versionNo: number;
+            title: null | string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int32 */
+            questions: number;
+            allRanks: boolean;
+            ranks: string[];
+            canEdit: boolean;
+            canWithdraw: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        AppraisalTemplateSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["AppraisalTemplateContent"];
+        };
+        AppraisalTemplateStepCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
+        };
+        AppraisalTrainingNeed: {
+            /** Format: uuid */
+            id: string;
+            title: null | string;
         };
         ArrivalAssessmentCommand: {
             /** Format: uint32 */
@@ -18487,6 +20609,8 @@ export interface components {
             condition: null | string;
             verifiedBy: null | string[];
             returnToService: null | components["schemas"]["AssetReturnToService"];
+            /** @default false */
+            waiting: boolean;
         };
         AssetReliabilityFleetRow: {
             /** Format: uuid */
@@ -18906,6 +21030,32 @@ export interface components {
             /** @default UnknownUser */
             actorDisplay: string;
         };
+        AwardCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            awards: components["schemas"]["AwardInput"][];
+        };
+        AwardDto: {
+            /** Format: uuid */
+            quotationId: string;
+            /** Format: uuid */
+            supplierId: string;
+            basis: string;
+            reason: null | string;
+            comparedPrice: null | string;
+            comparisonCurrency: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            awardedAt: string;
+        };
+        AwardInput: {
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: uuid */
+            quotationId: string;
+            reason: null | string;
+        };
         BarrierAssessmentRef: {
             /** Format: uuid */
             id: string;
@@ -18935,6 +21085,114 @@ export interface components {
             assessments: components["schemas"]["BarrierAssessmentRef"][];
             controls: components["schemas"]["BarrierControlRef"][];
             observations: components["schemas"]["BarrierObservation"][];
+        };
+        BaseRateDto: {
+            /** Format: uuid */
+            id: string;
+            rate: string;
+            /** Format: date */
+            rateOn: string;
+            source: string;
+        };
+        BudgetContent: {
+            title: string;
+            /** Format: int32 */
+            year: number;
+            costCentre: string;
+            currency: string;
+            notes: null | string;
+            lines: components["schemas"]["BudgetLineInput"][];
+        };
+        BudgetDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            seriesId: string;
+            /** Format: int32 */
+            versionNo: number;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            vesselName: null | string;
+            /** Format: int32 */
+            year: number;
+            costCentre: string;
+            currency: string;
+            title: string;
+            notes: null | string;
+            total: string;
+            state: string;
+            lines: components["schemas"]["BudgetLineDto"][];
+            periods: components["schemas"]["BudgetPeriodDto"][];
+            use: components["schemas"]["BudgetUseDto"];
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            canRevise: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["FinanceEventDto"][];
+        };
+        BudgetLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: int32 */
+            period: number;
+            category: string;
+            amount: string;
+        };
+        BudgetLineInput: {
+            /** Format: int32 */
+            period: number;
+            category: string;
+            amount: string;
+        };
+        BudgetPeriodDto: {
+            /** Format: int32 */
+            period: number;
+            planned: string;
+            actual: null | string;
+        };
+        BudgetSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["BudgetContent"];
+            /** Format: uuid */
+            revisesId?: null | string;
+        };
+        BudgetsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["BudgetDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            currencies: string[];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            canWriteShore: boolean;
+            showsShore: boolean;
+            coverage: string[];
+        };
+        BudgetUseDto: {
+            planned: string;
+            committed: null | string;
+            actual: null | string;
+            remaining: null | string;
+            percent: null | string;
+            /** Format: int32 */
+            unconverted: number;
+            committedHidden: boolean;
         };
         CargoAmount: {
             basis: string;
@@ -19691,6 +21949,20 @@ export interface components {
             blockers: string[];
             /** @default RECORDED_UNASSESSED */
             qualification: string;
+        };
+        CiiResult: {
+            applicability: string;
+            applicabilityReasons: string[];
+            attained: components["schemas"]["EmissionFigure"];
+            reference: components["schemas"]["EmissionFigure"];
+            reductionFactor: components["schemas"]["EmissionFigure"];
+            required: components["schemas"]["EmissionFigure"];
+            rating: null | string;
+            boundaries: null | number[];
+            /** Format: double */
+            capacity: null | number;
+            metric: null | string;
+            reasons: string[];
         };
         ClassificationDeleteCommand: {
             /** Format: uint32 */
@@ -20902,6 +23174,182 @@ export interface components {
         CredentialStatusCommand: {
             status: null | string;
         };
+        CrewAppraisalAcknowledgementDto: {
+            kind: string;
+            byAnother: boolean;
+            /** Format: uuid */
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            witness: null | string;
+            /** Format: date */
+            signedOn: null | string;
+            comment: null | string;
+        };
+        CrewAppraisalCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            /** Format: uuid */
+            templateId: string;
+            reason: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+        };
+        CrewAppraisalDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            own: boolean;
+            rank: null | string;
+            /** Format: uuid */
+            templateId: string;
+            templateCode: string;
+            /** Format: int32 */
+            templateVersion: number;
+            template: components["schemas"]["AppraisalTemplateContent"];
+            reason: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            appraiserId: string;
+            content: null | components["schemas"]["AppraisalContent"];
+            overall: null | components["schemas"]["AppraisalOverall"];
+            acknowledgement: null | components["schemas"]["CrewAppraisalAcknowledgementDto"];
+            /** Format: uuid */
+            reviewerId: null | string;
+            /** Format: date-time */
+            closedAt: null | string;
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            canPlan: boolean;
+            plans: components["schemas"]["CrewAppraisalPlanDto"][];
+            history: components["schemas"]["CrewAppraisalHistoryDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            statements: components["schemas"]["CrewAppraisalStatementDto"][];
+            paper: null | components["schemas"]["CrewAppraisalPaperDto"];
+            appraisers: string[];
+        };
+        CrewAppraisalHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            comment: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        CrewAppraisalOptionsDto: {
+            people: components["schemas"]["CrewAppraisalPersonDto"][];
+            templates: components["schemas"]["CrewAppraisalTemplateOptionDto"][];
+            truncated: boolean;
+        };
+        CrewAppraisalPaperDto: {
+            /** Format: date */
+            sharedOn: string;
+            hasAccount: boolean;
+            witnesses: components["schemas"]["HrPersonLabelDto"][];
+        };
+        CrewAppraisalPersonDto: {
+            person: components["schemas"]["HrPersonLabelDto"];
+            rank: null | string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: null | string;
+        };
+        CrewAppraisalPlanDto: {
+            /** Format: uuid */
+            needId: string;
+            /** Format: uuid */
+            itemId: string;
+        };
+        CrewAppraisalRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            own: boolean;
+            rank: null | string;
+            template: null | string;
+            reason: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            acknowledgement: null | string;
+            canEdit: boolean;
+            canWithdraw: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        CrewAppraisalSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["AppraisalContent"];
+        };
+        CrewAppraisalStatementDto: {
+            /** Format: date-time */
+            at: string;
+            afterClosure: boolean;
+            comment: null | string;
+        };
+        CrewAppraisalStepCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
+            comment: null | string;
+            outcome: null | string;
+            witness: null | string;
+            /** Format: date */
+            signedOn: null | string;
+            /** Format: uuid */
+            witnessPersonId?: null | string;
+            /** Format: uuid */
+            appraiserId?: null | string;
+        };
+        CrewAppraisalTemplateOptionDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: int32 */
+            versionNo: number;
+            title: string;
+            allRanks: boolean;
+            ranks: string[];
+        };
+        CrewAppraisalTrainingCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: date */
+            dueDate: null | string;
+        };
         CrewAssignmentSuitabilityView: {
             /** Format: uuid */
             vesselId: string;
@@ -21182,6 +23630,8 @@ export interface components {
             notes: null | string;
             trainingType: null | components["schemas"]["TrainingTypeRefDto"];
             trainingTypeState: string;
+            /** @default false */
+            waiting: boolean;
         };
         CrewCompetenceSignOffCommand: {
             /** Format: int64 */
@@ -21228,6 +23678,18 @@ export interface components {
             requirements: components["schemas"]["CrewRequirementOption"][];
             evidenceOptions: components["schemas"]["ManningEvidenceOption"][];
         };
+        CrewCorrectionRequestCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            field: string;
+            requested: string;
+        };
+        CrewCorrectionRequestDecideCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            note: string;
+        };
         CrewCredentialAssertionCommand: {
             /** Format: int64 */
             credentialRevision: number;
@@ -21256,6 +23718,31 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
             current: boolean;
+        };
+        CrewCredentialDraftCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            certificateType: string;
+            certificateNumber: null | string;
+            issuer: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            mime: string;
+            /** Format: int64 */
+            length: number;
+            checksum: string;
+        };
+        CrewCredentialDraftReviewCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+        };
+        CrewCredentialDraftWithdrawCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
         };
         CrewCredentialVerificationView: {
             /** Format: uuid */
@@ -21719,6 +24206,10 @@ export interface components {
             recordId: null | string;
             recordKind: null | string;
         };
+        CrewWorkRestFact: {
+            state: string;
+            reason: string;
+        };
         CriticalSpareCount: {
             quantity: string;
             /** Format: date-time */
@@ -21778,6 +24269,8 @@ export interface components {
             canEdit: boolean;
             vesselCode: string;
             vesselName: string;
+            /** @default false */
+            waiting: boolean;
         };
         CriticalSparePageDto: {
             items: components["schemas"]["CriticalSpareDto"][];
@@ -24038,6 +26531,125 @@ export interface components {
             /** @default 18.01:row112;11.01:2316/rows1542-1559;13.03:p85;59.04:p1038,p2378-2400 */
             sourceVersion: string;
         };
+        DueNoticeCheckDto: {
+            /** Format: date-time */
+            at: string;
+            failedSources: string[];
+            /** Format: int32 */
+            failed: number;
+        };
+        DueNoticeEmissionDto: {
+            /** Format: uuid */
+            id: string;
+            ruleName: null | string;
+            /** Format: int64 */
+            ruleRevision: number;
+            source: string;
+            detail: null | string;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselName: null | string;
+            /** Format: date */
+            dueDate: null | string;
+            step: null | string;
+            level: string;
+            state: string;
+            mandatory: boolean;
+            /** Format: date-time */
+            raisedAt: string;
+            deliveries: components["schemas"]["NoticeDeliveryDto"][];
+            withheld: boolean;
+        };
+        DueNoticeEmissionPageDto: {
+            items: components["schemas"]["DueNoticeEmissionDto"][];
+            vessels: components["schemas"]["DueNoticeVesselDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+            emailState: string;
+        };
+        DueNoticeRuleCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleKey: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            content: components["schemas"]["DueNoticeRuleContent"];
+        };
+        DueNoticeRuleContent: {
+            name: null | string;
+            source: null | string;
+            thresholdDays: number[];
+            notifyOverdue: null | boolean;
+            recipientRole: null | string;
+            escalationRole: null | string;
+            /** Format: int32 */
+            escalateAfterDays: null | number;
+            channels: string[];
+            mandatory: null | boolean;
+            active: null | boolean;
+        };
+        DueNoticeRuleDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            decision: string;
+            reason: string;
+        };
+        DueNoticeRuleDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleKey: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            content: components["schemas"]["DueNoticeRuleContent"];
+            hash: string;
+            missing: string[];
+            /** Format: uuid */
+            actorId: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            provenance: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            approvalReason: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            endReason: null | string;
+            canEdit: boolean;
+            canApprove: boolean;
+            canWithdraw: boolean;
+            unreadable: boolean;
+        };
+        DueNoticeRuleListDto: {
+            items: components["schemas"]["DueNoticeRuleDto"][];
+            sources: string[];
+            roles: string[];
+            channels: string[];
+            suggestedThresholds: number[];
+            canDraft: boolean;
+            canApprove: boolean;
+            emailState: string;
+            checkRunning: boolean;
+            calendarZone: string;
+            calendarBasis: string;
+            lastCheck: null | components["schemas"]["DueNoticeCheckDto"];
+        };
+        DueNoticeVesselDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         DutyLedgerCommand: {
             /** Format: uuid */
             id: string;
@@ -24313,11 +26925,143 @@ export interface components {
             canWrite: boolean;
             qualifications: string[];
         };
+        EmissionCiiBand: {
+            shipType: string;
+            metric: null | string;
+            /** Format: double */
+            from: null | number;
+            /** Format: double */
+            to: null | number;
+            /** Format: double */
+            floor: null | number;
+            /** Format: double */
+            cap: null | number;
+            /** Format: double */
+            a: null | number;
+            /** Format: double */
+            c: null | number;
+            /** Format: double */
+            d1: null | number;
+            /** Format: double */
+            d2: null | number;
+            /** Format: double */
+            d3: null | number;
+            /** Format: double */
+            d4: null | number;
+            source: null | string;
+        };
+        EmissionCoverageDto: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            coveredUntil: null | string;
+            fullYear: boolean;
+            gaps: components["schemas"]["EmissionGapDto"][];
+            /** Format: int32 */
+            reports: number;
+            /** Format: int32 */
+            unverified: number;
+            /** Format: int32 */
+            open: number;
+            finished: boolean;
+            tail: null | components["schemas"]["EmissionGapDto"];
+        };
         EmissionCriterion: {
             field: string;
             operator: string;
             value: null | components["schemas"]["JsonElement"];
             verification: string;
+        };
+        EmissionFactorContent: {
+            title: null | string;
+            note: null | string;
+            sources: components["schemas"]["EmissionSource"][];
+            fuels: components["schemas"]["EmissionFuelFactor"][];
+            bands: components["schemas"]["EmissionCiiBand"][];
+            years: components["schemas"]["EmissionYearValue"][];
+            parameters: components["schemas"]["EmissionParameter"][];
+        };
+        EmissionFactorProposalDto: {
+            kind: string;
+            content: components["schemas"]["EmissionFactorContent"];
+        };
+        EmissionFactorSetCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            content: components["schemas"]["EmissionFactorContent"];
+        };
+        EmissionFactorSetDto: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: int32 */
+            number: number;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int64 */
+            revision: number;
+            content: components["schemas"]["EmissionFactorContent"];
+            invalid: string[];
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            history: components["schemas"]["EmissionHistoryDto"][];
+        };
+        EmissionFactorSetRow: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: int32 */
+            number: number;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            title: null | string;
+            /** Format: int32 */
+            missingCount: number;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+        };
+        EmissionFactorSetSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["EmissionFactorContent"];
+        };
+        EmissionFactorSetsDto: {
+            items: components["schemas"]["EmissionFactorSetRow"][];
+            canDraft: boolean;
+            canApprove: boolean;
+        };
+        EmissionFactsDto: {
+            kind: string;
+            shipType: null | string;
+            shipTypeKnowledge: string;
+            /** Format: double */
+            grossTonnage: null | number;
+            grossTonnageKnowledge: string;
+            /** Format: double */
+            deadweight: null | number;
+        };
+        EmissionFigure: {
+            state: string;
+            /** Format: double */
+            value: null | number;
+            reasons: string[];
         };
         EmissionFleetDto: {
             /** Format: date-time */
@@ -24333,11 +27077,70 @@ export interface components {
             /** @default false */
             computed: boolean;
         };
+        EmissionFuelFactor: {
+            fuel: string;
+            /** Format: double */
+            cfCo2: null | number;
+            /** Format: double */
+            cfCh4: null | number;
+            /** Format: double */
+            cfN2o: null | number;
+            /** Format: double */
+            lcv: null | number;
+            /** Format: double */
+            wtt: null | number;
+            /** Format: double */
+            slip: null | number;
+            source: null | string;
+        };
+        EmissionFuelTotal: {
+            fuel: string;
+            mass: components["schemas"]["EmissionFigure"];
+        };
+        EmissionFuelUse: {
+            fuel: string;
+            state: string;
+            /** Format: double */
+            mass: null | number;
+            reason: null | string;
+        };
+        EmissionGapDto: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+        };
+        EmissionHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
         EmissionInputDto: {
             field: string;
             knowledge: string;
             value: components["schemas"]["JsonElement"];
             provenance: string;
+        };
+        EmissionParameter: {
+            key: string;
+            /** Format: double */
+            value: null | number;
+            source: null | string;
+        };
+        EmissionRecordLinkDto: {
+            /** Format: uuid */
+            id: string;
+            kind: null | string;
+            category: null | string;
+            state: string;
+            /** Format: date-time */
+            occurredAt: null | string;
         };
         EmissionRegimeDto: {
             code: string;
@@ -24375,6 +27178,83 @@ export interface components {
             sourceVerificationStatus: string;
             exampleOnly: boolean;
         };
+        EmissionReportContent: {
+            /** Format: date-time */
+            startAt: null | string;
+            /** Format: date-time */
+            endAt: null | string;
+            scope: null | string;
+            scopeReason: null | string;
+            fromPort: null | string;
+            toPort: null | string;
+            distance: null | components["schemas"]["EmissionValue"];
+            cargo: null | components["schemas"]["EmissionValue"];
+            fuels: components["schemas"]["EmissionFuelUse"][];
+            records: string[];
+            note: null | string;
+        };
+        EmissionReportCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            content: components["schemas"]["EmissionReportContent"];
+        };
+        EmissionReportDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int64 */
+            revision: number;
+            content: components["schemas"]["EmissionReportContent"];
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uuid */
+            verifiedBy: null | string;
+            /** Format: date-time */
+            verifiedAt: null | string;
+            records: components["schemas"]["EmissionRecordLinkDto"][];
+            history: components["schemas"]["EmissionHistoryDto"][];
+        };
+        EmissionReportRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: date-time */
+            startAt: null | string;
+            /** Format: date-time */
+            endAt: null | string;
+            scope: null | string;
+            fromPort: null | string;
+            toPort: null | string;
+            /** Format: int32 */
+            missingCount: number;
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        EmissionReportSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["EmissionReportContent"];
+        };
         EmissionRowDto: {
             /** Format: uuid */
             vesselId: string;
@@ -24390,6 +27270,62 @@ export interface components {
             unknownInputs: string[];
             unverifiedInputs: string[];
             blockers: string[];
+        };
+        EmissionSetRefDto: {
+            kind: string;
+            /** Format: uuid */
+            id: null | string;
+            /** Format: int32 */
+            number: null | number;
+            /** Format: date-time */
+            approvedAt: null | string;
+        };
+        EmissionSource: {
+            key: string;
+            document: null | string;
+            locator: null | string;
+            url: null | string;
+            /** Format: date */
+            retrievedOn: null | string;
+        };
+        EmissionStepCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
+        };
+        EmissionSummaryDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: int32 */
+            year: number;
+            /** Format: date-time */
+            asOf: string;
+            facts: components["schemas"]["EmissionFactsDto"];
+            coverage: components["schemas"]["EmissionCoverageDto"];
+            sets: components["schemas"]["EmissionSetRefDto"][];
+            totals: components["schemas"]["EmissionTotals"];
+            cii: components["schemas"]["CiiResult"];
+            eeoi: components["schemas"]["EmissionFigure"];
+            ets: components["schemas"]["EtsResult"];
+            fuelEu: components["schemas"]["FuelEuResult"];
+            limits: string[];
+            finality: string;
+            finalityReasons: string[];
+        };
+        EmissionTotals: {
+            fuels: components["schemas"]["EmissionFuelTotal"][];
+            co2: components["schemas"]["EmissionFigure"];
+            distance: components["schemas"]["EmissionFigure"];
+            transportWork: components["schemas"]["EmissionFigure"];
+        };
+        EmissionValue: {
+            state: string;
+            /** Format: double */
+            value: null | number;
+            reason: null | string;
         };
         EmissionVesselDetailDto: {
             /** Format: date-time */
@@ -24410,6 +27346,13 @@ export interface components {
             name: string;
             kind: string;
             status: string;
+        };
+        EmissionYearValue: {
+            /** Format: int32 */
+            year: number;
+            /** Format: double */
+            value: null | number;
+            source: null | string;
         };
         EndpointOptionDto: {
             /** Format: uuid */
@@ -24463,6 +27406,8 @@ export interface components {
             serialNumber: null | string;
             status: string;
             canEdit: boolean;
+            /** @default false */
+            waiting: boolean;
         };
         EquipmentHistoryRow: {
             /** Format: int64 */
@@ -24477,6 +27422,7 @@ export interface components {
             canWrite: boolean;
             canReadHistory: boolean;
             roles?: null | components["schemas"]["OwnerRoleName"][];
+            waiting?: null | string[];
         };
         EquipmentStatusCommand: {
             targetStatus: null | string;
@@ -24539,6 +27485,14 @@ export interface components {
             expectedVersion: null | number;
             nameEn?: null | string;
             descriptionEn?: null | string;
+        };
+        EtsResult: {
+            applicability: string;
+            applicabilityReasons: string[];
+            emissions: components["schemas"]["EmissionFigure"];
+            surrenderShare: components["schemas"]["EmissionFigure"];
+            surrender: components["schemas"]["EmissionFigure"];
+            nonCo2Included: boolean;
         };
         EvaluateCommand: {
             /** Format: uuid */
@@ -24604,6 +27558,70 @@ export interface components {
             revision: number;
             checksum: string;
         };
+        EvidenceWithdrawCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: int64 */
+            revision: number;
+            reason: string;
+        };
+        EvidenceWithdrawOutcome: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: date-time */
+            withdrawnAt: string;
+            reason: string;
+        };
+        ExchangeRateCommand: {
+            /** Format: uuid */
+            id: string;
+            fromCurrency: string;
+            toCurrency: string;
+            rate: string;
+            /** Format: date */
+            rateOn: string;
+            source: string;
+            /** Format: uuid */
+            replacesId?: null | string;
+            reason?: null | string;
+        };
+        ExchangeRateDto: {
+            /** Format: uuid */
+            id: string;
+            fromCurrency: string;
+            toCurrency: string;
+            rate: string;
+            /** Format: date */
+            rateOn: string;
+            source: string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            recordedAt: string;
+            /** Format: uuid */
+            replacesId: null | string;
+            reason: null | string;
+            /** Format: uuid */
+            replacedById: null | string;
+        };
+        ExchangeRatesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["ExchangeRateDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            currencies: string[];
+            canWrite: boolean;
+        };
         ExecutiveDashboardDto: {
             contractVersion: string;
             /** Format: date-time */
@@ -24612,6 +27630,72 @@ export interface components {
             vesselId: null | string;
             vessels: components["schemas"]["DashboardVesselDto"][];
             indicators: components["schemas"]["DashboardIndicatorDto"][];
+        };
+        ExpenseClaimContent: {
+            /** Format: uuid */
+            personId: string;
+            /** Format: date */
+            spentOn: string;
+            category: string;
+            description: string;
+            amount: string;
+            currency: string;
+            receiptFileIds: string[];
+        };
+        ExpenseClaimDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uuid */
+            personId: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            /** Format: date */
+            spentOn: string;
+            category: string;
+            description: string;
+            amount: string;
+            currency: string;
+            receiptFileIds: string[];
+            state: string;
+            /** Format: uuid */
+            settledStatementId: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["PayrollEventDto"][];
+        };
+        ExpenseClaimSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["ExpenseClaimContent"];
+        };
+        ExpenseClaimsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["ExpenseClaimDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            categories: string[];
+            currencies: string[];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         ExternalLinkStartCommand: {
             returnUrl: null | string;
@@ -24704,6 +27788,95 @@ export interface components {
             /** Format: int64 */
             maxBytes: number;
             allowedTypes: string[];
+        };
+        FinanceChoiceDto: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            detail: null | string;
+            /** Format: uuid */
+            vesselId: null | string;
+            currency: null | string;
+        };
+        FinanceChoicesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["FinanceChoiceDto"][];
+            /** Format: int32 */
+            total: number;
+        };
+        FinanceEventDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            reason: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        FinanceSettingContent: {
+            title: string;
+            basis: string;
+            baseCurrency: null | string;
+            priceTolerancePercent: null | string;
+            quantityTolerancePercent: null | string;
+            /** Format: int32 */
+            portalLinkDays: null | number;
+        };
+        FinanceSettingDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+        };
+        FinanceSettingSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["FinanceSettingContent"];
+        };
+        FinanceSettingsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["FinanceSettingSetDto"][];
+            currencies: string[];
+            /** Format: int32 */
+            maxPortalDays: number;
+            canDraft: boolean;
+            canApprove: boolean;
+        };
+        FinanceSettingSetDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            content: components["schemas"]["FinanceSettingContent"];
+            provenance: string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            approvalReason: null | string;
+            /** Format: uuid */
+            endedBy: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            endReason: null | string;
+            /** Format: uint32 */
+            version: number;
+            canEdit: boolean;
+            approveRefusal: null | string;
+            withdrawRefusal: null | string;
+        };
+        FinanceStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            action: string;
+            reason: null | string;
         };
         FleetAction: {
             /** Format: uuid */
@@ -24851,6 +28024,15 @@ export interface components {
             unknown: number;
             /** Format: int32 */
             unavailable: number;
+        };
+        FuelEuResult: {
+            applicability: string;
+            applicabilityReasons: string[];
+            energy: components["schemas"]["EmissionFigure"];
+            intensity: components["schemas"]["EmissionFigure"];
+            target: components["schemas"]["EmissionFigure"];
+            balance: components["schemas"]["EmissionFigure"];
+            penalty: components["schemas"]["EmissionFigure"];
         };
         FuelLedgerAssessment: {
             /** Format: uuid */
@@ -27634,6 +30816,9 @@ export interface components {
             recordState: null | string;
             href: null | string;
             masked: boolean;
+            /** Format: date */
+            dueDate: null | string;
+            mandatory: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -28090,6 +31275,128 @@ export interface components {
         InvitationTokenCommand: {
             token: null | string;
         };
+        InvoiceContent: {
+            /** Format: uuid */
+            supplierId: null | string;
+            /** Format: uuid */
+            orderId: null | string;
+            counterparty: null | string;
+            externalNumber: null | string;
+            /** Format: date */
+            issuedOn: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            currency: string;
+            costCentre: null | string;
+            category: null | string;
+            notes: null | string;
+            lines: components["schemas"]["InvoiceLineInput"][];
+        };
+        InvoiceDto: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            number: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            vesselName: null | string;
+            /** Format: uuid */
+            supplierId: null | string;
+            supplierName: null | string;
+            /** Format: uuid */
+            orderId: null | string;
+            orderNumber: null | string;
+            counterparty: null | string;
+            externalNumber: null | string;
+            /** Format: date */
+            issuedOn: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            currency: string;
+            total: string;
+            taxTotal: string;
+            costCentre: null | string;
+            category: null | string;
+            notes: null | string;
+            state: string;
+            origin: string;
+            /** Format: uuid */
+            submissionId: null | string;
+            baseState: string;
+            baseCurrency: null | string;
+            baseTotal: null | string;
+            baseRate: null | components["schemas"]["BaseRateDto"];
+            lines: components["schemas"]["InvoiceLineDto"][];
+            missing: string[];
+            match: components["schemas"]["MatchDto"];
+            paid: string;
+            outstanding: string;
+            paymentState: string;
+            overdue: boolean;
+            payments: components["schemas"]["PaymentDto"][];
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            approvedMatch: null | string;
+            overrideReason: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            canPay: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["FinanceEventDto"][];
+        };
+        InvoiceLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            description: string;
+            quantity: string;
+            unitPrice: string;
+            taxAmount: string;
+            amount: string;
+            /** Format: int32 */
+            orderLineNo: null | number;
+        };
+        InvoiceLineInput: {
+            description: string;
+            quantity: string;
+            unitPrice: string;
+            taxAmount: null | string;
+            /** Format: int32 */
+            orderLineNo: null | number;
+        };
+        InvoiceSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            kind: string;
+            content: components["schemas"]["InvoiceContent"];
+        };
+        InvoicesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["InvoiceDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            kind: string;
+            methods: string[];
+            currencies: string[];
+            toleranceApproved: boolean;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            canWriteShore: boolean;
+            showsShore: boolean;
+            coverage: string[];
+        };
         JobTitleDto: {
             /** Format: uuid */
             id: string;
@@ -28476,6 +31783,8 @@ export interface components {
             canEdit: boolean;
             /** Format: date-time */
             savedAt: string;
+            /** @default false */
+            waiting: boolean;
         };
         MaintenancePostponementDecisionCommand: {
             /** Format: uint32 */
@@ -28606,6 +31915,7 @@ export interface components {
             postponement?: null | components["schemas"]["MaintenancePostponementSummary"];
             /** @default UNKNOWN */
             assetCriticality: string;
+            waiting?: null | components["schemas"]["ReadinessWaitingRef"][];
         };
         ManagementReviewCreateCommand: {
             /** Format: uuid */
@@ -28928,6 +32238,24 @@ export interface components {
             savedAt: string;
             content: components["schemas"]["MappingContent"];
         };
+        MatchDto: {
+            state: string;
+            lines: components["schemas"]["MatchLineDto"][];
+            priceTolerancePercent: null | string;
+            quantityTolerancePercent: null | string;
+            pricesHidden: boolean;
+        };
+        MatchLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: int32 */
+            orderLineNo: null | number;
+            state: string;
+            findings: string[];
+            orderedPrice: null | string;
+            accepted: null | string;
+            invoiced: null | string;
+        };
         MeasurementPage: {
             items: components["schemas"]["MeasurementPointDto"][];
             canWrite: boolean;
@@ -28965,6 +32293,8 @@ export interface components {
             /** Format: int32 */
             freshnessMinutes: null | number;
             freshness: string;
+            /** @default false */
+            waiting: boolean;
         };
         MeasurementPointFleetRow: {
             /** Format: uuid */
@@ -29626,6 +32956,42 @@ export interface components {
             emissionsBasis: string;
             sourceVersion: string;
         };
+        NoticeDeliveryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            recipientId: string;
+            roles: string[];
+            channel: string;
+            state: string;
+            /** Format: int32 */
+            attempts: number;
+            /** Format: date-time */
+            nextAttemptAt: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            errorCode: null | string;
+        };
+        NoticePreferenceCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            mutedInApp: string[];
+            mutedEmail: string[];
+            mutedPush?: null | string[];
+        };
+        NoticePreferenceDto: {
+            /** Format: uint32 */
+            version: null | number;
+            mutedInApp: string[];
+            mutedEmail: string[];
+            sources: string[];
+            mandatorySources: string[];
+            emailState: string;
+            emailAddressConfirmed: boolean;
+            mutedPush: string[];
+            pushState: string;
+            pushDevice: boolean;
+        };
         NotificationAckCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -29743,6 +33109,22 @@ export interface components {
             ruleState: string;
             unavailableFields: string[];
             qualifications: string[];
+        };
+        OfferDto: {
+            /** Format: uuid */
+            quotationId: string;
+            /** Format: uuid */
+            supplierId: string;
+            price: string;
+            currency: string;
+            /** Format: int32 */
+            leadTimeDays: null | number;
+            remarks: null | string;
+            state: string;
+            comparedPrice: null | string;
+            /** Format: uuid */
+            rateId: null | string;
+            lowest: boolean;
         };
         OfflineAuthorityDto: {
             grants: string[];
@@ -30057,6 +33439,13 @@ export interface components {
             fleet: components["schemas"]["OperationVesselDto"][];
             coverage: string[];
         };
+        OperationFleetPageOfCrewAppraisalRow: {
+            items: components["schemas"]["CrewAppraisalRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         OperationFleetPageOfCrewCertificateFleetRow: {
             items: components["schemas"]["CrewCertificateFleetRow"][];
             truncated: boolean;
@@ -30113,6 +33502,13 @@ export interface components {
             fleet: components["schemas"]["OperationVesselDto"][];
             coverage: string[];
         };
+        OperationFleetPageOfEmissionReportRow: {
+            items: components["schemas"]["EmissionReportRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         OperationFleetPageOfEquipmentFleetRow: {
             items: components["schemas"]["EquipmentFleetRow"][];
             truncated: boolean;
@@ -30136,6 +33532,20 @@ export interface components {
         };
         OperationFleetPageOfShipRecordFleetRow: {
             items: components["schemas"]["ShipRecordFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfSmsReviewDueRow: {
+            items: components["schemas"]["SmsReviewDueRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfSmsReviewFleetRow: {
+            items: components["schemas"]["SmsReviewFleetRow"][];
             truncated: boolean;
             canWrite: boolean;
             fleet: components["schemas"]["OperationVesselDto"][];
@@ -30194,6 +33604,127 @@ export interface components {
             kind: string;
             canWrite: boolean;
             status: string;
+        };
+        OrderDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            number: string;
+            /** Format: int32 */
+            orderRevision: number;
+            state: string;
+            /** Format: uuid */
+            rfqId: string;
+            rfqNumber: string;
+            /** Format: uuid */
+            requisitionId: string;
+            requisitionNumber: string;
+            supplier: components["schemas"]["SupplierRefDto"];
+            currency: string;
+            total: null | string;
+            pricesWithheld: boolean;
+            sum: null | components["schemas"]["OrderSumDto"];
+            related: null | components["schemas"]["RelatedOrdersDto"];
+            deliveryPlace: null | string;
+            /** Format: date */
+            deliveryOn: null | string;
+            terms: null | string;
+            lines: components["schemas"]["OrderLineDto"][];
+            receipts: components["schemas"]["ReceiptDto"][];
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: uuid */
+            limitSetId: null | string;
+            /** Format: date-time */
+            issuedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            receiveRefusal: null | string;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["PurchaseEventDto"][];
+        };
+        OrderLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: uuid */
+            itemId: null | string;
+            description: string;
+            unit: string;
+            quantity: string;
+            unitPrice: null | string;
+            total: null | string;
+            accepted: string;
+            damaged: string;
+            excess: string;
+            takeOver: string;
+            outstanding: string;
+            acceptedValue: null | string;
+            requiresMaterialDeclaration: boolean;
+            requiresConformityDeclaration: boolean;
+            /** Format: uuid */
+            quotationId: null | string;
+            quotationReference: null | string;
+        };
+        OrderLineInput: {
+            /** Format: int32 */
+            lineNo: number;
+            quantity: string;
+            requiresMaterialDeclaration: boolean;
+            requiresConformityDeclaration: boolean;
+        };
+        OrderSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            rfqId: string;
+            /** Format: uuid */
+            supplierId: string;
+            deliveryPlace: null | string;
+            /** Format: date */
+            deliveryOn: null | string;
+            terms: null | string;
+            lines: components["schemas"]["OrderLineInput"][];
+        };
+        OrdersDto: {
+            schemaVersion: string;
+            items: components["schemas"]["OrderDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            discrepancyReasons: string[];
+            limitsApproved: boolean;
+            receiptTolerancePercent: string;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OrderShareDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            state: string;
+            currency: string;
+            total: string;
+            converted: null | string;
+        };
+        OrderSumDto: {
+            currency: string;
+            amount: null | string;
+            orders: components["schemas"]["OrderShareDto"][];
         };
         OwnerRoleName: {
             /** Format: uuid */
@@ -30646,6 +34177,173 @@ export interface components {
             login: null | string;
             password: null | string;
             org?: null | string;
+        };
+        PaymentCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            amount: string;
+            currency: string;
+            /** Format: date */
+            paidOn: string;
+            method: string;
+            reference: null | string;
+            /** Format: uuid */
+            reversesId?: null | string;
+            reason?: null | string;
+        };
+        PaymentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            sequence: number;
+            amount: string;
+            currency: string;
+            /** Format: date */
+            paidOn: string;
+            method: string;
+            reference: null | string;
+            /** Format: uuid */
+            reversesId: null | string;
+            reason: null | string;
+            /** Format: uuid */
+            reversedById: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        PayrollChoiceDto: {
+            /** Format: uuid */
+            personId: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            rank: null | string;
+        };
+        PayrollChoicesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PayrollChoiceDto"][];
+        };
+        PayrollEventDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            reason: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        PayrollLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            kind: string;
+            source: string;
+            description: string;
+            amount: null | string;
+            original: string;
+            originalCurrency: string;
+            /** Format: uuid */
+            rateId: null | string;
+            rate: null | string;
+            /** Format: date */
+            rateOn: null | string;
+            rateSource: null | string;
+            /** Format: uuid */
+            contractId: null | string;
+            /** Format: int32 */
+            days: null | number;
+            /** Format: uuid */
+            expenseClaimId: null | string;
+            /** Format: uuid */
+            allotmentId: null | string;
+        };
+        PayrollLineInput: {
+            kind: string;
+            description: string;
+            amount: string;
+            currency: string;
+        };
+        PayrollStatementContent: {
+            /** Format: uuid */
+            personId: string;
+            /** Format: int32 */
+            year: number;
+            /** Format: int32 */
+            month: number;
+            notes: null | string;
+            lines: components["schemas"]["PayrollLineInput"][];
+            expenseClaimIds: string[];
+        };
+        PayrollStatementDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uuid */
+            personId: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            /** Format: int32 */
+            year: number;
+            /** Format: int32 */
+            month: number;
+            currency: null | string;
+            /** Format: uuid */
+            scaleId: null | string;
+            /** Format: int32 */
+            daysOnBoard: null | number;
+            /** Format: int32 */
+            daysInMonth: number;
+            gross: null | string;
+            earnings: null | string;
+            deductions: null | string;
+            reimbursed: null | string;
+            net: null | string;
+            unknown: string[];
+            notes: null | string;
+            state: string;
+            lines: components["schemas"]["PayrollLineDto"][];
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["PayrollEventDto"][];
+        };
+        PayrollStatementSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["PayrollStatementContent"];
+        };
+        PayrollStatementsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PayrollStatementDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            kinds: string[];
+            currencies: string[];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        PayrollStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            action: string;
+            reason: null | string;
         };
         PermissionOptionDto: {
             code: string;
@@ -31764,6 +35462,225 @@ export interface components {
             code: string;
             detail?: null | string;
         };
+        PortalInvoiceCommand: {
+            token: string;
+            /** Format: uuid */
+            submissionId: string;
+            content: components["schemas"]["PortalInvoiceContent"];
+        };
+        PortalInvoiceContent: {
+            /** Format: uuid */
+            orderId: string;
+            externalNumber: string;
+            /** Format: date */
+            issuedOn: string;
+            /** Format: date */
+            dueOn: null | string;
+            currency: string;
+            notes: null | string;
+            lines: components["schemas"]["InvoiceLineInput"][];
+        };
+        PortalLinkDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierCode: string;
+            supplierName: string;
+            /** Format: date-time */
+            expiresAt: string;
+            allowQuotes: boolean;
+            allowInvoices: boolean;
+            note: null | string;
+            state: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            revokedBy: null | string;
+            /** Format: date-time */
+            revokedAt: null | string;
+            revokeReason: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            canRevoke: boolean;
+            token: null | string;
+        };
+        PortalLinkIssueCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            supplierId: string;
+            /** Format: int32 */
+            days: number;
+            allowQuotes: boolean;
+            allowInvoices: boolean;
+            note: null | string;
+        };
+        PortalLinkRevokeCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        PortalLinksDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PortalLinkDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            linkDays: null | number;
+            canIssue: boolean;
+        };
+        PortalOrderDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** Format: int32 */
+            orderRevision: number;
+            state: string;
+            currency: string;
+            total: string;
+            deliveryPlace: null | string;
+            /** Format: date */
+            deliveryOn: null | string;
+            lines: components["schemas"]["PortalOrderLineDto"][];
+        };
+        PortalOrderLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            description: string;
+            quantity: string;
+            unit: string;
+            unitPrice: string;
+            accepted: string;
+        };
+        PortalOwnSubmissionDto: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            reference: null | string;
+            state: string;
+            /** Format: date-time */
+            submittedAt: string;
+            decisionReason: null | string;
+        };
+        PortalQuoteCommand: {
+            token: string;
+            /** Format: uuid */
+            submissionId: string;
+            content: components["schemas"]["PortalQuoteContent"];
+        };
+        PortalQuoteContent: {
+            /** Format: uuid */
+            rfqId: string;
+            reference: string;
+            currency: string;
+            /** Format: date */
+            validUntil: string;
+            remarks: null | string;
+            lines: components["schemas"]["QuotationLineInput"][];
+        };
+        PortalReceiptDto: {
+            /** Format: uuid */
+            submissionId: string;
+            kind: string;
+            state: string;
+            /** Format: date-time */
+            submittedAt: string;
+        };
+        PortalRfqDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** Format: date */
+            dueOn: null | string;
+            lines: components["schemas"]["PortalRfqLineDto"][];
+        };
+        PortalRfqLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            description: string;
+            quantity: string;
+            unit: string;
+            /** Format: date */
+            neededBy: null | string;
+        };
+        PortalSubmissionDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: null | string;
+        };
+        PortalSubmissionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            linkId: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierName: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            kind: string;
+            /** Format: uuid */
+            rfqId: null | string;
+            rfqNumber: null | string;
+            /** Format: uuid */
+            orderId: null | string;
+            orderNumber: null | string;
+            content: components["schemas"]["JsonElement"];
+            state: string;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: uuid */
+            decidedBy: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            /** Format: uuid */
+            resultId: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            acceptRefusal: null | string;
+            declineRefusal: null | string;
+            pricesHidden: boolean;
+        };
+        PortalSubmissionsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PortalSubmissionDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        PortalViewCommand: {
+            token: string;
+        };
+        PortalViewDto: {
+            schemaVersion: string;
+            supplierName: string;
+            /** Format: date-time */
+            expiresAt: string;
+            allowQuotes: boolean;
+            allowInvoices: boolean;
+            rfqs: components["schemas"]["PortalRfqDto"][];
+            orders: components["schemas"]["PortalOrderDto"][];
+            submissions: components["schemas"]["PortalOwnSubmissionDto"][];
+        };
         PortSofFinalizationDto: {
             /** Format: uuid */
             recordId: string;
@@ -32155,6 +36072,119 @@ export interface components {
             /** Format: uuid */
             replacesRevisionId?: null | string;
         };
+        PurchaseEventDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            reason: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        PurchaseLimit: {
+            role: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            currency: string;
+            maximumAmount: string;
+        };
+        PurchaseLimitContent: {
+            title: string;
+            basis: string;
+            limits: components["schemas"]["PurchaseLimit"][];
+            receiptTolerancePercent?: null | string;
+        };
+        PurchaseLimitDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+        };
+        PurchaseLimitSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["PurchaseLimitContent"];
+        };
+        PurchaseLimitsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PurchaseLimitSetDto"][];
+            roles: string[];
+            currencies: string[];
+            vessels: components["schemas"]["IdeaVesselDto"][];
+            canDraft: boolean;
+            canApprove: boolean;
+        };
+        PurchaseLimitSetDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            content: components["schemas"]["PurchaseLimitContent"];
+            provenance: string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            approvalReason: null | string;
+            /** Format: uuid */
+            endedBy: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            endReason: null | string;
+            /** Format: uint32 */
+            version: number;
+            canEdit: boolean;
+            approveRefusal: null | string;
+            withdrawRefusal: null | string;
+        };
+        PurchaseStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            action: string;
+            reason: null | string;
+        };
+        PushDeviceDto: {
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            state: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastSentAt: null | string;
+            /** Format: date-time */
+            revokedAt: null | string;
+            revokeReason: null | string;
+            /** Format: uint32 */
+            version: number;
+        };
+        PushStatusDto: {
+            state: string;
+            publicKey: null | string;
+            devices: components["schemas"]["PushDeviceDto"][];
+            /** Format: int32 */
+            maxDevices: number;
+            muteCodes: string[];
+        };
+        PushSubscriptionCommand: {
+            /** Format: uuid */
+            id: string;
+            endpoint: string;
+            p256dh: string;
+            auth: string;
+            label: null | string;
+        };
+        PushSubscriptionRevokeCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
         QualificationCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -32260,12 +36290,135 @@ export interface components {
             sourceLocator: null | string;
             requireCredential?: null | boolean;
         };
+        QuotationCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            supplierId: string;
+            reference: string;
+            currency: string;
+            /** Format: date */
+            validUntil: string;
+            remarks: null | string;
+            lines: components["schemas"]["QuotationLineInput"][];
+        };
+        QuotationDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            supplierId: string;
+            /** Format: int32 */
+            sequence: number;
+            current: boolean;
+            reference: string;
+            currency: string;
+            /** Format: date */
+            validUntil: string;
+            remarks: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        QuotationLineInput: {
+            /** Format: int32 */
+            lineNo: number;
+            unitPrice: string;
+            /** Format: int32 */
+            leadTimeDays: null | number;
+            remarks: null | string;
+        };
         Raw: {
             /** Format: int32 */
             part: null | number;
             /** Format: int32 */
             total: null | number;
             samples: null | number[];
+        };
+        ReadinessChangeDto: {
+            /** Format: int64 */
+            sequence: number;
+            /** Format: date-time */
+            recordedAt: string;
+            /** Format: uuid */
+            actorId: null | string;
+            facts: components["schemas"]["ReadinessFactDto"][];
+        };
+        ReadinessChangesDto: {
+            /** Format: uuid */
+            vesselId: string;
+            kind: string;
+            /** Format: uuid */
+            recordId: string;
+            /** Format: int64 */
+            sequence: number;
+            waiting: boolean;
+            canConfirm: boolean;
+            blocked: null | string;
+            changes: components["schemas"]["ReadinessChangeDto"][];
+        };
+        ReadinessConfirmCommand: {
+            /** Format: int64 */
+            expectedSequence: number;
+            reason: string;
+        };
+        ReadinessFactDto: {
+            code: string;
+            before: null | string;
+            now: null | string;
+        };
+        ReadinessWaitingRef: {
+            kind: string;
+            /** Format: uuid */
+            recordId: string;
+        };
+        ReceiptCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            locationId: null | string;
+            deliveryNote: null | string;
+            /** Format: date-time */
+            receivedAt: string;
+            lines: components["schemas"]["ReceiptLineInput"][];
+        };
+        ReceiptDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            sequence: number;
+            /** Format: int32 */
+            orderRevision: number;
+            /** Format: uuid */
+            locationId: null | string;
+            location: null | string;
+            deliveryNote: null | string;
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            recordedAt: string;
+            lines: components["schemas"]["ReceiptLineDto"][];
+        };
+        ReceiptLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            received: string;
+            damaged: string;
+            accepted: string;
+            excess: string;
+            reasonCode: null | string;
+            note: null | string;
+            stocked: boolean;
+        };
+        ReceiptLineInput: {
+            /** Format: int32 */
+            lineNo: number;
+            received: string;
+            damaged: null | string;
+            reasonCode: null | string;
+            note: null | string;
         };
         RecognitionDecisionCommand: {
             /** Format: uint32 */
@@ -33267,6 +37420,26 @@ export interface components {
             applicability: null | components["schemas"]["RegulatoryCountDto"][];
             binding: null | components["schemas"]["RegulatoryCountDto"][];
         };
+        RelatedOrderDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            state: string;
+            supplier: string;
+            sameSupplier: boolean;
+            sameItems: string[];
+            currency: string;
+            total: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        RelatedOrdersDto: {
+            /** Format: int32 */
+            days: number;
+            /** Format: int32 */
+            total: number;
+            items: components["schemas"]["RelatedOrderDto"][];
+        };
         ReliabilityAnalyticsRow: {
             assetCode: null | string;
             assetName: null | string;
@@ -33534,6 +37707,98 @@ export interface components {
             current: boolean;
             /** Format: date-time */
             savedAt: string;
+        };
+        RequisitionContent: {
+            title: string;
+            notes: null | string;
+            lines: components["schemas"]["RequisitionLineInput"][];
+        };
+        RequisitionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            number: string;
+            title: string;
+            notes: null | string;
+            state: string;
+            origin: string;
+            /** Format: uuid */
+            originId: null | string;
+            lines: components["schemas"]["RequisitionLineDto"][];
+            missing: string[];
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            canQuote: boolean;
+            history: components["schemas"]["PurchaseEventDto"][];
+        };
+        RequisitionLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: uuid */
+            itemId: null | string;
+            itemCode: null | string;
+            itemName: null | string;
+            description: null | string;
+            quantity: null | string;
+            unit: null | string;
+            /** Format: date */
+            neededBy: null | string;
+            urgency: null | string;
+            costCentre: null | string;
+            notes: null | string;
+            ordered: string;
+            accepted: string;
+        };
+        RequisitionLineInput: {
+            /** Format: uuid */
+            itemId: null | string;
+            description: null | string;
+            quantity: null | string;
+            unit: null | string;
+            /** Format: date */
+            neededBy: null | string;
+            urgency: null | string;
+            costCentre: null | string;
+            notes: null | string;
+        };
+        RequisitionOrigin: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+        };
+        RequisitionSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["RequisitionContent"];
+            origin: null | components["schemas"]["RequisitionOrigin"];
+        };
+        RequisitionsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["RequisitionDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            urgencies: string[];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         ResetPasswordCommand: {
             token: null | string;
@@ -34111,6 +38376,81 @@ export interface components {
             usePolicy: string;
             truncated: boolean;
         };
+        RfqDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            number: string;
+            /** Format: uuid */
+            requisitionId: string;
+            requisitionNumber: string;
+            state: string;
+            /** Format: date */
+            dueOn: null | string;
+            comparisonCurrency: null | string;
+            notes: null | string;
+            suppliers: components["schemas"]["SupplierRefDto"][];
+            lines: components["schemas"]["RfqLineDto"][];
+            pricesWithheld: boolean;
+            quotations: components["schemas"]["QuotationDto"][];
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            canQuote: boolean;
+            canAward: boolean;
+            canOrder: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["PurchaseEventDto"][];
+        };
+        RfqLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            /** Format: uuid */
+            itemId: null | string;
+            description: string;
+            quantity: string;
+            unit: string;
+            /** Format: date */
+            neededBy: null | string;
+            comparisonCurrency: null | string;
+            complete: boolean;
+            offers: components["schemas"]["OfferDto"][];
+            award: null | components["schemas"]["AwardDto"];
+        };
+        RfqSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            requisitionId: string;
+            lines: number[];
+            suppliers: string[];
+            /** Format: date */
+            dueOn: null | string;
+            comparisonCurrency: null | string;
+            notes: null | string;
+        };
+        RfqsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["RfqDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            currencies: string[];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         RiskAcknowledgementDto: {
             /** Format: uuid */
             actorId: string;
@@ -34610,6 +38950,52 @@ export interface components {
             actorId: string;
             /** Format: date-time */
             savedAt: string;
+        };
+        RiskStarterCopyCommand: {
+            /** Format: uuid */
+            id: string;
+            starterCode: string;
+            code: string;
+        };
+        RiskStarterCopyDto: {
+            /** Format: uuid */
+            id: string;
+            starterCode: string;
+            starterVersion: string;
+            targetKind: string;
+            /** Format: uuid */
+            targetId: string;
+            targetCode: null | string;
+            /** Format: int64 */
+            targetRevision: null | number;
+            targetStatus: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            copiedAt: string;
+        };
+        RiskStarterDto: {
+            code: string;
+            kind: string;
+            version: string;
+            title: string;
+            workType: string;
+            sourceNotes: string[];
+            /** Format: int32 */
+            likelihoods: number;
+            /** Format: int32 */
+            severities: number;
+            /** Format: int32 */
+            hazardCount: number;
+            method: null | components["schemas"]["RiskMethodContent"];
+            template: null | components["schemas"]["RiskTemplateContent"];
+        };
+        RiskStarterListDto: {
+            items: components["schemas"]["RiskStarterDto"][];
+            copies: components["schemas"]["RiskStarterCopyDto"][];
+            canCopyMethods: boolean;
+            canCopyTemplates: boolean;
+            qualification: string;
         };
         RiskStopCondition: {
             /** Format: uuid */
@@ -35311,6 +39697,8 @@ export interface components {
             state: string;
             reason: string;
             blocking: boolean;
+            /** @default false */
+            waiting: boolean;
         };
         SafetyEventBlockerSnapshot: {
             /** Format: uuid */
@@ -35515,6 +39903,8 @@ export interface components {
             vesselName: string;
             canEdit: boolean;
             canWithdraw: boolean;
+            /** @default false */
+            waiting: boolean;
         };
         SafetyEventMessageCommand: {
             /** Format: uuid */
@@ -35985,6 +40375,198 @@ export interface components {
         SecretReference: {
             secretId: string;
             versionRef: string;
+        };
+        SelfAppraisalDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+            state: string;
+            acknowledgement: null | string;
+        };
+        SelfAssignmentDto: {
+            /** Format: uuid */
+            id: string;
+            vesselCode: string;
+            vesselName: string;
+            positionCode: null | string;
+            rank: null | string;
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+            status: string;
+        };
+        SelfCorrectionRequestDto: {
+            /** Format: uuid */
+            id: string;
+            field: string;
+            requested: string;
+            state: string;
+            decisionNote: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uint32 */
+            version: number;
+        };
+        SelfCredentialDraftDto: {
+            /** Format: uuid */
+            id: string;
+            certificateType: string;
+            certificateNumber: null | string;
+            issuer: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            state: string;
+            expiry: string;
+            fileState: string;
+            reviewReason: null | string;
+            /** Format: date-time */
+            reviewedAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uint32 */
+            version: number;
+            canWithdraw: boolean;
+            canUpload: boolean;
+        };
+        SelfCredentialDto: {
+            /** Format: uuid */
+            id: string;
+            certificateType: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            verification: string;
+            expiry: string;
+            /** Format: int32 */
+            daysLeft: null | number;
+        };
+        SelfPayrollDto: {
+            schemaVersion: string;
+            linkState: string;
+            statements: components["schemas"]["PayrollStatementDto"][];
+            allotments: components["schemas"]["AllotmentDto"][];
+            expenses: components["schemas"]["ExpenseClaimDto"][];
+            currencies: string[];
+        };
+        SelfPersonalDto: {
+            nameState: string;
+            fullName: null | string;
+            employeeNo: null | string;
+            detailState: string;
+            nationality: null | string;
+            /** Format: date */
+            dateOfBirth: null | string;
+            /** Format: date */
+            passportExpiry: null | string;
+            /** Format: date */
+            seamanBookExpiry: null | string;
+            /** Format: date */
+            medicalExpiry: null | string;
+            preferredLanguage: null | string;
+            contactPhone: null | string;
+            email: null | string;
+            emergencyContact: null | string;
+        };
+        SelfProfileDto: {
+            linkState: string;
+            personal: null | components["schemas"]["SelfPersonalDto"];
+            credentials: components["schemas"]["SelfCredentialDto"][];
+            drafts: components["schemas"]["SelfCredentialDraftDto"][];
+            requests: components["schemas"]["SelfCorrectionRequestDto"][];
+            rest: components["schemas"]["SelfRestRecordDto"][];
+            appraisals: components["schemas"]["SelfAppraisalDto"][];
+            assignments: components["schemas"]["SelfAssignmentDto"][];
+            rotation: components["schemas"]["SelfRotationDto"][];
+            canUploadFiles: boolean;
+            /** Format: int64 */
+            maxBytes: number;
+            allowedTypes: string[];
+            correctionFields: string[];
+            qualifications: string[];
+        };
+        SelfRestRecordDto: {
+            /** Format: uuid */
+            id: string;
+            vesselCode: string;
+            /** Format: date-time */
+            coverageStart: string;
+            /** Format: date-time */
+            coverageEnd: string;
+            state: string;
+            /** Format: int64 */
+            workSeconds: number;
+            /** Format: int64 */
+            restSeconds: number;
+            /** Format: int64 */
+            unknownSeconds: number;
+        };
+        SelfRotationDto: {
+            /** Format: uuid */
+            id: string;
+            vesselCode: string;
+            planningReason: string;
+            /** Format: date */
+            plannedReliefOn: null | string;
+            /** Format: date */
+            proposedFrom: null | string;
+            /** Format: date */
+            proposedTo: null | string;
+            state: string;
+        };
+        SelfServiceFileAccessDto: {
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        SelfServiceReviewDraftDto: {
+            /** Format: uuid */
+            id: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            certificateType: string;
+            certificateNumber: null | string;
+            issuer: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            state: string;
+            fileState: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uint32 */
+            version: number;
+            canReview: boolean;
+            canOpenFile: boolean;
+        };
+        SelfServiceReviewPageDto: {
+            drafts: components["schemas"]["SelfServiceReviewDraftDto"][];
+            requests: components["schemas"]["SelfServiceReviewRequestDto"][];
+            readsDrafts: boolean;
+            readsRequests: boolean;
+        };
+        SelfServiceReviewRequestDto: {
+            /** Format: uuid */
+            id: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            field: string;
+            requested: string;
+            state: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uint32 */
+            version: number;
+            canDecide: boolean;
         };
         ServiceAuthorizationReference: {
             /** Format: uuid */
@@ -36645,6 +41227,239 @@ export interface components {
             expectedVersion: number;
             content: components["schemas"]["SimopsReviewContent"];
         };
+        SmsReviewActionDto: {
+            /** Format: uuid */
+            id: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            ownerId: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            overdue: boolean;
+            steps: string[];
+            history: components["schemas"]["SmsReviewActionStepDto"][];
+        };
+        SmsReviewActionStepDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: uuid */
+            ownerId: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            reason: null | string;
+            /** Format: uuid */
+            documentId: null | string;
+            evidence: null | components["schemas"]["SmsReviewEvidenceDto"];
+            /** Format: date-time */
+            savedAt: string;
+        };
+        SmsReviewContent: {
+            /** Format: date */
+            periodFrom: null | string;
+            /** Format: date */
+            periodTo: null | string;
+            sections: components["schemas"]["SmsReviewSection"][];
+            findings: components["schemas"]["SmsReviewFinding"][];
+            recommendations: components["schemas"]["SmsReviewRecommendation"][];
+            evidence: components["schemas"]["SmsReviewEvidence"][];
+            conclusion: null | string;
+        };
+        SmsReviewCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            content: components["schemas"]["SmsReviewContent"];
+        };
+        SmsReviewDocumentDto: {
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            title: null | string;
+            href: null | string;
+        };
+        SmsReviewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int32 */
+            edition: number;
+            hash: null | string;
+            content: components["schemas"]["SmsReviewContent"];
+            /** Format: date */
+            reviewedOn: null | string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            evidence: components["schemas"]["SmsReviewEvidenceDto"][];
+            documents: components["schemas"]["SmsReviewDocumentDto"][];
+            actions: components["schemas"]["SmsReviewActionDto"][];
+            editions: components["schemas"]["SmsReviewEditionDto"][];
+            history: components["schemas"]["SmsReviewHistoryDto"][];
+            contentHidden: boolean;
+        };
+        SmsReviewDueRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            dueState: string;
+            /** Format: date */
+            lastReviewedOn: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: int32 */
+            intervalDays: null | number;
+            /** Format: int64 */
+            ruleRevision: null | number;
+        };
+        SmsReviewEditionDto: {
+            /** Format: int32 */
+            edition: number;
+            /** Format: uuid */
+            submittedBy: string;
+            /** Format: date-time */
+            submittedAt: string;
+            hash: string;
+            content: components["schemas"]["SmsReviewContent"];
+        };
+        SmsReviewEvidence: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            section: null | string;
+            /** Format: int64 */
+            revision: null | number;
+        };
+        SmsReviewEvidenceDto: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            state: string;
+            /** Format: int64 */
+            revision: null | number;
+            href: null | string;
+        };
+        SmsReviewFinding: {
+            /** Format: uuid */
+            id: string;
+            section: string;
+            text: null | string;
+        };
+        SmsReviewFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int32 */
+            edition: number;
+            /** Format: date */
+            periodFrom: null | string;
+            /** Format: date */
+            periodTo: null | string;
+            /** Format: date */
+            reviewedOn: null | string;
+            /** Format: int32 */
+            deficiencies: null | number;
+            /** Format: int32 */
+            recommendations: null | number;
+            /** Format: int32 */
+            awaitingAnswer: number;
+            /** Format: int32 */
+            openActions: number;
+            /** Format: int32 */
+            overdueActions: number;
+            canEdit: boolean;
+            canWithdraw: boolean;
+            /** Format: date-time */
+            savedAt: string;
+            contentHidden: boolean;
+        };
+        SmsReviewHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int32 */
+            edition: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        SmsReviewOptionsDto: {
+            evidence: components["schemas"]["SmsReviewEvidenceDto"][];
+            documents: components["schemas"]["SmsReviewDocumentDto"][];
+            truncated: boolean;
+            people: components["schemas"]["SafetyPersonDto"][];
+        };
+        SmsReviewRecommendation: {
+            /** Format: uuid */
+            id: string;
+            section: string;
+            text: null | string;
+            /** Format: uuid */
+            findingId: null | string;
+            /** Format: uuid */
+            documentId: null | string;
+        };
+        SmsReviewRecommendationCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+            /** Format: uuid */
+            ownerId: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: uuid */
+            documentId: null | string;
+            evidenceKind?: null | string;
+            /** Format: uuid */
+            evidenceId?: null | string;
+        };
+        SmsReviewSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["SmsReviewContent"];
+        };
+        SmsReviewSection: {
+            code: string;
+            result: null | string;
+            companyReference: null | string;
+            remarks: null | string;
+        };
+        SmsReviewStepCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
+        };
         Source: {
             code: string;
             state: string;
@@ -36655,6 +41470,35 @@ export interface components {
             ruleId: string;
             qualificationHash: string;
             sourceHash: string;
+        };
+        SpareStockLinkCommand: {
+            /** Format: uuid */
+            itemId: string;
+        };
+        SpareStockLinkDto: {
+            /** Format: uuid */
+            spareId: string;
+            /** Format: uuid */
+            vesselId: string;
+            partNumber: string;
+            name: string;
+            unit: string;
+            /** Format: uuid */
+            linkedItemId: null | string;
+            /** Format: date-time */
+            linkedAt: null | string;
+            balance: null | string;
+            canLink: boolean;
+        };
+        SpareStockLinksDto: {
+            schemaVersion: string;
+            items: components["schemas"]["SpareStockLinkDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
         };
         SpareStockProjection: {
             state: string;
@@ -36752,6 +41596,259 @@ export interface components {
             sourceId: string;
             cells: string[];
             withheld: string[];
+        };
+        StockBalanceDto: {
+            /** Format: uuid */
+            locationId: string;
+            locationCode: string;
+            locationName: string;
+            locationActive: boolean;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            vesselName: null | string;
+            /** Format: uuid */
+            itemId: string;
+            item: components["schemas"]["SupplyItemDto"];
+            balance: null | string;
+            /** Format: int64 */
+            sequence: number;
+            minimum: null | string;
+            maximum: null | string;
+            /** Format: uint32 */
+            levelVersion: number;
+            state: string;
+            canWrite: boolean;
+        };
+        StockBalancesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["StockBalanceDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            canWriteShore: boolean;
+            showsShore: boolean;
+            coverage: string[];
+        };
+        StockLevelSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            itemId: string;
+            minimum: null | string;
+            maximum: null | string;
+        };
+        StockLocationDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            vesselName: null | string;
+            /** Format: uuid */
+            parentId: null | string;
+            parent: null | string;
+            code: string;
+            name: string;
+            status: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            canWrite: boolean;
+            deactivateRefusal: null | string;
+        };
+        StockLocationSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            code: string;
+            name: string;
+            /** Format: uuid */
+            parentId: null | string;
+        };
+        StockLocationsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["StockLocationDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            canWriteShore: boolean;
+            showsShore: boolean;
+            coverage: string[];
+        };
+        StockMovementCommand: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: uuid */
+            locationId: string;
+            /** Format: uuid */
+            itemId: string;
+            quantity: string;
+            /** Format: int64 */
+            expectedSequence: number;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: uuid */
+            toLocationId: null | string;
+            reason: null | string;
+            /** Format: uuid */
+            workOrderId: null | string;
+        };
+        StockMovementDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            /** Format: uuid */
+            locationId: string;
+            /** Format: uuid */
+            itemId: string;
+            /** Format: int64 */
+            sequence: number;
+            kind: string;
+            quantity: string;
+            balanceAfter: string;
+            unit: string;
+            reason: null | string;
+            /** Format: uuid */
+            groupId: string;
+            /** Format: uuid */
+            workOrderId: null | string;
+            /** Format: uuid */
+            receiptId: null | string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: date-time */
+            recordedAt: string;
+            /** Format: uuid */
+            actorId: string;
+        };
+        StockMovementsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["StockMovementDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        SupplierContact: {
+            name: string;
+            role: null | string;
+            email: null | string;
+            phone: null | string;
+        };
+        SupplierContent: {
+            code: string;
+            name: string;
+            currency: null | string;
+            categories: string[];
+            contacts: components["schemas"]["SupplierContact"][];
+            notes: null | string;
+        };
+        SupplierDto: {
+            /** Format: uuid */
+            id: string;
+            content: components["schemas"]["SupplierContent"];
+            status: string;
+            statusReason: null | string;
+            /** Format: date-time */
+            statusChangedAt: null | string;
+            fromList: boolean;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+        };
+        SupplierImportCommand: {
+            /** Format: uuid */
+            listId: string;
+        };
+        SupplierListStateDto: {
+            /** Format: uuid */
+            listId: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int32 */
+            pending: number;
+            /** Format: int32 */
+            known: number;
+            refused: string[];
+        };
+        SupplierRefDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            status: string;
+            currency: null | string;
+        };
+        SupplierSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["SupplierContent"];
+        };
+        SuppliersDto: {
+            schemaVersion: string;
+            items: components["schemas"]["SupplierDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            list: null | components["schemas"]["SupplierListStateDto"];
+            currencies: string[];
+            canWrite: boolean;
+        };
+        SupplyChoiceDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            unit: null | string;
+            quantity: null | string;
+            /** Format: uuid */
+            itemId: null | string;
+            /** Format: uuid */
+            supplierId: null | string;
+        };
+        SupplyChoicesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["SupplyChoiceDto"][];
+            /** Format: int32 */
+            total: number;
+        };
+        SupplyItemDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            unit: string;
+            active: boolean;
+        };
+        SupplyStatusCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            status: string;
+            reason: null | string;
+        };
+        SupplyStepDto: {
+            action: string;
+            refusal: null | string;
         };
         SupportContent: {
             subject: null | string;
@@ -37014,6 +42111,12 @@ export interface components {
         SystemStatus: {
             service: string;
             status: string;
+        };
+        TakeOverCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            locationId: null | string;
         };
         TechnicalRecordFailure: {
             code: string;
@@ -37974,6 +43077,7 @@ export interface components {
             towlineItemId: null | string;
             /** Format: uuid */
             emergencyReleaseItemId: null | string;
+            requiredEquipment?: null | string[];
         };
         TowageWeather: {
             windSpeedKn: null | string;
@@ -39362,6 +44466,157 @@ export interface components {
             /** Format: date-time */
             requestedEnd: null | string;
         };
+        TugWeatherAssessmentDto: {
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: uuid */
+            tugId: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            result: string;
+            reasons: string[];
+        };
+        TugWeatherCorrectCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            inputs: components["schemas"]["TugWeatherInputs"];
+            reason: string;
+        };
+        TugWeatherCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            jobId: string;
+            inputs: components["schemas"]["TugWeatherInputs"];
+        };
+        TugWeatherDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            /** Format: uuid */
+            jobId: string;
+            jobType: null | string;
+            operationArea: null | string;
+            state: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            inputs: components["schemas"]["TugWeatherInputs"];
+            /** Format: uuid */
+            createdBy: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            fresh: null | boolean;
+            canWrite: boolean;
+            canReview: boolean;
+            boundArea: null | string;
+            currentRequest: boolean;
+            history: null | components["schemas"]["TugWeatherHistoryDto"][];
+            withdrawal?: null | components["schemas"]["TugWeatherWithdrawalDto"];
+        };
+        TugWeatherHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: null | string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            inputs: components["schemas"]["TugWeatherInputs"];
+        };
+        TugWeatherInputs: {
+            kind: string;
+            source: string;
+            /** Format: date-time */
+            issuedAt: string;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: string;
+            location: string;
+            /** Format: double */
+            windKnots: null | number;
+            /** Format: double */
+            gustKnots: null | number;
+            /** Format: double */
+            waveMetres: null | number;
+            /** Format: double */
+            visibilityMiles: null | number;
+            /** Format: double */
+            currentKnots: null | number;
+            notes: null | string;
+        };
+        TugWeatherJobDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            jobType: null | string;
+            operationArea: null | string;
+            /** Format: date-time */
+            requestedStart: null | string;
+            /** Format: date-time */
+            requestedEnd: null | string;
+            canWrite: boolean;
+        };
+        TugWeatherPageDto: {
+            items: components["schemas"]["TugWeatherDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+            jobs: components["schemas"]["TugWeatherJobDto"][];
+            jobsTruncated: boolean;
+            /** Format: int64 */
+            limitRule: null | number;
+            /** Format: int32 */
+            maximumAgeMinutes: null | number;
+            /** Format: int32 */
+            observationAgeMinutes: null | number;
+            /** Format: int32 */
+            startWithinMinutes: null | number;
+            assessments: components["schemas"]["TugWeatherAssessmentDto"][];
+            /** Format: date-time */
+            asOf: string;
+        };
+        TugWeatherReviewCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+        };
+        TugWeatherWithdrawalDto: {
+            /** Format: uuid */
+            actorId: string;
+            reason: string;
+            /** Format: date-time */
+            requestedAt: string;
+            canConfirm: boolean;
+            canRefuse: boolean;
+        };
+        TugWeatherWithdrawCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        TugWeatherWithdrawDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+        };
         UatCatalogView: {
             version: string;
             scenarios: components["schemas"]["UatScenario"][];
@@ -39959,6 +45214,8 @@ export interface components {
             fleetGroup: null | components["schemas"]["FleetClassificationRefDto"];
             vesselType: null | components["schemas"]["FleetClassificationRefDto"];
             registryParticulars: components["schemas"]["VesselRegistryParticularsDto"];
+            /** @default false */
+            typeWaiting: boolean;
         };
         VesselStatusCommand: {
             status: null | string;
@@ -40420,6 +45677,134 @@ export interface components {
             canClose: boolean;
             portCalls: components["schemas"]["VoyagePortCallDto"][];
             portList: null | components["schemas"]["CompanyRuleRefDto"];
+        };
+        WageScaleContent: {
+            title: string;
+            currency: string;
+            proRataBasis: null | string;
+            notes: null | string;
+            lines: components["schemas"]["WageScaleLineInput"][];
+        };
+        WageScaleDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            seriesId: string;
+            /** Format: int32 */
+            versionNo: number;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            vesselName: null | string;
+            title: string;
+            currency: string;
+            proRataBasis: null | string;
+            notes: null | string;
+            state: string;
+            provenance: string;
+            lines: components["schemas"]["WageScaleLineDto"][];
+            missing: string[];
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            canEdit: boolean;
+            canRevise: boolean;
+            steps: components["schemas"]["SupplyStepDto"][];
+            history: components["schemas"]["PayrollEventDto"][];
+        };
+        WageScaleLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            rank: string;
+            component: string;
+            monthlyAmount: string;
+        };
+        WageScaleLineInput: {
+            rank: string;
+            component: string;
+            monthlyAmount: string;
+        };
+        WageScaleSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["WageScaleContent"];
+            /** Format: uuid */
+            revisesId?: null | string;
+        };
+        WageScalesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["WageScaleDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            currencies: string[];
+            components: string[];
+            bases: string[];
+            ranks: string[];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            canWriteShore: boolean;
+            showsShore: boolean;
+            coverage: string[];
+        };
+        WasteBalanceDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            tanks: components["schemas"]["WasteTankDto"][];
+            epi: components["schemas"]["WasteEpiRow"][];
+            records: components["schemas"]["EmissionRecordLinkDto"][];
+            /** Format: int32 */
+            pending: number;
+            soundingGaps: components["schemas"]["WasteSoundingGapDto"][];
+        };
+        WasteEpiRow: {
+            stream: string;
+            measure: string;
+            quantity: components["schemas"]["WasteQuantity"];
+            verified: boolean;
+            records: string[];
+        };
+        WasteQuantity: {
+            state: string;
+            quantity: null | string;
+            unit: null | string;
+            reasons: string[];
+        };
+        WasteSoundingGapDto: {
+            tankId: string;
+            label: string;
+            missing: string[];
+        };
+        WasteTankDto: {
+            tankId: string;
+            label: string;
+            opening: components["schemas"]["WasteQuantity"];
+            closing: components["schemas"]["WasteQuantity"];
+            landed: components["schemas"]["WasteQuantity"];
+            incinerated: components["schemas"]["WasteQuantity"];
+            transferred: components["schemas"]["WasteQuantity"];
+            discharged: components["schemas"]["WasteQuantity"];
+            other: components["schemas"]["WasteQuantity"];
+            generated: components["schemas"]["WasteQuantity"];
+            verified: boolean;
+            records: string[];
         };
         WatchHandoverCommand: {
             /** Format: uuid */
@@ -41508,6 +46893,7 @@ export interface components {
             member: components["schemas"]["CrewMemberLabel"];
             result: components["schemas"]["WorkRestResult"];
             coverage: string;
+            verdict: null | components["schemas"]["CrewWorkRestFact"];
         };
         WorkRestView: {
             /** Format: uuid */
@@ -48783,6 +54169,162 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecommendationInboxDto"];
+                };
+            };
+        };
+    };
+    FinanceChoiceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceChoicesDto"];
+                };
+            };
+        };
+    };
+    SupplierPortalView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalViewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalViewDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SupplierPortalQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalQuoteCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalReceiptDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SupplierPortalInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalInvoiceCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalReceiptDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PayrollPersonChoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollChoicesDto"];
                 };
             };
         };
@@ -56676,6 +62218,246 @@ export interface operations {
             };
         };
     };
+    PushStatusRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushStatusDto"];
+                };
+            };
+        };
+    };
+    PushSubscriptionSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushStatusDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PushSubscriptionRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRevokeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushStatusDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    DueNoticeRuleList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueNoticeRuleListDto"];
+                };
+            };
+        };
+    };
+    DueNoticeRuleSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DueNoticeRuleCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueNoticeRuleDto"];
+                };
+            };
+        };
+    };
+    DueNoticeRuleDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DueNoticeRuleDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueNoticeRuleDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    DueNoticeDeliveryList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueNoticeEmissionPageDto"];
+                };
+            };
+        };
+    };
+    NoticePreferenceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticePreferenceDto"];
+                };
+            };
+        };
+    };
+    NoticePreferenceSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticePreferenceCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticePreferenceDto"];
+                };
+            };
+        };
+    };
     NoonDailyList: {
         parameters: {
             query?: never;
@@ -59185,6 +64967,148 @@ export interface operations {
         };
     };
     IssueDocumentFileAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListExpenseReceipts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileListDto"];
+                };
+            };
+        };
+    };
+    StageExpenseReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageFileCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDto"];
+                };
+            };
+        };
+    };
+    GetExpenseReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDto"];
+                };
+            };
+        };
+    };
+    DownloadExpenseReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UploadExpenseReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDto"];
+                };
+            };
+        };
+    };
+    IssueExpenseReceiptAccess: {
         parameters: {
             query?: never;
             header?: never;
@@ -65744,6 +71668,1486 @@ export interface operations {
             };
         };
     };
+    TugWeatherList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherPageDto"];
+                };
+            };
+        };
+    };
+    TugWeatherCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    TugWeatherDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+        };
+    };
+    TugWeatherCorrect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherCorrectCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    TugWeatherReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+        };
+    };
+    TugWeatherWithdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherWithdrawCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+        };
+    };
+    TugWeatherWithdrawDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherWithdrawDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+        };
+    };
+    ReadinessChangeRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                kind: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessChangesDto"];
+                };
+            };
+        };
+    };
+    ReadinessChangeConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                kind: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadinessConfirmCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessChangesDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    SmsReviewList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfSmsReviewFleetRow"];
+                };
+            };
+        };
+    };
+    SmsReviewCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsReviewCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SmsReviewDue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfSmsReviewDueRow"];
+                };
+            };
+        };
+    };
+    SmsReviewOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewOptionsDto"];
+                };
+            };
+        };
+    };
+    SmsReviewDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+        };
+    };
+    SmsReviewSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsReviewSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SmsReviewStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsReviewStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SmsReviewRecommendationStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                recommendationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsReviewRecommendationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionFactorSetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFactorSetsDto"];
+                };
+            };
+        };
+    };
+    EmissionFactorSetCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmissionFactorSetCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFactorSetDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionFactorProposalList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFactorProposalDto"][];
+                };
+            };
+        };
+    };
+    EmissionFactorSetRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFactorSetDto"];
+                };
+            };
+        };
+    };
+    EmissionFactorSetSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmissionFactorSetSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFactorSetDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionFactorSetStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmissionStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFactorSetDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionReportList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfEmissionReportRow"];
+                };
+            };
+        };
+    };
+    EmissionReportCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmissionReportCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionReportDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionReportRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionReportDto"];
+                };
+            };
+        };
+    };
+    EmissionReportSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmissionReportSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionReportDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionReportStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmissionStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionReportDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    EmissionSummaryRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vesselId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionSummaryDto"];
+                };
+            };
+        };
+    };
+    WasteBalanceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vesselId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WasteBalanceDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateListDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppraisalTemplateCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppraisalTemplateSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppraisalTemplateStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    CrewAppraisalOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalOptionsDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCrewAppraisalRow"];
+                };
+            };
+        };
+    };
+    CrewAppraisalCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewAppraisalCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewAppraisalSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalTrainingPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                needId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewAppraisalTrainingCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewAppraisalStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    CrewSelfProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfProfileDto"];
+                };
+            };
+        };
+    };
+    CrewCredentialDraftCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewCredentialDraftCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfCredentialDraftDto"];
+                };
+            };
+        };
+    };
+    CrewCredentialDraftUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfCredentialDraftDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewCredentialDraftWithdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewCredentialDraftWithdrawCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfCredentialDraftDto"];
+                };
+            };
+        };
+    };
+    CrewCorrectionRequestCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewCorrectionRequestCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfCorrectionRequestDto"];
+                };
+            };
+        };
+    };
+    CrewSelfServiceReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfServiceReviewPageDto"];
+                };
+            };
+        };
+    };
+    CrewCredentialDraftReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewCredentialDraftReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfServiceReviewDraftDto"];
+                };
+            };
+        };
+    };
+    CrewCredentialDraftFileAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfServiceFileAccessDto"];
+                };
+            };
+        };
+    };
+    CrewCredentialDraftFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewCorrectionRequestDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewCorrectionRequestDecideCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfServiceReviewRequestDto"];
+                };
+            };
+        };
+    };
+    RiskStarterList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskStarterListDto"];
+                };
+            };
+        };
+    };
+    RiskStarterCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskStarterCopyCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskStarterCopyDto"];
+                };
+            };
+        };
+    };
     SafetyEventOfflineInventory: {
         parameters: {
             query?: never;
@@ -71358,6 +78762,1908 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SupplierList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuppliersDto"];
+                };
+            };
+        };
+    };
+    SupplierRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDto"];
+                };
+            };
+        };
+    };
+    SupplierSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDto"];
+                };
+            };
+        };
+    };
+    SupplierStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyStatusCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDto"];
+                };
+            };
+        };
+    };
+    SupplierImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierImportCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierListStateDto"];
+                };
+            };
+        };
+    };
+    StockLocationList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationsDto"];
+                };
+            };
+        };
+    };
+    StockLocationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationDto"];
+                };
+            };
+        };
+    };
+    StockLocationSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockLocationSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationDto"];
+                };
+            };
+        };
+    };
+    StockBalanceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBalancesDto"];
+                };
+            };
+        };
+    };
+    StockBalanceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBalanceDto"];
+                };
+            };
+        };
+    };
+    StockMovementList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementsDto"];
+                };
+            };
+        };
+    };
+    StockMovementPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockMovementCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementDto"];
+                };
+            };
+        };
+    };
+    SpareStockLinkList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpareStockLinksDto"];
+                };
+            };
+        };
+    };
+    StockLocationStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplyStatusCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationDto"];
+                };
+            };
+        };
+    };
+    StockLevelSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockLevelSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBalanceDto"];
+                };
+            };
+        };
+    };
+    SpareStockLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpareStockLinkCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpareStockLinkDto"];
+                };
+            };
+        };
+    };
+    SupplyChoiceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyChoicesDto"];
+                };
+            };
+        };
+    };
+    PurchaseRequisitionList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisitionsDto"];
+                };
+            };
+        };
+    };
+    PurchaseRequisitionRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisitionDto"];
+                };
+            };
+        };
+    };
+    PurchaseRequisitionSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequisitionSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisitionDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseRequisitionStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisitionDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseRfqList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqsDto"];
+                };
+            };
+        };
+    };
+    PurchaseRfqRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqDto"];
+                };
+            };
+        };
+    };
+    PurchaseRfqSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfqSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseRfqStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseQuotationRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseAwardRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AwardCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    ExchangeRateList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRatesDto"];
+                };
+            };
+        };
+    };
+    ExchangeRateRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExchangeRateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrderList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrdersDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrderRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrderSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseOrderStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseOrderReceive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseOrderTakeOver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeOverCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseLimitList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseLimitsDto"];
+                };
+            };
+        };
+    };
+    PurchaseLimitSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseLimitSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseLimitSetDto"];
+                };
+            };
+        };
+    };
+    PurchaseLimitDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseLimitDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseLimitSetDto"];
+                };
+            };
+        };
+    };
+    FinanceSettingList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceSettingsDto"];
+                };
+            };
+        };
+    };
+    FinanceSettingSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceSettingSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceSettingSetDto"];
+                };
+            };
+        };
+    };
+    FinanceSettingDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceSettingDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceSettingSetDto"];
+                };
+            };
+        };
+    };
+    BudgetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetsDto"];
+                };
+            };
+        };
+    };
+    BudgetRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDto"];
+                };
+            };
+        };
+    };
+    BudgetSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    BudgetStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    InvoiceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicesDto"];
+                };
+            };
+        };
+    };
+    InvoiceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDto"];
+                };
+            };
+        };
+    };
+    InvoiceSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    InvoiceStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinanceStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PaymentRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SupplierPortalLinkList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinksDto"];
+                };
+            };
+        };
+    };
+    SupplierPortalLinkIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalLinkIssueCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinkDto"];
+                };
+            };
+        };
+    };
+    SupplierPortalLinkRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalLinkRevokeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinkDto"];
+                };
+            };
+        };
+    };
+    SupplierPortalSubmissionList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSubmissionsDto"];
+                };
+            };
+        };
+    };
+    SupplierPortalSubmissionDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalSubmissionDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSubmissionDto"];
+                };
+            };
+        };
+    };
+    WageScaleList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WageScalesDto"];
+                };
+            };
+        };
+    };
+    WageScaleRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WageScaleDto"];
+                };
+            };
+        };
+    };
+    WageScaleSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WageScaleSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WageScaleDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    WageScaleStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WageScaleDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PayrollStatementList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollStatementsDto"];
+                };
+            };
+        };
+    };
+    PayrollStatementRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollStatementDto"];
+                };
+            };
+        };
+    };
+    PayrollStatementSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollStatementSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollStatementDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PayrollStatementStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollStatementDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    ExpenseClaimList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseClaimsDto"];
+                };
+            };
+        };
+    };
+    ExpenseClaimRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseClaimDto"];
+                };
+            };
+        };
+    };
+    ExpenseClaimSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseClaimSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseClaimDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    ExpenseClaimStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseClaimDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PayrollSelf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfPayrollDto"];
+                };
+            };
+        };
+    };
+    AllotmentRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllotmentRequestCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllotmentDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    AllotmentEnd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllotmentEndCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllotmentDto"];
+                };
+            };
+        };
+    };
+    AllotmentList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllotmentsDto"];
+                };
+            };
+        };
+    };
+    AllotmentDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllotmentDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllotmentDto"];
                 };
             };
             /** @description Unprocessable Entity */

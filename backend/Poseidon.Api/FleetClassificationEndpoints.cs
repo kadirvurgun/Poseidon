@@ -344,6 +344,9 @@ public static class FleetClassificationEndpoints
                     db.FleetGroups.Add(new FleetGroup { TenantId = actor.TenantId, Id = resource, Code = code!, Name = name!, NameEn = nameEn, Description = description, DescriptionEn = descriptionEn });
                     break;
                 case Operation.Update:
+                    // Another code changes which requirements apply to the vessels of this type.
+                    if (target is VesselType && target.Code != code) foreach (var vessel in await db.Vessels.AsNoTracking().Where(v => v.VesselTypeId == resource).Select(v => v.Id).ToArrayAsync(http.RequestAborted))
+                        await ReadinessEasing.Note(db, ReadinessEasingPolicy.VesselType, vessel, vessel, new VesselTypeBefore(target.Code, resource), actor.Id, http.UtcNow(), http.RequestAborted);
                     target!.Code = code!; target.Name = name!;
                     if (target is FleetGroup group) { group.Description = description; group.NameEn = nameEn; group.DescriptionEn = descriptionEn; }
                     if (target is VesselType vesselType) vesselType.NameEn = nameEn;
@@ -455,6 +458,9 @@ public static class FleetClassificationEndpoints
         await using var transaction = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync(http.RequestAborted) : null;
         try
         {
+            // Requirements that name a vessel type stop or start to count with it: the earlier type counts until a second person confirms.
+            if (target.VesselTypeId != typeId) await ReadinessEasing.Note(db, ReadinessEasingPolicy.VesselType, id, id,
+                new VesselTypeBefore(await db.VesselTypes.AsNoTracking().Where(t => t.Id == target.VesselTypeId).Select(t => t.Code).SingleOrDefaultAsync(http.RequestAborted), target.VesselTypeId), actor.Id, http.UtcNow(), http.RequestAborted);
             target.FleetGroupId = groupId; target.VesselTypeId = typeId;
             db.Entry(target).Property(x => x.Version).OriginalValue = version;
             // An unchanged assignment is an audited touch with an xmin check.

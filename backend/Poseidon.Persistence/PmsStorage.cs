@@ -108,7 +108,7 @@ public sealed class PmsCommandReceipt : ITenantEntity
 
 internal static class PmsStorage
 {
-    internal static readonly string[] Operations = ["MeasurementPointSave", "MeasurementReadingRecord", "MaintenancePostpone", "MaintenancePostponementDecide"];
+    internal static readonly string[] Operations = ["MeasurementPointSave", "MeasurementReadingRecord", "MaintenancePostpone", "MaintenancePostponementDecide", "ReadinessChangeConfirm"];
 
     internal static void Configure(ModelBuilder model)
     {

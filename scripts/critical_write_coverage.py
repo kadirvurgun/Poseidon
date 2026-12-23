@@ -22,6 +22,8 @@ REASONS = frozenset({'PREPARATION_COMMAND', 'FILE_TRANSPORT', 'OFFLINE_LIFECYCLE
                      'REGULATORY_WORKFLOW', 'HUMAN_REVIEW_WORKFLOW', 'SOURCE_QUALIFICATION'})
 ENV_PREFIX = 'POSEIDON_CRITICAL_WRITE_COVERAGE_'
 MAX_REPORT_BYTES = 262144
+# The scope contract is a reviewed repository file, not a captured report; it grows with every command route.
+MAX_CONTRACT_BYTES = 4 * 1024 * 1024
 MAX_REPORTS = 4096
 MAX_TOTAL_BYTES = 32 * 1024 * 1024
 OPERATION = re.compile(r'[A-Z][A-Za-z0-9]{0,95}\Z', re.ASCII)
@@ -194,7 +196,7 @@ def prepare(root, scope):
     root = Path(root).absolute()
     contract = root / 'contracts/security/s1-current-scope.v1.json'
     try:
-        raw, definition = _read(contract)
+        raw, definition = _read(contract, MAX_CONTRACT_BYTES)
     except OSError:
         raise CoverageInputError('CURRENT_SCOPE_CONTRACT_UNAVAILABLE') from None
     denominator(definition)
@@ -267,7 +269,7 @@ def evaluate_union(runs, native_scope_passed):
         if len({item.run_id for item in runs}) != len(runs) or len({item.directory for item in runs}) != len(runs):
             raise CoverageInputError('INCONSISTENT_RUN_BINDING')
         verify_target(run)
-        raw, definition = _read(run.contract)
+        raw, definition = _read(run.contract, MAX_CONTRACT_BYTES)
         raw_contract_text = raw.decode('utf-8')
         if hashlib.sha256(raw).hexdigest() != run.contract_sha256:
             raise CoverageInputError('CONTRACT_DIGEST_MISMATCH')

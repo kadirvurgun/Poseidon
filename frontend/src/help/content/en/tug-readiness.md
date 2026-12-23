@@ -24,7 +24,7 @@ The readiness gate assesses a tug assignment's operational readiness from source
 1. Read the state badge on the **Assessment** line. The note next to it says "Advisory, not a GO decision."
 2. Check **Required bollard pull (t)**, **Verified available bollard pull (t)** and **Bollard pull margin (t)**. A missing value shows "Unknown".
 3. Review the codes under **Critical blockers**, **Review reasons** and **Conditions**.
-4. In the category table, see the result of each category (Crew, Towage competence, Equipment, Tow equipment, PMS and defects, Certificates, Communication, Weather, Bollard pull margin, Assignment, Towage risk and briefing). For detail, read the reason codes in the **Source checks** table.
+4. In the category table, see the result of each category (Crew, Towage competence, Equipment, Tow equipment, PMS and defects, Certificates, Communication, Weather, Bollard pull margin, Assignment, Towage risk and briefing). For detail, read the reasons in the **Source checks** table. **Weather records** in the Weather row opens the weather written down for this job.
 5. If you hold decision authority, choose **NO-GO** or **GO** in the **Record Master decision** form, enter your **Appointment** and a **Reason**, and press **Record**.
 6. See recorded decisions in the **Master decisions** list.
 
@@ -48,5 +48,8 @@ The readiness gate assesses a tug assignment's operational readiness from source
 - **"The outcome is uncertain" message:** **Retry** sends the same command.
 - **Unexpected readiness:** open the category table and source check reasons; review them with the control owner or subject-matter expert (13.03 §10).
 - **No authorization:** check your role, tug and appointment context; contact your tenant administrator if needed (13.03 §10).
+- **A change waits for a second person:** one person made the readiness checks ask for less. The earlier state counts until another person confirms.
+- **Who confirms:** anybody who did not write the change and has the right for that record. A second account of the same person does not count.
+- **A small crew:** the person who confirms does not have to be on board. The technical, crewing or safety office ashore confirms on the same page. When it is not known who wrote a change, anybody with the right can confirm it.
 
 ## Related pages

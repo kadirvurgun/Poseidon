@@ -83,7 +83,10 @@ public sealed partial class DirectoryWorkspaceTests
         var proposedPath = $"person-accounts/{proposed.GetProperty("id").GetGuid()}";
         Assert.Equal("separation_of_duties", await HrStepRefused(third, proposedPath + "/decision", proposed, "Approve", HttpStatusCode.Forbidden));
         await HrStep(author, proposedPath + "/status", proposed, "Cancel", "EnteredByMistake");
+        // NP-01/02 safety QA6: the approver of a link needs an active link of its own and the proposer a person; HR set both up before (test-side precondition).
+        await HrLinkPrecondition(HrApprover, active: true); await HrLinkPrecondition(actorId, active: false);
         var firstLink = await Link(author, approver, one, HrEditor); var secondLink = await Link(approver, third, two, actorId);
+        await HrEndLinkPrecondition(HrApprover); // the approver answers no own shifts below
         Assert.Equal("hr_account_link_exists", await HrRefused(author, "person-accounts", new { employmentId = one, accountId = HrApprover }, HttpStatusCode.Conflict));
         Assert.Equal(2, (await HrGet(author, $"hr/person-accounts?employmentId={one}")).GetProperty("items").GetArrayLength());
 

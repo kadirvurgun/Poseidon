@@ -110,6 +110,7 @@ public static class TugReadinessEndpoints
             if (assessment.Outcome.Hash != command.ExpectedAssessmentHash) return await TugReadinessHttp.Fail(h, Decide, 409, "assessment_stale", p.Id);
             var refusal = TugReadinessDecisionPolicy.Refusal(command.Decision, assessment.Outcome.State, command.Reason);
             if (refusal != null) return await TugReadinessHttp.Fail(h, Decide, refusal == "tug_go_not_permitted" ? 422 : 400, refusal, p.Id);
+            if (command.Decision == "GO" && await TugWeatherReader.TookAdverseAway(db, p, a.Id, ct) is { } removed) return await TugReadinessHttp.Fail(h, Decide, removed == TugWeatherReader.RemovedByDecider ? 403 : 409, removed, p.Id);
             var decision = new TugReadinessDecision { TenantId = a.TenantId, VesselId = vessel, Id = Guid.NewGuid(), AssignmentId = p.Id, AssignmentRevision = p.Revision,
                 TugId = p.TugId, Decision = command.Decision, AssessedState = assessment.Outcome.State, AssessmentHash = assessment.Outcome.Hash, Reason = command.Reason,
                 ActorId = a.Id, AuthorityId = grant.Id, Duty = grant.Duty, RecordedAt = now };
@@ -234,7 +235,9 @@ public static class TugReadinessEndpoints
                 return Results.Ok(new TowEquipmentVerificationDto(saved.Id, saved.ItemRevision, saved.Outcome, saved.Reason, saved.Duty, saved.RecordedAt, saved.ActorId));
             }
             if (item.Version != command.ExpectedVersion || item.Revision != command.ExpectedRevision) return await TugReadinessHttp.Fail(h, EquipmentCommand, 409, "version_conflict", id);
-            if (item.ActorId == a.Id || await db.TowEquipmentRevisions.AnyAsync(r => r.ItemId == id && r.VesselId == tug && r.ActorId == a.Id, ct)) return await TugReadinessHttp.Fail(h, EquipmentCommand, 403, "separation_of_duties", id);
+            // NP-02 QA5: compared both ways; the verifier and every writer of the item must be linked to persons (PersonAccounts.Distinct).
+            if (await PersonAccounts.Distinct(db, a.Id, [item.ActorId, .. await db.TowEquipmentRevisions.Where(r => r.ItemId == id && r.VesselId == tug).Select(r => (Guid?)r.ActorId).Distinct().ToArrayAsync(ct)], ct) is { } distinct)
+                return await TugReadinessHttp.Fail(h, EquipmentCommand, PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct, id);
             var now = TugReadinessHttp.Now(h);
             var verification = new TowEquipmentVerification { TenantId = a.TenantId, VesselId = tug, Id = Guid.NewGuid(), ItemId = item.Id, ItemRevision = item.Revision,
                 Outcome = command.Outcome, Reason = command.Reason, ActorId = a.Id, AuthorityId = grant.Id, Duty = grant.Duty, RecordedAt = now };

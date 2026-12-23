@@ -68,6 +68,9 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
                 // A requirement counts when its period touches the dates; without dates it always counts.
                 (r.EffectiveFrom == null || r.EffectiveFrom <= window.To) && (r.EffectiveTo == null || r.EffectiveTo >= window.From))
                 .OrderBy(r => r.Id).Take(201).ToArrayAsync(ct) : [];
+        // Retired, weakened or narrowed by one person: the earlier requirement still counts next to the new one.
+        var earlier = assignment.PositionId is { } held ? (await ReadinessEasing.Requirements(db, vessel, ct)).Where(r => r.Before.PositionId == held && (r.Before.EffectiveFrom == null || r.Before.EffectiveFrom <= window.To) &&
+            (r.Before.EffectiveTo == null || r.Before.EffectiveTo >= window.From)).ToArray() : [];
         var credentials = await db.Credentials.AsNoTracking().Where(c => c.VesselId == vessel && c.AssignmentId == assignment.Id && c.PersonId == assignment.PersonId)
             .OrderBy(c => c.Id).Take(101).ToArrayAsync(ct);
         var credentialIds = credentials.Select(c => c.Id).ToArray();
@@ -78,24 +81,39 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
         var recordIds = records.Select(r => r.Id).ToArray();
         var signOffs = (await db.CrewCompetenceSignOffs.AsNoTracking().Where(s => s.VesselId == vessel && recordIds.Contains(s.RecordId)).ToArrayAsync(ct))
             .GroupBy(s => s.RecordId).ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.Sequence).First());
+        // NP-02 safety QA8, finding 1: a credential verification or a competence sign-off counts only when the verifier and every declarer or recorder are distinct
+        // persons resolved by approved links (PersonAccounts.Counter, the reader form of the step), and the verifier is not the crew member it is about; an unattributed
+        // declaration or an unlinked account is UNKNOWN and never counts. A negative statement asks more of the reader and stays current as before.
+        var declarers = (await db.CredentialRevisions.AsNoTracking().Where(r => r.VesselId == vessel && credentialIds.Contains(r.CredentialId)).Select(r => new { r.CredentialId, r.ActorId }).Distinct().ToArrayAsync(ct))
+            .ToLookup(r => r.CredentialId, r => r.ActorId);
+        var recorders = (await CrewComplianceEndpoints.Recorders(db, recordIds, ct)).ToLookup(r => r.Record, r => (Guid?)r.Actor);
+        Guid[] deciders = [.. assertions.Values.Select(a => a.ActorId), .. signOffs.Values.Select(s => s.ActorId)];
+        var counts = await PersonAccounts.Counter(db, [.. deciders.Select(d => (Guid?)d), .. declarers.SelectMany(g => g), .. records.Select(r => (Guid?)r.ActorId), .. recorders.SelectMany(g => g)], ct);
+        var persons = await PersonAccounts.PersonsOf(db, deciders, ct);
+        bool Counts(Guid decider, Guid subject, IEnumerable<Guid?> involved) => counts(decider, involved) && !persons[decider].Contains(subject);
         var rest = await workRest.ReadAsync(vessel, assignment.Id, window, ct);
         var vesselType = await VesselTypes(vessel, ct);
         var inputs = new CrewEligibilityInputs(assignment.Id, assignment.PositionId, presence.State, window, assignment.From, assignment.To,
-            requirements.Length > 200 ? [] : requirements.Select(r => new CrewRequirementFact(r.Id, r.RequirementType, r.Reference, r.Mandatory, r.ValidityMonths,
-                r.VesselTypeScope, r.CargoScope, r.CompetenceLinkId, r.FamiliarizationLinkId)).ToArray(),
+            requirements.Length > 200 ? [] : [.. requirements.Select(r => new CrewRequirementFact(r.Id, r.RequirementType, r.Reference, r.Mandatory, r.ValidityMonths,
+                r.VesselTypeScope, r.CargoScope, r.CompetenceLinkId, r.FamiliarizationLinkId)), .. earlier.Select(r => new CrewRequirementFact(r.Id, r.Before.RequirementType, r.Before.Reference, r.Before.Mandatory,
+                r.Before.ValidityMonths, r.Before.VesselTypeScope, r.Before.CargoScope, r.Before.CompetenceLinkId, r.Before.FamiliarizationLinkId))],
             credentials.Take(100).Select(c => {
                 var a = assertions.GetValueOrDefault(c.Id);
                 var current = a != null && a.CredentialRevision == c.Revision &&
-                    CrewAuthorityResolver.StillValid(settings, c.TenantId, a.ActorId, a.AuthorityId, a.RoleId, CrewAuthorityResolver.CredentialVerification, vessel, now);
+                    CrewAuthorityResolver.StillValid(settings, c.TenantId, a.ActorId, a.AuthorityId, a.RoleId, CrewAuthorityResolver.CredentialVerification, vessel, now) &&
+                    (a.State != "Verified" || Counts(a.ActorId, c.PersonId, declarers[c.Id]));
                 return new CrewCredentialFact(c.Id, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, a?.State, current);
             }).ToArray(),
             records.Take(200).Select(r => {
                 var s = signOffs.GetValueOrDefault(r.Id);
                 var current = s != null && s.RecordRevision == r.Revision &&
-                    CrewAuthorityResolver.StillValid(settings, r.TenantId, s.ActorId, s.AuthorityId, s.RoleId, CrewAuthorityResolver.CompetenceAssessment, vessel, now);
+                    CrewAuthorityResolver.StillValid(settings, r.TenantId, s.ActorId, s.AuthorityId, s.RoleId, CrewAuthorityResolver.CompetenceAssessment, vessel, now) &&
+                    (s.Outcome != "CONFIRMED" || Counts(s.ActorId, r.PersonId, [r.ActorId, .. recorders[r.Id]]));
                 return new CrewCompetenceFact(r.Id, r.RequirementId, r.Kind, r.CompletedOn, r.ValidUntil, s?.Outcome, current);
-            }).ToArray(), rest, VesselTypeContext: vesselType.Code, KnownVesselTypes: vesselType.Known);
+            }).ToArray(), rest, VesselTypeContext: vesselType.Code, KnownVesselTypes: vesselType.Known, VesselTypeIdContext: vesselType.Id);
         var result = CrewEligibilityPolicy.Evaluate(inputs);
+        // One person gave the vessel another type: what applied to the earlier type counts as well.
+        foreach (var type in await PendingTypes(vessel, vesselType.Code, vesselType.Id, ct)) result = CrewEligibilityPolicy.Stricter(result, CrewEligibilityPolicy.Evaluate(inputs with { VesselTypeContext = type.Code, VesselTypeIdContext = type.Id }));
         // Truncated inputs can never be complete evidence.
         if (requirements.Length > 200 || credentials.Length > 100 || records.Length > 200)
             result = result with { State = result.State == CrewEligibilityStates.NotEligible ? result.State : CrewEligibilityStates.ReviewRequired,
@@ -103,23 +121,26 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
         return result;
     }
 
-    // RAD-004: the vessel's own catalog type (MD-02) is the context a requirement's vessel-type scope is matched against, and the
-    // tenant's catalog codes decide whether a different scope is a known other type (NOT_APPLICABLE) or unresolved free text.
+    // RAD-004: the vessel's own catalog type (MD-02) is the context a requirement's vessel-type scope is matched against. A scope that names a
+    // catalog type by id is resolved against the tenant's catalog ids (NOT_APPLICABLE for another type); free text only applies when it equals the own code.
     // A vessel without a type keeps every type-scoped requirement unknown (VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN).
     // Read once per vessel for the evaluator's (request) lifetime: a vessel evaluation reads it once, not per assignment.
     private const int MaxVesselTypes = 1000;
-    private readonly Dictionary<Guid, (string? Code, string[] Known)> vesselTypes = [];
-    internal async Task<(string? Code, string[] Known)> VesselTypes(Guid vessel, CancellationToken ct)
+    private readonly Dictionary<Guid, (string? Code, Guid? Id, Guid[] Known)> vesselTypes = [];
+    private readonly Dictionary<Guid, VesselTypeBefore[]> pendingTypes = [];
+    private async Task<VesselTypeBefore[]> PendingTypes(Guid vessel, string? code, Guid? id, CancellationToken ct) =>
+        pendingTypes.TryGetValue(vessel, out var known) ? known : pendingTypes[vessel] = await ReadinessEasing.VesselTypes(db, vessel, code, id, ct);
+    internal async Task<(string? Code, Guid? Id, Guid[] Known)> VesselTypes(Guid vessel, CancellationToken ct)
     {
         if (vesselTypes.TryGetValue(vessel, out var cached)) return cached;
-        var code = await (from v in db.Vessels.AsNoTracking().Where(v => v.Id == vessel)
+        var own = await (from v in db.Vessels.AsNoTracking().Where(v => v.Id == vessel)
             join t in db.VesselTypes.AsNoTracking() on new { v.TenantId, Id = v.VesselTypeId } equals new { t.TenantId, Id = (Guid?)t.Id }
-            select t.Code).SingleOrDefaultAsync(ct);
+            select new { t.Code, t.Id }).SingleOrDefaultAsync(ct);
         var known = await (from v in db.Vessels.AsNoTracking().Where(v => v.Id == vessel)
             join t in db.VesselTypes.AsNoTracking() on v.TenantId equals t.TenantId
-            orderby t.Code select t.Code).Take(MaxVesselTypes + 1).ToArrayAsync(ct);
+            orderby t.Id select t.Id).Take(MaxVesselTypes + 1).ToArrayAsync(ct);
         // A truncated catalog cannot prove that a scope is another known type: every differing scope stays unresolved.
-        var result = (code, known.Length > MaxVesselTypes ? Array.Empty<string>() : known);
+        var result = (own?.Code, own?.Id, known.Length > MaxVesselTypes ? Array.Empty<Guid>() : known);
         vesselTypes[vessel] = result;
         return result;
     }

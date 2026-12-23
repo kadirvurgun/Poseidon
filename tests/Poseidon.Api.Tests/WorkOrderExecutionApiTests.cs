@@ -23,8 +23,14 @@ public sealed partial class DirectoryWorkspaceTests
     }
     private string ExecutionPath(Guid id,string suffix="")=>$"work-orders/{id:D}/execution{suffix}?vessel={SeedVessel.Id:D}";
     private async Task<WorkOrderExecutionViewDto> ExecutionView(HttpClient client,Guid id)=>(await client.GetFromJsonAsync<WorkOrderExecutionViewDto>("/api/v1/"+ExecutionPath(id),Ct))!;
-    private async Task<HttpResponseMessage> ExecutionTransition(HttpClient client,WorkOrderExecutionDto current,string action,string? hash=null,string? reason=null,string[]? required=null,string? key=null) {
+    // NP-02 QA4: a verifier needs an approved person link. The helper gives the acting account its own person when it has none; the refusal without one is its own test.
+    private async Task<HttpResponseMessage> ExecutionTransition(HttpClient client,WorkOrderExecutionDto current,string action,string? hash=null,string? reason=null,string[]? required=null,string? key=null,bool linkVerifier=true) {
         await Token(client);
+        if(action=="VERIFY" && linkVerifier) {
+            var me=(await client.GetFromJsonAsync<EffectiveAccessDto>("/api/v1/access/me",Ct))!.ActorId;
+            bool linked;await using(var db=Db())linked=await db.HrPersonAccounts.AnyAsync(l=>l.AccountId==me && l.State=="Active" && l.ApprovedBy!=null,Ct);
+            if(!linked)await SamePerson(me);
+        }
         return await Send(client,ExecutionPath(current.WorkOrderId,"/transitions"),new WorkOrderExecutionTransitionCommand(current.WorkOrderId,action,current.Version,current.Revision,
             RequiredEvidence:required,ExpectedEvidenceHash:hash,ReasonCode:reason),key);
     }

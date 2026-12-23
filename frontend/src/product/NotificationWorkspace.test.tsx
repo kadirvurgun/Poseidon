@@ -1,3 +1,4 @@
+import { formatDay } from '../lib/datetime'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -23,7 +24,7 @@ it('shows scoped severity/source/due state and mandatory routing even when advis
   expect(screen.getByRole('heading', { name: 'Maintenance due' })).toBeVisible()
   expect(screen.getByText('Mandatory route · cannot be muted')).toBeVisible()
   expect(screen.getByRole('checkbox')).toBeChecked()
-  expect(detail.getByText('2026-11-05')).toBeVisible()
+  expect(detail.getByText(formatDay('2026-11-05'))).toBeVisible()
   expect(screen.getByText(/in-app delivery only/)).toBeVisible()
   expect(screen.queryByRole('button', { name: /mute critical/i })).not.toBeInTheDocument()
 })

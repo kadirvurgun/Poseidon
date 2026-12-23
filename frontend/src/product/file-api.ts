@@ -5,15 +5,20 @@ import type { components } from '../generated/api'
 export type FileRecord = Omit<components['schemas']['FileDto'], 'state' | 'length' | 'revision' | 'version'> & { state: 'Pending' | 'Receiving' | 'CleanTransport' | 'Abandoned' | 'SyntheticUnverified'; length: number; revision: number | null; version: number }
 export type DocumentOwner = { id: string; revision: number }
 export type PersonFileOwner = { type: 'Person'; assignment: string; kind: 'Photo' | 'Passport' | 'SeamanBook' | 'CertificateDocument'; revision: number; expiresOn: string | null }
-export type FileOwner = DocumentOwner | PersonFileOwner
-const route = (vessel: string, owner?: FileOwner) => {
-  if (!isGuid(vessel) || owner && (!Number.isSafeInteger(owner.revision) || owner.revision < 1)) return bad()
-  if (owner && 'type' in owner) {
+// NP-14 (QA): the private receipts of one crew expense claim; payroll rights open them, file rights alone do not.
+export type ExpenseReceiptOwner = { type: 'ExpenseClaim'; claim: string }
+export type FileOwner = DocumentOwner | PersonFileOwner | ExpenseReceiptOwner
+const route = (vessel: string, owner?: FileOwner): string => {
+  if (!isGuid(vessel)) return bad()
+  if (!owner) return `vessels/${vessel}/files`
+  if ('claim' in owner) return isGuid(owner.claim) ? `vessels/${vessel}/payroll-expenses/${owner.claim}/receipts` : bad()
+  if (!Number.isSafeInteger(owner.revision) || owner.revision < 1) return bad()
+  if ('type' in owner) {
     if (!isGuid(owner.assignment) || !['Photo', 'Passport', 'SeamanBook', 'CertificateDocument'].includes(owner.kind)) return bad()
     return `vessels/${vessel}/crew/${owner.assignment}/personal-files/${owner.kind}/versions/${owner.revision}`
   }
-  if (owner && !isGuid(owner.id)) return bad()
-  return `vessels/${vessel}/${owner ? `documents/${owner.id}/versions/${owner.revision}/` : ''}files`
+  if (!isGuid(owner.id)) return bad()
+  return `vessels/${vessel}/documents/${owner.id}/versions/${owner.revision}/files`
 }
 export const mimeForName = (name: string) => /\.png$/i.test(name) ? 'image/png' : /\.jpe?g$/i.test(name) ? 'image/jpeg' : /\.pdf$/i.test(name) ? 'application/pdf' : ''
 export type FilePage = Omit<components['schemas']['FileListDto'], 'items' | 'offset' | 'maxBytes'> & { items: FileRecord[]; offset: number; maxBytes: number; allowedTypes: string[] }
@@ -46,8 +51,10 @@ export const fileDetail = async (vessel: string, id: string, signal: AbortSignal
 }
 export type FileAttempt = { key: string; file: File; checksum: string }
 export async function stageFile(vessel: string, attempt: FileAttempt, csrf: string, signal: AbortSignal, owner?: FileOwner) {
-  const personal = owner && 'type' in owner ? owner : null
-  const name = personal ? (personal.kind === 'Photo' ? 'photo' : 'document') + (attempt.file.type === 'image/png' ? '.png' : attempt.file.type === 'image/jpeg' ? '.jpg' : '.pdf') : attempt.file.name
+  const personal = owner && 'type' in owner && owner.type === 'Person' ? owner : null, receipt = !!owner && 'claim' in owner
+  const extension = attempt.file.type === 'image/png' ? '.png' : attempt.file.type === 'image/jpeg' ? '.jpg' : '.pdf'
+  // Private files keep a fixed transport name, never the original (possibly medical) file name.
+  const name = personal ? (personal.kind === 'Photo' ? 'photo' : 'document') + extension : receipt ? 'receipt' + extension : attempt.file.name
   const command = { name, mime: attempt.file.type, length: attempt.file.size, checksum: attempt.checksum,
     ...(personal ? { expiresOn: personal.expiresOn } : {}) }
   return decodeFile(await request<unknown>(route(vessel, owner), signal, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': attempt.key }, body: JSON.stringify(command) }), vessel)

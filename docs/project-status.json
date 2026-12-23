@@ -19023,6 +19023,25 @@
     "uat_deploy": "NOT_DEPLOYED",
     "canonical_counts_changed": false
   },
+  "np_readiness_20261215": {
+    "status": "LOCAL_PACKAGE_NOT_ACCEPTED",
+    "branch": "feature/np-readiness-20261215",
+    "phase_report": [
+      "docs/phases/NP-01.md",
+      "docs/phases/NP-02.md"
+    ],
+    "source": "docs/analysis/nozzle-parity-plan-20261215.md",
+    "delivered": [
+      "NP-01",
+      "NP-02"
+    ],
+    "local_checks": "see docs/phases/NP-02.md",
+    "playwright": "NOT_RUN",
+    "independent_qa": "REJECTED at a2e06c31 and 02ce6291; findings fixed, recheck PENDING",
+    "required_ci": "NOT_RUN (not pushed)",
+    "uat_deploy": "NOT_DEPLOYED",
+    "canonical_counts_changed": false
+  },
   "product_ux_design_20261216": {
     "status": "DESIGN_04_MERGED_CI_GREEN_DEPLOYED_UAT_DESIGN_05_LOCAL_CI_PENDING_NOT_ACCEPTED",
     "accepted": false,
@@ -19075,5 +19094,50 @@
       "merge_commit": "59f6818f3936111985a864dbe5723f86370e5f36",
       "uat_tag": "uat-20261216-7687b36"
     }
+  },
+  "np_13_finance_20261221": {
+    "status": "LOCAL_AUTHORED_DB_TESTS_DEFERRED_NOT_ACCEPTED",
+    "accepted": false,
+    "accepted_story_points_added": 0,
+    "branch": "feature/np-finance-20261220",
+    "phase_report": "docs/phases/NP-13.md",
+    "deferred": [
+      "PostgreSQL integration tests (CI)",
+      "independent QA",
+      "Playwright"
+    ]
+  },
+  "np_07_mobile_push": {
+    "branch": "feature/np-mobile-20261221",
+    "state": "AUTHORED_UNVERIFIED",
+    "report": "docs/phases/NP-07.md",
+    "local": {
+      "build": "PASS",
+      "domain": "2995/2995",
+      "persistence_non_integration": "379/379",
+      "api_non_integration": "856/856",
+      "tsc": "PASS",
+      "eslint_changed": "PASS",
+      "vitest_related": "PASS"
+    },
+    "deferred": [
+      "WebPushApiTests (PostgreSQL)",
+      "S1ScopeCoverageTests (PostgreSQL)",
+      "real device push/camera/install",
+      "independent QA"
+    ],
+    "as_of": "2026-12-21"
+  },
+  "np_14_payroll_20261221": {
+    "status": "LOCAL_AUTHORED_DB_TESTS_DEFERRED_NOT_ACCEPTED",
+    "accepted": false,
+    "accepted_story_points_added": 0,
+    "branch": "feature/np-payroll-20261221",
+    "phase_report": "docs/phases/NP-14.md",
+    "deferred": [
+      "PostgreSQL integration tests (CI)",
+      "independent QA",
+      "Playwright"
+    ]
   }
 }

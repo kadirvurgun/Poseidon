@@ -14,7 +14,7 @@ export { signInNavigation, SignInScreen } from '../identity/SignInPage';
 
 const copy = localizedCopy('SignIn_tsx_copy');
 // Pages that must stay reachable without a session: the sign-in itself, the pages opened from e-mailed links and help.
-const PUBLIC_PATHS = /^\/app\/(sign-in|reset-password|verify-email|accept-invitation|help)(?:\/|$)/;
+const PUBLIC_PATHS = /^\/app\/(sign-in|reset-password|verify-email|accept-invitation|supplier-portal|help)(?:\/|$)/;
 
 /** IDENTITY-LOCAL-01: the in-app sign-in address (POSEIDON is the identity provider; no redirect to an external IdP). */
 export function signInHref(path = window.location.pathname) {

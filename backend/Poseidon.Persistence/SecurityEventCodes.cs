@@ -47,7 +47,7 @@ public static class SecurityEventCodes
         "SetupChecklistRead",
         // RAD-012 emission regulation applicability (read-only).
         "EmissionApplicabilityRead",
-        "WorkspaceSearch", "SystemHealthRead", "NotificationRead", "NotificationCommand", "ComplianceWorkspaceRead", "CriticalStateRead", "DailyOfflineRead", "DailyOfflineRequest", "DailyOperationsRead", "DailyOperationsCommand", "DailyReviewRead", "DailyReviewCommand", "ShipOperationsRead", "ShipRecordRead", "ShipRecordCommand", "ShipRecordExport", "ShipOperationsCommand",
+        "WorkspaceSearch", "SystemHealthRead", "NotificationRead", "NotificationCommand", "DueNoticeRead", "DueNoticeCommand", "WebPushRead", "WebPushCommand", "ComplianceWorkspaceRead", "CriticalStateRead", "DailyOfflineRead", "DailyOfflineRequest", "DailyOperationsRead", "DailyOperationsCommand", "DailyReviewRead", "DailyReviewCommand", "ShipOperationsRead", "ShipRecordRead", "ShipRecordCommand", "ShipRecordExport", "ShipOperationsCommand",
         "TugAssignmentRead", "TugAssignmentCommand", "TugReadinessRead", "TugReadinessDecision", "TugEquipmentRead", "TugEquipmentCommand", "TugCrewReadinessRead",
         "TowagePlanRead", "TowagePlanCommand", "TowageBriefingRead", "TowageBriefingCommand", "HighRiskWorkRead", "PermitRead", "PermitCommand",
         "SafetyEventRead", "SafetyEventCommand", "SafetyEventOfflineRead", "SafetyEventOfflineRequest",
@@ -60,7 +60,9 @@ public static class SecurityEventCodes
         "ControlLifecycleRead", "ControlLifecycleCommand", "ControlLifecycleReplay", "ControlSupportingEvidenceRead", "HumanReviewRead",
         "DailyEngineReferenceRead", "DailyEngineReferenceCommand",
         "TugLifecycle",
-        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "SafetyRegisterRead", "SafetyRecordRead", "SafetyRecordCommand", "CompanyRuleRead", "CompanyRuleCommand", "CopilotRead", "CopilotAnswer", "CopilotSend", "CopilotModel", "CustomerValueRead", "CustomerValueCommand", "SafetyCultureRead", "SafetyCultureCommand", "LearningCardRead", "LearningCardCommand", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand", "RecommendationRead", "RecommendationCommand", "RecognitionRead", "RecognitionCommand", "IdeaRead", "IdeaCommand", "RiskReviewRead", "RiskReviewCommand",
+        "FinanceRead", "FinanceCommand", "FinanceSettingRead", "FinanceSettingCommand", "SupplierPortalLinkRead", "SupplierPortalLinkCommand", "SupplierPortal",
+        "PayrollRead", "PayrollCommand", "PayrollSelfRead", "PayrollSelfCommand",
+        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "SafetyRegisterRead", "SafetyRecordRead", "SafetyRecordCommand", "CompanyRuleRead", "CompanyRuleCommand", "CopilotRead", "CopilotAnswer", "CopilotSend", "CopilotModel", "CustomerValueRead", "CustomerValueCommand", "SafetyCultureRead", "SafetyCultureCommand", "LearningCardRead", "LearningCardCommand", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand", "RecommendationRead", "RecommendationCommand", "RecognitionRead", "RecognitionCommand", "IdeaRead", "IdeaCommand", "SupplierRead", "SupplierCommand", "SupplyChoiceRead", "StockRead", "StockCommand", "PurchasingRead", "PurchasingCommand", "PurchaseLimitRead", "PurchaseLimitCommand", "RiskReviewRead", "RiskReviewCommand", "SmsReviewRead", "SmsReviewCommand", "EmissionFactorRead", "EmissionFactorCommand", "EmissionReportRead", "EmissionReportCommand", "CrewAppraisalRead", "CrewAppraisalCommand", "AppraisalTemplateRead", "AppraisalTemplateCommand", "TugWeatherRead", "TugWeatherCommand",
         "WorkflowDefinitionRead", "WorkflowDefinitionCommand", "WorkflowRunRead", "WorkflowRunCommand", "IntegrationRunRead", "IntegrationRunCommand",
         "DefectLifecycleRead", "DefectLifecycleCommand", "ServiceReportRead", "ServiceReportCommand", "PmsCommandCenterRead", "MaintenanceHistoryRead", "AssetReliabilityRead", "ReliabilityAnalyticsRead",
         "PreSurveyRead", "PreSurveyCommand", "SurveyPlannerRead",
@@ -69,7 +71,7 @@ public static class SecurityEventCodes
         "CredentialVerificationRead", "CredentialVerificationCommand", "CrewCompetenceRead", "CrewCompetenceCommand", "SafeManningRead", "SafeManningCommand",
         "CompetencePoolRead", "CompetencePoolCommand", "CrewEligibilityRead", "CrewWorkRestRead", "CrewWorkRestCommand", "CrewEmergencyRoleRead", "CrewEmergencyRoleCommand",
         "CrewRotationRead", "CrewRotationCommand", "OcimfMatrixRead",
-        "MeasurementRead", "MeasurementCommand", "MaintenancePostponementRead", "MaintenancePostponementCommand",
+        "MeasurementRead", "MeasurementCommand", "MaintenancePostponementRead", "MaintenancePostponementCommand", "ReadinessChangeRead", "ReadinessChangeCommand",
         "DepartureReadinessRead", "DepartureSignoffCommand",
         // SCREENS-VOYAGE.
         "WatchHandoverRead", "WatchHandoverCommand", "VoyageRead", "VoyageCommand", "RecordReferenceRead", "ArrivalAssessmentRead", "ArrivalAssessmentCommand",
@@ -109,6 +111,8 @@ public static class SecurityEventCodes
         "AiSettingRead", "AiSettingCommand", "AiTranslation",
         // UXF-05 integration profiles (grid, form, connection test).
         "IntegrationProfileRead", "IntegrationProfileCreate", "IntegrationProfileUpdate", "IntegrationProfileStatusChange", "IntegrationProfileDelete", "IntegrationProfileTest",
+        // NP-06 crew self-service: the own profile and commands, and the HR review of drafts and correction requests.
+        "CrewSelfServiceRead", "CrewSelfServiceCommand", "CrewSelfServiceReviewRead", "CrewSelfServiceReviewCommand",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static IReadOnlySet<string> Results { get; } = ((string[])
     [
@@ -187,11 +191,11 @@ public static class SecurityEventCodes
         "pending_change_exists", "offline_policy_setting_unreadable", "ambiguous_selection", "synthetic_not_approvable",
         "tug_assignment_scope_stale", "tug_assignment_active_exists", "tug_go_not_permitted", "tug_authority_required", "assessment_stale",
         "towage_record_incomplete", "towage_plan_not_approved",
-        "safety_event_incomplete", "safety_record_incomplete", "assignee_unavailable", "decision_not_current", "occurrence_in_future", "anonymous_channel_unavailable", "identity_not_protected", "investigation_incomplete",
+        "safety_event_incomplete", "safety_record_incomplete", "sms_review_incomplete", "emission_factor_incomplete", "emission_report_incomplete", "emission_report_overlap", "emission_factor_draft_exists", "person_link_required_to_decide", "writer_person_link_required", "appraisal_template_incomplete", "appraisal_incomplete", "appraisal_exists", "appraisal_appraiser_active", "appraisal_paper_before_share", "appraisal_witness_not_independent", "sms_review_period_exists", "sms_review_evidence_required", "appraisal_person_not_on_vessel", "appraisal_rank_not_covered", "appraisal_training_planned", "person_link_required", "sms_review_recommendation_decided", "sms_review_not_acknowledged", "master_appointment_required", "assignee_unavailable", "decision_not_current", "occurrence_in_future", "anonymous_channel_unavailable", "identity_not_protected", "investigation_incomplete", "weather_record_invalid", "weather_removed_by_decider",
         "safety_event_closure_blocked", "due_date_past", "offline_event_exists",
         "towage_start_blocked", "towage_resume_blocked", "meter_sequence_conflict", "daily_log_incomplete", "drydock_record_incomplete",
         "quiet_hours_incomplete", "tug_request_incomplete", "quiet_hours_invalid", "quiet_hours_zone_unknown",
-        "control_retired", "control_record_incomplete", "control_reviewer_required", "control_revision_conflict",
+        "bootstrap_cap_reached", "bootstrap_closed", "human_account_required", "identity_check_reason_required", "invalid_operator", "proposer_required", "evidence_withdrawn", "evidence_not_a_draft", "evidence_author_required", "control_retired", "control_record_incomplete", "control_reviewer_required", "control_revision_conflict",
         "override_reason_not_allowed", "override_evidence_required", "override_evidence_unavailable", "override_unknown_not_acceptable", "override_validity_invalid",
         "override_authority_unavailable", "override_overlap", "override_author_required", "override_rule_unavailable", "evaluation_stale", "human_actor_required",
         "current_applicability_unavailable", "no_control_candidates",
@@ -254,7 +258,7 @@ public static class SecurityEventCodes
         "reason_required", "same_person_handover", "watch_not_started", "standing_orders_not_acknowledged", "occurrence_time_invalid", "voyage_already_started",
         "port_not_in_list", "sequence_already_used", "voyage_already_arrived", "voyage_not_planned", "arrival_release_closed", "arrival_authority_required",
         // Company rules and the steps they open.
-        "rule_not_approved", "record_facts_unknown", "definition_incomplete", "value_in_use", "field_in_use", "field_type_immutable", "list_not_published", "report_source_unavailable", "definition_limit_reached", "schedule_limit_reached", "rule_changed", "tug_closure_open_points", "tug_closure_execution_changed", "tug_closure_deviation_unanswered", "tug_not_visible", "assignment_owner_required", "copilot_not_configured", "provider_not_allowed", "copilot_unavailable", "copilot_key_refused", "copilot_request_refused", "copilot_cancelled", "copilot_company_limit", "copilot_busy", "copilot_model_unavailable", "value_already_confirmed", "vessel_required", "measure_not_defined", "period_not_finished", "no_value_to_confirm", "period_already_published", "suspected_personal_data", "rule_incomplete", "change_window_closed", "voyage_not_arrived", "voyage_closure_open_points", "arrival_blocked", "arrival_not_current", "arrival_conditions_open", "arrival_sources_unreadable",
+        "rule_not_approved", "record_facts_unknown", "definition_incomplete", "mandatory_notice", "push_not_configured", "push_endpoint_refused", "value_in_use", "field_in_use", "field_type_immutable", "list_not_published", "report_source_unavailable", "definition_limit_reached", "schedule_limit_reached", "rule_changed", "tug_closure_open_points", "tug_closure_execution_changed", "tug_closure_deviation_unanswered", "tug_not_visible", "assignment_owner_required", "copilot_not_configured", "provider_not_allowed", "copilot_unavailable", "copilot_key_refused", "copilot_request_refused", "copilot_cancelled", "copilot_company_limit", "copilot_busy", "copilot_model_unavailable", "value_already_confirmed", "vessel_required", "measure_not_defined", "period_not_finished", "no_value_to_confirm", "period_already_published", "suspected_personal_data", "rule_incomplete", "change_window_closed", "voyage_not_arrived", "voyage_closure_open_points", "arrival_blocked", "arrival_not_current", "arrival_conditions_open", "arrival_sources_unreadable",
         // PTW (50.01 Rev3 N19-N39).
         "permit_prerequisites_open", "permit_window_closed", "permit_window_not_started", "work_type_not_in_lookup", "simops_scope_unknown", "simops_no_overlap", "simops_changed", "simops_review_exists", "defect_closed", "permit_handback_open", "isolation_in_place", "isolation_needed_by_permit", "gas_reading_time_invalid",
         // SCREENS-CYBER.
@@ -293,6 +297,22 @@ public static class SecurityEventCodes
         .. Poseidon.Domain.AiTranslationPolicy.Codes,
         // UXF-05 integration profile refusals and connection test results (closed codes, never a message of the other side).
         .. Poseidon.Domain.IntegrationProfilePolicy.AuditCodes, .. Poseidon.Domain.IntegrationProfilePolicy.ResultCodes,
+        // NP-06: a draft is verified only by a known person and only with a scanned document.
+        "reviewer_person_required", "credential_file_missing",
+        // NP-12 purchasing and stock.
+        "negative_stock", "invalid_quantity", "invalid_movement", "location_parent_unavailable", "location_inactive", "location_cycle", "location_too_deep", "location_has_children",
+        "location_not_empty", "location_required", "spare_already_linked", "unit_mismatch", "stock_in_ledger", "part_unit_in_use", "supplier_inactive", "part_inactive",
+        "requisition_in_use", "requisition_not_approved", "proposal_unavailable", "rfq_has_orders", "rfq_not_awarded", "quotation_unavailable", "quotation_expired", "award_reason_required", "already_awarded", "rate_exists",
+        "quantity_above_requisition", "order_has_receipts", "order_not_issued", "discrepancy_reason_required", "currency_mismatch", "limits_draft_exists", "limits_synthetic",
+        // NP-14 payroll and crew expenses.
+        "scale_synthetic", "scale_version_open", "statement_unknown", "statement_stale", "net_negative", "statement_exists", "expense_not_approved", "expense_already_settled", "receipt_required", "receipt_unavailable",
+        // NP-13 finance and supplier portal.
+        "settings_draft_exists", "settings_synthetic", "budget_synthetic", "amount_precision_exceeds_currency", "person_link_required_to_decide", "writer_person_link_required", "budget_version_open", "budget_not_approved", "match_tolerance_not_configured", "match_override_reason_required", "invoice_has_payments", "invoice_not_approved", "payment_date_in_future", "payment_exceeds_outstanding", "payment_already_reversed", "duplicate_invoice", "portal_lifetime_not_configured", "portal_link_unavailable", "order_not_invoiceable", "rfq_closed", "invalid_amount",
+        "approval_limits_not_configured", "approval_limit_not_granted", "approval_limit_exceeded", "approval_total_not_comparable", "approval_no_longer_valid", "received_before_issue", "quantity_below_received", "rate_replaced", "rate_pair_changed", "excess_to_take_over",
+        // NP-01/02 safety QA4: the second person of a readiness decision is a person: no writer of the certificate, never the holder, and an account with an approved person link.
+        "certificate_writer_cannot_verify", "credential_holder_cannot_verify", "person_link_required_to_decide",
+        // NP-01/02 safety QA5: every account involved in a second-person step is resolved to a person, the writer as well as the decider.
+        "writer_person_link_required",
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

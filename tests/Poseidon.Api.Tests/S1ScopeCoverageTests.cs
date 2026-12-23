@@ -132,16 +132,27 @@ public sealed partial class DirectoryWorkspaceTests
         // UX-OPS-REMOVE adds 1: cancellation of a draft or open operational record (nine record families, one command).
         // UXF-20261221 adds 11: 8 critical (parameter change withdrawal, integration profile create/update/status/delete, AI settings save,
         // company rule draft discard, tenant logo save) and 3 observations (integration profile connection test, Copilot chat, AI translation).
-        Assert.Equal(662, observed.Count);
-        Assert.Equal(622, observed.Count(x => x.IsCritical));
-        Assert.Equal(657, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(40, observed.Count(x => !x.IsCritical));
+        // NP-03 adds 3: due notice rule save and decision (maker-checker) and the own notice channel preference.
+        // NP-12 adds purchasing and stock.
+        // NP-11 adds the Master's SMS review and crew appraisal.
+        // NP-05 adds emission factor sets and fuel reports.
+        // NP-13 adds 10 finance writes (settings save/decision, budget save/step, invoice save/step, payment, portal link issue/revoke, portal
+        // submission decision) and 3 anonymous supplier portal observations (view, quotation, invoice draft) that change no business record.
+        // NP-06 adds 7 (crew self-service drafts, upload, withdrawal, correction requests, review, decision; the file access is an observation) and NP-09 adds 1 (starter copy). NP-05 adds 6 (emission factor sets and fuel reports).
+        // NP-02 adds 7 (towage weather record create/correct/review/withdraw and the readiness change steps).
+        // NP-07 adds 2: the own web push device registration and its removal.
+        // NP-14 adds 9 payroll writes (wage scale save/step, monthly account save/step, expense claim save/step, allotment decision, and the
+        // seafarer's own allotment request/end), and QA NP-14 the private receipt upload of an expense claim (stage and bytes; the access is an observation).
+        Assert.Equal(745, observed.Count);
+        Assert.Equal(700, observed.Count(x => x.IsCritical));
+        Assert.Equal(735, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(45, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).
         var anonymous = S1AnonymousIdentityOperations(host.Services);
         Assert.Equal(["ChangeRequiredPassword", "ConfirmSignInTotp", "EnrollSignInTotp", "ForgotPassword", "LdapSignIn",
             "MembershipInvitationAccept", "MembershipInvitationPreview", "PasswordSignIn", "ResetPassword", "SendSignInEmailCode",
-            "VerifyEmail", "VerifySignInSecondFactor"], anonymous.Select(x => x.OperationId).Order(StringComparer.Ordinal));
+            "SupplierPortalInvoice", "SupplierPortalQuote", "SupplierPortalView", "VerifyEmail", "VerifySignInSecondFactor"], anonymous.Select(x => x.OperationId).Order(StringComparer.Ordinal));
         Assert.Equal(["MembershipInvitationAccept"], anonymous.Where(x => x.IsCritical).Select(x => x.OperationId));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
@@ -208,6 +219,7 @@ public sealed partial class DirectoryWorkspaceTests
     [Fact]
     public async Task Every_current_critical_write_requires_a_real_server_role_even_when_read_scope_is_valid()
     {
+        PersonLinks.Off(); // denied probes must persist nothing; the HR link precondition belongs to decisions, which these probes never reach
         await using var host = Host();
         host.Services.GetRequiredService<FederationSettings>().Memberships[0].RoleReferences = [];
         using var client = Client(host); await Token(client);

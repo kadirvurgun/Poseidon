@@ -249,19 +249,19 @@ internal sealed class DailyEvidenceReferenceReader : IDailyReferenceReader
     public bool Supports(string kind, string field) => RecordReferences.Evidence.Contains(field);
     public bool Available(TrustedActor actor) => ControlEvidenceEndpoints.Read(actor);
     public Task<bool> Usable(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
-        c.Db.ControlEvidenceHeads.AnyAsync(h => h.VesselId == c.VesselId && h.Kind == "Evidence" && h.Id == pin.Id && h.Revision >= pin.Revision, ct);
+        c.Db.ControlEvidenceHeads.AnyAsync(h => h.VesselId == c.VesselId && h.Kind == "Evidence" && h.Id == pin.Id && h.Revision >= pin.Revision && h.WithdrawnAt == null, ct);
     public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) {
         var visible = await ControlEvidenceEndpoints.Visible(c.Db, c.VesselId, c.Actor)
             .AnyAsync(r => r.Kind == "Evidence" && r.Id == pin.Id && r.Revision == pin.Revision, ct);
         var head = await c.Db.ControlEvidenceHeads.AsNoTracking().Where(h => h.VesselId == c.VesselId && h.Kind == "Evidence" && h.Id == pin.Id)
-            .Select(h => (long?)h.Revision).SingleOrDefaultAsync(ct);
+            .Select(h => new { h.Revision, Withdrawn = h.WithdrawnAt != null }).SingleOrDefaultAsync(ct);
         if (!visible || head == null) return new("NotFound", null, "OWNING_RECORD_NOT_FOUND");
-        return head == pin.Revision ? new("Current", head, "EVIDENCE_LINK_IS_NOT_VERIFICATION") : new("Superseded", head, "OWNING_REVISION_SUPERSEDED");
+        return head.Revision == pin.Revision && !head.Withdrawn ? new("Current", head.Revision, "EVIDENCE_LINK_IS_NOT_VERIFICATION") : new("Superseded", head.Revision, "OWNING_REVISION_SUPERSEDED");
     }
     public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) {
         var rows = ControlEvidenceEndpoints.Visible(c.Db, c.VesselId, c.Actor)
             .Where(r => r.Kind == "Evidence" &&
-                c.Db.ControlEvidenceHeads.Any(h => h.VesselId == r.VesselId && h.Kind == r.Kind && h.Id == r.Id && h.Revision == r.Revision))
+                c.Db.ControlEvidenceHeads.Any(h => h.VesselId == r.VesselId && h.Kind == r.Kind && h.Id == r.Id && h.Revision == r.Revision && h.WithdrawnAt == null))
             .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Select(r => new { r.Id, r.Revision, r.ContentJson, r.SavedAt });
         return ReferenceText.Pick(rows, r => ReferenceText.Option(Source, r.Id, r.Revision, Text(r.ContentJson, r.Revision, r.SavedAt), "EVIDENCE_LINK_IS_NOT_VERIFICATION"), c.Search, take, ct);
     }

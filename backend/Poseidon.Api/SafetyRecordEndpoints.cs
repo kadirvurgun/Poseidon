@@ -61,6 +61,7 @@ public static class SafetyRecordEndpoints
         _ => Has(a, SafetyRecordPolicy.SupportPermission) && HumanMembership.Is(h, a)
     };
     internal static SafetyRecordContent Content(SafetyRecord r) => JsonSerializer.Deserialize<SafetyRecordContent>(r.ContentJson, RiskCommands.Json) ?? throw new InvalidDataException("safety_record_unavailable");
+    internal static DrillContent? Drill(string json) => (JsonSerializer.Deserialize<SafetyRecordContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("safety_record_unavailable")).Drill;
     private static string Hash(SafetyRecord r) => RegisterStorage.Hash(JsonSerializer.Serialize(new { r.Id, r.Kind, content = r.ContentJson }, RiskCommands.Json));
 
     private sealed class Access { public Func<TrustedActor?, bool> Needed = Reads; }
@@ -102,7 +103,7 @@ public static class SafetyRecordEndpoints
             // Only the latest decision of the Master can be acknowledged, once, and never by the person who made it.
             var latest = await c.Db.DepartureDecisions.AsNoTracking().Where(d => d.VesselId == x.Vessel).OrderByDescending(d => d.Sequence).Select(d => new { d.Id, d.ActorId }).FirstOrDefaultAsync(c.Ct);
             if (latest?.Id != decision) return RiskOutcome.Fail(409, "decision_not_current");
-            if (latest.ActorId == c.Actor.Id) return RiskOutcome.Fail(403, "separation_of_duties");
+            if (await PersonAccounts.Same(c.Db, c.Actor.Id, [latest.ActorId], c.Ct)) return RiskOutcome.Fail(403, "separation_of_duties");
             if (await c.Db.SafetyRecords.AnyAsync(r => r.DecisionId == decision, c.Ct)) return RiskOutcome.Fail(409, "version_conflict");
         }
         if (await RefusedLink(x.Http, Links(x.Http, c.Db, c.Actor, x.Vessel, cmd.Content, c.Now), cmd.Content, null, c.Ct) is { } field) return Link(field);
@@ -160,9 +161,13 @@ public static class SafetyRecordEndpoints
         if (row.Version != cmd.ExpectedVersion || row.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
         if (SafetyRecordPolicy.Step(row.Kind, row.State, cmd.Action) is not { } step) return RiskOutcome.Fail(409, "invalid_state");
         x.Access.Needed = a => Holds(x.Http, a, x.Vessel, step); if (!x.Access.Needed(c.Actor)) return RiskOutcome.Fail(403, "permission_denied");
-        var content = Content(row); var refusal = SafetyRecordPolicy.Take(step, cmd.Reason, c.Actor.Id, [.. (await Authors(c.Db, [row], c.Ct))[row.Id]], await Reporter(c.Db, row.Id, c.Ct), row.AssigneeId);
+        var content = Content(row); var refusal = SafetyRecordPolicy.Take(step, cmd.Reason, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, (await Authors(c.Db, [row], c.Ct))[row.Id], c.Ct), await Reporter(c.Db, row.Id, c.Ct), row.AssigneeId);
         if (refusal == null && step.Right == SafetyRecordPolicy.Reviewer && await Leads(c.Db, row, content, c.Actor.Id, c.Ct)) refusal = "separation_of_duties";
         if (refusal != null) return RiskOutcome.Fail(refusal == "invalid_state" ? 409 : refusal == "invalid_reason" ? 400 : 403, refusal);
+        // NP-01 QA5: a muster list or drill that RELEASE reads counts only approved or reviewed by another person, compared both ways (PersonAccounts.Distinct).
+        if (row.Kind != SafetyRecordPolicy.Support && step.Right == SafetyRecordPolicy.Reviewer && cmd.Action is "APPROVE" or "ACCEPT" &&
+            await PersonAccounts.Distinct(c.Db, c.Actor.Id, [.. (await Authors(c.Db, [row], c.Ct))[row.Id].Select(x => (Guid?)x)], c.Ct) is { } distinct)
+            return RiskOutcome.Fail(PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
         if (row.Kind != SafetyRecordPolicy.Support && cmd.Action is "SUBMIT" or "APPROVE" or "EXECUTE" or "ACCEPT")
         {
             var missing = SafetyRecordPolicy.Missing(row.Kind, cmd.Action, content, c.Now).ToList();
@@ -274,8 +279,9 @@ public static class SafetyRecordEndpoints
             var drill = last == null ? null : Content(last).Drill; var due = SafetyRecordPolicy.Due(last?.DrilledOn, intervals.GetValueOrDefault(scenario), today);
             // The last drill counts for the approved list only when it was held on it; a critical finding stays open until its safety event is closed.
             var onList = drill == null || approved != null && DailyReferencePin.TryParse(drill.MusterList, out var used) && used.Id == approved.Id; var critical = false;
-            foreach (var finding in drill?.Findings.Where(f => f.Criticality == "CRITICAL") ?? [])
-                if (!DailyReferencePin.TryParse(finding.SafetyEvent, out var ev) || !await db.SafetyEvents.AsNoTracking().AnyAsync(e => e.VesselId == vessel && e.Id == ev.Id && e.State == SafetyEventPolicy.Closed, ct)) { critical = true; break; }
+            // NP-01 safety QA7: a closure that waits for a second person is no closure (ReadinessEasing.ClosedEvents).
+            var findings = drill?.Findings.Where(f => f.Criticality == "CRITICAL").Select(f => DailyReferencePin.TryParse(f.SafetyEvent, out var ev) ? ev.Id : (Guid?)null).ToArray() ?? [];
+            if (findings.Length > 0) { var closed = await ReadinessEasing.ClosedEvents(db, vessel, [.. findings.OfType<Guid>()], ct); critical = findings.Any(f => f is not { } id || !closed.Contains(id)); }
             result.Add(new(scenario, SafetyRecordPolicy.Status(approved != null, lists.Any(l => l.Scenario == scenario && l.State == "IN_REVIEW"), due.State,
                 drill != null && (drill.Result != "MET" || drill.Equipment.Any(e => e.Result != "PASS") || critical), onList),
                 approved?.Id, approved?.VersionNo, last?.DrilledOn, drill?.Result, intervals.GetValueOrDefault(scenario), due.State, due.Date));

@@ -60,7 +60,8 @@ describe('DEV-105 risk assessment workspace', () => {
     expect((approve as HTMLButtonElement).disabled).toBe(true)
     await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL residual rationale missing')
     await user.click(screen.getByRole('button', { name: 'Return' }))
-    const call = fetch.mock.calls.find(([u, i]) => String(u).includes('/review') && i?.method === 'POST')!
+    // The POST is sent after the click resolves: wait for it, or a late request lands in the next test's transport (seen in CI).
+    const call = await waitFor(() => { const c = fetch.mock.calls.find(([u, i]) => String(u).includes('/review') && i?.method === 'POST'); expect(c).toBeTruthy(); return c! })
     const headers = call[1]!.headers as Record<string, string>
     expect(headers['X-CSRF-TOKEN']).toBe('synthetic-risk-csrf'); expect(headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
     expect(JSON.parse(call[1]!.body as string)).toMatchObject({ decision: 'RETURN', expectedVersion: 7, contentHash: 'A'.repeat(64) })

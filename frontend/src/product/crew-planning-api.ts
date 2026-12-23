@@ -62,18 +62,20 @@ export type Measurement = { code: string; windowSeconds: number; minimumRestSeco
   completeCoverage: boolean; source: string }
 const measurement = rec<Measurement>({ code: text, windowSeconds: int, minimumRestSeconds: int, state: one(measureStates), lowestRestSeconds: nul(int), lowestWindowEndUtc: nul(time), completeCoverage: bool, source: text })
 export type RestResult = { state: typeof restStates[number]; measurements: Measurement[]; workSeconds: number; restSeconds: number; unknownSeconds: number }
-export type RestRow = { member: Member; result: RestResult; coverage: 'COMPLETE' | 'INCOMPLETE' | 'NO_RECORD' }
+// The judgement with the approved company rule; null while no rule is approved.
+export type RestVerdict = { state: 'COMPLIANT' | 'NON_COMPLIANT' | 'UNKNOWN'; reason: string }
+export type RestRow = { member: Member; result: RestResult; coverage: 'COMPLETE' | 'INCOMPLETE' | 'NO_RECORD'; verdict: RestVerdict | null }
 export const ledgerStates = ['DRAFT', 'SUBMITTED', 'RETURNED', 'VERIFIED', 'WITHDRAWN'] as const
 export type Ledger = { id: string; assignmentId: string; coverageStart: string; coverageEnd: string; state: typeof ledgerStates[number]; revision: number; version: number }
 const ledger = rec<Ledger>({ id: guid, assignmentId: guid, coverageStart: time, coverageEnd: time, state: one(ledgerStates), revision: int, version: int })
 export type RestRule = { code: string; windowSeconds: number; minimumRestSeconds: number; source: string }
-export type WorkRest = { vesselId: string; periodStart: string; periodEnd: string; assessedAt: string; rows: RestRow[]; ledgers: Ledger[]; truncated: boolean; statedMinimums: RestRule[]; ruleState: 'REVIEW'
+export type WorkRest = { vesselId: string; periodStart: string; periodEnd: string; assessedAt: string; rows: RestRow[]; ledgers: Ledger[]; truncated: boolean; statedMinimums: RestRule[]; ruleState: 'REVIEW' | 'APPROVED'
   workCategories: string[]; canWrite: boolean; canVerify: boolean; qualifications: string[] }
-const workRest0 = rec<WorkRest>({ vesselId: guid, periodStart: time, periodEnd: time, assessedAt: time, truncated: bool, ledgers: arr(ledger, 500), ruleState: one(['REVIEW']), workCategories: list, canWrite: bool,
+const workRest0 = rec<WorkRest>({ vesselId: guid, periodStart: time, periodEnd: time, assessedAt: time, truncated: bool, ledgers: arr(ledger, 500), ruleState: one(['REVIEW', 'APPROVED']), workCategories: list, canWrite: bool,
   canVerify: bool, qualifications: list, statedMinimums: arr(rec<RestRule>({ code: text, windowSeconds: int, minimumRestSeconds: int, source: text }), 10),
-  rows: arr(rec<RestRow>({ member, coverage: one(['COMPLETE', 'INCOMPLETE', 'NO_RECORD']), result: rec<RestResult>({ state: one(restStates), measurements: arr(measurement, 10), workSeconds: int, restSeconds: int, unknownSeconds: int }) }), 100) })
+  rows: arr(rec<RestRow>({ member, verdict: nul(rec<RestVerdict>({ state: one(['COMPLIANT', 'NON_COMPLIANT', 'UNKNOWN']), reason: text })), coverage: one(['COMPLETE', 'INCOMPLETE', 'NO_RECORD']), result: rec<RestResult>({ state: one(restStates), measurements: arr(measurement, 10), workSeconds: int, restSeconds: int, unknownSeconds: int }) }), 100) })
 // "Minimum met" with incomplete coverage is contradictory and refused instead of shown.
-const consistent = (v: WorkRest) => v.rows.every(r => r.result.state !== 'STATED_MINIMUM_MET_RULE_NOT_APPROVED' || r.result.measurements.length > 0 && r.result.measurements.every(m => m.completeCoverage && m.lowestRestSeconds !== null))
+const consistent = (v: WorkRest) => v.rows.every(r => r.verdict === null || v.ruleState === 'APPROVED' || r.verdict.state === 'UNKNOWN' && ['WORK_REST_COUNT_METHOD_NOT_SET', 'WORK_REST_SHORTEST_PERIOD_NOT_SET'].includes(r.verdict.reason)) && v.rows.every(r => r.result.state !== 'STATED_MINIMUM_MET_RULE_NOT_APPROVED' || r.result.measurements.length > 0 && r.result.measurements.every(m => m.completeCoverage && m.lowestRestSeconds !== null))
 export const classifications = ['WORK', 'REST', 'UNKNOWN'] as const
 export type Segment = { startUtc: string; endUtc: string; classification: typeof classifications[number]; workCategory: string | null }
 export type LedgerView = { ledger: Ledger; segments: Segment[]; uncoveredSeconds: number; history: (HistoryRow & { origin: string; sourceReference: string | null })[]; preparedByYou: boolean; canWrite: boolean; canVerify: boolean }

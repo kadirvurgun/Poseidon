@@ -21,7 +21,7 @@ Römorkaj operasyon planı, gönderilmiş bir römorkör işi için **römorkör
 
 ## Adım adım
 1. **Durum** ve **Revizyon** bilgisini, ardından **Gönderim öncesi eksikler** listesini okuyun.
-2. **Römorkör rolleri ve konfigürasyonu** bölümünde **Ekle** ile römorkör ekleyin; **Konum**, **Römorkaj yöntemi**, **Koordinatör (lider) römorkör**, **Halat kaynağı**, **Bağlantı noktası**, **Römorkaj halatı ekipman kimliği** ve **Acil bırakma ekipmanı kimliği** alanlarını girin.
+2. **Römorkör rolleri ve konfigürasyonu** bölümünde **Ekle** ile römorkör ekleyin; **Konum**, **Römorkaj yöntemi**, **Koordinatör (lider) römorkör**, **Halat kaynağı**, **Bağlantı noktası**, **Römorkaj halatı ekipman kimliği** ve **Acil bırakma ekipmanı kimliği** alanlarını girin. **Bu işin römorkörden istediği ekipman** alanında gereken her şeyi işaretleyin; yanıt yoksa takılı olmayan ekipman bilinmiyor kalır.
 3. **Kaptan / kılavuz kaptan / Römorkör Kaptanı bilgi alışverişi** metnini yazın.
 4. **Operasyon limitleri (plan girdileri)** bölümünde her **Parametre** için **Değer** ve **Limit kaynağı** girin. Yeni limit boş başlar.
 5. **Haberleşme planı** (birincil ve yedek kanal, çalışma dili, haberleşme kaybı prosedürü), **Acil bırakma**, **Acil durum planı** ve **Halat kırılma (snap-back) bölgesi kontrolleri** bölümlerini doldurun.

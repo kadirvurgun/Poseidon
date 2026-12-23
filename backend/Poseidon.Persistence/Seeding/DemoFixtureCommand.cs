@@ -56,6 +56,14 @@ public static class DemoFixtureCommand
         await IntegrationProfileFixtures.AddMissingAsync(db, seed.Companies, db.Clock.GetUtcNow(), ct);
         // One FICTIONAL muster list draft without people per ship; a tester completes it and a second account approves it.
         await SafetyRecordFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // One FICTIONAL unfinished draft of the Master's review per vessel; nothing is submitted or accepted (SmsReviewFixtures).
+        await SmsReviewFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // NP-05: PROPOSED emission factor DRAFTS with their source citations per tenant and one FICTIONAL incomplete fuel report DRAFT per vessel; nothing is approved, submitted or verified (EmissionFixtures).
+        await EmissionFixtures.AddMissingAsync(db, seed.Tenants, seed.Vessels, ct);
+        // One FICTIONAL appraisal template DRAFT per tenant. Nobody is appraised and nothing is approved (CrewAppraisalFixtures).
+        await CrewAppraisalFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // NP-06/NP-09: a FICTIONAL certificate draft and correction request per synthetic person, a FICTIONAL starter template draft per tenant (SelfServiceFixtures).
+        await SelfServiceFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // U-13: FICTIONAL, unverified vessel particulars (flag, type, GT, class, build date, trading area, cargo) on untouched synthetic profiles.
         await VesselProfileFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // MD-01: FICTIONAL registry particulars (IMO 1000xxx with check digit, MMSI on the unallocated MID 200, FIC call signs) on untouched vessels.
@@ -83,6 +91,12 @@ public static class DemoFixtureCommand
         await FleetClassificationFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // MD-04: a few FICTIONAL tenant catalog parts (PartCatalogFixtures); nothing stocked, requisitioned or approved.
         await PartCatalogFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // NP-12: FICTIONAL suppliers, stores, an incomplete requisition draft per vessel and an approval limit draft (PurchasingFixtures); no stock, price or approval.
+        await PurchasingFixtures.AddMissingAsync(db, seed.Tenants, seed.Vessels, ct);
+        // NP-13: a finance settings DRAFT without tolerances or portal lifetime and a budget DRAFT per vessel (FinanceFixtures); no invoice, payment, link or approval.
+        await FinanceFixtures.AddMissingAsync(db, seed.Tenants, seed.Vessels, ct);
+        // NP-14: a FICTIONAL company wage scale DRAFT without a pro rata basis (PayrollFixtures); no statement, claim, allotment or approval.
+        await PayrollFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // MD-03: a few FICTIONAL training types (TrainingTypeFixtures); no approved catalog, no validity, nobody trained.
         await TrainingTypeFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // MD-03: a few FICTIONAL equipment types (EquipmentTypeFixtures); no equipment linked, verified or declared fit for service.
@@ -90,12 +104,16 @@ public static class DemoFixtureCommand
         // PO-UAT2 blocker 4: tow equipment per tug (towline, winch, hook, emergency release, FiFi; condition Unknown, nothing verified) and
         // one FICTIONAL incomplete voyage and watch handover draft per ship, so the towage plan and the daily records have something to pick.
         await TowEquipmentFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // NP-02: one FICTIONAL, incomplete and expired forecast per synthetic towage request; it never makes a weather check pass (TugWeatherFixtures).
+        await TugWeatherFixtures.AddMissingAsync(db, seed.Vessels, ct);
         await VoyageRecordFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // PO-UAT2 blockers 2 and 4: the synthetic operator completed and Active, Draft people/employments/crew assignments with a Master,
         // an equipment hierarchy per vessel, a planned voyage and a Turkish port-list DRAFT (UatMasterDataFixtures). No approval or verification.
         await UatMasterDataFixtures.AddMissingAsync(db, seed, ct);
         // RAD-005: three FICTIONAL digital infrastructure entries per vessel, none checked, so each stays REVIEW_REQUIRED (DigitalAssetFixtures).
         await DigitalAssetFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // NP-03: one FICTIONAL incomplete reminder rule draft per source and tenant; nothing approved, raised or sent (DueNoticeFixtures).
+        await DueNoticeFixtures.AddMissingAsync(db, seed.Tenants, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

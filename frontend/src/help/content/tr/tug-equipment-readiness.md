@@ -31,6 +31,7 @@ Bu sayfa, seçili römorkörün **çekme ekipmanı beyanlarını** (çekme vinci
 - **Hazır / Koşullu / Hazır değil / İnceleme gerekli:** tavsiye niteliğindeki değerlendirme. Hazır bir GO kararı değildir.
 - **Geçti / Başarısız / Bilinmiyor:** tek bir ekipmanın kontrol sonucu.
 - **Kullanılabilir / Kısıtlı / Arızalı / Bilinmiyor:** beyan edilen ekipman durumu. Durum seçilmezse "Bilinmiyor" kalır; kullanılabilir sayılmaz.
+- **Takılı değil:** römorkörde bu ekipman yok. Yalnız Başmühendis doğruladıysa ve onaylı römorkaj planı işin buna ihtiyacı olmadığını söylüyorsa geçer. Plan istiyorsa kontrol kalır.
 - **Değerlendirilmedi:** kritiklik değerlendirilmemiş. Bu "Hayır" anlamına gelmez.
 - **Doğrulandı / Doğrulanmadı:** Başmühendisin insan kaydı.
 - **sonraki revizyonla geçersiz:** doğrulama, beyanın eski bir revizyonuna aitti; güncel revizyon yeniden doğrulanmalıdır.

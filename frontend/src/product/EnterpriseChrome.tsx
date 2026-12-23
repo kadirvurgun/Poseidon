@@ -6,7 +6,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PoseidonMark } from './PoseidonMark';
-import { Sparkles, Anchor, ArrowLeft, BookOpen, Building2, CircleHelp, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
+import { Sparkles, Anchor, ArrowLeft, BookOpen, Building2, CircleHelp, Bell, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import type { Session } from './directory-contract';
@@ -99,6 +99,16 @@ const labels: Record<string, {
     'applicability': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3008"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3008"), icon: ShieldCheck, group: 'assurance' },
     // RAD-012: emission regulation applicability (candidate regimes on the shared engine).
     'emission-applicability': { tr: sourceText("tr", "pairs.m_e1a5000000000001"), en: sourceText("en", "pairs.m_e1a5000000000001"), icon: ShieldCheck, group: 'assurance' },
+    // NP-05: energy and emissions, and the factor sets of the company.
+    'emissions': { tr: sourceText("tr", "pairs.m_e505000000000001"), en: sourceText("en", "pairs.m_e505000000000001"), icon: Gauge, group: 'operations' },
+    'emission-factors': { tr: sourceText("tr", "pairs.m_e505000000000002"), en: sourceText("en", "pairs.m_e505000000000002"), icon: ClipboardList, group: 'workspace' },
+    'master-sms-review': { tr: sourceText("tr", "pairs.m_11a0000000000001"), en: sourceText("en", "pairs.m_11a0000000000001"), icon: ShieldCheck, group: 'assurance' },
+    'crew-appraisals': { tr: sourceText("tr", "pairs.m_11b0000000000001"), en: sourceText("en", "pairs.m_11b0000000000001"), icon: Users, group: 'operations' },
+    // NP-06 / NP-09.
+    'my-profile': { tr: sourceText("tr", "pairs.m_06a0000000000001"), en: sourceText("en", "pairs.m_06a0000000000001"), icon: Users, group: 'operations' },
+    'self-service-reviews': { tr: sourceText("tr", "pairs.m_06a0000000000002"), en: sourceText("en", "pairs.m_06a0000000000002"), icon: Users, group: 'operations' },
+    'risk-starters': { tr: sourceText("tr", "pairs.m_09a0000000000001"), en: sourceText("en", "pairs.m_09a0000000000001"), icon: ClipboardList, group: 'operations' },
+    'appraisal-templates': { tr: sourceText("tr", "pairs.m_11b0000000000002"), en: sourceText("en", "pairs.m_11b0000000000002"), icon: ClipboardList, group: 'operations' },
     'regulatory-source-governance': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3009"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3009"), icon: ShieldCheck, group: 'assurance' },
     'ism-requirements': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300a"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300a"), icon: BookOpen, group: 'assurance' },
     'ism-atomic': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300b"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300b"), icon: BookOpen, group: 'assurance' },
@@ -236,6 +246,7 @@ const labels: Record<string, {
     'tug-readiness': { tr: sourceText("tr", "pairs.m_ea1a685b360fc1b6"), en: sourceText("en", "pairs.m_ea1a685b360fc1b6"), icon: ShieldCheck, group: 'operations' },
     'tug-equipment-readiness': { tr: sourceText("tr", "pairs.m_5151864934be8fa1"), en: sourceText("en", "pairs.m_5151864934be8fa1"), icon: Wrench, group: 'operations' },
     'tug-crew-readiness': { tr: sourceText("tr", "pairs.m_13bb4091a158976a"), en: sourceText("en", "pairs.m_13bb4091a158976a"), icon: Users, group: 'operations' },
+    'tug-weather': { tr: sourceText("tr", "pairs.m_a7e2000000000001"), en: sourceText("en", "pairs.m_a7e2000000000001"), icon: Waves, group: 'operations' },
     'towage-plan': { tr: sourceText("tr", "pairs.m_378130a9c426194c"), en: sourceText("en", "pairs.m_378130a9c426194c"), icon: ClipboardList, group: 'operations' },
     'towage-execution': { tr: sourceText("tr", "pairs.m_a7ff6a594ad31c81"), en: sourceText("en", "pairs.m_a7ff6a594ad31c81"), icon: Anchor, group: 'operations' },
     'tug-daily-log': { tr: sourceText("tr", "pairs.m_073dee70df0d133e"), en: sourceText("en", "pairs.m_073dee70df0d133e"), icon: ClipboardList, group: 'operations' },
@@ -255,8 +266,28 @@ const labels: Record<string, {
     'vessel-types': { tr: sourceText("tr", "pairs.m_d3f1000000000005"), en: sourceText("en", "pairs.m_d3f1000000000005"), icon: Ship, group: 'workspace' },
     'part-catalog': { tr: sourceText("tr", "pairs.m_d3f100000000000a"), en: sourceText("en", "pairs.m_d3f100000000000a"), icon: ClipboardList, group: 'workspace' },
     'training-types': { tr: sourceText("tr", "pairs.m_d3f100000000000c"), en: sourceText("en", "pairs.m_d3f100000000000c"), icon: ClipboardList, group: 'workspace' },
+    'due-notices': { tr: sourceText("tr", "pairs.m_d3f10000000000f3"), en: sourceText("en", "pairs.m_d3f10000000000f3"), icon: Bell, group: 'workspace' },
+    'approval-inbox': { tr: sourceText("tr", "pairs.m_07a0000000000001"), en: sourceText("en", "pairs.m_07a0000000000001"), icon: Bell, group: 'workspace' },
     'equipment-types': { tr: sourceText("tr", "pairs.m_d3f10000000000e7"), en: sourceText("en", "pairs.m_d3f10000000000e7"), icon: ClipboardList, group: 'workspace' },
     'setup-checklist': { tr: sourceText("tr", "pairs.m_d3f100000000000b"), en: sourceText("en", "pairs.m_d3f100000000000b"), icon: ClipboardList, group: 'workspace' },
+    // NP-12: suppliers, stock and purchasing.
+    'supplier-master': { tr: sourceText("tr", "pairs.m_a120000000000001"), en: sourceText("en", "pairs.m_a120000000000001"), icon: ClipboardList, group: 'workspace' },
+    'stock-ledger': { tr: sourceText("tr", "pairs.m_a120000000000002"), en: sourceText("en", "pairs.m_a120000000000002"), icon: ClipboardList, group: 'operations' },
+    'stock-locations': { tr: sourceText("tr", "pairs.m_a120000000000003"), en: sourceText("en", "pairs.m_a120000000000003"), icon: ClipboardList, group: 'workspace' },
+    'purchase-requisitions': { tr: sourceText("tr", "pairs.m_a120000000000004"), en: sourceText("en", "pairs.m_a120000000000004"), icon: ClipboardList, group: 'operations' },
+    'purchase-rfqs': { tr: sourceText("tr", "pairs.m_a120000000000005"), en: sourceText("en", "pairs.m_a120000000000005"), icon: ClipboardList, group: 'operations' },
+    'purchase-orders': { tr: sourceText("tr", "pairs.m_a120000000000006"), en: sourceText("en", "pairs.m_a120000000000006"), icon: ClipboardList, group: 'operations' },
+    'purchase-approval-limits': { tr: sourceText("tr", "pairs.m_a120000000000007"), en: sourceText("en", "pairs.m_a120000000000007"), icon: ClipboardList, group: 'workspace' },
+    // NP-13: finance and supplier portal.
+    'finance-budgets': { tr: sourceText("tr", "pairs.m_a130000000000001"), en: sourceText("en", "pairs.m_a130000000000001"), icon: ClipboardList, group: 'operations' },
+    'finance-invoices': { tr: sourceText("tr", "pairs.m_a130000000000002"), en: sourceText("en", "pairs.m_a130000000000002"), icon: ClipboardList, group: 'operations' },
+    'supplier-portal-links': { tr: sourceText("tr", "pairs.m_a130000000000003"), en: sourceText("en", "pairs.m_a130000000000003"), icon: ClipboardList, group: 'operations' },
+    'finance-settings': { tr: sourceText("tr", "pairs.m_a130000000000004"), en: sourceText("en", "pairs.m_a130000000000004"), icon: ClipboardList, group: 'workspace' },
+    // NP-14: payroll and wage scales.
+    'payroll': { tr: sourceText("tr", "pairs.m_a140000000000001"), en: sourceText("en", "pairs.m_a140000000000001"), icon: ClipboardList, group: 'operations' },
+    'payroll-expenses': { tr: sourceText("tr", "pairs.m_a140000000000002"), en: sourceText("en", "pairs.m_a140000000000002"), icon: ClipboardList, group: 'operations' },
+    'payroll-allotments': { tr: sourceText("tr", "pairs.m_a140000000000003"), en: sourceText("en", "pairs.m_a140000000000003"), icon: ClipboardList, group: 'operations' },
+    'wage-scales': { tr: sourceText("tr", "pairs.m_a140000000000004"), en: sourceText("en", "pairs.m_a140000000000004"), icon: ClipboardList, group: 'workspace' },
     // MD-03: company lists.
     'ports': { tr: sourceText("tr", "pairs.m_d3f1000000000006"), en: sourceText("en", "pairs.m_d3f1000000000006"), icon: Anchor, group: 'workspace' },
     'suppliers': { tr: sourceText("tr", "pairs.m_d3f1000000000007"), en: sourceText("en", "pairs.m_d3f1000000000007"), icon: Building2, group: 'workspace' },

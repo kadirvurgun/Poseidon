@@ -16,7 +16,7 @@ import { RequestProblemNotice } from './RequestProblemNotice'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
 import { ConfirmAction, DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns'
-import { formatInstant } from '../lib/datetime'
+import { formatDay, formatInstant } from '../lib/datetime'
 
 // DEV-106 / T-RISK2-002 risk-template-library screen (18.01 row 107; 50.01 Rev3 §3-4).
 // Publication is a separate HSEQ human record; superseded revisions stay listed.
@@ -118,7 +118,7 @@ function TemplateDetail({ detail, t, busy, onEdit, onCommand }: { detail: RiskTe
       <h3>{t.revision} {r.revision} · <RiskState value={r.status} t={t}/> <RiskState value={r.effectiveState} t={t}/></h3>
       <dl className="risk-facts"><dt>{t.fieldTitle}</dt><dd>{presentTitle(r.content.title) ?? t.unknown}</dd><dt>{t.workType}</dt><dd>{r.content.workType ? codeLabel(r.content.workType) : t.unknown}</dd>
         <dt>{t.vesselKinds}</dt><dd>{r.content.vesselKinds.map(k => codeLabel(k)).join(', ') || t.unknown}</dd><dt>{t.approvalOwner}</dt><dd>{r.content.approvalOwner ?? t.unknown}</dd>
-        <dt>{t.effectiveFrom}</dt><dd>{r.effectiveFrom ?? t.unknown}</dd>{r.content.changeReason && <><dt>{t.changeReason}</dt><dd>{r.content.changeReason}</dd></>}</dl>
+        <dt>{t.effectiveFrom}</dt><dd>{r.effectiveFrom ? formatDay(r.effectiveFrom) : t.unknown}</dd>{r.content.changeReason && <><dt>{t.changeReason}</dt><dd>{r.content.changeReason}</dd></>}</dl>
       <ol>{r.content.hazards.map(h => <li key={h.id}>{h.description}<ul>{h.defaultControls.map(x => <li key={x.id}>{x.description}</li>)}</ul></li>)}</ol>
       {r.blockers.length > 0 && ['DRAFT', 'RETURNED'].includes(r.status) && <ul aria-label={t.blockers}>{r.blockers.map(b => <li key={b}><SystemValue value={b}/></li>)}</ul>}
       <EnterpriseActions>

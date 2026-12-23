@@ -327,7 +327,7 @@ function RecordForm({ ctx, fields, record, open }: { ctx: Ctx; fields: FieldDef[
         {amounts.map((a, i) => { const patch = (p: Partial<AmountDraft>) => setAmounts(x => x.map((y, n) => n === i ? { ...y, ...p } : y)), aid = `${base}-amount-${i}`
           return <div key={i} className="technical-actions" data-amount={i}>
             <select aria-label={v.tankOrName} value={a.by} onChange={e => patch({ by: e.target.value as AmountDraft['by'] })}><option value="tank">{v.tank}</option><option value="name">{v.namedAmount}</option></select>
-            {a.by === 'tank' ? <RecordReferenceSelect id={aid} vessel={vessel} kind={kind} field="tank_id" label={v.tank} value={a.tankId || null} disabled={disabled} onChange={tankId => patch({ tankId })}/>
+            {a.by === 'tank' ? <RecordReferenceSelect id={aid} vessel={vessel} kind={kind} field="tank_id" label={v.tank} value={a.tankId || null} known={false} disabled={disabled} onChange={tankId => patch({ tankId })}/>
               : <input aria-label={v.namedAmount} maxLength={200} value={a.name} onChange={e => patch({ name: e.target.value })}/>}
             <select aria-label={v.quality} value={a.quality} onChange={e => patch({ quality: e.target.value as AmountDraft['quality'] })}>{qualities.map(q => <option key={q} value={q}>{say(v, 'q_' + q, q)}</option>)}</select>
             {a.quality !== 'MISSING' && <input aria-label={v.quantity} inputMode="decimal" maxLength={20} value={a.quantity} onChange={e => patch({ quantity: e.target.value })}/>}

@@ -153,6 +153,8 @@ public static class TenantDefinitionPolicy
     }
 
     // selfApproval (SYSADMIN-02, SystemAdministratorSelfApproval): the tenant's system administrator may publish its own definition.
+    // The severity policy says which open events stop a departure: there the second person is never left out.
+    public static bool SecondPersonOnly(string kind) => kind == SeverityPolicy;
     public static string? Decide(string state, string decision, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, string[] missing, DateTimeOffset? effectiveFrom, DateTimeOffset now,
         bool selfApproval = false) =>
         !Decisions.Contains(decision) || !RiskPolicy.Reason(reason) || effectiveFrom is { } from && (from < now.AddMinutes(-5) || from > now.AddYears(2)) ? "invalid_request"

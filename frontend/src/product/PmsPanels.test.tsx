@@ -61,6 +61,13 @@ it('records a reading with an idempotency key and shows the 422 refusal code tex
   expect(JSON.parse(init!.body as string)).toMatchObject({ value: '701.0', sourceType: 'MANUAL' })
 })
 
+it('marks a point whose better reading waits for a second person and asks for the confirmation', async () => {
+  const waits = point({ band: 'NORMAL', waiting: true }), id = waits.id
+  mocked.mockImplementation(async (path: string) => path.startsWith('readiness-changes/') ? { vesselId: vessel, kind: 'MEASUREMENT_POINT', recordId: id, sequence: 1, waiting: true, canConfirm: true, blocked: null, changes: [{ sequence: 1, recordedAt: '2026-11-20T10:00:00Z', actorId: null, facts: [{ code: 'READING', before: '490.0', now: '300.0' }] }] } : points([waits]))
+  render(<MeasurementPointsPanel vessel={vessel} asset={asset} language="en"/>); expect(await screen.findByText('Waits for a second person')).toBeInTheDocument()
+  expect(await screen.findByText('490.0')).toBeInTheDocument(); expect(screen.getByText('This change waits for a second person: FICTIONAL-EXH')).toBeInTheDocument()
+})
+
 it('states that an unconfigured tenant policy cannot approve and shows approval blockers', async () => {
   mocked.mockResolvedValue(page({ items: [item({ decisionBlockers: ['postponement_policy_unconfigured'] })] }))
   render(<PostponementPanel vessel={vessel} plan={plan} language="en"/>)

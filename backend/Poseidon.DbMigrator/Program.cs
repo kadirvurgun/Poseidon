@@ -10,6 +10,11 @@ if (args.Length > 0 && args[0] == IdentityCommand.Flag) {
     Environment.ExitCode = await IdentityCommand.RunAsync(connection, args);
     return;
 }
+if (args.Length > 0 && args[0] == HrLinkBootstrapCommand.Flag) {
+    // NP-02 safety QA7: a platform operator approves the first person-account links of a tenant; the schema must already be migrated.
+    Environment.ExitCode = await HrLinkBootstrapCommand.RunAsync(connection, args, () => Environment.GetEnvironmentVariable("POSEIDON_BOOTSTRAP_REASON"), Console.In, Console.Out);
+    return;
+}
 if (args.Length > 0 && args[0] == "--legacy-crew-browser-fixture") {
     if (args.Length > 2) throw new ArgumentException("Usage: --legacy-crew-browser-fixture [canonical-fixture-uuid]");
     var fixtureBatch = args.Length == 2 ? LegacyCrewBrowserFixture.ParseBatchId(args[1]) : LegacyCrewBrowserFixture.BatchId;

@@ -98,6 +98,25 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             sp => new SmtpIdentityMailTransport(sp.GetRequiredService<InvitationDeliverySettings>(), sp.GetRequiredService<ILogger<SmtpIdentityMailTransport>>()));
         services.AddSingleton<IdentityMailDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<IdentityMailDispatcher>());
+        // NP-03: reminders of due dates (company rules) and their outbox over the same SMTP settings. A further channel is one more INoticeChannel.
+        services.AddSingleton((configuration.GetSection("DueNotices").Get<DueNoticeSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new()).Validated());
+        services.AddSingleton<DueNoticeDatabase>();
+        services.AddSingleton<DueNoticeHealth>();
+        services.AddSingleton<NoticePayloadProtection>();
+        services.AddSingleton<INoticeChannel, EmailNoticeChannel>();
+        services.AddSingleton<DueNoticeEvaluator>();
+        services.AddHostedService(sp => sp.GetRequiredService<DueNoticeEvaluator>());
+        services.AddSingleton<NoticeDeliveryDispatcher>();
+        services.AddHostedService(sp => sp.GetRequiredService<NoticeDeliveryDispatcher>());
+        // NP-07: web push over VAPID. Without keys it is NOT_CONFIGURED; the private key comes from an operator secret reference only.
+        services.AddSingleton(WebPushVapid.From(configuration.GetSection("WebPush").Get<WebPushSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new(), Environment.GetEnvironmentVariable));
+        WebPushSender.Register(services);
+        services.AddSingleton<WebPushSender>();
+        services.AddSingleton<PushSubscriptionProtection>();
+        services.AddSingleton<WebPushDevices>();
+        services.AddSingleton<INoticeChannel, WebPushNoticeChannel>();
+        services.AddSingleton<PushInboxDispatcher>();
+        services.AddHostedService(sp => sp.GetRequiredService<PushInboxDispatcher>());
         // 54.03: moves open workflow runs to the decisions their modules recorded. It gives no decision itself.
         services.AddSingleton(configuration.GetSection("Workflow").Get<WorkflowRuntimeSettings>() ?? new());
         services.AddSingleton<WorkflowRunWorker>();
@@ -131,6 +150,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddScoped<ICrewAssignmentSuitability, CrewAssignmentSuitabilityReader>();
         // S7 integration: WP-B tug crew readiness (DEV-086) reads the WP-A engine; advisory only, UNKNOWN never PASS.
         services.AddScoped<ITugCrewCompetenceSource, CrewEligibilityTugCompetenceSource>();
+        services.AddScoped<ITugWeatherSource, RecordedTugWeatherSource>();
         services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, DirectoryAuthorizationResultHandler>();
         services.AddHttpContextAccessor();
         services.AddScoped(sp =>
@@ -306,6 +326,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapSystemHealth();
             endpoints.MapNotifications();
             endpoints.MapInboxNotices(); // UAT4-NOTIFY own in-app notices (58.01 PL-S08)
+            endpoints.MapWebPush(); // NP-07 own web push devices
+            endpoints.MapDueNotices(); // NP-03 reminder rules, delivery status and own channel preferences
             endpoints.MapDailyOperations();
             endpoints.MapCertificates();
             endpoints.MapCertificateRenewals();
@@ -369,6 +391,13 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapSafetyInvestigations();
             endpoints.MapSafetyEventFiles();
             endpoints.MapSafetyRecords();
+            endpoints.MapTugWeather();
+            ReadinessEasing.Map(endpoints);
+            endpoints.MapSmsReviews();
+            endpoints.MapEmissions();
+            endpoints.MapCrewAppraisals();
+            endpoints.MapCrewSelfService();
+            endpoints.MapRiskStarters();
             endpoints.MapSafetyEventOffline();
             // S10 WP-A DEV-064 / DEV-065 / DEV-113.
             endpoints.MapAuditPacks();
@@ -405,6 +434,9 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapRecognition(); // 57.01
             endpoints.MapReward(); // 57.01 Rev3 reward and incentive
             endpoints.MapIdeas(); // v6 IDEA-01..07
+            endpoints.MapSuppliers(); endpoints.MapStock(); endpoints.MapSupplyChoices(); endpoints.MapPurchaseRequisitions(); endpoints.MapPurchaseRfqs(); endpoints.MapPurchaseOrders(); endpoints.MapPurchaseLimits(); // NP-12
+            endpoints.MapFinanceSettings(); endpoints.MapBudgets(); endpoints.MapInvoices(); endpoints.MapSupplierPortal(); // NP-13
+            endpoints.MapWageScales(); endpoints.MapPayrollStatements(); endpoints.MapExpenseClaims(); endpoints.MapPayrollSelfService(); // NP-14
             endpoints.MapRiskReviews(); // v6 RISK-01..07
             endpoints.MapWorkflows(); // 54.03: steps, texts, company settings and runs
             endpoints.MapSafetyInsight();

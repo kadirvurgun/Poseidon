@@ -11,6 +11,20 @@
 ## PRODUCT-UX-DESIGN-06 — Ortak form düzeni; birleşti, UAT'ta (21.12.2026)
 - PR #78 (7687b367) CI iki koşuda yeşil, bağımsız QA 7597e04a ve 7687b367 için notlu kabul (ACCEPT WITH NOTES); `59f6818f` ile birleşti, UAT `uat-20261216-7687b36`. Açık notlar: L3 siber sorgu maliyeti, imzalı lab `register-specs` içinde eski "Name *" etiketi (DEFERRED), L1/L2 için regresyon testi eksik. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-06.md`.
 
+## NP-07 — Mobil uygulama: kurulabilir PWA, kamera kanıtı, onay kutusu, web push (VAPID); yerel paket, push edilmedi, kabul edilmedi (21.12.2026)
+- Dal `feature/np-mobile-20261221`. Yerel: build 0/0, Domain 2995/2995, Persistence 379/379, API 856/856 (Integration dışı), tsc 0, eslint 0, ilgili vitest geçti. PostgreSQL testleri (WebPushApiTests, S1ScopeCoverage), gerçek cihaz push/kamera ve bağımsız QA DEFERRED. VAPID anahtarı yoksa NOT_CONFIGURED. Ayrıntı: `docs/phases/NP-07.md`.
+
+## NP-14 — Bordro ve ekip masrafları (MLC 2006 Std A2.2); yerel paket, push edilmedi, kabul edilmedi (21.12.2026)
+- Dal `feature/np-payroll-20261221`. Yerel: build 0/0, Domain 2990/2990, Persistence 385/385, API 853/853 (Integration dışı), tsc 0, vitest 14 dosya 1203/1203. Bağımsız QA RED'in 8 bulgusu düzeltildi (30/360 gün kuralı, içinde bulunulan ay, iki gemide tek aile ödemesi, geri çekmede RELEASE, talebe özel fiş dosyası, aile ödemesi kişi kuralı, bilinmeyen gün null, parmak izi ScaleId); QA yeniden kontrolü bekliyor. Vergi/SGK hesabı yok; yasal bordro defteri değildir. PostgreSQL testleri ve bağımsız QA DEFERRED. Ayrıntı: `docs/phases/NP-14.md`.
+
+## NP-13 — Bütçe, fatura, üçlü eşleştirme, ödeme kaydı, tedarikçi portalı; yerel paket, push edilmedi, kabul edilmedi (21.12.2026)
+- Dal `feature/np-finance-20261220`. Yerel: build 0/0, Domain 2922/2922, Persistence 373/373, API 850/850 (Integration dışı), tsc 0, ilgili vitest geçti. PostgreSQL testleri ve bağımsız QA DEFERRED. Yasal defter değildir. Ayrıntı: `docs/phases/NP-13.md`.
+
+## NP-01/02 — Kalkış ve römorkör kararlarının eksik kaynakları; yerel paket, push edilmedi, kabul edilmedi (15.12.2026)
+- Acil durum ve gerekli sertifika kontrolleri gerçek kayıtları okur; römorkaj hava durumu kaydı, iki kişilik şirket sınırları ve ekranı eklendi. Olgular tamamsa Kaptan RELEASE, atanmış Tug Master GO verebilir; eksik olguda sunucu reddeder. Yetki kuralları değişmedi. Emniyet QA 1 (`a2e06c31`) ret verdi; bulgular düzeltildi (hava için ikinci kişi ve güncel gözlem, gemiden ayrılan görevli, onaylı dinlenme kuralı, donanımda olmayan ekipman). Sonra üç karar eklendi: dinlenmenin 24 saatini sayma yöntemi şirket kuralının zorunlu kalemi oldu, kalkış sağlık gereği tanımsızsa bilinmiyor kalır, yanlış kanıt taslağını yazarı geri çekebilir. Emniyet QA 2 (`02ce6291`) de ret verdi; düzeltildi: tek kişi kötü hava kaydını, arıza kritikliğini veya talim bulgusunu kaldıramaz, başka işe yazılmış kötü hava atlanmaz, dinlenme sayılan en kısa süre şirket kuralının zorunlu kalemidir.
+- Emniyet QA 3 (`a6059bf5`) de ret verdi: tek kişi ölçütü gevşeterek kararı açabiliyordu. Artık tek kural var: tek kişinin gevşettiği değişiklik ikinci kişi onaylayana kadar sayılmaz. Hedefli yerel testler geçti. Tam paketler, Playwright, yeniden bağımsız QA ve CI yapılmadı. Emniyet QA 4 ve QA 5 de ret verdi; QA 5 düzeltmeleri (iki yönlü kişi karşılaştırması, yedek parça, REGULATORY_FACT ekranı) yerelde doğrulandı, PostgreSQL testleri CI'de. Ayrıntı: `docs/phases/NP-01.md`, `docs/phases/NP-02.md`.
+
+
 ## PRODUCT-UX-DESIGN-02..05 — Tek grid yapısı, sade menü, gerekçeli iptal; DESIGN-04 UAT'ta, DESIGN-05 CI bekliyor (16.12.2026)
 - DESIGN-04: PR #75 CI yeşil (7f3b2722), integration'a birleşti, UAT `uat-20261216-7f3b272`. DESIGN-05 yerelde; PostgreSQL testleri CI'ye DEFERRED, bağımsız QA yapılmadı. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-02-05.md`.
 

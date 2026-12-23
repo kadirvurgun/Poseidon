@@ -70,7 +70,9 @@ internal static class TugOwnedCapacityConsumer
                 return Reject("Expired", "EvidenceDoesNotCoverPlanWindow");
             var verification = await db.HumanReviewEvents.AsNoTracking().Where(v => v.VesselId == tug && v.Kind == "Verification" && v.EvidenceId == evidence.Id && v.EvidenceRevision == evidence.Revision &&
                 db.HumanReviewHeads.Any(h => h.VesselId == tug && h.Id == v.Id && h.Revision == v.Revision)).OrderByDescending(v => v.SavedAt).ThenBy(v => v.Id).FirstOrDefaultAsync(ct);
+            // NP-02 safety QA6: the capability test and condition count for GO only verified by another person than the submitter and every writer, all resolved (PersonAccounts.Counted).
             if (verification?.State != "VERIFIED" || verification.ValidUntil <= plan.PlannedEnd || verification.ValidUntil == null ||
+                !await PersonAccounts.Counted(db, verification.ActorId, await HumanReviewEndpoints.VerificationInvolved(db, tug, verification.SubmitterId, evidence.Id, evidence.Revision, verification.ControlId, verification.ControlRevision, ct), ct) ||
                 !CurrentVerifier(settings, verification, now, plan.PlannedEnd.Value) || verification.EvaluationId == null ||
                 (await CurrentRegulatoryContext.Stale(db, verification.EvaluationId.Value, tug, now, ct, settings)).Length != 0 ||
                 !await db.ControlEvidenceHeads.AnyAsync(h => h.VesselId == tug && h.Kind == "Control" && h.Id == verification.ControlId &&

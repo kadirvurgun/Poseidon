@@ -25,16 +25,19 @@ My account manages your own POSEIDON account: display name, interface language, 
 4. To set up an authenticator app, scan the QR code with the app or type the secret key, then enter the code the app shows. Store the recovery codes safely: they are shown only once.
 5. On **Sessions**, review your open sessions; end a session you do not recognise or end all other sessions.
 6. On **Linked accounts**, link a Google, Microsoft or organisation account, or remove a link.
+7. In **Devices and app**, install POSEIDON on this device, or turn on push notifications for it and remove devices that should no longer receive them. A push notification only says that something is new and opens POSEIDON; it names no record, vessel or person.
 
 ## What the states mean
 - **E-mail verified / not verified:** whether a link proved that the sign-in e-mail belongs to you.
 - **This session:** the browser session you are using now.
 - **Recovery codes left:** the number of one-time codes you can use if you lose access to your phone.
+- **NOT_CONFIGURED (push):** the server has no push keys; no notification is sent and nothing is shown as delivered.
 
 ## What you cannot do / caution
 - Recovery codes and the authenticator secret are shown only once; POSEIDON does not keep them in the browser.
 - If the policy requires two-step verification you cannot turn off your last method.
 - An external account is linked only when you link it yourself; the same e-mail address alone never links an account.
+- A removed device receives nothing more; its row stays in the history with the reason.
 
 ## If something goes wrong
 - **The record changed meanwhile:** load the current state and make the change again.

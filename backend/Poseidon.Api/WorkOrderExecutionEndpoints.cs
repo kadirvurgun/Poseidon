@@ -268,8 +268,16 @@ public static class WorkOrderExecutionEndpoints
                 if(await PreparedBy(db,e.Vessel,id,e.Actor.Id,h.RequestAborted))return (null,0,0,"",await CommandFail(h,403,"separation_of_duties"));
                 return (WorkOrderExecutionPolicy.Released(e.Actor.Id,now,revision.Hash,command.RequiredEvidence),revision.Revision,revision.RecordVersion,revision.Hash,null);
             }
-            var (next,problem)=WorkOrderExecutionPolicy.Apply(Content(current!),command.Action,e.Actor.Id,now,command.RequiredEvidence,command.ExpectedEvidenceHash,command.ReasonCode);
+            var before=Content(current!);
+            // NP-01/02 safety QA7: every account of the actor's person stands as the actor (person sets compared directly, PersonIdentity.Same).
+            var same=await PersonAccounts.Matcher(db,[e.Actor.Id,..before.Executors,..new[]{before.Start?.ActorId,before.Submission?.ActorId}.OfType<Guid>()],h.RequestAborted);
+            var actorId=e.Actor.Id;Func<Guid,Guid> person=x=>same(x,actorId)?actorId:x;
+            var (next,problem)=WorkOrderExecutionPolicy.Apply(before,command.Action,e.Actor.Id,now,command.RequiredEvidence,command.ExpectedEvidenceHash,command.ReasonCode,person);
             if(problem!=null)return (null,0,0,"",await CommandFail(h,problem.Status,problem.Code));
+            // NP-02 QA4: the verifier is a second person only when it is known who acts.
+            // NP-02 QA5: symmetric; every executor, starter and submitter account must be resolved to a person as well (PersonAccounts.Distinct).
+            if(command.Action=="VERIFY" && await PersonAccounts.Distinct(db,e.Actor.Id,[..before.Executors.Select(x=>(Guid?)x),before.Start?.ActorId,before.Submission?.ActorId],h.RequestAborted) is{} distinct)
+                return (null,0,0,"",await CommandFail(h,409,distinct==PersonAccounts.SamePerson?"separation_of_duties":distinct));
             return (next,current!.WorkOrderRevision,current.WorkOrderVersion,current.WorkOrderHash,null);
         });
     }

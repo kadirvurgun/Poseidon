@@ -132,7 +132,7 @@ public static class CrewWorkRestPolicy
         known.Where(s => s.Kind == kind).Sum(s => Math.Max(0, Math.Min(s.End, b) - Math.Max(s.Start, a)));
 
     // paragraph:151: a WORK/REST contradiction or an UNKNOWN source makes the affected time unknown; duplicates count once.
-    private static (long Start, long End, string Kind)[] Disjoint(IEnumerable<DutySegment> verified)
+    internal static (long Start, long End, string Kind)[] Disjoint(IEnumerable<DutySegment> verified)
     {
         var rows = verified.Select(s => (Start: s.StartUtc.ToUnixTimeSeconds(), End: s.EndUtc.ToUnixTimeSeconds(), Kind: s.Classification)).Where(s => s.End > s.Start).ToArray();
         var cuts = rows.SelectMany(s => new[] { s.Start, s.End }).Distinct().Order().ToArray();

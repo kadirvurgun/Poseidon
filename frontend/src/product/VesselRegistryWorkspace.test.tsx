@@ -66,6 +66,10 @@ describe('vessel registry contract', () => {
     expect(decodeRegistryPage({ items: [row()], offset: 0, limit: 25, total: 1 }).items[0].grossTonnage).toBe(12000)
     expect(() => decodeRegistryPage({ items: [row({ status: 'Deleted' })], offset: 0, limit: 25, total: 1 })).toThrow()
     expect(() => decodeRegistryPage({ items: [], offset: 0, limit: 25 })).toThrow()
+    // NP-02 QA4: a vessel type change that waits for a second person is a flag of the row, never a silently settled type.
+    expect(decodeRegistryPage({ items: [row({ typeWaiting: true })], offset: 0, limit: 25, total: 1 }).items[0].typeWaiting).toBe(true)
+    expect(decodeRegistryPage({ items: [row()], offset: 0, limit: 25, total: 1 }).items[0].typeWaiting).toBe(false)
+    expect(() => decodeRegistryPage({ items: [row({ typeWaiting: 'yes' })], offset: 0, limit: 25, total: 1 })).toThrow()
   })
   it('has a menu place under Tanımlamalar and shows only when the server projects the destination', () => {
     expect(menuPlace('vessel-registry')).toMatchObject({ section: { key: 'settings' }, group: { key: 'definitions' }, page: { id: 'vessels-tugs' }, view: { placement: 'page' } })
