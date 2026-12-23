@@ -160,3 +160,23 @@ describe('RAD-006 identity history section', () => {
     await waitFor(() => expect(screen.getByText(c.empty)).toBeTruthy())
   })
 })
+
+describe('UXF-10 shared action row of the identity form', () => {
+  it('keeps Save open, names the open fields without sending, and puts Vazgeç before Save', async () => {
+    const user = userEvent.setup()
+    render(<VesselIdentityHistorySection vesselId={vessel} session={session} onDirty={() => {}}/>)
+    await screen.findByRole('table', { name: c.listLabel })
+    const save = screen.getByRole('button', { name: c.save }); expect(save).toBeEnabled()
+    await user.click(save)
+    const summary = await screen.findByRole('group', { name: '2 alanı düzeltin' })
+    expect(within(summary).getByRole('link', { name: new RegExp(c.colValue) })).toBeTruthy()
+    expect(within(summary).getByRole('link', { name: new RegExp(c.colEffective) })).toBeTruthy()
+    expect(posts).toHaveLength(0)
+    await user.type(screen.getByLabelText(c.colValue), 'KURGUSAL 3')
+    const bar = save.closest<HTMLElement>('.record-form-actions')!
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual([c.cancel, c.save])
+    await user.click(within(bar).getByRole('button', { name: c.cancel }))
+    expect(screen.queryByRole('group', { name: /alanı düzeltin$/ })).toBeNull()
+    expect(posts).toHaveLength(0)
+  })
+})

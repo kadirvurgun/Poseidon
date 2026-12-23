@@ -17,6 +17,7 @@ import { RecordHead } from './OperationRecordView'
 import { PersonRef } from './person-directory'
 import { StepForm, TextInput } from './record-form'
 import { useSession } from './record-session'
+import { CheckedForm } from './checked-form'
 
 // NP-05 Definitions: the emission factor sets of the company. A set is drafted (also from the proposal with its source citations) and approved by a
 // second person; the approved set of a kind is the only one any figure uses, and a new approved version replaces it. Nothing here is approved by
@@ -132,7 +133,8 @@ const Cell = ({ label, value, onChange, disabled }: { label: string; value: numb
 function SetForm({ w, kind, start, disabled, onCancel, onSave, save }: { w: Words; kind: string; start: FactorContent; disabled: boolean; onCancel: () => void; onSave: (c: FactorContent) => void; save: string }) {
   const [v, setV] = useState<FactorContent>(start), set = (next: Partial<FactorContent>) => setV(old => ({ ...old, ...next }))
   const patch = <K extends 'fuels' | 'bands' | 'years' | 'parameters'>(list: K, i: number, next: Partial<FactorContent[K][number]>) => set({ [list]: (v[list] as object[]).map((x, k) => k === i ? { ...x, ...next } : x) } as Partial<FactorContent>)
-  return <form className="entry-form" aria-label={w('kind_' + kind)} onSubmit={e => { e.preventDefault(); onSave(v) }}>
+  // UXF-10: a draft set may stay incomplete; Save names only what is not valid (a number the browser cannot read) and sends nothing then.
+  return <CheckedForm className="entry-form" aria-label={w('kind_' + kind)} onSubmit={e => { e.preventDefault(); onSave(v) }}>
     <p role="note">{w('formHint')}</p>
     <TextInput label={w('titleCol')} value={v.title} onChange={title => set({ title })} max={200} disabled={disabled}/>
     <TextInput label={w('note')} value={v.note} onChange={note => set({ note })} area disabled={disabled}/>
@@ -150,5 +152,5 @@ function SetForm({ w, kind, start, disabled, onCancel, onSave, save }: { w: Word
     {v.years.length > 0 && <fieldset disabled={disabled}><legend>{w('years')}</legend>{v.years.map((y, i) => <label key={y.year} className="entry-form__check">{y.year} <Cell label={`${w('c_value')} ${y.year}`} value={y.value} disabled={disabled} onChange={n => patch('years', i, { value: n })}/></label>)}</fieldset>}
     {v.parameters.length > 0 && <fieldset disabled={disabled}><legend>{w('parameters')}</legend>{v.parameters.map((p, i) => <label key={p.key} className="entry-form__check">{w('p_' + p.key)} <Cell label={w('p_' + p.key)} value={p.value} disabled={disabled} onChange={n => patch('parameters', i, { value: n })}/></label>)}</fieldset>}
     <EnterpriseActions layout="form" aria-label={w('kind_' + kind)}><Button type="button" variant="outline" onClick={onCancel}>{w('cancel')}</Button><Button type="submit" disabled={disabled}>{save}</Button></EnterpriseActions>
-  </form>
+  </CheckedForm>
 }

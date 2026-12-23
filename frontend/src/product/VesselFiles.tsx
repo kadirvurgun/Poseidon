@@ -1,6 +1,7 @@
 import { localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { Button } from '../components/ui/button';
+import { RecordFormActions } from '../components/patterns';
 import { EnterpriseField } from './EnterprisePatterns';
 import { openField, useFormRules } from './form-rules'
 import { ApiError } from './api';
@@ -155,9 +156,11 @@ export function VesselFiles({ vessel, language, csrf, onDirty, onSaving, owner, 
       {page.canWrite && <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); if (check.pass()) void start(); }}>{check.summary}
         <div className="form-grid"><EnterpriseField size="full" htmlFor={fid} label={localizedText(en, "pairs.m_5189ff9d38e64637")}><input id={fid} {...check.field(fid, `${fid}-help`)} type="file" accept={page.allowedTypes.join(',')} disabled={offline || frozen || busy || !page.available} onChange={e => { setFile(e.target.files?.[0] ?? null); onDirty(!!e.target.files?.length); }}/>
         <small id={`${fid}-help`}>{localizedText(en, "pairs.m_900d9d93578c8d87")} {page.allowedTypes.join(', ')} · {page.maxBytes}</small>{check.error(fid)}</EnterpriseField></div>
-        <Button type="submit" disabled={offline || busy || !page.available}>{frozen ? (localizedText(en, "pairs.m_1e32349e01e7e112")) : (localizedText(en, "pairs.m_1d3398159be3248f"))}</Button>
-        {busy && <><progress aria-label={localizedText(en, "pairs.m_08436671f27d9957")} max={100} value={progress}/><Button type="button" variant="outline" onClick={() => controller.current?.abort()}>{localizedText(en, "pairs.m_420b03a10ed6b931")}</Button></>}
-        {!busy && (file || frozen) && <Button type="button" variant="outline" onClick={() => { attempt.current = null; setFrozen(false); setFile(null); onDirty(false); setNotice(localizedText(en, "pairs.m_68f21ddba52eaa07")); }}>{localizedText(en, "pairs.m_b1e4adc501088705")}</Button>}
+        {busy && <progress aria-label={localizedText(en, "pairs.m_08436671f27d9957")} max={100} value={progress}/>}
+        {/* UXF-10: the shared action row: stop / clear at the start, upload at the end. Upload stays open without a file; pressing it names the field. */}
+        <RecordFormActions label={personal ? (localizedText(en, "pairs.m_b62faa8eace32292")) : (localizedText(en, "pairs.m_cf579e19e2fbe540"))} start={busy ? <Button type="button" variant="outline" onClick={() => controller.current?.abort()}>{localizedText(en, "pairs.m_420b03a10ed6b931")}</Button>
+          : (file || frozen) ? <Button type="button" variant="outline" onClick={() => { attempt.current = null; setFrozen(false); setFile(null); onDirty(false); setNotice(localizedText(en, "pairs.m_68f21ddba52eaa07")); }}>{localizedText(en, "pairs.m_b1e4adc501088705")}</Button> : null}
+          submit={<Button type="submit" disabled={offline || busy || !page.available}>{frozen ? (localizedText(en, "pairs.m_1e32349e01e7e112")) : (localizedText(en, "pairs.m_1d3398159be3248f"))}</Button>}/>
       </form>}
       {page.items.length === 0 ? <p>{localizedText(en, "pairs.m_393b1cd2a6db17d7")}</p> : <ul>{page.items.map(row => <li key={row.id}><Button type="button" variant="outline" disabled={offline || busy || frozen} onClick={async () => { controller.current?.abort(); const c = new AbortController(); controller.current = c; try {
             const detail = await fileDetail(vessel, row.id, c.signal, owner);

@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import { useAppLanguage } from '../i18n'
 import { Button } from '../components/ui/button'
+import { EntityGrid, type GridColumn } from '../components/patterns'
+import type { Locale } from '../i18n'
+import { operationCopy } from './OperationGrid'
 import { ApiError, session, vessels as listVessels, type Session, type Vessel } from './api'
 import { reportingAreas } from './company-rule-api'
 import { RuleLine } from './CompanyRuleParts'
@@ -20,6 +23,18 @@ import { businessProblemMessage, isVersionConflict } from './request-problem';
 
 // 13.05 confidential-reporting, 61.01 paragraph:755-758, 969-970. The report is a safety event in confidential mode: same store, same
 // identity vault, same commands. This page reads no event list, number or blocker, and the address never holds a report or a code.
+// UXF-10: the vessel step is the standard grid (search, sort, filter, pages, Open). It lists vessels only, never a report or a person, and offers
+// no CSV export: nothing of this channel leaves the page as a file. Who may read what is unchanged and decided by the server.
+const registryCopy = localizedCopy('VesselRegistryWorkspace_tsx_copy')
+function VesselGrid({ vessels, language, title, empty, onChoose }: { vessels: readonly Vessel[]; language: Locale; title: string; empty: string; onChoose: (vessel: string) => void }) {
+  const o = operationCopy(language), r = registryCopy[language], kindName = (kind: string) => kind === 'Tug' ? r.kindTug : r.kindShip
+  const columns: GridColumn<Vessel>[] = [
+    { key: 'vessel', header: o.vessel, value: v => `${v.code} · ${v.name}`, sortable: true, keep: true },
+    { key: 'kind', header: r.colKind, value: v => v.kind, cell: v => kindName(v.kind), text: v => kindName(v.kind), filter: { kind: 'select', options: [...new Set(vessels.map(v => v.kind))].map(k => ({ value: k, label: kindName(k) })) } },
+  ]
+  return <EntityGrid id="confidential-vessels" label={title} language={language} rows={vessels} columns={columns} rowKey={v => v.id} rowLabel={v => `${v.code} ${v.name}`} selection="single"
+    emptyText={empty} onOpen={v => onChoose(v.id)} commands={[{ key: 'view', kind: 'view', run: picked => onChoose(picked[0].id) }]}/>
+}
 const channelCopy = localizedCopy('ConfidentialReporting_tsx_copy')
 export function confidentialRoute(href: string) {
   const url = new URL(href, 'http://local'), p = url.searchParams, vessel = p.get('vessel') ?? ''
@@ -76,7 +91,7 @@ export function ConfidentialReportingWorkspace() {
         <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button>
         {[400, 404].includes(error) && <BackToList href="/app/confidential-reporting" go={h => { history.pushState(null, '', h); clear(); setLoaded(null); setError(null); setRoute(confidentialRoute(window.location.href)) }}/>}</div> : !loaded && <p role="status">{t.loading}</p>}
       {loaded && !route.vessel && <section aria-label={t.chooseVessel}><h2>{t.chooseVessel}</h2>{loaded.vessels.length === 0 ? <p role="status">{t.noVessels}</p> :
-        <ul>{loaded.vessels.map(v => <li key={v.id}><Button type="button" variant="link" onClick={() => choose(v.id)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>}
+        <VesselGrid vessels={loaded.vessels} language={lang as Locale} title={t.chooseVessel} empty={t.noVessels} onChoose={choose}/>}</section>}
       {channel && <>
         <section aria-label={c.channel} data-state={channel.state}><h2>{c.channel}</h2><p>{open ? c.open : c.closed}</p>
           <ul>{(['anonymousChannel', 'privacyNotice', 'procedure'] as const).map(k => <li key={k} data-field={k}>{c[k]}: <strong>{channel[k] === 'UNAVAILABLE' ? t.b_UNAVAILABLE : channel[k] === 'AVAILABLE' ? c.shownBelow : c.notConfigured}</strong></li>)}</ul>

@@ -3,6 +3,7 @@ import { localizedCopy, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { useId, useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
+import { RecordFormActions } from '../components/patterns';
 import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns';
 import { TugOwningEvidence } from './TugOwningEvidence';
 import { TugOfflinePanel } from './TugOfflinePanel';
@@ -211,7 +212,7 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
     {editable && <><form className="form-sheet" aria-label={t.title} onSubmit={e => { e.preventDefault(); void save({ operation: 'Window', plannedStart: start ? `${start.length === 16 ? start + ':00' : start}Z` : null, plannedEnd: end ? `${end.length === 16 ? end + ':00' : end}Z` : null }); }}>
       <EnterpriseFormGrid columns disabled={locked}><EnterpriseField size="short" rowStart htmlFor={`${fid}-start`} label={t.start}><input id={`${fid}-start`} type="datetime-local" step="1" value={start} onChange={e => { setStart(e.target.value); setDirty(true); }}/></EnterpriseField>
         <EnterpriseField size="short" htmlFor={`${fid}-end`} label={t.end}><input id={`${fid}-end`} type="datetime-local" step="1" value={end} onChange={e => { setEnd(e.target.value); setDirty(true); }}/></EnterpriseField></EnterpriseFormGrid>
-      <EnterpriseActions layout="form" aria-label={t.title}><Button type="submit" disabled={locked}>{t.save}</Button></EnterpriseActions></form>
+      <RecordFormActions label={t.title} language={language} submit={<Button type="submit" disabled={locked}>{t.save}</Button>}/></form>
       <div className="form-sheet">{check.summary}<EnterpriseFormGrid columns disabled={locked}><EnterpriseField htmlFor={`${fid}-tug`} label={t.select}><select id={`${fid}-tug`} {...check.field(`${fid}-tug`)} value={tug} onChange={e => setTug(e.target.value)}><option value="">—</option>{options.tugs.map(v => <option value={v.id} key={v.id}>{v.code}</option>)}</select>{check.error(`${fid}-tug`)}</EnterpriseField>
         <EnterpriseField htmlFor={`${fid}-replacement`} label={t.replacement}><select id={`${fid}-replacement`} {...check.field(`${fid}-replacement`)} value={replacement} onChange={e => setReplacement(e.target.value)}><option value="">—</option>{options.tugs.filter(v => !plan?.inputs.assignedTugs.includes(v.id)).map(v => <option value={v.id} key={v.id}>{v.code}</option>)}</select>{check.error(`${fid}-replacement`)}</EnterpriseField></EnterpriseFormGrid>
         <EnterpriseActions layout="form" aria-label={t.select}>{steps.reason}<Button type="button" variant="outline" disabled={locked || !!plan?.inputs.assignedTugs.includes(tug)} {...steps.step()} onClick={() => { if (dirty) return; setSwapping(false); if (one.pass()) void save({ operation: 'Assign', tugId: tug }); }}>{t.assign}</Button>

@@ -2091,6 +2091,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notification-escalation-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Rule grid: q searches the name; active true|false|all; sourceKind; sort name|sourceKind|minSeverity|waitMinutes|active|updatedAt; dir asc|desc; offset/limit (1-100). engineReadsRules is false: the rules are definitions only. */
+        get: operations["ListNotificationEscalationRules"];
+        put?: never;
+        /**
+         * CreateNotificationEscalationRule
+         * @description Create a rule (name unique in the tenant ⇒ 409 duplicate_name). Every field but notes is required; waitMinutes 5-43200; a ROLE target names a system bundle or a published tenant role, a PERSON target an active membership (otherwise 422 escalation_target_unavailable). Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). A definition only: the notification engine does not read these rules.
+         */
+        post: operations["CreateNotificationEscalationRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notification-escalation-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetNotificationEscalationRule"];
+        /**
+         * UpdateNotificationEscalationRule
+         * @description Edit a rule, including switching it in or out of force (active). A synthetic example becomes the editor's own declaration. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). A definition only: the notification engine does not read these rules.
+         */
+        put: operations["UpdateNotificationEscalationRule"];
+        post?: never;
+        /**
+         * DeleteNotificationEscalationRule
+         * @description Delete a rule. No notice refers to a rule, so nothing else changes. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). A definition only: the notification engine does not read these rules.
+         */
+        delete: operations["DeleteNotificationEscalationRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recommendation-inbox": {
         parameters: {
             query?: never;
@@ -2700,6 +2745,26 @@ export interface paths {
          * @description Discards the open DRAFT (role.draft). The revision stays in the history as DISCARDED; the published access is unchanged.
          */
         post: operations["TenantRoleDiscard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/roles/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * TenantRoleRetire
+         * @description Retires a company (tenant) role (role.draft). expectedVersion is the role's version (stale ⇒ 409 version_conflict); reason 1-1000 characters. A fixed system role ⇒ 409 role_system; a synthetic fixture role ⇒ 409 role_synthetic; already retired ⇒ 409 role_retired; an open draft ⇒ 409 role_draft_exists (discard it first). A role that is still bound ⇒ 409 role_in_use with assignedCount (active member assignments) and groupCount (user-group links): each binding is removed first as its own act, nothing is removed implicitly. A retired role keeps its history, grants nothing and cannot be revised, published or assigned again (409 role_retired).
+         */
+        post: operations["TenantRoleRetire"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14512,6 +14577,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ListIntegrationProfileDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notification-escalation-rules/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Closed notice kinds, severities and target kinds, the wait window, the roles (fixed system bundles and published, not retired tenant roles) and the active people of the tenant. */
+        get: operations["NotificationEscalationRuleOptions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -28091,6 +28173,18 @@ export interface components {
             nameEn?: null | string;
             descriptionEn?: null | string;
         };
+        EscalationPersonOptionDto: {
+            /** Format: uuid */
+            membershipId: string;
+            displayName: null | string;
+        };
+        EscalationRoleOptionDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: null | string;
+            system: boolean;
+        };
         EtsResult: {
             applicability: string;
             applicabilityReasons: string[];
@@ -33633,6 +33727,79 @@ export interface components {
             version: number;
             /** @default ConfiguredUnverified */
             provenance: string;
+        };
+        NotificationEscalationRuleCommand: {
+            name: null | string;
+            sourceKind: null | string;
+            minSeverity: null | string;
+            /** Format: int32 */
+            waitMinutes: null | number;
+            targetKind: null | string;
+            /** Format: uuid */
+            targetRoleId: null | string;
+            /** Format: uuid */
+            targetMembershipId: null | string;
+            active: null | boolean;
+            notes: null | string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+        };
+        NotificationEscalationRuleDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            sourceKind: string;
+            minSeverity: string;
+            /** Format: int32 */
+            waitMinutes: number;
+            targetKind: string;
+            /** Format: uuid */
+            targetRoleId: null | string;
+            /** Format: uuid */
+            targetMembershipId: null | string;
+            targetCode: null | string;
+            targetName: null | string;
+            targetAvailable: boolean;
+            active: boolean;
+            notes: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            provenance: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            canManage: boolean;
+        };
+        NotificationEscalationRuleOptionsDto: {
+            sourceKinds: string[];
+            severities: string[];
+            targetKinds: string[];
+            /** Format: int32 */
+            minimumWaitMinutes: number;
+            /** Format: int32 */
+            maximumWaitMinutes: number;
+            roles: components["schemas"]["EscalationRoleOptionDto"][];
+            people: components["schemas"]["EscalationPersonOptionDto"][];
+            canManage: boolean;
+            engineReadsRules: boolean;
+        };
+        NotificationEscalationRulePageDto: {
+            items: components["schemas"]["NotificationEscalationRuleDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+            canManage: boolean;
+            engineReadsRules: boolean;
+        };
+        NotificationEscalationRuleVersionCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
         };
         NotificationInboxDto: {
             items: components["schemas"]["NotificationDto"][];
@@ -43215,6 +43382,11 @@ export interface components {
             /** Format: uint32 */
             version: number;
         };
+        TenantRoleRetireCommand: {
+            /** Format: int64 */
+            expectedVersion: null | number;
+            reason: null | string;
+        };
         TenantRoleReviseCommand: {
             /** Format: int32 */
             sourceRevision: null | number;
@@ -43265,6 +43437,12 @@ export interface components {
             assignedCount: number;
             /** Format: date-time */
             createdAt: string;
+            /** Format: int32 */
+            groupCount: number;
+            /** Format: date-time */
+            retiredAt: null | string;
+            /** Format: uint32 */
+            version: number;
         };
         TenantRoleUnassignCommand: {
             /** Format: int64 */
@@ -55473,6 +55651,365 @@ export interface operations {
             };
         };
     };
+    ListNotificationEscalationRules: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+                q?: string;
+                active?: string;
+                sourceKind?: string;
+                sort?: string;
+                dir?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationEscalationRulePageDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreateNotificationEscalationRule: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationEscalationRuleCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationEscalationRuleDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetNotificationEscalationRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationEscalationRuleDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UpdateNotificationEscalationRule: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationEscalationRuleCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationEscalationRuleDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteNotificationEscalationRule: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationEscalationRuleVersionCommand"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     RecommendationInbox: {
         parameters: {
             query?: never;
@@ -57702,6 +58239,85 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TenantRoleDiscardCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantRoleDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TenantRoleRetire: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantRoleRetireCommand"];
             };
         };
         responses: {
@@ -79486,6 +80102,40 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationEscalationRuleOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationEscalationRuleOptionsDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

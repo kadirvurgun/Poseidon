@@ -20,6 +20,7 @@ import { recordHref, recordListHref, recordPageRoute, type RecordMode } from './
 import { PersonRef } from './person-directory'
 import { Choice, DateInput, StepForm, TextInput } from './record-form'
 import { useSession } from './record-session'
+import { CheckedForm } from './checked-form'
 
 // NP-05: energy and emissions of a vessel. The fuel reports of every vessel come first; with a vessel chosen, the year figures (CII, EEOI, EU ETS,
 // FuelEU) and the waste balance from the record books. Every figure shows its state: UNKNOWN has no number, a ship that is not rated has no rating.
@@ -200,7 +201,8 @@ function Known({ w, label, unit, value, onChange, disabled }: { w: Words; label:
 function ReportForm({ w, t, report, disabled, onCancel, onSave }: { w: Words; t: HrCopy; report: Report | null; disabled: boolean; onCancel: () => void; onSave: (content: ReportContent) => void }) {
   const [v, setV] = useState<ReportContent>(report?.content ?? emptyReport), set = (next: Partial<ReportContent>) => setV(old => ({ ...old, ...next }))
   const fuel = (i: number, next: Partial<ReportContent['fuels'][number]>) => set({ fuels: v.fuels.map((f, k) => k === i ? { ...f, ...next } : f) })
-  return <form className="entry-form" aria-label={w('report')} onSubmit={e => { e.preventDefault(); onSave(v) }}>
+  // UXF-10: a draft may stay incomplete (POL-DEFAULT-01); Save names only what is not valid (a number out of range, a half-typed time) and sends nothing then.
+  return <CheckedForm className="entry-form" aria-label={w('report')} onSubmit={e => { e.preventDefault(); onSave(v) }}>
     <p role="note">{w('formHint')}</p>
     <div className="entry-form__columns">
       <EnterpriseField label={`${w('startAt')} (UTC)`} htmlFor="emission-start"><input id="emission-start" type="datetime-local" value={utcInput(v.startAt)} disabled={disabled} onChange={e => set({ startAt: fromUtcInput(e.target.value) })}/></EnterpriseField>
@@ -220,5 +222,5 @@ function ReportForm({ w, t, report, disabled, onCancel, onSave }: { w: Words; t:
     </fieldset>
     <TextInput label={w('note')} value={v.note} onChange={note => set({ note })} area disabled={disabled}/>
     <EnterpriseActions layout="form" aria-label={w('report')}><Button type="button" variant="outline" onClick={onCancel}>{w('cancel')}</Button><Button type="submit" disabled={disabled}>{t.save}</Button></EnterpriseActions>
-  </form>
+  </CheckedForm>
 }

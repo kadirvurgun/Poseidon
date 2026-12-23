@@ -11,6 +11,7 @@ import { expenseCategories, manualKinds, payrollApi, type Allotment, type Expens
 import { AccountView, PayAmount, periodText, usePayrollLanguage, type PayrollCopy } from './payroll-view'
 import { endCommand, SupplyGrid, useSupplyPage } from './purchasing-list'
 import { Amount, Check, CommandNote, currencyOptions, dayText, editText, Facts, forbiddenText, FormActions, HistoryPanel, PageTop, ReadGate, refusalText, Section, SelectField, StateBadge, StepPanel, TextField, textOrNull, useSupplyCommand, useSupplyList, word } from './purchasing-view'
+import { CheckedForm } from './checked-form'
 
 // NP-14 monthly pay accounts, crew expense claims and allotments. One person prepares, another approves (compared by person, never by account), and
 // nobody prepares or approves his own pay or claim. POSEIDON calculates no tax and no social security: deductions are applied exactly as entered.
@@ -68,7 +69,7 @@ function StatementForm({ data, row, vessel, session, go, reload, setDirty }: For
   const kinds = manualKinds.map(k => [k, word(c, k, 'k_')] as const), currencies = currencyOptions(data.currencies, language)
   const open = (approved.data?.items ?? []).filter(x => x.personId === person)
   return <><PageTop title={row ? `${periodText(row.year, row.month, language)} · ${personName(c, row.person)}` : c.t_statements} intro={ship ? `${ship.code} · ${ship.name}` : undefined} back={back} c={c} go={go}/>
-    <form className="vessel-registry__section purchasing-form" onSubmit={e => {
+    <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => {
       e.preventDefault()
       void command.send('PUT', at(`payroll/statements/${id}`, vessel), { expectedVersion: row?.version ?? 0, content: { personId: person, year: Number(year), month: Number(month), notes: textOrNull(notes),
         lines: lines.map(l => ({ kind: l.kind, description: l.description.trim(), amount: l.amount.trim(), currency: l.currency })), expenseClaimIds: claims } }, () => { setDirty(false); reload(); go(`${statementBase}/${id}`) })
@@ -92,7 +93,7 @@ function StatementForm({ data, row, vessel, session, go, reload, setDirty }: For
           return <Check key={claim} label={x ? `${dayText(x.spentOn, language)} · ${word(c, x.category, 'c_')} · ${x.description} · ${x.amount} ${x.currency}` : claim} checked={claims.includes(claim)}
             onChange={on => { setClaims(all => on ? [...all, claim] : all.filter(y => y !== claim)); setDirty(true) }}/> })}</fieldset>
       <TextField id="ps-notes" label={c.notes} value={notes} max={2000} multiline onChange={change(setNotes)}/>
-      <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></form></>
+      <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></CheckedForm></>
 }
 function StatementRecord({ row, withdraw, session, go, reload }: { row: PayrollStatement; withdraw: boolean; session: Session | null; go: Go; reload: () => void }) {
   const { language, c } = usePayrollLanguage(), command = useSupplyCommand(session)
@@ -157,7 +158,7 @@ function ExpenseForm({ currencies, row, vessel, session, go, reload, setDirty }:
     } catch { setUploadError(true) } finally { setUploading(false) }
   }
   return <><PageTop title={row ? row.description : c.t_expenses} back={back} c={c} go={go}/>
-    <form className="vessel-registry__section purchasing-form" onSubmit={e => {
+    <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => {
       e.preventDefault()
       void command.send('PUT', at(`payroll/expenses/${id}`, vessel), { expectedVersion: row?.version ?? 0, content: { personId: person, spentOn, category, description: description.trim(), amount: amount.trim(), currency, receiptFileIds: receipts } },
         () => { setDirty(false); reload(); go(`${expenseBase}/${id}`) })
@@ -175,7 +176,7 @@ function ExpenseForm({ currencies, row, vessel, session, go, reload, setDirty }:
         {row ? <label className="purchasing-check">{c.addReceipt} <input type="file" accept="image/png,image/jpeg,application/pdf" disabled={uploading || receipts.length >= 10} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file) }}/></label>
           : <p className="vessel-registry__hint" data-testid="receipt-save-first">{c.receiptSaveFirst}</p>}
         {uploading && <p role="status">{c.uploading}</p>}{uploadError && <p role="alert">{c.uploadFailed}</p>}</fieldset>
-      <FormActions c={c} language={language} busy={command.busy || uploading} onCancel={() => { setDirty(false); go(back) }}/></form></>
+      <FormActions c={c} language={language} busy={command.busy || uploading} onCancel={() => { setDirty(false); go(back) }}/></CheckedForm></>
 }
 // The receipts of a claim, each opened with a one-time capability by a reader of payroll data.
 function ReceiptLinks({ row, session }: { row: ExpenseClaim; session: Session | null }) {

@@ -45,7 +45,9 @@ it('places the confirmation of a waiting attested fact on the evaluation and lin
 
 it('confirms with a reason and shows nothing that waits afterwards', async () => {
   page = answer({ canConfirm: true, blocked: null }); const changed = vi.fn(); render(<ReadinessChangePanel vessel={vessel} kind="EQUIPMENT" id={id} language="tr" onChanged={changed}/>); const save = await screen.findByRole('button', { name: 'Kaydet' })
-  expect(save).toBeDisabled(); expect(screen.getByRole('button', { name: 'Vazgeç' })).toBeDisabled(); const reason = screen.getByRole('textbox')
+  // UXF-10: Save stays open; without a reason of 10 characters it names the field and sends nothing.
+  expect(save).toBeEnabled(); expect(screen.getByRole('button', { name: 'Vazgeç' })).toBeDisabled(); const reason = screen.getByRole('textbox')
+  fireEvent.click(save); expect(await screen.findByText(/En az 10 karakter yazın/)).toBeInTheDocument(); expect(posts()).toHaveLength(0); expect(reason).toHaveAttribute('aria-invalid', 'true')
   fireEvent.change(reason, { target: { value: 'FICTIONAL looked at it' } }); fireEvent.click(screen.getByRole('button', { name: 'Vazgeç' })); expect(reason).toHaveValue('')
   fireEvent.change(reason, { target: { value: 'FICTIONAL looked at it' } }); fireEvent.click(save); await waitFor(() => expect(changed).toHaveBeenCalled())
   expect(posts()[0][0]).toBe(`readiness-changes/${vessel}/EQUIPMENT/${id}/confirm`); expect(JSON.parse(posts()[0][2]!.body as string)).toEqual({ expectedSequence: 3, reason: 'FICTIONAL looked at it' })

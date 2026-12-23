@@ -83,6 +83,9 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             // UXF-05 integration profiles, their deliveries and their receipts (a delete receipt outlives its row).
             IntegrationProfile or IntegrationProfileDelivery => "Tenant",
             CommandReceipt r when IntegrationProfileReceiptActions.Contains(r.Action) => "Tenant",
+            // UXF-10 notification escalation rules and their receipts (a delete receipt outlives its row).
+            NotificationEscalationRule => "Tenant",
+            CommandReceipt r when EscalationRuleReceiptActions.Contains(r.Action) => "Tenant",
             // IDENTITY-LOCAL-01 WP-D: identity administration receipts (job titles, account profiles, user groups, identity policy, tenancy).
             CommandReceipt r when IdentityReceiptActions.Contains(r.Action) => "Tenant",
             CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
@@ -141,6 +144,8 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
     internal static readonly string[] PartCatalogReceiptActions = ["PartCatalogCreate", "PartCatalogUpdate", "PartCatalogStatusChange", "PartCatalogDelete"];
 
     internal static readonly string[] TrainingTypeReceiptActions = ["TrainingTypeCreate", "TrainingTypeUpdate", "TrainingTypeStatusChange", "TrainingTypeDelete"];
+
+    internal static readonly string[] EscalationRuleReceiptActions = ["EscalationRuleCreate", "EscalationRuleUpdate", "EscalationRuleDelete"];
 
     internal static readonly string[] IntegrationProfileReceiptActions = ["IntegrationProfileCreate", "IntegrationProfileUpdate", "IntegrationProfileStatusChange", "IntegrationProfileDelete", "IntegrationProfileTest"];
 
@@ -752,8 +757,12 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
         if (entry.Entity is TenantRole tenantRole)
         {
             var priorRevision = entry.State == EntityState.Added ? null : (int?)entry.Property(nameof(TenantRole.PublishedRevision)).OriginalValue;
+            // UXF-10: a retired role reads Withdrawn (retire reason withheld; the retire moment and actor are in the audit row itself).
+            var priorRetired = entry.State != EntityState.Added && entry.Property(nameof(TenantRole.RetiredAt)).OriginalValue != null;
+            static string RoleLifecycle(int? revision, bool retired) => retired ? "Withdrawn" : revision == null ? "DRAFT" : "IN_FORCE";
             return new(null, tenantRole.Id, "TenantRole", entry.State == EntityState.Added ? null : priorRevision ?? 0, tenantRole.PublishedRevision ?? 0, Fields(
-                Field("State", entry.State == EntityState.Added ? null : priorRevision == null ? "DRAFT" : "IN_FORCE", tenantRole.PublishedRevision == null ? "DRAFT" : "IN_FORCE"),
+                Field("State", entry.State == EntityState.Added ? null : RoleLifecycle(priorRevision, priorRetired), RoleLifecycle(tenantRole.PublishedRevision, tenantRole.RetiredAt != null)),
+                Field("RetireReason", null, null, "ValuesWithheld"),
                 Field("PublishedRevision", priorRevision is { } b ? Number(b) : null, tenantRole.PublishedRevision is { } a ? Number(a) : null),
                 Field("Code", null, null, "ValuesWithheld"), Field("Automated", null, tenantRole.Automated ? "true" : "false"),
                 Field("Provenance", null, Closed(tenantRole.Provenance, "Operator", "SyntheticUnverified")), Field("Binding", OwnerBinding(), "OwnerReference")));
@@ -793,7 +802,7 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Fields(Field("Action", null, Closed(membershipReceipt.Action, "MembershipImport", "MembershipSuspend", "MembershipResume", "MembershipRevoke",
                     "MembershipSecuritySuspend", "DelegationCreate", "DelegationRevoke", "MembershipCreate", "MembershipGrantUpdate",
                     "MembershipInvitationReissue", "MembershipInvitationAccept", "InvitationLifetimeUpdate", "TenantRoleCreate", "TenantRoleDraftSave", "TenantRoleRevise",
-                    "TenantRolePublish", "TenantRoleDiscard", "TenantRoleAssign", "TenantRoleUnassign")), Field("Binding", null, "CommittedResource")));
+                    "TenantRolePublish", "TenantRoleDiscard", "TenantRoleAssign", "TenantRoleUnassign", "TenantRoleRetire")), Field("Binding", null, "CommittedResource")));
         // USER-ADMIN-03: the recipient address and token (ProtectedPayload) are never copied; closed state, attempt count and
         // closed error code only. A dispatcher change is a System actor write (ReasonStatus SystemOperation).
         if (entry.Entity is InvitationDelivery delivery)
@@ -1694,6 +1703,17 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("Status", BeforeState("Status", Poseidon.Domain.IntegrationProfilePolicy.Statuses), entry.State == EntityState.Deleted ? null : Closed(x.Status, Poseidon.Domain.IntegrationProfilePolicy.Statuses)),
                 Field("ConnectorType", null, Closed(x.ConnectorType, Poseidon.Domain.IntegrationProfilePolicy.ConnectorTypes)), Field("AuthType", null, Closed(x.AuthType, Poseidon.Domain.IntegrationProfilePolicy.AuthTypes)),
                 Field("LastTestOutcome", null, x.LastTestOutcome == null ? null : Closed(x.LastTestOutcome, Poseidon.Domain.IntegrationProfilePolicy.TestOk, Poseidon.Domain.IntegrationProfilePolicy.TestFailed)),
+                Field("Content", null, null, "ValuesWithheld"))),
+            // UXF-10: closed codes, wait minutes, target kind and the in-force flag; name, notes and the target identifiers are never copied.
+            // A deleted rule carries its last revision on both sides (as IntegrationProfile).
+            NotificationEscalationRule x => new(null, x.Id, "NotificationEscalationRule", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, entry.State == EntityState.Deleted ? null : Number(x.Revision)),
+                Field("Active", entry.State == EntityState.Added ? null : (bool)entry.Property(nameof(NotificationEscalationRule.Active)).OriginalValue! ? "true" : "false",
+                    entry.State == EntityState.Deleted ? null : x.Active ? "true" : "false"),
+                Field("SourceKind", BeforeState("SourceKind", Poseidon.Domain.NotificationEscalationRulePolicy.SourceKinds), entry.State == EntityState.Deleted ? null : Closed(x.SourceKind, Poseidon.Domain.NotificationEscalationRulePolicy.SourceKinds)),
+                Field("MinSeverity", BeforeState("MinSeverity", Poseidon.Domain.NotificationEscalationRulePolicy.Severities), entry.State == EntityState.Deleted ? null : Closed(x.MinSeverity, Poseidon.Domain.NotificationEscalationRulePolicy.Severities)),
+                Field("WaitMinutes", entry.State == EntityState.Added ? null : Number((int)entry.Property(nameof(NotificationEscalationRule.WaitMinutes)).OriginalValue!), entry.State == EntityState.Deleted ? null : Number(x.WaitMinutes)),
+                Field("TargetKind", BeforeState("TargetKind", Poseidon.Domain.NotificationEscalationRulePolicy.TargetKinds), entry.State == EntityState.Deleted ? null : Closed(x.TargetKind, Poseidon.Domain.NotificationEscalationRulePolicy.TargetKinds)),
                 Field("Content", null, null, "ValuesWithheld"))),
             IntegrationProfileDelivery x => new(null, x.ProfileId, "IntegrationProfileDelivery", null, null, Fields(
                 Field("State", BeforeState("State", Poseidon.Domain.IntegrationProfilePolicy.DeliveryStates), Closed(x.State, Poseidon.Domain.IntegrationProfilePolicy.DeliveryStates)),

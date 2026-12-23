@@ -19,6 +19,11 @@ public sealed class TenantRole : ITenantEntity
     public required string CreatedBy { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string Provenance { get; set; } = "Operator";
+    // UXF-10: set once when the role is retired (TenantRolePolicy.RetireRefusal); a retired role is kept with its history and never assigned again.
+    public DateTimeOffset? RetiredAt { get; set; }
+    public string? RetiredBy { get; set; }
+    // The administrator's retire reason (1-1000). Never copied into audit summaries.
+    public string? RetireReason { get; set; }
     public uint Version { get; set; }
 }
 
@@ -75,13 +80,17 @@ public static class TenantRoleStorage
             b.ToTable("TenantRoles", AccountMembershipStorage.IdentitySchema, t => t.HasCheckConstraint("CK_TenantRoles_Closed",
                 "\"Code\" ~ '^[A-Z][A-Z0-9_]{2,63}$' AND length(\"Name\") BETWEEN 1 AND 120 AND length(\"CreatedBy\") > 0 AND " +
                 "(\"PublishedRevision\" IS NULL OR \"PublishedRevision\" >= 1) AND \"Provenance\" IN ('Operator','SyntheticUnverified') AND " +
-                "(\"Provenance\" = 'Operator' OR \"PublishedRevision\" IS NULL)"));
+                "(\"Provenance\" = 'Operator' OR \"PublishedRevision\" IS NULL) AND " +
+                "((\"RetiredAt\" IS NULL AND \"RetiredBy\" IS NULL AND \"RetireReason\" IS NULL) OR " +
+                "(\"RetiredAt\" IS NOT NULL AND length(\"RetiredBy\") > 0 AND length(\"RetireReason\") BETWEEN 1 AND 1000 AND \"Provenance\" = 'Operator'))"));
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasDatabaseName("IX_TenantRoles_Code");
             b.Property(x => x.Code).HasMaxLength(64);
             b.Property(x => x.Name).HasMaxLength(120);
             b.Property(x => x.CreatedBy).HasMaxLength(200);
             b.Property(x => x.Provenance).HasMaxLength(32);
+            b.Property(x => x.RetiredBy).HasMaxLength(200);
+            b.Property(x => x.RetireReason).HasMaxLength(1000);
             b.Property(x => x.Version).IsRowVersion();
             b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).HasConstraintName("FK_TenantRoles_Tenant").OnDelete(DeleteBehavior.Restrict);
         });
@@ -138,8 +147,21 @@ public static class TenantRoleStorage
                     if (!TenantRolePolicy.ValidCode(role.Code) || !TenantRolePolicy.ValidName(role.Name) || !Provenances.Contains(role.Provenance))
                         throw new InvalidOperationException("Tenant role identity is outside its closed contract.");
                     if (entry.State == EntityState.Added && role.PublishedRevision != null) throw new InvalidOperationException("A tenant role starts unpublished.");
+                    if (entry.State == EntityState.Added && (role.RetiredAt != null || role.RetiredBy != null || role.RetireReason != null))
+                        throw new InvalidOperationException("A tenant role starts in force.");
+                    if (entry.State == EntityState.Modified && entry.Property(nameof(TenantRole.RetiredAt)).IsModified)
+                    {
+                        // UXF-10: retire is a one-way change of the retire columns only, on an operator role.
+                        if (entry.Property(nameof(TenantRole.RetiredAt)).OriginalValue != null || role.RetiredAt == null || role.RetiredBy is not { Length: > 0 } ||
+                            !TenantRolePolicy.ValidReason(role.RetireReason) || role.Provenance != "Operator" ||
+                            entry.Properties.Any(p => p.IsModified && p.Metadata.Name is not (nameof(TenantRole.RetiredAt) or nameof(TenantRole.RetiredBy) or
+                                nameof(TenantRole.RetireReason) or nameof(TenantRole.Version))))
+                            throw new InvalidOperationException("A tenant role is retired once, by its retire columns only.");
+                        break;
+                    }
                     if (entry.State == EntityState.Modified)
                     {
+                        if (role.RetiredAt != null) throw new InvalidOperationException("A retired tenant role does not change.");
                         // Only the effective revision pointer moves, and only forward.
                         if (entry.Properties.Any(p => p.IsModified && p.Metadata.Name is not (nameof(TenantRole.PublishedRevision) or nameof(TenantRole.Version))))
                             throw new InvalidOperationException("Tenant role code, name and automated marker are immutable.");
@@ -194,7 +216,7 @@ public static class TenantRoleStorage
     public static async Task<string[]> EffectivePermissionsAsync(PoseidonDbContext db, Guid membershipId, CancellationToken ct)
     {
         var rows = await db.TenantRoleAssignments.AsNoTracking().Where(a => a.MembershipId == membershipId && a.Status == TenantRolePolicy.AssignmentActive)
-            .Join(db.TenantRoles.AsNoTracking(), a => a.RoleId, r => r.Id, (a, r) => new { r.Id, r.Automated, r.PublishedRevision })
+            .Join(db.TenantRoles.AsNoTracking().Where(r => r.RetiredAt == null), a => a.RoleId, r => r.Id, (a, r) => new { r.Id, r.Automated, r.PublishedRevision })
             .Join(db.TenantRoleRevisions.AsNoTracking().Where(v => v.State == TenantRolePolicy.Published), x => x.Id, v => v.RoleId,
                 (x, v) => new { x.Automated, x.PublishedRevision, v.Revision, v.Grants, v.Permissions })
             .Take(64).ToArrayAsync(ct);
@@ -222,7 +244,7 @@ public static class TenantRoleStorage
     {
         if (roleIds.Count == 0) return [];
         var ids = roleIds.Distinct().Take(256).ToArray();
-        var rows = await db.TenantRoles.AsNoTracking().Where(r => ids.Contains(r.Id))
+        var rows = await db.TenantRoles.AsNoTracking().Where(r => ids.Contains(r.Id) && r.RetiredAt == null)
             .Join(db.TenantRoleRevisions.AsNoTracking().Where(v => v.State == TenantRolePolicy.Published), r => r.Id, v => v.RoleId,
                 (r, v) => new { r.Id, r.Automated, r.PublishedRevision, r.Provenance, v.Revision, v.Grants, v.Permissions })
             .ToArrayAsync(ct);

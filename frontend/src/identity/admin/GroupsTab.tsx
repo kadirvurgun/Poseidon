@@ -117,7 +117,7 @@ function GroupBody({ g, t, language, groupable, busy, link, save }: {
   const [name, setName] = useState(g.group.name), [description, setDescription] = useState(g.group.description ?? '')
   const manage = g.canManage
   const members = useRead(signal => manage ? userAdminApi.list({ status: 'Active', bundle: '', q: '', offset: 0 }, signal).then(p => p.items) : Promise.resolve([]), [manage])
-  const roles = useRead(signal => manage ? accessRolesApi.catalog(signal).then(c => c.roles.filter(r => r.publishedRevision !== null)) : Promise.resolve([]), [manage])
+  const roles = useRead(signal => manage ? accessRolesApi.catalog(signal).then(c => c.roles.filter(r => r.publishedRevision !== null && r.retiredAt === null)) : Promise.resolve([]), [manage])
   const catalog = useRead(signal => manage ? userAdminApi.catalog(signal).then(c => c.permissions) : Promise.resolve([] as PermissionOption[]), [manage])
   const [member, setMember] = useState(''), [role, setRole] = useState('')
   const disabled = busy || !manage

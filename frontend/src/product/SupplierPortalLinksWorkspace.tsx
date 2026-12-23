@@ -10,6 +10,7 @@ import { FinanceBadge, useFinanceLanguage, type FinanceCopy } from './finance-vi
 import { SupplyGrid, useSupplyPage } from './purchasing-list'
 import { Amount, Check, CommandNote, dayText, decimalText, Facts, forbiddenText, FormActions, Link, PageTop, ReadGate, refusalText, Section, Table, TextField, textOrNull, useSupplyCommand, useSupplyList, word } from './purchasing-view'
 import { ChoiceField } from './finance-choice'
+import { CheckedForm } from './checked-form'
 
 // NP-13 supplier portal links and the inbox of what suppliers sent through them. A link belongs to one supplier, is valid for the approved number of
 // days or until it is revoked, and only the hash of its secret is kept: the full address is shown once, when it is issued. What a supplier sends is a
@@ -46,9 +47,9 @@ function LinkList({ session, go }: { session: Session | null; go: Go }) {
 }
 function Revoke({ link, session, done }: { link: PortalLink; session: Session | null; done: () => void }) {
   const { language, c } = useFinanceLanguage(), command = useSupplyCommand(session), [reason, setReason] = useState('')
-  return <form className="vessel-registry__section purchasing-form" aria-label={c.revoke} onSubmit={e => { e.preventDefault(); void command.send('POST', `finance/portal-links/${link.id}/revoke`, { expectedVersion: link.version, reason: reason.trim() }, done) }}>
+  return <CheckedForm language={language} className="vessel-registry__section purchasing-form" aria-label={c.revoke} onSubmit={e => { e.preventDefault(); void command.send('POST', `finance/portal-links/${link.id}/revoke`, { expectedVersion: link.version, reason: reason.trim() }, done) }}>
     <h2>{c.revoke}: {link.supplierName}</h2><CommandNote command={command} c={c} language={language}/><p className="vessel-registry__hint">{c.revokeNote}</p>
-    <TextField id="pl-revoke-reason" label={c.reason} value={reason} max={2000} multiline required onChange={setReason}/><FormActions c={c} language={language} busy={command.busy} label={c.revoke} onCancel={done}/></form>
+    <TextField id="pl-revoke-reason" label={c.reason} value={reason} max={2000} multiline required onChange={setReason}/><FormActions c={c} language={language} busy={command.busy} label={c.revoke} onCancel={done}/></CheckedForm>
 }
 
 const frame = (signal: AbortSignal) => financeApi.links('pageSize=1', signal)
@@ -61,13 +62,13 @@ function IssueForm({ data, session }: { data: PortalLinks; session: Session | nu
   const { language, c } = useFinanceLanguage(), command = useSupplyCommand(session), [id] = useState(() => crypto.randomUUID()), [supplier, setSupplier] = useState<FinanceChoice | null>(null), [days, setDays] = useState(String(data.linkDays ?? ''))
   const [quotes, setQuotes] = useState(true), [invoices, setInvoices] = useState(false), [note, setNote] = useState(''), [issued, setIssued] = useState<PortalLink | null>(null)
   if (issued) return <OneTimeLink link={issued}/>
-  return <form className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send<PortalLink>('POST', 'finance/portal-links', { id, supplierId: supplier?.id, days: Number(days), allowQuotes: quotes, allowInvoices: invoices, note: textOrNull(note) }, setIssued) }}>
+  return <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send<PortalLink>('POST', 'finance/portal-links', { id, supplierId: supplier?.id, days: Number(days), allowQuotes: quotes, allowInvoices: invoices, note: textOrNull(note) }, setIssued) }}>
     <CommandNote command={command} c={c} language={language}/><p className="vessel-registry__hint">{c.issueNote}</p>
     <ChoiceField id="pl-supplier" label={c.supplier} kind="suppliers" value={supplier} required onChange={setSupplier}/>
     <TextField id="pl-days" label={c.validDays} hint={c.validDaysHint.replace('{{max}}', String(data.linkDays))} value={days} type="number" required onChange={setDays}/>
     <fieldset className="purchasing-form__line"><legend>{c.allowed}</legend><Check label={c.allowQuotes} checked={quotes} onChange={setQuotes}/><Check label={c.allowInvoices} checked={invoices} onChange={setInvoices}/></fieldset>
     <TextField id="pl-note" label={c.notes} value={note} max={500} multiline onChange={setNote}/>
-    <FormActions c={c} language={language} busy={command.busy} label={c.issueLink}/></form>
+    <FormActions c={c} language={language} busy={command.busy} label={c.issueLink}/></CheckedForm>
 }
 /** The secret is in this answer only. It is not kept by the browser either; leaving the page loses it, and a new link has to be issued. */
 function OneTimeLink({ link }: { link: PortalLink }) {

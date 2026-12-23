@@ -431,6 +431,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapIntegrationDefinitions(); // 63.02 s3-7
             endpoints.MapIntegrationRuns(); // 63.02 s9-14
             endpoints.MapIntegrationProfiles(); // UXF-05 integration profiles
+            endpoints.MapNotificationEscalationRules(); // UXF-10 notification escalation rule definitions
             endpoints.MapRecommendations(); // 17.01 s34
             endpoints.MapRecognition(); // 57.01
             endpoints.MapReward(); // 57.01 Rev3 reward and incentive

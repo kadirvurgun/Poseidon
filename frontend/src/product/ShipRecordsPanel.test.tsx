@@ -57,7 +57,11 @@ it('says that the book is a company record without a recorded flag acceptance an
   expect((await within(exporter).findByRole('alert')).getAttribute('data-code')).toBe('record_limit_reached')
   expect(exported).toEqual([`ship-records/GARBAGE/export?vesselId=${ship}&from=2026-12-01&to=2026-12-04`])
   fireEvent.change(within(exporter).getByLabelText('From (UTC date)'), { target: { value: '2026-12-05' } })
-  expect(within(exporter).getByRole('button', { name: 'Export the book (CSV)' })).toHaveProperty('disabled', true)
+  // UXF-10: Export stays open; a reversed window is named on press and nothing is read.
+  expect(within(exporter).getByRole('button', { name: 'Export the book (CSV)' })).toHaveProperty('disabled', false)
+  fireEvent.click(within(exporter).getByRole('button', { name: 'Export the book (CSV)' }))
+  expect(exporter.querySelector('.form-error-summary')?.textContent).toContain('To (UTC date)')
+  expect(exported).toHaveLength(1)
   fireEvent.click(screen.getByRole('button', { name: /Handed over to a reception facility/ }))
   const facts = await waitFor(() => { const node = shown.container.querySelector('[data-detail]'); expect(node).toBeTruthy(); return node as HTMLElement })
   expect(facts.querySelector('[data-field=method]')?.getAttribute('data-fact')).toBe('Unknown')

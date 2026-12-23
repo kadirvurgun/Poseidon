@@ -212,6 +212,8 @@ public static class UserGroupEndpoints
             if (await Group(ctx, id) == null) return IdentityCommands.Outcome.Refuse(404, "resource_not_found");
             var role = await ctx.Db.TenantRoles.AsNoTracking().SingleOrDefaultAsync(r => r.Id == roleId, ctx.Ct);
             if (role == null) return IdentityCommands.Outcome.Refuse(404, "resource_not_found");
+            // UXF-10: a retired role is never linked again.
+            if (role.RetiredAt != null) return IdentityCommands.Outcome.Refuse(409, TenantRolePolicy.RoleRetired);
             var permissions = (await TenantRoleStorage.PublishedPermissionsAsync(ctx.Db, [roleId], ctx.Ct)).GetValueOrDefault(roleId) ?? [];
             var published = role.PublishedRevision != null && role.Provenance == "Operator";
             if (UserGroupPolicy.RoleRefusal(published, ActorResolver.TrustedPermissions(permissions), ctx.Actor.Permissions) is { } refusal)

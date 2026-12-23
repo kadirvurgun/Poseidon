@@ -105,6 +105,29 @@ describe('NP-12 requisition', () => {
     await userEvent.type(await screen.findByLabelText(/^Title/), 'Paint'); await userEvent.type(screen.getByLabelText(/Description/), 'Fictional paint'); await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect((await sent()).body).toEqual({ expectedVersion: 0, origin: null, content: { title: 'Paint', notes: null, lines: [{ itemId: null, description: 'Fictional paint', quantity: null, unit: null, neededBy: null, urgency: 'ROUTINE', costCentre: null, notes: null }] } })
   })
+  it('keeps Save open on an untouched form, names the empty title and line on Save and sends nothing (UXF-10)', async () => {
+    open(`purchase-requisitions/new?vessel=${ship}`); render(<PurchaseRequisitionWorkspace/>)
+    const save = await screen.findByRole('button', { name: 'Save' }) as HTMLButtonElement
+    expect(save.disabled).toBe(false)
+    await userEvent.click(save)
+    const summary = document.querySelector('.form-error-summary')!
+    expect(summary.textContent).toMatch(/Title/); expect(summary.textContent).toMatch(/Description/)
+    expect(document.activeElement).toBe(summary)
+    expect(screen.getByLabelText(/^Title/).getAttribute('aria-invalid')).toBe('true')
+    expect(calls).toHaveLength(0)
+    // A field leaves the summary as soon as it is filled.
+    await userEvent.type(screen.getByLabelText(/^Title/), 'Paint')
+    await waitFor(() => expect(document.querySelector('.form-error-summary')?.textContent ?? '').not.toMatch(/Title/))
+    expect(screen.getByLabelText(/^Title/).getAttribute('aria-invalid')).toBeNull()
+  })
+  it('keeps Award open and names the line when no offer is chosen (UXF-10)', async () => {
+    open('purchase-rfqs/' + rfqId); render(<PurchaseRfqWorkspace/>)
+    const award = await screen.findByRole('button', { name: 'Choose' }) as HTMLButtonElement
+    expect(award.disabled).toBe(false)
+    await userEvent.click(award)
+    expect(document.querySelector('.form-error-summary')?.textContent).toContain('1. Fictional filter')
+    expect(calls).toHaveLength(0)
+  })
   it('keeps a refused step visible with its reason and leaves out a step that is not due', async () => {
     open('purchase-requisitions/' + requisitionId); render(<PurchaseRequisitionWorkspace/>)
     const submit = await screen.findByRole('button', { name: 'Send for approval' }) as HTMLButtonElement

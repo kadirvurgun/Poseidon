@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { EntityGrid, useGridQueryState, usePatternText, type GridColumn, type GridCommand } from '../components/patterns'
+import { EntityGrid, RecordForm, RecordFormActions, useGridQueryState, usePatternText, type GridColumn, type GridCommand } from '../components/patterns'
 import { SystemValue } from '../components/CodeLabel'
 import { DateTimeText } from '../components/DateTimeText'
 import { Badge } from '../components/ui/badge'
@@ -155,15 +155,17 @@ function WeatherForm({ c, language, record: row, save, onDirty, onCancel, onSave
 }) {
   const pt = usePatternText(language), [draft, setDraft] = useState<WeatherDraft>(() => row ? weatherDraft(row.inputs) : emptyWeather), [reason, setReason] = useState('')
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({}), [busy, setBusy] = useState(false), [failure, setFailure] = useState<string | null>(null), [id] = useState(() => row?.id ?? crypto.randomUUID())
-  const command = useCommandKey()
+  const command = useCommandKey(), [attempt, setAttempt] = useState(0)
   const set = (field: keyof WeatherDraft, value: string) => { setDraft(d => ({ ...d, [field]: value })); setErrors(e => ({ ...e, [field]: undefined })); onDirty(true) }
+  const labelOf = (name: Field) => name === 'reason' ? c.reason : name === 'notes' ? c.colNotes : (weatherValues as readonly string[]).includes(name) ? c.values[name as WeatherValue] : c[name as 'kind' | 'source' | 'issuedAt' | 'validFrom' | 'validTo' | 'location']
+  const problems = (Object.entries(errors) as [Field, string | undefined][]).flatMap(([name, message]) => message ? [{ fieldId: 'tw-' + name, label: labelOf(name), message }] : [])
   const words = { required: c.required, invalid: c.invalid, time: c.timeRule }
   const submit = async () => {
     const next: typeof errors = Object.fromEntries(Object.entries(weatherErrors(draft, Date.now())).map(([field, kind]) => [field, words[kind]]))
     if (row && reason.trim().length < 10) next.reason = c.reasonRequired
     setErrors(next)
-    const first = Object.keys(next)[0]
-    if (first) { document.getElementById('tw-' + first)?.focus(); return }
+    // UXF-10: the error summary names the open fields and takes the focus (once per attempt); nothing is sent.
+    if (Object.keys(next).length) { setAttempt(n => n + 1); return }
     // A time that the person did not change keeps the recorded seconds.
     const changed = weatherInputs(draft), before = row ? weatherDraft(row.inputs) : null
     const inputs = before && row ? { ...changed, ...Object.fromEntries((['issuedAt', 'validFrom', 'validTo'] as const).filter(k => draft[k] === before[k]).map(k => [k, row.inputs[k]])) } : changed
@@ -180,7 +182,8 @@ function WeatherForm({ c, language, record: row, save, onDirty, onCancel, onSave
     {hint && <p id={`tw-${name}-hint`} className="vessel-registry__hint">{hint}</p>}{errors[name] && <p id={`tw-${name}-error`} role="alert">{errors[name]}</p>}</div>
   const input = (name: keyof WeatherDraft, type: 'text' | 'datetime-local' | 'decimal', hint?: string, max = 200) => <input id={`tw-${name}`} type={type === 'decimal' ? 'text' : type} inputMode={type === 'decimal' ? 'decimal' : undefined} value={draft[name]}
     maxLength={type === 'datetime-local' ? undefined : type === 'decimal' ? 6 : max} autoComplete="off" aria-invalid={!!errors[name] || undefined} aria-describedby={described(name, hint)} onChange={e => set(name, e.target.value)}/>
-  return <form className="vessel-registry__section classification-form" noValidate aria-label={row ? c.correctTitle : c.newRecord} onSubmit={e => { e.preventDefault(); if (!busy) void submit() }}>
+  return <RecordForm label={row ? c.correctTitle : c.newRecord} language={language} errors={problems} errorAttempt={attempt}>
+  <form className="vessel-registry__section classification-form" noValidate aria-label={row ? c.correctTitle : c.newRecord} onSubmit={e => { e.preventDefault(); if (!busy) void submit() }}>
     {failure && <p role="alert">{failure}</p>}
     {field('kind', c.kind, <select id="tw-kind" value={draft.kind} aria-invalid={!!errors.kind || undefined} aria-describedby={described('kind')} onChange={e => set('kind', e.target.value)}><option value="">—</option>
       {weatherKinds.map(k => <option key={k} value={k}>{kindWord(c, k)}</option>)}</select>)}
@@ -194,8 +197,9 @@ function WeatherForm({ c, language, record: row, save, onDirty, onCancel, onSave
     {field('notes', c.colNotes, <textarea id="tw-notes" value={draft.notes} maxLength={2000} aria-invalid={!!errors.notes || undefined} aria-describedby={described('notes')} onChange={e => set('notes', e.target.value)}/>)}
     {row && field('reason', c.reason, <textarea id="tw-reason" value={reason} maxLength={1000} aria-invalid={!!errors.reason || undefined} aria-describedby={described('reason')}
       onChange={e => { setReason(e.target.value); setErrors(x => ({ ...x, reason: undefined })); onDirty(true) }}/>)}
-    <div className="vessel-registry__actions"><Button type="submit" disabled={busy}>{c.save}</Button><Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button></div>
-  </form>
+    <RecordFormActions sticky label={row ? c.correctTitle : c.newRecord} language={language} problems={attempt > 0 ? problems : undefined}
+      start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>} submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
+  </form></RecordForm>
 }
 
 function Facts({ c, inputs }: { c: Copy; inputs: WeatherInputs }) {

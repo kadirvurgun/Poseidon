@@ -19,6 +19,8 @@ import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns';
+// UXF-10: tenant escalation rule definitions (grid + form) on the same Settings › Bildirim kuralları page; the engine does not read them.
+import { NotificationEscalationRules } from './NotificationEscalationRules';
 const notificationGridCopy = localizedCopy('NotificationGrid_copy');
 const noticeStates = ['Open', 'Escalated', 'Acknowledged', 'SourceChanged', 'SourceUnavailable'] as const;
 export function NotificationWorkspace() {
@@ -94,6 +96,7 @@ export function NotificationWorkspace() {
         {identity?.epoch === epoch && identity.failed && <p role="alert">{localizedText(en, "pairs.m_91c20124a7cba29e")}</p>}
         {lastUser?.authenticated && lastUser.canRead && selected ? <NotificationInbox key={`${lastUser.tenantId}:${lastUser.actorId}:${selected}`} vessel={selected} session={lastUser} authorized={authorized} epoch={epoch} language={language} onDirty={setDirty} onSaving={setSaving} onNavigate={href => guard(() => navigateTo(href))}/> : <p role="status">{localizedText(en, "pairs.m_8d136d6f07e152ed")}</p>}
       </>}
+      {lastUser?.authenticated && lastUser.canRead && <NotificationEscalationRules key={`${lastUser.tenantId}:${lastUser.actorId}`} session={lastUser} language={language}/>}
       {pending && <DraftConfirmation language={language} onStay={() => setPending(null)} onDiscard={() => { const action = pending; setDirty(false); setPending(null); action(); }}/>}
     </main></div>;
 }

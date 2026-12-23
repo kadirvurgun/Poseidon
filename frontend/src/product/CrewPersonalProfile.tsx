@@ -2,6 +2,8 @@ import { sourceText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, request } from './api';
+import { RecordFormActions } from '../components/patterns';
+import { Button } from '../components/ui/button';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 // Authored consumer contract; generated parity is deferred with the larger gate.
 const fields = [
@@ -144,7 +146,9 @@ export function CrewPersonalProfile({ vessel, assignment, csrf, language, onDirt
     {state === 'uncertain' && <p role="alert">{tr ? 'Sonuç belirsiz. Aynı denemeyi tekrar sorgulayın.' : 'Outcome uncertain. Retry the same attempt.'}</p>}
     {state === 'business' && <p role="alert">{businessProblemMessage(refusal, language)}</p>}
     {state === 'conflict' && <p role="alert">{tr ? 'Sürüm çakışması. Girdiyi inceleyip güncel profili yükleyin.' : 'Version conflict. Review the input and reload the current profile.'}</p>}
-    <button disabled={state === 'saving' || state === 'conflict' || !profile.writable.length || !Object.keys(changes).length} type="submit">{state === 'uncertain' ? (tr ? 'Aynı denemeyi tekrarla' : 'Retry same attempt') : (tr ? 'Beyanı kaydet' : 'Save declaration')}</button>
-    <button disabled={state === 'saving' || state === 'uncertain'} type="button" onClick={() => { onDirty(false); setGeneration(v => v + 1); }}>{tr ? 'Vazgeç ve yeniden yükle' : 'Discard and reload'}</button>
+    {/* UXF-10: the shared action row; Discard stands first, Save last. */}
+    <RecordFormActions label={tr ? 'Korumalı kişisel profil' : 'Protected personal profile'} language={language}
+      start={<Button variant="outline" disabled={state === 'saving' || state === 'uncertain'} type="button" onClick={() => { onDirty(false); setGeneration(v => v + 1); }}>{tr ? 'Vazgeç ve yeniden yükle' : 'Discard and reload'}</Button>}
+      submit={<Button disabled={state === 'saving' || state === 'conflict' || !profile.writable.length || !Object.keys(changes).length} type="submit">{state === 'uncertain' ? (tr ? 'Aynı denemeyi tekrarla' : 'Retry same attempt') : (tr ? 'Beyanı kaydet' : 'Save declaration')}</Button>}/>
     </form></section>;
 }

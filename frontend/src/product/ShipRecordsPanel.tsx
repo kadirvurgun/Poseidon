@@ -18,6 +18,10 @@ import { presentTitle } from '../lib/synthetic-text'
 import { isVersionConflict } from './request-problem'
 import { RecordHead } from './OperationRecordView'
 import type { RecordNav } from './operation-record-route'
+import { CheckedForm } from './checked-form'
+import { openField } from './form-rules'
+import { FormErrorSummary } from '../components/a11y/FormErrorSummary'
+import { fieldErrorText, fixFieldsText, usePatternText } from '../components/patterns'
 
 // SHIP-RECORD-BOOKS (62.02 §4-5, 62.01 §13-14, 60.01, 59.03): the record books and ship records behind nine command screens. Every value
 // is what a person on board wrote; unknown stays unknown and a total with an unknown part is unknown. An electronic book is a company
@@ -194,12 +198,14 @@ function BookExport({ v, vessel, kind }: { v: Copy; vessel: string; kind: Record
       link.href = url; link.download = `poseidon-${kind.toLowerCase().replaceAll('_', '-')}.csv`; link.click(); URL.revokeObjectURL(url)
     } catch { setFailed('request_failed') } finally { setBusy(false) }
   }
-  return <form className="hr-form" aria-label={v.export} onSubmit={download} data-export={kind}>
-    <label>{v.exportFrom} <input type="date" value={from} onChange={e => setFrom(e.target.value)}/></label>{' '}
-    <label>{v.exportTo} <input type="date" value={to} onChange={e => setTo(e.target.value)}/></label>{' '}
-    <Button type="submit" size="sm" variant="outline" disabled={busy || invalid}>{v.export}</Button> <small>{v.exportNote}</small>
+  // UXF-10: Export stays open; a reversed window is named on Export and nothing is read.
+  return <CheckedForm className="hr-form" aria-label={v.export} onSubmit={e => void download(e)} data-export={kind}
+    extra={[invalid && { fieldId: `export-${kind}-to`, label: v.exportTo, message: fieldErrorText({ to: ['end_before_start'] }, 'to') ?? '' }]}>
+    <label>{v.exportFrom} <input id={`export-${kind}-from`} type="date" value={from} onChange={e => setFrom(e.target.value)}/></label>{' '}
+    <label>{v.exportTo} <input id={`export-${kind}-to`} type="date" value={to} onChange={e => setTo(e.target.value)}/></label>{' '}
+    <Button type="submit" size="sm" variant="outline" disabled={busy}>{v.export}</Button> <small>{v.exportNote}</small>
     {failed && <p role="alert" data-code={failed}>{v.exportFailed} {say(v, 'code_' + failed, '')}</p>}
-  </form>
+  </CheckedForm>
 }
 function StateBadge({ v, state }: { v: Copy; state: string }) {
   return <Badge tone={state === 'VERIFIED' ? 'info' : ['RETRACTED', 'WITHDRAWN'].includes(state) ? 'neutral' : 'warning'} data-status={state}>{say(v, 'st_' + state, state)}</Badge>
@@ -269,12 +275,14 @@ function Steps({ ctx, r, open }: { ctx: Ctx; r: ShipRecord; open?: boolean }) {
 function ReasonStep({ ctx, id, action, withCause, onSend, open }: { open?: boolean; ctx: Ctx; id: string; action: string; withCause: boolean; onSend: (cause: string | null, reason: string | null) => void }) {
   const { v, disabled } = ctx, [reason, setReason] = useState(''), [cause, setCause] = useState(''), label = say(v, 'a_' + action, action), base = `step-${action}-${id}`
   const valid = reason.trim().length >= 10 && (!withCause || cause !== '')
-  return <details className="hr-form" open={open}><summary>{label}</summary><form aria-label={label} noValidate onSubmit={e => { e.preventDefault(); if (valid && !disabled) onSend(withCause ? cause : null, reason.trim()) }}>
+  // UXF-10: the step button stays open; a missing cause or a reason shorter than 10 characters is named on press and nothing is sent.
+  return <details className="hr-form" open={open}><summary>{label}</summary><CheckedForm aria-label={label} onSubmit={e => { e.preventDefault(); if (valid && !disabled) onSend(withCause ? cause : null, reason.trim()) }}
+    extra={[withCause && cause === '' && openField(base + '-cause', v.cause, 'required'), reason.trim().length < 10 && openField(base + '-reason', v.reason, 10)]}>
     {withCause && <p><label htmlFor={base + '-cause'}>{v.cause} *</label><select id={base + '-cause'} value={cause} onChange={e => setCause(e.target.value)}><option value="">{v.choose}</option>
       {causes.map(c => <option key={c} value={c}>{say(v, 'c_' + c, c)}</option>)}</select></p>}
     <p><label htmlFor={base + '-reason'}>{v.reason} *</label><textarea id={base + '-reason'} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} aria-describedby={base + '-hint'}/>
       <small id={base + '-hint'}>{v.reasonHint}</small></p>
-    <Button type="submit" disabled={disabled || !valid}>{label}</Button></form></details>
+    <Button type="submit" disabled={disabled}>{label}</Button></CheckedForm></details>
 }
 
 // The editor writes Known with a value, Unknown with a reason, or leaves a field unanswered. Times are UTC.
@@ -288,7 +296,9 @@ function RecordForm({ ctx, fields, record, open }: { ctx: Ctx; fields: FieldDef[
     return [f.key, { mode: fact?.state ?? '', value: toInput(f, fact?.value ?? null), reason: fact?.reason ?? '', original: fact?.value ?? null }] })))
   const [amounts, setAmounts] = useState<AmountDraft[]>(() => (record?.content.amounts ?? []).map(a => ({ by: a.tankId ? 'tank' : 'name', tankId: a.tankId ?? '', name: a.name ?? '', quantity: a.quantity ?? '',
     unit: a.unit ?? (kind === 'BWM' ? 'm3' : ''), quality: a.quality })))
-  const [invalid, setInvalid] = useState<string[]>([])
+  const [invalid, setInvalid] = useState<string[]>([]), [tries, setTries] = useState(0), pt = usePatternText()
+  // UXF-10: Save stays open; a Known answer without a value and an amount without a tank or a name are named in the summary on top of the form.
+  const problems = invalid.map(key => key === 'amounts' ? { fieldId: `${base}-amounts`, label: v.amounts, message: v.required } : { fieldId: `${base}-${key}`, label: say(v, 'f_' + key, key), message: v.required })
   const draft: ShipContent = { fields: Object.fromEntries(Object.entries(facts).filter(([, d]) => d.mode === 'Known').map(([k, d]) => [k, { state: 'Known' as const, value: d.value, reason: null }])), amounts: [] }
   const shown = fields.filter(f => applies(f, draft)), set = (key: string, patch: Partial<FactDraft>) => setFacts(x => ({ ...x, [key]: { ...x[key], ...patch } }))
   const day = (() => { const f = fields.find(x => x.key === timeField(kind)), d = f && facts[f.key]; return d?.mode === 'Known' && /^\d{4}-\d{2}-\d{2}/.test(d.value) ? d.value.slice(0, 10) : null })()
@@ -304,10 +314,12 @@ function RecordForm({ ctx, fields, record, open }: { ctx: Ctx; fields: FieldDef[
       quantity: a.quality === 'MISSING' ? null : a.quantity.trim() || null, unit: a.unit.trim() || null, quality: a.quality }))
     if (rows.some(a => a.tankId === null && a.name === null)) bad.push('amounts')
     setInvalid(bad)
+    if (bad.length > 0) setTries(n => n + 1)
     if (bad.length === 0) void run(shipRecordSave(vessel, kind, id, record?.version ?? null, { fields: out, amounts: rows }))
   }
   return <details className="hr-form" open={open || record !== null}><summary>{record ? v.editRecord : v.newRecord}</summary>
     <form aria-label={record ? v.editRecord : v.newRecord} noValidate onSubmit={submit}>
+      <FormErrorSummary title={fixFieldsText(pt, problems.length)} errors={problems} attempt={tries}/>
       <p className="technical-note">{v.draftNote} {v.utcHint}</p>
       {shown.map(f => { const d = facts[f.key], fid = `${base}-${f.key}`, label = say(v, 'f_' + f.key, f.key) + (f.need === 'OPTIONAL' ? '' : ' *'), bad = invalid.includes(f.key)
         return <fieldset key={f.key} data-field={f.key} data-need={f.need}><legend>{label}{f.unit && <small> ({f.unit})</small>}</legend>
@@ -323,7 +335,7 @@ function RecordForm({ ctx, fields, record, open }: { ctx: Ctx; fields: FieldDef[
               type={f.type === 'Instant' ? 'datetime-local' : f.type === 'Date' ? 'date' : 'text'} inputMode={f.type === 'Number' ? 'decimal' : undefined} maxLength={f.type === 'Text' ? 200 : 40}/>)}
           {d.mode === 'Unknown' && <input aria-label={fill(v.reasonOf, { field: label })} placeholder={v.unknownReason} maxLength={1000} value={d.reason} onChange={e => set(f.key, { reason: e.target.value })}/>}
           {bad && <small data-invalid>{v.required}</small>}</fieldset> })}
-      {isBook(kind) && <fieldset data-field="amounts"><legend>{v.amounts}</legend><p className="technical-note">{v.amountsNote}</p>
+      {isBook(kind) && <fieldset id={`${base}-amounts`} data-field="amounts"><legend>{v.amounts}</legend><p className="technical-note">{v.amountsNote}</p>
         {amounts.map((a, i) => { const patch = (p: Partial<AmountDraft>) => setAmounts(x => x.map((y, n) => n === i ? { ...y, ...p } : y)), aid = `${base}-amount-${i}`
           return <div key={i} className="technical-actions" data-amount={i}>
             <select aria-label={v.tankOrName} value={a.by} onChange={e => patch({ by: e.target.value as AmountDraft['by'] })}><option value="tank">{v.tank}</option><option value="name">{v.namedAmount}</option></select>

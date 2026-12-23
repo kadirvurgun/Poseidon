@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAppLanguage, type Locale } from '../i18n'
 import { DateTimeText } from '../components/DateTimeText'
-import type { GridColumn } from '../components/patterns'
+import { RecordFormActions, usePatternText, type GridColumn } from '../components/patterns'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
@@ -15,6 +15,9 @@ import { appraisalCopy, refusals, stateWord, wordsOf, type Words } from './crew-
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
 import { useOffline, usePageRoute } from './follow-up-view'
+import { openField, useFormRules } from './form-rules'
+import { leaveThen } from './leave-guard'
+import { useLeaveGuard } from './use-leave-guard'
 import { Facts, hrCopy, HrNotice, HrState, PersonName, useHrCommand, useHrData, type HrCopy } from './hr-shared'
 import { opener, RecordGrid, savedColumn } from './OperationRecordGrids'
 import { RecordHead } from './OperationRecordView'
@@ -30,7 +33,9 @@ const readRoute = (location: { pathname: string; search: string }) => recordPage
 
 export function CrewAppraisalsWorkspace() {
   const [language, setLanguage] = useAppLanguage(), c = appraisalCopy[language], w = wordsOf(language), t = hrCopy[language], offline = useOffline(), user = useSession()
-  const [route, go] = usePageRoute(inside, readRoute)
+  const [route, move] = usePageRoute(inside, readRoute)
+  // UXF-10: a move inside this screen asks first while a form holds unsaved values (the menu and links ask by themselves).
+  const go = useCallback((href: string) => leaveThen(() => move(href)), [move])
   useEffect(() => { document.title = `POSEIDON · ${c.title}` }, [c.title])
   return <div className="product-shell enterprise-shell hr-workspace">
     <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={c.title} mainId="crew-appraisals-main"/>
@@ -76,37 +81,50 @@ function AppraisalPage({ language, w, user, offline, vessel, record, mode, go }:
     <RecordHead language={language} nav={{ back, go }} title={item ? <PersonName t={t} person={item.person}/> : w('title')} edit={!editing && item?.canSave ? () => go(href(item.id, 'edit')) : null}
       badges={item && <><Mark w={w} state={item.state}/>{item.own && <Badge tone="info" data-own="true">{w('own')}</Badge>}</>}/>
     <HrNotice t={t} cmd={cmd} offline={offline} reload={again}/>
-    {!item ? <StartForm w={w} t={t} vessel={vessel} disabled={disabled} onSave={value => void cmd.run(crewAppraisalApi.create(vessel, value), id => href(id, 'edit'))}/>
-      : editing && item.content ? <RatingForm key={item.version} w={w} t={t} item={item} content={item.content} disabled={disabled} onSave={value => void cmd.run(crewAppraisalApi.save(item, value), id => href(id))}/>
+    {!item ? <StartForm language={language} w={w} t={t} vessel={vessel} disabled={disabled} onCancel={() => go(back)} onSave={value => void cmd.run(crewAppraisalApi.create(vessel, value), id => href(id, 'edit'))}/>
+      : editing && item.content ? <RatingForm key={item.version} language={language} w={w} t={t} item={item} onCancel={() => go(href(item.id))} content={item.content} disabled={disabled} onSave={value => void cmd.run(crewAppraisalApi.save(item, value), id => href(id))}/>
       : <AppraisalView language={language} w={w} t={t} item={item} disabled={disabled} removing={mode === 'remove'} self={user?.actorId ?? null} run={c => void cmd.run(c)}/>}
   </article>
 }
 
 // Who, when, why and with which template: fixed from the start, so that the person is always asked about the same thing.
-function StartForm({ w, t, vessel, disabled, onSave }: { w: Words; t: HrCopy; vessel: string; disabled: boolean; onSave: (value: NewAppraisal) => void }) {
+type FormProps = { language: Locale; w: Words; t: HrCopy; disabled: boolean; onCancel: () => void }
+// UXF-10: Cancel lets go of the form without the question; Save sends nothing while a required field is open and names it.
+function useFormExit(dirty: boolean, onCancel: () => void) {
+  const live = useRef(true), guard = useLeaveGuard(dirty, live)
+  return { guard, cancel: () => { live.current = false; onCancel() } }
+}
+function StartForm({ language, w, t, vessel, disabled, onSave, onCancel }: FormProps & { vessel: string; onSave: (value: NewAppraisal) => void }) {
   const [reload, setReload] = useState(0), read = useHrData<AppraisalOptions>(`options:${vessel}:${reload}`, signal => crewAppraisalApi.options(vessel, signal)), options = read.data
   const [person, setPerson] = useState<string | null>(null), [template, setTemplate] = useState<string | null>(null), [reason, setReason] = useState<string | null>(null)
-  const [from, setFrom] = useState<string | null>(null), [to, setTo] = useState<string | null>(null)
+  const [from, setFrom] = useState<string | null>(null), [to, setTo] = useState<string | null>(null), pt = usePatternText(language), id = useId()
+  const ids = { person: id + '-person', template: id + '-template', reason: id + '-reason', from: id + '-from', to: id + '-to' }
+  const check = useFormRules([!person && openField(ids.person, t.person, 'required', language), !template && openField(ids.template, w('template'), 'required', language),
+    !reason && openField(ids.reason, w('reason'), 'required', language), !from && openField(ids.from, w('periodFrom'), 'required', language), !to && openField(ids.to, w('periodTo'), 'required', language)], language)
+  const exit = useFormExit(!!(person || template || reason || from || to), onCancel)
   if (!options) return <HrState t={t} loading={read.loading} error={read.error} retry={() => setReload(n => n + 1)}/>
   // A person who served more than once is offered once, with every period.
   const people = [...new Set(options.people.map(p => p.person.id))].map(id => options.people.filter(o => o.person.id === id))
-  return <form className="entry-form" aria-label={w('title')} onSubmit={e => { e.preventDefault(); if (person && template && reason && from && to) onSave({ personId: person, templateId: template, reason, periodFrom: from, periodTo: to }) }}>
+  return <form className="entry-form" noValidate aria-label={w('title')} onSubmit={e => { e.preventDefault(); if (check.pass() && person && template && reason && from && to) onSave({ personId: person, templateId: template, reason, periodFrom: from, periodTo: to }) }}>
+    {exit.guard}{check.summary}
     {options.templates.length === 0 && <p role="note" data-state="NO_TEMPLATE">{w('noTemplate')}</p>}{people.length === 0 && <p role="note" data-state="NO_PEOPLE">{w('noPeople')}</p>}{options.truncated && <p role="note" data-state="truncated">{t.truncated}</p>}
-    <Choice label={t.person} value={person} onChange={setPerson} required empty={t.choose} options={people.map(rows => [rows[0].person.id, [rows[0].person.displayName ?? rows[0].person.id.slice(0, 8), rows[0].rank, rows.map(r => `${r.from} – ${r.to ?? ''}`).join(', ')].filter(Boolean).join(' · ')])}/>
-    <Choice label={w('template')} value={template} onChange={setTemplate} required empty={t.choose} options={options.templates.map(x => [x.id, `${x.title} · ${x.versionNo}${x.allRanks ? '' : ` (${x.ranks.join(', ')})`}`])}/>
-    <div className="entry-form__columns"><Choice label={w('reason')} value={reason} onChange={setReason} required empty={t.choose} options={appraisalReasons.map(r => [r, w('re_' + r)])}/>
-      <DateInput label={w('periodFrom')} value={from} onChange={setFrom} max={to ?? undefined} required/><DateInput label={w('periodTo')} value={to} onChange={setTo} min={from ?? undefined} required/></div>
-    <EnterpriseActions layout="form" aria-label={w('title')}><Button type="submit" disabled={disabled || !person || !template || !reason || !from || !to}>{t.saveDraft}</Button></EnterpriseActions>
+    <Choice label={t.person} id={ids.person} {...check.field(ids.person)} value={person} onChange={setPerson} required empty={t.choose} options={people.map(rows => [rows[0].person.id, [rows[0].person.displayName ?? rows[0].person.id.slice(0, 8), rows[0].rank, rows.map(r => `${r.from} – ${r.to ?? ''}`).join(', ')].filter(Boolean).join(' · ')])}/>{check.error(ids.person)}
+    <Choice label={w('template')} id={ids.template} {...check.field(ids.template)} value={template} onChange={setTemplate} required empty={t.choose} options={options.templates.map(x => [x.id, `${x.title} · ${x.versionNo}${x.allRanks ? '' : ` (${x.ranks.join(', ')})`}`])}/>{check.error(ids.template)}
+    <div className="entry-form__columns"><Choice label={w('reason')} id={ids.reason} {...check.field(ids.reason)} value={reason} onChange={setReason} required empty={t.choose} options={appraisalReasons.map(r => [r, w('re_' + r)])}/>
+      <DateInput label={w('periodFrom')} id={ids.from} {...check.field(ids.from)} value={from} onChange={setFrom} max={to ?? undefined} required/><DateInput label={w('periodTo')} id={ids.to} {...check.field(ids.to)} value={to} onChange={setTo} min={from ?? undefined} required/></div>
+    {check.error(ids.reason)}{check.error(ids.from)}{check.error(ids.to)}
+    <RecordFormActions sticky label={w('title')} problems={check.shown} language={language} start={<Button type="button" variant="outline" onClick={exit.cancel}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={disabled}>{t.saveDraft}</Button>}/>
   </form>
 }
 
-function RatingForm({ w, t, item, content, disabled, onSave }: { w: Words; t: HrCopy; item: Appraisal; content: AppraisalContent; disabled: boolean; onSave: (value: AppraisalContent) => void }) {
-  const [v, setV] = useState(content), set = (next: Partial<AppraisalContent>) => setV(old => ({ ...old, ...next })), planned = new Set(item.plans.map(p => p.needId))
+function RatingForm({ language, w, t, item, content, disabled, onSave, onCancel }: FormProps & { item: Appraisal; content: AppraisalContent; onSave: (value: AppraisalContent) => void }) {
+  const [v, setV] = useState(content), pt = usePatternText(language), exit = useFormExit(v !== content, onCancel), set = (next: Partial<AppraisalContent>) => setV(old => ({ ...old, ...next })), planned = new Set(item.plans.map(p => p.needId))
   const answer = (question: string, next: Partial<Answer>) => {
     const old = v.answers.find(a => a.question === question) ?? { question, rating: null, remark: null, notRatedReason: null }
     set({ answers: item.template.questions.flatMap(q => q.code === question ? [{ ...old, ...next }] : v.answers.filter(a => a.question === q.code)) })
   }
-  return <form className="entry-form" aria-label={w('title')} onSubmit={e => { e.preventDefault(); onSave(v) }}>
+  return <form className="entry-form" noValidate aria-label={w('title')} onSubmit={e => { e.preventDefault(); onSave(v) }}>{exit.guard}
     {item.template.sections.map(s => <fieldset key={s.code} data-section={s.code} disabled={disabled}><legend>{s.title}</legend>
       {item.template.questions.filter(q => q.section === s.code).map(q => {
         const a = v.answers.find(x => x.question === q.code), rating = a?.rating ?? null
@@ -120,7 +138,8 @@ function RatingForm({ w, t, item, content, disabled, onSave }: { w: Words; t: Hr
         <Button type="button" size="sm" variant="outline" disabled={planned.has(n.id)} onClick={() => set({ trainingNeeds: v.trainingNeeds.filter(x => x.id !== n.id) })}>{w('remove')}</Button></div>)}
       <EnterpriseActions aria-label={w('trainingNeeds')}><Button type="button" size="sm" variant="outline" disabled={v.trainingNeeds.length >= 20} onClick={() => set({ trainingNeeds: [...v.trainingNeeds, { id: crypto.randomUUID(), title: null }] })}>{w('add')}</Button></EnterpriseActions></fieldset>
     <TextInput label={w('summary')} value={v.summary} onChange={summary => set({ summary })} area hint={t.reasonHint} disabled={disabled}/>
-    <EnterpriseActions layout="form" aria-label={w('title')}><Button type="submit" disabled={disabled}>{t.saveDraft}</Button></EnterpriseActions>
+    <RecordFormActions sticky label={w('title')} language={language} start={<Button type="button" variant="outline" onClick={exit.cancel}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={disabled}>{t.saveDraft}</Button>}/>
   </form>
 }
 

@@ -124,6 +124,13 @@ describe('towage weather page', () => {
     expect(calls[1].url).toContain(`tug-weather?vesselId=${tug}`); expect(calls[1].body).toMatchObject({ jobId, inputs: { kind: 'FORECAST', windKnots: 12, gustKnots: null, currentKnots: null } })
     expect(calls[1].headers['X-CSRF-TOKEN']).toBe('synthetic-only'); expect(calls[1].headers['Idempotency-Key']).toBe(calls[0].headers['Idempotency-Key'])
   })
+  it('UXF-10: puts Vazgeç first and Kaydet last, keeps Kaydet open and names the open fields in a summary without sending', async () => {
+    const user = userEvent.setup(); history.replaceState(null, '', `/app/tug-weather/new?job=${jobId}`); render(<TugWeatherWorkspace/>)
+    await screen.findByLabelText('Tür'); const save = screen.getByRole('button', { name: 'Kaydet' }), bar = save.closest('.record-form-actions') as HTMLElement
+    expect(within(bar).getAllByRole('button')[0]).toHaveTextContent('Vazgeç'); expect(within(bar).getAllByRole('button').at(-1)).toBe(save); expect(save).toBeEnabled()
+    await user.click(save)
+    const summary = document.querySelector('.form-error-summary')!; expect(summary).not.toBeNull(); expect(summary).toHaveTextContent('Kaynak'); expect(summary).toHaveFocus(); expect(calls).toHaveLength(0)
+  })
   it('corrects with a reason as a new revision and withdraws without deleting the history', async () => {
     const user = userEvent.setup(); history.replaceState(null, '', `/app/tug-weather/${a}/edit?vessel=${tug}`); const view = render(<TugWeatherWorkspace/>)
     const wind = await screen.findByLabelText('Rüzgâr (kn)'); await user.clear(wind); await user.type(wind, '14')

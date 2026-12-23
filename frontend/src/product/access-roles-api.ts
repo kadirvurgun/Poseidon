@@ -20,7 +20,9 @@ export type Levels = Record<RoleModule, AccessLevel>
 export type ModuleLevel = { level: Exclude<AccessLevel, 'None'>; permissions: string[]; approvalPermissions: string[] }
 export type RoleModuleInfo = { key: RoleModule; levels: ModuleLevel[] }
 export type RoleSummary = { id: string; code: string; name: string; automated: boolean; synthetic: boolean; publishedRevision: number | null; published: Levels
-  draftRevision: number | null; draftAuthor: string | null; assignedCount: number; createdAt: string }
+  draftRevision: number | null; draftAuthor: string | null; assignedCount: number; createdAt: string
+  // UXF-10: user-group links, the retire time (a retired role grants nothing and is never assigned again) and the role's version (retire fence).
+  groupCount: number; retiredAt: string | null; version: number }
 export type SystemRole = { code: string; roleId: string; levels: Levels; permissionCount: number }
 // authorMaxLevels (SYSADMIN-01): per module, the highest level the caller can put into a role in full; the editor disables higher levels.
 export type RoleCatalog = { modules: RoleModuleInfo[]; levels: AccessLevel[]; roles: RoleSummary[]; systemRoles: SystemRole[]; canDraft: boolean; canPublish: boolean
@@ -57,12 +59,13 @@ function levels(v: unknown): Levels {
 }
 
 function summary(v: unknown): RoleSummary {
-  if (!exact(v, ['id', 'code', 'name', 'automated', 'synthetic', 'publishedRevision', 'published', 'draftRevision', 'draftAuthor', 'assignedCount', 'createdAt']) ||
+  if (!exact(v, ['id', 'code', 'name', 'automated', 'synthetic', 'publishedRevision', 'published', 'draftRevision', 'draftAuthor', 'assignedCount', 'createdAt',
+    'groupCount', 'retiredAt', 'version']) ||
     !isGuid(v.id) || !text(v.code, 64) || !/^[A-Z][A-Z0-9_]{2,63}$/.test(v.code) || !text(v.name, 120) || !bool(v.automated) || !bool(v.synthetic) ||
-    !int(v.assignedCount) || !time(v.createdAt)) fail()
+    !int(v.assignedCount) || !time(v.createdAt) || !int(v.groupCount) || !int(v.version)) fail()
   return { id: v.id, code: v.code, name: v.name, automated: v.automated, synthetic: v.synthetic, publishedRevision: nullable(v.publishedRevision, (x): x is number => int(x, 1)),
     published: levels(v.published), draftRevision: nullable(v.draftRevision, (x): x is number => int(x, 1)), draftAuthor: nullable(v.draftAuthor, actor),
-    assignedCount: v.assignedCount, createdAt: v.createdAt }
+    assignedCount: v.assignedCount, createdAt: v.createdAt, groupCount: v.groupCount, retiredAt: nullable(v.retiredAt, time), version: v.version }
 }
 
 export function decodeRoleCatalog(v: unknown): RoleCatalog {
@@ -139,6 +142,9 @@ export const accessRolesApi = {
     command(`access/roles/${id(role)}/publish`, 'POST', { expectedVersion: draft.version, revision: draft.revision, contentHash: draft.contentHash }, csrf, key, decodeRoleDetail),
   discard: (role: string, draft: RoleRevision, csrf: string, key: string) =>
     command(`access/roles/${id(role)}/discard`, 'POST', { expectedVersion: draft.version, revision: draft.revision }, csrf, key, decodeRoleDetail),
+  /** UXF-10: retires an unbound custom role (409 role_in_use carries assignedCount/groupCount; nothing is unbound implicitly). */
+  retire: (role: string, expectedVersion: number, reason: string, csrf: string, key: string) =>
+    command(`access/roles/${id(role)}/retire`, 'POST', { expectedVersion, reason }, csrf, key, decodeRoleDetail),
   assign: (membership: string, role: string, csrf: string, key: string) =>
     command(`memberships/${id(membership)}/tenant-roles`, 'POST', { roleId: id(role) }, csrf, key, decodeMemberRoles),
   unassign: (membership: string, assignment: string, expectedVersion: number, csrf: string, key: string) =>

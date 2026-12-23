@@ -10,7 +10,8 @@ import type { Locale } from '../i18n'
 import { accessLevels, accessRolesApi, emptyLevels, roleModules, type AccessLevel, type Levels, type RoleCatalog, type RoleDetail, type RoleModule,
   type RoleRevision } from './access-roles-api'
 import type { MemberSummary } from './user-admin-api'
-import { failureText, fill, word, type ConfigCopy, type ConfigView } from './ConfigShell'
+import { failureText, fill, when, word, type ConfigCopy, type ConfigView } from './ConfigShell'
+import { RetireRolePanel, RetiredBadge, retireBlocked, retireCopy } from './AccessRoleRetire'
 
 // UAT5-ACCESS: PO design 021 "Kullanıcılar ve erişim" role × module editor. Rows are roles (fixed system bundles read-only, company roles editable as
 // drafts), columns the eleven modules, each cell one level None/View/Create/Approve/Manage. A draft grants nothing; another person publishes it
@@ -32,7 +33,7 @@ const fieldText = (t: ConfigCopy, errors: Record<string, string[]>, ...paths: st
 }
 const reasonOk = (r: string) => r.trim().length > 0 && r.length <= 1000
 
-type Selection = { kind: 'system'; code: string } | { kind: 'role'; id: string; editing?: boolean } | { kind: 'new' } | null
+type Selection = { kind: 'system'; code: string } | { kind: 'role'; id: string; editing?: boolean } | { kind: 'retire'; id: string } | { kind: 'new' } | null
 type Row = { key: string; name: string; system: string | null; role: RoleCatalog['roles'][number] | null; levels: Levels }
 export type RoleEditorData = { roles: RoleCatalog; members: MemberSummary[] | null }
 
@@ -43,7 +44,7 @@ export function AccessRoleEditor({ data, view }: { data: RoleEditorData; view: C
   const refresh = () => { accessRolesApi.catalog(new AbortController().signal).then(setRoles).catch(() => view.reload()) }
   // DEF-GRID-20261215: opens on the grid. A role opens read-only; "Edit" opens the levels of its draft. A published revision is never edited (a new
   // revision starts in the record, with a reason) and a role is never deleted, because assignments and the history refer to it; its draft can be discarded.
-  const [selected, setSelected] = useState<Selection>(null)
+  const [selected, setSelected] = useState<Selection>(null), [retired, setRetired] = useState<string | null>(null)
   const editable = roles.canDraft || roles.canPublish || roles.canAssign, locked = (key: string) => patternText('entity.' + key, undefined, language)
   const rows: Row[] = [...roles.roles.map(r => ({ key: r.id, name: r.name, system: null, role: r, levels: r.publishedRevision === null ? emptyLevels() : r.published })),
     ...roles.systemRoles.map(s => ({ key: 'system:' + s.code, name: bundleName(language, s.code), system: s.code, role: null, levels: s.levels }))]
@@ -51,19 +52,26 @@ export function AccessRoleEditor({ data, view }: { data: RoleEditorData; view: C
     { key: 'new', kind: 'new', disabledReason: () => view.offline ? t.offline : null, run: () => setSelected({ kind: 'new' }) },
     { key: 'edit', kind: 'edit', disabledReason: picked => !picked[0] ? null : picked[0].system ? locked('systemLocked') : view.offline ? t.offline : picked[0].role!.draftRevision === null ? locked('versionLocked') : null,
       run: picked => setSelected({ kind: 'role', id: picked[0].key, editing: true }) },
+    // UXF-10: a retired role has no command; every other row shows it, disabled with the reason the server would give.
+    { key: 'retire', kind: 'retire', label: retireCopy[language].retire, selection: 'one', hidden: row => !!row.role?.retiredAt,
+      disabledReason: picked => picked[0] ? retireBlocked(retireCopy[language], picked[0], view.offline) : null, run: picked => setSelected({ kind: 'retire', id: picked[0].key }) },
   ] : []
+  const retiring = selected?.kind === 'retire' ? roles.roles.find(r => r.id === selected.id) ?? null : null
   const open = (key: string) => setSelected(key.startsWith('system:') ? { kind: 'system', code: key.slice(7) } : { kind: 'role', id: key }), close = () => setSelected(null)
   return <section className="config-panel access-roles" aria-labelledby="roles-title">
     <h2 id="roles-title">{t.arTitle}</h2>
     <p className="config-hint">{t.arHint}</p>
     {!editable && <p className="config-note" role="note">{t.arReadOnly}</p>}
+    {retired && <p className="config-note" role="status" data-testid="role-retired-notice">{retired}</p>}
     <ul className="config-legend" aria-label={t.legend}>{accessLevels.map(l => <li key={l}><Badge tone={levelTone[l]}>{levelName(t, l)}</Badge> {word(t, 'arLevelHint_', l)}</li>)}</ul>
     <div data-testid="role-access-grid"><DefinitionGrid id="access-roles" label={t.arTitle} language={language} rows={rows} rowKey={r => r.key} rowTitle={r => r.name} titleHeader={t.arRole} exportName="yetki-matrisi"
       rowMeta={r => r.role ? <>{r.role.code}{r.role.synthetic && <> <Badge tone="unknown">{t.arSynthetic}</Badge></>}{r.role.draftRevision !== null && <> <Badge tone="info">{fill(t.arDraftBadge, { revision: r.role.draftRevision })}</Badge></>}
-        {r.role.publishedRevision === null && <> <Badge tone="unknown">{t.arNotPublished}</Badge></>}</> : <Badge tone="neutral">{t.arSystemRole}</Badge>}
-      selected={selected?.kind === 'role' ? selected.id : selected?.kind === 'system' ? 'system:' + selected.code : null} onSelect={open} commands={commands}
+        {r.role.publishedRevision === null && <> <Badge tone="unknown">{t.arNotPublished}</Badge></>}{r.role.retiredAt && <> <RetiredBadge language={language}/></>}</> : <Badge tone="neutral">{t.arSystemRole}</Badge>}
+      selected={selected?.kind === 'role' || selected?.kind === 'retire' ? selected.id : selected?.kind === 'system' ? 'system:' + selected.code : null} onSelect={open} commands={commands}
       columns={roleModules.map(m => ({ key: m, header: moduleName(t, m), value: (r: Row) => levelName(t, r.levels[m]), cell: (r: Row) => <LevelCell t={t} level={r.levels[m]}/> }))}
       panel={selected?.kind === 'new' ? <NewRole catalog={roles} view={view} onDone={id => { setSelected({ kind: 'role', id }); refresh() }} onCancel={close}/>
+        : retiring ? <RetireRolePanel key={retiring.id} role={retiring} view={view} fallbackProblem={error => roleProblem(t, error)} onCancel={close}
+            onDone={(_, notice) => { setSelected({ kind: 'role', id: retiring.id }); setRetired(notice); refresh() }}/>
         : selected?.kind === 'system' ? <SystemRolePanel catalog={roles} code={selected.code} view={view} onClose={close}/>
         : selected?.kind === 'role' ? <RolePanel key={selected.id} catalog={roles} id={selected.id} members={data.members} view={view} onCatalogChanged={refresh} onClose={close}
             editing={selected.editing === true} onEditing={on => setSelected({ kind: 'role', id: selected.id, editing: on })}/>
@@ -218,7 +226,8 @@ function RoleDetailPanel({ catalog, detail, members, view, notice, onNotice, onC
   return <DefinitionPanel title={role.name} code={role.code} stage={draft ? 'draft' : role.publishedRevision !== null ? 'published' : 'unknown'} onClose={onClose} language={language} testId="role-detail">
     <p>{role.publishedRevision !== null ? <Badge tone="info">{fill(t.arPublishedBadge, { revision: role.publishedRevision })}</Badge> : <Badge tone="unknown">{t.arNotPublished}</Badge>}
       {draft && <Badge tone="info">{fill(t.arDraftBadge, { revision: draft.revision })}</Badge>}
-      {role.automated && <Badge tone="neutral">{t.arAutomated}</Badge>}{role.synthetic && <Badge tone="unknown">{t.arSynthetic}</Badge>}</p>
+      {role.automated && <Badge tone="neutral">{t.arAutomated}</Badge>}{role.synthetic && <Badge tone="unknown">{t.arSynthetic}</Badge>}{role.retiredAt && <RetiredBadge language={language}/>}</p>
+    {role.retiredAt && <p className="config-note" role="note" data-testid="role-retired">{fill(retireCopy[language].note, { date: when(role.retiredAt, language) ?? '' })}</p>}
     <Scope t={t}/>
     {draft && <>
       {editing && <LevelEditor catalog={catalog} levels={levels} automated={role.automated} disabled={busy} onChange={setLevels} t={t} errors={errors}/>}
@@ -243,11 +252,11 @@ function RoleDetailPanel({ catalog, detail, members, view, notice, onNotice, onC
         disabled={busy || view.offline} onConfirm={() => void act(`discard:${draft.revision}`, (csrf, key) => accessRolesApi.discard(role.id, draft, csrf, key), t.arDiscarded)}/>}
       {draft && !dirty && detail.publishBlockedReason === null && <ConfirmAction label={t.arPublish} title={t.arPublish} description={t.arPublishConfirm}
         disabled={busy || view.offline} onConfirm={() => void act(`publish:${draft.revision}:${draft.contentHash}`, (csrf, key) => accessRolesApi.publish(role.id, draft, csrf, key), t.arPublishedOk)}/>}
-      {!draft && published && catalog.canDraft && <Revise t={t} label={t.arRevise} busy={busy || view.offline}
+      {!draft && published && catalog.canDraft && !role.retiredAt && <Revise t={t} label={t.arRevise} busy={busy || view.offline}
         onRevise={r => void act(`revise:${published.revision}`, (csrf, key) => accessRolesApi.revise(role.id, published.revision, r, csrf, key), t.arCreated)}/>}
     </EnterpriseActions>
     {draft && detail.publishBlockedReason !== null && <p className="config-note" role="note" data-testid="publish-blocked">{own(t, 'arPublishBlocked_', detail.publishBlockedReason)}</p>}
-    {!draft && catalog.canDraft && superseded.map(s => <Revise key={s.revision} t={t} label={fill(t.arRollback, { revision: s.revision })} busy={busy || view.offline}
+    {!draft && catalog.canDraft && !role.retiredAt && superseded.map(s => <Revise key={s.revision} t={t} label={fill(t.arRollback, { revision: s.revision })} busy={busy || view.offline}
       onRevise={r => void act(`rollback:${s.revision}`, (csrf, key) => accessRolesApi.revise(role.id, s.revision, r, csrf, key), t.arCreated)}/>)}
     <Members t={t} detail={detail} members={members} catalog={catalog} view={view} onChanged={onReload}/>
     <History t={t} history={detail.history}/>
@@ -306,7 +315,7 @@ function Members({ t, detail, members, catalog, view, onChanged }: { t: ConfigCo
       : <ul>{detail.members.map(m => <li key={m.assignmentId}><span className="config-secondary">{label(m.membershipId, m.accountId)}</span>
         {catalog.canAssign && <Button variant="outline" size="sm" disabled={busy || view.offline}
           onClick={() => void run(csrf => accessRolesApi.unassign(m.membershipId, m.assignmentId, m.version, csrf, crypto.randomUUID()))}>{t.arRemove}</Button>}</li>)}</ul>}
-    {catalog.canAssign && detail.role.publishedRevision !== null && members && <form className="form-sheet config-form" onSubmit={e => { e.preventDefault(); if (target) void run(csrf => accessRolesApi.assign(target, detail.role.id, csrf, crypto.randomUUID())) }}>
+    {catalog.canAssign && detail.role.publishedRevision !== null && detail.role.retiredAt === null && members && <form className="form-sheet config-form" onSubmit={e => { e.preventDefault(); if (target) void run(csrf => accessRolesApi.assign(target, detail.role.id, csrf, crypto.randomUUID())) }}>
       <div className="form-grid"><div className="form-field"><label htmlFor="role-assign-member">{t.arMember}</label>
       <select id="role-assign-member" value={target} onChange={e => setTarget(e.target.value)}>
         <option value="">—</option>{choices.map(m => <option key={m.id} value={m.id}>{m.accountId.slice(0, 8)}</option>)}</select></div></div>
