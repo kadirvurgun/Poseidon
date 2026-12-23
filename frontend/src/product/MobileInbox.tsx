@@ -41,6 +41,9 @@ export function MobileInbox({ language, csrf, go }: { language: Locale; csrf: st
   const c = mobileCopy[language]
   const [attempt, setAttempt] = useState(0), [data, setData] = useState<Data | null>(null), [failed, setFailed] = useState(false), [notice, setNotice] = useState(''), [decide, setDecide] = useState<string | null>(null)
   const reload = useCallback(() => { setFailed(false); setAttempt(n => n + 1) }, [])
+  // One Idempotency-Key per task for as long as the inbox is open: closing and reopening the decision after an unclear answer resends the same key.
+  const [keys] = useState(() => new Map<string, string>())
+  const keyOf = (taskId: string) => { let key = keys.get(taskId); if (!key) { key = crypto.randomUUID(); keys.set(taskId, key) } return key }
   useEffect(() => {
     const controller = new AbortController()
     Promise.all([workflowRunApi.tasks(controller.signal), noticeApi.list(controller.signal, true)])
@@ -87,7 +90,7 @@ export function MobileInbox({ language, csrf, go }: { language: Locale; csrf: st
         commands={[{ key: 'decide', kind: 'custom', label: c.decide, selection: 'one', run: ([t]) => setDecide(t.id) },
           { key: 'open-record', kind: 'custom', label: c.openRecord, selection: 'one', hidden: t => !(t.readable && t.href), run: ([t]) => { if (t.readable && t.href) go(t.href) } }]}
         panel={deciding ? <DefinitionPanel title={c.decisionTitle.replace('{{task}}', taskName(deciding))} onClose={() => setDecide(null)} testId="mobile-inbox-decision" language={language}>
-          <TaskDecision key={deciding.id} task={deciding} language={language} c={c} csrf={csrf} onClose={() => setDecide(null)} onDone={text => { setDecide(null); setNotice(text); reload() }}/>
+          <TaskDecision key={deciding.id} task={deciding} idempotencyKey={keyOf(deciding.id)} language={language} c={c} csrf={csrf} onClose={() => setDecide(null)} onDone={text => { setDecide(null); setNotice(text); reload() }}/>
         </DefinitionPanel> : null}/>
     </section>
     <section aria-labelledby="mobile-inbox-notices"><h2 id="mobile-inbox-notices">{c.noticesTitle} ({data.notices.length})</h2>
@@ -100,10 +103,10 @@ export function MobileInbox({ language, csrf, go }: { language: Locale; csrf: st
 }
 
 // The decision of one task, opened from its row. Same command as on the workflow screen: the run's version, a vote the server offers and a reason.
-function TaskDecision({ task, language, c, csrf, onClose, onDone }: { task: MyTask; language: Locale; c: Copy; csrf: string; onClose: () => void; onDone: (text: string) => void }) {
+function TaskDecision({ task, idempotencyKey: key, language, c, csrf, onClose, onDone }: { task: MyTask; idempotencyKey: string; language: Locale; c: Copy; csrf: string; onClose: () => void; onDone: (text: string) => void }) {
   const x = workflowCopyOf(language), id = useId()
   const [run, setRun] = useState<WorkflowRun | null>(null), [vote, setVote] = useState(''), [reason, setReason] = useState('')
-  const [busy, setBusy] = useState(false), [problem, setProblem] = useState(''), [tried, setTried] = useState(false), [key] = useState(() => crypto.randomUUID())
+  const [busy, setBusy] = useState(false), [problem, setProblem] = useState(''), [tried, setTried] = useState(false)
   const live = run?.tasks.find(v => v.id === task.id && v.state === 'OPEN') ?? null
   useEffect(() => {
     const controller = new AbortController()

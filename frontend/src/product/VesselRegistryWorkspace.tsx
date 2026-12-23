@@ -213,7 +213,7 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
     <BackLink go={go}/>
     {/* PO6-D: one form, one Save for the general fields and the registry particulars (sent one after the other, each with the record version). */}
     {session && vessel ? <VesselEditForm row={r} vessel={vessel} session={session} language={language} onDirectoryDirty={directoryDirty} onParticularsDirty={particularsDirty}
-      onCancel={() => { onDirty(false); go(`${base}/${r.id}`) }} onReload={reload} onSaved={saved => { onDirty(false); go(`${base}/${saved.id}`) }}
+      onCancel={() => { onDirty(false); go(`${base}/${r.id}`) }} onReload={() => { reload(); refreshVessel() }} onSaved={saved => { onDirty(false); go(`${base}/${saved.id}`) }}
       onParticularsSaved={updated => { setRow({ state: 'ready', data: updated }); refreshVessel() }}/> : <p role="status">…</p>}
   </>
   const fact = (label: string, value: string | number | null) => ({ label, value: r.particularsWithheld && label !== c.colCode ? c.withheld : value ?? '—' })

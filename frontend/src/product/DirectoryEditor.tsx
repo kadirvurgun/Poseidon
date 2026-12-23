@@ -139,7 +139,8 @@ export function DirectoryEditor({ target, language, csrf, onDirty, onSaving, onC
                 if (step.version !== null)
                     knownVersion.current = step.version;
             }
-            const version = knownVersion.current ?? initial?.version;
+            // The version left by the extra part counts only while it is newer than the loaded record: after "reload latest" the record is newer and wins.
+            const version = knownVersion.current !== null && (initial?.version ?? -1) < knownVersion.current ? knownVersion.current : initial?.version;
             // Only the other part changed: it is saved and the directory fields need no second command.
             if (initial && extra && code.trim() === initial.code && name.trim() === initial.name) {
                 onDirty(false);
