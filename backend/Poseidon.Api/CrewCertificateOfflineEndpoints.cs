@@ -47,31 +47,31 @@ public static class CrewCertificateOfflineEndpoints
                 CrewCertificateOfflineSnapshotPolicy.NotAfter(snapshotAt)) is not { } notAfter)
             return await CrewComplianceEndpoints.Fail(h, Action, 403, "offline_policy_denied");
         var active = db.CrewAssignments.AsNoTracking().Where(a => a.VesselId == vessel && (a.To == null || a.To > reference));
-        var activeIds = active.Select(a => a.Id);
-        var rows = await db.Credentials.AsNoTracking().Where(c => c.VesselId == vessel && activeIds.Contains(c.AssignmentId))
-            .OrderBy(c => c.AssignmentId).ThenBy(c => c.Id).Take(CrewCertificateOfflineSnapshotPolicy.RawCeiling + 1).ToArrayAsync(ct);
-        var rawTruncated = rows.Length > CrewCertificateOfflineSnapshotPolicy.RawCeiling;
+        // STCW-01: the documents of the people now assigned to the vessel, read from the person (PO-20261219-02 "Çevrimdışı sertifika kopyası").
+        var assignmentRows = await active.OrderBy(a => a.Id).Take(CrewCertificateOfflineSnapshotPolicy.RawCeiling + 1).ToArrayAsync(ct);
+        var people = assignmentRows.Select(a => a.PersonId).Distinct().ToArray();
+        var rows = await db.PersonCredentials.AsNoTracking().Where(c => people.Contains(c.PersonId) && PersonCredentialFacts.Evidence.Contains(c.State))
+            .OrderBy(c => c.PersonId).ThenBy(c => c.Id).Take(CrewCertificateOfflineSnapshotPolicy.RawCeiling + 1).ToArrayAsync(ct);
+        var rawTruncated = rows.Length > CrewCertificateOfflineSnapshotPolicy.RawCeiling || assignmentRows.Length > CrewCertificateOfflineSnapshotPolicy.RawCeiling;
         rows = rows.Take(CrewCertificateOfflineSnapshotPolicy.RawCeiling).ToArray();
-        var assignmentIds = rows.Select(r => r.AssignmentId).Distinct().ToArray();
-        var assignments = await active.Where(a => assignmentIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, ct);
+        var catalog = await PersonCredentialFacts.CatalogAsync(db, rows, ct);
         var medical = await db.CrewCompetenceRequirements.AsNoTracking()
             .Where(r => r.VesselId == vessel && r.RequirementType == CrewRequirementTypes.Medical).Select(r => r.Reference).ToArrayAsync(ct);
         var posts = await db.CrewPositions.AsNoTracking().Where(p => p.VesselId == vessel).ToDictionaryAsync(p => p.Id, ct);
         var names = await CrewPlanningEndpoints.Names(h, db, actor, rows.Select(r => r.PersonId), ct);
         var items = new List<CrewCertificateOfflineItem>(); var excludedHealth = 0; var capped = false;
-        foreach (var c in rows) {
-            // Policy re-check in memory: the query and the policy must agree on "active".
-            if (!assignments.TryGetValue(c.AssignmentId, out var assignment) || !CrewCertificateOfflineSnapshotPolicy.AssignmentActive(assignment.To, reference)) continue;
-            if (CrewCertificateOfflineSnapshotPolicy.HealthCategory(c.CertificateTypeReference, medical)) { excludedHealth++; continue; }
-            // Same document authorization as the online register: a hidden file hides the row.
-            if (c.DocumentReference is { } file && !await CrewFileEndpoints.AuthorizedDocument(vessel, c.AssignmentId, file, h, db)) continue;
-            if (items.Count >= CrewCertificateOfflineSnapshotPolicy.MaxItems) { capped = true; break; }
-            var (latest, current) = await CrewComplianceEndpoints.LatestAssertion(h, db, c, ct);
-            var fact = new CrewCredentialFact(c.Id, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, latest?.State, current);
-            var post = assignment.PositionId is { } p ? posts.GetValueOrDefault(p) : null; var name = names.GetValueOrDefault(c.PersonId);
-            items.Add(new(c.Id, c.AssignmentId, name?.DisplayName, name?.NameState ?? "Restricted", post?.Code, post?.Rank, c.CertificateTypeReference,
-                c.IssueDate, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, c.VerificationState, latest?.State, current,
-                CrewEligibilityPolicy.CredentialStatus(fact, reference)));
+        foreach (var assignment in assignmentRows.Take(CrewCertificateOfflineSnapshotPolicy.RawCeiling)) {
+            if (!CrewCertificateOfflineSnapshotPolicy.AssignmentActive(assignment.To, reference)) continue;
+            foreach (var c in rows.Where(r => r.PersonId == assignment.PersonId)) {
+                if (CrewCertificateOfflineSnapshotPolicy.HealthCategory(c.TypeCode, medical)) { excludedHealth++; continue; }
+                if (items.Count >= CrewCertificateOfflineSnapshotPolicy.MaxItems) { capped = true; break; }
+                var fact = PersonCredentialFacts.Fact(c, catalog);
+                var post = assignment.PositionId is { } p ? posts.GetValueOrDefault(p) : null; var name = names.GetValueOrDefault(c.PersonId);
+                items.Add(new(c.Id, assignment.Id, name?.DisplayName, name?.NameState ?? "Restricted", post?.Code, post?.Rank, c.TypeCode,
+                    c.IssueDate, c.ExpiryDate, fact.EndorsementRequired, c.EndorsementExpiry, c.State == PersonCredentialStates.Verified ? "Verified" : "Unverified",
+                    fact.AssertionState, fact.AssertionCurrent, CrewEligibilityPolicy.CredentialStatus(fact, reference)));
+            }
+            if (capped) break;
         }
         await CrewComplianceEndpoints.Audit(h, Action, "Success", vessel);
         return Results.Ok(new CrewCertificateOfflineSnapshotDto(vessel, CrewCertificateOfflineSnapshotPolicy.Version, snapshotAt,

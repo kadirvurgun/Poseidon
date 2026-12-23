@@ -6263,6 +6263,326 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vdr/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VdrFleetRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VdrDeviceRead"];
+        put?: never;
+        post: operations["VdrDeviceSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/device/applicability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrApplicabilityAssess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/device/test-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrTestTaskOpen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/device/tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrTestRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VdrCaseList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VdrCaseRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrTaskOpen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/tasks/{taskId}/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrTaskStatement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrPackageRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/package-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrPackageCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/packages/{packageId}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrCopyCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/copies/{copyId}/chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrCopyChunk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/copies/{copyId}/seal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrCopySeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrEntryRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/tug-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrTugLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VdrTimelineRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrReviewSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/reviews/{reviewId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VdrReviewDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VdrDashboardRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/noon-reports": {
         parameters: {
             query?: never;
@@ -19922,6 +20242,228 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/people/{id}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Personnel documents (STCW, medical, identity, training) of one person; ships and assignments read them from here */
+        get: operations["HrListPersonCredentials"];
+        put?: never;
+        /** @description Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation. */
+        post: operations["HrCreatePersonCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/person-credentials/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HrGetPersonCredential"];
+        /** @description Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation. */
+        put: operations["HrUpdatePersonCredential"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/person-credentials/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation. */
+        post: operations["HrSubmitPersonCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/person-credentials/{id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation. */
+        post: operations["HrRenewPersonCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/person-credentials/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation. */
+        post: operations["HrCancelPersonCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/person-credentials/{id}/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation. */
+        post: operations["HrVerifyPersonCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/person-credentials/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation. */
+        post: operations["HrStagePersonCredentialFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/person-credentials/{id}/files/{file}/bytes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HrDownloadPersonCredentialFile"];
+        /** Upload the declared bytes of the scanned document; they are validated and scanned before they are accepted */
+        put: operations["HrUploadPersonCredentialFile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/person-credentials/{id}/files/{file}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HrIssuePersonCredentialFileAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/credential-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Personnel document type catalog (code, group, STCW reference, validity, endorsement, warning tiers, substitutes) */
+        get: operations["HrListCredentialTypes"];
+        put?: never;
+        /** @description Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation. */
+        post: operations["HrCreateCredentialType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/credential-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation. */
+        put: operations["HrUpdateCredentialType"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/credential-types/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation. */
+        post: operations["HrChangeCredentialTypeStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/credential-types/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation. */
+        post: operations["HrLoadCredentialTypeCandidates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/reconciliation-reports": {
         parameters: {
             query?: never;
@@ -21950,6 +22492,10 @@ export interface components {
             /** @default RECORDED_UNASSESSED */
             qualification: string;
         };
+        ChannelSupportItem: {
+            channel: string;
+            support: string;
+        };
         CiiResult: {
             applicability: string;
             applicabilityReasons: string[];
@@ -23173,6 +23719,65 @@ export interface components {
         };
         CredentialStatusCommand: {
             status: null | string;
+        };
+        CredentialTypeCandidatesCommand: {
+            confirm: null | boolean;
+        };
+        CredentialTypeDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            group: string;
+            stcwReference: null | string;
+            /** Format: int32 */
+            defaultValidityMonths: null | number;
+            noExpiryAllowed: boolean;
+            endorsementRequired: boolean;
+            noticeDays: null | number[];
+            substitutes: string[];
+            notes: null | string;
+            state: string;
+            provenance: string;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            statusReason: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            canEdit: boolean;
+            canPublish: boolean;
+            canRetire: boolean;
+            canCancel: boolean;
+        };
+        CredentialTypeListDto: {
+            items: components["schemas"]["CredentialTypeDto"][];
+            canCreate: boolean;
+            canLoadCandidates: boolean;
+            groups: string[];
+            defaultNoticeDays: number[];
+            /** Format: int32 */
+            candidateCount: number;
+        };
+        CredentialTypeSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            code: null | string;
+            name: null | string;
+            group: null | string;
+            stcwReference: null | string;
+            /** Format: int32 */
+            defaultValidityMonths: null | number;
+            noExpiryAllowed: null | boolean;
+            endorsementRequired: null | boolean;
+            noticeDays: null | number[];
+            substitutes: null | string[];
+            notes: null | string;
         };
         CrewAppraisalAcknowledgementDto: {
             kind: string;
@@ -28463,6 +29068,7 @@ export interface components {
             assignmentWrite: boolean;
             assignmentApprove: boolean;
             actualRecord: boolean;
+            credentialRead: boolean;
         };
         HrChecklistContent: {
             process: null | string;
@@ -34803,6 +35409,175 @@ export interface components {
         PermitWorkTypeDto: {
             code: string;
             label: string;
+        };
+        PersonCredentialDetailDto: {
+            credential: components["schemas"]["PersonCredentialDto"];
+            history: components["schemas"]["PersonCredentialHistoryDto"][];
+            verifications: components["schemas"]["PersonCredentialVerificationDto"][];
+            files: components["schemas"]["PersonCredentialFileDto"][];
+            canUpload: boolean;
+            canOpenFiles: boolean;
+            filesAvailable: boolean;
+            /** Format: int64 */
+            maxBytes: number;
+            allowedTypes: string[];
+            rejectReasons: string[];
+            verifyBlockers: string[];
+        };
+        PersonCredentialDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            typeCode: null | string;
+            number: null | string;
+            numberAbsentReason: null | string;
+            issuer: null | string;
+            issuingCountryCode: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            expiryKind: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            noExpiryReason: null | string;
+            limitations: null | string;
+            vesselTypeScope: null | string;
+            stcwReference: null | string;
+            endorsementNumber: null | string;
+            /** Format: date */
+            endorsementExpiry: null | string;
+            notes: null | string;
+            state: string;
+            alertState: string;
+            badge: string;
+            /** Format: int32 */
+            daysLeft: null | number;
+            /** Format: int32 */
+            tier: null | number;
+            reasons: string[];
+            /** Format: uuid */
+            evidenceFileId: null | string;
+            /** Format: uuid */
+            supersedesCredentialId: null | string;
+            /** Format: uuid */
+            supersededById: null | string;
+            /** Format: uuid */
+            legacyCredentialId: null | string;
+            provenance: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            submittedAt: null | string;
+            canEdit: boolean;
+            canSubmit: boolean;
+            canVerify: boolean;
+            canRenew: boolean;
+            submitBlockers: string[];
+        };
+        PersonCredentialFileDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            mime: string;
+            /** Format: int64 */
+            length: number;
+            state: string;
+            current: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uint32 */
+            version: number;
+        };
+        PersonCredentialHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            actorId: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        PersonCredentialListDto: {
+            /** Format: uuid */
+            personId: string;
+            person: null | components["schemas"]["HrPersonLabelDto"];
+            items: components["schemas"]["PersonCredentialDto"][];
+            summary: components["schemas"]["PersonCredentialSummaryDto"];
+            /** Format: date */
+            referenceDate: string;
+            canCreate: boolean;
+            tiers: number[];
+            expiryKinds: string[];
+            qualifications: string[];
+        };
+        PersonCredentialSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            typeCode: null | string;
+            number: null | string;
+            numberAbsentReason: null | string;
+            issuer: null | string;
+            issuingCountryCode: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            expiryKind: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            noExpiryReason: null | string;
+            limitations: null | string;
+            vesselTypeScope: null | string;
+            stcwReference: null | string;
+            endorsementNumber: null | string;
+            /** Format: date */
+            endorsementExpiry: null | string;
+            notes: null | string;
+        };
+        PersonCredentialStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            reason: null | string;
+        };
+        PersonCredentialSummaryDto: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            critical: number;
+            /** Format: int32 */
+            renewalDue: number;
+            /** Format: int32 */
+            expired: number;
+            /** Format: int32 */
+            reviewRequired: number;
+            /** Format: int32 */
+            unverified: number;
+        };
+        PersonCredentialVerificationDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            credentialRevision: number;
+            /** Format: int64 */
+            sequence: number;
+            decision: string;
+            reasonCode: null | string;
+            actorId: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        PersonCredentialVerifyCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            /** Format: int64 */
+            credentialRevision: null | number;
+            decision: null | string;
+            reasonCode: null | string;
+            rationale: null | string;
+            /** Format: uuid */
+            evidenceFileId: null | string;
         };
         PilotChecklistItem: {
             code: string;
@@ -45047,6 +45822,549 @@ export interface components {
             expectedVersion: number;
             result: string;
             reason: string;
+        };
+        VdrApplicabilityCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            state: string;
+            basis: null | string;
+            exemptionRef: null | string;
+        };
+        VdrCaseDto: {
+            /** Format: uuid */
+            caseId: string;
+            /** Format: uuid */
+            vesselId: string;
+            eventNo: string;
+            state: string;
+            category: null | string;
+            restricted: boolean;
+            device: null | components["schemas"]["VdrDeviceDto"];
+            tasks: components["schemas"]["VdrTaskDto"][];
+            packages: components["schemas"]["VdrPackageDto"][];
+            entries: components["schemas"]["VdrEntryDto"][];
+            tugLinks: components["schemas"]["VdrTugLinkDto"][];
+            reviews: components["schemas"]["VdrReviewDto"][];
+            rights: components["schemas"]["VdrCaseRights"];
+            automaticIntake: boolean;
+            aiSummary: boolean;
+        };
+        VdrCaseListDto: {
+            items: components["schemas"]["VdrCaseRowDto"][];
+        };
+        VdrCaseRights: {
+            openTask: boolean;
+            report: boolean;
+            verify: boolean;
+            reviewException: boolean;
+            import: boolean;
+            draft: boolean;
+            reviewDecide: boolean;
+            readTimeline: boolean;
+        };
+        VdrCaseRowDto: {
+            /** Format: uuid */
+            caseId: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            eventNo: string;
+            state: string;
+            category: null | string;
+            restricted: boolean;
+            taskState: null | string;
+            /** Format: int32 */
+            packages: number;
+            reviewState: null | string;
+        };
+        VdrChunkCommand: {
+            /** Format: int32 */
+            chunkNo: number;
+            samples: components["schemas"]["VdrSampleInput"][];
+        };
+        VdrCopyCommand: {
+            /** Format: uuid */
+            id: string;
+            mappingRevision: string;
+            channels: string[];
+            consentRef: string;
+        };
+        VdrCopyDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            packageId: string;
+            mappingRevision: string;
+            channels: string[];
+            state: string;
+            /** Format: int32 */
+            chunkCount: number;
+            chunks: number[];
+            /** Format: int32 */
+            sampleCount: number;
+            /** Format: int32 */
+            unmappedCount: number;
+            contentHash: null | string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            sealedAt: null | string;
+        };
+        VdrDashboardDto: {
+            /** Format: int32 */
+            awaitingPreservation: number;
+            /** Format: int32 */
+            notPreserved: number;
+            /** Format: int32 */
+            verified: number;
+            /** Format: int32 */
+            needingPreservation: number;
+            /** Format: double */
+            verifiedRatio: null | number;
+            /** Format: int32 */
+            testsDue: number;
+            /** Format: int32 */
+            testsDateUnknown: number;
+            /** Format: int32 */
+            transferProblems: number;
+            /** Format: int32 */
+            technicalReviews: number;
+            /** Format: date-time */
+            asOf: string;
+            waiting: components["schemas"]["VdrDashboardTaskDto"][];
+            exceptions: components["schemas"]["VdrDashboardTaskDto"][];
+        };
+        VdrDashboardTaskDto: {
+            /** Format: uuid */
+            taskId: string;
+            /** Format: uuid */
+            caseId: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            eventNo: string;
+            state: string;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: uuid */
+            assigneeId: null | string;
+        };
+        VdrDeviceCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            deviceStatus: string;
+            statusReason: null | string;
+            /** Format: date */
+            statusSourceDate: null | string;
+            /** Format: uuid */
+            equipmentId: null | string;
+            manufacturer: null | string;
+            model: null | string;
+            serialNo: null | string;
+            /** Format: date */
+            installedOn: null | string;
+            fileProfile: null | string;
+            profileVersion: null | string;
+            channels: components["schemas"]["ChannelSupportItem"][];
+            maintenancePlanRef: null | string;
+        };
+        VdrDeviceDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            deviceStatus: string;
+            statusReason: null | string;
+            /** Format: date */
+            statusSourceDate: null | string;
+            /** Format: uuid */
+            equipmentId: null | string;
+            manufacturer: null | string;
+            model: null | string;
+            serialNo: null | string;
+            /** Format: date */
+            installedOn: null | string;
+            fileProfile: null | string;
+            profileVersion: null | string;
+            channels: components["schemas"]["ChannelSupportItem"][];
+            maintenancePlanRef: null | string;
+            applicability: string;
+            applicabilityBasis: null | string;
+            exemptionRef: null | string;
+            /** Format: uuid */
+            applicabilityBy: null | string;
+            /** Format: date-time */
+            applicabilityAt: null | string;
+            missing: string[];
+            automaticReading: boolean;
+            /** Format: uuid */
+            savedBy: string;
+            /** Format: date-time */
+            savedAt: string;
+            provenance: string;
+        };
+        VdrDeviceViewDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            device: null | components["schemas"]["VdrDeviceDto"];
+            tests: components["schemas"]["VdrTestDto"][];
+            openTestTask: null | components["schemas"]["VdrTestTaskDto"];
+            testDueState: string;
+            canEdit: boolean;
+            canAssess: boolean;
+            channels: string[];
+            audioChannels: string[];
+            methods: string[];
+        };
+        VdrEntryCommand: {
+            /** Format: uuid */
+            id: string;
+            source: string;
+            /** Format: uuid */
+            tugJobId: null | string;
+            sourceTime: null | string;
+            timeQuality: string;
+            observation: string;
+            /** Format: double */
+            value: null | number;
+            unit: null | string;
+            evidenceRef: null | string;
+        };
+        VdrEntryDto: {
+            /** Format: uuid */
+            id: string;
+            source: string;
+            /** Format: uuid */
+            tugJobId: null | string;
+            sourceTime: null | string;
+            /** Format: date-time */
+            utc: null | string;
+            timeQuality: string;
+            observation: string;
+            /** Format: double */
+            value: null | number;
+            unit: null | string;
+            evidenceRef: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        VdrFleetDto: {
+            items: components["schemas"]["VdrFleetRowDto"][];
+            canEdit: boolean;
+        };
+        VdrFleetRowDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            kind: string;
+            deviceStatus: string;
+            applicability: string;
+            /** Format: date */
+            lastTestedOn: null | string;
+            lastResult: null | string;
+            /** Format: date */
+            nextTestDue: null | string;
+            testDueState: string;
+            /** Format: int32 */
+            openTasks: number;
+            /** Format: int32 */
+            missingCount: number;
+        };
+        VdrLinkCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tugJobId: string;
+            reason: string;
+        };
+        VdrPackageCheckCommand: {
+            /** Format: uuid */
+            packageId: string;
+            scanResult: null | string;
+            contentClass: null | string;
+        };
+        VdrPackageCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deviceId: string;
+            sha256: string;
+            sourceSha256: null | string;
+            /** Format: int64 */
+            byteCount: number;
+            contentClass: string;
+            format: string;
+            sourceVersion: null | string;
+            rangeFrom: null | string;
+            rangeTo: null | string;
+            scanResult: string;
+            localRef: string;
+            reason: string;
+        };
+        VdrPackageDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deviceId: string;
+            sha256: string;
+            sourceSha256: null | string;
+            hashBasis: string;
+            /** Format: int64 */
+            byteCount: number;
+            contentClass: string;
+            format: string;
+            sourceVersion: null | string;
+            rangeFrom: null | string;
+            rangeTo: null | string;
+            scanResult: string;
+            state: string;
+            errorCode: null | string;
+            onboardOnly: boolean;
+            /** Format: uuid */
+            receivedBy: string;
+            /** Format: date-time */
+            receivedAt: string;
+            copies: components["schemas"]["VdrCopyDto"][];
+        };
+        VdrReviewCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            copyIds: string[];
+            timeRules: components["schemas"]["VdrTimeRule"][];
+            gaps: string[];
+            observations: string;
+            limitations: null | string;
+        };
+        VdrReviewDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: null | string;
+        };
+        VdrReviewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uuid */
+            previousId: null | string;
+            state: string;
+            copyIds: string[];
+            timeRules: components["schemas"]["VdrTimeRule"][];
+            gaps: string[];
+            observations: string;
+            limitations: null | string;
+            hash: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            authorId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            submittedAt: null | string;
+            /** Format: uuid */
+            reviewerId: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            stale: boolean;
+        };
+        VdrSampleInput: {
+            channel: string;
+            /** Format: int64 */
+            seq: number;
+            sourceTime: string;
+            /** Format: double */
+            value: null | number;
+            text: null | string;
+            unit: null | string;
+            quality: string;
+        };
+        VdrSealCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: int32 */
+            chunkCount: number;
+        };
+        VdrStatementCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            expectedRevision: number;
+            kind: string;
+            occurredAt: null | string;
+            method: null | string;
+            evidenceRef: null | string;
+            reason: null | string;
+            alternativeSource: null | string;
+        };
+        VdrStatementDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            seq: number;
+            kind: string;
+            fromState: string;
+            toState: string;
+            occurredAtSource: null | string;
+            /** Format: date-time */
+            occurredAtUtc: null | string;
+            method: null | string;
+            evidenceRef: null | string;
+            reason: null | string;
+            alternativeSource: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        VdrTaskDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deviceId: null | string;
+            state: string;
+            /** Format: int32 */
+            attemptNo: number;
+            /** Format: uuid */
+            previousTaskId: null | string;
+            policyRef: null | string;
+            openReason: string;
+            /** Format: uuid */
+            openedBy: string;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: uuid */
+            assigneeId: null | string;
+            /** Format: date-time */
+            dueAt: null | string;
+            /** Format: int64 */
+            revision: number;
+            exceptionReviewed: boolean;
+            statements: components["schemas"]["VdrStatementDto"][];
+            allowed: string[];
+        };
+        VdrTaskOpenCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deviceId: null | string;
+            policyRef: null | string;
+            reason: string;
+            /** Format: uuid */
+            assigneeId: null | string;
+            /** Format: date-time */
+            dueAt: null | string;
+        };
+        VdrTestCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            testedOn: string;
+            result: string;
+            organisation: null | string;
+            certificateNo: null | string;
+            evidenceRef: null | string;
+            validityBasis: null | string;
+        };
+        VdrTestDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            testedOn: string;
+            result: string;
+            organisation: null | string;
+            certificateNo: null | string;
+            evidenceRef: null | string;
+            validityBasis: null | string;
+            certificateState: string;
+            technicalReviewRequired: boolean;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        VdrTestTaskCommand: {
+            /** Format: uuid */
+            id: string;
+            period: string;
+            /** Format: date */
+            dueOn: null | string;
+        };
+        VdrTestTaskDto: {
+            /** Format: uuid */
+            id: string;
+            period: string;
+            /** Format: date */
+            dueOn: null | string;
+            state: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        VdrTimelineDto: {
+            /** Format: uuid */
+            caseId: string;
+            /** Format: date-time */
+            fromUtc: string;
+            /** Format: date-time */
+            toUtc: string;
+            items: components["schemas"]["VdrTimelineRowDto"][];
+            nextCursor: null | string;
+            unresolved: components["schemas"]["VdrTimelineRowDto"][];
+            summaries: components["schemas"]["VdrTimelineRowDto"][];
+            exactOrdering: boolean;
+            gaps: string[];
+        };
+        VdrTimelineRowDto: {
+            kind: string;
+            /** Format: uuid */
+            sourceId: string;
+            source: string;
+            channel: null | string;
+            /** Format: date-time */
+            utc: null | string;
+            sourceTime: null | string;
+            /** Format: int32 */
+            offsetMinutes: null | number;
+            timeQuality: string;
+            /** Format: double */
+            value: null | number;
+            text: null | string;
+            unit: null | string;
+            quality: string;
+            /** Format: uuid */
+            tugJobId: null | string;
+            evidenceRef: null | string;
+        };
+        VdrTimeRule: {
+            /** Format: uuid */
+            copyId: string;
+            /** Format: int32 */
+            correctionSeconds: number;
+            basis: string;
+        };
+        VdrTugLinkDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tugJobId: string;
+            jobNumber: null | string;
+            /** Format: uuid */
+            tugVesselId: null | string;
+            tugName: null | string;
+            reason: string;
+            /** Format: date-time */
+            linkedAt: string;
         };
         VesselCertificateContent: {
             metadata: components["schemas"]["CertificateMetadata"];
@@ -62454,6 +63772,537 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoticePreferenceDto"];
+                };
+            };
+        };
+    };
+    VdrFleetRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrFleetDto"];
+                };
+            };
+        };
+    };
+    VdrDeviceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrDeviceViewDto"];
+                };
+            };
+        };
+    };
+    VdrDeviceSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrDeviceCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrDeviceViewDto"];
+                };
+            };
+        };
+    };
+    VdrApplicabilityAssess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrApplicabilityCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrDeviceViewDto"];
+                };
+            };
+        };
+    };
+    VdrTestTaskOpen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrTestTaskCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrDeviceViewDto"];
+                };
+            };
+        };
+    };
+    VdrTestRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrTestCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrDeviceViewDto"];
+                };
+            };
+        };
+    };
+    VdrCaseList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseListDto"];
+                };
+            };
+        };
+    };
+    VdrCaseRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrTaskOpen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrTaskOpenCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrTaskStatement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrStatementCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    VdrPackageRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrPackageCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrPackageCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrPackageCheckCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrCopyCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrCopyCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCopyDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    VdrCopyChunk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                copyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrChunkCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCopyDto"];
+                };
+            };
+        };
+    };
+    VdrCopySeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                copyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrSealCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCopyDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    VdrEntryRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrEntryCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrTugLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrLinkCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrTimelineRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrTimelineDto"];
+                };
+            };
+        };
+    };
+    VdrReviewSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrReviewDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrReviewDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrCaseDto"];
+                };
+            };
+        };
+    };
+    VdrDashboardRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrDashboardDto"];
                 };
             };
         };
@@ -95793,6 +97642,1321 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrListPersonCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonCredentialListDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrCreatePersonCredential: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonCredentialSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonCredentialDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrGetPersonCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonCredentialDetailDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrUpdatePersonCredential: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonCredentialSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonCredentialDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrSubmitPersonCredential: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonCredentialStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonCredentialDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrRenewPersonCredential: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonCredentialStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonCredentialDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrCancelPersonCredential: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonCredentialStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonCredentialDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrVerifyPersonCredential: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonCredentialVerifyCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonCredentialDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrStagePersonCredentialFile: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HrContractFileStageCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonCredentialFileDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrDownloadPersonCredentialFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrUploadPersonCredentialFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonCredentialFileDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrIssuePersonCredentialFileAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrContractFileAccessDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrListCredentialTypes: {
+        parameters: {
+            query?: {
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialTypeListDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrCreateCredentialType: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialTypeSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialTypeDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrUpdateCredentialType: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialTypeSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialTypeDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrChangeCredentialTypeStatus: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HrStatusCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialTypeDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HrLoadCredentialTypeCandidates: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialTypeCandidatesCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialTypeDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -354,7 +354,12 @@
       "review_open": "Otevřené posouzení už existuje.",
       "chunk_conflict": "Tato část již byla odeslána s jiným obsahem.",
       "copy_exists": "Kopie s touto revizí mapování již existuje.",
-      "copy_sealed": "Kopie je zapečetěna a nelze ji změnit."
+      "copy_sealed": "Kopie je zapečetěna a nelze ji změnit.",
+      "credential_not_editable": "Only a draft document can be edited; renew a submitted or verified document instead.",
+      "credential_renewal_open": "A renewal of this document is already open.",
+      "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
+      "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
     }
   },
   "code": {

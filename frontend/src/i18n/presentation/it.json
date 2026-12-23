@@ -354,7 +354,12 @@
       "review_open": "Esiste già una revisione aperta.",
       "chunk_conflict": "Questa parte è già stata inviata con un altro contenuto.",
       "copy_exists": "Esiste già una copia con questa revisione di mappatura.",
-      "copy_sealed": "La copia è sigillata e non può cambiare."
+      "copy_sealed": "La copia è sigillata e non può cambiare.",
+      "credential_not_editable": "Only a draft document can be edited; renew a submitted or verified document instead.",
+      "credential_renewal_open": "A renewal of this document is already open.",
+      "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
+      "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
     }
   },
   "code": {

@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 760,
-  "criticalRouteTemplates": 715,
-  "criticalOperations": 750,
+  "mutationRouteTemplates": 773,
+  "criticalRouteTemplates": 727,
+  "criticalOperations": 762,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "AppraisalTemplateCreate", "method": "POST", "routePattern": "/api/v1/appraisal-templates", "family": "CrewAppraisal", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AppraisalTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -3201,6 +3201,227 @@
       "scope": "TenantPerson",
       "kind": "CriticalWrite",
       "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrCreatePersonCredential",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/people/{id:guid}/credentials",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrUpdatePersonCredential",
+      "method": "PUT",
+      "routePattern": "/api/v1/hr/person-credentials/{id:guid}",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrSubmitPersonCredential",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/person-credentials/{id:guid}/submit",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrRenewPersonCredential",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/person-credentials/{id:guid}/renew",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrCancelPersonCredential",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/person-credentials/{id:guid}/cancel",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrVerifyPersonCredential",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/person-credentials/{id:guid}/verifications",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "HUMAN_REVIEW_WORKFLOW",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrStagePersonCredentialFile",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/person-credentials/{id:guid}/files",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrUploadPersonCredentialFile",
+      "method": "PUT",
+      "routePattern": "/api/v1/hr/person-credentials/{id:guid}/files/{file:guid}/bytes",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrIssuePersonCredentialFileAccess",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/person-credentials/{id:guid}/files/{file:guid}/access",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "SecurityObservation",
+      "reasonCode": null,
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrCreateCredentialType",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/credential-types",
+      "family": "Hr",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrLoadCredentialTypeCandidates",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/credential-types/candidates",
+      "family": "Hr",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrUpdateCredentialType",
+      "method": "PUT",
+      "routePattern": "/api/v1/hr/credential-types/{id:guid}",
+      "family": "Hr",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrChangeCredentialTypeStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/credential-types/{id:guid}/status",
+      "family": "Hr",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "HUMAN_REVIEW_WORKFLOW",
       "denialAction": "HrCommand",
       "variants": [],
       "traceIds": [

@@ -19160,5 +19160,58 @@
       "persistence_unit": "PASS_360_OF_360",
       "frontend_targeted_vitest": "PASS_1028_OF_1028"
     }
+  },
+  "stcw_person_credentials_01": {
+    "state": "LOCALLY_VALIDATED_CI_PENDING_NOT_ACCEPTED",
+    "date": "2026-12-21",
+    "report": "docs/phases/STCW-PERSON-CREDENTIALS-01.md",
+    "source": [
+      "PO-20261219-01",
+      "PO-20261219-02",
+      "53.01 §11-13 §24 §26"
+    ],
+    "verification": {
+      "backend_unit": "PASS_2892_360_853",
+      "frontend_vitest": "PASS_RELATED_188",
+      "typecheck": "PASS",
+      "postgres_full": "DEFERRED_CI",
+      "independent_qa": "PENDING",
+      "required_ci": "PENDING"
+    },
+    "open": [
+      "STCW-03 notifications",
+      "STCW-04 legal gate, tug weekly plan",
+      "STCW-05 dashboard counters",
+      "regulatory input chain still reads the vessel-card binding",
+      "15 locales carry English text",
+      "STCW-02 matrix link"
+    ]
+  },
+  "stcw_person_credentials_02": {
+    "state": "LOCALLY_VALIDATED_CI_PENDING_NOT_ACCEPTED",
+    "date": "2026-12-21",
+    "report": "docs/phases/STCW-PERSON-CREDENTIALS-02.md",
+    "source": [
+      "PO-20261219-02 paragraph 79-99, 144-145, 231",
+      "53.01 §9"
+    ],
+    "verification": {
+      "domain_unit": "PASS_CREDENTIAL_TYPE_14",
+      "api_unit": "PASS_853",
+      "persistence_unit": "PASS_360",
+      "ef_model_drift": "NONE",
+      "contract_python": "PASS_46",
+      "typecheck": "PASS",
+      "frontend_vitest": "PASS_TARGETED_412_FULL_INTERRUPTED_MEMORY",
+      "postgres_full": "DEFERRED_CI",
+      "independent_qa": "PENDING",
+      "required_ci": "PENDING"
+    },
+    "open": [
+      "matrix requirement and position RequiredCertificates foreign key to catalog code",
+      "substitute rule in eligibility",
+      "per-type tiers in notifications (STCW-03)",
+      "15 locales carry English text"
+    ]
   }
 }

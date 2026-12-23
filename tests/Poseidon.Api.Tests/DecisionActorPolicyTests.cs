@@ -34,7 +34,7 @@ public sealed class DecisionActorPolicyTests
         Assert.Equal(offered, WatchHandoverEndpoints.Signs(h, actor)); Assert.False(WatchHandoverEndpoints.Signs(h, null));
         Assert.Equal(["hr.person.verify", "hr.leave.approve", "hr.leave.cancel.approve", "hr.leave.balance.approve", "hr.absence.verify",
             "hr.contract.verify", "hr.contract.activate", "hr.employment.approve", "hr.transfer.approve", "hr.rule.approve", "hr.person.account.approve",
-            "training.verify", "hr.qualification.decide"], HrEndpoints.DecisionPermissions);
+            "training.verify", "hr.qualification.decide", "crew.credential.verify"], HrEndpoints.DecisionPermissions);
         Assert.True(SecurityEventCodes.Allows("CrewRotationCommand", "human_actor_required"));
     }
 

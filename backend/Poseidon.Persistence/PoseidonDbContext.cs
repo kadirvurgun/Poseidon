@@ -564,6 +564,13 @@ public sealed class PoseidonDbContext(
     public DbSet<HrPositionDefinitionRevision> HrPositionDefinitionRevisions => Set<HrPositionDefinitionRevision>();
     public DbSet<HrPositionLink> HrPositionLinks => Set<HrPositionLink>();
     public DbSet<HrTrainingPlanItem> HrTrainingPlanItems => Set<HrTrainingPlanItem>();
+    // STCW-01: person-rooted personnel documents (53.01 §11).
+    public DbSet<PersonCredential> PersonCredentials => Set<PersonCredential>();
+    public DbSet<PersonCredentialRevision> PersonCredentialRevisions => Set<PersonCredentialRevision>();
+    public DbSet<PersonCredentialVerification> PersonCredentialVerifications => Set<PersonCredentialVerification>();
+    public DbSet<PersonCredentialFile> PersonCredentialFiles => Set<PersonCredentialFile>();
+    public DbSet<CredentialType> CredentialTypes => Set<CredentialType>();
+    public DbSet<CredentialTypeRevision> CredentialTypeRevisions => Set<CredentialTypeRevision>();
     public DbSet<HrTrainingPlanEvent> HrTrainingPlanEvents => Set<HrTrainingPlanEvent>();
     public DbSet<HrQualificationReview> HrQualificationReviews => Set<HrQualificationReview>();
     public DbSet<HrQualificationDecision> HrQualificationDecisions => Set<HrQualificationDecision>();
@@ -659,6 +666,14 @@ public sealed class PoseidonDbContext(
         model.Entity<HrPositionDefinitionRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrPositionLink>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrTrainingPlanItem>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        PersonCredentialStorage.Configure(model);
+        model.Entity<PersonCredential>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<PersonCredentialRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<PersonCredentialVerification>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<PersonCredentialFile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        CredentialTypeStorage.Configure(model);
+        model.Entity<CredentialType>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CredentialTypeRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrTrainingPlanEvent>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrQualificationReview>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrQualificationDecision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1425,6 +1440,9 @@ public sealed class PoseidonDbContext(
             HrLeaveBalanceEntry le => receipt.Action.StartsWith("HrLeaveBalance", StringComparison.Ordinal) && le.Id == receipt.ResourceId && le.TenantId == receipt.TenantId,
             HrAbsence ab => receipt.Action.StartsWith("HrAbsence", StringComparison.Ordinal) && ab.Id == receipt.ResourceId && ab.TenantId == receipt.TenantId,
             HrContractType ct => receipt.Action.StartsWith("HrContractType", StringComparison.Ordinal) && ct.Id == receipt.ResourceId && ct.TenantId == receipt.TenantId,
+            CredentialType cty => receipt.Action.StartsWith("CredentialType", StringComparison.Ordinal) && cty.Id == receipt.ResourceId && cty.TenantId == receipt.TenantId,
+            PersonCredentialFile pf => receipt.Action.StartsWith("PersonCredentialFile", StringComparison.Ordinal) && pf.Id == receipt.ResourceId && pf.TenantId == receipt.TenantId,
+            PersonCredential pc => receipt.Action.StartsWith("PersonCredential", StringComparison.Ordinal) && !receipt.Action.StartsWith("PersonCredentialFile", StringComparison.Ordinal) && pc.Id == receipt.ResourceId && pc.TenantId == receipt.TenantId,
             HrContractFile cf => receipt.Action.StartsWith("HrContractFile", StringComparison.Ordinal) && cf.Id == receipt.ResourceId && cf.TenantId == receipt.TenantId,
             HrContract hc => receipt.Action.StartsWith("HrContract", StringComparison.Ordinal) && hc.Id == receipt.ResourceId && hc.TenantId == receipt.TenantId,
             HrExitPlan xp => receipt.Action.StartsWith("HrExitPlan", StringComparison.Ordinal) && xp.Id == receipt.ResourceId && xp.TenantId == receipt.TenantId,
@@ -1487,6 +1505,10 @@ public sealed class PoseidonDbContext(
             TenantResource(HrLeaveRequests, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrLeaveBalanceCreate" or "HrLeaveBalanceAccrue" or "HrLeaveBalanceDecision" => TenantResource(HrLeaveBalanceEntries, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrAbsenceCreate" or "HrAbsenceStatus" or "HrAbsenceDecision" => TenantResource(HrAbsences, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "CredentialTypeSave" or "CredentialTypeStatus" or "CredentialTypeCandidates" => TenantResource(CredentialTypes, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "PersonCredentialFileStage" or "PersonCredentialFileAccept" => TenantResource(PersonCredentialFiles, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "PersonCredentialSave" or "PersonCredentialSubmit" or "PersonCredentialRenew" or "PersonCredentialCancel" or "PersonCredentialVerify" =>
+            TenantResource(PersonCredentials, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrContractFileStage" or "HrContractFileAccept" => TenantResource(HrContractFiles, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrContractTypeCreate" or "HrContractTypeStatus" => TenantResource(HrContractTypes, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrContractCreate" or "HrContractUpdate" or "HrContractStatus" or "HrContractEvidence" or "HrContractDecision" or "HrContractEnd" =>
@@ -1667,6 +1689,8 @@ public sealed class PoseidonDbContext(
         HrRuleStorage.Guard(changes);
         HrTalentStorage.Guard(changes);
         HrContractFileStorage.Guard(changes);
+        PersonCredentialStorage.Guard(changes);
+        CredentialTypeStorage.Guard(changes);
         IntegrationStorage.Guard(changes);
         RecommendationStorage.Guard(changes);
         RecognitionStorage.Guard(changes);

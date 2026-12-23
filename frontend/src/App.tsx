@@ -114,6 +114,7 @@ import { IntegrationProfileWorkspace } from './product/IntegrationProfileWorkspa
 import { TugWeatherWorkspace } from './product/TugWeatherWorkspace';
 import { DueNoticeWorkspace } from './product/DueNoticeWorkspace';
 import { DueNoticeDeliveries } from './product/DueNoticeDeliveries';
+import { CredentialTypeWorkspace } from './product/CredentialTypeWorkspace';
 import { EquipmentTypeWorkspace } from './product/EquipmentTypeWorkspace';
 import { DigitalAssetsWorkspace } from './product/DigitalAssetsWorkspace';
 import { VdrWorkspace } from './product/VdrWorkspace';
@@ -268,6 +269,7 @@ const appRoutes: readonly AppRouteRule[] = [
     ['WageScalesWorkspace', path => /^\/app\/wage-scales(?:\/|$)/.test(path), () => <WageScalesWorkspace />],
     // MD-03: the tenant training type catalog (Tanımlamalar).
     ['TugWeatherWorkspace', path => /^\/app\/tug-weather(?:\/|$)/.test(path), () => <TugWeatherWorkspace />],
+    ['CredentialTypeWorkspace', path => /^\/app\/credential-types(?:\/|$)/.test(path), () => <CredentialTypeWorkspace />],
     ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
     // NP-03: due date reminder rules and what became of every reminder.
     ['DueNoticeDeliveries', path => /^\/app\/due-notices\/deliveries\/?$/.test(path), () => <DueNoticeDeliveries />],

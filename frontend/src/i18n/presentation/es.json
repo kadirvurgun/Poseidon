@@ -354,7 +354,12 @@
       "review_open": "Ya hay una revisión abierta.",
       "chunk_conflict": "Este fragmento ya se envió con otro contenido.",
       "copy_exists": "Ya existe una copia con esta revisión de asignación.",
-      "copy_sealed": "La copia está sellada y no puede cambiar."
+      "copy_sealed": "La copia está sellada y no puede cambiar.",
+      "credential_not_editable": "Only a draft document can be edited; renew a submitted or verified document instead.",
+      "credential_renewal_open": "A renewal of this document is already open.",
+      "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
+      "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
     }
   },
   "code": {

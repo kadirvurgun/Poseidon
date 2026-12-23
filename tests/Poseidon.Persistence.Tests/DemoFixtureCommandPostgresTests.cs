@@ -74,6 +74,12 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         Assert.Empty(await first.WorkOrderExecutions.ToArrayAsync(ct));
         Assert.Equal(seed.Vessels.Count(), await first.CriticalSpares.CountAsync(ct));
         Assert.Equal(seed.Vessels.Count(), await first.VesselCertificates.CountAsync(ct));
+        // STCW-01: at most one FICTIONAL incomplete person document draft per tenant; never submitted, verified or given an expiry.
+        var personDocs = await first.PersonCredentials.Where(c => c.Provenance == "SyntheticUnverified").ToArrayAsync(ct);
+        Assert.InRange(personDocs.Length, 1, seed.Tenants.Count());
+        Assert.All(personDocs, c => { Assert.Equal(Poseidon.Domain.PersonCredentialStates.Draft, c.State); Assert.Null(c.ExpiryDate); Assert.Null(c.EvidenceFileId);
+            Assert.Null(c.SubmittedAt); Assert.StartsWith("FICTIONAL", c.TypeCode, StringComparison.Ordinal); });
+        Assert.Equal(0, await first.PersonCredentialVerifications.CountAsync(ct));
         var hrRules = await first.HrRuleSets.ToArrayAsync(ct);
         Assert.NotEmpty(hrRules);
         Assert.All(hrRules, r => { Assert.Equal("Draft", r.State); Assert.Null(r.ApprovedBy); Assert.StartsWith("FICTIONAL", r.Name, StringComparison.Ordinal); });

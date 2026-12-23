@@ -22,16 +22,16 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var host = Host(crewRead: true, crewWrite: true, crewIdentity: true, certificateRead: true, certificateWrite: true); using var client = Client(host);
         CrewCompliancePermissions(host.Services); await Token(client);
-        var coc = Guid.NewGuid(); var medical = Guid.NewGuid(); var linked = Guid.NewGuid();
-        Assert.Equal(HttpStatusCode.OK, (await Send(client, $"{CrewBase}/{SeedVessel.Id}/certificates", new CredentialSaveCommand(coc, null,
-            new(new("FICTIONAL-COC", "FICTIONAL-NO-1", "FICTIONAL issuer", new(2025, 1, 1), new(2030, 1, 1)))))).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await Send(client, $"{CrewBase}/{SeedVessel.Id}/certificates", new CredentialSaveCommand(medical, null,
-            new(new("FICTIONAL MEDICAL FITNESS", "FICTIONAL-MED-1", null, new(2025, 1, 1), new(2027, 1, 1)))))).StatusCode);
+        // STCW-01: the snapshot reads the documents of the person assigned to the vessel (submitted, not verified).
+        var coc = await SubmittedPersonCredential(SeedVessel.Id, "FICTIONAL-COC", "FICTIONAL-NO-1", new(2025, 1, 1), new(2030, 1, 1));
+        var medical = await SubmittedPersonCredential(SeedVessel.Id, "FICTIONAL MEDICAL FITNESS", "FICTIONAL-MED-1", new(2025, 1, 1), new(2027, 1, 1));
         // A type referenced by a MEDICAL requirement is a health category even without a health word.
         var requirement = new CrewCompetenceRequirementCommand(Guid.NewGuid(), null, SeedVessel.Id, CrewRequirementTypes.Medical, "FICTIONAL-ML5", true, null, null, null, null, null, "ACTIVE");
         Assert.Equal(HttpStatusCode.OK, (await Send(client, CrewBase + "/competence-matrix", requirement)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await Send(client, $"{CrewBase}/{SeedVessel.Id}/certificates", new CredentialSaveCommand(linked, null,
-            new(new("FICTIONAL-ML5", "FICTIONAL-ML5-1", null, new(2025, 1, 1), new(2027, 1, 1)))))).StatusCode);
+        var linked = await SubmittedPersonCredential(SeedVessel.Id, "FICTIONAL-ML5", "FICTIONAL-ML5-1", new(2025, 1, 1), new(2027, 1, 1));
+        // A draft is not evidence and never reaches a device copy.
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, $"{CrewBase}/{SeedVessel.Id}/certificates", new CredentialSaveCommand(Guid.NewGuid(), null,
+            new(new("FICTIONAL-DRAFT-ONLY", "FICTIONAL-DRAFT-1", null, new(2025, 1, 1), new(2030, 1, 1)))))).StatusCode);
 
         using var response = await client.GetAsync(OfflineCertificateSnapshot(SeedVessel.Id), Ct);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -50,6 +50,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.DoesNotContain(snapshot.Items, i => i.CredentialId == medical || i.CredentialId == linked);
         Assert.Equal(2, snapshot.ExcludedHealthCount);
         Assert.False(snapshot.Truncated);
+        Assert.DoesNotContain("FICTIONAL-DRAFT-ONLY", raw, StringComparison.Ordinal);
         // No excluded value anywhere in the response; no personal or health field in a device item. The declared
         // ExcludedFields list names (never carries) those fields, so field names are checked in the items only.
         foreach (var hidden in new[] { "FICTIONAL issuer", "FICTIONAL-MED-1", "FICTIONAL-ML5-1" }) Assert.DoesNotContain(hidden, raw, StringComparison.OrdinalIgnoreCase);
@@ -89,9 +90,7 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var host = Host(crewRead: true, crewWrite: true, crewIdentity: true, certificateRead: true, certificateWrite: true); using var client = Client(host);
         CrewCompliancePermissions(host.Services); await Token(client);
-        var id = Guid.NewGuid();
-        Assert.Equal(HttpStatusCode.OK, (await Send(client, $"{CrewBase}/{SeedVessel.Id}/certificates", new CredentialSaveCommand(id, null,
-            new(new("FICTIONAL-GOC", "FICTIONAL-GOC-1", null, new(2025, 1, 1), new(2030, 1, 1)))))).StatusCode);
+        var id = await SubmittedPersonCredential(SeedVessel.Id, "FICTIONAL-GOC", "FICTIONAL-GOC-1", new(2025, 1, 1), new(2030, 1, 1));
         Assert.Contains((await client.GetFromJsonAsync<CrewCertificateOfflineSnapshotDto>(OfflineCertificateSnapshot(SeedVessel.Id), Ct))!.Items, i => i.CredentialId == id);
         // Test-only period end on the synthetic assignment, through the audited SaveChanges path.
         await using (var db = Db()) {

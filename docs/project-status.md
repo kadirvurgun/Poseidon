@@ -4,6 +4,13 @@
 - 19 ekran/ekran grubu ortak EntityGrid ve RecordFormActions düzenine geçti (çakışma merkezi, rol UAT, pilot kapısı, veri güven merkezi, içe aktarma geçmişi, çevrimdışı politika, kullanıcı yönetimi sunucu grid'i + CSV, kod listeleri, entegrasyon teslimatları, rapor sonuçları, İK eğitim açıkları, eğitim tipleri, şirket listeleri, şirketler, kimlik yönetimi sekmeleri, platform yönetimi, marka). Yerel: tsc 0, eslint 0, vitest 5575/5575. Ayrıntı: `docs/phases/UXF-09-GRID-FINISH.md`.
 
 
+## STCW-PERSON-CREDENTIALS-02 — Belge türü kataloğu (Ayarlar), dört göz yayını; yerel doğrulandı, CI bekliyor, kabul edilmedi (21.12.2026)
+- Katalog: kod, grup, STCW referansı, geçerlilik, süresiz, endorsement, uyarı kademeleri, yerine geçme. Yazan yayımlayamaz. 30 aday STCW türü taslak olarak yüklenebilir. Kişi belgesinde tür katalogdan seçilir; yayımlanmamış tür gönderilemez.
+- Yerel: yeni domain sınıfı 14/14, API 853/853, Persistence 360/360, model kayması yok, sözleşme 46/46, tsc 0. PostgreSQL DEFERRED → CI. Matris/pozisyon bağlantısı açık. Ayrıntı: `docs/phases/STCW-PERSON-CREDENTIALS-02.md`.
+
+## STCW-PERSON-CREDENTIALS-01 — Personel belgeleri kişiye bağlı (PO UAT, 19.12.2026); yerel doğrulandı, CI bekliyor, kabul edilmedi (21.12.2026)
+- Kişi kartında belge yönetimi (taslak/gönder/doğrula/yenile, taranmış kopya, beyan eden doğrulayamaz); gemi mürettebat kartı yalnız okur. Uygunluk, sicil, OCIMF ve çevrimdışı kopya kişiden okur; eski gemi kartı şablonu kişiye taslak yazar. Yeni PO analizleri kaynak sistemine eklendi.
+- Yerel: Domain 2892/2892, API 853/853, Persistence 360/360 (Integration hariç), tsc 0, ilgili vitest geçti. PostgreSQL DEFERRED → CI; bağımsız QA bekliyor. STCW-02..05 açık. Ayrıntı: `docs/phases/STCW-PERSON-CREDENTIALS-01.md`.
 
 ## VDR-PHASE1-20261221 — Köprüüstü seyir veri kaydedicisi (VDR) faz 1; CI yeşil ve bağımsız QA ACCEPT (22.12.2026)
 - PO talebi (test-po/5, PS-VDR-AN-01): cihaz profili ve yıllık test, olay sonrası koruma görevi (görev ayrılığı), paket özeti/karantina, türetilmiş zaman çizelgesi, inceleme ve DPA panosu; `/app/vdr`, 17 dil. Faz 2/3 kapalı; ham paket ve ses POSEIDON'a gelmez.

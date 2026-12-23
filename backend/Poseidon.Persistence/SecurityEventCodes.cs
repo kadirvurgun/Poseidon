@@ -207,7 +207,7 @@ public static class SecurityEventCodes
         "defect_lifecycle_exists", "defect_safeguard_required", "defect_closure_blocked", "defect_declaration_changed", "service_report_incomplete",
         "checklist_items_mismatch", "na_not_authorized", "port_call_unavailable", "template_unavailable", "verification_rejected",
         "required_evidence_missing", "required_evidence_unconfigured", "evidence_changed", "stock_not_low", "spare_retired", "requisition_already_open", "quantity_required",
-        "credential_document_required", "competence_requirement_unavailable", "evaluation_window_invalid", "manning_dispensation_required", "manning_dispensation_not_applicable", "manning_review_acknowledgement_required",
+        "credential_document_required", "credential_not_editable", "credential_incomplete", "credential_renewal_open", "credential_type_code_duplicate", "credential_type_not_editable", "credential_type_candidates_loaded", "competence_requirement_unavailable", "evaluation_window_invalid", "manning_dispensation_required", "manning_dispensation_not_applicable", "manning_review_acknowledgement_required",
         "departure_release_not_permitted", "departure_release_forecast_only", "departure_window_invalid", "departure_authority_required", "decision_sequence_conflict",
         "review_campaign_open", "review_scope_mismatch", "reviewer_authority_required", "reviewer_qualification_unverified", "item_revision_stale", "source_authority_required",
         "source_owner_required", "source_reference_required", "tracked_issue_required", "unsupported_approval_claim", "campaign_closed", "open_items_remain", "no_open_items", "open_item_untracked",

@@ -354,7 +354,12 @@
       "review_open": "There is already an open review.",
       "chunk_conflict": "This chunk was already sent with other content.",
       "copy_exists": "A copy with this mapping revision already exists.",
-      "copy_sealed": "The copy is sealed and cannot change."
+      "copy_sealed": "The copy is sealed and cannot change.",
+      "credential_not_editable": "Only a draft document can be edited; renew a submitted or verified document instead.",
+      "credential_renewal_open": "A renewal of this document is already open.",
+      "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
+      "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
     }
   },
   "code": {

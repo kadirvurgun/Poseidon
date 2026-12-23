@@ -27,6 +27,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { EntityCard } from '../components/cards/entity-card'
 import { cardsCopy, monogram } from '../components/cards/cards-copy'
 import { navigateTo } from './app-navigation';
+import { credentialCodes, credentialCopy, PersonCredentials } from './HrPersonCredentials'
 
 // SCREENS-HR "Personel ve organizasyon" (13.05 people-workspace; 52.01 HR01, HR03, HR04, HR05, paragraph:952-971).
 // The person is the one crew person master; names, employments and plans appear only as far as the server sends them.
@@ -62,7 +63,8 @@ export function PeopleWorkspace() {
     : route.view === 'settings' ? { ...hrCopy[lang], ...leaveCopy[lang], ...contractCopy[lang], ...ruleCopy[lang], ...placementCopy[lang] }
     : route.view === 'employment' ? { ...shiftCopy[lang], ...hrCopy[lang], ...leaveCopy[lang], ...placementCopy[lang], ...contractCopy[lang] }
     : route.view === 'contracts' ? { ...hrCopy[lang], ...leaveCopy[lang], ...placementCopy[lang], ...contractCopy[lang] }
-    : route.view === 'shifts' ? { ...hrCopy[lang], ...leaveCopy[lang], ...shiftCopy[lang] } : hrCopy[lang]
+    : route.view === 'shifts' ? { ...hrCopy[lang], ...leaveCopy[lang], ...shiftCopy[lang] }
+    : route.view === 'person' ? { ...hrCopy[lang], ...credentialCodes(lang) } : hrCopy[lang]
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0), [query, setQuery] = useState(emptyQuery)
   const offline = useOnline(), refresh = useCallback(() => setReload(x => x + 1), [])
   const go = useCallback((href: string) => { history.pushState(null, '', href); setRoute(readPeopleRoute(window.location.href)); refresh() }, [refresh])
@@ -198,7 +200,7 @@ function PersonCard({ ctx, id }: { ctx: Ctx; id: string }) {
     facts={[{ id: 'employments', label: t.employments, value: employments ? employments.items.length : null }, { id: 'assignments', label: t.assignments, value: assignments ? assignments.items.length : null },
       { id: 'crew', label: t.crewRecords, value: person.crewRecords ? person.crewRecords.length : null }]}
     tabMode="sections" tabs={[{ id: 'person-general', label: k.overview }, { id: 'person-employments', label: t.employments }, { id: 'person-assignments', label: t.assignments },
-      { id: 'person-crew', label: t.crewRecords }, { id: 'person-history', label: t.fieldHistory }]}>
+      { id: 'person-credentials', label: credentialCopy[language].title }, { id: 'person-crew', label: t.crewRecords }, { id: 'person-history', label: t.fieldHistory }]}>
     <div id="person-general" className="entity-card-section">
     <Facts items={[[t.f_personType, value(t, person.personType)], [t.f_masterState, <StateBadge key="s" t={t} state={person.masterState}/>]]}/>
     {person.canEdit && <HrForm t={t} id="hr-type" label={t.editType} submit={t.save} disabled={disabled} fields={[
@@ -222,6 +224,7 @@ function PersonCard({ ctx, id }: { ctx: Ctx; id: string }) {
     </section>
     <section id="person-assignments" className="entity-card-section" aria-label={t.assignments}><h3>{t.assignments}</h3>
       {assignments ? <AssignmentRows ctx={ctx} rows={assignments.items} truncated={assignments.truncated}/> : <p data-state="hidden">{t.hidden}</p>}</section>
+    {ws.capabilities.credentialRead && <PersonCredentials ctx={ctx} person={id}/>}
     <section id="person-crew" className="entity-card-section" aria-label={t.crewRecords}><h3>{t.crewRecords}</h3><p>{t.crewRecordsHint}</p>
       {person.crewRecords === null ? <p data-state="hidden">{t.hidden}</p> : person.crewRecords.length === 0 ? <p data-state="empty">{t.empty}</p>
         : <ul className="hr-list">{person.crewRecords.map(c => <li key={c.assignmentId}>

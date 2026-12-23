@@ -144,10 +144,12 @@ public sealed partial class DirectoryWorkspaceTests
         // NP-14 adds 9 payroll writes (wage scale save/step, monthly account save/step, expense claim save/step, allotment decision, and the
         // seafarer's own allotment request/end), and QA NP-14 the private receipt upload of an expense claim (stage and bytes; the access is an observation).
         // PS-VDR-AN-01 adds 15: device save, applicability, test task, test, preservation task, statement, package, package check, copy, chunk, seal, entry, tug link, review save and decision.
-        Assert.Equal(760, observed.Count);
-        Assert.Equal(715, observed.Count(x => x.IsCritical));
-        Assert.Equal(750, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(45, observed.Count(x => !x.IsCritical));
+        // STCW-01 adds 9: person credential create/update/submit/renew/cancel/verify, file stage/upload (8 critical) and the file access
+        // observation. STCW-02 adds 4 critical: document type create/update/status and the candidate load.
+        Assert.Equal(773, observed.Count);
+        Assert.Equal(727, observed.Count(x => x.IsCritical));
+        Assert.Equal(762, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(46, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).
         var anonymous = S1AnonymousIdentityOperations(host.Services);

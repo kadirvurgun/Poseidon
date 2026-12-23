@@ -128,6 +128,7 @@ public sealed class IndexPredicateTests
     [InlineData("\"State\"<>'WITHDRAWN'", "((\"State\")::text <> 'WITHDRAWN'::text)")]
     [InlineData("\"Kind\" = 'PURCHASE' AND \"State\" NOT IN ('CANCELLED','REJECTED')",
         "(((\"Kind\")::text = 'PURCHASE'::text) AND ((\"State\")::text <> ALL ((ARRAY['CANCELLED'::character varying, 'REJECTED'::character varying])::text[])))")]
+    [InlineData("\"SupersedesCredentialId\" IS NOT NULL AND \"State\" NOT IN ('Cancelled','Rejected')", "((\"SupersedesCredentialId\" IS NOT NULL) AND ((\"State\")::text <> ALL ((ARRAY['Cancelled'::character varying, 'Rejected'::character varying])::text[])))")]
     public void The_text_postgres_returns_equals_the_model_filter(string model, string database) =>
         Assert.Equal(FoundationModelParityTests.Predicate(model), FoundationModelParityTests.Predicate(database));
 

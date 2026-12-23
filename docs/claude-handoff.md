@@ -1,7 +1,13 @@
 # Claude handoff
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-11-18 (Claude Opus 5.5, Codex'ten devralma oturumu)
+Güncelleme: 2026-12-21 (Claude Opus 5.5)
+
+## Aktif çalışma (21.12.2026) — STCW kişi belgeleri (PO UAT 19.12.2026)
+- Dal `feature/stcw-person-credentials-20261221`, worktree `.runtime/worktrees/stcw-person` (taban `origin/feature/product-ux-20261211`). `frontend/node_modules` npm ci ile kurulu (junction değil).
+- Biten: STCW-01 (kişi belgesi) ve STCW-02 (belge türü kataloğu, dört göz, 30 aday STCW türü, kişi formunda katalogdan seçim). Raporlar: `docs/phases/STCW-PERSON-CREDENTIALS-01.md`, `-02.md`. Plan: `docs/analysis/stcw-person-credentials-20261221.md`.
+- CI: 4829d41b koşusu (50691872860) kırmızıydı. Teşhis: 405 test yardımcısı, eski OpenAPI, S1 sabit sayıları, taslak tarih kısıtı (409), 409 metinleri. Düzeltmeler 6124eaa7, 79bc6547 ve 3736836a ile push edildi. Yeni koşunun sonucunu oku (protokol: 2 başarısız düzeltmeden sonra dur). RiskAssessmentWorkspace iki test CI'da bir kez kırmızı, yerelde yeşil; değişiklikle ilgisiz, tekrar ederse ayrıca teşhis et.
+- Sıradaki: matris gereksinimi ve pozisyon "Gerekli sertifikalar"ın katalog koduna bağlanması (+ uygunlukta yerine geçme); STCW-03 (bildirim kademeleri, alıcılar, haftalık e-posta), STCW-04 (Advisory'de aşılamayan yasal kapı, römorkör haftalık plan), STCW-05; düzenleyici girdi zinciri kişiye taşınacak; 15 dilin çevirisi; CI yeşilse entegrasyon PR'ı + bağımsız QA + UAT.
 
 ## VDR faz 1 (21.12.2026) — tamam, birleşme bekliyor
 - PO talebi: test-po/5 (PS-VDR-AN-01). Dal `feature/vdr-20261221` (taban product-ux @7687b367 = PR #78 head), worktree `.runtime/worktrees/vdr`.

@@ -30,6 +30,12 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             RiskStarterCopy => "Tenant",
             // NP-05: emission factor sets are company settings; a fuel report belongs to its vessel.
             EmissionFactorSet or EmissionFactorSetRevision => "Tenant",
+            PersonCredential or PersonCredentialRevision or PersonCredentialVerification or PersonCredentialFile => "TenantPerson",
+            // STCW-02: the document type catalog is tenant master data.
+            CredentialType or CredentialTypeRevision => "Tenant",
+            CommandReceipt { Action: "CredentialTypeSave" or "CredentialTypeStatus" or "CredentialTypeCandidates" } => "Tenant",
+            CommandReceipt { Action: "PersonCredentialSave" or "PersonCredentialSubmit" or "PersonCredentialRenew" or "PersonCredentialCancel" or "PersonCredentialVerify" or
+                "PersonCredentialFileStage" or "PersonCredentialFileAccept" } => "TenantPerson",
             CommandReceipt { Action: "HrPositionDefinitionCreate" or "HrPositionDefinitionUpdate" or "HrPositionDefinitionStatus" or "HrPositionLinkSave" } => "Tenant",
             CommandReceipt { Action: "HrTrainingPlanCreate" or "HrTrainingPlanUpdate" or "HrTrainingPlanStatus" or "HrTrainingPlanCompletion" or "HrTrainingPlanVerification" or
                 "HrQualificationReviewOpen" or "HrQualificationReviewDecision" } => "TenantPerson",
@@ -2274,6 +2280,22 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("ReasonCategory", null, null, "ValuesWithheld"), Field("Period", null, null, "ValuesWithheld"))),
             HrContractType c => new(null, c.Id, "HrContractType", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, c.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrContractPolicy.TypeStates), Field("LegalEntityId", null, c.LegalEntityId.ToString("D")), Field("Name", null, null, "ValuesWithheld"))),
+            CredentialType cty => new(null, cty.Id, "CredentialType", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, cty.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.CredentialTypePolicy.States), Field("Code", null, cty.Code), Field("Group", null, Closed(cty.Group, Poseidon.Domain.CredentialTypePolicy.Groups)),
+                Field("Provenance", null, cty.Provenance), Field("Name", null, null, "ValuesWithheld"))),
+            CredentialTypeRevision ctr => new(null, ctr.TypeId, "CredentialTypeRevision", null, ctr.Revision, Fields(
+                Field("Action", null, ctr.Action), Field("State", null, Closed(ctr.State, Poseidon.Domain.CredentialTypePolicy.States)))),
+            // STCW-01: numbers, notes, dates and the person stay out of the audit body; only the lifecycle is recorded.
+            PersonCredential pc => new(null, pc.Id, "PersonCredential", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, pc.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.PersonCredentialStates.All), Field("TypeCode", null, null, "ValuesWithheld"), Field("Number", null, null, "ValuesWithheld"),
+                Field("Dates", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            PersonCredentialRevision pr => new(null, pr.CredentialId, "PersonCredentialRevision", null, pr.Revision, Fields(
+                Field("Action", null, pr.Action), Field("State", null, Closed(pr.State, Poseidon.Domain.PersonCredentialStates.All)), Field("Reason", null, null, "ValuesWithheld"))),
+            PersonCredentialVerification pv => new(null, pv.CredentialId, "PersonCredentialVerification", null, pv.Sequence, Fields(
+                Field("Decision", null, Closed(pv.Decision, Poseidon.Domain.PersonCredentialDecisions.All)), Field("CredentialRevision", null, Number(pv.CredentialRevision)),
+                Field("Rationale", null, null, "ValuesWithheld"), Field("Binding", null, "RecordedHumanDecision"))),
+            PersonCredentialFile pf => new(null, pf.Id, "PersonCredentialFile", null, null, Fields(State(entry, "State", ["Pending", "Receiving", "CleanTransport", "Abandoned"]),
+                Field("CredentialId", null, pf.CredentialId.ToString("D")), Field("Binding", null, "OwnerReference"))),
             HrContractFile f => new(null, f.Id, "HrContractFile", null, null, Fields(State(entry, "State", ["Pending", "Receiving", "CleanTransport", "Abandoned"]), Field("ContractId", null, f.ContractId.ToString("D")), Field("Binding", null, "OwnerReference"))),
             HrContract c => new(null, c.Id, "HrContract", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, c.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrContractPolicy.States), State(entry, "EvidenceState", Poseidon.Domain.HrContractPolicy.EvidenceStates),

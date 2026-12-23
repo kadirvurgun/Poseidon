@@ -750,7 +750,19 @@
     "VdrEntryRecord": "PREPARATION_COMMAND",
     "VdrTugLink": "PREPARATION_COMMAND",
     "VdrReviewSave": "PREPARATION_COMMAND",
-    "VdrReviewDecide": "HUMAN_REVIEW_WORKFLOW"
+    "VdrReviewDecide": "HUMAN_REVIEW_WORKFLOW",
+    "HrCreatePersonCredential": "PREPARATION_COMMAND",
+    "HrUpdatePersonCredential": "PREPARATION_COMMAND",
+    "HrSubmitPersonCredential": "PREPARATION_COMMAND",
+    "HrRenewPersonCredential": "PREPARATION_COMMAND",
+    "HrCancelPersonCredential": "PREPARATION_COMMAND",
+    "HrVerifyPersonCredential": "HUMAN_REVIEW_WORKFLOW",
+    "HrStagePersonCredentialFile": "PREPARATION_COMMAND",
+    "HrUploadPersonCredentialFile": "PREPARATION_COMMAND",
+    "HrCreateCredentialType": "PREPARATION_COMMAND",
+    "HrLoadCredentialTypeCandidates": "PREPARATION_COMMAND",
+    "HrUpdateCredentialType": "PREPARATION_COMMAND",
+    "HrChangeCredentialTypeStatus": "HUMAN_REVIEW_WORKFLOW"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",

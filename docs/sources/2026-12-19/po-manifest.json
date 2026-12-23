@@ -1,0 +1,74 @@
+{
+ "baseline_id": "poseidon-po-20261219",
+ "parent_baseline": "poseidon-analysis-20261115",
+ "status": "PO_FEEDBACK_SUPPLEMENT_NOT_RUNTIME_OR_RELEASE_ACCEPTANCE",
+ "source_root": "analiz/POSEIDON GUNCEL 30.10.2026/po geri bildirim 19.12.26",
+ "received": "2026-12-20",
+ "channel": "PO e-posta (UAT testi 19.12.2026)",
+ "po_message": "STCW/belgeler kişiye bağlı olmalı; işe girişte teslim edilir, kişi gemi/römorkör değiştirse de (römorkörde haftalık) belge kişide kalır. Uygulamada gemiye bağlı, serbest metin; analizden sapma.",
+ "files": [
+  {
+   "source_id": "poseidon-po-20261219:PO-20261219-01",
+   "document_id": "PO-20261219-01",
+   "source_path": "analiz/POSEIDON GUNCEL 30.10.2026/po geri bildirim 19.12.26/POSEIDON – Personel belge (STCW) uyum analizi.docx",
+   "sha256": "9613ddd7842f54a8d8762ed1b1bac28018c2b8622f462d57d4d7f0b0bb4e41db",
+   "bytes": 29379,
+   "source_class": "candidate-unverified",
+   "paragraph_count": 169,
+   "summary": "Uyum analizi: 53.01 §11 / 52.01 §12,§58 sapmaları (13 sapma, 4 ek madde A-D, 3 arayüz hatası E1-E3) ve PO açık soru cevapları",
+   "authored": "2026-12-19",
+   "author_role": "Product Owner (UAT tester)",
+   "review_status": "PO_DECISION_INPUT_NOT_IMPLEMENTATION_ACCEPTANCE"
+  },
+  {
+   "source_id": "poseidon-po-20261219:PO-20261219-02",
+   "document_id": "PO-20261219-02",
+   "source_path": "analiz/POSEIDON GUNCEL 30.10.2026/po geri bildirim 19.12.26/POSEIDON – Kişi bazlı belge (STCW) yönetimi değişiklik analizi (OPSİYONEL ANALİZ).docx",
+   "sha256": "8816fb07625814459d21ed8b06fa3512b340923bf638c2f810f3aab791a8a0b3",
+   "bytes": 146757,
+   "source_class": "candidate-unverified",
+   "paragraph_count": 254,
+   "summary": "Opsiyonel analiz: kişi bazlı tek kaynak (seçenek A), belge türü kataloğu, süre uyarı kademeleri, römorkör rotasyonu, geçiş planı, kabul kriterleri ve PO cevapları",
+   "authored": "2026-12-19",
+   "author_role": "Product Owner (UAT tester)",
+   "review_status": "PO_DECISION_INPUT_NOT_IMPLEMENTATION_ACCEPTANCE"
+  }
+ ],
+ "identical_attachments": [
+  {
+   "attachment_name": "4. İnsan kaynakları 52.01_POSEIDON_HR_Personel_Organizasyon_Vardiya_ve_Murettebat_Yonetimi_Tam_Analiz_Rev6(1).docx",
+   "identical_to": "analiz/POSEIDON GUNCEL 30.10.2026/son analizler 15.11.26/52.01_POSEIDON_HR_Personel_Organizasyon_Vardiya_ve_Murettebat_Yonetimi_Tam_Analiz_Rev6(1).docx",
+   "sha256": "04d01d0094fd581e58b9494c2976dd35ac823e447c7ae072dc8a33b2227322b2"
+  },
+  {
+   "attachment_name": "4. İnsan kaynakları 53.01_POSEIDON_Egitim_Yetkinlik_STCW_Personel_Belge_Yonetimi_Birlesik_Analiz_Rev6(1).docx",
+   "identical_to": "analiz/POSEIDON GUNCEL 30.10.2026/son analizler 15.11.26/53.01_POSEIDON_Egitim_Yetkinlik_STCW_Personel_Belge_Yonetimi_Birlesik_Analiz_Rev6(1).docx",
+   "sha256": "9e8f9cb9ec5ba2419a7b0b047114f31cbfd59a5c89cb46ed5d56c00e42a7aa2a"
+  },
+  {
+   "attachment_name": "4. İnsan kaynakları 58.04_POSEIDON_Personel_Donatim_Goreve_Uygunluk_Calisma_Dinlenme_Analizi_TR(1)(1).docx",
+   "identical_to": "analiz/POSEIDON GUNCEL 30.10.2026/son analizler 15.11.26/58.04_POSEIDON_Personel_Donatim_Goreve_Uygunluk_Calisma_Dinlenme_Analizi_TR(1)(1).docx",
+   "sha256": "954cc254fd9a9e5e1f9c773378b9711a290b0d2f3a0edb9f041821f46f34b373"
+  }
+ ],
+ "po_answers": {
+  "declaration_is_deviation": true,
+  "legal_gate_cannot_be_bypassed": true,
+  "final_tier_recipients": [
+   "DPA",
+   "FleetManager"
+  ],
+  "tier_7_and_0_all_types": true,
+  "position_required_certificates": "link_to_matrix",
+  "email_digest": "weekly",
+  "default_suitability_mode": "Advisory (warning); legal checks never bypassed",
+  "verification_roles": [
+   "HR",
+   "Crewing"
+  ],
+  "self_declaration_mobile": true,
+  "catalog_seed_from_administration_list": true,
+  "refamiliarization_period_company_rule": true
+ },
+ "extraction": "Word document.xml paragraphs including tables; original paragraph ordinals"
+}

@@ -10,7 +10,7 @@ const actorId = '44444444-4444-4444-8444-444444444444', tenantId = '55555555-555
 const personId = '11111111-1111-4111-8111-111111111111', companyId = '22222222-2222-4222-8222-222222222222', departmentId = '33333333-3333-4333-8333-333333333333'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const all = { legalEntityRead: true, legalEntityWrite: true, personRead: true, personWrite: true, personVerify: true, identityWrite: true, employmentRead: true, employmentWrite: true,
-  employmentApprove: true, organizationRead: true, organizationWrite: true, organizationApprove: true, assignmentRead: true, assignmentWrite: true, assignmentApprove: true, actualRecord: true }
+  employmentApprove: true, organizationRead: true, organizationWrite: true, organizationApprove: true, assignmentRead: true, assignmentWrite: true, assignmentApprove: true, actualRecord: true, credentialRead: false }
 const none = Object.fromEntries(Object.keys(all).map(k => [k, false])) as typeof all
 const item = (patch: object = {}) => ({ id: personId, displayName: 'FICTIONAL Person', nameState: 'Visible', personType: 'Shore', masterState: 'Draft', employments: [], currentPlans: [], ...patch })
 const person = (patch: object = {}) => ({ id: personId, personType: 'Shore', masterState: 'Draft', revision: 1, version: 7, canEdit: true, canVerify: true, displayName: 'FICTIONAL Person',

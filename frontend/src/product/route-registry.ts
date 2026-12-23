@@ -69,7 +69,7 @@ const screens: Record<string, RouteEntry> = {
   'fleet-groups': none,
   'vessel-types': none,
   'part-catalog': none,
-  'training-types': none, 'due-notices': none, 'approval-inbox': none,
+  'training-types': none, 'credential-types': none, 'due-notices': none, 'approval-inbox': none,
   // NP-12: every purchasing and stock page owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
   'supplier-master': none, 'stock-ledger': none, 'stock-locations': none, 'purchase-requisitions': none, 'purchase-rfqs': none, 'purchase-orders': none, 'purchase-approval-limits': none,
   // NP-13: finance and supplier portal pages own their address; the public supplier portal reads its link from the fragment.

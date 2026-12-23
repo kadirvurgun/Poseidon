@@ -57,6 +57,9 @@ public static class CredentialEndpoints
         if (owner == null) return await Fail(h, 404, "resource_not_found");
         try { await h.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(h); }
         catch (AntiforgeryValidationException) { return await Fail(h, 400, "csrf_invalid"); }
+        // STCW-01 (53.01 §11, PO-20261219-01 #1): documents are entered on the person (/api/v1/hr/people/{id}/credentials) and the crew card shows
+        // them read-only; the UI no longer offers this template. Import, integration and API clients may still send it: the row stays the
+        // assignment-scoped evidence binding of the regulatory input chain and is written through to the person in the same transaction.
         if (command.Id == Guid.Empty || !CertificateMetadataPolicy.Valid(command.Metadata)) return await Fail(h, 400, "validation_failed");
         if (command.Metadata.DocumentReference is { } document && !await CrewFileEndpoints.AuthorizedDocument(vessel, assignment, document, h, db))
             return await Fail(h, 400, "validation_failed");
@@ -83,6 +86,10 @@ public static class CredentialEndpoints
             row.Capture(command.Metadata); row.Provenance = imported ? "ImportedDeclaredUnverified" : "UserDeclaredUnverified";
             db.CredentialRevisions.Add(new() { TenantId = a.TenantId, CredentialId = row.Id, VesselId = vessel,
                 Revision = row.Revision, SavedAt = h.UtcNow(), Provenance = row.Provenance, ActorId = a.Id });
+            // STCW-01: the person record and its link are written in the same audited save as the card, so the card's audit row
+            // carries its revision and values; a separate link-only update would audit a change with no business field.
+            if (row.PersonCredentialId == null) row.PersonCredentialId = PersonCredentialLegacyBackfill.NewRecord(db, row, a.Id.ToString(), h.UtcNow()).Id;
+            else await PersonCredentialLegacyBackfill.SyncAsync(db, row, a.Id.ToString(), h.UtcNow(), ct);
             await db.SaveChangesAsync(ct);
             db.CommandReceipts.Add(new() { TenantId = a.TenantId, ActorId = a.Id, Key = key, Action = "CredentialSave", Fingerprint = fingerprint,
                 ResourceId = row.Id, RegisterRevision = row.Revision, RegisterVersion = row.Version, CommittedAt = h.UtcNow() });

@@ -106,9 +106,14 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("CREDENTIAL_DOCUMENT_REQUIRED", view.Blockers); Assert.Contains("SEPARATION_OF_DUTIES_DECLARER_CANNOT_VERIFY", view.Blockers);
         using var denied = await Send(client, $"{CrewBase}/{SeedVessel.Id}/certificates/{id}/verification", new CrewCredentialAssertionCommand(1, 0, grant.Id, "Verified", "FICTIONAL check"));
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode); Assert.Contains("credential_document_required", await denied.Content.ReadAsStringAsync(Ct));
+        // STCW-01: the register lists the person's document. The legacy declaration was written through to a person draft, never verified.
+        await using var db = Db();
+        var moved = await db.PersonCredentials.AsNoTracking().SingleAsync(x => x.LegacyCredentialId == id, Ct);
+        Assert.Equal(PersonCredentialStates.Draft, moved.State);
         var register = (await client.GetFromJsonAsync<CrewCertificateRegister>($"/api/v1/{CrewBase}/certificates", Ct))!;
-        var listed = Assert.Single(register.Items, r => r.CredentialId == id); Assert.Equal("UNVERIFIED", listed.Status); Assert.Null(listed.AssertionState);
-        await using var db = Db(); Assert.Equal(0, await db.CrewCredentialAssertions.CountAsync(a => a.CredentialId == id, Ct));
+        var listed = Assert.Single(register.Items, r => r.CredentialId == moved.Id); Assert.Equal("DRAFT_NOT_SUBMITTED", listed.Status); Assert.Null(listed.AssertionState);
+        Assert.DoesNotContain(register.Items, r => r.CredentialId == id);
+        Assert.Equal(0, await db.CrewCredentialAssertions.CountAsync(a => a.CredentialId == id, Ct));
         Assert.Equal(actorId, (await db.CredentialRevisions.SingleAsync(r => r.CredentialId == id, Ct)).ActorId);
     }
 

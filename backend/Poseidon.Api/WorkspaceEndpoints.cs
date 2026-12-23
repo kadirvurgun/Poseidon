@@ -55,6 +55,8 @@ public static class WorkspaceEndpoints
         if (ParameterEndpoints.Can(actor, "config.read")) destinations = [.. destinations, new("due-notices", "/app/due-notices")];
         // NP-07: the own approval inbox; the same predicate as GET /api/v1/me/notices (every signed-in person who may read and write).
         if (InboxNoticeEndpoints.CanUse(actor)) destinations = [.. destinations, new("approval-inbox", "/app/approval-inbox")];
+        // STCW-02: personnel document type catalog (Settings); the same predicate as GET /api/v1/hr/credential-types.
+        if (HrEndpoints.Allowed(actor, HrEndpoints.CredentialRead)) destinations = [.. destinations, new("credential-types", "/app/credential-types")];
         // v6 system-lookups/dynamic-fields and system-branding: the same predicate as GET /api/v1/tenant-definitions (config.read, tenant-wide).
         if (TenantDefinitionEndpoints.CanRead(actor)) destinations = [.. destinations, new("system-lookups", "/app/system-lookups"), new("system-branding", "/app/system-branding")];
         // v6 report-builder/saved/scheduled reports: the same predicate as GET /api/v1/reporting/definitions; every result keeps the reader's own rights.

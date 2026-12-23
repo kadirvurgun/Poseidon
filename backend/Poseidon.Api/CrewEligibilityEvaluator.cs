@@ -71,11 +71,8 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
         // Retired, weakened or narrowed by one person: the earlier requirement still counts next to the new one.
         var earlier = assignment.PositionId is { } held ? (await ReadinessEasing.Requirements(db, vessel, ct)).Where(r => r.Before.PositionId == held && (r.Before.EffectiveFrom == null || r.Before.EffectiveFrom <= window.To) &&
             (r.Before.EffectiveTo == null || r.Before.EffectiveTo >= window.From)).ToArray() : [];
-        var credentials = await db.Credentials.AsNoTracking().Where(c => c.VesselId == vessel && c.AssignmentId == assignment.Id && c.PersonId == assignment.PersonId)
-            .OrderBy(c => c.Id).Take(101).ToArrayAsync(ct);
-        var credentialIds = credentials.Select(c => c.Id).ToArray();
-        var assertions = (await db.CrewCredentialAssertions.AsNoTracking().Where(a => a.VesselId == vessel && credentialIds.Contains(a.CredentialId)).ToArrayAsync(ct))
-            .GroupBy(a => a.CredentialId).ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.Sequence).First());
+        // STCW-01: documents belong to the person (53.01 §11); every assignment of that person reads the same records.
+        var credentials = await PersonCredentialFacts.ReadAsync(db, assignment.PersonId, ct);
         var records = await db.CrewCompetenceRecords.AsNoTracking().Where(r => r.VesselId == vessel && r.AssignmentId == assignment.Id)
             .OrderBy(r => r.Id).Take(201).ToArrayAsync(ct);
         var recordIds = records.Select(r => r.Id).ToArray();
@@ -84,11 +81,10 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
         // NP-02 safety QA8, finding 1: a credential verification or a competence sign-off counts only when the verifier and every declarer or recorder are distinct
         // persons resolved by approved links (PersonAccounts.Counter, the reader form of the step), and the verifier is not the crew member it is about; an unattributed
         // declaration or an unlinked account is UNKNOWN and never counts. A negative statement asks more of the reader and stays current as before.
-        var declarers = (await db.CredentialRevisions.AsNoTracking().Where(r => r.VesselId == vessel && credentialIds.Contains(r.CredentialId)).Select(r => new { r.CredentialId, r.ActorId }).Distinct().ToArrayAsync(ct))
-            .ToLookup(r => r.CredentialId, r => r.ActorId);
+        // STCW-01: person credentials are read as facts (PersonCredentialFacts); their verifier is checked when the decision is written (declarers never decide).
         var recorders = (await CrewComplianceEndpoints.Recorders(db, recordIds, ct)).ToLookup(r => r.Record, r => (Guid?)r.Actor);
-        Guid[] deciders = [.. assertions.Values.Select(a => a.ActorId), .. signOffs.Values.Select(s => s.ActorId)];
-        var counts = await PersonAccounts.Counter(db, [.. deciders.Select(d => (Guid?)d), .. declarers.SelectMany(g => g), .. records.Select(r => (Guid?)r.ActorId), .. recorders.SelectMany(g => g)], ct);
+        Guid[] deciders = [.. signOffs.Values.Select(s => s.ActorId)];
+        var counts = await PersonAccounts.Counter(db, [.. deciders.Select(d => (Guid?)d), .. records.Select(r => (Guid?)r.ActorId), .. recorders.SelectMany(g => g)], ct);
         var persons = await PersonAccounts.PersonsOf(db, deciders, ct);
         bool Counts(Guid decider, Guid subject, IEnumerable<Guid?> involved) => counts(decider, involved) && !persons[decider].Contains(subject);
         var rest = await workRest.ReadAsync(vessel, assignment.Id, window, ct);
@@ -97,13 +93,7 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
             requirements.Length > 200 ? [] : [.. requirements.Select(r => new CrewRequirementFact(r.Id, r.RequirementType, r.Reference, r.Mandatory, r.ValidityMonths,
                 r.VesselTypeScope, r.CargoScope, r.CompetenceLinkId, r.FamiliarizationLinkId)), .. earlier.Select(r => new CrewRequirementFact(r.Id, r.Before.RequirementType, r.Before.Reference, r.Before.Mandatory,
                 r.Before.ValidityMonths, r.Before.VesselTypeScope, r.Before.CargoScope, r.Before.CompetenceLinkId, r.Before.FamiliarizationLinkId))],
-            credentials.Take(100).Select(c => {
-                var a = assertions.GetValueOrDefault(c.Id);
-                var current = a != null && a.CredentialRevision == c.Revision &&
-                    CrewAuthorityResolver.StillValid(settings, c.TenantId, a.ActorId, a.AuthorityId, a.RoleId, CrewAuthorityResolver.CredentialVerification, vessel, now) &&
-                    (a.State != "Verified" || Counts(a.ActorId, c.PersonId, declarers[c.Id]));
-                return new CrewCredentialFact(c.Id, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, a?.State, current);
-            }).ToArray(),
+            credentials.Take(100).ToArray(),
             records.Take(200).Select(r => {
                 var s = signOffs.GetValueOrDefault(r.Id);
                 var current = s != null && s.RecordRevision == r.Revision &&

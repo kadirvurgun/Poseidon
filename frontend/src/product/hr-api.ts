@@ -57,7 +57,7 @@ const fieldRevision = rec<FieldRevision>({ revision: int, field: text, value: nu
 
 export type Capabilities = { legalEntityRead: boolean; legalEntityWrite: boolean; personRead: boolean; personWrite: boolean; personVerify: boolean; identityWrite: boolean
   employmentRead: boolean; employmentWrite: boolean; employmentApprove: boolean; organizationRead: boolean; organizationWrite: boolean; organizationApprove: boolean
-  assignmentRead: boolean; assignmentWrite: boolean; assignmentApprove: boolean; actualRecord: boolean }
+  assignmentRead: boolean; assignmentWrite: boolean; assignmentApprove: boolean; actualRecord: boolean; credentialRead: boolean }
 export type CompanyOption = { id: string; code: string; name: string; status: typeof companyStates[number]; hrTimeZone: string | null }
 export type VesselOption = { id: string; code: string; name: string }
 export type PositionOption = { id: string; vesselId: string; code: string; rank: string | null; capacity: string | null; department: string | null; provenance: string }
@@ -72,7 +72,7 @@ export type HrWorkspace = { capabilities: Capabilities; legalEntities: CompanyOp
 export const workspaceShape = rec<HrWorkspace>({
   capabilities: rec<Capabilities>({ legalEntityRead: bool, legalEntityWrite: bool, personRead: bool, personWrite: bool, personVerify: bool, identityWrite: bool,
     employmentRead: bool, employmentWrite: bool, employmentApprove: bool, organizationRead: bool, organizationWrite: bool, organizationApprove: bool,
-    assignmentRead: bool, assignmentWrite: bool, assignmentApprove: bool, actualRecord: bool }),
+    assignmentRead: bool, assignmentWrite: bool, assignmentApprove: bool, actualRecord: bool, credentialRead: bool }),
   legalEntities: arr(rec<CompanyOption>({ id: guid, code: text, name: text, status: one(companyStates), hrTimeZone: nul(text) }), 500),
   vessels: arr(rec<VesselOption>({ id: guid, code: text, name: text }), 500),
   positions: arr(rec<PositionOption>({ id: guid, vesselId: guid, code: text, rank: nul(text), capacity: nul(text), department: nul(text), provenance: text })),
