@@ -25,11 +25,11 @@ public sealed record SystemListDto(string Code, string[] Codes);
 // SeverityOutcomes/Severities: the closed codes of a SEVERITY_POLICY (UAT4-SEVERITY-POLICY-20261207).
 public sealed record TenantDefinitionListDto(string Kind, TenantDefinitionDto[] Items, SystemListDto[] SystemLists, string[] RecordTypes, string[] FieldTypes, bool CanDraft, bool CanApprove,
     Dictionary<string, RecordAttribute[]> RecordAttributes, string[] Severities, string[] SeverityOutcomes);
-public sealed record DynamicFieldOptionDto(string Code, string? Label, bool Active);
+public sealed record DynamicFieldOptionDto(string Code, string? Label, bool Active, string? LabelEn = null);
 // Required is the declared (unconditional) flag; VisibleWhen/RequiredWhen are the declared conditions; State is the server evaluation of the stored values
 // (UAT3-DYNFIELD-CONDITIONS-20261207). The client re-evaluates the same conditions live while the user types.
 public sealed record DynamicFieldDto(string Key, string Label, string Type, bool Required, bool Active, string? Help, int Order, string? ListCode, bool SystemList, DynamicFieldOptionDto[] Options,
-    DynamicFieldCondition? VisibleWhen, DynamicFieldCondition? RequiredWhen, DynamicFieldState State);
+    DynamicFieldCondition? VisibleWhen, DynamicFieldCondition? RequiredWhen, DynamicFieldState State, string? LabelEn = null, string? HelpEn = null);
 // Attributes: the stored host record's attributes the server evaluated the conditions with (UAT4-FIELDS-ATTR-20261207).
 public sealed record DynamicFieldValuesDto(string RecordType, Guid RecordId, Guid VesselId, long? FieldSetRevision, DynamicFieldDto[] Fields, Dictionary<string, string?> Values,
     string[] Missing, uint? Version, long Revision, bool Editable, Dictionary<string, RecordAttributeValue> Attributes);
@@ -82,7 +82,7 @@ internal static class DynamicFieldGate
         if (f.Type != TenantDefinitionPolicy.Lookup || f.ListCode == null) return [];
         if (TenantDefinitionPolicy.SystemLists.TryGetValue(f.ListCode, out var system)) return [.. system.Select(c => new DynamicFieldOptionDto(c, null, true))];
         return await InForce(db, TenantDefinitionPolicy.LookupList, f.ListCode, at, ct) is { } list
-            ? [.. Content(list).Items.OrderBy(i => i.Order).ThenBy(i => i.Code, StringComparer.Ordinal).Select(i => new DynamicFieldOptionDto(i.Code, i.Label, i.Active))] : [];
+            ? [.. Content(list).Items.OrderBy(i => i.Order).ThenBy(i => i.Code, StringComparer.Ordinal).Select(i => new DynamicFieldOptionDto(i.Code, i.Label, i.Active, i.LabelEn))] : [];
     }
 
     // Known codes (active or not) of the lists that lookup fields of a field set use: a product list or the published tenant list. An unpublished list is absent.
@@ -141,7 +141,14 @@ public static class TenantDefinitionEndpoints
     // A field set may only point to a list that is published (or is a product list) when it is published itself.
     private static async Task<string[]> Missing(PoseidonDbContext db, TenantDefinition r, TenantDefinitionContent c, CancellationToken ct)
     {
-        var missing = TenantDefinitionPolicy.Missing(r.Kind, c).ToList();
+        var publishedBefore = r.Kind == TenantDefinitionPolicy.LookupList && TenantDefinitionPolicy.Deactivated(c) && await db.TenantDefinitions.AsNoTracking()
+            .AnyAsync(d => d.Kind == r.Kind && d.Code == r.Code && (d.State == TenantDefinitionPolicy.Published || d.State == TenantDefinitionPolicy.Superseded), ct);
+        var missing = TenantDefinitionPolicy.Missing(r.Kind, c, publishedBefore).ToList();
+        // UXF-07: a passive list cannot feed an active field of a published form; that field is made inactive first.
+        if (publishedBefore)
+            foreach (var set in await db.TenantDefinitions.AsNoTracking().Where(d => d.Kind == TenantDefinitionPolicy.FieldSet && d.State == TenantDefinitionPolicy.Published).ToListAsync(ct))
+                foreach (var field in DynamicFieldGate.Content(set).Fields.Where(f => f.Active && f.ListCode == r.Code))
+                    missing.Add($"field:{set.Code}.{field.Key}");
         if (r.Kind == TenantDefinitionPolicy.FieldSet)
             foreach (var list in c.Fields.Where(f => f.Active && f.ListCode != null && !TenantDefinitionPolicy.SystemLists.ContainsKey(f.ListCode)).Select(f => f.ListCode!).Distinct())
                 if (!await db.TenantDefinitions.AsNoTracking().AnyAsync(d => d.Kind == TenantDefinitionPolicy.LookupList && d.Code == list && d.State == TenantDefinitionPolicy.Published, ct))
@@ -196,9 +203,12 @@ public static class TenantDefinitionEndpoints
         var from = cmd.EffectiveFrom?.ToUniversalTime() ?? c.Now;
         // SYSADMIN-02: the tenant may let its system administrator publish its own definition (SystemAdministratorSelfApproval).
         var authors = RiskCommands.AuthorIds(row.AuthorsJson);
-        var self = cmd.Decision == "PUBLISH" && authors.Contains(c.Actor.Id) && await SystemAdministration.SelfApprovalAsync(h, c.Db, c.Actor, c.Ct);
-        if (TenantDefinitionPolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, authors, missing, cmd.EffectiveFrom, c.Now, self) is { } failure)
+        var self = cmd.Decision == "PUBLISH" && !TenantDefinitionPolicy.SecondPersonOnly(row.Kind) && authors.Contains(c.Actor.Id) && await SystemAdministration.SelfApprovalAsync(h, c.Db, c.Actor, c.Ct);
+        if (TenantDefinitionPolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, authors, c.Ct), missing, cmd.EffectiveFrom, c.Now, self) is { } failure)
             return RiskOutcome.Fail(failure switch { "invalid_request" => 400, "separation_of_duties" => 403, "definition_incomplete" => 422, _ => 409 }, failure, failure == "definition_incomplete" ? missing : null);
+        // NP-01 QA5: the severity policy that RELEASE reads compares persons both ways: publisher and every author linked to persons (PersonAccounts.Distinct).
+        if (cmd.Decision == "PUBLISH" && TenantDefinitionPolicy.SecondPersonOnly(row.Kind) && await PersonAccounts.Distinct(c.Db, c.Actor.Id, [.. authors.Select(x => (Guid?)x)], c.Ct) is { } distinct)
+            return RiskOutcome.Fail(PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
         if (cmd.Decision == "WITHDRAW") { row.State = TenantDefinitionPolicy.Withdrawn; row.EndedBy = c.Actor.Id; row.EndedAt = c.Now; row.EndReason = cmd.Reason; }
         else
         {
@@ -228,7 +238,7 @@ public static class TenantDefinitionEndpoints
         return new(r.Id, r.Kind, r.Code, r.Revision, r.Version, r.State, content, r.Hash, r.State == TenantDefinitionPolicy.Draft ? missing : [], r.SavedAt, r.Provenance, r.ApprovedAt,
             r.EffectiveFrom, r.EffectiveTo, TenantDefinitionPolicy.InForce(r.State, r.EffectiveFrom, r.EffectiveTo, now), used,
             r.State == TenantDefinitionPolicy.Draft && CanDraft(h, a),
-            approve && TenantDefinitionPolicy.Decide(r.State, "PUBLISH", reason, a.Id, authors, missing, null, now, self) == null,
+            approve && TenantDefinitionPolicy.Decide(r.State, "PUBLISH", reason, a.Id, authors, missing, null, now, self && !TenantDefinitionPolicy.SecondPersonOnly(r.Kind)) == null,
             approve && TenantDefinitionPolicy.Decide(r.State, "WITHDRAW", reason, a.Id, authors, missing, null, now) == null);
     }
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, a, _, id, ct) =>
@@ -277,7 +287,7 @@ public static class TenantDefinitionEndpoints
         // shows it as soon as its condition holds) and a value it holds is kept and flagged (State.HiddenValue), never silently dropped.
         foreach (var f in definitions.Where(f => f.Active || values.GetValueOrDefault(f.Key) != null))
             fields.Add(new(f.Key, f.Label, f.Type, f.Required, f.Active, f.Help, f.Order, f.ListCode, f.ListCode != null && TenantDefinitionPolicy.SystemLists.ContainsKey(f.ListCode),
-                await DynamicFieldGate.Options(db, f, now, ct), f.VisibleWhen, f.RequiredWhen, states[f.Key]));
+                await DynamicFieldGate.Options(db, f, now, ct), f.VisibleWhen, f.RequiredWhen, states[f.Key], f.LabelEn, f.HelpEn));
         return new(recordType, id, vessel, set?.Revision, [.. fields], values.Where(v => fields.Any(f => f.Key == v.Key)).ToDictionary(v => v.Key, v => v.Value),
             TenantDefinitionPolicy.MissingValues(definitions, values, attributes), row?.Version, row?.Revision ?? 0, host.Editable(state) && host.CanWrite(a, vessel) && set != null, attributes);
     }

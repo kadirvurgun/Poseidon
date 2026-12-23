@@ -28,5 +28,15 @@
     "status": "PLANNING_REVIEW_AUTHORED_FULL_CONTRACT_RECONCILIATION_OPEN",
     "default_query_sources_includes_supplement": true,
     "retrieval": "Primary chunk shards (baseline poseidon-v46.3-20261115) already contain all 43 15.11 files with identical SHA256. query_sources.py overlays the 42 pinned DOCX originals from planning-manifest.json with paragraph locators, skips primary chunk rows for those exact paths so nothing is indexed twice, and demotes older same-number candidates (17.01, 50.01) to superseded-candidate-reference (--include-references only). HTML is never executed; overlay tests/independent QA remain deferred."
-  }
+  },
+  "po_supplements": [
+    {
+      "baseline_id": "poseidon-po-20261219",
+      "source_root": "analiz/POSEIDON GUNCEL 30.10.2026/po geri bildirim 19.12.26",
+      "manifest": "docs/sources/2026-12-19/po-manifest.json",
+      "authority": "PO feedback 19.12.2026 (UAT): STCW/personnel documents are person-bound per 53.01 §11 and 52.01 §12/§58; the compliance analysis (PO-20261219-01) lists implementation deviations, the optional analysis (PO-20261219-02) adds accepted proposals with PO answers. Requirement/decision input only; legal/expert gates stay open.",
+      "identical_attachments": "52.01, 53.01, 58.04 attachments are byte-identical to the 15.11 set; not duplicated",
+      "plan": "docs/analysis/stcw-person-credentials-20261221.md"
+    }
+  ]
 }

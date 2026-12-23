@@ -188,7 +188,7 @@ public static class PmsMeasurementPolicy
         return Band(value, rule!);
     }
 
-    private static int Rank(string band) => band switch { Alarm => 3, Warning => 2, Caution => 1, Normal => 0, _ => -1 };
+    public static int Rank(string band) => band switch { Alarm => 3, Warning => 2, Caution => 1, Normal => 0, _ => -1 };
 
     // DEV-053/DEV-108 plan trigger. The result is a MaintenanceObservationAssessment so the
     // existing deterministic calculation handles boundaries; any unresolved input is a

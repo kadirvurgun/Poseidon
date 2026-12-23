@@ -235,3 +235,19 @@ it('RPT-01: dashboard rows come from projected destinations only and keep their 
   expect(rows[0].place).toContain('Reports')
   expect(dashboardKeys).toContain('master-dashboard')
 })
+
+// UXF-09: the report page is the standard grid (sort and search of the page); an unknown cell keeps its state and the grid adds no export of its own.
+it('shows the report rows in the grid with sort and search and keeps unknown cells unknown', async () => {
+  replies['standard-reports/STD-02'] = () => json(report({ total: 2, rows: [{ vesselId: ship, sourceId: source, cells: ['FIC-2', null, 'REVIEW_REQUIRED'], withheld: [] },
+    { vesselId: ship, sourceId: source, cells: ['FIC-1', null, 'REVIEW_REQUIRED'], withheld: [] }] }))
+  history.replaceState(null, '', '/app/analytics-reports/std-02')
+  render(<AnalyticsReportsWorkspace/>)
+  const table = await screen.findByTestId('report-table')
+  expect(table.querySelector('[data-slot=entity-grid]')).not.toBeNull()
+  expect(table.querySelectorAll('[data-state=UNKNOWN]')).toHaveLength(2)
+  expect(within(table).queryByRole('button', { name: 'Export' })).toBeNull()
+  await userEvent.click(within(table).getAllByRole('button').find(b => b.classList.contains('entity-grid__sort'))!)
+  expect([...table.querySelectorAll('tbody tr[data-row-key]')].map(r => r.querySelector('td')!.textContent)).toEqual(['FIC-1', 'FIC-2'])
+  await userEvent.type(within(table).getByRole('searchbox'), 'FIC-2')
+  expect(table.querySelectorAll('tbody tr[data-row-key]')).toHaveLength(1)
+})

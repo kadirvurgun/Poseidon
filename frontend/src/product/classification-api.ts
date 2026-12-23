@@ -10,6 +10,10 @@ export type ClassificationResource = 'fleet-groups' | 'vessel-types'
 export type ClassificationStatus = 'Active' | 'Retired'
 export type ClassificationRow = Readonly<{
   id: string; code: string; name: string; description: string | null; kind: 'Ship' | 'Tug' | null
+  // UXF-02: optional English wording of the name (null = not recorded).
+  nameEn: string | null
+  // UXF-08: fleet groups only - optional English wording of the description (null or absent = not recorded).
+  descriptionEn?: string | null
   status: ClassificationStatus; statusChangedAt: string | null; statusReason: string | null
   version: number; vesselCount: number; canManage: boolean; canDelete: boolean
 }>
@@ -23,12 +27,12 @@ export function decodeClassificationRow(resource: ClassificationResource, value:
   if (!isObject(value)) throw new ApiError(502, 'invalid_contract')
   const v = value
   const kindOk = resource === 'vessel-types' ? v.kind === 'Ship' || v.kind === 'Tug' : v.kind === undefined || v.kind === null
-  if (typeof v.id !== 'string' || typeof v.code !== 'string' || typeof v.name !== 'string' || !optStr(v.description) || !kindOk ||
+  if (typeof v.id !== 'string' || typeof v.code !== 'string' || typeof v.name !== 'string' || !optStr(v.description) || !optStr(v.nameEn) || !optStr(v.descriptionEn) || !kindOk ||
       (v.status !== 'Active' && v.status !== 'Retired') || !optStr(v.statusChangedAt) || !optStr(v.statusReason) ||
       typeof v.version !== 'number' || !Number.isSafeInteger(v.version) || v.version < 1 || !count(v.vesselCount) ||
       typeof v.canManage !== 'boolean' || typeof v.canDelete !== 'boolean') throw new ApiError(502, 'invalid_contract')
   return {
-    id: v.id, code: v.code, name: v.name, description: (v.description as string | null | undefined) ?? null,
+    id: v.id, code: v.code, name: v.name, description: (v.description as string | null | undefined) ?? null, nameEn: (v.nameEn as string | null | undefined) ?? null, descriptionEn: (v.descriptionEn as string | null | undefined) ?? null,
     kind: (v.kind as 'Ship' | 'Tug' | null | undefined) ?? null, status: v.status,
     statusChangedAt: (v.statusChangedAt as string | null | undefined) ?? null, statusReason: (v.statusReason as string | null | undefined) ?? null,
     version: v.version, vesselCount: v.vesselCount as number, canManage: v.canManage, canDelete: v.canDelete,
@@ -63,11 +67,12 @@ export const listClassification = async (resource: ClassificationResource, query
 export const classificationRow = async (resource: ClassificationResource, id: string, signal: AbortSignal) =>
   decodeClassificationRow(resource, await request<unknown>(`${resource}/${encodeURIComponent(id)}`, signal))
 
-export type ClassificationDraft = Readonly<{ code: string; name: string; description: string; kind: 'Ship' | 'Tug' | '' }>
+export type ClassificationDraft = Readonly<{ code: string; name: string; description: string; kind: 'Ship' | 'Tug' | ''; nameEn?: string; descriptionEn?: string }>
 /** Create sends kind for a vessel type only; update never sends kind (it is fixed at creation). */
 export function classificationBody(resource: ClassificationResource, draft: ClassificationDraft, expectedVersion: number | null) {
-  const base = { code: draft.code.trim(), name: draft.name.trim() }
-  if (resource === 'fleet-groups') return { ...base, description: draft.description.trim() || null, ...(expectedVersion === null ? {} : { expectedVersion }) }
+  // UXF-02: the English name is sent only when written; an update without it clears it.
+  const base = { code: draft.code.trim(), name: draft.name.trim(), ...(draft.nameEn?.trim() ? { nameEn: draft.nameEn.trim() } : {}) }
+  if (resource === 'fleet-groups') return { ...base, description: draft.description.trim() || null, ...(draft.descriptionEn?.trim() ? { descriptionEn: draft.descriptionEn.trim() } : {}), ...(expectedVersion === null ? {} : { expectedVersion }) }
   return expectedVersion === null ? { ...base, kind: draft.kind } : { ...base, expectedVersion }
 }
 export async function saveClassification(resource: ClassificationResource, id: string | null, body: object, csrf: string, key: string, signal: AbortSignal) {

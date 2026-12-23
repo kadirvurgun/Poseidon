@@ -72,8 +72,36 @@ def supplement(root, active):
     return candidates, raw
 
 
+def po_supplements(root, active):
+    """PO feedback analyses (no NN.NN owner number): pinned by bytes/SHA256 like the
+    planning overlay. They are requirement/decision input, never acceptance evidence,
+    and they supersede no numbered owner document."""
+    records, raws = [], []
+    for config in active.get('po_supplements') or []:
+        raw = inside(root, config['manifest']).read_bytes()
+        manifest = json.loads(raw)
+        if manifest['baseline_id'] != config['baseline_id'] or manifest['source_root'] != config['source_root']:
+            raise ValueError('PO supplement baseline mismatch')
+        source_root = inside(root, config['source_root'])
+        for record in manifest['files']:
+            path = inside(root, record['source_path'])
+            if not path.is_relative_to(source_root):
+                raise ValueError('PO supplement source outside controlled root')
+            if record['source_class'] != 'candidate-unverified' or path.suffix.lower() != '.docx' or not re.fullmatch(r'PO-\d{8}-\d{2}', record.get('document_id') or ''):
+                raise ValueError('Unsupported PO supplement document')
+            data = path.read_bytes()
+            if len(data) != record['bytes'] or hashlib.sha256(data).hexdigest() != record['sha256']:
+                raise ValueError('PO supplement source provenance mismatch')
+            records.append({**record, 'document_number': None, '_validated_bytes': data})
+        raws.append(raw)
+    paths = [r['source_path'] for r in records]
+    if len(set(paths)) != len(paths) or len({r['document_id'] for r in records}) != len(records):
+        raise ValueError('Duplicate PO supplement source')
+    return records, b'\0'.join(raws)
+
+
 def indexed_rows(chunk_contents, overlay):
-    superseded = {record['document_number'] for record in overlay}
+    superseded = {record['document_number'] for record in overlay if record['document_number']}
     overlay_paths = {record['source_path'] for record in overlay}
     for chunk_bytes in chunk_contents:
         with BytesIO(chunk_bytes) as stream:
@@ -107,12 +135,15 @@ def query(text, *, root=ROOT, limit=4, include_references=False):
         raise ValueError('Invalid baseline ID')
     chunks = chunk_paths(root, active)
     overlay, manifest_bytes = supplement(root, active)
+    po_overlay, po_bytes = po_supplements(root, active)
+    overlay = overlay + po_overlay
     chunk_contents = [path.read_bytes() for path in chunks]
     fingerprint_hash = hashlib.sha256(b'fts-overlay-v1\0')
     for path, content in zip(chunks, chunk_contents):
         fingerprint_hash.update(path.as_posix().encode('utf-8')); fingerprint_hash.update(b'\0')
         fingerprint_hash.update(content); fingerprint_hash.update(b'\0')
     fingerprint_hash.update(manifest_bytes)
+    fingerprint_hash.update(b'\0po\0'); fingerprint_hash.update(po_bytes)
     fingerprint = fingerprint_hash.hexdigest()
     cache = root / '.runtime/source-index' / (baseline + '.sqlite3')
     cache.parent.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,12 @@
 {
+  "uxf_09_grid_finish": {
+    "state": "AUTHORED_LOCALLY_VERIFIED_NOT_ACCEPTED",
+    "branch": "feature/uxf-09-grid-finish",
+    "report": "docs/phases/UXF-09-GRID-FINISH.md",
+    "verification": { "tsc": "PASS_EXIT_0", "eslint_changed": "PASS_EXIT_0", "vitest_full": "PASS_5575_OF_5575", "playwright": "DEFERRED", "independent_qa": "RUN_ON_576f314c_1_MAJOR_3_MINOR_FIXED", "qa_fix_targeted_vitest": "PASS_175_OF_175", "qa_fix_tsc": "PASS_EXIT_0", "qa_fix_eslint_changed": "PASS_EXIT_0" },
+    "accepted_tasks_added": 0,
+    "accepted_story_points_added": 0
+  },
   "analysis_20261115_continuation": {
     "state": "SOURCE_LINEAGE_VERIFIED_PRODUCT_AUTHORED_TESTS_DEFERRED_NOT_ACCEPTED",
     "baseline_id": "poseidon-v46.3-20261115",
@@ -5942,7 +5950,8 @@
     "docs/phases/POLISH-BUNDLE-20261121.md",
     "docs/phases/USER-ADMIN-01.md",
     "docs/phases/USER-GUIDE-01-UG1.md",
-    "docs/phases/LAB-FOLLOWUPS-20261123.md"
+    "docs/phases/LAB-FOLLOWUPS-20261123.md",
+    "docs/phases/VDR-PHASE1-20261221.md"
   ],
   "active_source": "docs/sources/active.json",
   "current_package": {
@@ -19015,6 +19024,25 @@
     "uat_deploy": "NOT_DEPLOYED",
     "canonical_counts_changed": false
   },
+  "np_readiness_20261215": {
+    "status": "LOCAL_PACKAGE_NOT_ACCEPTED",
+    "branch": "feature/np-readiness-20261215",
+    "phase_report": [
+      "docs/phases/NP-01.md",
+      "docs/phases/NP-02.md"
+    ],
+    "source": "docs/analysis/nozzle-parity-plan-20261215.md",
+    "delivered": [
+      "NP-01",
+      "NP-02"
+    ],
+    "local_checks": "see docs/phases/NP-02.md",
+    "playwright": "NOT_RUN",
+    "independent_qa": "REJECTED at a2e06c31 and 02ce6291; findings fixed, recheck PENDING",
+    "required_ci": "NOT_RUN (not pushed)",
+    "uat_deploy": "NOT_DEPLOYED",
+    "canonical_counts_changed": false
+  },
   "product_ux_design_20261216": {
     "status": "DESIGN_04_MERGED_CI_GREEN_DEPLOYED_UAT_DESIGN_05_LOCAL_CI_PENDING_NOT_ACCEPTED",
     "accepted": false,
@@ -19067,5 +19095,123 @@
       "merge_commit": "59f6818f3936111985a864dbe5723f86370e5f36",
       "uat_tag": "uat-20261216-7687b36"
     }
+  },
+  "np_13_finance_20261221": {
+    "status": "LOCAL_AUTHORED_DB_TESTS_DEFERRED_NOT_ACCEPTED",
+    "accepted": false,
+    "accepted_story_points_added": 0,
+    "branch": "feature/np-finance-20261220",
+    "phase_report": "docs/phases/NP-13.md",
+    "deferred": [
+      "PostgreSQL integration tests (CI)",
+      "independent QA",
+      "Playwright"
+    ]
+  },
+  "np_07_mobile_push": {
+    "branch": "feature/np-mobile-20261221",
+    "state": "AUTHORED_UNVERIFIED",
+    "report": "docs/phases/NP-07.md",
+    "local": {
+      "build": "PASS",
+      "domain": "2995/2995",
+      "persistence_non_integration": "379/379",
+      "api_non_integration": "856/856",
+      "tsc": "PASS",
+      "eslint_changed": "PASS",
+      "vitest_related": "PASS"
+    },
+    "deferred": [
+      "WebPushApiTests (PostgreSQL)",
+      "S1ScopeCoverageTests (PostgreSQL)",
+      "real device push/camera/install",
+      "independent QA"
+    ],
+    "as_of": "2026-12-21"
+  },
+  "np_14_payroll_20261221": {
+    "status": "LOCAL_AUTHORED_DB_TESTS_DEFERRED_NOT_ACCEPTED",
+    "accepted": false,
+    "accepted_story_points_added": 0,
+    "branch": "feature/np-payroll-20261221",
+    "phase_report": "docs/phases/NP-14.md",
+    "deferred": [
+      "PostgreSQL integration tests (CI)",
+      "independent QA",
+      "Playwright"
+    ]
+  },
+  "vdr_phase1_20261221": {
+    "state": "AUTHORED_LOCALLY_VALIDATED_CI_PENDING_NOT_ACCEPTED",
+    "date": "2026-12-21",
+    "report": "docs/phases/VDR-PHASE1-20261221.md",
+    "source": "test-po/5 PS-VDR-AN-01 rev 1.0 + POSEIDON_VDR_Pilot_Tasarimi (2).pdf",
+    "scope": "phase 1 only; phase 2 automatic intake and phase 3 AI summary disabled",
+    "verification": {
+      "backend_build": "PASS_0_ERRORS",
+      "domain_vdr_policy": "PASS_11_OF_11",
+      "openapi_export": "PASS_1015_PATHS",
+      "frontend_typecheck_lint": "PASS",
+      "postgres_vdr_api": "CI_50742939586_INTEGRATION_AND_CRITICAL_WRITE_COVERAGE_PASS",
+      "independent_qa": "ACCEPT_3D929984_TWO_MINOR_NOTES",
+      "required_ci": "PASS_50785591723_3D929984",
+      "api_unit": "PASS_853_OF_853",
+      "domain_all": "PASS_2877_OF_2877",
+      "persistence_unit": "PASS_360_OF_360",
+      "frontend_targeted_vitest": "PASS_1028_OF_1028"
+    }
+  },
+  "stcw_person_credentials_01": {
+    "state": "LOCALLY_VALIDATED_CI_PENDING_NOT_ACCEPTED",
+    "date": "2026-12-21",
+    "report": "docs/phases/STCW-PERSON-CREDENTIALS-01.md",
+    "source": [
+      "PO-20261219-01",
+      "PO-20261219-02",
+      "53.01 §11-13 §24 §26"
+    ],
+    "verification": {
+      "backend_unit": "PASS_2892_360_853",
+      "frontend_vitest": "PASS_RELATED_188",
+      "typecheck": "PASS",
+      "postgres_full": "DEFERRED_CI",
+      "independent_qa": "PENDING",
+      "required_ci": "PENDING"
+    },
+    "open": [
+      "STCW-03 notifications",
+      "STCW-04 legal gate, tug weekly plan",
+      "STCW-05 dashboard counters",
+      "regulatory input chain still reads the vessel-card binding",
+      "15 locales carry English text",
+      "STCW-02 matrix link"
+    ]
+  },
+  "stcw_person_credentials_02": {
+    "state": "LOCALLY_VALIDATED_CI_PENDING_NOT_ACCEPTED",
+    "date": "2026-12-21",
+    "report": "docs/phases/STCW-PERSON-CREDENTIALS-02.md",
+    "source": [
+      "PO-20261219-02 paragraph 79-99, 144-145, 231",
+      "53.01 §9"
+    ],
+    "verification": {
+      "domain_unit": "PASS_CREDENTIAL_TYPE_14",
+      "api_unit": "PASS_853",
+      "persistence_unit": "PASS_360",
+      "ef_model_drift": "NONE",
+      "contract_python": "PASS_46",
+      "typecheck": "PASS",
+      "frontend_vitest": "PASS_TARGETED_412_FULL_INTERRUPTED_MEMORY",
+      "postgres_full": "DEFERRED_CI",
+      "independent_qa": "PENDING",
+      "required_ci": "PENDING"
+    },
+    "open": [
+      "matrix requirement and position RequiredCertificates foreign key to catalog code",
+      "substitute rule in eligibility",
+      "per-type tiers in notifications (STCW-03)",
+      "15 locales carry English text"
+    ]
   }
 }

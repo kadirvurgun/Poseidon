@@ -6,6 +6,7 @@ import { MaintenanceObservations } from './MaintenanceObservations';
 import { DefectEquipmentLaunch } from './DefectEquipmentLaunch';
 import { screensCopy } from './technical-screens-view';
 import { WorkOrderPlanLaunch } from './WorkOrderPlanLaunch';
+import { ReadinessChangePanel } from './ReadinessChangePanel';
 import { MeasurementPointsPanel, PostponementPanel, pmsCopy } from './PmsPanels';
 import { dueReason, dueState } from './maintenance-copy';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -464,7 +465,7 @@ export function TechnicalWorkspace() {
         {!route.id && !editor && (route.plan || !tree) && <TechnicalRegister plan={route.plan} vessel={route.vessel} assets={assets} plans={plans} references={refs} language={language} canWrite={!!canWrite && !offline && !busy && !uncertain} onNew={() => start(true)}
           onUrl={() => { current.current.url = location.href; }} open={(id, edit) => navigate({ vessel: route.vessel, plan: route.plan, id, ...(edit ? { mode: 'edit' as const } : {}), list: listStateNow(route.vessel) })}/>}
         {(route.id || editor || tree && !route.plan) && <div className={route.plan ? 'technical-record-only' : 'technical-columns'}>{!route.plan && <section className="technical-record-panel" aria-label={localizedText(en, "pairs.m_37307219f1c6d3ae")}><h2>{localizedText(en, "pairs.m_61ce25c54dbc0a2f")}</h2>
-          <EquipmentHierarchyTree scopeKey={`${user?.tenantId}:${user?.actorId}:${route.vessel}`} language={language} nodes={assets.items.map(a => ({ id: a.id, parentId: a.parentId, label: a.name || a.code, criticality: a.criticality, status: a.status }))} selectedId={route.id} onSelect={id => navigate({ vessel: route.vessel, plan: false, id, list: route.list })}/>
+          <EquipmentHierarchyTree scopeKey={`${user?.tenantId}:${user?.actorId}:${route.vessel}`} language={language} nodes={assets.items.map(a => ({ id: a.id, parentId: a.parentId, label: a.name || a.code, criticality: a.criticality, waiting: assets.waiting?.includes(a.id), status: a.status }))} selectedId={route.id} onSelect={id => navigate({ vessel: route.vessel, plan: false, id, list: route.list })}/>
         </section>}<section aria-label={localizedText(en, "pairs.m_bf14f1c0eb80dc29")}>
           {route.id && !(route.plan ? plan : asset) && <p role="alert">{localizedText(en, "pairs.m_d3956072850197af")}</p>}
           {!route.id && !editor && <TechnicalEmptyDetail plan={route.plan} en={en}/>}
@@ -475,6 +476,7 @@ export function TechnicalWorkspace() {
           {!editor && asset && !route.plan && user && <DefectEquipmentLaunch session={user} vessel={route.vessel} assetId={asset.id} revision={asset.revision} language={language} disabled={busy || observationBusy || uncertain || observationUncertain || offline} unsaved={dirty || observationDirty} onNavigate={href => guard(() => navigateTo(href))}/>}
           {!editor && plan && route.plan && <MaintenancePlanSummary plan={plan} asset={assets.items.find(asset => asset.id === plan.assetId)} references={refs} roles={assets.roles} language={language} en={en}/>}
           {!editor && asset && !route.plan && canShowPrivate && <MeasurementPointsPanel key={`${owner}:${route.vessel}:${asset.id}`} vessel={route.vessel} asset={asset.id} language={language}/>}
+          {!editor && canShowPrivate && (route.plan ? plan : asset) && <ReadinessChangePanel key={`${owner}:change:${route.id}`} vessel={route.vessel} kind={route.plan ? 'MAINTENANCE_PLAN' : 'EQUIPMENT'} id={(route.plan ? plan : asset)!.id} version={(route.plan ? plan : asset)!.version} language={language} onChanged={() => setAttempt(x => x + 1)}/>}
           {!editor && plan && route.plan && canShowPrivate && <PostponementPanel key={`${owner}:${route.vessel}:${plan.id}:${plan.revision}`} vessel={route.vessel} plan={plan.id} language={language}/>}
           {!editor && plan && route.plan && user && <WorkOrderPlanLaunch session={user} vessel={route.vessel} planId={plan.id} revision={plan.revision} language={language} disabled={busy || observationBusy || uncertain || observationUncertain || offline} unsaved={dirty || observationDirty} onNavigate={href => guard(() => navigateTo(href))}/>}
           {historyError && <p role="alert">{localizedText(en, "pairs.m_8918abcb6db89258")}</p>}
@@ -563,7 +565,7 @@ function TechnicalRegister({ plan, vessel, assets, plans, references, language, 
     const x = copyOf(language), scope = { id: vessel, code: '', name: '' }, create = canWrite ? { run: onNew } : null;
     if (plan) return <Grid rows={(plans?.items ?? []).map(p => planRow(p, scope, assets.items, references, canWrite))} id={r => r.id} columns={planColumns(x)} caption={localizedText(language, 'pairs.m_fc89847cf2eb3c14')} x={x} exportName="maintenance-plans" url onUrl={onUrl}
         search={r => [r.jobCode, r.jobTitle, r.assetCode, r.assetName, r.planType].filter(Boolean).join(' ')} rowLabel={r => name(r.jobCode, r.jobTitle) || name(r.assetCode, r.assetName) || r.id.slice(0, 8)} onOpen={r => open(r.id, false)} create={create} commands={planSteps((r, edit) => open(r.id, edit))}/>;
-    return <Grid rows={assets.items.map(a => equipmentRow(a, scope, canWrite))} id={r => r.id} columns={equipmentColumns(x)} caption={localizedText(language, 'pairs.m_61ce25c54dbc0a2f')} x={x} exportName="equipment" url onUrl={onUrl}
+    return <Grid rows={assets.items.map(a => equipmentRow(a, scope, canWrite, assets.waiting?.includes(a.id) ?? false))} id={r => r.id} columns={equipmentColumns(x)} caption={localizedText(language, 'pairs.m_61ce25c54dbc0a2f')} x={x} exportName="equipment" url onUrl={onUrl}
         search={r => [r.code, r.name, r.systemFamily, r.maker, r.model, r.serialNumber].filter(Boolean).join(' ')} rowLabel={r => name(r.code, r.name) || r.id.slice(0, 8)} onOpen={r => open(r.id, false)} create={create} commands={equipmentSteps(x, (r, edit) => open(r.id, edit))}/>;
 }
 function TechnicalDiscard({ en, onStay, onDiscard }: {

@@ -24,6 +24,9 @@ internal static partial class RecordCancellationLinks
     private static readonly string[] OutOfUse = [ShipRecordPolicy.Withdrawn, ShipRecordPolicy.Retracted];
 
     internal static readonly Family[] Families = [
+        // NP-12: material taken from stock for a work order, and a purchase that was asked for because of it. A movement is never undone, only corrected by another one.
+        new("stock-movement", WorkOrder, (db, v, _) => db.StockMovements.Where(m => m.VesselId != null && v.Contains(m.VesselId.Value) && m.WorkOrderId != null).Select(m => m.WorkOrderId!.Value.ToString())),
+        new("purchase-requisition", WorkOrder, (db, v, _) => db.PurchaseRequisitions.Where(r => v.Contains(r.VesselId) && r.WorkOrderId != null && r.State != PurchasePolicy.Rejected && r.State != PurchasePolicy.Cancelled).Select(r => r.WorkOrderId!.Value.ToString())),
         new("postponement", WorkOrder, (db, v, _) => db.MaintenancePostponements.Where(p => v.Contains(p.VesselId) && p.WorkOrderId != null && p.State != MaintenancePostponementPolicy.Rejected).Select(p => p.WorkOrderId!.Value.ToString())),
         new("postponement", Defect, (db, v, _) => db.MaintenancePostponements.Where(p => v.Contains(p.VesselId) && p.DefectIdsJson != "[]" && p.State != MaintenancePostponementPolicy.Rejected).Select(p => p.DefectIdsJson)),
         new("service-report", WorkOrder, (db, v, _) => db.ServiceReports.Where(s => v.Contains(s.VesselId) && s.WorkOrderId != null).Select(s => s.WorkOrderId!.Value.ToString())),

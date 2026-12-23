@@ -16,16 +16,16 @@ namespace Poseidon.Api;
 // audited SaveChanges only. The code is fixed once created (an update carries no code member). A type that an equipment record
 // references is deactivated, never deleted (409 resource_in_use; the RESTRICT foreign key refuses it as well).
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record EquipmentTypeCreateCommand(string? Code, string? Name, string? Category, string? Description);
+public sealed record EquipmentTypeCreateCommand(string? Code, string? Name, string? Category, string? Description, string? NameEn = null, string? DescriptionEn = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record EquipmentTypeUpdateCommand(string? Name, string? Category, string? Description, uint? ExpectedVersion);
+public sealed record EquipmentTypeUpdateCommand(string? Name, string? Category, string? Description, uint? ExpectedVersion, string? NameEn = null, string? DescriptionEn = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record EquipmentTypeStatusCommand(string? Status, string? Reason, uint? ExpectedVersion);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record EquipmentTypeDeleteCommand(uint? ExpectedVersion);
 
 public sealed record EquipmentTypeDto(Guid Id, string Code, string Name, string? Category, string? Description, string Status,
-    DateTimeOffset? StatusChangedAt, string? StatusReason, long Revision, uint Version, bool CanManage, bool CanDelete);
+    DateTimeOffset? StatusChangedAt, string? StatusReason, long Revision, uint Version, bool CanManage, bool CanDelete, string? NameEn, string? DescriptionEn = null);
 public sealed record EquipmentTypePageDto(EquipmentTypeDto[] Items, int Offset, int Limit, int Total);
 
 public static class EquipmentTypeEndpoints
@@ -108,7 +108,7 @@ public static class EquipmentTypeEndpoints
     }
 
     private static EquipmentTypeDto Dto(TrustedActor actor, EquipmentType t, bool referenced) => new(t.Id, t.Code, t.Name, t.Category, t.Description,
-        t.Status, t.StatusChangedAt, t.StatusReason, t.Revision, t.Version, actor.CanManage, actor.CanManage && EquipmentTypePolicy.CanDelete(referenced));
+        t.Status, t.StatusChangedAt, t.StatusReason, t.Revision, t.Version, actor.CanManage, actor.CanManage && EquipmentTypePolicy.CanDelete(referenced), t.NameEn, t.DescriptionEn);
 
     private static async Task<EquipmentTypeDto?> ReadOne(TrustedActor actor, PoseidonDbContext db, Guid id, CancellationToken ct)
     {
@@ -202,7 +202,7 @@ public static class EquipmentTypeEndpoints
         try { await http.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(http); }
         catch (AntiforgeryValidationException) { return await Fail(403, "csrf_invalid"); }
         if (!http.Request.HasJsonContentType() || http.Request.ContentLength is > 8192) return await Fail(400, "invalid_request");
-        string? code = null, name = null, category = null, description = null, status = null, reason = null; uint? version = null;
+        string? code = null, name = null, nameEn = null, category = null, description = null, descriptionEn = null, status = null, reason = null; uint? version = null;
         Dictionary<string, string[]> errors;
         try
         {
@@ -210,11 +210,11 @@ public static class EquipmentTypeEndpoints
             {
                 case Operation.Create:
                     var create = await Body<EquipmentTypeCreateCommand>(http); if (create == null) return await Fail(400, "invalid_request");
-                    (code, name, category, description) = (create.Code, create.Name, create.Category, create.Description);
+                    (code, name, nameEn, category, description, descriptionEn) = (create.Code, create.Name, create.NameEn, create.Category, create.Description, create.DescriptionEn);
                     errors = EquipmentTypePolicy.Validate(code, name, category, description); break;
                 case Operation.Update:
                     var update = await Body<EquipmentTypeUpdateCommand>(http); if (update == null) return await Fail(400, "invalid_request");
-                    (name, category, description, version) = (update.Name, update.Category, update.Description, update.ExpectedVersion);
+                    (name, nameEn, category, description, descriptionEn, version) = (update.Name, update.NameEn, update.Category, update.Description, update.DescriptionEn, update.ExpectedVersion);
                     errors = EquipmentTypePolicy.ValidateUpdate(name, category, description, version); break;
                 case Operation.Status:
                     var change = await Body<EquipmentTypeStatusCommand>(http); if (change == null) return await Fail(400, "invalid_request");
@@ -227,14 +227,15 @@ public static class EquipmentTypeEndpoints
             }
         }
         catch (JsonException) { return await Fail(400, "invalid_request"); }
+        BilingualText.Validate(errors, "nameEn", nameEn, 200); BilingualText.Validate(errors, "descriptionEn", descriptionEn, 1000);
         if (errors.Count > 0) return await Fail(400, "validation_failed", errors);
-        code = code == null ? null : EquipmentTypePolicy.NormalizeCode(code); name = name?.Trim();
+        code = code == null ? null : EquipmentTypePolicy.NormalizeCode(code); name = name?.Trim(); nameEn = BilingualText.Normalize(nameEn); descriptionEn = BilingualText.Normalize(descriptionEn);
         category = EquipmentTypePolicy.NormalizeText(category); description = EquipmentTypePolicy.NormalizeText(description);
         reason = EquipmentTypePolicy.NormalizeText(reason);
         var key = Key(http);
         if (key == null) return await Fail(400, "invalid_idempotency_key");
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            JsonSerializer.Serialize(new { action, id, code, name, category, description, status, reason, version }))));
+            JsonSerializer.Serialize(new { action, id, code, name, nameEn, category, description, descriptionEn, status, reason, version }))));
         var db = http.RequestServices.GetRequiredService<PoseidonDbContext>();
 
         async Task<IResult?> Replay()
@@ -268,10 +269,10 @@ public static class EquipmentTypeEndpoints
             switch (operation)
             {
                 case Operation.Create:
-                    db.EquipmentTypes.Add(new EquipmentType { TenantId = actor.TenantId, Id = resource, Code = code!, Name = name!, Category = category, Description = description });
+                    db.EquipmentTypes.Add(new EquipmentType { TenantId = actor.TenantId, Id = resource, Code = code!, Name = name!, NameEn = nameEn, Category = category, Description = description, DescriptionEn = descriptionEn });
                     break;
                 case Operation.Update:
-                    target!.Name = name!; target.Category = category; target.Description = description;
+                    target!.Name = name!; target.NameEn = nameEn; target.Category = category; target.Description = description; target.DescriptionEn = descriptionEn;
                     target.Revision = checked(target.Revision + 1);
                     break;
                 case Operation.Status:

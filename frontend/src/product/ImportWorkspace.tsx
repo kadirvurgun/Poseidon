@@ -16,6 +16,7 @@ import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { useSavedSteps } from './FormField';
+import { EntityGrid, type GridColumn, type GridCommand } from '../components/patterns';
 export function ImportWorkspace({ vessel }: {
     vessel: string;
 }) {
@@ -352,6 +353,17 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
     const categories: Record<string, string> = { vessel: localizedText(en, "pairs.m_e50c79dfa3d76f1e"), crew: localizedText(en, "pairs.m_9c7ff80bf1b60400"), certificate: localizedText(en, "pairs.m_02399e1be0969887"), equipment: localizedText(en, "pairs.m_77e9d3d4c2e4b44f") };
     const states: Record<string, string> = { Uploaded: localizedText(en, "pairs.m_6133f2807eb3bb7a"), MappingDraft: localizedText(en, "pairs.m_f85304d8cbfd1637"), Previewed: localizedText(en, "pairs.m_610b9a387569e88f"), Committed: localizedText(en, "pairs.m_7eec2adba8b1cdfb") };
     const unknown = localizedText(en, "pairs.m_49138f2831bf4262");
+    type HistoryRow = NonNullable<typeof historyRows>['items'][number];
+    const openBatch = (batchId: string) => navigate(`/app/excel-migration/${vessel}?batch=${batchId}`);
+    // An unknown category or state reads "unknown", never a finished import.
+    const historyColumns: GridColumn<HistoryRow>[] = [
+        { key: 'category', header: localizedText(en, "pairs.m_ef14a663489ac744"), value: r => categories[r.category] ?? unknown, sortable: true, keep: true,
+            filter: { kind: 'select', options: Object.values(categories).map(c => ({ value: c, label: c })) } },
+        { key: 'state', header: localizedText(en, "pairs.m_ac8b056f75c10eff"), value: r => states[r.state] ?? unknown, sortable: true, keep: true,
+            filter: { kind: 'select', options: Object.values(states).map(s => ({ value: s, label: s })) } },
+        { key: 'rows', header: localizedText(en, "pairs.m_274815d2f018c787"), value: r => r.rowCount, sortable: true, align: 'end' },
+    ];
+    const historyCommands: GridCommand<HistoryRow>[] = [{ key: 'view', kind: 'view', disabledReason: () => uncertain ? localizedText(en, "pairs.m_8d3be7060bddc2fb") : busy ? localizedText(en, "pairs.m_f48dadd623857e2a") : null, run: rows => { if (rows[0]) openBatch(rows[0].id); } }];
     // DESIGN-D6-20261206 (IceAktarma): wizard position from the batch state the server returned; an unknown state leaves every step unknown.
     const knownState = !batch || Object.hasOwn(states, batch.state);
     const stage: ImportStage | null = !knownState ? null : !batch ? (file ? 'upload' : 'template') : batch.state === 'Committed' || outcome ? 'commit' : preview ? (preview.rejectedRows > 0 ? 'validate' : 'commit') : 'map';
@@ -385,8 +397,12 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
       {outcome && <p role="status">{localizedText(en, "pairs.m_1711996faa5ba3d5")}: {outcome.importedRows} · {localizedText(en, "pairs.m_d866166a42c4849e")}</p>}
     </>}
     <section aria-label={localizedText(en, "pairs.m_31fde46f68bd6c52")}><h2>{localizedText(en, "pairs.m_e015b30e062ea3ac")}</h2>
-      {!historyRows ? <p>{localizedText(en, "pairs.m_fbed5be382131c38")}</p> : historyRows.items.length === 0 ? <p>{localizedText(en, "pairs.m_2e3c113f32294ec7")}</p> : <ul>{historyRows.items.map(r => <li key={r.id}><button disabled={busy || uncertain} onClick={() => navigate(`/app/excel-migration/${vessel}?batch=${r.id}`)}>{categories[r.category] ?? unknown} · {states[r.state] ?? unknown} · {r.rowCount}</button></li>)}</ul>}
-      <button disabled={busy || historyOffset === 0} onClick={() => setHistoryOffset(x => x - 25)}>{localizedText(en, "pairs.m_4491d86d2190518e")}</button><button disabled={busy || !historyRows?.hasMore} onClick={() => setHistoryOffset(x => x + 25)}>{localizedText(en, "pairs.m_2ed0722a8f770d97")}</button>
+      {/* UXF-09: the import history in the standard grid; View opens the batch. The server pages the history (25 per page). */}
+      <EntityGrid id="import-history" label={localizedText(en, "pairs.m_31fde46f68bd6c52")} columns={historyColumns} rows={historyRows?.items ?? []} rowKey={r => r.id}
+        rowLabel={r => `${categories[r.category] ?? unknown} · ${states[r.state] ?? unknown}`} selection="single" commands={historyCommands} language={language}
+        onOpen={r => { if (!busy && !uncertain) openBatch(r.id); }} loading={!historyRows} exportName="import-history"
+        emptyText={historyRows ? localizedText(en, "pairs.m_2e3c113f32294ec7") : localizedText(en, "pairs.m_fbed5be382131c38")}
+        footer={<div className="entity-grid__footer"><button disabled={busy || historyOffset === 0} onClick={() => setHistoryOffset(x => x - 25)}>{localizedText(en, "pairs.m_4491d86d2190518e")}</button><button disabled={busy || !historyRows?.hasMore} onClick={() => setHistoryOffset(x => x + 25)}>{localizedText(en, "pairs.m_2ed0722a8f770d97")}</button></div>}/>
     </section>
   </>;
 }

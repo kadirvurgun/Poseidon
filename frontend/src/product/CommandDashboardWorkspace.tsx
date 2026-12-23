@@ -11,6 +11,7 @@ import { RENEWAL_STATES } from './CertificateRenewalWorkflowPanel'
 import { planningCopy } from './crew-planning-shared'
 import { declarationLabels } from './certificate-metadata'
 import { CopilotPanel, CustomerValuePanel, SafetyCulturePanel } from './KnowledgePanels'
+import { CopilotChatPage } from './CopilotChat'
 import { cargoSection, CargoRecordsPanel, cargoWord } from './CargoRecordsPanel'
 import { ruleCopyOf, RuleLine, rulesHref } from './CompanyRuleParts'
 import { CyberRecordsPanel, cyberSections, cyberWord } from './CyberRecordsPanel'
@@ -204,6 +205,8 @@ function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps &
     filter: scope !== 'TENANT' && <VesselFilter id="command-vessel" language={language} vessels={data.vessels} value={data.vesselId} onChange={id => onNavigate(id ? `${path}?vessel=${id}` : path)}/> }
   const fleet = Fleet && <><ContextLine language={language} details={page.full}>{page.line}</ContextLine><Fleet language={language} go={onNavigate} fallback={vesselChoice}/></>
   if (scope === 'VESSEL_REQUIRED' && !data.vesselId) return fleet || grid || vesselChoice
+  // UXF-01: the assistant page is the conversation itself, full width; the side panel of every page shows the same one.
+  if (data.screenId === 'poseidon-copilot') return <CopilotChatPage language={language} vessel={data.vesselId} onNavigate={onNavigate}/>
   if (recordPage && readable && data.vesselId && record?.record) {
     const vessel = data.vesselId, kinds = shipOwn.length > 0 ? screenKinds(data.screenId) : [], kind = kinds.find(k => k === record.kind) ?? kinds[0]
     const nav: RecordNav = { record: record.record, mode: record.mode, go: onNavigate, href: (id, mode) => recordHref(path, window.location.search, vessel, id, mode), back: recordListHref(path, window.location.search) }
@@ -241,8 +244,8 @@ function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps &
     {dashboardScreens.includes(data.screenId) && <KpiStrip data-testid="dashboard-kpis" label={insightsCopy[language].keyFigures} items={dashboardFigures(data, t, c, language)}/>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
     {data.screenId === 'admin-dashboard' && <SettingsHub language={language} onNavigate={onNavigate}/>}
-    {(data.screenId === 'poseidon-copilot' || data.screenId === 'regulatory-ai-governance') && <><MachineBoundaries f={followUp[language]}/>
-      <CopilotPanel key={data.screenId + data.vesselId} ask={data.screenId === 'poseidon-copilot'} vessel={data.vesselId} language={language} onNavigate={onNavigate}/></>}
+    {data.screenId === 'regulatory-ai-governance' && <><MachineBoundaries f={followUp[language]}/>
+      <CopilotPanel key={data.screenId + data.vesselId} ask={false} vessel={data.vesselId} language={language} onNavigate={onNavigate}/></>}
     {data.screenId === 'customer-value' && <CustomerValuePanel language={language} onNavigate={onNavigate}/>}
     {/* Sefer merkezi: the voyages of every ship, or of the chosen one, come first; the work list and the sections follow. */}
     {data.screenId === 'operations-workspace' && <VoyageGrid key={data.vesselId} path="/app/voyage-live" vessel={data.vesselId} language={language} go={onNavigate} fallback={null}/>}

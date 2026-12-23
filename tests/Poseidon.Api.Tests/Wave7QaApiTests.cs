@@ -95,7 +95,8 @@ public sealed partial class DirectoryWorkspaceTests
         using var author = Client(authorHost); using var approver = Client(approverHost); using var own = Client(ownHost); await Token(author); await Token(approver); await Token(own);
         var (company, employment, _) = await HrActiveEmployment(author, approver); var type = await HrActiveLeaveType(author, approver, company, "CompanyLedger");
         var link = await HrJson(await HrSend(author, "hr/person-accounts", new { employmentId = employment, accountId = HrEditor })); var linkPath = $"person-accounts/{link.GetProperty("id").GetGuid()}";
-        link = await HrStep(approver, linkPath + "/decision", link, "Approve");
+        await HrLinkPrecondition(HrApprover, active: true); await HrLinkPrecondition(actorId, active: false); // NP-01/02 safety QA6: HR precondition of a link approval
+        link = await HrStep(approver, linkPath + "/decision", link, "Approve"); await HrEndLinkPrecondition(HrApprover);
         Assert.Equal("separation_of_duties", await HrStepRefused(own, linkPath + "/status", link, "End", HttpStatusCode.Forbidden, "Other"));
         Assert.Empty(HrActions(Assert.Single((await HrGet(own, $"hr/person-accounts?employmentId={employment}")).GetProperty("items").EnumerateArray())));
         Assert.Equal("Ended", (await HrStep(approver, linkPath + "/status", link, "End", "Other")).GetProperty("state").GetString());

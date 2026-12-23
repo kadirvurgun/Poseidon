@@ -9,6 +9,7 @@ import { listStateNow, pathOpener } from './operation-record-route'
 import { spareHref, spareSteps } from './critical-spares-steps'
 import { criticalSpareApi, requisitionStates, type CriticalSpare, type Requisition, type SupplyVessel } from './critical-spares-api'
 import { ListSection, Panel, Read, word, type Copy, type Go } from './technical-screens-view'
+import { PurchasingLink } from './PurchasingLink'
 
 // OP-02 (docs/analysis/product-ux-gap-20261211.md §2.2): the technical lists open on every vessel in the reader's scope. A row opens its
 // vessel's page, where every record, form and decision stays vessel-scoped as before; New asks for a vessel the server marks writable.
@@ -60,7 +61,7 @@ export function FleetSpares({ x, go, id, target }: Props & { id: string; target:
   ]
   // The stock view keeps its card; the two registers are the grid itself.
   const Frame = id === 'inventory-stock' ? Panel : ListSection
-  return <Read load={load} x={x}>{list => <Frame title={x.s.list}>
+  return <Read load={load} x={x}>{list => <Frame title={x.s.list}>{id === 'inventory-stock' && <PurchasingLink to="stock-ledger" go={go}/>}
     <OperationGrid id={id} label={x.s.list} language={x.language} rows={list.items} vessels={list.vessels} columns={columns} rowLabel={s => `${s.definition.partNumber} ${s.vesselCode}`}
       truncated={list.truncated} onOpen={s => go(target(s.vesselId, s.id))} onNew={vessel => go(`/app/critical-spares/${vessel}?new=1&list=all`)} onVessel={vessel => go(target(vessel))} extraCommands={spareSteps(x.language, (s, mode) => go(spareHref(s.vesselId, s.id, mode, true, listStateNow(null))))}/></Frame>}</Read>
 }
@@ -77,7 +78,7 @@ export function FleetOrders({ x, go, target }: Props & { target: (vessel: string
     // Purchase orders belong to the ERP; an approved export reference is never shown as an order.
     { key: 'order', header: x.s.orderState, value: r => r.state, cell: r => r.state === 'APPROVED_FOR_ERP_EXPORT' ? <Badge tone="warning" data-state="UNKNOWN">{x.t.unknown}</Badge> : x.s.notOrdered },
   ]
-  return <><p className="technical-banner" role="note">{x.c.erpBoundary}</p>
+  return <><p className="technical-banner" role="note">{x.c.erpBoundary}</p><PurchasingLink to="purchase-orders" go={go}/>
     <Read load={load} x={x}>{list => <Panel title={x.s.list}>
       <OperationGrid id="supplier-order-tracking" label={x.s.list} language={x.language} rows={list.items} vessels={list.vessels} columns={columns} rowLabel={r => `${r.partNumber} ${r.vesselCode}`}
         truncated={list.truncated} onOpen={r => go(target(r.vesselId))} onNew={null}/></Panel>}</Read></>

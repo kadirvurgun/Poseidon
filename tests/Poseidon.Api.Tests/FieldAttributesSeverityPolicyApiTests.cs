@@ -72,8 +72,15 @@ public sealed partial class DirectoryWorkspaceTests
             var created = await RiskOk<SafetyEventDto>(await Send(c, SafetyPath(), new SafetyEventCreateCommand(Guid.NewGuid(), SafetyEventPolicy.Named, NearMiss(DateTimeOffset.UtcNow.AddHours(-2)))));
             var submitted = await RiskOk<SafetyEventDto>(await Send(c, SafetyPath($"/{created.Id}/submit"), new SafetyEventSubmitCommand(created.Version, created.Hash)));
             SafetyActor(host.Services, lead, SafetyPermissions); await Token(c);
-            return await RiskOk<SafetyEventDto>(await Send(c, SafetyPath($"/{created.Id}/triage"),
+            var triaged = await RiskOk<SafetyEventDto>(await Send(c, SafetyPath($"/{created.Id}/triage"),
                 new SafetyEventTriageCommand(submitted.Version, "TRIAGE", severity, "NO", "FICTIONAL triage for the severity policy test")));
+            // NP-01: an assessment below what the reporter claimed counts only after a second person, who is not the reporter, confirmed it.
+            if ((await Changes(c, ReadinessEasingPolicy.SafetyEvent, SeedVessel.Id, created.Id)).Waiting)
+            {
+                Assert.True((await Blockers()).Items.Single(b => b.EventId == created.Id).Waiting); await AssertCode(await ConfirmChange(c, ReadinessEasingPolicy.SafetyEvent, SeedVessel.Id, created.Id), HttpStatusCode.Forbidden, "separation_of_duties");
+                SafetyActor(host.Services, Guid.NewGuid(), SafetyPermissions); await Token(c); await ConfirmedChange(c, ReadinessEasingPolicy.SafetyEvent, SeedVessel.Id, created.Id);
+            }
+            return triaged;
         }
         async Task<SafetyEventBlockerSnapshot> Blockers()
         {

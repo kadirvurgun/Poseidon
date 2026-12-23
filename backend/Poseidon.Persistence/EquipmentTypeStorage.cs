@@ -11,8 +11,12 @@ public sealed class EquipmentType : ITenantEntity
     public Guid Id { get; set; }
     public required string Code { get; set; }
     public required string Name { get; set; }
+    // UXF-02: optional English wording of the name; null = not recorded.
+    public string? NameEn { get; set; }
     public string? Category { get; set; }
     public string? Description { get; set; }
+    // UXF-08: optional English wording of the description; null = not recorded.
+    public string? DescriptionEn { get; set; }
     public string Status { get; set; } = "Active";
     public DateTimeOffset? StatusChangedAt { get; set; }
     public string? StatusReason { get; set; }
@@ -39,8 +43,10 @@ public static class EquipmentTypeStorage
             b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasDatabaseName("IX_EquipmentTypes_Code");
             b.Property(x => x.Code).HasMaxLength(40);
             b.Property(x => x.Name).HasMaxLength(200);
+            b.Property(x => x.NameEn).HasMaxLength(200);
             b.Property(x => x.Category).HasMaxLength(100);
             b.Property(x => x.Description).HasMaxLength(1000);
+            b.Property(x => x.DescriptionEn).HasMaxLength(1000);
             b.Property(x => x.Status).HasMaxLength(16).HasDefaultValue("Active");
             b.Property(x => x.StatusReason).HasMaxLength(500);
             b.Property(x => x.Version).IsRowVersion();

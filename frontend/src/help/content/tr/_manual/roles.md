@@ -19,7 +19,7 @@ Başmühendis ve Teknik Müfettiş ekipman hiyerarşisini ve kritik ekipman kayd
 Mürettebat kendine atanan görevleri Bugün sayfasından yürütür, gerektiğinde kanıt ekler ve başkasının doğrulanmış kaydını asla değiştirmez (13.03 §6). Güverte ve makine günlükleri gerçek zamanlı ve kronolojik tutulur. Brifing onayları, tanıtım ve eğitim kayıtları doğru rol bağlamında tamamlanır. Çevrimdışı çalışırken eşitleme durumunu kontrol edin; çakışma çıkarsa kendi kaydınızın otomatik kazanacağını varsaymayın.
 
 ## Römorkör Operasyon Koordinatörü / Kara Operasyonları
-Koordinatör her talebi İş girişi ile yapılandırır (yardım edilen gemi, iş tipi, zaman aralığı, gereken yetenek), İş panosunda çakışma ve hazırlığı izler ve römorkör ataması önerir (13.03 §7). Koordinatör Römorkör Kaptanının gemideki emniyet kararını asla geçersiz kılmaz. Biten işlerde kanıt bütünlüğü, duruş, olay ve geçmiş kayıtları izlenir.
+Koordinatör her talebi İş girişi ile yapılandırır (yardım edilen gemi, iş tipi, zaman aralığı, gereken yetenek), İş panosunda çakışma ve hazırlığı izler ve römorkör ataması önerir (13.03 §7). Koordinatör Römorkör Kaptanının gemideki emniyet kararını asla geçersiz kılmaz. Biten işlerde kanıt bütünlüğü, duruş, olay ve geçmiş kayıtları izlenir. Karadaki satın alma, insan kaynakları ve yönetim sayfaları da bu bölümde listelenir.
 
 ## Mevzuat / Güvence
 Mevzuat kullanıcısı resmi ve sürümlü kaynakları yürürlük tarihi ve yaşam döngüsüyle kayda alır, uygulanabilirliği bağlam girdileriyle değerlendirir ve kritik veri bilinmiyorsa sonucu REVIEW_REQUIRED olarak bırakır (13.03 §8). Gereksinim → kontrol → kanıt → doğrulama zincirinde sahipsiz kayıt bırakılmaz. Klas, bayrak, şirket ve yerel kurallar birbirinin yerine varsayılmaz.

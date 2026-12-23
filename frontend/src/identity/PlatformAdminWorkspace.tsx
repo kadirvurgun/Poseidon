@@ -3,6 +3,7 @@ import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
 import { DefinitionFacts, DefinitionGrid, DefinitionPanel } from '../components/patterns/DefinitionGrid'
 import { usePatternText } from '../components/patterns/text'
+import { RecordFormActions, RecordFormSection } from '../components/patterns/RecordForm'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import { useAppLanguage, type Locale } from '../i18n'
 import { ApiError } from '../product/api'
@@ -100,13 +101,12 @@ function ModeSection({ t, shared, data, disabled, run }: { t: Copy; shared: Shar
   return <section className="identity-section" aria-labelledby="platform-mode">
     <h2 id="platform-mode">{t.modeTitle}</h2>
     <p>{t.currentMode} <Badge tone="info" data-mode={settings.tenancyMode}>{settings.tenancyMode === 'MultiTenant' ? t.multi : t.single}</Badge></p>
-    <fieldset className="identity-form" disabled={disabled}>
-      <legend className="identity-label">{t.modeLegend}</legend>
+    <div className="form-sheet identity-form"><RecordFormSection fieldset columns disabled={disabled} title={t.modeLegend}>
       {(['MultiTenant', 'SingleTenant'] as const).map(m => <label key={m} className="identity-choice" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', alignItems: 'start' }}>
         <input type="radio" name="tenancy-mode" value={m} checked={mode === m} onChange={() => { setMode(m); setConfirming(false) }}/>
         <span><strong>{m === 'MultiTenant' ? t.multi : t.single}</strong><br/><small className="identity-hint">{m === 'MultiTenant' ? t.multiExplain : t.singleExplain}</small></span>
       </label>)}
-      <div className="identity-field">
+      <div className="form-field identity-field">
         <label htmlFor="platform-default">{t.defaultTenant}</label>
         <select id="platform-default" value={defaultTenant} onChange={e => { setDefaultTenant(e.target.value); setConfirming(false) }}>
           <option value="">{t.noDefault}</option>
@@ -114,14 +114,14 @@ function ModeSection({ t, shared, data, disabled, run }: { t: Copy; shared: Shar
         </select>
         <small className="identity-hint">{t.defaultHint}</small>
       </div>
-    </fieldset>
+    </RecordFormSection></div>
     {blocked && <p role="alert" className="identity-alert" data-code="tenancy_multiple_tenants">{t.code_tenancy_multiple_tenants}</p>}
-    {changed && !confirming && <div className="identity-actions"><Button type="button" disabled={disabled || blocked} onClick={() => setConfirming(true)}>{t.reviewChange}</Button></div>}
+    {changed && !confirming && <RecordFormActions label={t.modeTitle} submit={<Button type="button" disabled={disabled || blocked} onClick={() => setConfirming(true)}>{t.reviewChange}</Button>}/>}
     {changed && confirming && <div role="alertdialog" aria-labelledby="platform-confirm-title" aria-describedby="platform-confirm-body" className="identity-note">
       <p id="platform-confirm-title"><strong>{t.confirmTitle}</strong></p>
       <p id="platform-confirm-body">{mode !== settings.tenancyMode ? mode === 'MultiTenant' ? t.confirmToMulti : t.confirmToSingle : t.confirmDefault}</p>
-      <div className="identity-actions"><Button type="button" disabled={disabled} onClick={() => void save()}>{t.confirm}</Button>
-        <Button type="button" variant="outline" onClick={() => setConfirming(false)}>{shared.cancel}</Button></div>
+      <RecordFormActions label={t.confirmTitle} start={<Button type="button" variant="outline" onClick={() => setConfirming(false)}>{shared.cancel}</Button>}
+        submit={<Button type="button" disabled={disabled} onClick={() => void save()}>{t.confirm}</Button>}/>
     </div>}
   </section>
 }
@@ -149,9 +149,9 @@ function TenantsSection({ t, shared, data, disabled, run }: { t: Copy; shared: S
   }
   const isDefault = (x: PlatformTenant) => settings.defaultTenantId === x.id ? <Badge tone="info">{t.defaultBadge}</Badge> : null
   const failure = problem && <p role="alert" className="identity-alert">{problem}</p>
-  const buttons = (submit: string, cancel: () => void) => <div className="identity-actions definition-panel__actions"><Button type="button" variant="outline" onClick={cancel}>{shared.cancel}</Button>
-    <Button type="submit" disabled={disabled}>{submit}</Button></div>
-  const nameField = <div className="identity-field"><label htmlFor="tenant-name">{t.tenantName}</label>
+  const buttons = (submit: string, cancel: () => void) => <RecordFormActions label={submit} start={<Button type="button" variant="outline" onClick={cancel}>{shared.cancel}</Button>}
+    submit={<Button type="submit" disabled={disabled}>{submit}</Button>}/>
+  const nameField = <div className="form-field identity-field"><label htmlFor="tenant-name">{t.tenantName}</label>
     <input id="tenant-name" value={name} maxLength={200} onChange={e => setName(e.target.value)}/></div>
   const panel = mode === 'new' ? <DefinitionPanel title={t.createTitle} eyebrow={t.tenantsTitle} onClose={close}>{failure}
       <form className="form-sheet identity-form" aria-label={t.createTitle} onSubmit={e => { e.preventDefault(); void create() }}>

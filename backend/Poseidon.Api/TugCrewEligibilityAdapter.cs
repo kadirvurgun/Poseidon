@@ -32,7 +32,7 @@ public sealed class CrewEligibilityTugCompetenceSource(ICrewEligibilityEvaluator
             return [.. TugCrewCompetencePolicy.Criteria.Select(c => Unknown(c, Reason(evaluation.Reasons, "NoCrewEvaluated")))];
         return [
             MinimumManning(evaluation),
-            FromGaps(TugCrewCompetencePolicy.Credential, evaluation.Members, CrewRequirementTypes.CredentialBacked),
+            Credential(evaluation.Members),
             FromGaps(TugCrewCompetencePolicy.TowageCompetence, evaluation.Members, t => t == CrewRequirementTypes.Competence),
             FromGaps(TugCrewCompetencePolicy.Familiarization, evaluation.Members, t => t == CrewRequirementTypes.Familiarization),
             WorkRest(evaluation.Members)
@@ -46,6 +46,14 @@ public sealed class CrewEligibilityTugCompetenceSource(ICrewEligibilityEvaluator
         CrewEligibilityStates.NotEligible => new(TugCrewCompetencePolicy.MinimumManning, TugReadinessEngine.Fail, Reason(e.Reasons, "SharedEngineNotEligible"), true),
         _ => Unknown(TugCrewCompetencePolicy.MinimumManning, Reason(e.Reasons, "SharedEngineReviewRequired"))
     };
+
+    // Every member needs a medical requirement of the position (58.04): an engine that was never asked about fitness has not answered it, also when all other papers are in order.
+    private static TugCrewCriterion Credential(CrewEligibilityResult[] members)
+    {
+        var found = FromGaps(TugCrewCompetencePolicy.Credential, members, CrewRequirementTypes.CredentialBacked);
+        return found.Result is TugReadinessEngine.Pass or TugReadinessEngine.Condition && CrewEligibilityPolicy.WithoutMedical(members).FirstOrDefault() is { } open
+            ? new(TugCrewCompetencePolicy.Credential, TugReadinessEngine.Unknown, "MedicalRequirementNotConfigured", false, open.PositionId) : found;
+    }
 
     private static TugCrewCriterion FromGaps(string criterion, CrewEligibilityResult[] members, Func<string, bool> type)
     {

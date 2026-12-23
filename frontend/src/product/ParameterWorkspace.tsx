@@ -4,22 +4,24 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination, EnterpriseSearchField, EnterpriseToolbar, RefreshButton } from './EnterprisePatterns'
+import { EnterprisePageHeader, EnterprisePagination, RefreshButton } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
 import { useAdminCommand } from './UserAdminWorkspace'
 import { CompanyRulesPanel } from './CompanyRulesPanel'
+import { UsageHealthPanel } from './UsageHealthPanel'
 import { ChangeDetail, DefinitionDetail, DraftForm } from './ParameterPanels'
-import { EffectiveView, RevisionBadge, RiskBadge, ScopeView, StatusBadge, ValueView, When, parameterCopy, word, type Copy } from './parameter-view'
+import { RevisionBadge, RiskBadge, ScopeView, ValueView, When, parameterCopy, word, type Copy } from './parameter-view'
+import { ParameterGrid, filterGrid, gridHref } from './ParameterGrid'
+import { ParameterSchedule } from './ParameterSchedule'
+import { parameterName } from './parameter-catalog'
 import { classifications, inventoryStatuses, parameterApi, parameterKey, risks, sendParameter, type Change, type ChangePage, type ChangeSummary, type Definition, type Inventory,
   type InventoryItem } from './parameter-api'
 import './parameter.css'
 import { DetailDrawer, DrawerLayout } from '../components/manage'
-import { DataTable } from '../components/patterns/DataTable'
 import { SystemValue } from '../components/CodeLabel'
-import { documentTitle, parameterTitle, selectorLabel } from './parameter-presentation'
-import { codeLabel } from '../lib/code-label'
+import { documentTitle } from './parameter-presentation'
 import { TechnicalDetails } from '../components/TechnicalDetails'
 import { navigateTo } from './app-navigation';
 import { leaveThen } from './leave-guard';
@@ -33,7 +35,7 @@ const pageSize = 25
 export type InventoryQuery = { q: string; owner: string; risk: string; kind: string; status: string; offset: number }
 const emptyQuery: InventoryQuery = { q: '', owner: '', risk: '', kind: '', status: '', offset: 0 }
 export type ParameterRoute = { invalid: boolean } & (
-  { view: 'inventory'; query: InventoryQuery } | { view: 'definition'; key: string } | { view: 'new'; key: string; change: string | null; revision: string | null } |
+  { view: 'inventory'; query: InventoryQuery } | { view: 'definition'; key: string } | { view: 'new'; key: string; change: string | null; revision: string | null; reset: boolean } |
   { view: 'changes'; all: boolean; offset: number } | { view: 'change'; id: string } | { view: 'schedule'; offset: number } | { view: 'registry' } | { view: 'consumers' } | { view: 'rules' })
 const tabs = ['inventory', 'changes', 'schedule', 'registry', 'consumers', 'rules'] as const
 const tabHref = (tab: typeof tabs[number]) => tab === 'inventory' ? base : `${base}/${tab}`
@@ -53,9 +55,11 @@ export function readParameterRoute(href: string): ParameterRoute {
       known(query.status, inventoryStatuses) ? { view: 'inventory', query, invalid: false } : invalid
   }
   if (section === 'definitions' && parameterKey(id) && only()) return { view: 'definition', key: id, invalid: false }
-  if (section === 'new' && parameterKey(id) && only('change', 'revision')) {
-    const change = p.get('change'), revision = p.get('revision')
-    return (change === null) === (revision === null) && (change === null || isGuid(change) && isGuid(revision)) ? { view: 'new', key: id, change, revision, invalid: false } : invalid
+  if (section === 'new' && parameterKey(id) && only('change', 'revision', 'reset')) {
+    // UXF-03: reset=1 opens the proposal with the default value filled in; it never combines with a copied revision.
+    const change = p.get('change'), revision = p.get('revision'), reset = p.get('reset')
+    return (change === null) === (revision === null) && (change === null || isGuid(change) && isGuid(revision)) && (reset === null || reset === '1' && change === null)
+      ? { view: 'new', key: id, change, revision, reset: reset === '1', invalid: false } : invalid
   }
   if (section === 'changes' && id === undefined && only('all', 'offset') && [null, '1'].includes(p.get('all'))) return { view: 'changes', all: p.get('all') === '1', offset, invalid: false }
   if (section === 'changes' && isGuid(id) && only()) return { view: 'change', id: id.toLowerCase(), invalid: false }
@@ -63,18 +67,9 @@ export function readParameterRoute(href: string): ParameterRoute {
   if ((section === 'registry' || section === 'consumers' || section === 'rules') && id === undefined && only()) return { view: section, invalid: false }
   return invalid
 }
-export function inventoryHref(q: InventoryQuery) {
-  const p = new URLSearchParams()
-  for (const k of ['q', 'owner', 'risk', 'kind', 'status'] as const) if (q[k].trim()) p.set(k, q[k].trim())
-  if (q.offset) p.set('offset', String(q.offset))
-  const s = p.toString()
-  return s ? `${base}?${s}` : base
-}
-export function filterInventory(items: InventoryItem[], q: InventoryQuery) {
-  const needle = q.q.trim().toLowerCase()
-  return items.filter(i => (!needle || i.key.toLowerCase().includes(needle)) && (!q.owner || i.ownerDomain === q.owner) && (!q.risk || i.risk === q.risk) &&
-    (!q.kind || i.classification === q.kind) && (!q.status || i.status === q.status))
-}
+export const inventoryHref = gridHref
+// UXF-03: the search also reads the business name and description in the reader's language; `owner` is the module group.
+export const filterInventory = (items: InventoryItem[], q: InventoryQuery, lang: AppLocale = 'en') => filterGrid(items, q, lang)
 
 type Loaded = { inventory: Inventory; page: ChangePage | null; change: Change | null; summary: ChangeSummary | null; definitions: Definition[] }
 
@@ -90,6 +85,7 @@ export function ParameterWorkspace() {
   const onDone = useCallback((body: unknown) => {
     const id = body && typeof body === 'object' && 'changeId' in body ? body.changeId : null
     // Receipt confirmed: a new proposal opens its own record, a decision re-reads the open one.
+    // UXF-03: a plan made on the change calendar stays on the calendar (the list is read again).
     if (route.view === 'new' && isGuid(id)) go(`${base}/changes/${id}`)
     else refresh()
   }, [route.view, go, refresh])
@@ -117,10 +113,10 @@ export function ParameterWorkspace() {
       if (item === undefined) throw new ApiError(404, 'resource_not_found')
       const implemented = item?.status === 'IMPLEMENTED'
       const [page, change, definitions] = await Promise.all([
-        route.view === 'changes' ? parameterApi.changes({ state: route.all ? '' : 'PENDING', offset: route.offset }, s) : route.view === 'schedule' ? parameterApi.changes({ state: 'SCHEDULED', offset: route.offset }, s)
+        route.view === 'changes' ? parameterApi.changes({ state: route.all ? '' : 'PENDING', offset: route.offset }, s) : route.view === 'schedule' ? parameterApi.changes({ state: 'PLANNED', offset: route.offset }, s)
           : route.view === 'definition' && implemented ? parameterApi.changes({ key: route.key }, s) : null,
         route.view === 'change' ? parameterApi.change(route.id, s) : route.view === 'new' && route.change ? parameterApi.change(route.change, s) : null,
-        route.view === 'registry' || route.view === 'consumers' || implemented ? parameterApi.definitions(s) : []])
+        route.view === 'registry' || route.view === 'consumers' || route.view === 'schedule' || implemented ? parameterApi.definitions(s) : []])
       if (change && route.view === 'new' && (change.key !== route.key || !change.revisions.some(r => r.id === route.revision))) throw new ApiError(404, 'resource_not_found')
       const summary = change && route.view === 'change' ? await parameterApi.exactChange(change, s) : null
       return { inventory, page, change, summary, definitions }
@@ -153,27 +149,27 @@ export function ParameterWorkspace() {
         <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : t.error}</p>
         {error.code !== 'invalid_route' && error.status !== 403 && <Button type="button" variant="outline" onClick={refresh}>{t.retry}</Button>}</div>}
       {!loading && !error && data && <>
-        {route.view === 'inventory' && <InventoryList key={window.location.search} t={t} lang={lang} inventory={data.inventory} query={route.query} move={move}/>}
+        {route.view === 'inventory' && <ParameterGrid key={window.location.search} t={t} lang={lang} inventory={data.inventory} query={route.query} move={move}/>}
         {item && (route.view === 'definition' || route.view === 'new') && <DrawerLayout
-          list={<InventoryList t={t} lang={lang} inventory={data.inventory} query={{ ...emptyQuery, offset: pageOf(data.inventory, item.key) }} move={move} selected={item.key} compact/>}
-          drawer={<DetailDrawer eyebrow={t.tab_inventory} title={parameterTitle(item.key)} onClose={() => move(base)} data-testid="parameter-drawer">
+          list={<ParameterGrid t={t} lang={lang} inventory={data.inventory} query={{ ...emptyQuery, offset: pageOf(data.inventory, item.key) }} move={move} selected={item.key} compact/>}
+          drawer={<DetailDrawer eyebrow={t.tab_inventory} title={parameterName(item.key, lang)} onClose={() => move(base)} data-testid="parameter-drawer">
         {route.view === 'definition' && <DefinitionDetail t={t} lang={lang} item={item} inventory={data.inventory} definition={definition ?? null} page={data.page} disabled={offline || cmd.busy} move={move}/>}
         {route.view === 'new' && (item.writable && definition && data.inventory.canDraft
           ? <DraftForm t={t} lang={lang} item={item} definitionVersion={definition.definitionVersion} canResolve={data.inventory.canResolve} change={data.change}
-              revision={data.change?.revisions.find(r => r.id === route.revision) ?? null} disabled={disabled} run={cmd.run} move={move}/>
+              revision={data.change?.revisions.find(r => r.id === route.revision) ?? null} reset={route.reset} actorId={user?.actorId ?? null} disabled={disabled} run={cmd.run} move={move}/>
           : <p role="alert" data-state="not-editable">{item.writable ? t.cannotDraft : t.notEditable}</p>)}
           </DetailDrawer>}/>}
         {route.view === 'changes' && data.page && <ChangeList t={t} lang={lang} page={data.page} inventory={data.inventory} heading={route.all ? t.allChanges : t.pendingChanges}
           empty={route.all ? t.noChanges : t.noPending} move={move} href={offset => `${base}/changes?${route.all ? 'all=1&' : ''}offset=${offset}`}
           action={<Button type="button" variant="outline" size="sm" onClick={() => move(route.all ? `${base}/changes` : `${base}/changes?all=1`)}>{route.all ? t.pendingChanges : t.allChanges}</Button>}/>}
-        {route.view === 'schedule' && data.page && <>
-          <p data-state="not-configured">{t.scheduleLimit}</p>
-          <ChangeList t={t} lang={lang} page={data.page} inventory={data.inventory} heading={t.tab_schedule} empty={t.noScheduled} move={move} href={offset => `${base}/schedule?offset=${offset}`}/></>}
+        {route.view === 'schedule' && data.page && <ParameterSchedule key={reload} t={t} lang={lang} page={data.page} inventory={data.inventory} definitions={data.definitions}
+          actorId={user?.actorId ?? null} disabled={disabled} run={cmd.run} move={move} href={offset => `${base}/schedule?offset=${offset}`}/>}
         {data.change && route.view === 'change' && <ChangeDetail t={t} lang={lang} change={data.change} summary={data.summary} item={changeItem ?? null} inventory={data.inventory}
           actorId={user?.actorId ?? null} disabled={disabled} run={cmd.run} move={move}/>}
         {route.view === 'registry' && <Registry t={t} lang={lang} inventory={data.inventory} move={move}/>}
         {route.view === 'rules' && <CompanyRulesPanel language={lang} user={user} offline={offline}/>}
-        {route.view === 'consumers' && <Consumers t={t} inventory={data.inventory} definitions={data.definitions} move={move}/>}
+        {/* UXF-06: "Kullanım sağlığı" counts real use (sign-ins, changes per module and person) instead of unknown parameter heartbeats. */}
+        {route.view === 'consumers' && <UsageHealthPanel language={lang} offline={offline}/>}
       </>}
       </>
     </main>
@@ -183,58 +179,6 @@ export function ParameterWorkspace() {
 type Move = (href: string) => void
 // The page of the inventory that holds one key (the list next to the drawer opens there).
 const pageOf = (inventory: Inventory, key: string) => Math.max(0, Math.floor(inventory.items.findIndex(i => i.key === key) / pageSize) * pageSize)
-// DESIGN-D6-20261206 (Parametreler): the definition list; `compact` is the narrow list next to the editing drawer (name, risk, state).
-function InventoryList({ t, lang, inventory, query, move, selected, compact = false }: { t: Copy; lang: AppLocale; inventory: Inventory; query: InventoryQuery; move: Move
-  selected?: string; compact?: boolean }) {
-  const [form, setForm] = useState(query)
-  const owners = [...new Set(inventory.items.map(i => i.ownerDomain))].sort()
-  const matches = filterInventory(inventory.items, query), shown = matches.slice(query.offset, query.offset + pageSize)
-  const select = (id: 'owner' | 'risk' | 'kind' | 'status', label: string, options: readonly string[], prefix: string) =>
-    <label htmlFor={`pm-${id}`}>{label}<select id={`pm-${id}`} value={form[id]} onChange={e => setForm(f => ({ ...f, [id]: e.target.value }))}><option value="">{t.all}</option>
-      {options.map(o => <option key={o} value={o}>{prefix ? word(t, prefix + o) : o}</option>)}</select></label>
-  // UAT2-DEFS-20261207 (PO 022): owner categories as chips above the filters; each chip is the same owner filter as the select.
-  const chips = !compact && owners.length > 1 && <div className="definition-grid__chips" role="group" aria-label={t.owner} data-testid="parameter-owner-chips">
-    {['', ...owners].map(o => <button key={o || 'all'} type="button" className="definition-grid__chip" aria-pressed={query.owner === o}
-      onClick={() => move(inventoryHref({ ...query, owner: o, offset: 0 }))}>
-      <span>{o ? documentTitle(inventory.items.find(i => i.ownerDomain === o)?.ownerDocument) ?? o : t.all}</span>
-      <span className="definition-grid__chip-count">{o ? inventory.items.filter(i => i.ownerDomain === o).length : inventory.items.length}</span></button>)}
-  </div>
-  const open = (key: string) => (event: { target: EventTarget }) => { if (!(event.target instanceof Element && event.target.closest('a, button, summary, details'))) move(`${base}/definitions/${key}`) }
-  return <>
-    {chips}
-    {!compact && <form role="search" aria-label={t.search} onSubmit={e => { e.preventDefault(); move(inventoryHref({ ...form, offset: 0 })) }}>
-      <EnterpriseToolbar>
-        <EnterpriseSearchField id="pm-q" label={t.search} maxLength={128} value={form.q} onChange={e => setForm(f => ({ ...f, q: e.target.value }))}/>
-        {select('owner', t.owner, owners, '')}{select('risk', t.risk, risks, 'risk_')}{select('kind', t.kind, classifications, 'kind_')}{select('status', t.status, inventoryStatuses, 'status_')}
-        <Button type="submit">{t.apply}</Button>
-      </EnterpriseToolbar>
-    </form>}
-    <section aria-label={t.tab_inventory}>
-      <h2>{t.tab_inventory} <small>· {t.total}: <span data-count="matches">{matches.length}</span> / {inventory.items.length}</small></h2>
-      {!inventory.canResolve && <p data-state="cannot-resolve">{t.cannotResolve}</p>}
-      {!compact && inventory.unreadable.length > 0 && <div role="alert" data-state="unreadable">
-        <p>{t.unreadable} <span data-count="unreadable">{inventory.unreadable.length}</span></p>
-        <TechnicalDetails language={lang}><bdi dir="ltr">{inventory.unreadable.join(', ')}</bdi></TechnicalDetails></div>}
-      {shown.length === 0 ? <p data-state="empty">{t.empty}</p> : <DataTable id="parameter-inventory" label={t.tab_inventory} language={lang}><div className="parameter-table"><table data-compact={compact || undefined}>
-        <thead><tr><th scope="col">{t.parameter}</th>{!compact && <><th scope="col">{t.owner}</th><th scope="col">{t.kind}</th><th scope="col">{t.risk}</th><th scope="col">{t.scope}</th></>}
-          <th scope="col">{t.status}</th>{!compact && <th scope="col">{t.effective}</th>}</tr></thead>
-        <tbody>{shown.map(i => <tr key={i.key} data-parameter={i.key} aria-selected={selected !== undefined ? i.key === selected : undefined} className="parameter-row" onClick={open(i.key)}>
-          <th scope="row"><Button type="button" variant="link" title={i.key} aria-current={i.key === selected ? 'true' : undefined} onClick={() => move(`${base}/definitions/${i.key}`)}>{parameterTitle(i.key)}</Button>
-            <span className="definition-grid__meta"><bdi dir="ltr">{i.key}</bdi></span></th>{!compact && <>
-          <td data-label={t.owner}>{documentTitle(i.ownerDocument) ?? t.notDeclared}
-            <TechnicalDetails language={lang}><bdi dir="ltr">{i.ownerDomain} · {i.ownerDocument ?? t.notDeclared} · {i.sourceLocator}</bdi></TechnicalDetails></td>
-          <td data-label={t.kind}>{word(t, 'kind_' + i.classification)}<br/><small>{i.valueType ? codeLabel(i.valueType, lang) : t.notDeclared}</small></td></>}
-          {!compact && <td data-label={t.risk}><RiskBadge t={t} risk={i.risk}/></td>}
-          {!compact && <td data-label={t.scope}>{i.allowedScopes.map(s => word(t, 'scope_' + s)).join(', ') || t.notDeclared}{i.requiredSelectors.length > 0 && <><br/><small title={i.requiredSelectors.join(', ')}>{i.requiredSelectors.map(name => selectorLabel(name, lang)).join(', ')}</small></>}</td>}
-          <td data-label={t.status}><StatusBadge t={t} item={i}/></td>
-          {!compact && <td data-label={t.effective}>{i.effective ? <EffectiveView t={t} lang={lang} effective={i.effective} unit={i.unit}/>
-            : i.managedAt ? <Button type="button" variant="link" onClick={() => move(i.managedAt!)}>{t.openOwner}</Button> : <span data-effective-state={i.effectiveState}>{word(t, 'state_' + i.effectiveState)}</span>}</td>}
-        </tr>)}</tbody></table></div></DataTable>}
-      <EnterprisePagination label={t.tab_inventory} previous={t.previous} next={t.next} previousDisabled={query.offset === 0} nextDisabled={query.offset + pageSize >= matches.length}
-        onPrevious={() => move(inventoryHref({ ...query, offset: Math.max(0, query.offset - pageSize) }))} onNext={() => move(inventoryHref({ ...query, offset: query.offset + pageSize }))}/>
-    </section>
-  </>
-}
 
 function ChangeList({ t, lang, page, inventory, heading, empty, move, href, action }: { t: Copy; lang: AppLocale; page: ChangePage; inventory: Inventory; heading: string; empty: string
   move: Move; href: (offset: number) => string; action?: ReactNode }) {
@@ -243,7 +187,7 @@ function ChangeList({ t, lang, page, inventory, heading, empty, move, href, acti
     {page.items.length === 0 ? <p data-state="empty">{empty}</p> : <ul className="parameter-cards">{page.items.map(c => {
       const item = inventory.items.find(i => i.key === c.key), unit = item?.unit
       return <li key={c.id} data-change={c.id}>
-        <p><Button type="button" variant="link" title={c.key} onClick={() => move(`${base}/changes/${c.id}`)}>{parameterTitle(c.key)}</Button>{' '}<RiskBadge t={t} risk={item?.risk ?? null}/></p>
+        <p><Button type="button" variant="link" title={c.key} onClick={() => move(`${base}/changes/${c.id}`)}>{parameterName(c.key, lang)}</Button>{' '}<RiskBadge t={t} risk={item?.risk ?? null}/></p>
         <p><ScopeView t={t} root={c} label={c.scopeLabel}/></p>
         {c.pending && <div><RevisionBadge t={t} state="IN_REVIEW"/> <ValueView t={t} value={c.pending.value} unit={unit} inherit={c.pending.valueMode === 'INHERIT'}/>
           {' '}<small>{t.effectiveFrom}: <When lang={lang} value={c.pending.effectiveFrom}/></small></div>}
@@ -273,23 +217,8 @@ function Registry({ t, lang, inventory, move }: { t: Copy; lang: AppLocale; inve
         <th scope="row"><Button type="button" variant="link" title={o.owner} onClick={() => move(inventoryHref({ ...emptyQuery, owner: o.owner }))}>{documentTitle(o.document) ?? o.owner}</Button></th>
         <td data-label={t.sourceDocument}>{documentTitle(o.document) ?? t.notDeclared}<TechnicalDetails language={lang}><bdi dir="ltr">{o.owner} · {o.document ?? t.notDeclared}</bdi></TechnicalDetails></td><td data-label={t.total}>{o.total}</td><td data-label={t.implementedCount}>{o.usable}</td>
         <td data-label={t.status_NOT_IMPLEMENTED}>{o.total - o.usable}</td></tr>)}</tbody></table></div>
-  </section>
-}
-
-// CFG-S07: only the registration facts the server has. No consumer reports a version, epoch or heartbeat, so none is drawn.
-function Consumers({ t, inventory, definitions, move }: { t: Copy; inventory: Inventory; definitions: Definition[]; move: Move }) {
-  return <section aria-label={t.tab_consumers}>
-    <h2>{t.tab_consumers}</h2>
-    <p role="note" data-state="not-configured">{t.consumersNote}</p>
-    <div className="parameter-table"><table>
-      <thead><tr><th scope="col">{t.parameter}</th><th scope="col">{t.owner}</th><th scope="col">{t.adapter}</th><th scope="col">{t.heartbeat}</th></tr></thead>
-      <tbody>{definitions.map(d => <tr key={d.key} data-consumer={d.key}>
-        <th scope="row"><Button type="button" variant="link" title={d.key} onClick={() => move(`${base}/definitions/${d.key}`)}>{parameterTitle(d.key)}</Button></th>
-        <td data-label={t.owner}>{documentTitle(inventory.items.find(i => i.key === d.key)?.ownerDocument) ?? t.notDeclared}</td>
-        <td data-label={t.adapter}><Badge tone={d.ownerVerification === 'NOT_REQUIRED' ? 'neutral' : 'warning'} data-adapter={d.ownerVerification}>{word(t, 'adapter_' + d.ownerVerification)}</Badge></td>
-        <td data-label={t.heartbeat}><Badge tone="warning" data-heartbeat="unknown">{t.unknown}</Badge></td></tr>)}</tbody></table></div>
+    {/* U-20 (moved here by UXF-06 from the old consumer tab): values kept on their owner record, with the screen where they are entered. */}
     <OwnerApplied t={t} inventory={inventory} move={move}/>
-    <EnterpriseActions align="start"><Button type="button" variant="outline" onClick={() => move('/app/system-health')}>{t.openHealth}</Button></EnterpriseActions>
   </section>
 }
 

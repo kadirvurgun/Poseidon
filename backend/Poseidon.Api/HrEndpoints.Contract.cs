@@ -9,7 +9,7 @@ namespace Poseidon.Api;
 // A contract never ends an employment, never signs anything and carries no wage or bank value.
 public sealed record HrContractCapabilitiesDto(bool Read, bool Write, bool Verify, bool Activate, bool TypeWrite, bool TransferRead, bool TransferWrite, bool TransferApprove);
 public sealed record HrContractTypeDto(Guid Id, Guid LegalEntityId, string Code, string Name, int? NoticeDays, string State, DateTimeOffset? ApprovedAt, long Revision, uint Version,
-    string[] AllowedActions, HrStateChangeDto[]? StateChanges = null);
+    string[] AllowedActions, HrStateChangeDto[]? StateChanges = null, string? NameEn = null);
 // LastDay is the approved content; EffectiveLastDay is the day that really counts after an approved end or a replacement.
 public sealed record HrContractDto(Guid Id, Guid EmploymentId, Guid PersonId, Guid LegalEntityId, Guid ContractTypeId, string ContractTypeCode, string ContractTypeName, Guid? PreviousContractId,
     Guid? ReplacedById, string Kind, string Code, string Rank, DateOnly ValidFrom, DateOnly? LastDay, DateOnly? EffectiveLastDay, string ZoneId, string? SourceKind, string? SourceRef,
@@ -17,7 +17,7 @@ public sealed record HrContractDto(Guid Id, Guid EmploymentId, Guid PersonId, Gu
     Guid? DocumentFileId, long Revision, uint Version, string[] AllowedActions, HrPersonLabelDto? Person = null, HrStateChangeDto[]? StateChanges = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record HrContractTypeCreateCommand(Guid? LegalEntityId, string? Code, string? Name, int? NoticeDays);
+public sealed record HrContractTypeCreateCommand(Guid? LegalEntityId, string? Code, string? Name, int? NoticeDays, string? NameEn = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record HrContractCreateCommand(Guid? EmploymentId, Guid? PreviousContractId, string? Kind, Guid? ContractTypeId, string? Code, string? Rank, DateOnly? ValidFrom, DateOnly? LastDay,
     string? SourceKind, string? SourceRef);
@@ -68,13 +68,14 @@ public static partial class HrEndpoints
     private static async Task<Outcome> CreateContractType(Ctx c, Guid? _, Guid? __, HrContractTypeCreateCommand cmd)
     {
         var errors = HrContractPolicy.ValidateType(cmd.Code, cmd.Name, cmd.NoticeDays);
+        BilingualText.Validate(errors, "nameEn", cmd.NameEn, 200);
         if (cmd.LegalEntityId is null || cmd.LegalEntityId == Guid.Empty) errors["legalEntityId"] = ["required"];
         if (errors.Count > 0) return Outcome.Fail(400, "validation_failed", errors);
         var entity = cmd.LegalEntityId!.Value;
         if (!await c.Db.Companies.AnyAsync(x => x.Id == entity, c.Ct)) return Outcome.Fail(404, "resource_not_found");
         var code = HrDepartmentPolicy.NormalizeCode(cmd.Code!);
         if (await c.Db.HrContractTypes.AnyAsync(x => x.LegalEntityId == entity && x.Code == code && x.State != "Cancelled", c.Ct)) return Outcome.Fail(409, "hr_contract_type_code_duplicate");
-        var row = new HrContractType { TenantId = c.Actor.TenantId, Id = Guid.NewGuid(), LegalEntityId = entity, Code = code, Name = cmd.Name!.Trim(), NoticeDays = cmd.NoticeDays,
+        var row = new HrContractType { TenantId = c.Actor.TenantId, Id = Guid.NewGuid(), LegalEntityId = entity, Code = code, Name = cmd.Name!.Trim(), NameEn = BilingualText.Normalize(cmd.NameEn), NoticeDays = cmd.NoticeDays,
             CreatedBy = c.ActorId, CreatedAt = c.Now };
         c.Db.HrContractTypes.Add(row);
         return Outcome.Ok(row.Id);
@@ -272,7 +273,7 @@ public static partial class HrEndpoints
         var write = Writes(a, "hr.contract.type.write");
         var approve = write && Decides(h, a, "hr.contract.type.approve");
         return new(x.Id, x.LegalEntityId, x.Code, x.Name, x.NoticeDays, x.State, x.ApprovedAt, x.Revision, x.Version,
-            Actions((approve && x.State == "Draft" && a.Id.ToString() != x.CreatedBy, "Active"), (write && x.State == "Draft", "Cancelled"), (approve && x.State == "Active", "Retired")));
+            Actions((approve && x.State == "Draft" && a.Id.ToString() != x.CreatedBy, "Active"), (write && x.State == "Draft", "Cancelled"), (approve && x.State == "Active", "Retired")), NameEn: x.NameEn);
     }
     private static async Task<object?> ContractTypeRepresentation(Ctx c, Guid id) =>
         await c.Db.HrContractTypes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? ContractTypeDto(c.Http, c.Actor, row) : null;

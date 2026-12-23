@@ -99,7 +99,7 @@ public sealed partial class DirectoryWorkspaceTests
         try {
             using var scanner = new ScanPeer("stream: OK\0", repeat: true); await using var host = FileHost(root, scanner.Port); using var client = Client(host);
             FilePermissions(host.Services); GraphPermissionsForTest(host.Services); CertificatePermissions(host.Services); await Token(client);
-            var certificate = await CertificateWithScannedFile(client); var grant = AssertionAppointment(host.Services, certificate.Id);
+            var certificate = await CertificateWithScannedFile(client); await IndependentVerifier(host.Services, client); var grant = AssertionAppointment(host.Services, certificate.Id);
             using var recorded = await Send(client, AssertionPath(certificate.Id), new CertificateAssertionCommand(certificate.Version, certificate.Revision, 0, grant.Id, "Verified", "FICTIONAL recorded assertion"));
             Assert.Equal(HttpStatusCode.OK, recorded.StatusCode); var eventRow = (await recorded.Content.ReadFromJsonAsync<CertificateVerificationDto>(Ct))!;
             using var passportResponse = await client.GetAsync(CompliancePath("passport"), Ct); Assert.Equal(HttpStatusCode.OK, passportResponse.StatusCode);
@@ -132,7 +132,7 @@ public sealed partial class DirectoryWorkspaceTests
         try {
             using var scanner = new ScanPeer("stream: OK\0", repeat: true); await using var host = FileHost(root, scanner.Port); using var client = Client(host);
             FilePermissions(host.Services); GraphPermissionsForTest(host.Services); CertificatePermissions(host.Services); await Token(client);
-            var certificate = await CertificateWithScannedFile(client); var grant = AssertionAppointment(host.Services, certificate.Id);
+            var certificate = await CertificateWithScannedFile(client); await IndependentVerifier(host.Services, client); var grant = AssertionAppointment(host.Services, certificate.Id);
             var command = new CertificateAssertionCommand(certificate.Version, certificate.Revision, 0, grant.Id, "Verified", "FICTIONAL first assertion");
             using var recorded = await Send(client, AssertionPath(certificate.Id), command); Assert.Equal(HttpStatusCode.OK, recorded.StatusCode);
             var first = (await recorded.Content.ReadFromJsonAsync<CertificateVerificationDto>(Ct))!;

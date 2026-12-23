@@ -86,7 +86,7 @@ public sealed class TugCrewEligibilityAdapterTests
     [Fact]
     public async Task Fully_satisfied_engine_result_is_crew_evidence_only_and_never_a_go()
     {
-        var gaps = new[] { CrewRequirementTypes.Certificate, CrewRequirementTypes.Competence, CrewRequirementTypes.Familiarization }
+        var gaps = new[] { CrewRequirementTypes.Certificate, CrewRequirementTypes.Medical, CrewRequirementTypes.Competence, CrewRequirementTypes.Familiarization }
             .Select(t => Gap(t, CrewGapStates.Satisfied)).ToArray();
         var criteria = await Observe(Vessel(CrewEligibilityStates.Eligible, [Member(CrewEligibilityStates.Eligible, gaps)]));
         Assert.All(criteria, c => { Assert.Equal(TugReadinessEngine.Pass, c.Result); Assert.True(c.Verified); });
@@ -94,12 +94,15 @@ public sealed class TugCrewEligibilityAdapterTests
         var crewChecks = TugCrewCompetencePolicy.Assess(criteria);
         Assert.All(crewChecks, c => Assert.Contains(c.Category, new[] { "crew", "crew_competence" }));
         Assert.Equal("MasterOrTugMasterHumanDecisionRequired;EngineNeverIssuesGo", TugReadinessEngine.DecisionAuthority);
+        // The same crew without a medical requirement of the position: nobody asked about fitness, so the question stays open.
+        var unasked = await Observe(Vessel(CrewEligibilityStates.Eligible, [Member(CrewEligibilityStates.Eligible, [.. gaps.Where(g => g.Type != CrewRequirementTypes.Medical)])]));
+        var open = Assert.Single(unasked, c => c.Result != TugReadinessEngine.Pass); Assert.Equal((TugCrewCompetencePolicy.Credential, TugReadinessEngine.Unknown, "MedicalRequirementNotConfigured"), (open.Criterion, open.Result, open.Reason));
     }
 
     [Fact]
     public async Task Attention_lowers_to_conditional_and_invalid_window_is_not_evaluated()
     {
-        var member = Member(CrewEligibilityStates.Attention, [Gap(CrewRequirementTypes.Certificate, CrewGapStates.Attention, "EXPIRES_IN_WINDOW")]);
+        var member = Member(CrewEligibilityStates.Attention, [Gap(CrewRequirementTypes.Certificate, CrewGapStates.Attention, "EXPIRES_IN_WINDOW"), Gap(CrewRequirementTypes.Medical, CrewGapStates.Satisfied)]);
         var criteria = (await Observe(Vessel(CrewEligibilityStates.Attention, [member]))).ToDictionary(c => c.Criterion);
         Assert.Equal(TugReadinessEngine.Condition, criteria[TugCrewCompetencePolicy.Credential].Result);
 

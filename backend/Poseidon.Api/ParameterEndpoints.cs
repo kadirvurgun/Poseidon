@@ -31,7 +31,7 @@ public sealed record ParameterCommandDto(Guid ChangeId, Guid RevisionId, long Re
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ProposeParameterChange(uint? ExpectedVersion, string? Key, int? DefinitionVersion, string? ScopeKind, Guid? ScopeId,
     Dictionary<string, string>? Applicability, string? ValueMode, JsonElement? Value, DateTimeOffset? EffectiveFrom, DateTimeOffset? EffectiveTo,
-    string? Reason);
+    string? Reason, Guid? ReplacesRevisionId = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record DecideParameterChange(uint? ExpectedVersion, Guid? RevisionId, string? Reason);
 
@@ -69,6 +69,10 @@ public static partial class ParameterEndpoints
             .WithName("RejectParameterChange").Accepts<DecideParameterChange>("application/json").Produces<ParameterCommandDto>()
             .ProducesProblem(400).Produces(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(422).Produces(503)
             .WithDescription("config.reject. Independent reviewer only; REJECTED is terminal and never selectable.");
+        g.MapPost("/parameter-changes/{id:guid}/commands/withdraw", (Guid id, HttpContext http) => Withdraw(id, http)).CommandHeaders()
+            .WithName("WithdrawParameterChange").Accepts<DecideParameterChange>("application/json").Produces<ParameterCommandDto>()
+            .ProducesProblem(400).Produces(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(422).Produces(503)
+            .WithDescription("config.draft. UXF-03: the author takes back an own open proposal (WITHDRAWN, never selectable). Approved selections are never withdrawn.");
     }
 
     // Runtime-required command headers are validated in the handler (403 csrf_invalid / 400 invalid_idempotency_key)
@@ -241,7 +245,7 @@ public static partial class ParameterEndpoints
     {
         "resource_not_found" => 404,
         "permission_denied" => 403,
-        "separation_of_duties" or "synthetic_not_approvable" or "outside_effective_dates" => 422,
+        "separation_of_duties" or "synthetic_not_approvable" or "outside_effective_dates" or "not_author" => 422,
         "service_unavailable" => 503,
         _ => 409
     };
@@ -285,7 +289,25 @@ public static partial class ParameterEndpoints
         var chain = await Chain(actor, db, proposal.ScopeKind, proposal.ScopeKind == "TENANT" ? command.ScopeId ?? actor.TenantId : command.ScopeId, ct);
         if (chain == null) return await Fail(http, "ParameterCommand", 404, "resource_not_found");
         var result = await ParameterWriter.ProposeAsync(db, actor.Id, key!, command.ExpectedVersion.Value, definition, proposal, chain[0].Id!.Value,
-            now, Revalidate(http, actor, "config.draft"), ct);
+            now, Revalidate(http, actor, "config.draft"), ct, command.ReplacesRevisionId);
+        return await Outcome(http, result);
+    }
+
+    private static async Task<IResult> Withdraw(Guid id, HttpContext http)
+    {
+        var (command, key, failure) = await Command<DecideParameterChange>(http, "config.draft");
+        if (failure != null) return failure;
+        var actor = Actor(http)!; var ct = http.RequestAborted;
+        var db = http.RequestServices.GetRequiredService<PoseidonDbContext>();
+        if (command!.ExpectedVersion == null || command.RevisionId is not { } revision || command.Reason is not { } reason || !ParameterValuePolicy.ValidReason(reason))
+            return await ParameterWriter.KeyBoundAsync(db, key!, ct)
+                ? await Fail(http, "ParameterCommand", 409, "idempotency_key_reused", resource: id)
+                : await Fail(http, "ParameterCommand", 400, "invalid_request", resource: id);
+        var scope = await db.ParameterRoots.AsNoTracking().Where(x => x.Id == id).Select(x => new { x.ScopeKind, x.ScopeId }).SingleOrDefaultAsync(ct);
+        if (scope == null || scope.ScopeKind == "VESSEL" && !await actor.Scope(db.Vessels.AsNoTracking()).AnyAsync(v => v.Id == scope.ScopeId, ct))
+            return await Fail(http, "ParameterCommand", 404, "resource_not_found", resource: id);
+        var now = ParameterValuePolicy.Micro(http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow());
+        var result = await ParameterWriter.WithdrawAsync(db, actor.Id, key!, id, command.ExpectedVersion.Value, revision, reason, now, Revalidate(http, actor, "config.draft"), ct);
         return await Outcome(http, result);
     }
 

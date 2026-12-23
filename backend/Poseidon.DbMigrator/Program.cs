@@ -10,6 +10,11 @@ if (args.Length > 0 && args[0] == IdentityCommand.Flag) {
     Environment.ExitCode = await IdentityCommand.RunAsync(connection, args);
     return;
 }
+if (args.Length > 0 && args[0] == HrLinkBootstrapCommand.Flag) {
+    // NP-02 safety QA7: a platform operator approves the first person-account links of a tenant; the schema must already be migrated.
+    Environment.ExitCode = await HrLinkBootstrapCommand.RunAsync(connection, args, () => Environment.GetEnvironmentVariable("POSEIDON_BOOTSTRAP_REASON"), Console.In, Console.Out);
+    return;
+}
 if (args.Length > 0 && args[0] == "--legacy-crew-browser-fixture") {
     if (args.Length > 2) throw new ArgumentException("Usage: --legacy-crew-browser-fixture [canonical-fixture-uuid]");
     var fixtureBatch = args.Length == 2 ? LegacyCrewBrowserFixture.ParseBatchId(args[1]) : LegacyCrewBrowserFixture.BatchId;
@@ -55,6 +60,23 @@ await using (var linkDb = new PoseidonDbContext(SeedImporter.Options(connection)
     catch (Exception error) when (PostgresFailure.IsDatabase(error) || error is InvalidOperationException)
     {
         Console.WriteLine($"Training type links not applied this run ({error.GetType().Name}); rows stay unlinked for review. Rerun DbMigrator to retry.");
+    }
+}
+// STCW-01: vessel-card certificate declarations move to the person (53.01 §11). Idempotent, audited, never fails the migration.
+await using (var credentialDb = new PoseidonDbContext(SeedImporter.Options(connection), Guid.Empty,
+    new ActorContext(PersonCredentialLegacyBackfill.Actor, "System", Guid.NewGuid().ToString("D"), Source: "Migration"), administrativeImport: true))
+{
+    try
+    {
+        await using var credentialTransaction = await credentialDb.Database.BeginTransactionAsync();
+        var movedCredentials = await PersonCredentialLegacyBackfill.RunAsync(credentialDb, credentialDb.Clock.GetUtcNow());
+        await credentialTransaction.CommitAsync();
+        Console.WriteLine($"Person credentials: {movedCredentials.Moved} declaration(s) moved to the person, {movedCredentials.Merged} identical copy(ies) joined, " +
+            $"{movedCredentials.Empty} empty declaration(s) not moved.");
+    }
+    catch (Exception error) when (PostgresFailure.IsDatabase(error) || error is InvalidOperationException)
+    {
+        Console.WriteLine($"Person credentials not moved this run ({error.GetType().Name}); vessel-card declarations stay readable. Rerun DbMigrator to retry.");
     }
 }
 // MD-03 equipment types: idempotent link of pre-catalog equipment records and part catalog items (MD-04) to the same tenant's equipment type whose code or name their

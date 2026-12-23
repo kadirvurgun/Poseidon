@@ -9,7 +9,7 @@ import { name, word } from './technical-screens-view'
 const reviewCopy = localizedCopy('ManagementReview_tsx_copy'), roleCopy = localizedCopy('UserAdmin_tsx_copy')
 export const reviewCopyOf = (language: Locale) => {
   const x = safetyCopyOf(language), m = reviewCopy[language]
-  const input: Readonly<Record<InputKind, string>> = { DOCUMENT: m.ik_DOCUMENT, INSPECTION: m.ik_INSPECTION, FINDING: m.ik_FINDING, RISK: x.risks, CHANGE: x.changes }
+  const input: Readonly<Record<InputKind, string>> = { DOCUMENT: m.ik_DOCUMENT, INSPECTION: m.ik_INSPECTION, FINDING: m.ik_FINDING, RISK: x.risks, CHANGE: x.changes, SMS_RECOMMENDATION: m.ik_SMS_RECOMMENDATION }
   return { ...x, m, input, roles: roleCopy[language] }
 }
 export type ReviewCopy = ReturnType<typeof reviewCopyOf>

@@ -151,6 +151,12 @@ public static class ParameterGovernance
         authorId == deciderId ? "separation_of_duties" :
         approve && provenance != "DeclaredUnverified" ? "synthetic_not_approvable" : null;
 
+    // UXF-03: only the author takes back (or replaces) an open proposal. A withdrawal decides nothing about the value: it is never
+    // selectable, needs no second person and leaves every approved selection untouched. A synthetic fixture has no author to do it.
+    public const string Withdrawn = "WITHDRAWN";
+    public static string? WithdrawViolation(Guid authorId, Guid actorId) =>
+        authorId == Guid.Empty || actorId == Guid.Empty ? "synthetic_not_approvable" : authorId != actorId ? "not_author" : null;
+
     // Selection is append-only and never backdated: an approval takes effect no earlier than its decision.
     public static DateTimeOffset SelectedFrom(DateTimeOffset effectiveFrom, DateTimeOffset decidedAt) => effectiveFrom > decidedAt ? effectiveFrom : decidedAt;
 }

@@ -43,18 +43,32 @@ public static class SecureFileEndpoints
         group.MapPut("/{id:guid}/bytes", Upload).WithName("UploadVesselFile").Accepts<byte[]>("image/png", "image/jpeg", "application/pdf").Produces<FileDto>();
         group.MapPost("/{id:guid}/access", Access).WithName("IssueFileAccess");
         group.MapGet("/{id:guid}/bytes", Download).WithName("DownloadVesselFile");
+        // NP-14 (QA): private receipts of one crew expense claim. Payroll rights, not file rights, open them; they never appear on the routes above.
+        var receipts = app.MapGroup("/api/v1/vessels/{vessel:guid}/payroll-expenses/{claim:guid}/receipts").RequireAuthorization("DirectoryRead");
+        receipts.MapGet("", List).WithName("ListExpenseReceipts").Produces<FileListDto>();
+        receipts.MapPost("", Stage).WithName("StageExpenseReceipt").Accepts<StageFileCommand>("application/json").Produces<FileDto>();
+        receipts.MapGet("/{id:guid}", Detail).WithName("GetExpenseReceipt").Produces<FileDto>();
+        receipts.MapPut("/{id:guid}/bytes", Upload).WithName("UploadExpenseReceipt").Accepts<byte[]>("image/png", "image/jpeg", "application/pdf").Produces<FileDto>();
+        receipts.MapPost("/{id:guid}/access", Access).WithName("IssueExpenseReceiptAccess");
+        receipts.MapGet("/{id:guid}/bytes", Download).WithName("DownloadExpenseReceipt");
     }
     private static TrustedActor Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User)!;
-    private static bool Read(TrustedActor a) => a.CanRead && a.Permissions.Contains("file.read");
+    private static bool Read(TrustedActor a, HttpContext h) => Receipt(h) ? ExpenseReceipts.Reads(a) : a.CanRead && a.Permissions.Contains("file.read");
     private static bool Personal(HttpContext h) => h.Request.RouteValues.ContainsKey("assignment");
+    private static bool Receipt(HttpContext h) => h.Request.RouteValues.ContainsKey("claim");
+    private static Guid ClaimId(HttpContext h) => Guid.Parse(h.Request.RouteValues["claim"]!.ToString()!);
     private static string PersonalKind(HttpContext h) => h.Request.RouteValues["personalKind"]?.ToString() ?? "";
     private static long PersonalRevision(HttpContext h) => long.TryParse(h.Request.RouteValues["personalRevision"]?.ToString(), out var r) ? r : 0;
-    private static bool Write(TrustedActor a, Guid vessel, HttpContext h) => Read(a) && a.Permissions.Contains("file.write") &&
+    private static bool Write(TrustedActor a, Guid vessel, HttpContext h) => Receipt(h) ? ExpenseReceipts.Writes(h, a, vessel) : Read(a, h) && a.Permissions.Contains("file.write") &&
         (Personal(h) ? CrewProfileEndpoints.Permitted(a, vessel, true) && CrewFilePolicy.Current(h).Allows(a, true) : a.CanEditVessel(vessel));
     private static Guid? DocumentId(HttpContext h) => h.Request.RouteValues.TryGetValue("document", out var d) && Guid.TryParse(d?.ToString(), out var id) ? id : null;
     private static long? DocumentRevision(HttpContext h) => h.Request.RouteValues.TryGetValue("revision", out var r) && long.TryParse(r?.ToString(), out var revision) ? revision : null;
     private static IQueryable<FileStage> Owned(PoseidonDbContext db, HttpContext h) {
         var document = DocumentId(h); var revision = DocumentRevision(h);
+        if (Receipt(h)) {
+            var claim = ClaimId(h);
+            return db.FileStages.Where(x => x.ExpenseClaimId == claim && x.PersonalKind == ExpenseReceipts.Kind && x.PersonId != null);
+        }
         if (Personal(h)) {
             var assignment = Guid.Parse(h.Request.RouteValues["assignment"]!.ToString()!);
             var vessel = Guid.Parse(h.Request.RouteValues["vessel"]!.ToString()!);
@@ -76,7 +90,8 @@ public static class SecureFileEndpoints
         return db.StoredFiles.Where(f => f.VesselId == vessel && stages.Any(s => s.Id == f.Id));
     }
     private static async Task<bool> Scope(PoseidonDbContext db, TrustedActor a, Guid vessel, HttpContext h, CancellationToken ct) {
-        if (!Read(a) || !await a.Scope(db.Vessels).AnyAsync(x => x.Id == vessel, ct)) return false;
+        if (!Read(a, h) || !await a.Scope(db.Vessels).AnyAsync(x => x.Id == vessel, ct)) return false;
+        if (Receipt(h)) { var claim = ClaimId(h); return await db.ExpenseClaims.AnyAsync(x => x.Id == claim && x.VesselId == vessel, ct); }
         if (Personal(h)) {
             var policy = CrewFilePolicy.Current(h); var kind = PersonalKind(h);
             if (!policy.Allows(a, false) || !policy.Kinds.Contains(kind) || PersonalRevision(h) <= 0) return false;
@@ -121,7 +136,7 @@ public static class SecureFileEndpoints
     private static async Task<IResult> List(Guid vessel, HttpContext h, PoseidonDbContext db)
     {
         var a = Actor(h); var ct = h.RequestAborted;
-        if (!Read(a)) return await Failure(h, 403, "permission_denied");
+        if (!Read(a, h)) return await Failure(h, 403, "permission_denied");
         if (!await Scope(db, a, vessel, h, ct)) return await Failure(h, 404, "resource_not_found");
         if (h.Request.Query.Keys.Any(k => k != "offset") || h.Request.Query["offset"].Count > 1 ||
             h.Request.Query.ContainsKey("offset") && !int.TryParse(h.Request.Query["offset"], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _))
@@ -138,7 +153,7 @@ public static class SecureFileEndpoints
     private static async Task<IResult> Detail(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)
     {
         var a = Actor(h);
-        if (!Read(a)) return await Failure(h, 403, "permission_denied", id);
+        if (!Read(a, h)) return await Failure(h, 403, "permission_denied", id);
         if (!await Scope(db, a, vessel, h, h.RequestAborted)) return await Failure(h, 404, "resource_not_found", id);
         var s = await Owned(db, h).AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.VesselId == vessel, h.RequestAborted);
         if (s == null) return await Failure(h, 404, "resource_not_found", id);
@@ -171,6 +186,7 @@ public static class SecureFileEndpoints
         if (Personal(h) && command.Name != (PersonalKind(h) == "Photo" ? "photo" : "document") +
             (command.Mime == "image/png" ? ".png" : command.Mime == "image/jpeg" ? ".jpg" : ".pdf"))
             return await Failure(h, 400, "invalid_file_metadata");
+        if (Receipt(h)) return await StageReceipt(vessel, h, db, a, key, command, settings);
         var personId = Personal(h) ? (await CrewProfileEndpoints.Owner(vessel, Guid.Parse(h.Request.RouteValues["assignment"]!.ToString()!), h, db, true))?.PersonId : null;
         if (Personal(h) && personId == null) return await Failure(h, 404, "resource_not_found");
         var personalPolicy = Personal(h) ? CrewFilePolicy.Current(h) : null;
@@ -195,6 +211,30 @@ public static class SecureFileEndpoints
             PersonalPolicyVersion = personalPolicy?.Version, PersonalPurpose = personalPolicy?.Purpose, PersonalSourceVersion = personalPolicy?.SourceVersion, TenantId = a.TenantId, Id = Guid.NewGuid(), DocumentId = DocumentId(h), DocumentRevision = DocumentRevision(h), VesselId = vessel, ActorId = a.Id, Key = key, Fingerprint = fingerprint,
             StorageReference = settings.Adapter == "S3" ? settings.S3.ContextHash() : null,
             Name = command.Name!, Mime = command.Mime!, ExpectedLength = command.Length, ExpectedChecksum = command.Checksum!.ToUpperInvariant(), CreatedAt = h.UtcNow() };
+        db.FileStages.Add(stage);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException) { return await Failure(h, 409, "file_attempt_conflict"); }
+        return Results.Ok(Dto(stage));
+    }
+    // A receipt is staged only for a draft claim of this vessel. It is owned as a private file of the claimant (PersonalKind PayrollReceipt) with a
+    // fixed transport name, so no generic route or ordinary attachment sees it, and it is bound to this claim.
+    private static async Task<IResult> StageReceipt(Guid vessel, HttpContext h, PoseidonDbContext db, TrustedActor a, string key, StageFileCommand command, SecureFileSettings settings)
+    {
+        var ct = h.RequestAborted; var claimId = ClaimId(h);
+        if (command.ExpiresOn != null || command.Name != "receipt" + (command.Mime == "image/png" ? ".png" : command.Mime == "image/jpeg" ? ".jpg" : ".pdf")) return await Failure(h, 400, "invalid_file_metadata");
+        var claim = await db.ExpenseClaims.AsNoTracking().SingleOrDefaultAsync(x => x.Id == claimId && x.VesselId == vessel, ct);
+        if (claim == null) return await Failure(h, 404, "resource_not_found");
+        var content = JsonSerializer.Serialize(new { vessel, Claim = claimId, claim.PersonId, command.Name, command.Mime, command.Length, Checksum = command.Checksum!.ToUpperInvariant() });
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+        var existing = await db.FileStages.SingleOrDefaultAsync(x => x.ActorId == a.Id && x.Key == key, ct);
+        if (existing != null) return existing.ExpenseClaimId == claimId && existing.VesselId == vessel && existing.Fingerprint == fingerprint
+            ? Results.Ok(Dto(existing, await db.StoredFiles.SingleOrDefaultAsync(x => x.Id == existing.Id, ct))) : await Failure(h, 409, "idempotency_key_reused");
+        if (claim.State != PayrollPolicy.Draft) return await Failure(h, 409, "invalid_state");
+        var last = await db.FileStages.Where(x => x.PersonId == claim.PersonId && x.PersonalKind == ExpenseReceipts.Kind).MaxAsync(x => x.PersonalRevision, ct) ?? 0;
+        var stage = new FileStage { PersonId = claim.PersonId, PersonalKind = ExpenseReceipts.Kind, PersonalRevision = last + 1, PersonalPolicyVersion = PayrollPolicy.ReceiptPolicyVersion,
+            PersonalPurpose = PayrollPolicy.ReceiptPurpose, PersonalSourceVersion = PayrollPolicy.ReceiptSource, ExpenseClaimId = claimId, TenantId = a.TenantId, Id = Guid.NewGuid(), VesselId = vessel, ActorId = a.Id,
+            Key = key, Fingerprint = fingerprint, StorageReference = settings.Adapter == "S3" ? settings.S3.ContextHash() : null, Name = command.Name!, Mime = command.Mime!, ExpectedLength = command.Length,
+            ExpectedChecksum = command.Checksum!.ToUpperInvariant(), CreatedAt = h.UtcNow() };
         db.FileStages.Add(stage);
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateException) { return await Failure(h, 409, "file_attempt_conflict"); }
@@ -282,7 +322,7 @@ public static class SecureFileEndpoints
     private static async Task<IResult> Access(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)
     {
         var a = Actor(h);
-        if (!Read(a)) return await Failure(h, 403, "permission_denied", id);
+        if (!Read(a, h)) return await Failure(h, 403, "permission_denied", id);
         if (!await Scope(db, a, vessel, h, h.RequestAborted)) return await Failure(h, 404, "resource_not_found", id);
         if (!await Csrf(h)) return await Failure(h, 403, "csrf_invalid", id);
         if (!Ready(h)) return await Failure(h, 503, "file_settings_unavailable", id);
@@ -299,7 +339,7 @@ public static class SecureFileEndpoints
     private static async Task<IResult> Download(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)
     {
         var a = Actor(h); var ct = h.RequestAborted;
-        if (!Read(a)) return await Failure(h, 403, "permission_denied", id);
+        if (!Read(a, h)) return await Failure(h, 403, "permission_denied", id);
         if (!await Scope(db, a, vessel, h, ct)) return await Failure(h, 404, "resource_not_found", id);
         if (!Ready(h)) return await Failure(h, 503, "file_settings_unavailable", id);
         var file = await OwnedFiles(db, h, vessel).AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.VesselId == vessel, ct);

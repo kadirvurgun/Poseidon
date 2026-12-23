@@ -100,3 +100,28 @@ self.addEventListener('fetch', event => {
     return response
   })())
 })
+// NP-07 web push. The message carries only its kind; the notification says "open POSEIDON" and opens the person's inbox. Nothing is cached,
+// stored or synchronised here, and no record, person or decision is named.
+const pushKinds = ['INBOX', 'DUE_NOTICE']
+const pushInbox = '/app/approval-inbox'
+const pushWords = {
+  tr: { INBOX: 'Gelen kutunuzda yeni bir iş var. Görmek için POSEIDON\'u açın.', DUE_NOTICE: 'Süresi yaklaşan bir kayıt var. Görmek için POSEIDON\'u açın.' },
+  en: { INBOX: 'There is something new in your inbox. Open POSEIDON to see it.', DUE_NOTICE: 'A record falls due. Open POSEIDON to see it.' },
+}
+function pushKind(event) {
+  try { const data = event.data ? event.data.json() : null; return data && data.v === 1 && pushKinds.includes(data.kind) ? data.kind : 'INBOX' } catch { return 'INBOX' }
+}
+self.addEventListener('push', event => {
+  const kind = pushKind(event)
+  const words = /^tr\b/i.test(self.navigator.language || '') ? pushWords.tr : pushWords.en
+  event.waitUntil(self.registration.showNotification('POSEIDON', { body: words[kind], tag: `poseidon-${kind.toLowerCase()}`, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: pushInbox } }))
+})
+self.addEventListener('notificationclick', event => {
+  event.notification.close()
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const open = windows.find(client => new URL(client.url).origin === self.location.origin)
+    if (open) { await open.focus(); if ('navigate' in open) await open.navigate(pushInbox).catch(() => undefined); return }
+    await self.clients.openWindow(pushInbox)
+  })())
+})

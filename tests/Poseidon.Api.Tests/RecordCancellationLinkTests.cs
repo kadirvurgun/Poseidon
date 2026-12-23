@@ -75,6 +75,13 @@ public sealed partial class DirectoryWorkspaceTests
                 db.MaintenancePostponements.Add(new() { TenantId = tenant, VesselId = vessel, Id = row, PlanId = plan.Id, PlanRevision = 1, AssetId = plan.AssetId, WorkOrderId = work ? id : null, DefectIdsJson = work ? "[]" : JsonSerializer.Serialize(new[] { id }),
                     OriginalDue = today, RequestedDeadline = today.AddDays(3), ExtensionDays = 3, Reason = "FICTIONAL reason", State = live ? "REQUESTED" : "REJECTED", RequestedBy = person, RequestedAt = now,
                     DecidedBy = live ? null : Guid.NewGuid(), DecidedAt = live ? null : now, DecisionReason = live ? null : "FICTIONAL refusal" }); return true; }
+            case "purchase-requisition": db.PurchaseRequisitions.Add(new() { TenantId = tenant, VesselId = vessel, Id = row, Number = Math.Abs(BitConverter.ToInt32(row.ToByteArray())) + 1L, Title = "FICTIONAL requisition", State = live ? "DRAFT" : "CANCELLED",
+                    Origin = PurchasePolicy.FromWorkOrder, WorkOrderId = id, AuthorsJson = JsonSerializer.Serialize(new[] { person }), CreatedBy = person, SavedAt = now }); return true;
+            case "stock-movement" when live: { Guid place = Guid.NewGuid(), part = Guid.NewGuid(); var code = "F" + row.ToString("N")[..10].ToUpperInvariant();
+                db.StockLocations.Add(new() { TenantId = tenant, VesselId = vessel, Id = place, Code = code, Name = "FICTIONAL store" }); db.PartCatalogItems.Add(new() { TenantId = tenant, Id = part, Code = code, Name = "FICTIONAL part", Unit = "PCS" });
+                // Only an issue names a work order, and only what was counted before can be issued.
+                db.StockMovements.Add(new() { TenantId = tenant, VesselId = vessel, Id = Guid.NewGuid(), LocationId = place, ItemId = part, Sequence = 1, Kind = StockPolicy.Stocktake, Quantity = 1, BalanceAfter = 1, Unit = "PCS", GroupId = Guid.NewGuid(), OccurredAt = now, ActorId = person, RecordedAt = now });
+                db.StockMovements.Add(new() { TenantId = tenant, VesselId = vessel, Id = row, LocationId = place, ItemId = part, Sequence = 2, Kind = StockPolicy.Issue, Quantity = -1, BalanceAfter = 0, Unit = "PCS", GroupId = row, WorkOrderId = id, OccurredAt = now, ActorId = person, RecordedAt = now }); return true; }
             case "service-report" when live: db.ServiceReports.Add(new() { TenantId = tenant, VesselId = vessel, Id = row, ReportNo = "FICTIONAL-" + row, WorkOrderId = work ? id : null, WorkOrderRevision = work ? 1 : null,
                     DefectLinksJson = work ? "[]" : $$"""[{"Id":"{{id}}","Revision":1}]""", Hash = LinkHash, CreatedBy = person, ActorId = person, SavedAt = now }); return true;
             case "risk-assessment" when live: db.RiskAssessments.Add(new() { TenantId = tenant, VesselId = vessel, Id = row, AssessmentNo = "F-" + row, Hash = LinkHash, CreatedBy = person, ActorId = person, SavedAt = now,
@@ -101,7 +108,7 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     public static TheoryData<string, string> StoredLinks => new() {
-        { "postponement", "work-orders" }, { "postponement", "defects" }, { "service-report", "work-orders" }, { "service-report", "defects" }, { "risk-assessment", "work-orders" }, { "risk-assessment", "defects" }, { "risk-assessment", "operational-downtime" },
+        { "stock-movement", "work-orders" }, { "purchase-requisition", "work-orders" }, { "postponement", "work-orders" }, { "postponement", "defects" }, { "service-report", "work-orders" }, { "service-report", "defects" }, { "risk-assessment", "work-orders" }, { "risk-assessment", "defects" }, { "risk-assessment", "operational-downtime" },
         { "drydock", "work-orders" }, { "drydock", "defects" }, { "load-line-record", "defects" }, { "load-line-record-in-force", "defects" }, { "tug-daily-log", "defects" }, { "pilot-evidence", "work-orders" }, { "pilot-evidence", "defects" }, { "departure-weather", "noon-reports" }, { "departure-weather", "deck-daily-logs" } };
 
     [Theory]

@@ -54,6 +54,28 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == id).ToArrayAsync(Ct)));
     }
 
+    // UXF-04: "Sil" in the rules grid discards a draft; the row stays WITHDRAWN with its writers, and an approved revision is never discarded.
+    [Fact]
+    [Trait("Requirement", "UXF-04")]
+    public async Task A_rule_draft_is_discarded_as_withdrawn_and_an_approved_rule_is_not()
+    {
+        await using var host = Host(); using var c = Client(host); var settings = host.Services.GetRequiredService<FederationSettings>(); var plain = settings.Memberships[0]; Guid author = Guid.NewGuid();
+        async Task As(Guid actor, params string[] permissions) { settings.Memberships[0] = plain with { ActorId = actor, ActorKind = "Human", Permissions = [.. plain.Permissions.Except(RulePermissions), .. permissions] }; await Token(c); }
+        Task<HttpResponseMessage> Discard(CompanyRuleDto r) => Send(c, $"company-rules/{r.Id}/discard", new CompanyRuleDiscardCommand(r.Version, r.Hash));
+        var kind = CompanyRulePolicy.VoyageClosure;
+        await As(author, CompanyRulePolicy.ReadPermission, CompanyRulePolicy.DraftPermission);
+        var draft = await RiskOk<CompanyRuleDto>(await Send(c, "company-rules", new CompanyRuleCommand(Guid.NewGuid(), kind, null, CompanyRuleFixtures.Example(kind))));
+        await As(author, CompanyRulePolicy.ReadPermission); await AssertCode(await Discard(draft), HttpStatusCode.Forbidden, "permission_denied");
+        await As(author, CompanyRulePolicy.ReadPermission, CompanyRulePolicy.DraftPermission);
+        await AssertCode(await Send(c, $"company-rules/{draft.Id}/discard", new CompanyRuleDiscardCommand(draft.Version, new string('0', 64))), HttpStatusCode.Conflict, "version_conflict");
+        var discarded = await RiskOk<CompanyRuleDto>(await Discard(draft));
+        Assert.Equal(("WITHDRAWN", CompanyRulePolicy.DiscardedReason, false), (discarded.State, discarded.EndReason, discarded.CanEdit));
+        // A new draft of the same kind can be entered at once; its revision follows the discarded one.
+        var next = await RiskOk<CompanyRuleDto>(await Send(c, "company-rules", new CompanyRuleCommand(Guid.NewGuid(), kind, null, CompanyRuleFixtures.Example(kind)))); Assert.Equal(2, next.Revision);
+        var approved = await OpenRule(c, host.Services, CompanyRulePolicy.Arrival);
+        await As(author, RulePermissions); await AssertCode(await Discard(approved), HttpStatusCode.Conflict, "invalid_state");
+    }
+
     [Fact]
     [Trait("Requirement", "OPEN-GOVERNANCE")]
     public async Task A_change_is_assessed_approved_applied_verified_and_closed_with_the_company_method()

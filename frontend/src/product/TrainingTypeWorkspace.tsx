@@ -1,11 +1,13 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { DeleteRecord, EntityGrid, RecordForm, RecordFormActions, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
+import { BilingualTextField, bilingualInvalidText } from './BilingualTextField'
+import { englishWordingLabel, localizedText } from './bilingual-display'
 import {
   deleteTrainingType, listTrainingTypes, saveTrainingType, setTrainingTypeStatus, trainingCategories, trainingTypeBody, trainingTypeRow,
   type TrainingCategory, type TrainingTypeDraft, type TrainingTypeRow,
@@ -59,13 +61,13 @@ function TrainingTypeList({ session, go }: { session: api.Session | null; go: (h
   const command = useCommandKey()
   const columns = useMemo<GridColumn<TrainingTypeRow>[]>(() => [
     { key: 'code', header: c.colCode, value: r => r.code, sortable: true, cell: r => <a href={`${base}/${r.id}`} onClick={e => { e.preventDefault(); go(`${base}/${r.id}`) }}>{r.code}</a> },
-    { key: 'name', header: c.colName, value: r => r.name, sortable: true },
+    { key: 'name', header: c.colName, value: r => localizedText(language, r.name, r.nameEn), sortable: true },
     { key: 'category', header: c.colCategory, value: r => categoryLabel(c, r.category), sortable: true,
       filter: { kind: 'select', options: trainingCategories.map(value => ({ value, label: categoryLabel(c, value) })) } },
     { key: 'validityMonths', header: c.colValidity, value: r => r.validityMonths, cell: r => validityText(c, r.validityMonths), sortable: true },
     { key: 'status', header: c.colStatus, value: r => r.status, sortable: true, cell: r => statusBadge(c, r),
       filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Inactive', label: c.statusInactive }] } },
-  ], [c, go])
+  ], [c, go, language])
   const activate = async (row: TrainingTypeRow) => {
     if (!session) return
     const body = { status: 'Active' as const, reason: null, expectedVersion: row.version }
@@ -124,7 +126,7 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
 }) {
   const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
   const [draft, setDraft] = useState<TrainingTypeDraft>({ code: record?.code ?? '', name: record?.name ?? '', category: record?.category ?? '',
-    validityMonths: record?.validityMonths === null || record?.validityMonths === undefined ? '' : String(record.validityMonths), notes: record?.notes ?? '' })
+    validityMonths: record?.validityMonths === null || record?.validityMonths === undefined ? '' : String(record.validityMonths), notes: record?.notes ?? '', nameEn: record?.nameEn ?? '', notesEn: record?.notesEn ?? '' })
   const [errors, setErrors] = useState<Partial<Record<DraftKey, string>>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -152,7 +154,7 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
       const fields = apiError?.errors ?? {}
       setErrors(Object.fromEntries(Object.keys(fields).map(key => [key, key === 'code'
         ? (fields.code?.[0] === 'duplicate_code' ? c.duplicateCode : fields.code?.[0] === 'code_in_use' ? c.codeInUse : c.invalidCode)
-        : key === 'validityMonths' ? c.validityInvalid : c.validation])) as typeof errors)
+        : key === 'validityMonths' ? c.validityInvalid : key === 'nameEn' || key === 'notesEn' ? bilingualInvalidText(language) : c.validation])) as typeof errors)
       setFailure(trainingTypeFailureText(c, apiError))
     } finally { setBusy(false) }
   }
@@ -166,22 +168,24 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
   const codeLocked = !!record && !record.canDelete
   const input = (name: DraftKey, max: number, hint = false, inputMode?: 'numeric') => <input id={`tt-${name}`} value={draft[name]} maxLength={max} autoComplete="off"
     readOnly={name === 'code' && codeLocked || undefined} inputMode={inputMode} aria-invalid={!!errors[name] || undefined} aria-describedby={described(name, hint)} onChange={e => set(name, e.target.value)}/>
-  return <form className="form-sheet form-sheet--card" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
-    {failure && <p role="alert">{failure}</p>}
+  return <RecordForm columns label={record ? c.editTitle : c.newType}>{failure && <p role="alert">{failure}</p>}
+  <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
     <div className="form-grid">{field('code', c.colCode, input('code', 40, true), codeLocked ? c.codeInUse : c.codeHint)}
-    {field('name', c.colName, input('name', 200))}
+    <BilingualTextField label={c.colName} csrf={csrf} language={language} disabled={busy}
+      tr={{ id: 'tt-name', value: draft.name, onChange: v => set('name', v), maxLength: 200, error: errors.name }}
+      en={{ id: 'tt-nameEn', value: draft.nameEn ?? '', onChange: v => set('nameEn', v), maxLength: 200, error: errors.nameEn }}/>
     {field('category', c.colCategory, <select id="tt-category" value={draft.category} aria-invalid={!!errors.category || undefined}
       aria-describedby={described('category', true)} onChange={e => set('category', e.target.value)}>
       <option value="">{c.categoryChoose}</option>
       {trainingCategories.map(value => <option key={value} value={value}>{categoryLabel(c, value)}</option>)}
     </select>, c.categoryHint)}
     {field('validityMonths', c.colValidity, input('validityMonths', 3, true, 'numeric'), c.validityHint)}
-    {field('notes', c.colNotes, <textarea id="tt-notes" value={draft.notes} maxLength={1000} onChange={e => set('notes', e.target.value)}/>)}</div>
-    <div className="vessel-registry__actions">
-      <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>
-      <Button type="submit" disabled={busy}>{c.save}</Button>
-    </div>
-  </form>
+    <BilingualTextField label={c.colNotes} csrf={csrf} language={language} disabled={busy} multiline size="full"
+      tr={{ id: 'tt-notes', value: draft.notes, onChange: v => set('notes', v), maxLength: 1000, error: errors.notes }}
+      en={{ id: 'tt-notesEn', value: draft.notesEn ?? '', onChange: v => set('notesEn', v), maxLength: 1000, error: errors.notesEn }}/></div>
+    <RecordFormActions sticky label={record ? c.editTitle : c.newType} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
+  </form></RecordForm>
 }
 
 function TrainingTypeRecord({ id, edit, action, session, go, onDirty }: {
@@ -248,17 +252,19 @@ function TrainingTypeRecord({ id, edit, action, session, go, onDirty }: {
     {failure && <p role="alert">{failure}</p>}
     {confirmReactivate && r.status === 'Inactive' && <div className="entity-grid__confirm" role="alertdialog" aria-label={c.reactivate}>
       <p>{c.reactivateConfirm.replace('{{name}}', r.name)}</p>
-      <Button size="sm" disabled={busy} onClick={() => { setConfirmReactivate(false); void changeStatus(r, 'Active') }}>{pt('entity.confirm')}</Button>
-      <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmReactivate(false)}>{pt('entity.cancel')}</Button>
+      <RecordFormActions label={c.reactivate} start={<Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmReactivate(false)}>{pt('entity.cancel')}</Button>}
+        submit={<Button size="sm" disabled={busy} onClick={() => { setConfirmReactivate(false); void changeStatus(r, 'Active') }}>{pt('entity.confirm')}</Button>}/>
     </div>}
     <section className="vessel-registry__section" aria-labelledby="tt-details">
       <h2 id="tt-details">{c.detailsTitle}</h2>
       <dl className="vessel-registry__facts">
         <div><dt>{c.colCode}</dt><dd>{r.code}</dd></div>
         <div><dt>{c.colName}</dt><dd>{r.name}</dd></div>
+        {r.nameEn && <div><dt>{englishWordingLabel(language, c.colName)}</dt><dd lang="en">{r.nameEn}</dd></div>}
         <div><dt>{c.colCategory}</dt><dd>{categoryLabel(c, r.category)}</dd></div>
         <div><dt>{c.colValidity}</dt><dd>{validityText(c, r.validityMonths)}</dd></div>
         <div><dt>{c.colNotes}</dt><dd>{r.notes ?? '—'}</dd></div>
+        {r.notesEn && <div><dt>{englishWordingLabel(language, c.colNotes)}</dt><dd lang="en">{r.notesEn}</dd></div>}
         {r.status === 'Inactive' && r.statusReason && <div><dt>{c.reason}</dt><dd>{r.statusReason}</dd></div>}
       </dl>
       {r.canManage && !r.canDelete && <p className="vessel-registry__hint">{c.inUse}</p>}
@@ -271,10 +277,8 @@ function TrainingTypeRecord({ id, edit, action, session, go, onDirty }: {
       <textarea id="tt-reason" value={reason} maxLength={500} aria-invalid={reasonError || undefined} aria-describedby={reasonError ? 'tt-reason-error' : undefined}
         onChange={e => { setReason(e.target.value); setReasonError(false); onDirty(e.target.value.trim() !== '') }}/>
       {reasonError && <p id="tt-reason-error" role="alert">{c.reasonRequired}</p>}
-      <div className="vessel-registry__actions">
-        <Button variant="destructive" disabled={busy} onClick={() => void changeStatus(r, 'Inactive')}>{c.deactivate}</Button>
-        <Button variant="outline" disabled={busy} onClick={() => { onDirty(false); go(`${base}/${r.id}`) }}>{pt('entity.cancel')}</Button>
-      </div>
+      <RecordFormActions label={c.deactivate} start={<Button variant="outline" disabled={busy} onClick={() => { onDirty(false); go(`${base}/${r.id}`) }}>{pt('entity.cancel')}</Button>}
+        submit={<Button variant="destructive" disabled={busy} onClick={() => void changeStatus(r, 'Inactive')}>{c.deactivate}</Button>}/>
     </section>}
   </>
 }

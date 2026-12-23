@@ -536,9 +536,9 @@ public static partial class HrEndpoints
             await Metric("contractsExpiring", "hr.contract.read", "/app/people-workspace/contracts", () =>
                 db.HrContracts.AsNoTracking().CountAsync(x => HrContractPolicy.ApprovedStates.Contains(x.State) && x.State != "Terminated" && x.State != "Superseded" && x.LastDay != null && x.LastDay >= today && x.LastDay <= until, ct)),
             await Metric("leavePending", "hr.leave.read", "/app/people-workspace/leave", () => db.HrLeaveRequests.AsNoTracking().CountAsync(x => x.State == "Submitted" || x.State == "CancelRequested", ct)),
-            await Metric("certificatesExpiring", "crew.certificate.read", "/app/crew-certificates", () => db.Credentials.AsNoTracking().CountAsync(x => x.ExpiryDate != null && x.ExpiryDate >= today && x.ExpiryDate <= until, ct)),
+            await Metric("certificatesExpiring", "crew.certificate.read", "/app/crew-certificates", () => db.PersonCredentials.AsNoTracking().CountAsync(x => x.State != PersonCredentialStates.Cancelled && x.State != PersonCredentialStates.Superseded && x.ExpiryDate != null && x.ExpiryDate >= today && x.ExpiryDate <= until, ct)),
             // A certificate without an expiry date is not "not expiring": it is shown as its own count to be completed.
-            await Metric("certificatesWithoutExpiry", "crew.certificate.read", "/app/crew-certificates", () => db.Credentials.AsNoTracking().CountAsync(x => x.ExpiryDate == null, ct)),
+            await Metric("certificatesWithoutExpiry", "crew.certificate.read", "/app/crew-certificates", () => db.PersonCredentials.AsNoTracking().CountAsync(x => x.State != PersonCredentialStates.Cancelled && x.State != PersonCredentialStates.Superseded && x.ExpiryDate == null && x.ExpiryKind != PersonCredentialExpiryKinds.NoStatedExpiry, ct)),
             await Metric("trainingOverdue", "training.read", "/app/training-plan", () =>
                 db.HrTrainingPlanItems.AsNoTracking().CountAsync(x => HrTrainingPlanPolicy.OpenStates.Contains(x.State) && x.DueDate != null && x.DueDate < today, ct)),
             await Metric("trainingUnverified", "training.read", "/app/training-plan", () =>

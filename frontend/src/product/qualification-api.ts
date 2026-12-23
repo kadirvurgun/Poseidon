@@ -121,7 +121,7 @@ export async function send(rule: string, attempt: { body: string; key: string; a
 }
 export async function current(id: string, signal: AbortSignal): Promise<{ current: boolean; causes: string[] }> {
   const v = await request<unknown>(`applicability/evaluations/${id}/current`, signal)
-  const causes = ['OWNING_INPUT_CHANGED', 'CIRCULAR_INPUT_LINEAGE','EVALUATION_UNAVAILABLE', 'QUALIFICATION_LINEAGE_UNAVAILABLE', 'PROFILE_CHANGED', 'VESSEL_CHANGED', 'RULE_CHANGED', 'QUALIFICATION_CHANGED', 'SOURCE_REVIEW_REQUIRED', 'SOURCE_NOT_CURRENT', 'ATTESTATION_EXPIRED', 'ATTESTATION_AUTHORITY_CHANGED', 'INPUT_STALE', 'CONSTRUCTION_RECORD_CHANGED']
+  const causes = ['OWNING_INPUT_CHANGED', 'CIRCULAR_INPUT_LINEAGE','EVALUATION_UNAVAILABLE', 'QUALIFICATION_LINEAGE_UNAVAILABLE', 'PROFILE_CHANGED', 'VESSEL_CHANGED', 'RULE_CHANGED', 'QUALIFICATION_CHANGED', 'SOURCE_REVIEW_REQUIRED', 'SOURCE_NOT_CURRENT', 'ATTESTATION_EXPIRED', 'ATTESTATION_AUTHORITY_CHANGED', 'INPUT_STALE', 'CONSTRUCTION_RECORD_CHANGED', 'ATTESTATION_WAITS_FOR_SECOND_PERSON']
   if (!exact(v, ['id', 'current', 'causes']) || v.id !== id || typeof v.current !== 'boolean' || !Array.isArray(v.causes) || v.causes.some(c => !causes.includes(c)) || v.current !== (v.causes.length === 0)) return fail()
   return v as { current: boolean; causes: string[] }
 }

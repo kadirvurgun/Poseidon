@@ -11,7 +11,11 @@ public static class CopilotPolicy
     public const string Anthropic = "ANTHROPIC", TestExtract = "TEST_EXTRACT";
     public static readonly string[] Providers = [Anthropic, TestExtract];
     // The current Claude 5 family: the catalogue of ANTHROPIC when the operator names none. TEST_EXTRACT is built in and has no model.
-    public static readonly string[] AnthropicModels = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
+    // 23.12.2026: Sonnet 5.6 and Opus 5.6 added (platform models overview); the 5.5 models stay, so that an operator setting or an approved rule that names one keeps working.
+    public static readonly string[] AnthropicModels = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-sonnet-5-6", "claude-opus-5-6"];
+    // Every model of the family accepts the effort setting and uses adaptive thinking by default: the model decides per request whether to think and how much
+    // (platform docs, thinking configuration 23.12.2026; Haiku 5.5 can also turn thinking off). Effort steers that; a model the operator added outside the family may refuse it.
+    public static bool TakesEffort(string? model) => model != null && AnthropicModels.Contains(model);
     public const int MaxModel = 128, MaxModels = 20;
     // Why a model answers: the approved rule chose it, the rule chose none, or the rule chose one that is no longer in the catalogue.
     public const string FromRule = "RULE", ServerDefault = "SERVER_DEFAULT", RuleModelUnavailable = "RULE_MODEL_UNAVAILABLE";
@@ -85,6 +89,9 @@ public static class CopilotPolicy
         var current = now.Select(r => (r.Kind, r.Id, r.Title, r.Text)).ToHashSet();
         return answer.Claims.SelectMany(c => c.Quotes).Select(q => sent[q.Record]).All(r => current.Contains((r.Kind, r.Id, r.Title, r.Text))) ? answer : (Abstain, [], true);
     }
+    // The quotations that really stand in a record sent, by position, without repeats. A conversational answer keeps its text also without any.
+    public static int[] Cited(IEnumerable<Quote> quotes, IReadOnlyList<Record> records) =>
+        [.. quotes.Where(q => q.Record >= 0 && q.Record < records.Count && q.Text.Trim() is { Length: > 0 } t && records[q.Record].Text.Contains(t, StringComparison.Ordinal)).Select(q => q.Record).Distinct().Order()];
     // A sentence ends at its mark. A mark inside a number or an abbreviation can split too early; that only leaves more out, never less.
     private static IEnumerable<(int Start, int End)> Split(string text, int start, int end, bool paragraphs)
     {
@@ -93,4 +100,43 @@ public static class CopilotPolicy
             if (paragraphs ? text[i] == '\n' : "。！？".Contains(text[i]) || ".!?؟।…".Contains(text[i]) && (i + 1 == end || char.IsWhiteSpace(text[i + 1]) || char.IsUpper(text[i + 1]) || "\"'”’»)]".Contains(text[i + 1]))) { yield return (from, i + 1); from = i + 1; }
         if (from < end) yield return (from, end);
     }
+}
+
+// UXF-01 (PO 21.12.2026): a conversation of one person with the assistant, in the side panel of every page. The browser keeps the turns of its session and sends the
+// recent ones with each message; the server stores none of them. Readable records are context for the model, not a gate: the answer is shown also when it cites
+// none, and every quotation that really stands in a record becomes a link. The answer is still a suggestion and never a decision, an approval or evidence.
+public static class CopilotChat
+{
+    public const string User = "user", Assistant = "assistant";
+    public const int MaxTurns = 20, MaxTurnText = 8000, MaxConversation = 40000, MaxRecords = 20, MaxReply = 16000;
+    // ANSWER: a whole answer. INCOMPLETE: the length limit cut it. BLOCKED: the service declined or stopped. EMPTY: the service said nothing (the test service without a matching record).
+    public const string Answer = "ANSWER", Incomplete = "INCOMPLETE", Blocked = "BLOCKED", Empty = "EMPTY";
+    public static readonly string[] Statuses = [Answer, Incomplete, Blocked, Empty];
+    // Without an approved company rule the assistant reads these groups. None of them holds health data, personal crew data or safety reports, and ISPS
+    // documents are taken out for everybody; a person still reads only the lists the own rights open.
+    public static readonly string[] DefaultGroups = CopilotPolicy.Groups;
+    public sealed record Turn(string Role, string Text);
+
+    // Null: the request is refused as a whole. Text is trimmed; turns before the first question are dropped (the browser keeps only the recent ones).
+    // The turns alternate and the last one is a question of the person.
+    public static Turn[]? Normalize(IReadOnlyList<Turn?>? turns)
+    {
+        if (turns is not { Count: > 0 and <= MaxTurns }) return null;
+        var list = new List<Turn>(turns.Count);
+        foreach (var turn in turns)
+        {
+            if (turn is not { Role: User or Assistant, Text: not null }) return null;
+            var text = turn.Text.Trim();
+            if (text.Length == 0 || text.Length > (turn.Role == User ? CopilotPolicy.MaxQuestion : MaxTurnText) || text.Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t'))) return null;
+            list.Add(new(turn.Role, text));
+        }
+        var first = list.FindIndex(t => t.Role == User); if (first < 0) return null; list.RemoveRange(0, first);
+        if (list[^1].Role != User || list.Sum(t => t.Text.Length) > MaxConversation) return null;
+        for (var i = 1; i < list.Count; i++) if (list[i].Role == list[i - 1].Role) return null;
+        return [.. list];
+    }
+    // What the records are ranked with: the last question and the one before it, so that a short follow-up ("and the second one?") keeps its subject.
+    public static string Subject(IReadOnlyList<Turn> turns) => string.Join('\n', turns.Where(t => t.Role == User).TakeLast(2).Select(t => t.Text));
+    // A reply the length limit stopped before any text (the thinking of the model shares the limit) is INCOMPLETE, never EMPTY: EMPTY tells the person that no record matched.
+    public static string Status(bool blocked, bool cut, string text) => blocked ? Blocked : cut ? Incomplete : text.Trim().Length == 0 ? Empty : Answer;
 }

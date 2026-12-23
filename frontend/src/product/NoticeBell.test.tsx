@@ -9,7 +9,7 @@ import type { Session } from './directory-contract'
 // UAT4-NOTIFY: own in-app notices in the top bar (58.01 Rev3 PL-S08, PL-045). Mocked API, FICTIONAL ids only.
 const id = '10000000-0000-0000-0000-0000000000a1', record = '20000000-0000-0000-0000-0000000000b2', vessel = '30000000-0000-0000-0000-0000000000c3'
 const notice = (over: Record<string, unknown> = {}) => ({ id, topic: 'RECORD_RETURNED', recordKind: 'WORK_PERMIT', recordId: record, recordState: 'RETURNED',
-  href: `/app/ptw-center?vessel=${vessel}&permit=${record}`, masked: false, createdAt: '2026-12-07T10:00:00Z', readAt: null, version: 7, ...over })
+  href: `/app/ptw-center?vessel=${vessel}&permit=${record}`, masked: false, dueDate: null, mandatory: false, createdAt: '2026-12-07T10:00:00Z', readAt: null, version: 7, ...over })
 const page = (items: unknown[], unreadCount = items.length) => ({ items, offset: 0, hasMore: false, unreadCount, delivery: 'InAppOnly', sourceVersion: '58.01' })
 const reply = (body: unknown, status = 200) => ({ ok: status === 200, status, json: async () => body }) as Response
 const session = { authenticated: true, canRead: true, tenantId: 't1', actorId: 'a1', csrfToken: 'csrf-token' } as unknown as Session
@@ -59,6 +59,21 @@ describe('NoticeBell', () => {
     expect(await within(dialog).findByText('You no longer have access to this record.')).toBeVisible()
     expect(within(dialog).getByRole('button', { name: /Returned to you/ })).toBeDisabled()
     expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  it('shows the due date of a reminder, names a missing one, and leads to the own reminder settings', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(page([
+      notice({ topic: 'DUE_SOON', recordKind: 'VESSEL_CERTIFICATE', dueDate: '2027-01-10', href: `/app/certificate-command-center/${vessel}` }),
+      notice({ id: '10000000-0000-0000-0000-0000000000a2', topic: 'DUE_REVIEW', recordKind: 'DRILL', mandatory: true, href: `/app/emergency-readiness/${vessel}` })]))))
+    const onNavigate = vi.fn(); const user = userEvent.setup()
+    render(<NoticeBell session={session} language="en" onNavigate={onNavigate}/>)
+    await user.click(await screen.findByRole('button', { name: 'Notifications (2 unread)' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('button', { name: /Falls due soon.*Vessel certificate.*Due 10 Jan 2027|Falls due soon.*Vessel certificate.*Due Jan 10, 2027/ })).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: /Due date missing: please review.*Drill/ })).toBeVisible()
+    expect(() => decodeNotice(notice({ dueDate: '10.01.2027' }))).toThrow()
+    await user.click(within(dialog).getByRole('link', { name: 'Choose how you are reminded' }))
+    expect(onNavigate).toHaveBeenCalledWith('/app/account?tab=notices')
   })
 
   it('renders nothing for a signed-out visitor and asks no server', () => {

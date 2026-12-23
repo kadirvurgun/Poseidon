@@ -80,6 +80,11 @@ describe('DEV-110 critical spares and requisitions', () => {
     expect(JSON.parse(send.mock.calls[0][0].body).count).toEqual({ quantity: '10', countedAt: '2026-11-20T07:00:00Z', batchNo: 'SYN-LOT', expiresOn: '2027-01-01', expected: null })
   })
 
+  it('shows the balance and the use side by side when nobody can tell whether the ledger holds the use', async () => {
+    const spare = spareFixture(); vi.spyOn(criticalSpareApi, 'list').mockResolvedValue(sparePageFixture([{ ...spare, count: { ...spare.count!, quantity: '3' }, stock: { ...spare.stock, state: 'CONSUMPTION_UNRESOLVED', counted: '3', consumedSinceCount: '2', projected: null, proposedQuantity: null } }]))
+    render(<SparesView vessel={executionVessel} online t={t}/>); const row = (await screen.findByText('Consumption unresolved', { selector: '[data-state]' })).closest('tr')!
+    expect(row.textContent).toMatch(new RegExp(`: 3 ${spare.definition.unit}.*: 2 ${spare.definition.unit}`)); expect(screen.queryByRole('button', { name: t.propose })).not.toBeInTheDocument()
+  })
   it('proposes no requisition for a retired spare', async () => {
     const spare = spareFixture(); vi.spyOn(criticalSpareApi, 'list').mockResolvedValue(sparePageFixture([{ ...spare, definition: { ...spare.definition, status: 'RETIRED' } }]))
     render(<SparesView vessel={executionVessel} online t={t}/>); const row = await gridRow(spare.definition.partNumber); expect(await rowActions(row)).toEqual(['View', 'Edit'])

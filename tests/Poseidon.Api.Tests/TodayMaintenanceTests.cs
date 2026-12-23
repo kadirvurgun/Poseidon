@@ -103,6 +103,12 @@ public sealed partial class DirectoryWorkspaceTests
         var changed = command with { BaseVersion = row.Version, ReferenceAt = DateTimeOffset.UtcNow,
             Inputs = command.Inputs with { IntervalValue = "100", LastDoneDate = DateOnly.FromDateTime(DateTime.UtcNow) } };
         Assert.Equal(HttpStatusCode.OK, (await Send(client, PlansUrl, changed)).StatusCode);
+        // NP-01 (16.12.2026): the edit alone does not end the due state; a second person confirms it.
+        Assert.Equal(ReadinessEasingPolicy.Reason, (await client.GetFromJsonAsync<TodayWhyDto>(MaintenanceWhyPath(command.Id), Ct))!.Maintenance!.Calculation.Reason);
+        Assert.Contains((await client.GetFromJsonAsync<TodayDto>(TodayPath, Ct))!.Cards.Items, c => c.Key == $"maintenance-plan:{command.Id:D}");
+        row = (await client.GetFromJsonAsync<MaintenancePage>("/api/v1/" + PlansUrl, Ct))!.Items.Single(x => x.Id == command.Id);
+        ExecutionActor(host.Services, Guid.NewGuid(), "Human", ["maintenance.write", "maintenance.postponement.decide"]); await Token(client);
+        Assert.Equal(HttpStatusCode.OK, (await ConfirmChange(client, ReadinessEasingPolicy.Plan, SeedVessel.Id, command.Id)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(MaintenanceWhyPath(command.Id), Ct)).StatusCode);
         var page = (await client.GetFromJsonAsync<TodayDto>(TodayPath, Ct))!;
         Assert.DoesNotContain(page.Cards.Items, c => c.Key == $"maintenance-plan:{command.Id:D}");

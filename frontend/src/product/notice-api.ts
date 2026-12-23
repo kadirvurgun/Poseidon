@@ -8,10 +8,10 @@ type S = components['schemas']
 export type InboxNotice = S['InboxNoticeDto']
 export type InboxNoticePage = S['InboxNoticePageDto']
 
-export const noticeTopics = ['RECORD_RETURNED', 'RECORD_APPROVED', 'RECORD_REJECTED', 'TASK_ASSIGNED'] as const
+export const noticeTopics = ['RECORD_RETURNED', 'RECORD_APPROVED', 'RECORD_REJECTED', 'TASK_ASSIGNED', 'DUE_SOON', 'DUE_OVERDUE', 'DUE_REVIEW', 'DUE_ESCALATED'] as const
 export const noticeKinds = ['TENANT_DEFINITION', 'WORKFLOW_DEFINITION', 'WORKFLOW_SETTING', 'RISK_METHOD', 'RISK_TEMPLATE', 'RISK_ASSESSMENT', 'REWARD_DEFINITION',
   'REWARD_REVIEW', 'REWARD_APPEAL', 'WORK_PERMIT', 'SAFETY_EVENT', 'SAFETY_INVESTIGATION', 'MOC', 'INTEGRATION_DEFINITION', 'HR_LEAVE_REQUEST', 'HR_CONTRACT',
-  'HR_PLACEMENT', 'HR_EXIT_PLAN', 'HR_TRANSFER', 'HR_SHIFT_ROSTER', 'WORKFLOW_TASK'] as const
+  'HR_PLACEMENT', 'HR_EXIT_PLAN', 'HR_TRANSFER', 'HR_SHIFT_ROSTER', 'WORKFLOW_TASK', 'VESSEL_CERTIFICATE', 'CREW_CERTIFICATE', 'DRILL', 'TRAINING_PLAN_ITEM'] as const
 export type NoticeTopic = typeof noticeTopics[number]
 export type NoticeKind = typeof noticeKinds[number]
 
@@ -25,7 +25,8 @@ export const safeHref = (v: unknown): v is string => typeof v === 'string' && v.
 
 export function decodeNotice(v: unknown): InboxNotice {
   if (!object(v) || !isGuid(v.id) || !one(v.topic, noticeTopics) || !one(v.recordKind, noticeKinds) || typeof v.masked !== 'boolean' || !time(v.createdAt) ||
-    v.readAt !== null && !time(v.readAt) || typeof v.version !== 'number') fail()
+    v.readAt !== null && !time(v.readAt) || typeof v.version !== 'number' || typeof v.mandatory !== 'boolean' ||
+    v.dueDate !== null && (typeof v.dueDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.dueDate))) fail()
   const n = v as unknown as InboxNotice
   // A masked notice names no record and offers no link; an unmasked one always has both.
   if (n.masked ? n.recordId !== null || n.recordState !== null || n.href !== null : !isGuid(n.recordId) || typeof n.recordState !== 'string' || !safeHref(n.href)) fail()

@@ -12,6 +12,9 @@ public sealed record CompanyRuleCommand([property: JsonRequired] Guid Id, [prope
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CompanyRuleDecisionCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string ContentHash, [property: JsonRequired] string Decision, [property: JsonRequired] string Reason);
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CompanyRuleDiscardCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string ContentHash);
+
 public sealed record CompanyRuleDto(Guid Id, string Kind, long Revision, uint Version, string State, CompanyRuleContent Content, string Hash, string[] Missing, Guid? ActorId, DateTimeOffset SavedAt, string Provenance,
     Guid? ApprovedBy, DateTimeOffset? ApprovedAt, string? ApprovalReason, DateTimeOffset? EndedAt, string? EndReason, bool CanEdit, bool CanApprove, bool CanWithdraw);
 // The answer service the server is configured for and the models a COPILOT_USE_RULE may choose; DefaultModel is used when the rule chooses none.
@@ -37,10 +40,24 @@ public static class CompanyRuleEndpoints
             .WithName("CompanyRuleSave").Accepts<CompanyRuleCommand>("application/json").Produces<CompanyRuleDto>();
         g.MapPost("/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CompanyRuleDecisionCommand>(h, db, "CompanyRuleDecide", Command, false, id, null, (a, _) => CanApprove(h, a), _ => id, c => Decide(c, h), Fresh(h)))
             .WithName("CompanyRuleDecide").Accepts<CompanyRuleDecisionCommand>("application/json").Produces<CompanyRuleDto>().Produces<RiskFailure>(422);
+        // UXF-04: "Sil" of a draft in the rules grid. The draft ends as WITHDRAWN (DRAFT_DISCARDED); the row and its writers stay.
+        g.MapPost("/{id:guid}/discard", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CompanyRuleDiscardCommand>(h, db, "CompanyRuleDiscard", Command, false, id, null, (a, _) => CanDraft(h, a), _ => id, c => Discard(c, h), Fresh(h)))
+            .WithName("CompanyRuleDiscard").Accepts<CompanyRuleDiscardCommand>("application/json").Produces<CompanyRuleDto>();
+    }
+
+    internal static async Task<RiskOutcome> Discard(RiskContext<CompanyRuleDiscardCommand> c, HttpContext h)
+    {
+        var cmd = c.Command; var row = await c.Db.CompanyRules.SingleOrDefaultAsync(r => r.Id == c.RouteId, c.Ct); if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
+        if (row.Version != cmd.ExpectedVersion || row.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
+        if (CompanyRulePolicy.Discard(row.State, c.Actor.Id, row.ActorId, CanApprove(h, c.Actor)) is { } failure) return RiskOutcome.Fail(failure == "invalid_state" ? 409 : 403, failure);
+        row.State = CompanyRulePolicy.Withdrawn; row.EndedBy = c.Actor.Id; row.EndedAt = c.Now; row.EndReason = CompanyRulePolicy.DiscardedReason;
+        await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(row.Id, row.Revision);
     }
 
     internal static CompanyRuleContent Content(CompanyRule r) => JsonSerializer.Deserialize<CompanyRuleContent>(r.ContentJson, RiskCommands.Json) ?? throw new InvalidDataException("company_rule_unavailable");
     internal static Task<CompanyRule?> Current(PoseidonDbContext db, string kind, CancellationToken ct) =>
+        CompanyRulePolicy.SecondPersonOnly(kind) ? db.CompanyRules.AsNoTracking().SingleOrDefaultAsync(r => r.Kind == kind && r.State == CompanyRulePolicy.Approved && !r.SelfApproved, ct) :
         db.CompanyRules.AsNoTracking().SingleOrDefaultAsync(r => r.Kind == kind && r.State == CompanyRulePolicy.Approved, ct);
     internal static Task<CompanyRule?> Pinned(PoseidonDbContext db, Guid? id, CancellationToken ct) => id == null ? Task.FromResult<CompanyRule?>(null) : db.CompanyRules.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct);
     // Only a revision that was approved once reaches an operational record.
@@ -83,9 +100,13 @@ public static class CompanyRuleEndpoints
         var missing = CompanyRulePolicy.Missing(row.Kind, Content(row));
         // SYSADMIN-02: the tenant may let its system administrator approve its own rule (SystemAdministratorSelfApproval).
         var authors = RiskCommands.AuthorIds(row.AuthorsJson);
-        var self = cmd.Decision == "APPROVE" && authors.Contains(c.Actor.Id) && await SystemAdministration.SelfApprovalAsync(h, c.Db, c.Actor, c.Ct);
-        if (CompanyRulePolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, authors, missing, self) is { } failure)
+        var self = cmd.Decision == "APPROVE" && !CompanyRulePolicy.SecondPersonOnly(row.Kind) && authors.Contains(c.Actor.Id) && await SystemAdministration.SelfApprovalAsync(h, c.Db, c.Actor, c.Ct);
+        // A second account of an author is no second person.
+        if (CompanyRulePolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, authors, c.Ct), missing, self) is { } failure)
             return RiskOutcome.Fail(failure switch { "invalid_request" => 400, "separation_of_duties" => 403, "rule_incomplete" => 422, _ => 409 }, failure, failure == "rule_incomplete" ? missing : null);
+        // NP-01/02 QA5: a rule that RELEASE or GO reads (second person only) compares persons both ways: approver and every author linked to persons (PersonAccounts.Distinct).
+        if (cmd.Decision == "APPROVE" && CompanyRulePolicy.SecondPersonOnly(row.Kind) && await PersonAccounts.Distinct(c.Db, c.Actor.Id, [.. authors.Select(x => (Guid?)x)], c.Ct) is { } distinct)
+            return RiskOutcome.Fail(PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
         if (cmd.Decision == "WITHDRAW") End(row, CompanyRulePolicy.Withdrawn);
         else
         {
@@ -112,7 +133,7 @@ public static class CompanyRuleEndpoints
         var c = Content(r); var missing = r.State == CompanyRulePolicy.Draft ? CompanyRulePolicy.Missing(r.Kind, c) : []; var reason = new string('x', 10); var approve = CanApprove(h, a); var authors = RiskCommands.AuthorIds(r.AuthorsJson);
         // U-19: a FICTIONAL example written by the synthetic fixture has no writer; it is sent as null, never as the empty GUID.
         return new(r.Id, r.Kind, r.Revision, r.Version, r.State, c, r.Hash, missing, r.ActorId == Guid.Empty ? null : r.ActorId, r.SavedAt, r.Provenance, r.ApprovedBy, r.ApprovedAt, r.ApprovalReason, r.EndedAt, r.EndReason,
-            r.State == CompanyRulePolicy.Draft && CanDraft(h, a), approve && CompanyRulePolicy.Decide(r.State, "APPROVE", reason, a.Id, authors, missing, self) == null,
+            r.State == CompanyRulePolicy.Draft && CanDraft(h, a), approve && CompanyRulePolicy.Decide(r.State, "APPROVE", reason, a.Id, authors, missing, self && !CompanyRulePolicy.SecondPersonOnly(r.Kind)) == null,
             approve && CompanyRulePolicy.Decide(r.State, "WITHDRAW", reason, a.Id, authors, missing) == null);
     }
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, a, _, id, ct) =>

@@ -40,6 +40,7 @@ Gereksinim taslakları sayfası, bir kaynak sürümünden çıkan **gereksinimle
 - Uygulanabilirlik önizlemesi uyum, hazırlık, izin veya hukuki onay oluşturmaz: "ÖNİZLEME / TASLAK. Tahminler uyum, hazırlık, izin veya hukuki onay oluşturmaz."
 - Yaşam döngüsü değişikliği için **İnsan incelemesi talep et** kullanılır; kararı kaynak kabulü ve yetkili bağımsız inceleyici verir. Sistem bunu kendisi kapatmaz.
 - Klas, bayrak, şirket ve yerel kural kaynaklarını birbirinin yerine varsaymayın (13.03 §8).
+- Yanlışlıkla girilen kanıt taslağını geri almak için **Kontroller ve kanıtlar** görünümünde taslağı seçin, gerekçe yazın ve **Taslağı geri çek** düğmesini kullanın. Bunu yalnız taslağı başlatan kişi yapabilir; başka kimse ona yazmamış, kimse onu göndermemiş veya incelememiş olmalıdır. Sürümleri saklanır ve artık sayılmaz.
 
 ## Sorun olursa
 - **Kaynak seçimi kullanılamıyor.** **Kaynakları tekrar dene** düğmesine basın.

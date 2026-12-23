@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1]
+        part: [0, 1, 2]
     name: api-gate-part (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 95
@@ -137,7 +137,7 @@ jobs:
       - name: Merge PostgreSQL API integration gate parts
         if: ${{ !cancelled() }}
         run: |
-          python3 scripts/api_gate_merge.py --parts-root .runtime/api-gate-parts --parts 2
+          python3 scripts/api_gate_merge.py --parts-root .runtime/api-gate-parts --parts 3
           test "${{ needs.api-gate-part.result }}" = success
       - name: Show failed API gate evidence
         # Merged evidence carries every part's value-free diagnostics under `parts`.
@@ -183,8 +183,9 @@ jobs:
 
   frontend-and-browser:
     runs-on: ubuntu-latest
-    # Component tests (~6-8 min) + build + 386 desktop/mobile browser specs (~8 min, one worker) took 26 min on a slow runner (PR #80) with no failing spec.
-    timeout-minutes: 40
+    # Component tests (~5-7 min) + build + 184 desktop/mobile browser specs (~5 min, one worker) exceeded 20 min on slower runners with no failing spec.
+    # 21.12.2026: 386 specs take 8.6 min on a fast runner and passed 10 min on a slower one (run 50706358944, stopped at spec 334, none failed).
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0

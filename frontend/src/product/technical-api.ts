@@ -26,8 +26,10 @@ export type Inputs = { triggerType?: string | null; intervalValue?: string | nul
   approvalRule?: string | null; criticality?: string | null; applicableRequirement?: string | null; planType?: string | null; observationId?: string | null }
 export type Due = { state: string; reason: string; nextDueDate: string | null; nextDueMeter: string | null; algorithm: string }
 export type Plan = { id: string; assetId: string; jobId: string | null; ownerRoleId: string | null; inputs: Inputs;
-  due: Due; revision: number; version: number; referenceAt: string; savedAt: string; assetRevision: number; status: string; provenance: string; observationState?: string; observationAssessedAt?: string | null }
-export type Snapshot = { items: Asset[]; complete: boolean; canWrite: boolean; canReadHistory: boolean; roles?: OwnerRole[] }
+  due: Due; revision: number; version: number; referenceAt: string; savedAt: string; assetRevision: number; status: string; provenance: string; observationState?: string; observationAssessedAt?: string | null
+  // What waits for a second person: an edit of this plan, its equipment or its measurement point. Until then `due` is the stricter earlier state.
+  waiting?: { kind: string; recordId: string }[] | null }
+export type Snapshot = { items: Asset[]; complete: boolean; canWrite: boolean; canReadHistory: boolean; roles?: OwnerRole[]; waiting?: string[] | null }
 export type Plans = { items: Plan[]; canWrite: boolean; canReadHistory: boolean }
 export type References = { jobs: { id: string; code: string; title: string; provenance: string }[]; owners: string[]; policy: string }
 export type EquipmentCommand = Omit<Asset, 'vesselId' | 'version' | 'revision' | 'status' | 'provenance' | 'statusChangedAt' | 'statusReason'> & { baseVersion: number | null }
@@ -56,6 +58,7 @@ export function decodeTechnicalPlans(value: unknown): Plans {
       !(plan.due.nextDueDate === null || typeof plan.due.nextDueDate === 'string' && calendar(plan.due.nextDueDate)) ||
       !(plan.due.nextDueMeter === null || typeof plan.due.nextDueMeter === 'string' && plan.due.nextDueMeter.length <= 100 && /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(plan.due.nextDueMeter)) ||
       !(plan.observationState === undefined || typeof plan.observationState === 'string') ||
+      !(plan.waiting === undefined || plan.waiting === null || Array.isArray(plan.waiting) && plan.waiting.every(w => object(w) && typeof w.kind === 'string' && isGuid(w.recordId))) ||
       !(plan.observationAssessedAt === undefined || plan.observationAssessedAt === null || timestamp(plan.observationAssessedAt))) return invalid()
     ids.add(plan.id)
   }

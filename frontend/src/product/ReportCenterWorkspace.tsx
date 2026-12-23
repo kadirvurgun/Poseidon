@@ -10,7 +10,7 @@ import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns'
 import { configApi, cadences, minuteToTime, timeToMinute, type Cadence, type ReportCenter, type ReportDefinition, type ReportDesign, type ReportInbox, type ReportResult } from './config-reports-api'
 import { ConfigShell, configCopy, day, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 import { isGuid } from './identifiers'
-import { DefinitionGrid, DefinitionPanel, patternText, type GridCommand } from '../components/patterns'
+import { DefinitionGrid, DefinitionPanel, EntityGrid, RecordFormActions, defaultGridQuery, patternText, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
 import { localizeCsvHeader } from '../lib/csv-header'
 
 // v6 report-builder / saved-reports / scheduled-reports (Raporlar design). Sources are the active standard reports the reader may read; every result
@@ -40,7 +40,8 @@ export function ReportCenterWorkspace() {
       { href: '/app/scheduled-reports', label: t.tabScheduled, current: route.tab === 'scheduled' }]}>
     {(data, view) => <>
       <p className="config-note" role="note">{view.t.rightsNote}</p>
-      {route.tab === 'builder' ? <Builder key={route.id ?? 'new'} center={data.center} id={route.id} view={view} onSaved={id => navigate(`/app/saved-reports?id=${id}`)}/>
+      {route.tab === 'builder' ? <Builder key={route.id ?? 'new'} center={data.center} id={route.id} view={view} onSaved={id => navigate(`/app/saved-reports?id=${id}`)}
+        onCancel={() => navigate(route.id ? `/app/saved-reports?id=${route.id}` : '/app/saved-reports')}/>
         : route.tab === 'saved' ? <Saved center={data.center} id={route.id} view={view} onNavigate={navigate}/>
         : <Scheduled center={data.center} inbox={data.inbox!} view={view}/>}
     </>}
@@ -50,7 +51,7 @@ export function ReportCenterWorkspace() {
 const col = (language: Locale, column: string) => column === 'count' ? configCopy[language].rowCount : (analyticsCopy[language] as Record<string, string>)['col_' + column] ?? column
 const source = (language: Locale, id: string) => `${(analyticsCopy[language] as Record<string, string>)['report_' + id.replace(/[^A-Za-z0-9]/g, '_')] ?? id}`
 
-function Builder({ center, id, view, onSaved }: { center: ReportCenter; id: string | null; view: ConfigView; onSaved: (id: string) => void }) {
+function Builder({ center, id, view, onSaved, onCancel }: { center: ReportCenter; id: string | null; view: ConfigView; onSaved: (id: string) => void; onCancel: () => void }) {
   const { t, language, user } = view
   const existing = id ? center.definitions.find(d => d.id === id && d.mine) ?? null : null
   const [name, setName] = useState(existing?.name ?? ''), [sourceId, setSourceId] = useState(existing?.sourceReportId ?? center.sources[0]?.id ?? '')
@@ -109,26 +110,37 @@ function Builder({ center, id, view, onSaved }: { center: ReportCenter; id: stri
             onChange={e => setShared(s => e.target.checked ? [...s, r] : s.filter(x => x !== r))}/>{word(bundles[language] as unknown as ConfigCopy, 'bundle_', r)}</label>)}</fieldset>
         <p id="share-hint" className="config-hint">{center.canShare ? t.shareHint : t.shareNeedsRight}</p></li>
     </ol>
-    <EnterpriseActions><Button type="submit" disabled={busy || view.offline || !name.trim() || !design.columns.length}>{t.saveReport}</Button></EnterpriseActions>
+    <RecordFormActions sticky label={existing ? t.editReport : t.newReport} language={language}
+      start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button>}
+      submit={<Button type="submit" disabled={busy || view.offline || !name.trim() || !design.columns.length}>{t.saveReport}</Button>}/>
   </form>
 }
 
+// QA-UXF-09: the result grid offers no browser-made CSV; export goes only through the server's audited export (configApi.exportHref).
 function ResultTable({ result, language, t, onPage }: { result: ReportResult; language: Locale; t: ConfigCopy; onPage?: (offset: number) => void }) {
   const a = analyticsCopy[language] as Record<string, string>
   const c = result.coverage
+  // The server pages the result (onPage); the grid shows the whole page it sent, so its own pager is not used.
+  const [query, setQuery] = useState<GridQuery>({ ...defaultGridQuery, pageSize: 100 })
+  type Row = { key: number; cells: ReportResult['rows'][number]['cells']; withheld: readonly string[] }
+  const rows: Row[] = result.rows.map((row, i) => ({ key: result.offset + i, cells: row.cells, withheld: row.withheld }))
+  const isWithheld = (r: Row, j: number) => r.withheld.includes(result.columns[j]) || result.grouped && j === 0 && r.withheld.length > 0
+  const shown = (r: Row, j: number) => { const cell = r.cells[j], column = result.columns[j]
+    return isWithheld(r, j) ? t.withheld : cell === null ? t.unknown : codeColumns.includes(column) ? a['val_' + cell] ?? String(cell) : String(cell) }
+  const columns: GridColumn<Row>[] = result.columns.map((column, j) => ({ key: column + ':' + j, header: col(language, column), sortable: true,
+    value: r => isWithheld(r, j) || r.cells[j] === null ? null : shown(r, j),
+    text: r => shown(r, j),
+    cell: r => <span data-state={isWithheld(r, j) ? 'ACCESS_REQUIRED' : r.cells[j] === null ? 'UNKNOWN' : undefined}>{shown(r, j)}</span> }))
   return <>
     <p className="config-meta">{fill(t.asOf, { date: when(result.asOf, language)! })}{result.from && <> · {fill(t.period, { from: day(result.from, language)!, to: day(result.to, language)! })}</>}</p>
     {(c.notCollected > 0 || c.unreadable > 0 || c.partial) && <ul className="config-coverage">
       {c.notCollected > 0 && <li>{fill(t.covNotCollected, { count: c.notCollected, total: c.vessels })}</li>}
       {c.unreadable > 0 && <li>{fill(t.covUnreadable, { count: c.unreadable, total: c.vessels })}</li>}
       {c.partial && <li>{t.covWithheld}</li>}</ul>}
-    {!result.rows.length ? <StateMessage kind="empty" title={t.emptyResult}/> : <div className="config-scroll" tabIndex={0} role="region" aria-label={t.result}><table className="config-table" data-testid="report-result">
-      <thead><tr>{result.columns.map(column => <th key={column} scope="col">{col(language, column)}</th>)}</tr></thead>
-      <tbody>{result.rows.map((row, i) => <tr key={result.offset + i}>{row.cells.map((cell, j) => {
-        const column = result.columns[j], withheld = row.withheld.includes(column) || result.grouped && j === 0 && row.withheld.length > 0
-        const value = withheld ? t.withheld : cell === null ? t.unknown : codeColumns.includes(column) ? a['val_' + cell] ?? cell : cell
-        return <td key={j} data-state={withheld ? 'ACCESS_REQUIRED' : cell === null ? 'UNKNOWN' : undefined}>{value}</td>
-      })}</tr>)}</tbody></table></div>}
+    {/* UXF-09: the result in the standard grid (sort, search; no browser CSV, QA-UXF-09). A withheld or unknown cell sorts last and never reads as a value. */}
+    {!result.rows.length ? <StateMessage kind="empty" title={t.emptyResult}/> : <div data-testid="report-result"><EntityGrid id={`report-result-${result.definitionId}`} label={t.result} language={language}
+      columns={columns} rows={rows} rowKey={r => String(r.key)} rowLabel={r => String(r.key + 1)} selection="none"
+      query={query} onQueryChange={setQuery} footer={null}/></div>}
     {onPage && (result.offset > 0 || result.hasMore) && <EnterprisePagination label={t.pages} previous={t.previous} next={t.next} previousDisabled={result.offset === 0} nextDisabled={!result.hasMore}
       onPrevious={() => onPage(Math.max(0, result.offset - result.limit))} onNext={() => onPage(result.offset + result.limit)}>
       {fill(t.rowsSummary, { first: result.offset + 1, last: result.offset + result.rows.length, total: result.total })}</EnterprisePagination>}
@@ -275,6 +287,7 @@ function ScheduleForm({ definition: d, view, onCancel, onSaved }: { definition: 
     {fieldError(t, errors, 'monthDay') && <span className="config-error">{fieldError(t, errors, 'monthDay')}</span>}
     <label htmlFor={id}>{t.timeUtc}</label><input id={id} type="time" value={time} onChange={e => setTime(e.target.value)}/>
     <label className="config-check"><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)}/>{t.activeSchedule}</label>
-    <EnterpriseActions><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={busy || view.offline || minute === null}>{t.saveSchedule}</Button></EnterpriseActions>
+    <RecordFormActions label={`${t.schedule}: ${d.name}`} language={language} start={<Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button>}
+      submit={<Button type="submit" disabled={busy || view.offline || minute === null}>{t.saveSchedule}</Button>}/>
   </form>
 }

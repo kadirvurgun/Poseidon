@@ -200,6 +200,9 @@ public static class SafetyEventEndpoints
             return SafetyOutcome.Fail(409, "invalid_transition");
         c.Db.SafetyEventTriages.Add(new() { TenantId = e.TenantId, VesselId = e.VesselId, Id = Guid.NewGuid(), EventId = e.Id, Revision = e.Revision, ResultRevision = e.Revision + 1,
             Decision = cmd.Decision, Severity = cmd.Severity, InvestigationRequired = cmd.InvestigationRequired, Reason = cmd.Reason, ActorId = c.Actor.Id, DecidedAt = c.Now });
+        // A severity below the one before, or below what the reporter claimed, waits for a second person. The claim is named without the reporter.
+        if (cmd.Decision != "RETURN" && (e.State == SafetyEventPolicy.Triaged ? e.Severity : SafetyEventReader.Fields(e.ContentJson).SeverityClaim) is { } severity && ReadinessEasingPolicy.SeverityRank(severity) > ReadinessEasingPolicy.SeverityRank(cmd.Severity))
+            await ReadinessEasing.Note(c.Db, ReadinessEasingPolicy.SafetyEvent, e.VesselId, e.Id, new SafetyEventBefore(severity), c.Actor.Id, c.Now, c.Ct);
         e.Revision++; e.SavedAt = c.Now;
         if (cmd.Decision == "RETURN") e.State = SafetyEventPolicy.Returned;
         else { e.State = SafetyEventPolicy.Triaged; e.Severity = cmd.Severity; e.InvestigationRequired = cmd.InvestigationRequired; }
@@ -316,12 +319,13 @@ public static class SafetyEventEndpoints
         var rows = await query.OrderByDescending(e => e.SavedAt).ThenBy(e => e.Id).Skip(offset).Take(limit + 1)
             .Select(e => new { e.Id, e.VesselId, e.EventNo, e.State, e.ReportingMode, e.Category, e.ContentJson, e.Severity, e.Origin, e.SavedAt, Mine = e.ReportedBy == actor || vaulted.Contains(e.Id) })
             .ToArrayAsync(ct);
+        var waiting = new HashSet<Guid>(); if (reader) foreach (var v in rows.Select(r => r.VesselId).Distinct()) waiting.UnionWith((await ReadinessEasing.SafetyEvents(db, v, ct)).Keys);
         var items = rows.Take(limit).Select(r => {
             var f = SafetyEventReader.Fields(r.ContentJson); var v = names[r.VesselId];
             return new SafetyEventListItemDto(r.Id, r.EventNo, r.State, r.ReportingMode, r.Category, f.Summary, f.OccurrencePrecision, f.OccurredAt, f.OccurrenceDate,
                 reader ? r.Severity : null, r.Mine, r.Origin, r.SavedAt, v.Id, v.Code, v.Name,
                 // The reporter's own steps, by the rule of the record page.
-                SafetyEventPolicy.Edit(r.State, r.Mine).Ok && SafetyEventAccess.Reporter(a), SafetyEventPolicy.Withdraw(r.State, r.Mine).Ok && SafetyEventAccess.Reporter(a));
+                SafetyEventPolicy.Edit(r.State, r.Mine).Ok && SafetyEventAccess.Reporter(a), SafetyEventPolicy.Withdraw(r.State, r.Mine).Ok && SafetyEventAccess.Reporter(a), waiting.Contains(r.Id));
         }).ToArray();
         // Blockers and capabilities are facts of one vessel; without a filter they are not computed (null), never reported as clear.
         var blockers = wanted != null ? await h.RequestServices.GetRequiredService<ISafetyEventBlockerSource>().ForVessel(db, a, wanted.Id, SafetyEventCommands.Now(h), ct) : null;

@@ -4,8 +4,9 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { fillText, useManageCopy } from '../components/manage'
-import { ConfirmAction, DefinitionGrid, DefinitionPanel, type DefinitionColumn } from '../components/patterns/DefinitionGrid'
-import type { GridCommand } from '../components/patterns/EntityGrid'
+import { ConfirmAction, DefinitionPanel } from '../components/patterns/DefinitionGrid'
+import { EntityGrid, defaultGridQuery, gridPageSizes, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns/EntityGrid'
+import { DrawerLayout } from '../components/manage/drawer'
 import { presentationText } from '../i18n/presentation'
 import { personLabel } from '../lib/person-label'
 import { StepProgress, type StepState } from '../components/patterns/StepProgress'
@@ -20,7 +21,7 @@ import { bundleCodes, decodeInvitationIssue, invitationLink, localToIso, plausib
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { FormErrorSummary } from '../components/a11y/FormErrorSummary'
-import { FieldError, fieldErrorText, fixFieldsText, invalidProps, patternText, useFormAttempt } from '../components/patterns'
+import { FieldError, fieldErrorText, fixFieldsText, invalidProps, patternText, RecordForm, RecordFormActions, useFormAttempt, usePatternText } from '../components/patterns'
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
 import { AccountIdentityPanel } from '../identity/AccountIdentityPanel';
@@ -53,11 +54,12 @@ export function readUserAdminRoute(href: string): UserAdminRoute {
   if (!m) return { view: 'list', query: empty, invalid: true }
   if (m[1] === 'new') return { view: 'new', invalid: url.search !== '' }
   if (m[1] !== undefined) return isGuid(m[1]) ? { view: 'detail', id: m[1].toLowerCase(), invalid: url.search !== '' } : { view: 'list', query: empty, invalid: true }
-  const status = p.get('status') ?? '', bundle = p.get('bundle') ?? '', q = p.get('q') ?? '', offsetText = p.get('offset') ?? '0'
-  const invalid = [...p.keys()].some(k => !['status', 'bundle', 'q', 'offset'].includes(k) || p.getAll(k).length !== 1) ||
+  const status = p.get('status') ?? '', bundle = p.get('bundle') ?? '', q = p.get('q') ?? '', offsetText = p.get('offset') ?? '0', limitText = p.get('limit')
+  const invalid = [...p.keys()].some(k => !['status', 'bundle', 'q', 'offset', 'limit'].includes(k) || p.getAll(k).length !== 1) ||
+    limitText !== null && !(gridPageSizes as readonly number[]).map(String).includes(limitText) ||
     status !== '' && !(statuses as readonly string[]).includes(status) || bundle !== '' && !(bundleCodes as readonly string[]).includes(bundle) ||
     !/^\d{1,6}$/.test(offsetText) || q.length > 255
-  return { view: 'list', query: invalid ? empty : { status, bundle, q, offset: Number(offsetText) }, invalid }
+  return { view: 'list', query: invalid ? empty : { status, bundle, q, offset: Number(offsetText), ...limitText !== null && Number(limitText) !== 25 ? { limit: Number(limitText) } : {} }, invalid }
 }
 export function listHref(q: ListQuery) {
   const p = new URLSearchParams()
@@ -65,6 +67,7 @@ export function listHref(q: ListQuery) {
   if (q.bundle) p.set('bundle', q.bundle)
   if (q.q.trim()) p.set('q', q.q.trim())
   if (q.offset) p.set('offset', String(q.offset))
+  if (q.limit && q.limit !== 25) p.set('limit', String(q.limit))
   const s = p.toString()
   return s ? `${base}?${s}` : base
 }
@@ -226,7 +229,7 @@ export function UserAdminWorkspace() {
         <MemberList t={t} language={lang} catalog={catalog} page={page} query={route.view === 'list' ? route.query : lastQuery}
           commands={memberCommands} selected={route.view === 'detail' ? route.id : null} open={id => { setEdit(null); move(`${base}/${id}`) }} filter={q => move(listHref(q))}
           panel={route.view === 'new' ? <DefinitionPanel title={t.create} eyebrow={t.members} onClose={() => move(listHref(lastQuery))} language={lang} testId="user-admin-panel">
-              {catalog.canManage ? <CreateForm t={t} catalog={catalog} disabled={disabled} run={cmd.run} deliveryConfigured={settings?.deliveryConfigured ?? false}/>
+              {catalog.canManage ? <CreateForm t={t} language={lang} catalog={catalog} disabled={disabled} run={cmd.run} deliveryConfigured={settings?.deliveryConfigured ?? false} onCancel={() => move(listHref(lastQuery))}/>
                 : <p role="alert" data-state="forbidden">{t.blocked_not_manager}</p>}</DefinitionPanel>
             : route.view === 'detail' && access ? <DefinitionPanel title={memberName(t, access.membership, lang)} eyebrow={t.summary} onClose={() => move(listHref(lastQuery))}
               language={lang} testId="user-admin-panel">
@@ -273,8 +276,8 @@ function InvitationSettingsPanel({ t, settings, disabled, run }: { t: Copy; sett
       <input id="ua-lifetime" type="number" inputMode="numeric" min={settings.minHours} max={settings.maxHours} step={1} required value={hours}
         aria-invalid={!valid} aria-describedby="ua-lifetime-hint" onChange={e => setHours(e.target.value)}/>
       <small id="ua-lifetime-hint">{t.lifetimeHint}</small>
-      <EnterpriseActions layout="form" aria-label={t.lifetime}>
-        <Button type="submit" disabled={disabled || !valid || value === settings.lifetimeHours}>{t.lifetimeSave}</Button></EnterpriseActions>
+      <RecordFormActions label={t.lifetime} start={<Button type="button" variant="outline" disabled={hours === String(settings.lifetimeHours)} onClick={() => setHours(String(settings.lifetimeHours))}>{patternText('entity.cancel')}</Button>}
+        submit={<Button type="submit" disabled={disabled || !valid || value === settings.lifetimeHours}>{t.lifetimeSave}</Button>}/>
     </form>}
   </section>
 }
@@ -301,19 +304,30 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
   const [q, setQ] = useState(query.q), [status, setStatus] = useState(query.status), [bundle, setBundle] = useState(query.bundle), mc = useManageCopy()
   // DESIGN-D6-20261206 / UAT5 (PO 021 Kullanıcılar): the member grid with the side panel. Only server facts: the person's name as
   // the server allows it, never an e-mail, last sign-in or MFA state.
-  const columns: DefinitionColumn<MemberSummary>[] = [
-    { key: 'bundle', header: t.bundle, cell: m => m.bundles.length > 0 ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none },
-    { key: 'scope', header: mc.colScope, cell: m => <>{m.tenantWideManage ? t.tenantWideManage : m.tenantWideRead ? t.tenantWideRead : m.vesselGrantCount > 0 ? fillText(mc.scopeVessels, { count: m.vesselGrantCount }) : mc.scopeNone}
+  // UXF-09: the standard grid in server mode. The server pages (offset/limit, page size 10-100) and searches (the filter form);
+  // the grid shows the server count, the pager and the page size. No CSV export (QA-UXF-09): there is no export permission and no
+  // server-side export audit record for the member list yet (docs/security-baseline.md), so the list offers none, as before.
+  const scopeText = (m: MemberSummary) => m.tenantWideManage ? t.tenantWideManage : m.tenantWideRead ? t.tenantWideRead : m.vesselGrantCount > 0 ? fillText(mc.scopeVessels, { count: m.vesselGrantCount }) : mc.scopeNone
+  const bundleText = (m: MemberSummary) => m.bundles.length > 0 ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none
+  const columns: GridColumn<MemberSummary>[] = [
+    { key: 'person', header: t.person, className: 'definition-grid__name', keep: true, value: m => memberName(t, m, language),
+      cell: m => <><button type="button" className="definition-grid__open" aria-expanded={m.id === selected} onClick={event => { event.stopPropagation(); open(m.id) }}>
+        <span data-member={m.id} data-name-state={m.nameState}>{memberName(t, m, language)}</span></button>
+        <span className="definition-grid__meta">{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></span></> },
+    { key: 'bundle', header: t.bundle, value: bundleText },
+    { key: 'scope', header: mc.colScope, value: scopeText, cell: m => <>{scopeText(m)}
       {(m.tenantWideRead || m.tenantWideManage) && m.vesselGrantCount > 0 && <><br/><small>{t.vesselCount}: {m.vesselGrantCount}</small></>}</> },
-    { key: 'status', header: t.status, cell: m => <MemberBadges t={t} m={m}/> },
-    { key: 'count', header: t.permissionCount, cell: m => m.permissionCount }]
-  return <section aria-label={t.members} className="user-admin-members">
-    <h2>{t.members} <small>· {t.total}: <span data-count="total">{page.total}</span></small></h2>
-    <DefinitionGrid id="user-admin-members" label={t.members} language={language} rows={page.items} rowKey={m => m.id} titleHeader={t.person}
-      rowTitle={m => <span data-member={m.id} data-name-state={m.nameState}>{memberName(t, m, language)}</span>}
-      rowMeta={m => <>{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></>}
-      columns={columns} commands={commands} exportName={null} selected={selected} onSelect={open} total={page.total} empty={<span data-state="empty">{t.empty}</span>} panel={panel}
-      filters={<form role="search" aria-label={t.search} className="user-admin-filters" onSubmit={e => { e.preventDefault(); filter({ q, status, bundle, offset: 0 }) }}>
+    { key: 'status', header: t.status, value: m => word(t, 'status_' + m.status), cell: m => <MemberBadges t={t} m={m}/> },
+    { key: 'count', header: t.permissionCount, value: m => m.permissionCount, align: 'end' }]
+  const size = page.limit, gridQuery: GridQuery = { ...defaultGridQuery, q: query.q, page: Math.floor(page.offset / size) + 1, pageSize: size }
+  const change = (next: GridQuery) => next.pageSize !== size ? filter({ ...query, offset: 0, limit: next.pageSize })
+    : next.page !== gridQuery.page ? filter({ ...query, offset: (next.page - 1) * size, limit: size }) : undefined
+  const list = <div className="definition-grid" data-slot="definition-grid" data-grid-id="user-admin-members">
+    <EntityGrid id="user-admin-members" label={t.members} language={language} columns={columns} rows={page.items} rowKey={m => m.id} rowLabel={m => memberName(t, m, language)}
+      mode="server" total={page.total} query={gridQuery} onQueryChange={change} searchable={false} selection="none"
+      commands={[{ key: 'view', kind: 'view', run: picked => open(picked[0].id) }, ...commands]} onOpen={m => open(m.id)} openOnClick activeKey={selected}
+      emptyText={<span data-state="empty">{t.empty}</span>}
+      toolbar={<form role="search" aria-label={t.search} className="user-admin-filters" onSubmit={e => { e.preventDefault(); filter({ q, status, bundle, offset: 0, limit: query.limit }) }}>
         <label htmlFor="ua-q">{t.search}</label>
         <input id="ua-q" type="search" maxLength={255} value={q} aria-describedby="ua-q-hint" onChange={e => setQ(e.target.value)}/>
         <small id="ua-q-hint">{t.searchHint}</small>
@@ -323,12 +337,12 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
         <label htmlFor="ua-bundle">{t.bundle}</label>
         <select id="ua-bundle" value={bundle} onChange={e => setBundle(e.target.value)}><option value="">{t.all}</option>
           {catalog.bundles.map(b => <option key={b.code} value={b.code}>{bundleLabel(t, b.code)}</option>)}</select>
-        <EnterpriseActions layout="form" aria-label={t.apply}><Button type="submit">{t.apply}</Button></EnterpriseActions>
+        <Button type="submit" size="sm">{t.apply}</Button>
       </form>}/>
-    <EnterpriseActions align="start" aria-label={t.members}>
-      <Button type="button" variant="outline" disabled={page.offset === 0} onClick={() => filter({ ...query, offset: Math.max(0, page.offset - page.limit) })}>{t.previous}</Button>
-      <Button type="button" variant="outline" disabled={!page.hasMore} onClick={() => filter({ ...query, offset: page.offset + page.limit })}>{t.next}</Button>
-    </EnterpriseActions>
+  </div>
+  return <section aria-label={t.members} className="user-admin-members">
+    <h2>{t.members} <small>· {t.total}: <span data-count="total">{page.total}</span></small></h2>
+    <DrawerLayout list={list} drawer={panel ?? null}/>
   </section>
 }
 
@@ -406,14 +420,15 @@ function GrantFields({ t, catalog, value, onChange, prefix, missing = false }: {
 const emptyGrant: GrantInput = { bundles: [], permissions: [], tenantWideRead: false, tenantWideManage: false, activeCompanyId: null, vesselGrants: [] }
 const sortedGrants = (g: VesselGrant[]) => [...g].sort((a, b) => a.vesselId.localeCompare(b.vesselId))
 
-function CreateForm({ t, catalog, disabled, run, deliveryConfigured }: { t: Copy; catalog: Catalog; disabled: boolean; run: (c: AdminCommand) => Promise<void>
-  deliveryConfigured: boolean }) {
+function CreateForm({ t, language, catalog, disabled, run, deliveryConfigured, onCancel }: { t: Copy; language: AppLocale; catalog: Catalog; disabled: boolean; run: (c: AdminCommand) => Promise<void>
+  deliveryConfigured: boolean; onCancel: () => void }) {
+  const pt = usePatternText(language)
   const [grant, setGrant] = useState<GrantInput>(emptyGrant)
   const [email, setEmail] = useState('')
   // IDENTITY-LOCAL-01: every account belongs to POSEIDON's own sign-in. The server takes only that issuer (the catalog names it) and
   // refuses an expected subject, so the person is asked for neither.
   const check = useFormAttempt([...email.trim() === '' || plausibleEmail(email.trim()) ? [] : [{ fieldId: 'ua-delivery-email', label: t.deliveryEmail, message: fieldErrorText({ x: ['invalid'] }, 'x') ?? '' }], ...bundleProblem(t, catalog, grant, 'ua-new')])
-  return <form aria-label={t.create} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
+  return <RecordForm label={t.create} language={language}><form aria-label={t.create} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
     if (!disabled && check.pass()) void run(userAdminApi.create(catalog.trustedIssuer, null, { ...grant, vesselGrants: sortedGrants(grant.vesselGrants) }, email.trim() || null)) }}>
     <InviteFlow stage="details"/>
     <Summary check={check}/>
@@ -421,8 +436,9 @@ function CreateForm({ t, catalog, disabled, run, deliveryConfigured }: { t: Copy
     <p role="note">{t.invitationNote}</p>
     <div className="form-grid"><DeliveryEmailField t={t} id="ua-delivery-email" value={email} onChange={setEmail} configured={deliveryConfigured}/></div>
     <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-new" missing={check.shown.length > 0 && grant.bundles.length === 0}/>
-    <EnterpriseActions layout="form" aria-label={t.create}><Button type="submit" disabled={disabled}>{t.create}</Button></EnterpriseActions>
-  </form>
+    <RecordFormActions sticky label={t.create} problems={check.shown} language={language} start={<Button type="button" variant="outline" onClick={onCancel}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={disabled}>{t.create}</Button>}/>
+  </form></RecordForm>
 }
 
 // DESIGN-D6-20261206 (Kullanicilar "davet akışı"): account and roles → one-time link → the person accepts with their own identity provider.
@@ -492,7 +508,7 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
   useEffect(() => { if (startEditing) editor.current?.scrollIntoView?.({ block: 'start' }) }, [startEditing])
   const [grant, setGrant] = useState<GrantInput>(() => ({ bundles: [...m.bundles], permissions: [...access.individualPermissions], tenantWideRead: m.tenantWideRead,
     tenantWideManage: m.tenantWideManage, activeCompanyId: access.activeCompanyId, vesselGrants: access.vesselGrants.map(v => ({ ...v })) }))
-  const check = useFormAttempt(bundleProblem(t, catalog, grant, 'ua-edit'))
+  const check = useFormAttempt(bundleProblem(t, catalog, grant, 'ua-edit')), pt = usePatternText(language)
   const transition = (action: 'suspend' | 'resume' | 'revoke' | 'security-suspend') => void run(userAdminApi.transition(m.id, action, m.version))
   return <>
     <section aria-label={t.summary} data-member={m.id}>
@@ -534,12 +550,13 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
     <div ref={editor}><Section label={t.editGrant}>
       {!access.editable ? <p role="note" data-state="edit-blocked" data-reason={access.editBlockedReason ?? ''}>{word(t, 'blocked_' + access.editBlockedReason)}</p>
         : !editing ? <Button type="button" disabled={disabled} onClick={() => setEditing(true)}>{t.editGrant}</Button>
-        : <form aria-label={t.editGrant} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
+        : <RecordForm label={t.editGrant} language={language}><form aria-label={t.editGrant} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
             if (!disabled && m.grantRevision !== null && check.pass()) void run(userAdminApi.updateGrant(m.id, m.grantRevision, { ...grant, vesselGrants: sortedGrants(grant.vesselGrants) })) }}>
           <Summary check={check}/>
           <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-edit" missing={check.shown.length > 0}/>
-          <EnterpriseActions layout="form" aria-label={t.editGrant}><Button type="submit" disabled={disabled}>{t.save}</Button></EnterpriseActions>
-        </form>}
+          <RecordFormActions sticky label={t.editGrant} problems={check.shown} language={language} start={<Button type="button" variant="outline" onClick={() => setEditing(false)}>{pt('entity.cancel')}</Button>}
+            submit={<Button type="submit" disabled={disabled}>{t.save}</Button>}/>
+        </form></RecordForm>}
     </Section></div>
     <Section label={t.history}>
       {access.history.length === 0 ? <p data-state="empty">{t.noHistory}</p> : <ol reversed>{access.history.map(h => <li key={h.revision} data-revision={h.revision}>
@@ -574,7 +591,9 @@ function DelegationForm({ t, language, catalog, access, active, disabled, run }:
   const check = useFormAttempt([...need(!delegate, 'ua-d-delegate', t.delegate), ...need(permissions.length === 0, `ua-d-p-${offered[0]}`, t.delegationPermissions), ...need(!validFrom, 'ua-d-from', t.validFrom), ...need(!validUntil, 'ua-d-until', t.validUntil),
     ...need(!reason, 'ua-d-reason', t.reason), ...need(!useCompany && vessels.length === 0, access.vesselGrants[0] ? `ua-d-v-${access.vesselGrants[0].vesselId}` : 'ua-d-company', t.vesselGrants)])
   const wrong = (id: string) => invalidProps(check.of(id), id + '-error'), note = (id: string) => <FieldError id={id + '-error'} message={check.of(id)}/>
-  return <form aria-label={t.createDelegation} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
+  const pt = usePatternText(language)
+  const reset = () => { setDelegate(''); setPermissions([]); setFrom(''); setUntil(''); setReason(''); setUseCompany(false); setVessels([]) }
+  return <RecordForm label={t.createDelegation} language={language}><form aria-label={t.createDelegation} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
     if (!disabled && check.pass()) void run(userAdminApi.delegate(source.id, { delegateMembershipId: delegate, permissions: [...permissions].sort(), validFrom: validFrom!, validUntil: validUntil!,
       reasonCode: reason, companyId: useCompany ? access.activeCompanyId : null, vesselScope: sortedGrants(vessels) })) }}>
     <h4>{t.createDelegation}</h4>
@@ -604,6 +623,7 @@ function DelegationForm({ t, language, catalog, access, active, disabled, run }:
           onChange={e => setVessels(list => list.map(x => x.vesselId === g.vesselId ? { ...x, canEdit: e.target.checked } : x))}/>
           <label htmlFor={`ua-d-ve-${g.vesselId}`}>{t.canEdit}</label></>}
       </div> })}</fieldset>}</div>
-    <EnterpriseActions layout="form" aria-label={t.createDelegation}><Button type="submit" disabled={disabled}>{t.createDelegation}</Button></EnterpriseActions>
-  </form>
+    <RecordFormActions label={t.createDelegation} language={language} start={<Button type="button" variant="outline" disabled={disabled} onClick={reset}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={disabled}>{t.createDelegation}</Button>}/>
+  </form></RecordForm>
 }

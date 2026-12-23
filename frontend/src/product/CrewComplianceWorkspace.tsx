@@ -28,6 +28,7 @@ import { recordWanted } from './form-target';
 import { CrewCertificateOfflinePanel, type OfflineCertificateLabels } from './CrewCertificateOfflinePanel';
 import { TrainingTypeLink, TrainingTypeSelect, trainingTypeSelectCopy, useTrainingTypeOptions } from './TrainingTypeSelect';
 import type { TrainingTypeRef } from './training-types-api';
+import { ReadinessChangePanel, WaitingBadge } from './ReadinessChangePanel';
 
 const own = localizedCopy('CrewCompliance_tsx_copy');
 // The words of this screen win; everything else comes from the shared crew words.
@@ -203,8 +204,9 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
                 {(r.regulatoryReference || r.companyStandardReference) && <p>{t.f_regulatoryReference}: <bdi>{r.regulatoryReference ?? '—'}</bdi> · {t.f_companyStandardReference}: <bdi>{r.companyStandardReference ?? '—'}</bdi></p>}
                 {r.notes && <p>{t.f_notes}: <bdi>{r.notes}</bdi></p>}
                 {r.effectiveTo && r.effectiveTo < new Date().toISOString().slice(0, 10) && <p role="note" data-state="expired">{t.expiredRequirement.replace('{date}', formatDay(r.effectiveTo))}</p>}</td>
-            <td>{r.mandatory ? t.yes : t.no}</td><td>{r.requiredLevel ?? '—'}</td><td>{r.validityMonths ?? '—'}</td><td>{r.renewalRule ?? '—'}</td><td>{[r.vesselTypeScope, r.cargoScope].filter(Boolean).join(' / ') || '—'}</td><td>{r.owner ?? '—'}</td><td><DateTimeText value={r.effectiveFrom}/> – <DateTimeText value={r.effectiveTo}/></td><td>{label(t, 'st_', r.status)}</td>
+            <td>{r.mandatory ? t.yes : t.no}</td><td>{r.requiredLevel ?? '—'}</td><td>{r.validityMonths ?? '—'}</td><td>{r.renewalRule ?? '—'}</td><td>{[r.vesselTypeScope, r.cargoScope].filter(Boolean).join(' / ') || '—'}</td><td>{r.owner ?? '—'}</td><td><DateTimeText value={r.effectiveFrom}/> – <DateTimeText value={r.effectiveTo}/></td><td>{label(t, 'st_', r.status)}{r.waiting && <> <WaitingBadge/></>}</td>
             <td>{v.canWrite && <Button variant="outline" disabled={!!draft} onClick={() => setDraft(start(r))}>{t.edit}</Button>}</td></tr>)}</tbody></table></div></div>}
+        {v.items.filter(r => r.waiting).map(r => <ReadinessChangePanel key={r.id} vessel={vessel} kind="CREW_REQUIREMENT" id={r.id} version={r.version} name={`${r.positionCode ?? t.unknown} · ${r.reference}`} onChanged={view.reload}/>)}
         {v.canWrite && !draft && options.length > 0 && <Button onClick={() => setDraft(start(null))}>{t.add}</Button>}
         {draft && <RecordForm columns label={draftLabel} title={draftLabel} errors={check.shown} errorAttempt={check.attempt}><form className="form-sheet" aria-label={draftLabel} noValidate onSubmit={e => { e.preventDefault(); save(); }}>{guard}
             <div className="form-grid"><label>{t.colPosition}<select value={draft.positionId} disabled={draft.expectedVersion !== null} onChange={e => set({ positionId: e.target.value, competenceLinkId: '', familiarizationLinkId: '' })}>

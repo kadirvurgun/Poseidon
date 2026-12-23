@@ -14,7 +14,9 @@ public sealed record ParameterWriteResult(string? Code, Guid RootId, Guid Revisi
 public static class ParameterWriter
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    public const string Propose = "ParameterPropose", Approve = "ParameterApprove", Reject = "ParameterReject";
+    public const string Propose = "ParameterPropose", Approve = "ParameterApprove", Reject = "ParameterReject", Withdraw = "ParameterWithdraw";
+    // UXF-03: the reason recorded on the withdrawn revision when its author replaces it with an edited proposal.
+    public const string ReplacedReason = "Replaced by an edited proposal of the same author (UXF-03).";
 
     public static string Fingerprint(string action, params object?[] parts) =>
         ParameterValuePolicy.Hash(action + "\n" + JsonSerializer.Serialize(parts, Json));
@@ -35,15 +37,34 @@ public static class ParameterWriter
     }
 
     public static async Task<ParameterWriteResult> ProposeAsync(PoseidonDbContext db, Guid actor, string key, uint expectedVersion,
-        ParameterDefinition definition, ParameterProposal proposal, Guid scopeId, DateTimeOffset now, Func<Task<bool>> stillAuthorized, CancellationToken ct)
+        ParameterDefinition definition, ParameterProposal proposal, Guid scopeId, DateTimeOffset now, Func<Task<bool>> stillAuthorized, CancellationToken ct,
+        Guid? replaces = null)
     {
-        var fingerprint = Fingerprint(Propose, definition.Key, definition.DefinitionVersion, expectedVersion, proposal.ScopeKind, scopeId,
-            proposal.SelectorHash, proposal.ValueMode, proposal.ValueJson, proposal.RequestedEffectiveFrom, proposal.EffectiveTo, proposal.Reason);
+        // A plain proposal keeps its original fingerprint, so receipts written before UXF-03 still replay.
+        var fingerprint = replaces is { } replaced
+            ? Fingerprint(Propose, definition.Key, definition.DefinitionVersion, expectedVersion, proposal.ScopeKind, scopeId,
+                proposal.SelectorHash, proposal.ValueMode, proposal.ValueJson, proposal.RequestedEffectiveFrom, proposal.EffectiveTo, proposal.Reason, replaced)
+            : Fingerprint(Propose, definition.Key, definition.DefinitionVersion, expectedVersion, proposal.ScopeKind, scopeId,
+                proposal.SelectorHash, proposal.ValueMode, proposal.ValueJson, proposal.RequestedEffectiveFrom, proposal.EffectiveTo, proposal.Reason);
         return await Run(db, actor, key, Propose, fingerprint, ct, async () =>
         {
             var root = await db.ParameterRoots.SingleOrDefaultAsync(x => x.Key == definition.Key && x.ScopeKind == proposal.ScopeKind &&
                 x.ScopeId == scopeId && x.SelectorHash == proposal.SelectorHash, ct);
             if ((root?.Version ?? 0) != expectedVersion) return Fail("version_conflict");
+            if (replaces is { } replacedId)
+            {
+                // UXF-03 edit: only the author replaces the open proposal; it is withdrawn and the edited one opens in the same transaction.
+                if (root?.PendingRevisionId != replacedId) return Fail("invalid_state");
+                var open = await db.ParameterRevisions.AsNoTracking().SingleAsync(x => x.RootId == root.Id && x.Id == replacedId, ct);
+                if (ParameterGovernance.WithdrawViolation(open.AuthorId, actor) is { } violation) return Fail(violation);
+                // The root moves one step (trigger: Revision = OLD + 1): the withdrawal and the edited revision share that step.
+                db.ParameterDecisions.Add(new()
+                {
+                    TenantId = db.TenantId, Id = Guid.NewGuid(), RootId = root.Id, RevisionId = replacedId, Sequence = checked(root.Revision + 1),
+                    Outcome = ParameterGovernance.Withdrawn, DeciderId = actor, DecidedAt = now, SelectedFrom = null, Reason = ReplacedReason
+                });
+                root.PendingRevisionId = null;
+            }
             if (root?.PendingRevisionId != null) return Fail("pending_change_exists");
             if (root == null)
             {
@@ -104,6 +125,33 @@ public static class ParameterWriter
             });
             await db.SaveChangesAsync(ct);
             return new ParameterWriteResult(null, root.Id, revisionId, root.Revision, root.Version, approve ? "APPROVED" : "REJECTED", selected);
+        }, stillAuthorized, now);
+    }
+
+    // UXF-03: the author takes back an open proposal ("Sil" on the change calendar). Recorded as a WITHDRAWN decision of the author:
+    // append-only, never selectable, attributed and receipted like every other parameter command.
+    public static async Task<ParameterWriteResult> WithdrawAsync(PoseidonDbContext db, Guid actor, string key, Guid rootId, uint expectedVersion,
+        Guid revisionId, string reason, DateTimeOffset now, Func<Task<bool>> stillAuthorized, CancellationToken ct)
+    {
+        var fingerprint = Fingerprint(Withdraw, rootId, expectedVersion, revisionId, reason);
+        return await Run(db, actor, key, Withdraw, fingerprint, ct, async () =>
+        {
+            var root = await db.ParameterRoots.SingleOrDefaultAsync(x => x.Id == rootId, ct);
+            if (root == null) return Fail("resource_not_found");
+            if (root.Version != expectedVersion) return Fail("version_conflict");
+            if (root.PendingRevisionId != revisionId) return Fail("invalid_state");
+            var revision = await db.ParameterRevisions.AsNoTracking().SingleAsync(x => x.RootId == rootId && x.Id == revisionId, ct);
+            if (ParameterGovernance.WithdrawViolation(revision.AuthorId, actor) is { } violation) return Fail(violation);
+            db.Entry(root).Property(x => x.Version).OriginalValue = expectedVersion;
+            root.Revision = checked(root.Revision + 1);
+            root.PendingRevisionId = null;
+            db.ParameterDecisions.Add(new()
+            {
+                TenantId = db.TenantId, Id = Guid.NewGuid(), RootId = rootId, RevisionId = revisionId, Sequence = root.Revision,
+                Outcome = ParameterGovernance.Withdrawn, DeciderId = actor, DecidedAt = now, SelectedFrom = null, Reason = reason
+            });
+            await db.SaveChangesAsync(ct);
+            return new ParameterWriteResult(null, root.Id, revisionId, root.Revision, root.Version, ParameterGovernance.Withdrawn, null);
         }, stillAuthorized, now);
     }
 

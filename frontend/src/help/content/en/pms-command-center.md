@@ -29,6 +29,12 @@ The PMS command center collects the maintenance **exceptions** of the selected v
 
 ## What the states mean
 - **Blocked / Review required / Attention:** the state of the exception summary. Details are in the section items.
+- **A change waits for a second person:** one person made the readiness checks ask for less. The earlier state counts until another person confirms.
+- **What waits:** a maintenance plan moved away, equipment made less critical, a lower minimum stock, a count or stock correction upwards, a normal reading after an alarm, a crew requirement retired or weakened, a lower event severity, another vessel type.
+- **What does not wait:** everything that becomes stricter, the receipt of an approved order, and work that another person verified.
+- **How to confirm:** open the record, write the reason and select **Save**.
+- **Who confirms:** anybody who did not write the change and has the right for that record. A second account of the same person does not count. The right is: decide about postponements for maintenance, equipment and measurements; approve requisitions for spares; verify certificates for crew requirements; assess events for safety events; manage vessels for the vessel type.
+- **A small crew:** the person who confirms does not have to be on board. The technical, crewing or safety office ashore confirms on the same page. When it is not known who wrote a change, anybody with the right can confirm it.
 - **No open exceptions (advisory):** the sources that were read returned no open exception. This is not a readiness or fitness result.
 - **Critical / Attention / Review required:** the severity of an item.
 - **Source unavailable: unknown, not zero:** the section source could not be read. Unknown does not mean "zero", "no problem" or "Ready".

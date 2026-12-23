@@ -20,7 +20,9 @@ public sealed record VesselStatusCommand(string? Status, string? Reason, uint? E
 public sealed record VesselRegistryRowDto(Guid Id, string Code, string Name, string Kind, Guid CompanyId, string? CompanyCode, string? CompanyName,
     string Status, DateTimeOffset? StatusChangedAt, string? StatusReason, uint Version, bool CanEdit, bool CanManage,
     string? Imo, string? Flag, string? ShipType, string? ClassSociety, decimal? GrossTonnage, bool ParticularsWithheld,
-    FleetClassificationRefDto? FleetGroup, FleetClassificationRefDto? VesselType, VesselRegistryParticularsDto RegistryParticulars);
+    FleetClassificationRefDto? FleetGroup, FleetClassificationRefDto? VesselType, VesselRegistryParticularsDto RegistryParticulars,
+    // NP-02 QA4: another type that one person gave the vessel; the earlier type still counts until a second person confirms. VesselType is the type in force.
+    bool TypeWaiting = false);
 // MD-01 registry particulars recorded on the vessel definition itself (null = not recorded, never 0). Customer-declared master data,
 // readable by every reader of the row; distinct from the regulatory profile particulars above (imo, flag, shipType, classSociety,
 // grossTonnage), which stay the applicability source with their own provenance and withholding.
@@ -250,6 +252,8 @@ public static class VesselRegistryEndpoints
             total = all.Length;
             items = ordered.ThenBy(r => r.Code, StringComparer.Ordinal).ThenBy(r => r.Id).Skip(skip).Take(take).ToArray();
         }
+        var waiting = await ReadinessEasing.VesselTypesWaiting(db, items.Select(r => r.Id).ToArray(), http.RequestAborted);
+        items = [.. items.Select(r => r with { TypeWaiting = waiting.TryGetValue(r.Id, out var earlier) && earlier.Any(b => b.Code != r.VesselType?.Code || b.Id != r.VesselType?.Id) })];
         await audit.WriteAsync(http, ReadAction, "Success");
         return Results.Ok(new VesselRegistryPageDto(items, skip, take, total));
     }

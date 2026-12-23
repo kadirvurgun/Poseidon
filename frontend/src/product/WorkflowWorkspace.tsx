@@ -6,17 +6,18 @@ import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { definitionState, eventName } from './integration-definition-view'
-import { State, definitionCommands } from './IntegrationDefinitionWorkspace'
+import { State } from './IntegrationDefinitionWorkspace'
 import { personName } from './management-review-view'
 import { failureKind, freezeRiskCommand, sendRiskCommand, type RiskAttempt } from './risk-api'
 import { RiskBanner, RiskReason, reasonValid, type RiskIssue } from './RiskWorkspaceParts'
 import { utc } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
-import { decodeDefinition, decodeRun, definitionPath, subjectGroups, workflowApi, type Content, type Definition, type ModuleStep, type Options, type Page, type Run, type Sample, type StepView, type Subject } from './workflow-api'
+import { decodeDefinition, decodeRun, definitionPath, subjectGroups, workflowApi, type Content, type Definition, type ModuleStep, type Options, type Page, type Row, type Run, type Sample, type StepView, type Subject } from './workflow-api'
+import { PendingApprovals, workflowGridCopy } from './WorkflowPendingGrid'
 import { SimulationForm, WorkflowCreate, WorkflowEditor } from './WorkflowForms'
 import { ProcessLinks, VersionCompare } from './WorkflowVersionCompare'
 import { Runs, RunDetail, SettingDetail, SettingEditor, Settings, Tasks, WorkflowFlowDiagram, definitionStage, type Send } from './WorkflowRuns'
-import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText } from '../components/patterns'
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText, type GridCommand } from '../components/patterns'
 import { decodeSetting, decodeWorkflowRun, settingPath, workflowRunApi, type MyTasks, type RunPage, type Setting, type SettingList, type StartOption, type WorkflowRun } from './workflow-run-api'
 import { blockerText, conditionText, missingText, nodeById, nodeName, refusalText, resultName, ruleText, stepName, subjectName, waitingState, wayName, workflowCopyOf, type WorkflowCopy } from './workflow-view'
 import './risk-workspace.css'
@@ -28,7 +29,8 @@ import { presentationText } from '../i18n/presentation'
 // workflow-engine; 13.02 paragraph:111 and 54.03 Rev4. The decisions that the modules take today, the records that wait for them, and written
 // definitions with the life draft, review by another person, publication, new version, retirement. The settings, the runs and the tasks are in
 // WorkflowRuns. No control here decides a record; the module does that on its own page.
-const tabs = ['settings', 'runs', 'tasks'] as const
+// UXF-06: 'definitions' is the grid of written workflow definitions; no tab is the grid of pending approvals.
+const tabs = ['settings', 'runs', 'tasks', 'definitions'] as const
 export type WorkflowRoute = { tab: typeof tabs[number] | null; id: string | null; invalid: boolean }
 export function readWorkflowRoute(location: { pathname: string; search: string }): WorkflowRoute {
   // One parameter at most: a definition, a setting, a run, or one of the lists.
@@ -54,7 +56,8 @@ export function WorkflowWorkspace() {
 }
 
 function Surface({ route: { tab, id, invalid }, editing, language, onLanguage, go }: { route: WorkflowRoute; editing: boolean; language: Locale; onLanguage: (value: Locale) => void; go: (href: string, edit?: string | null) => void }) {
-  const x = workflowCopyOf(language), { r: t, w } = x
+  const x = workflowCopyOf(language), { r: t, w } = x, wg = workflowGridCopy[language], section = tab === 'definitions' || (tab === null && id) ? 'definitions' : tab === null ? 'pending' : tab
+  const [showRetired, setShowRetired] = useState(false)
   const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [offset, setOffset] = useState(0)
   const [form, setForm] = useState<Form>(editing ? 'edit' : null), [issue, setIssue] = useState<{ kind: RiskIssue; code: string | null }>({ kind: null, code: null }), [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<{ frozen: RiskAttempt; back: string | null } | null>(null), [offline, setOffline] = useState(() => navigator.onLine === false), [query, setQuery] = useState('')
@@ -99,6 +102,17 @@ function Surface({ route: { tab, id, invalid }, editing, language, onLanguage, g
       if (kind !== 'offline') setPending(null)
     } finally { setBusy(false) }
   }
+  // UXF-06: Delete (a never-submitted first draft) and Deactivate from the grid row. Definition history is immutable, so a deleted draft is
+  // retired with a fixed reason and leaves the list; the server still decides (version, state, permission) and its history stays for the audit.
+  const retireRow = async (rowId: string, reason: string) => {
+    if (!loaded?.user.csrfToken) return
+    setBusy(true); setIssue({ kind: null, code: null })
+    try {
+      const current = await workflowApi.read(rowId, new AbortController().signal)
+      decodeDefinition(await sendRiskCommand<unknown>(freezeRiskCommand('POST', `${definitionPath}/${rowId}/retire`, { expectedVersion: current.version, reason }, rowId), loaded.user.csrfToken, new AbortController().signal))
+      setAttempt(n => n + 1)
+    } catch (error) { setIssue({ kind: failureKind(error), code: error instanceof ApiError ? error.code : null }) } finally { setBusy(false) }
+  }
   const command: Command = (method, suffix, body) => void execute(freezeRiskCommand(method, definitionPath + suffix, body, id ?? ''), null)
   const send: Send = (method, path, body, back) => void execute(freezeRiskCommand(method, path, body, id ?? ''), back)
   const locked = busy || offline, close = () => setForm(null), why = refusalText(issue.code, x), { page, options, record, steps, settings, setting, runs, run, tasks } = loaded ?? {}, shared = { x, busy: locked, send, go }
@@ -106,10 +120,11 @@ function Surface({ route: { tab, id, invalid }, editing, language, onLanguage, g
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={href => go(href)} title={x.title} mainId="workflow-main"/>
     <main id="workflow-main" tabIndex={-1} className="risk-workspace" data-testid="workflow-engine">
-      <EnterprisePageHeader eyebrow={x.eyebrow} title={x.title} description={<span className="risk-gate-notice">{w.notice}</span>}/>
-      <p className="risk-banner" role="note">{w.scopeNote}</p>
-      <nav aria-label={x.title}><EnterpriseActions align="start">{([[null, w.stepsTitle], ['tasks', w.tasksTab], ['runs', w.runsTab], ['settings', w.settingsTab]] as const).map(([key, text]) => <Button key={text} variant="outline" aria-current={key === tab && !id ? 'page' : undefined}
-        onClick={() => go(`/app/workflow-engine${key ? `?tab=${key}` : ''}`)}>{text}</Button>)}</EnterpriseActions></nav>
+      <EnterprisePageHeader eyebrow={x.eyebrow} title={x.title} description={wg.intro}/>
+      <p className="risk-note" role="note"><small>{wg.ruleNote}</small></p>
+      <nav aria-label={x.title}><EnterpriseActions align="start">{([['pending', wg.tab_pending], ['definitions', wg.tab_definitions], ['tasks', w.tasksTab], ['runs', w.runsTab], ['settings', w.settingsTab]] as const).map(([key, text]) =>
+        <Button key={key} variant="outline" aria-current={key === section && (!id || key === 'definitions') ? 'page' : undefined}
+          onClick={() => go(`/app/workflow-engine${key !== 'pending' ? `?tab=${key}` : ''}`)}>{text}</Button>)}</EnterpriseActions></nav>
       {offline && <RiskBanner issue="offline" t={t}/>}
       {pending && issue.kind === 'offline' && <Button variant="outline" disabled={locked} onClick={() => void execute(pending.frozen, pending.back)}>{t.retry}</Button>}
       {why && (form !== null ? !!setting : !(record && !tab) && !setting) ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
@@ -120,16 +135,19 @@ function Surface({ route: { tab, id, invalid }, editing, language, onLanguage, g
         : settings ? <Settings view={settings} current={id} {...shared} panel={form === 'edit' && setting?.canEdit ? <SettingEditor record={setting} {...shared} onCancel={close}/> : setting && <SettingDetail key={`${setting.id}:${setting.version}`} record={setting} {...shared} problem={why} onEdit={() => setForm('edit')}/>}/>
         : runs ? <div className={id ? 'risk-layout' : undefined}><div><Runs page={runs} options={loaded.start} current={id} {...shared} onPage={setOffset}/></div>{run && <RunDetail key={`${run.id}:${run.version}`} record={run} {...shared}/>}</div>
         : <>
-            {!id && steps && <StepsView view={steps} x={x} go={go}/>}
-            {page && <DefinitionGrid id="workflow-definitions" label={w.definitions} rows={page.items.filter(v => matchesSearch(query, v.code, v.name))} total={page.items.length} rowKey={v => v.id} selected={id}
+            {section === 'pending' && steps && <><PendingApprovals view={steps} x={x} language={language} go={go}/>
+              <details className="risk-panel" data-testid="workflow-how"><summary>{wg.howItWorks}</summary><StepsView view={steps} x={x} go={go}/></details></>}
+            {section === 'definitions' && steps && !steps.canReadDefinitions && <p role="alert">{x.t.forbidden}</p>}
+            {section === 'definitions' && page && <DefinitionGrid id="workflow-definitions" label={w.definitions} rows={page.items.filter(v => (showRetired || v.state !== 'RETIRED' || v.id === id) && matchesSearch(query, v.code, v.name))} total={page.items.length} rowKey={v => v.id} selected={id}
               onSelect={key => go(`/app/workflow-engine?id=${key}`)} titleHeader={w.definitions} rowTitle={v => v.name ?? v.code} rowMeta={v => v.code} search={query} onSearch={setQuery}
-              commands={definitionCommands<(typeof page.items)[number]>({ canWrite: !!options, offline, offlineText: t.offline, language, onNew: () => setForm('create'), onEdit: key => go(`/app/workflow-engine?id=${key}`, key), onRetire: key => go(`/app/workflow-engine?id=${key}`) })}
+              commands={rowCommands({ canWrite: !!options, offline: locked, offlineText: t.offline, wg, onNew: () => setForm('create'), onEdit: key => go(`/app/workflow-engine?id=${key}`, key), onRetire: (key, reason) => void retireRow(key, reason) })}
               empty={!page.items.length ? t.empty : undefined}
               columns={[{ key: 'state', header: patternText('status', undefined, language), cell: v => <State state={v.state} x={x}/> }, { key: 'subject', header: w.recordType, cell: v => subjectName(v.subjectType, x) },
                 { key: 'version', header: x.i.versionNo, cell: v => v.versionNo }, { key: 'company', header: x.m.company, cell: v => v.company.code },
                 { key: 'use', header: w.use, cell: v => v.publishedVersionNo ? `${w.published}: ${x.i.versionNo} ${v.publishedVersionNo}` : w.notPublished }]}
-              toolbar={(offset > 0 || page.hasMore) ? <><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
-                <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></> : undefined}
+              toolbar={<><label className="risk-note"><input type="checkbox" checked={showRetired} onChange={e => setShowRetired(e.target.checked)}/> {wg.showRetired}</label>
+                {(offset > 0 || page.hasMore) && <><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
+                <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></>}</>}
               // UAT5: a new definition and the draft editor open in the side panel; the list stays in view (PO 030 "Ayar ve tanım").
               panel={form === 'create' && options ? <DefinitionPanel title={w.newDefinition} stage="draft" onClose={close} language={language} testId="workflow-form">
                   {why && <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div>}
@@ -140,6 +158,22 @@ function Surface({ route: { tab, id, invalid }, editing, language, onLanguage, g
                 : record && <Detail key={`${record.id}:${record.version}`} record={record} user={loaded.user} x={x} busy={locked} command={command} go={go} problem={why} onEdit={() => setForm('edit')}/>}/>}</>}
     </main>
   </div>
+}
+
+type GridWords = typeof workflowGridCopy['en']
+// A first draft that was never submitted, approved or published is deleted (retired with its history kept); any other definition is deactivated.
+export const deletable = (row: Row) => row.state === 'DRAFT' && row.versionNo === 1 && row.approvedVersionNo === null && row.publishedVersionNo === null
+function rowCommands({ canWrite, offline, offlineText, wg, onNew, onEdit, onRetire }: { canWrite: boolean; offline: boolean; offlineText: string; wg: GridWords
+  onNew: () => void; onEdit: (id: string) => void; onRetire: (id: string, reason: string) => void }): GridCommand<Row>[] {
+  if (!canWrite) return []
+  const off = offline ? offlineText : null
+  return [
+    { key: 'new', kind: 'new', disabledReason: () => off, run: onNew },
+    { key: 'edit', kind: 'edit', hidden: row => row.state !== 'DRAFT' && row.state !== 'RETURNED', disabledReason: () => off, run: rows => onEdit(rows[0].id) },
+    { key: 'retire', kind: 'retire', label: wg.retire, selection: 'one', hidden: row => row.state === 'RETIRED' || deletable(row),
+      disabledReason: rows => off ?? (rows[0]?.state === 'IN_REVIEW' ? wg.notRetirable : null), confirm: () => wg.retireConfirm, run: rows => onRetire(rows[0].id, wg.retireReason) },
+    { key: 'delete', kind: 'delete', label: wg.deleteDraft, selection: 'one', hidden: row => !deletable(row), disabledReason: () => off, confirm: () => wg.deleteConfirm, run: rows => onRetire(rows[0].id, wg.deleteReason) },
+  ]
 }
 
 function StepsView({ view, x, go }: { view: StepView; x: WorkflowCopy; go: (href: string) => void }) {
@@ -170,7 +204,7 @@ function Detail({ record: d, user, x, busy, command, go, onEdit, problem }: { re
   const { i, r: t, w } = x, [reason, setReason] = useState(''), ready = !busy && reasonValid(reason), { version: expectedVersion, contentHash, content } = d
   const decide = (decision: string) => command('POST', `/${d.id}/decision`, { expectedVersion, contentHash, decision, reason: reason.trim() })
   const step = (suffix: 'revise' | 'retire' | 'publish' | 'unpublish') => command('POST', `/${d.id}/${suffix}`, { expectedVersion, reason: reason.trim() })
-  return <DefinitionPanel title={d.code} code={`${i.versionNo} ${d.versionNo}`} stage={definitionStage(d.state)} onClose={() => go('/app/workflow-engine')} testId="workflow-detail">
+  return <DefinitionPanel title={d.code} code={`${i.versionNo} ${d.versionNo}`} stage={definitionStage(d.state)} onClose={() => go('/app/workflow-engine?tab=definitions')} testId="workflow-detail">
     {problem && <div role="alert" className="risk-banner risk-banner-incomplete"><p>{problem}</p></div>}
     <p><State state={d.state} x={x}/> {i.versionNo} {d.versionNo}{d.provenance === 'SyntheticUnverified' && <> · <SystemValue value={d.provenance}/></>}</p>
     <dl className="risk-facts"><dt>{w.recordType}</dt><dd>{subjectName(d.subjectType, x)}</dd><dt>{x.m.company}</dt><dd>{name(d.company.code, d.company.name)}</dd><dt>{i.approvedVersion}</dt><dd>{d.approvedVersionNo ?? x.t.notSet}</dd>

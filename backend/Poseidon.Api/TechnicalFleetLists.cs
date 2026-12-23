@@ -9,10 +9,14 @@ namespace Poseidon.Api;
 // UX-OPS-GRID: the equipment, plan, meter and reliability pages open on every vessel the reader may see. Read only, with the read permission of
 // the one-vessel read, one bound for the whole list and the shared vessel gate (OperationFleet); what a row says is computed as on its vessel.
 public sealed record EquipmentFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, uint Version, string? Code, string? Name, string Level, string? SystemFamily, string? EquipmentType,
-    string Criticality, string? Maker, string? Model, string? SerialNumber, string Status, bool CanEdit);
+    string Criticality, string? Maker, string? Model, string? SerialNumber, string Status, bool CanEdit,
+    // NP-01 QA4: Criticality is the one in force; Waiting: a lower one that one person wrote waits for a second person.
+    bool Waiting = false);
 // Due: planned, not a safety result. Postponement: the effective state of an open or active postponement, null without one.
 public sealed record MaintenancePlanFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, uint Version, Guid AssetId, string? AssetCode, string? AssetName, string? JobCode, string? JobTitle,
-    string? PlanType, string? TriggerType, string DueState, string DueReason, string? NextDueDate, string? NextDueMeter, string? Postponement, string AssetCriticality, bool CanEdit, DateTimeOffset SavedAt);
+    string? PlanType, string? TriggerType, string DueState, string DueReason, string? NextDueDate, string? NextDueMeter, string? Postponement, string AssetCriticality, bool CanEdit, DateTimeOffset SavedAt,
+    // NP-01 QA5: like the equipment list, the due and criticality are the ones in force; Waiting: a less strict change one person made waits for a second person.
+    bool Waiting = false);
 public sealed record MeasurementPointFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, string? AssetCode, string? AssetName, string? ParentCode, MeasurementPointDto Point);
 // The four states tell which part of Entry may be read: AVAILABLE, UNKNOWN or ACCESS_REQUIRED, as on the page of the vessel.
 public sealed record AssetReliabilityFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, string MaintenanceState, string HistoryState, string DefectState, string ConditionState, AssetReliabilityEntry Entry);
@@ -44,8 +48,10 @@ public static class TechnicalFleetLists
         var g = await OperationFleet.Open(h, db, action, ReadsEquipment, shipsOnly: false); if (g.Refusal != null) return g.Refusal;
         var ids = g.Reach.Ids; bool writes(Guid v) => TechnicalEndpoints.Write(g.Actor, v, "equipment");
         var rows = await db.Assets.AsNoTracking().Where(a => ids.Contains(a.VesselId)).OrderBy(a => a.Code).ThenBy(a => a.Id).Take(OperationFleet.Page + 1).ToArrayAsync(h.RequestAborted);
-        var items = rows.Take(OperationFleet.Page).Select(a => { var v = g.Reach.Named(a.VesselId);
-            return new EquipmentFleetRow(a.Id, v.Id, v.Code, v.Name, a.Version, a.Code, a.Name, a.Level, a.SystemFamily, a.EquipmentType, EquipmentCriticality.Of(a.Criticality), a.Maker, a.Model, a.SerialNumber, a.Status, writes(v.Id)); }).ToArray();
+        var held = new Dictionary<Guid, Dictionary<Guid, (string Criticality, bool Waiting)>>();
+        foreach (var vessel in rows.Take(OperationFleet.Page).Select(a => a.VesselId).Distinct()) held[vessel] = await ReadinessEasing.Equipment(db, vessel, h.RequestAborted);
+        var items = rows.Take(OperationFleet.Page).Select(a => { var v = g.Reach.Named(a.VesselId); (string Criticality, bool Waiting) force = held[a.VesselId].GetValueOrDefault(a.Id, (EquipmentCriticality.Of(a.Criticality), false));
+            return new EquipmentFleetRow(a.Id, v.Id, v.Code, v.Name, a.Version, a.Code, a.Name, a.Level, a.SystemFamily, a.EquipmentType, force.Criticality, a.Maker, a.Model, a.SerialNumber, a.Status, writes(v.Id), force.Waiting); }).ToArray();
         return await OperationFleet.Answer(h, db, action, g, ReadsEquipment, items, rows.Length > OperationFleet.Page, writes);
     }
 
@@ -82,7 +88,7 @@ public static class TechnicalFleetLists
             var jobs = await db.MaintenanceJobs.AsNoTracking().Where(j => j.VesselId == v.Id && jobIds.Contains(j.Id)).Select(j => new { j.Id, j.Code, j.Title }).ToDictionaryAsync(j => j.Id, ct);
             foreach (var p in plans) { var r = p.Row; var asset = assets.GetValueOrDefault(r.AssetId); var job = r.JobId is { } j ? jobs.GetValueOrDefault(j) : null;
                 items[r.Id] = new(r.Id, v.Id, v.Code, v.Name, r.Version, r.AssetId, asset?.Code, asset?.Name, job?.Code, job?.Title, r.Inputs.PlanType, r.Inputs.TriggerType, r.Due.State, r.Due.Reason,
-                    r.Due.NextDueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), r.Due.NextDueMeter, postponed.GetValueOrDefault(r.Id)?.EffectiveState, r.AssetCriticality, writes(v.Id), r.SavedAt); }
+                    r.Due.NextDueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), r.Due.NextDueMeter, postponed.GetValueOrDefault(r.Id)?.EffectiveState, r.AssetCriticality, writes(v.Id), r.SavedAt, r.Waiting is { Length: > 0 }); }
         }
         return await OperationFleet.Answer(h, db, action, g, ReadsPlans, [.. shown.Select(x => items[x.Plan.Row.Id])], limited || picked.Length > OperationFleet.Page, writes, limited ? [DueSelectionLimited] : []);
     }
@@ -100,8 +106,11 @@ public static class TechnicalFleetLists
             .Select(x => x.OrderByDescending(r => r.MeasuredAt).ThenByDescending(r => r.RecordedAt).ThenByDescending(r => r.Id).First()).ToArrayAsync(ct)).ToDictionary(r => r.PointId);
         var assets = await db.Assets.AsNoTracking().Where(a => ids.Contains(a.VesselId) && assetIds.Contains(a.Id)).Select(a => new { a.Id, a.Code, a.Name }).ToDictionaryAsync(a => a.Id, ct);
         var codes = await db.MeasurementPoints.AsNoTracking().Where(p => ids.Contains(p.VesselId) && parents.Contains(p.Id)).Select(p => new { p.Id, p.Code }).ToDictionaryAsync(p => p.Id, p => p.Code, ct);
+        var pending = new Dictionary<Guid, ILookup<Guid, PendingChange>>();
+        foreach (var vessel in shown.Select(p => p.VesselId).Distinct()) pending[vessel] = await ReadinessEasing.Pending(db, vessel, ReadinessEasingPolicy.Measurement, ct);
         var items = shown.Select(p => { var v = g.Reach.Named(p.VesselId); var asset = assets.GetValueOrDefault(p.AssetId);
-            return new MeasurementPointFleetRow(p.Id, v.Id, v.Code, v.Name, asset?.Code, asset?.Name, p.ParentPointId is { } parent ? codes.GetValueOrDefault(parent) : null, MeasurementPointEndpoints.Project(p, latest.GetValueOrDefault(p.Id), settings, now)); }).ToArray();
+            return new MeasurementPointFleetRow(p.Id, v.Id, v.Code, v.Name, asset?.Code, asset?.Name, p.ParentPointId is { } parent ? codes.GetValueOrDefault(parent) : null,
+                MeasurementPointEndpoints.InForce(p, latest.GetValueOrDefault(p.Id), pending[p.VesselId][p.Id], settings, now)); }).ToArray();
         return await OperationFleet.Answer(h, db, action, g, MeasurementPointEndpoints.CanRead, items, rows.Length > OperationFleet.Page, v => MeasurementPointEndpoints.CanWrite(g.Actor, v));
     }
 }
