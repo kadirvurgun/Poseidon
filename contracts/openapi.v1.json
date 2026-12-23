@@ -9000,6 +9000,34 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/integration/erp-templates": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "NP-08 ERP field mapping templates (SAP S/4HANA, Dynamics 365 Business Central, Logo). Starting points from public vendor references; always NOT_VERIFIED.",
+        "operationId": "ErpTemplateList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErpTemplatesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/recommendation-inbox": {
       "get": {
         "tags": [
@@ -43724,6 +43752,283 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/integration/api-keys": {
+      "get": {
+        "tags": [
+          "PublicApiKeyEndpoints"
+        ],
+        "operationId": "ApiKeyList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeysDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Issue a read-only API key (integration administrator). The key is returned once, in this answer; only the SHA-256 hash of its secret is kept. Use it as 'Authorization: Bearer <key>' on GET /api/v1/public/*.",
+        "operationId": "ApiKeyIssue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyIssueCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/api-keys/{id}": {
+      "get": {
+        "tags": [
+          "PublicApiKeyEndpoints"
+        ],
+        "operationId": "ApiKeyRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/integration/api-keys/{id}/revoke": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Revoke a key with a reason (final; the key stops working at once).",
+        "operationId": "ApiKeyRevoke",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyRevokeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/public/vessels": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Read-only vessel list for an API key with scope vessels.read ('Authorization: Bearer <key>'). offset (0..100000), limit (1..200).",
+        "operationId": "PublicVesselList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicVesselsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-API-KEY-READ-1"
+      }
+    },
+    "/api/v1/public/purchase-orders": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Read-only approved/issued purchase orders with lines for an API key with scope purchase-orders.read. updatedSince (ISO 8601) filters on the last save; offset, limit (1..200).",
+        "operationId": "PublicPurchaseOrderList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPurchaseOrdersDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-API-KEY-READ-1"
+      }
+    },
+    "/api/v1/ais/status": {
+      "get": {
+        "tags": [
+          "AisEndpoints"
+        ],
+        "description": "NP-15: whether an AIS provider is configured (NOT_CONFIGURED by default) and the map settings (external tiles off unless the operator turns them on).",
+        "operationId": "AisStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AisStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/ais/positions": {
+      "get": {
+        "tags": [
+          "AisEndpoints"
+        ],
+        "description": "NP-15: latest AIS observation per vessel the caller may see (optional vesselId). NOT_CONFIGURED without a provider; never an invented position. An AIS observation replaces no human record.",
+        "operationId": "AisPositions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AisPositionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/recommendation-reviews/{id}": {
       "get": {
         "tags": [
@@ -69828,6 +70133,189 @@
           }
         }
       },
+      "AisMapDto": {
+        "required": [
+          "tilesEnabled",
+          "tileUrlTemplate",
+          "attribution",
+          "maxZoom"
+        ],
+        "type": "object",
+        "properties": {
+          "tilesEnabled": {
+            "type": "boolean"
+          },
+          "tileUrlTemplate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "attribution": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxZoom": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AisPositionDto": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "mmsi",
+          "state",
+          "latitude",
+          "longitude",
+          "speedKnots",
+          "courseDegrees",
+          "headingDegrees",
+          "navigationalStatus",
+          "observedAt",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "mmsi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "speedKnots": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "courseDegrees": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "headingDegrees": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "navigationalStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "observedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "AisPositionsDto": {
+        "required": [
+          "schemaVersion",
+          "state",
+          "provider",
+          "retrievedAt",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "provider": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "retrievedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AisPositionDto"
+            }
+          }
+        }
+      },
+      "AisStatusDto": {
+        "required": [
+          "schemaVersion",
+          "state",
+          "provider",
+          "map"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "provider": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "map": {
+            "$ref": "#/components/schemas/AisMapDto"
+          }
+        }
+      },
       "AllotmentContent": {
         "required": [
           "beneficiary",
@@ -70073,6 +70561,219 @@
             "format": "int32"
           },
           "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ApiKeyDto": {
+        "required": [
+          "id",
+          "name",
+          "companyId",
+          "companyName",
+          "keyPrefix",
+          "scopes",
+          "state",
+          "createdBy",
+          "createdAt",
+          "expiresAt",
+          "revokedBy",
+          "revokedAt",
+          "revokeReason",
+          "revision",
+          "version",
+          "canRevoke",
+          "secret"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "companyId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "companyName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "keyPrefix": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "state": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "revokedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "revokeReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "canRevoke": {
+            "type": "boolean"
+          },
+          "secret": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ApiKeyIssueCommand": {
+        "required": [
+          "id",
+          "name",
+          "companyId",
+          "scopes",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "companyId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApiKeyRevokeCommand": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApiKeysDto": {
+        "required": [
+          "schemaVersion",
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "canManage",
+          "scopes",
+          "maxDays",
+          "rateLimitPerMinute"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rateLimitPerMinute": {
             "type": "integer",
             "format": "int32"
           }
@@ -99891,6 +100592,114 @@
         },
         "additionalProperties": false
       },
+      "ErpEntityMap": {
+        "required": [
+          "entity",
+          "erpObject",
+          "direction",
+          "fields"
+        ],
+        "type": "object",
+        "properties": {
+          "entity": {
+            "type": "string"
+          },
+          "erpObject": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErpFieldMap"
+            }
+          }
+        }
+      },
+      "ErpFieldMap": {
+        "required": [
+          "poseidonField",
+          "erpField",
+          "required",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "poseidonField": {
+            "type": "string"
+          },
+          "erpField": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ErpTemplate": {
+        "required": [
+          "code",
+          "system",
+          "product",
+          "apiFamily",
+          "documentation",
+          "verification",
+          "entities"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "apiFamily": {
+            "type": "string"
+          },
+          "documentation": {
+            "type": "string"
+          },
+          "verification": {
+            "type": "string"
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErpEntityMap"
+            }
+          }
+        }
+      },
+      "ErpTemplatesDto": {
+        "required": [
+          "schemaVersion",
+          "templates"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErpTemplate"
+            }
+          }
+        }
+      },
       "EscalationPersonOptionDto": {
         "required": [
           "membershipId",
@@ -114157,6 +114966,12 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "erpSystem": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -114341,7 +115156,8 @@
           "provenance",
           "createdAt",
           "updatedAt",
-          "endpointListed"
+          "endpointListed",
+          "erpSystem"
         ],
         "type": "object",
         "properties": {
@@ -114483,6 +115299,12 @@
           },
           "endpointListed": {
             "type": "boolean"
+          },
+          "erpSystem": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -135668,6 +136490,252 @@
           }
         },
         "additionalProperties": false
+      },
+      "PublicPurchaseOrderDto": {
+        "required": [
+          "id",
+          "number",
+          "orderRevision",
+          "vesselId",
+          "vesselCode",
+          "supplierId",
+          "supplierCode",
+          "supplierName",
+          "state",
+          "currency",
+          "total",
+          "deliveryOn",
+          "deliveryPlace",
+          "approvedAt",
+          "issuedAt",
+          "savedAt",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "orderRevision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "supplierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierCode": {
+            "type": "string"
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          },
+          "deliveryOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "deliveryPlace": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "approvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "issuedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPurchaseOrderLineDto"
+            }
+          }
+        }
+      },
+      "PublicPurchaseOrderLineDto": {
+        "required": [
+          "lineNo",
+          "description",
+          "quantity",
+          "unit",
+          "unitPrice"
+        ],
+        "type": "object",
+        "properties": {
+          "lineNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": "string"
+          }
+        }
+      },
+      "PublicPurchaseOrdersDto": {
+        "required": [
+          "schemaVersion",
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPurchaseOrderDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PublicVesselDto": {
+        "required": [
+          "id",
+          "companyId",
+          "code",
+          "name",
+          "kind",
+          "status",
+          "imoNumber",
+          "mmsi",
+          "callSign"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "imoNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mmsi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "callSign": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PublicVesselsDto": {
+        "required": [
+          "schemaVersion",
+          "items",
+          "offset",
+          "limit",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicVesselDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "PurchaseEventDto": {
         "required": [
@@ -181957,6 +183025,12 @@
     },
     {
       "name": "SafetyWorkEndpoints"
+    },
+    {
+      "name": "PublicApiKeyEndpoints"
+    },
+    {
+      "name": "AisEndpoints"
     },
     {
       "name": "SupplierEndpoints"
