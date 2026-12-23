@@ -54,6 +54,7 @@ services:
       # The provider comes from secrets/copilot.env (TEST_EXTRACT until an operator stores a key). Answers still need an
       # approved assistant company rule; they are suggestions, never decisions.
       # The approved rule may choose a model of Copilot__Models (default: the Claude 5 family); Copilot__Model is the server default and must be in it.
+      # Upgrade 23.12.2026: the built-in default is claude-sonnet-5-6; with Copilot__Models set, give Copilot__Model explicitly or the API stops at start.
       Copilot__Enabled: "true"
     volumes:
       - ./config/appsettings.Staging.json:/app/appsettings.Staging.json:ro

@@ -13,7 +13,8 @@ public static class CopilotPolicy
     // The current Claude 5 family: the catalogue of ANTHROPIC when the operator names none. TEST_EXTRACT is built in and has no model.
     // 23.12.2026: Sonnet 5.6 and Opus 5.6 added (platform models overview); the 5.5 models stay, so that an operator setting or an approved rule that names one keeps working.
     public static readonly string[] AnthropicModels = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-sonnet-5-6", "claude-opus-5-6"];
-    // The family accepts the effort setting; a model the operator added outside it may refuse it.
+    // Every model of the family accepts the effort setting and uses adaptive thinking by default: the model decides per request whether to think and how much
+    // (platform docs, thinking configuration 23.12.2026; Haiku 5.5 can also turn thinking off). Effort steers that; a model the operator added outside the family may refuse it.
     public static bool TakesEffort(string? model) => model != null && AnthropicModels.Contains(model);
     public const int MaxModel = 128, MaxModels = 20;
     // Why a model answers: the approved rule chose it, the rule chose none, or the rule chose one that is no longer in the catalogue.

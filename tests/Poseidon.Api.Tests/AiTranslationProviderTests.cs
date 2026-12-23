@@ -24,13 +24,13 @@ public sealed class AiTranslationProviderTests
         Content = new StringContent(JsonSerializer.Serialize(new { id = "msg_fictional", type = "message", role = "assistant", model = "claude-opus-5-5",
             content = new[] { new { type = "text", text, citations = (object?)null } }, stop_reason = stop, stop_sequence = (string?)null, usage = new { input_tokens = 1, output_tokens = 1 } }), Encoding.UTF8, "application/json")
     };
-    private static async Task<(string? Text, string? Code, Peer Peer)> Translate(Func<HttpRequestMessage, Task<HttpResponseMessage>> reply, string text = "FICTIONAL Liman römorkörü {name}")
+    private static async Task<(string? Text, string? Code, Peer Peer)> Translate(Func<HttpRequestMessage, Task<HttpResponseMessage>> reply, string text = "FICTIONAL Liman römorkörü {name}", string model = CopilotSettings.DefaultModel)
     {
         var name = "POSEIDON_TEST_" + Guid.NewGuid().ToString("N").ToUpperInvariant(); Environment.SetEnvironmentVariable(name, "fictional-" + "value");
         var peer = new Peer(reply);
         try
         {
-            var provider = new AnthropicTranslationProvider(peer, new() { Enabled = true, Provider = CopilotPolicy.Anthropic, ApiKeyReference = name, TimeoutSeconds = 5 });
+            var provider = new AnthropicTranslationProvider(peer, new() { Enabled = true, Provider = CopilotPolicy.Anthropic, ApiKeyReference = name, TimeoutSeconds = 5, Model = model });
             return (await provider.Translate(text, "tr", "en", TestContext.Current.CancellationToken), null, peer);
         }
         catch (TranslationUnavailableException ex) { return (null, ex.Message, peer); }
@@ -50,6 +50,23 @@ public sealed class AiTranslationProviderTests
         Assert.True(root.GetProperty("max_tokens").GetInt32() <= AnthropicTranslationProvider.MaxOutputTokens);
         var message = Assert.Single(root.GetProperty("messages").EnumerateArray()); Assert.Equal("user", message.GetProperty("role").GetString());
         Assert.Contains("FICTIONAL Liman römorkörü {name}", message.GetProperty("content").ToString());
+    }
+
+    // QA UXF-02: effort low goes only to the Claude 5 family (CopilotPolicy.TakesEffort); a model the operator added outside it may refuse the setting.
+    [Theory]
+    [InlineData(CopilotSettings.DefaultModel, true)]
+    [InlineData("claude-haiku-5-5", true)]
+    [InlineData("claude-opus-5-6", true)]
+    [InlineData("fictional-other-model", false)]
+    public async Task The_effort_setting_is_sent_only_to_the_claude_5_family(string model, bool sent)
+    {
+        var (text, code, peer) = await Translate(_ => Task.FromResult(Message("end_turn", "FICTIONAL Harbour tug {name}")), model: model);
+        Assert.Null(code); Assert.Equal("FICTIONAL Harbour tug {name}", text);
+        using var json = JsonDocument.Parse(Assert.Single(peer.Bodies)); var root = json.RootElement;
+        Assert.Equal(model, root.GetProperty("model").GetString());
+        var effort = root.TryGetProperty("output_config", out var output) && output.TryGetProperty("effort", out var value) ? value.GetString() : null;
+        Assert.Equal(sent ? "low" : null, effort);
+        Assert.Equal(sent, CopilotPolicy.TakesEffort(model));
     }
 
     [Fact]
