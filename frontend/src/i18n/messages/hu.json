@@ -2506,7 +2506,9 @@
       "r_SEVERITY_POLICY_BLOCKING": "Blocks under the company severity policy",
       "r_SEVERITY_POLICY_REVIEW": "Review required by the company severity policy",
       "r_SEVERITY_POLICY_UNCONFIGURED": "No severity policy – review required",
-      "r_CLOSURE_WAITING_SECOND_PERSON": "Az eseményt egyetlen személy zárta le; egy második személynek meg kell erősítenie"
+      "r_CLOSURE_WAITING_SECOND_PERSON": "Az eseményt egyetlen személy zárta le; egy második személynek meg kell erősítenie",
+      "steps": "A bejelentésen elvégezhető lépések",
+      "workInvestigation": "Vizsgálat megnyitása"
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Üzemeltetés és készenlét",
@@ -6192,7 +6194,9 @@
       "code_port_not_in_list": "Ez a kikötő nincs a vállalat jóváhagyott kikötőlistájában.",
       "code_sequence_already_used": "Az út egy másik megállója már ezt a sorszámot viseli.",
       "code_record_limit_reached": "Az út már elérte a megállók legnagyobb számát.",
-      "f_terminal": "Terminál- / helynyilatkozat"
+      "f_terminal": "Terminál- / helynyilatkozat",
+      "noAssessRight": "Nincs jogosultsága érkezést értékelni. Az alábbi utak csak tájékoztatásul szerepelnek.",
+      "noPlannedVoyage": "A listában nincs értékelhető tervezett út. Először tervezze meg a vázlat utat az útközpontban."
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Tervezzen vezetőségi átvizsgálást, rögzítse az ülést, és hagyassa jóvá a tervet és a jegyzőkönyvet egy másik személlyel.",
@@ -6988,7 +6992,8 @@
       "re_exportLarge": "Túl sok a rekord egy exportáláshoz.",
       "fileInvalid": "Válasszon legfeljebb 180 KB méretű JSON- vagy XLSX-fájlt. Semmi sem lett elküldve.",
       "re_ownRun": "Ön írta a meghatározást, indította a futást vagy helyezte használatba az ütemezést. Ezt a lépést más személynek kell elvégeznie.",
-      "rs_REJECTED": "Elutasítva, adat nem lett átvéve vagy elküldve"
+      "rs_REJECTED": "Elutasítva, adat nem lett átvéve vagy elküldve",
+      "systemActor": "Rendszer (telepítési adatok)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Egy hajó írásos ajánlásai: ki foglalkozik velük, meddig, és hogyan zárultak. A nyomon követés semmit nem hagy jóvá, és nem indít munkát.",
@@ -8013,6 +8018,7 @@
       "ar_VOYAGES": "Utak és napi jelentések",
       "ar_CARGO": "Rakományakták",
       "ar_LEARNING": "Közzétett tanulságkártyák",
+      "ar_TASKS": "Várakozó feladatok (ellenőrzések és jóváhagyások)",
       "sv_ANTHROPIC": "Az Anthropic Claude szolgáltatása (külső MI)",
       "sv_TEST_EXTRACT": "Tesztszolgáltatás MI nélkül"
     },
@@ -10903,7 +10909,8 @@
       "refused_person_unavailable": "This person cannot be chosen.",
       "refused_invalid_state": "Not possible in the current state.",
       "refused_permission_denied": "Your role does not allow this.",
-      "refused_resource_not_found": "The record does not exist or is not visible to you."
+      "refused_resource_not_found": "The record does not exist or is not visible to you.",
+      "systemActor": "Rendszer (telepítési adatok)"
     },
     "NoticeInbox_tsx_copy": {
       "title": "Notifications",
@@ -13166,6 +13173,7 @@
       "empty": "No record matches this question.",
       "emptyAi": "Az asszisztens ezúttal nem adott vissza szöveget. Próbálja újra, vagy kérdezzen más szavakkal.",
       "general": "Általános információ: ez a válasz nem idézi a vállalat egyetlen nyilvántartását sem.",
+      "generalTag": "Általános információ",
       "limited": "Only part of the readable records was looked at.",
       "cancelled": "Stopped.",
       "retry": "Try again",

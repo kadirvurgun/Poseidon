@@ -360,7 +360,9 @@
       "authority_not_current": "Actualmente no tiene el nombramiento de verificación de documentos indicado.",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "defect_identity_missing": "No se puede guardar un defecto vacío: introduzca al menos un dato (por ejemplo, el número de defecto o la consecuencia del fallo).",
+      "defect_no_duplicate": "Este número de defecto ya se usa en este buque; introduzca otro número."
     }
   },
   "code": {

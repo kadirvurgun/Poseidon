@@ -24,7 +24,8 @@ public sealed partial class DirectoryWorkspaceTests
         await Token(client);using var request=new HttpRequestMessage(update?HttpMethod.Put:HttpMethod.Post,DefectPath(update?command.Id:null,vessel:vessel)){Content=JsonContent.Create(command)};
         request.Headers.Add("Idempotency-Key",key??Guid.NewGuid().ToString("D"));return await client.SendAsync(request,Ct);
     }
-    private static DefectDraftCommand DefectDraft(Guid? id=null)=>new(id??Guid.NewGuid(),0,[],DefectPolicy.SourceVersion);
+    // PO6-A: a declaration states at least one fact; the default draft carries one fictional note.
+    private static DefectDraftCommand DefectDraft(Guid? id=null)=>new(id??Guid.NewGuid(),0,new(){["notes"]=new("Known","FICTIONAL defect draft")},DefectPolicy.SourceVersion);
     private async Task<DefectAssetContextDto> DefectEquipment(HttpClient client) {
         await Token(client);var command=NewEquipment();using var created=await Send(client,EquipmentUrl,command);Assert.Equal(HttpStatusCode.OK,created.StatusCode);
         return(await client.GetFromJsonAsync<DefectAssetContextDto>($"/api/v1/vessels/{SeedVessel.Id}/defect-asset-context/{command.Id}",Ct))!;
@@ -50,6 +51,21 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains(audit,e=>e.ChangeSummary != null && e.ChangeSummary.Contains("DefectUpdate") && e.BeforeVersion==saved.Version && e.AfterRevision==2);
         Assert.All(audit,e=>{Assert.Equal("User",e.ActorType);Assert.Equal("WebCommand",e.Source);Assert.NotNull(e.RoleContext);Assert.Contains("Vessel",e.ChangeSummary);Assert.Equal(SeedVessel.TenantId,e.TenantId);});
         var immutable=await db.DefectRevisions.SingleAsync(r=>r.DefectId==saved.Id && r.Revision==1,Ct);immutable.FieldsJson="{}";await Assert.ThrowsAsync<InvalidOperationException>(()=>db.SaveChangesAsync(Ct));
+    }
+    [Fact]
+    public async Task Defect_save_refuses_an_empty_declaration_and_a_second_use_of_one_number_on_one_vessel() {
+        await using var host=Host();using var client=Client(host);DefectPermissions(host.Services);
+        // PO6-A item 4: every field Missing/Unknown and no asset is no declaration (422); one Unknown fact does not count as stated.
+        using var empty=await DefectSend(client,DefectDraft() with{Fields=[]});Assert.Equal((HttpStatusCode)422,empty.StatusCode);Assert.Contains(DefectPolicy.IdentityMissing,await empty.Content.ReadAsStringAsync(Ct));
+        using var unknown=await DefectSend(client,DefectDraft() with{Fields=new(){["criticality"]=new("Unknown",null)}});Assert.Equal((HttpStatusCode)422,unknown.StatusCode);
+        var numbered=DefectDraft() with{Fields=new(){["defect_no"]=new("Known","FICTIONAL-DEF-001")}};
+        using var first=await DefectSend(client,numbered);Assert.Equal(HttpStatusCode.OK,first.StatusCode);var saved=(await first.Content.ReadFromJsonAsync<DefectRecordDto>(Ct))!;
+        // The same number again (case and spaces do not make it another number) is refused on this vessel.
+        using var copy=await DefectSend(client,DefectDraft() with{Fields=new(){["defect_no"]=new("Known","  fictional-def-001 ")}});Assert.Equal(HttpStatusCode.Conflict,copy.StatusCode);Assert.Contains(DefectPolicy.NumberTaken,await copy.Content.ReadAsStringAsync(Ct));
+        // The record that holds the number keeps it on its own edit.
+        using var own=await DefectSend(client,numbered with{ExpectedVersion=saved.Version,Fields=new(){["defect_no"]=new("Known","FICTIONAL-DEF-001"),["notes"]=new("Known","FICTIONAL edit")}},update:true);Assert.Equal(HttpStatusCode.OK,own.StatusCode);
+        await using var db=Db();Assert.Equal("FICTIONAL-DEF-001",(await db.Defects.SingleAsync(r=>r.Id==saved.Id,Ct)).DefectNoKey);
+        Assert.Single(await db.Defects.Where(r=>r.VesselId==SeedVessel.Id && r.DefectNoKey=="FICTIONAL-DEF-001").ToArrayAsync(Ct));
     }
     private sealed class DefectClock(DateTimeOffset value):TimeProvider {
         public DateTimeOffset Value {get;set;}=value;

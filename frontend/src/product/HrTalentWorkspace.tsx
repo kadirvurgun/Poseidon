@@ -116,9 +116,12 @@ const load = (route: Route, signal: AbortSignal): Promise<Data> =>
 export function HrTalentWorkspace() {
   const [language, setLanguage] = useAppLanguage(), t = hrTalentCopy[language], offline = useOffline()
   const [route, go] = usePageRoute(inside, readTalentRoute), title = word(t, 'view_', route.view)
-  const [user, setUser] = useState<Session | null>(null), [loaded, setLoaded] = useState<{ route: Route; attempt: number; value: Data } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
-  // Data loaded for an earlier route or attempt is never shown: it is dropped here instead of being reset inside the effect.
-  const data = loaded && loaded.route === route && loaded.attempt === attempt ? loaded.value : null
+  const [user, setUser] = useState<Session | null>(null), [loaded, setLoaded] = useState<{ key: string; attempt: number; value: Data } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
+  // PO6-A: only what the read depends on reloads the list. Choosing a row (`id`) keeps the list, its search and the editing intent of a row
+  // menu; before, every row choice reloaded the page and `Düzenle` arrived as the read-only panel.
+  const loadKey = JSON.stringify({ view: route.view, state: route.state, vessel: route.vessel, person: route.person, invalid: route.invalid })
+  // Data loaded for an earlier read or attempt is never shown: it is dropped here instead of being reset inside the effect.
+  const data = loaded && loaded.key === loadKey && loaded.attempt === attempt ? loaded.value : null
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
   // UAT3 B-13: the session is read on its own, so the top context bar (fleet, company, role, sign out) is shown like on the other
   // HR pages even while the list loads or when it fails; before, a failed list also withheld the session from the chrome.
@@ -128,12 +131,13 @@ export function HrTalentWorkspace() {
     return () => controller.abort()
   }, [attempt])
   useEffect(() => {
-    if (route.invalid) return
+    const read = { ...JSON.parse(loadKey) as Omit<Route, 'id'>, id: null }
+    if (read.invalid) return
     const controller = new AbortController(), signal = controller.signal
-    load(route, signal).then(value => { if (!signal.aborted) { setFailed(null); setLoaded({ route, attempt, value }) } })
+    load(read, signal).then(value => { if (!signal.aborted) { setFailed(null); setLoaded({ key: loadKey, attempt, value }) } })
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
-  }, [route, attempt])
+  }, [loadKey, attempt])
   const command = useTalentCommand(user?.csrfToken, () => setAttempt(n => n + 1))
   const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
   const busy = command.busy || offline || command.pending !== null, me = user?.actorId ?? null

@@ -2506,7 +2506,9 @@
       "r_SEVERITY_POLICY_BLOCKING": "Blocks under the company severity policy",
       "r_SEVERITY_POLICY_REVIEW": "Review required by the company severity policy",
       "r_SEVERITY_POLICY_UNCONFIGURED": "No severity policy – review required",
-      "r_CLOSURE_WAITING_SECOND_PERSON": "Une seule personne a clôturé l'événement ; une deuxième personne doit le confirmer"
+      "r_CLOSURE_WAITING_SECOND_PERSON": "Une seule personne a clôturé l'événement ; une deuxième personne doit le confirmer",
+      "steps": "Étapes possibles sur ce signalement",
+      "workInvestigation": "Ouvrir l’enquête"
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Opérations et préparation",
@@ -6192,7 +6194,9 @@
       "code_port_not_in_list": "Ce port n’est pas dans la liste des ports approuvée de la compagnie.",
       "code_sequence_already_used": "Une autre escale de ce voyage porte déjà ce numéro d’ordre.",
       "code_record_limit_reached": "Ce voyage a déjà le nombre maximal d’escales.",
-      "f_terminal": "Déclaration de terminal / emplacement"
+      "f_terminal": "Déclaration de terminal / emplacement",
+      "noAssessRight": "Vous n’avez pas le droit d’évaluer une arrivée. Les voyages ci-dessous sont listés pour information.",
+      "noPlannedVoyage": "Aucun voyage planifié à évaluer dans la liste. Planifiez d’abord le voyage en brouillon dans le centre des voyages."
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Planifiez une revue de direction, enregistrez la réunion et faites approuver le plan et le compte rendu par une autre personne.",
@@ -6988,7 +6992,8 @@
       "re_exportLarge": "Il y a trop d’enregistrements pour une exportation.",
       "fileInvalid": "Choisissez un fichier JSON ou XLSX de 180 KB au maximum. Rien n’a été envoyé.",
       "re_ownRun": "Vous avez rédigé la définition, lancé l’exécution ou mis la planification en service. Une autre personne doit faire cette étape.",
-      "rs_REJECTED": "Refusé, aucune donnée reprise ou envoyée"
+      "rs_REJECTED": "Refusé, aucune donnée reprise ou envoyée",
+      "systemActor": "Système (données d’installation)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Recommandations écrites pour un navire : qui s'en occupe, jusqu'à quand et comment elles se sont terminées. Le suivi n'approuve rien et ne lance aucun travail.",
@@ -8013,6 +8018,7 @@
       "ar_VOYAGES": "Voyages et rapports quotidiens",
       "ar_CARGO": "Dossiers de cargaison",
       "ar_LEARNING": "Fiches de retour d’expérience publiées",
+      "ar_TASKS": "Travaux en attente (revues et approbations)",
       "sv_ANTHROPIC": "Claude d’Anthropic (service d’IA externe)",
       "sv_TEST_EXTRACT": "Service de test sans IA"
     },
@@ -10903,7 +10909,8 @@
       "refused_person_unavailable": "This person cannot be chosen.",
       "refused_invalid_state": "Not possible in the current state.",
       "refused_permission_denied": "Your role does not allow this.",
-      "refused_resource_not_found": "The record does not exist or is not visible to you."
+      "refused_resource_not_found": "The record does not exist or is not visible to you.",
+      "systemActor": "Système (données d’installation)"
     },
     "NoticeInbox_tsx_copy": {
       "title": "Notifications",
@@ -13166,6 +13173,7 @@
       "empty": "No record matches this question.",
       "emptyAi": "L'assistant n'a renvoyé aucun texte cette fois. Réessayez ou formulez autrement.",
       "general": "Information générale : cette réponse ne cite aucun enregistrement de votre entreprise.",
+      "generalTag": "Information générale",
       "limited": "Only part of the readable records was looked at.",
       "cancelled": "Stopped.",
       "retry": "Try again",

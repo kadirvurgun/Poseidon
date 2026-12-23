@@ -2506,7 +2506,9 @@
       "r_SEVERITY_POLICY_BLOCKING": "Blocks under the company severity policy",
       "r_SEVERITY_POLICY_REVIEW": "Review required by the company severity policy",
       "r_SEVERITY_POLICY_UNCONFIGURED": "No severity policy – review required",
-      "r_CLOSURE_WAITING_SECOND_PERSON": "أغلق شخص واحد الحدث، وينتظر تأكيد شخص آخر"
+      "r_CLOSURE_WAITING_SECOND_PERSON": "أغلق شخص واحد الحدث، وينتظر تأكيد شخص آخر",
+      "steps": "الخطوات التي يمكنك اتخاذها في هذا البلاغ",
+      "workInvestigation": "فتح التحقيق"
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "العمليات والجاهزية",
@@ -6192,7 +6194,9 @@
       "code_port_not_in_list": "هذا الميناء غير موجود في قائمة الموانئ المعتمدة للشركة.",
       "code_sequence_already_used": "زيارة أخرى في هذه الرحلة تحمل رقم الترتيب نفسه.",
       "code_record_limit_reached": "بلغت هذه الرحلة أكبر عدد من زيارات الموانئ.",
-      "f_terminal": "إقرار المحطة / الموقع"
+      "f_terminal": "إقرار المحطة / الموقع",
+      "noAssessRight": "ليس لديك صلاحية تقييم الوصول. الرحلات أدناه معروضة للعلم فقط.",
+      "noPlannedVoyage": "لا توجد رحلة مخططة يمكن تقييمها في القائمة. خطط للرحلة المسودة في مركز الرحلات أولاً."
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "خطط لمراجعة الإدارة، وسجل الاجتماع، واجعل شخصًا آخر يعتمد الخطة والمحضر.",
@@ -6988,7 +6992,8 @@
       "re_exportLarge": "هناك سجلات كثيرة جدًا لتصدير واحد.",
       "fileInvalid": "اختر ملف JSON أو XLSX لا يتجاوز 180 KB. لم يُرسل شيء.",
       "re_ownRun": "أنت كتبت التعريف أو بدأت التشغيل أو وضعت الجدول قيد الاستخدام. يجب أن يقوم شخص آخر بهذه الخطوة.",
-      "rs_REJECTED": "مرفوض، لم تُنقل أي بيانات ولم تُرسل"
+      "rs_REJECTED": "مرفوض، لم تُنقل أي بيانات ولم تُرسل",
+      "systemActor": "النظام (بيانات الإعداد)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "توصيات مكتوبة لسفينة واحدة: من يتابع كل توصية، وحتى متى، وكيف انتهت. المتابعة لا تعتمد شيئًا ولا تبدأ أي عمل.",
@@ -8013,6 +8018,7 @@
       "ar_VOYAGES": "الرحلات والتقارير اليومية",
       "ar_CARGO": "ملفات البضائع",
       "ar_LEARNING": "بطاقات الدروس المنشورة",
+      "ar_TASKS": "الأعمال المنتظرة (المراجعات والموافقات)",
       "sv_ANTHROPIC": "Claude من Anthropic (خدمة ذكاء اصطناعي خارجية)",
       "sv_TEST_EXTRACT": "خدمة اختبار بلا ذكاء اصطناعي"
     },
@@ -10903,7 +10909,8 @@
       "refused_person_unavailable": "This person cannot be chosen.",
       "refused_invalid_state": "Not possible in the current state.",
       "refused_permission_denied": "Your role does not allow this.",
-      "refused_resource_not_found": "The record does not exist or is not visible to you."
+      "refused_resource_not_found": "The record does not exist or is not visible to you.",
+      "systemActor": "النظام (بيانات الإعداد)"
     },
     "NoticeInbox_tsx_copy": {
       "title": "Notifications",
@@ -13166,6 +13173,7 @@
       "empty": "No record matches this question.",
       "emptyAi": "لم يُرجع المساعد أي نص هذه المرة. حاول مرة أخرى أو اطرح السؤال بكلمات أخرى.",
       "general": "معلومات عامة: هذا الرد لا يستشهد بأي سجل من سجلات شركتك.",
+      "generalTag": "معلومات عامة",
       "limited": "Only part of the readable records was looked at.",
       "cancelled": "Stopped.",
       "retry": "Try again",

@@ -2506,7 +2506,9 @@
       "r_SEVERITY_POLICY_BLOCKING": "Blocks under the company severity policy",
       "r_SEVERITY_POLICY_REVIEW": "Review required by the company severity policy",
       "r_SEVERITY_POLICY_UNCONFIGURED": "No severity policy – review required",
-      "r_CLOSURE_WAITING_SECOND_PERSON": "Событие закрыл один человек; его должен подтвердить второй человек"
+      "r_CLOSURE_WAITING_SECOND_PERSON": "Событие закрыл один человек; его должен подтвердить второй человек",
+      "steps": "Шаги, доступные вам по этому сообщению",
+      "workInvestigation": "Открыть расследование"
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Операции и готовность",
@@ -6192,7 +6194,9 @@
       "code_port_not_in_list": "Этого порта нет в утверждённом списке портов компании.",
       "code_sequence_already_used": "Другой заход этого рейса уже имеет этот порядковый номер.",
       "code_record_limit_reached": "У этого рейса уже наибольшее число заходов.",
-      "f_terminal": "Заявление о терминале / месте"
+      "f_terminal": "Заявление о терминале / месте",
+      "noAssessRight": "У вас нет права оценивать прибытие. Рейсы ниже показаны только для сведения.",
+      "noPlannedVoyage": "В списке нет запланированного рейса для оценки. Сначала запланируйте черновой рейс в центре рейсов."
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Запланируйте анализ со стороны руководства, запишите совещание, а план и протокол пусть утвердит другой человек.",
@@ -6988,7 +6992,8 @@
       "re_exportLarge": "Слишком много записей для одного экспорта.",
       "fileInvalid": "Выберите файл JSON или XLSX размером не более 180 KB. Ничего не отправлено.",
       "re_ownRun": "Вы написали определение, запустили процесс или ввели расписание в действие. Этот шаг должен выполнить другой человек.",
-      "rs_REJECTED": "Отклонено, данные не приняты и не отправлены"
+      "rs_REJECTED": "Отклонено, данные не приняты и не отправлены",
+      "systemActor": "Система (данные настройки)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Письменные рекомендации по одному судну: кто ими занимается, до какого срока и чем всё закончилось. Отслеживание ничего не утверждает и не запускает работы.",
@@ -8013,6 +8018,7 @@
       "ar_VOYAGES": "Рейсы и ежедневные отчёты",
       "ar_CARGO": "Грузовые дела",
       "ar_LEARNING": "Опубликованные обучающие карточки",
+      "ar_TASKS": "Ожидающие задачи (проверки и согласования)",
       "sv_ANTHROPIC": "Claude от Anthropic (внешняя служба ИИ)",
       "sv_TEST_EXTRACT": "Тестовая служба без ИИ"
     },
@@ -10903,7 +10909,8 @@
       "refused_person_unavailable": "This person cannot be chosen.",
       "refused_invalid_state": "Not possible in the current state.",
       "refused_permission_denied": "Your role does not allow this.",
-      "refused_resource_not_found": "The record does not exist or is not visible to you."
+      "refused_resource_not_found": "The record does not exist or is not visible to you.",
+      "systemActor": "Система (данные настройки)"
     },
     "NoticeInbox_tsx_copy": {
       "title": "Notifications",
@@ -13166,6 +13173,7 @@
       "empty": "No record matches this question.",
       "emptyAi": "На этот раз ассистент не вернул текст. Повторите попытку или сформулируйте вопрос иначе.",
       "general": "Общая информация: этот ответ не ссылается ни на одну запись вашей компании.",
+      "generalTag": "Общая информация",
       "limited": "Only part of the readable records was looked at.",
       "cancelled": "Stopped.",
       "retry": "Try again",

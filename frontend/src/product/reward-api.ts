@@ -1,6 +1,6 @@
 import { request } from './api'
 import { calendar } from './date-validation'
-import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check } from './hr-api'
+import { actor, arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check } from './hr-api'
 
 // REWARD-INCENTIVE-20261207: closed client contract of GET /api/v1/reward-incentive (57.01 Rev3). An unknown state, an extra member, a
 // ranking or an AI suggestion is a contract failure (502), never coerced. Points are not money; this page never moves money.
@@ -32,7 +32,7 @@ const day: Check<string> = (v): v is string => calendar(v)
 const acts = <const T extends readonly string[]>(values: T) => arr(one(values), 8)
 
 export type RewardEvent = { revision: number; action: string; state: string; reason: string | null; actorId: string; at: string }
-const events = arr(rec<RewardEvent>({ revision: int, action: text, state: text, reason: nul(text), actorId: guid, at: time }), 50)
+const events = arr(rec<RewardEvent>({ revision: int, action: text, state: text, reason: nul(text), actorId: actor, at: time }), 50)
 export type RewardCapabilities = { nominate: boolean; manage: boolean; publish: boolean; reviewAssign: boolean; reviewDecide: boolean; evidenceVerify: boolean; awardReserve: boolean
   awardApprove: boolean; fulfillmentRecord: boolean; appealAssign: boolean; appealDecide: boolean }
 const capabilities = rec<RewardCapabilities>({ nominate: bool, manage: bool, publish: bool, reviewAssign: bool, reviewDecide: bool, evidenceVerify: bool, awardReserve: bool,
@@ -50,7 +50,7 @@ const definition = rec<Definition>({ id: guid, rootId: guid, kind: one(['RUBRIC'
   rubric: nul(rec<RubricContent>({ name: (v): v is string => typeof v === 'string' && v.length <= 1024, criteria: arr((v): v is Criterion => v === null || criterion(v), 20) })),
   catalog: nul(rec<CatalogContent>({ name: (v): v is string => typeof v === 'string' && v.length <= 1024, kind: (v): v is CatalogContent['kind'] => typeof v === 'string', unitValue: num,
     currency: (v): v is string => typeof v === 'string' && v.length <= 16, stockMode: (v): v is CatalogContent['stockMode'] => typeof v === 'string', stockQuantity: nul(num), policyRef: nul(text) })),
-  stock: nul(rec<Stock>({ quantity: num, reserved: int, committed: int, available: num })), problems: arr(text, 64), createdBy: guid, savedAt: time, version: int,
+  stock: nul(rec<Stock>({ quantity: num, reserved: int, committed: int, available: num })), problems: arr(text, 64), createdBy: actor, savedAt: time, version: int,
   allowedActions: acts(definitionActions), history: events })
 
 export type Settings = { mode: typeof modes[number]; privacyMode: typeof privacyModes[number]; rubricRevisionId: string | null; rubricCode: string | null; budgetRef: string | null

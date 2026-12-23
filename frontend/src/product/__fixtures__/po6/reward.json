@@ -1,0 +1,146 @@
+{
+  "schemaVersion": "reward-incentive.v1",
+  "asOf": "2026-12-23T13:57:58.5790298+00:00",
+  "capabilities": {
+    "nominate": true,
+    "manage": true,
+    "publish": true,
+    "reviewAssign": true,
+    "reviewDecide": true,
+    "evidenceVerify": true,
+    "awardReserve": true,
+    "awardApprove": true,
+    "fulfillmentRecord": true,
+    "appealAssign": true,
+    "appealDecide": true
+  },
+  "programs": [],
+  "rubrics": [
+    {
+      "id": "ebe2db61-cc76-b64c-2067-ab2d1039de0a",
+      "rootId": "ebe2db61-cc76-b64c-2067-ab2d1039de0a",
+      "kind": "RUBRIC",
+      "code": "FIC-RUBRIC-STARTER",
+      "revisionNo": 1,
+      "state": "DRAFT",
+      "rubric": {
+        "name": "FICTIONAL starter rubric - draft",
+        "criteria": [
+          {
+            "criterionId": "SAFETY_CONTRIBUTION",
+            "label": "Safety contribution",
+            "description": "FICTIONAL: how the contribution improved a control, a procedure or a hazard report quality.",
+            "minScore": 0,
+            "maxScore": 5,
+            "weight": 0.4,
+            "requiredEvidenceType": "RECORD"
+          },
+          {
+            "criterionId": "TEAM_LEARNING",
+            "label": "Team learning",
+            "description": "FICTIONAL: how the contribution was shared so others could learn from it.",
+            "minScore": 0,
+            "maxScore": 5,
+            "weight": 0.4,
+            "requiredEvidenceType": "DOCUMENT"
+          },
+          {
+            "criterionId": "INITIATIVE",
+            "label": "Initiative",
+            "description": "FICTIONAL: whether the person acted beyond the routine task with a documented outcome.",
+            "minScore": 0,
+            "maxScore": 5,
+            "weight": 0.2,
+            "requiredEvidenceType": "OBSERVATION"
+          }
+        ]
+      },
+      "catalog": null,
+      "stock": null,
+      "problems": [],
+      "createdBy": "00000000-0000-0000-0000-000000000000",
+      "savedAt": "2026-01-01T00:00:00+00:00",
+      "version": 1088,
+      "allowedActions": [
+        "edit",
+        "submit"
+      ],
+      "history": [
+        {
+          "revision": 1,
+          "action": "create",
+          "state": "DRAFT",
+          "reason": null,
+          "actorId": "00000000-0000-0000-0000-000000000000",
+          "at": "2026-01-01T00:00:00+00:00"
+        }
+      ]
+    }
+  ],
+  "catalog": [
+    {
+      "id": "3982a1c8-ffa8-83ba-1354-13c98a788927",
+      "rootId": "3982a1c8-ffa8-83ba-1354-13c98a788927",
+      "kind": "CATALOG",
+      "code": "FIC-CATALOG-CERTIFICATE",
+      "revisionNo": 1,
+      "state": "DRAFT",
+      "rubric": null,
+      "catalog": {
+        "name": "FICTIONAL certificate of appreciation",
+        "kind": "NON_MONETARY",
+        "unitValue": 0,
+        "currency": "EUR",
+        "stockMode": "FINITE",
+        "stockQuantity": 10,
+        "policyRef": null
+      },
+      "stock": {
+        "quantity": 10,
+        "reserved": 0,
+        "committed": 0,
+        "available": 10
+      },
+      "problems": [],
+      "createdBy": "00000000-0000-0000-0000-000000000000",
+      "savedAt": "2026-01-01T00:00:00+00:00",
+      "version": 1089,
+      "allowedActions": [
+        "edit",
+        "submit"
+      ],
+      "history": [
+        {
+          "revision": 1,
+          "action": "create",
+          "state": "DRAFT",
+          "reason": null,
+          "actorId": "00000000-0000-0000-0000-000000000000",
+          "at": "2026-01-01T00:00:00+00:00"
+        }
+      ]
+    }
+  ],
+  "nominations": [],
+  "ledger": [],
+  "ownBalance": null,
+  "awards": [],
+  "appeals": [],
+  "people": [
+    {
+      "id": "a8621374-b2b1-431b-b56b-32227e881a27",
+      "roles": []
+    }
+  ],
+  "disabled": [
+    "AI_ASSIST",
+    "EXTERNAL_DISPATCH",
+    "MONETARY_FULFILLMENT",
+    "TEAM_NOMINATION",
+    "ADJUST",
+    "INTERNAL_ANNOUNCEMENT",
+    "REPORT_EXPORT"
+  ],
+  "usePolicy": "NOT_FOR_EMPLOYMENT_DECISIONS",
+  "truncated": false
+}

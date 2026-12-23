@@ -2506,7 +2506,9 @@
       "r_SEVERITY_POLICY_BLOCKING": "Blocks under the company severity policy",
       "r_SEVERITY_POLICY_REVIEW": "Review required by the company severity policy",
       "r_SEVERITY_POLICY_UNCONFIGURED": "No severity policy – review required",
-      "r_CLOSURE_WAITING_SECOND_PERSON": "Udalosť uzavrela jedna osoba a čaká na potvrdenie druhou osobou"
+      "r_CLOSURE_WAITING_SECOND_PERSON": "Udalosť uzavrela jedna osoba a čaká na potvrdenie druhou osobou",
+      "steps": "Kroky, ktoré môžete pri tomto hlásení vykonať",
+      "workInvestigation": "Otvoriť vyšetrovanie"
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Prevádzka a pripravenosť",
@@ -6192,7 +6194,9 @@
       "code_port_not_in_list": "Tento prístav nie je v schválenom zozname prístavov spoločnosti.",
       "code_sequence_already_used": "Iná zastávka tejto plavby už má toto poradové číslo.",
       "code_record_limit_reached": "Táto plavba už má najvyšší počet zastávok.",
-      "f_terminal": "Vyhlásenie terminálu / polohy"
+      "f_terminal": "Vyhlásenie terminálu / polohy",
+      "noAssessRight": "Nemáte oprávnenie hodnotiť priplávanie. Plavby nižšie sú uvedené len na informáciu.",
+      "noPlannedVoyage": "V zozname nie je žiadna naplánovaná plavba na hodnotenie. Najprv naplánujte rozpracovanú plavbu v centre plavieb."
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Naplánujte preskúmanie manažmentom, zaznamenajte schôdzu a nechajte plán aj zápisnicu schváliť inou osobou.",
@@ -6988,7 +6992,8 @@
       "re_exportLarge": "Na jeden export je záznamov priveľa.",
       "fileInvalid": "Vyberte súbor JSON alebo XLSX s veľkosťou najviac 180 KB. Nič sa neodoslalo.",
       "re_ownRun": "Napísali ste definíciu, spustili beh alebo uviedli plán do prevádzky. Tento krok musí vykonať iná osoba.",
-      "rs_REJECTED": "Zamietnuté, žiadne údaje sa neprevzali ani neodoslali"
+      "rs_REJECTED": "Zamietnuté, žiadne údaje sa neprevzali ani neodoslali",
+      "systemActor": "Systém (inštalačné údaje)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Písomné odporúčania pre jednu loď: kto sa im venuje, dokedy a ako sa skončili. Sledovanie nič neschvaľuje a nespúšťa žiadnu prácu.",
@@ -8013,6 +8018,7 @@
       "ar_VOYAGES": "Plavby a denné hlásenia",
       "ar_CARGO": "Spisy nákladu",
       "ar_LEARNING": "Zverejnené karty poučenia",
+      "ar_TASKS": "Čakajúca práca (kontroly a schválenia)",
       "sv_ANTHROPIC": "Claude od spoločnosti Anthropic (externá služba AI)",
       "sv_TEST_EXTRACT": "Testovacia služba bez AI"
     },
@@ -10903,7 +10909,8 @@
       "refused_person_unavailable": "This person cannot be chosen.",
       "refused_invalid_state": "Not possible in the current state.",
       "refused_permission_denied": "Your role does not allow this.",
-      "refused_resource_not_found": "The record does not exist or is not visible to you."
+      "refused_resource_not_found": "The record does not exist or is not visible to you.",
+      "systemActor": "Systém (inštalačné údaje)"
     },
     "NoticeInbox_tsx_copy": {
       "title": "Notifications",
@@ -13166,6 +13173,7 @@
       "empty": "No record matches this question.",
       "emptyAi": "Asistent tentoraz nevrátil žiadny text. Skúste to znova alebo sa opýtajte inými slovami.",
       "general": "Všeobecná informácia: táto odpoveď necituje žiadny záznam vašej spoločnosti.",
+      "generalTag": "Všeobecná informácia",
       "limited": "Only part of the readable records was looked at.",
       "cancelled": "Stopped.",
       "retry": "Try again",
