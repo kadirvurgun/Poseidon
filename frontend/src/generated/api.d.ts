@@ -45963,6 +45963,7 @@ export interface components {
             observationTextSent: boolean;
             unreviewedIncluded: boolean;
             partial: boolean;
+            incompleteReason: null | string;
             /** Format: date-time */
             answeredAt: string;
         };

@@ -632,7 +632,7 @@ function AiPanel({ c, v, vesselId, csrf, language }: { c: Copy; v: Case; vesselI
     {v.aiSummary && v.rights.readTimeline && <Button type="button" disabled={busy || !csrf} onClick={() => void ask()}>{c.aiAsk}</Button>}
     {draft && draft.label === aiLabel && <article data-testid="vdr-ai-draft" data-status={draft.status}>
       <p role="note"><strong>{c.aiLabel}</strong></p>
-      {draft.status === 'INCOMPLETE' && <p role="status" data-testid="vdr-ai-incomplete">{draft.citations.length === 0 ? c.aiUncited : c.aiIncomplete}</p>}
+      {draft.status === 'INCOMPLETE' && <p role="status" data-testid="vdr-ai-incomplete">{draft.incompleteReason === 'UNCITED' ? c.aiUncited : c.aiIncomplete}</p>}
       {draft.partial && <p role="status" data-testid="vdr-ai-partial">{c.aiPartial}</p>}
       {draft.status === 'BLOCKED' && <p role="status">{c.aiBlockedReply}</p>}
       {draft.status === 'EMPTY' && <p role="status">{c.aiEmpty}</p>}

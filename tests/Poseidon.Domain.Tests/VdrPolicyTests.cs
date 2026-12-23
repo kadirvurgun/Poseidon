@@ -199,6 +199,8 @@ public sealed class VdrPolicyTests
         var logged = VdrPolicy.Redact("AHMET YILMAZ on deck, C/O Veli called, Bosun ali ready, kaptan Mehmet ordered, towline parted");
         Assert.DoesNotContain("AHMET", logged); Assert.DoesNotContain("Veli", logged); Assert.DoesNotContain("ali", logged); Assert.DoesNotContain("Mehmet", logged);
         Assert.Contains("towline parted", logged);
+        Assert.DoesNotContain("Yilmaz", VdrPolicy.Redact("C/O Ahmet Yilmaz on the bridge"));
+        Assert.Equal("STEERING GEAR FAILURE", VdrPolicy.Redact("STEERING GEAR FAILURE", upperRuns: false));
         Assert.True(VdrPolicy.PersonalStatement(VdrPolicy.MasterStatement)); Assert.True(VdrPolicy.PersonalStatement(VdrPolicy.WitnessStatement));
         Assert.False(VdrPolicy.PersonalStatement(VdrPolicy.TugLog));
         Assert.Equal("AI_DRAFT_NOT_A_SAFETY_ASSESSMENT", VdrPolicy.AiLabel);

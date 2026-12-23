@@ -127,6 +127,7 @@ public sealed record VdrAiSummaryCommand([property: JsonRequired] string Languag
 public sealed record VdrAiCitationDto(Guid SourceId, string Kind, string Source, string? Channel, DateTimeOffset? FromUtc, DateTimeOffset? ToUtc, string? Intake);
 // Status: CopilotChat.Statuses (INCOMPLETE when the length limit cut the draft). Label is always VdrPolicy.AiLabel. RowsWithheld: rows and texts not sent
 // (personal statements, unresolved times, observation text without the setting, rows past the limit).
-// Partial: not every row of the timeline went to the model (limits, withheld text or rows); the draft is then not a summary of the whole event.
+// Partial: rows of the timeline were left out by the limits, so the draft is not a summary of the whole event (withheld text is counted in
+// RowsWithheld only). IncompleteReason: CUT (length limit) or UNCITED (no row cited) when Status is INCOMPLETE.
 public sealed record VdrAiSummaryDto(string Status, string Label, string Provider, string? Model, string Text, VdrAiCitationDto[] Citations, int RowsSent, int RowsWithheld,
-    bool ObservationTextSent, bool UnreviewedIncluded, bool Partial, DateTimeOffset AnsweredAt);
+    bool ObservationTextSent, bool UnreviewedIncluded, bool Partial, string? IncompleteReason, DateTimeOffset AnsweredAt);

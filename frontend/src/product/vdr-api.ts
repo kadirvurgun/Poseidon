@@ -176,9 +176,9 @@ export const aiLabel = 'AI_DRAFT_NOT_A_SAFETY_ASSESSMENT'
 export type AiCitation = { sourceId: string; kind: 'SAMPLES' | 'ENTRY'; source: string; channel: string | null; fromUtc: string | null; toUtc: string | null; intake: string | null }
 const aiCitation = rec<AiCitation>({ sourceId: guid, kind: one(['SAMPLES', 'ENTRY']), source: text, channel: nul(text), fromUtc: nul(time), toUtc: nul(time), intake: nul(text) })
 export type AiSummary = { status: typeof aiStatuses[number]; label: typeof aiLabel; provider: string; model: string | null; text: string; citations: AiCitation[]; rowsSent: number
-  rowsWithheld: number; observationTextSent: boolean; unreviewedIncluded: boolean; partial: boolean; answeredAt: string }
+  rowsWithheld: number; observationTextSent: boolean; unreviewedIncluded: boolean; partial: boolean; incompleteReason: 'CUT' | 'UNCITED' | null; answeredAt: string }
 const aiSummary0 = rec<AiSummary>({ status: one(aiStatuses), label: (v): v is typeof aiLabel => v === aiLabel, provider: text, model: nul(text), text: (v): v is string => typeof v === 'string' && v.length <= 40000,
-  citations: arr(aiCitation, 40), rowsSent: int, rowsWithheld: int, observationTextSent: bool, unreviewedIncluded: bool, partial: bool, answeredAt: time })
+  citations: arr(aiCitation, 40), rowsSent: int, rowsWithheld: int, observationTextSent: bool, unreviewedIncluded: bool, partial: bool, incompleteReason: nul(one(['CUT', 'UNCITED'])), answeredAt: time })
 
 const postPlain = async <T,>(check: Check<T>, path: string, body: unknown, csrf: string, key: string | null) =>
   decodeHr(check, await request<unknown>(path, new AbortController().signal, {

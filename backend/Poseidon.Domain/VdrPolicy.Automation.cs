@@ -106,15 +106,19 @@ public static partial class VdrPolicy
     [GeneratedRegex(@"(?:\b(?:Capt|Kpt|Mr|Mrs|Ms)\.\s?)?\b\p{Lu}\p{Ll}+(?:\s+\p{Lu}\p{Ll}+)+\b", RegexOptions.CultureInvariant)]
     private static partial Regex Name();
     // A rank or role followed by a word ("C/O Ahmet", "Bosun Ali", "Kaptan Veli", "pilot SMITH") names a person.
-    [GeneratedRegex(@"(?:(?<![\p{L}/])(?:capt|kpt|kaptan|master|pilot|kılavuz|bosun|lostromo|oow|ab|mate|officer|zabit|chief|c/o|2/o|3/o|c/e|2/e|3/e|ch\.?\s?eng)\.?)\s+\p{L}[\p{L}'-]*", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:(?<![\p{L}/])(?:capt|kpt|kaptan|master|pilot|kılavuz|bosun|lostromo|oow|ab|mate|officer|zabit|chief|c/o|2/o|3/o|c/e|2/e|3/e|ch\.?\s?eng)\.?)\s+\p{L}[\p{L}'-]*(?:\s+\p{Lu}[\p{L}'-]*)?", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex RankName();
     // Upper-case word runs ("AHMET YILMAZ"), as ship logs often write names.
     [GeneratedRegex(@"\b\p{Lu}{2,}(?:\s+\p{Lu}{2,})+\b", RegexOptions.CultureInvariant)]
     private static partial Regex UpperRun();
     // Best-effort data minimisation before anything goes to the model: e-mail addresses, phone-like numbers, a rank followed by a word, capitalised
     // word pairs and upper-case word runs are replaced. It is rule based and over-removes on purpose; it is not a full privacy review.
-    public static string Redact(string text) =>
-        UpperRun().Replace(Name().Replace(RankName().Replace(Phone().Replace(Email().Replace(text, "[e-mail]"), "[number]"), "[name]"), "[name]"), "[name]");
+    // upperRuns: false for recorder sample text, where upper case is the alarm vocabulary ("STEERING GEAR FAILURE"), not a name.
+    public static string Redact(string text, bool upperRuns = true)
+    {
+        var x = Name().Replace(RankName().Replace(Phone().Replace(Email().Replace(text, "[e-mail]"), "[number]"), "[redacted]"), "[redacted]");
+        return upperRuns ? UpperRun().Replace(x, "[redacted]") : x;
+    }
     public const int AiMaxEntryRecords = 8;
 
     // Closed audit codes of phases 2 and 3 (SecurityEventCodes): refusals and what went to the model, never content.

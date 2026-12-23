@@ -272,7 +272,7 @@ public static partial class VdrEndpoints
 
     // Records for the model: never audio (it does not exist ashore), never a statement of the master or a witness as text, never an actor id or name;
     // observation text of other entries only with the setting and after redaction. Rejected intakes are left out.
-    private static async Task<(CopilotPolicy.Record[] Records, AiSource[] Sources, int Sent, int Withheld, bool Observation, bool Unreviewed)> AiRecords(PoseidonDbContext db, Guid vessel, Guid caseId, bool observationText, CancellationToken ct)
+    private static async Task<(CopilotPolicy.Record[] Records, AiSource[] Sources, int Sent, int Withheld, bool Observation, bool Unreviewed, bool Partial)> AiRecords(PoseidonDbContext db, Guid vessel, Guid caseId, bool observationText, CancellationToken ct)
     {
         var href = $"/app/vdr/{caseId:D}?vessel={vessel:D}";
         var packageIds = db.VdrCaseLinks.Where(l => l.CaseId == caseId && l.Kind == "PACKAGE").Select(l => l.TargetId);
@@ -291,7 +291,7 @@ public static partial class VdrEndpoints
         var share = groups.Length == 0 ? 0 : Math.Max(1, limit / groups.Length);
         static T[] Thin<T>(T[] rows, int keep) => rows.Length <= keep ? rows : [.. Enumerable.Range(0, keep).Select(i => rows[(int)((long)i * rows.Length / keep)])];
         var samples = groups.SelectMany(g => Thin(g.ToArray(), share)).OrderBy(s => s.Utc).ThenBy(s => s.Channel).ThenBy(s => s.Seq).ToArray();
-        var records = new List<CopilotPolicy.Record>(); var sources = new List<AiSource>(); var withheld = total - samples.Length + (entryTotal - entries.Length); var observation = false; var sent = 0;
+        var records = new List<CopilotPolicy.Record>(); var sources = new List<AiSource>(); var dropped = total - samples.Length + (entryTotal - entries.Length); var withheld = dropped; var observation = false; var sent = 0;
         static string T(DateTimeOffset? t) => t?.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture) ?? "UNKNOWN";
         foreach (var x in entries)
         {
@@ -305,7 +305,7 @@ public static partial class VdrEndpoints
         foreach (var g in samples.GroupBy(s => (s.CopyId, s.Channel)))
             foreach (var part in g.Chunk(VdrPolicy.AiRowsPerRecord))
             {
-                if (records.Count >= VdrPolicy.AiMaxRecords) { withheld += part.Length; continue; }
+                if (records.Count >= VdrPolicy.AiMaxRecords) { withheld += part.Length; dropped += part.Length; continue; }
                 var intake = intakes.GetValueOrDefault(g.Key.CopyId);
                 var mark = intake == VdrPolicy.IntakeUnreviewed ? " [automatic intake, not reviewed]" : "";
                 // Free text of a sample (alarm text, AIS target name, ...) is observation text: sent only with the setting, minimised, and never from an
@@ -316,7 +316,7 @@ public static partial class VdrEndpoints
                     if (s.ValueNumber is { } n) return n.ToString(CultureInfo.InvariantCulture);
                     if (s.ValueText == null) return "-";
                     if (!textAllowed) { withheld++; return "[text withheld]"; }
-                    observation = true; return CopilotPolicy.Cut(VdrPolicy.Redact(s.ValueText), 200);
+                    observation = true; return CopilotPolicy.Cut(VdrPolicy.Redact(s.ValueText, upperRuns: false), 200);
                 }
                 var text = (mark.Length > 0 ? "automatic intake, not reviewed\n" : "") + string.Join('\n', part.Select(s =>
                     T(s.Utc) + " " + s.Channel + " " + Value(s) + (s.Unit == null ? "" : " " + s.Unit) + " " + s.Quality));
@@ -324,7 +324,7 @@ public static partial class VdrEndpoints
                     CopilotPolicy.Cut(text, 6000), part[0].Utc, href));
                 sources.Add(new(g.Key.CopyId, "SAMPLES", "VDR", g.Key.Channel, part[0].Utc, part[^1].Utc, intake)); sent += part.Length;
             }
-        return ([.. records], [.. sources], sent, withheld, observation, sources.Any(s => s.Intake == VdrPolicy.IntakeUnreviewed));
+        return ([.. records], [.. sources], sent, withheld, observation, sources.Any(s => s.Intake == VdrPolicy.IntakeUnreviewed), dropped > 0);
     }
 
     /// <summary>The intake state of each copy that came from an automatic intake; manually registered copies are absent.</summary>
@@ -352,12 +352,12 @@ public static partial class VdrEndpoints
         var (decision, limit) = await limiter.AcquireAsync(a.TenantId, a.Id, ct);
         if (!decision.Allowed) { RateLimitingRuntime.RetryAfter(h, decision); return await RiskCommands.Fail(h, AiAction, 429, limit, caseId); }
 
-        var (records, sources, sent, withheld, observation, unreviewed) = await AiRecords(db, vessel, caseId, content.AiObservationText, ct);
+        var (records, sources, sent, withheld, observation, unreviewed, partial) = await AiRecords(db, vessel, caseId, content.AiObservationText, ct);
         var rule = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Copilot, ct); var model = s.Effective(rule == null ? null : CompanyRuleEndpoints.Content(rule).Model).Model;
         if (records.Length == 0)
         {
             await RiskCommands.Audit(h, AiAction, "Success", caseId);
-            return Results.Json(new VdrAiSummaryDto(CopilotChat.Empty, VdrPolicy.AiLabel, s.Provider!, model, "", [], 0, withheld, false, false, withheld > 0, RiskCommands.Now(h)), RiskCommands.Json);
+            return Results.Json(new VdrAiSummaryDto(CopilotChat.Empty, VdrPolicy.AiLabel, s.Provider!, model, "", [], 0, withheld, false, false, partial, null, RiskCommands.Now(h)), RiskCommands.Json);
         }
         // Written before anything leaves the server, with closed codes only: never a row, a value or the draft.
         await RiskCommands.Audit(h, AiAction, "Attempted", caseId);
@@ -386,9 +386,10 @@ public static partial class VdrEndpoints
         var status = CopilotChat.Status(reply.Blocked, reply.Cut, reply.Text); var text = status is CopilotChat.Answer or CopilotChat.Incomplete ? reply.Text.Trim() : "";
         var used = text.Length == 0 ? [] : CopilotPolicy.Cited(reply.Quotes, records);
         // A draft that cites no row cannot be checked against the timeline: never shown as a complete answer.
-        if (status == CopilotChat.Answer && used.Count() == 0) status = CopilotChat.Incomplete;
+        string? why = status == CopilotChat.Incomplete ? "CUT" : null;
+        if (status == CopilotChat.Answer && used.Count() == 0) { status = CopilotChat.Incomplete; why = "UNCITED"; }
         await RiskCommands.Audit(h, AiAction, "Success", caseId);
         return Results.Json(new VdrAiSummaryDto(status, VdrPolicy.AiLabel, s.Provider!, model, text,
-            [.. used.Select(i => sources[i]).Select(x => new VdrAiCitationDto(x.Id, x.Kind, x.Source, x.Channel, x.From, x.To, x.Intake))], sent, withheld, observation, unreviewed, withheld > 0, RiskCommands.Now(h)), RiskCommands.Json);
+            [.. used.Select(i => sources[i]).Select(x => new VdrAiCitationDto(x.Id, x.Kind, x.Source, x.Channel, x.From, x.To, x.Intake))], sent, withheld, observation, unreviewed, partial, why, RiskCommands.Now(h)), RiskCommands.Json);
     }
 }

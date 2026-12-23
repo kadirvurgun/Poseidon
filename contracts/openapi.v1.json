@@ -169299,6 +169299,7 @@
           "observationTextSent",
           "unreviewedIncluded",
           "partial",
+          "incompleteReason",
           "answeredAt"
         ],
         "type": "object",
@@ -169343,6 +169344,12 @@
           },
           "partial": {
             "type": "boolean"
+          },
+          "incompleteReason": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "answeredAt": {
             "type": "string",

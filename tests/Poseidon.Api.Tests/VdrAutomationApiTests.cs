@@ -191,7 +191,7 @@ public sealed partial class DirectoryWorkspaceTests
         {
             Assert.Equal(HttpStatusCode.OK, r.StatusCode);
             var cut = (await r.Content.ReadFromJsonAsync<VdrAiSummaryDto>(Ct))!;
-            Assert.Equal((CopilotChat.Incomplete, true), (cut.Status, cut.ObservationTextSent));
+            Assert.Equal((CopilotChat.Incomplete, "CUT", true), (cut.Status, cut.IncompleteReason, cut.ObservationTextSent));
         }
         // Observation text of a non-personal source leaves only after minimisation.
         var text = Assert.Single(Assert.Single(service.Sent)).Text;
@@ -217,7 +217,7 @@ public sealed partial class DirectoryWorkspaceTests
             using (var r = await Send(c, Vdr($"cases/{caseId}/ai-summary"), new VdrAiSummaryCommand("en"), "")) { Assert.Equal(HttpStatusCode.OK, r.StatusCode); draft = (await r.Content.ReadFromJsonAsync<VdrAiSummaryDto>(Ct))!; }
             var sent = string.Join('\n', Assert.Single(service.Sent).Select(x => x.Text));
             Assert.DoesNotContain("Ahmet", sent); Assert.Contains("[text withheld]", sent); Assert.Contains("automatic intake, not reviewed", sent);
-            Assert.True(draft.UnreviewedIncluded); Assert.True(draft.Partial); Assert.False(draft.ObservationTextSent);
+            Assert.True(draft.UnreviewedIncluded); Assert.False(draft.Partial); Assert.True(draft.RowsWithheld >= 1); Assert.False(draft.ObservationTextSent);
         }
         finally { Directory.Delete(root, true); }
     }
