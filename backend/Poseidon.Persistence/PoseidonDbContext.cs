@@ -404,6 +404,8 @@ public sealed class PoseidonDbContext(
     public DbSet<VdrTimelineSample> VdrTimelineSamples => Set<VdrTimelineSample>();
     public DbSet<VdrTimelineEntry> VdrTimelineEntries => Set<VdrTimelineEntry>();
     public DbSet<VdrReview> VdrReviews => Set<VdrReview>();
+    public DbSet<VdrSetting> VdrSettings => Set<VdrSetting>();
+    public DbSet<VdrIntake> VdrIntakes => Set<VdrIntake>();
     public DbSet<SafetyEventRevision> SafetyEventRevisions => Set<SafetyEventRevision>();
     public DbSet<SafetyEventIdentity> SafetyEventIdentities => Set<SafetyEventIdentity>();
     public DbSet<SafetyEventIdentityAccess> SafetyEventIdentityAccesses => Set<SafetyEventIdentityAccess>();
@@ -872,6 +874,9 @@ public sealed class PoseidonDbContext(
         model.Entity<VdrTimelineSample>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<VdrTimelineEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<VdrReview>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        VdrAutomationStorage.Configure(model);
+        model.Entity<VdrSetting>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrIntake>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         SafetyEventFileStorage.Configure(model);
         SafetyRecordStorage.Configure(model);
         SmsReviewStorage.Configure(model);
@@ -1640,6 +1645,7 @@ public sealed class PoseidonDbContext(
         DueNoticeStorage.Guard(changes);
         WebPushStorage.Guard(changes);
         VdrStorage.Guard(changes);
+        VdrAutomationStorage.Guard(changes);
         if (changes.Any(e => e.Entity is RateLimitCounter))
             throw new InvalidOperationException("Rate-limit counters are technical state outside the audited business write path.");
         if(changes.Any(e=>e.Entity is VesselCertificateRevision or CertificateRenewalRevision or CertificateAssertionEvent or CertificateCommandReceipt or CertificateSupersession && e.State!=EntityState.Added))

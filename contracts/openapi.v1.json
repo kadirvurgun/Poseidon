@@ -20099,6 +20099,252 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/vdr/settings": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "The company's VDR automation setting (phase 2 intake, phase 3 AI summary): approved, pending and history. Off until a second person approves.",
+        "operationId": "VdrSettingsRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Propose the VDR automation switches with a reason (vdr.settings.draft). One open proposal per company; enables nothing until another person approves.",
+        "operationId": "VdrSettingPropose",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VdrSettingProposeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrSettingRevisionDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vdr/settings/{id}/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "APPROVE or REJECT by a person other than the proposer (vdr.settings.approve; 403 separation_of_duties), or WITHDRAW by the proposer.",
+        "operationId": "VdrSettingDecide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VdrSettingDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrSettingRevisionDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vdr/intakes": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Automatic intake queue of the cases this reader may see.",
+        "operationId": "VdrIntakeList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrIntakeListDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vdr/cases/{caseId}/intakes": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Phase 2 read-only automatic intake of one onboard export (POSEIDON_DERIVED_CSV_1, base64). Digest check, clamd scan, once per device and digest. The result is AUTO_RECEIVED_UNREVIEWED or QUARANTINED.",
+        "operationId": "VdrIntake",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VdrIntakeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrIntakeDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vdr/intakes/{intakeId}/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "A person other than the uploader accepts the automatic intake for review or rejects it with a reason. Acceptance is not verification.",
+        "operationId": "VdrIntakeDecide",
+        "parameters": [
+          {
+            "name": "intakeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VdrIntakeDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrIntakeDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vdr/cases/{caseId}/ai-summary": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Phase 3 AI draft summary of the derived timeline with citations. Not a safety or accident assessment; changes no state; stored nowhere.",
+        "operationId": "VdrAiSummary",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VdrAiSummaryCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VdrAiSummaryDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
+      }
+    },
     "/api/v1/noon-reports": {
       "get": {
         "tags": [
@@ -152644,6 +152890,33 @@
           }
         }
       },
+      "SettingContent": {
+        "required": [
+          "automaticIntake",
+          "aiSummary",
+          "aiObservationText",
+          "intakeConsentRef"
+        ],
+        "type": "object",
+        "properties": {
+          "automaticIntake": {
+            "type": "boolean"
+          },
+          "aiSummary": {
+            "type": "boolean"
+          },
+          "aiObservationText": {
+            "type": "boolean"
+          },
+          "intakeConsentRef": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "SetupChecklistDto": {
         "required": [
           "contractVersion",
@@ -168951,6 +169224,128 @@
         },
         "additionalProperties": false
       },
+      "VdrAiCitationDto": {
+        "required": [
+          "sourceId",
+          "kind",
+          "source",
+          "channel",
+          "fromUtc",
+          "toUtc",
+          "intake"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "channel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fromUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "toUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "intake": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "VdrAiSummaryCommand": {
+        "required": [
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VdrAiSummaryDto": {
+        "required": [
+          "status",
+          "label",
+          "provider",
+          "model",
+          "text",
+          "citations",
+          "rowsSent",
+          "rowsWithheld",
+          "observationTextSent",
+          "unreviewedIncluded",
+          "answeredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VdrAiCitationDto"
+            }
+          },
+          "rowsSent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rowsWithheld": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "observationTextSent": {
+            "type": "boolean"
+          },
+          "unreviewedIncluded": {
+            "type": "boolean"
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "VdrApplicabilityCommand": {
         "required": [
           "expectedVersion",
@@ -168998,7 +169393,8 @@
           "reviews",
           "rights",
           "automaticIntake",
-          "aiSummary"
+          "aiSummary",
+          "intakes"
         ],
         "type": "object",
         "properties": {
@@ -169073,6 +169469,12 @@
           },
           "aiSummary": {
             "type": "boolean"
+          },
+          "intakes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VdrIntakeDto"
+            }
           }
         }
       },
@@ -170004,6 +170406,194 @@
           }
         }
       },
+      "VdrIntakeCommand": {
+        "required": [
+          "id",
+          "deviceId",
+          "sha256",
+          "sourceSha256",
+          "contentBase64",
+          "localRef"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "sourceSha256": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentBase64": {
+            "type": "string"
+          },
+          "localRef": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VdrIntakeDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "decision",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "VdrIntakeDto": {
+        "required": [
+          "id",
+          "caseId",
+          "vesselId",
+          "vesselName",
+          "eventNo",
+          "state",
+          "errorCode",
+          "packageId",
+          "copyId",
+          "sampleCount",
+          "excludedCount",
+          "byteCount",
+          "sha256",
+          "receivedAt",
+          "receivedByMe",
+          "decidedAt",
+          "decisionNote",
+          "version",
+          "canDecide"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "eventNo": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "errorCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "packageId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "copyId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sampleCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "excludedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "byteCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receivedByMe": {
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "canDecide": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VdrIntakeListDto": {
+        "required": [
+          "items",
+          "automaticIntake"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VdrIntakeDto"
+            }
+          },
+          "automaticIntake": {
+            "type": "boolean"
+          }
+        }
+      },
       "VdrLinkCommand": {
         "required": [
           "id",
@@ -170487,6 +171077,212 @@
           }
         },
         "additionalProperties": false
+      },
+      "VdrSettingDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "contentHash",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VdrSettingProposeCommand": {
+        "required": [
+          "id",
+          "expectedApprovedVersion",
+          "content",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedApprovedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/SettingContent"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VdrSettingRevisionDto": {
+        "required": [
+          "id",
+          "revision",
+          "version",
+          "state",
+          "content",
+          "hash",
+          "proposalReason",
+          "proposedAt",
+          "proposedByMe",
+          "decidedAt",
+          "decisionReason",
+          "decidedByMe",
+          "canApprove",
+          "canReject",
+          "canWithdraw",
+          "approveBlockedReason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SettingContent"
+              }
+            ]
+          },
+          "hash": {
+            "type": "string"
+          },
+          "proposalReason": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "proposedByMe": {
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decisionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decidedByMe": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "canReject": {
+            "type": "boolean"
+          },
+          "canWithdraw": {
+            "type": "boolean"
+          },
+          "approveBlockedReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "VdrSettingsDto": {
+        "required": [
+          "effective",
+          "approved",
+          "pending",
+          "history",
+          "canPropose",
+          "canApprove",
+          "aiBlocker",
+          "maxIntakeBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "effective": {
+            "$ref": "#/components/schemas/SettingContent"
+          },
+          "approved": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VdrSettingRevisionDto"
+              }
+            ]
+          },
+          "pending": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VdrSettingRevisionDto"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VdrSettingRevisionDto"
+            }
+          },
+          "canPropose": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "aiBlocker": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxIntakeBytes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "VdrStatementCommand": {
         "required": [
@@ -171096,6 +171892,12 @@
             "format": "uuid"
           },
           "evidenceRef": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "intake": {
             "type": [
               "null",
               "string"

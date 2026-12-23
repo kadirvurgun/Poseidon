@@ -9,23 +9,26 @@ import { EntityBackLink, EntityWorkspace, useCommandKey } from './EntityWorkspac
 import { isGuid } from './identifiers'
 import { ListGrid, occurring } from './ListGrid'
 import {
-  addEntry, addStatement, applicabilities, assessApplicability, checkPackage, decideReview, deviceStatuses, entrySources, hasZone, isSha256, linkTugJob, openTask, planTest, readCase, readCases, readDashboard,
+  addEntry, addStatement, aiLabel, applicabilities, askAiSummary, decideIntake, decideSetting, proposeSetting, readExport, readIntakes, readSettings, sendIntake, assessApplicability, checkPackage, decideReview, deviceStatuses, entrySources, hasZone, isSha256, linkTugJob, openTask, planTest, readCase, readCases, readDashboard,
   readDevice, readFleet, readTimeline, recordTest, registerPackage, saveDevice, saveReview, supports, testResults, timeQualities,
+  type AiSummary, type Intake, type SettingContent, type SettingRevision, type Settings,
   type Case, type CaseRow, type Channel, type Dashboard, type DeviceView, type Fleet, type FleetRow, type Task, type Timeline,
 } from './vdr-api'
 
 // PS-VDR-AN-01 Phase 1 (test-po/5, screens E01-E07): "Seyir kayıtları (VDR)". E01 fleet device list and the device profile with its annual
 // test, E02-E05 the preservation task, packages, timeline and review of one safety event, E07 the DPA dashboard. Boundaries shown on the
-// page: POSEIDON never commands the recorder, never receives the raw package or audio, and automatic intake (phase 2) and AI summary
-// (phase 3) are off. "No device" never becomes an exemption; an unverified channel or a test without certificate is never shown green.
+// page: POSEIDON never commands the recorder and never receives audio. Phases 2-3 (G22, opened by the product owner 23.12.2026, expert
+// verification pending): automatic intake of an onboard export and the AI draft summary are company settings, off until a second person
+// approves; an intake stays "automatically received, not reviewed" until a person decides, and the draft is labelled as not an assessment. "No device" never becomes an exemption; an unverified channel or a test without certificate is never shown green.
 const copy = localizedCopy('VdrWorkspace_tsx_copy')
 type Copy = typeof copy['tr']
 const base = '/app/vdr'
-type Tab = 'fleet' | 'cases' | 'dashboard'
+type Tab = 'fleet' | 'cases' | 'intakes' | 'dashboard' | 'settings'
+const tabs0 = ['fleet', 'cases', 'intakes', 'dashboard', 'settings'] as const
 const word = (c: Copy, prefix: string, value: string | null | undefined) => value == null ? c.unknown : (c as Record<string, string>)[prefix + value] ?? value
 const opt = (v: string) => v.trim() === '' ? null : v.trim()
-const tone = (value: string) => ['CONFIRMATION_VERIFIED', 'READY_FOR_REVIEW', 'VERIFIED', 'PLANNED', 'PRESENT'].includes(value) ? 'neutral'
-  : ['NOT_PRESERVED', 'QUARANTINED', 'OVERDUE', 'FAILED', 'ABSENT', 'RETURNED'].includes(value) ? 'danger' : 'warning'
+const tone = (value: string) => ['CONFIRMATION_VERIFIED', 'READY_FOR_REVIEW', 'VERIFIED', 'PLANNED', 'PRESENT', 'APPROVED', 'HUMAN_REVIEWED'].includes(value) ? 'neutral'
+  : ['NOT_PRESERVED', 'QUARANTINED', 'OVERDUE', 'FAILED', 'ABSENT', 'RETURNED', 'REJECTED'].includes(value) ? 'danger' : 'warning'
 function Badge({ c, prefix, value }: { c: Copy; prefix: string; value: string | null }) {
   return <span className="status-badge" data-tone={value ? tone(value) : 'warning'} data-value={value ?? 'UNKNOWN'}>{word(c, prefix, value)}</span>
 }
@@ -59,10 +62,10 @@ export function VdrWorkspace() {
   return <EntityWorkspace base={base} title={copy.tr.title} testId="vdr" notFound={copy.tr.invalidAddress}>
     {({ route, session, language, go }) => {
       const c = copy[language], search = new URLSearchParams(window.location.search), vessel = search.get('vessel')?.toLowerCase() ?? null
-      if (route.view === 'record') return vessel && isGuid(vessel) ? <CaseView key={route.id} c={c} vesselId={vessel} caseId={route.id} csrf={session?.csrfToken ?? null} go={go}/>
+      if (route.view === 'record') return vessel && isGuid(vessel) ? <CaseView key={route.id} c={c} language={language} vesselId={vessel} caseId={route.id} csrf={session?.csrfToken ?? null} go={go}/>
         : <StateMessage kind="not-found" title={c.invalidAddress}>{c.invalidAddressText}</StateMessage>
       if (route.view !== 'list') return <StateMessage kind="not-found" title={c.invalidAddress}>{c.invalidAddressText}</StateMessage>
-      const tab = (['fleet', 'cases', 'dashboard'] as const).find(t => t === search.get('tab')) ?? 'fleet', device = search.get('device')?.toLowerCase() ?? null
+      const tab = tabs0.find(t => t === search.get('tab')) ?? 'fleet', device = search.get('device')?.toLowerCase() ?? null
       return <Home c={c} language={language} tab={tab} device={device && isGuid(device) ? device : null} csrf={session?.csrfToken ?? null} go={go}/>
     }}
   </EntityWorkspace>
@@ -78,10 +81,11 @@ function Home({ c, language, tab, device, csrf, go }: { c: Copy; language: Local
     <header className="entity-workspace__header"><p className="eyebrow">{c.eyebrow}</p><h1 id="vdr-title">{c.title}</h1><p>{c.intro}</p></header>
     <Boundary c={c}/>
     <nav role="tablist" aria-label={c.title} className="tab-row">
-      {(['fleet', 'cases', 'dashboard'] as const).map(t => <a key={t} role="tab" aria-selected={t === tab} href={link(t)} onClick={e => { e.preventDefault(); go(link(t)) }}>{c['tab_' + t as 'tab_fleet']}</a>)}
+      {tabs0.map(t => <a key={t} role="tab" aria-selected={t === tab} href={link(t)} onClick={e => { e.preventDefault(); go(link(t)) }}>{c['tab_' + t as 'tab_fleet']}</a>)}
     </nav>
     {tab === 'fleet' ? (device ? <DeviceView c={c} vesselId={device} csrf={csrf} go={go}/> : <FleetList c={c} language={language} go={go}/>)
-      : tab === 'cases' ? <CaseList c={c} language={language} go={go}/> : <DashboardView c={c} go={go}/>}
+      : tab === 'cases' ? <CaseList c={c} language={language} go={go}/> : tab === 'intakes' ? <IntakeQueue c={c} language={language} csrf={csrf} go={go}/>
+      : tab === 'settings' ? <SettingsView c={c} csrf={csrf}/> : <DashboardView c={c} go={go}/>}
   </section>
 }
 
@@ -248,8 +252,8 @@ function DashboardView({ c, go }: { c: Copy; go: (href: string) => void }) {
   </section>
 }
 
-type CaseTab = 'task' | 'packages' | 'timeline' | 'review'
-function CaseView({ c, vesselId, caseId, csrf, go }: { c: Copy; vesselId: string; caseId: string; csrf: string | null; go: (href: string) => void }) {
+type CaseTab = 'task' | 'packages' | 'intake' | 'timeline' | 'review' | 'ai'
+function CaseView({ c, language, vesselId, caseId, csrf, go }: { c: Copy; language: Locale; vesselId: string; caseId: string; csrf: string | null; go: (href: string) => void }) {
   const read = useRead<Case>(signal => readCase(vesselId, caseId, signal), [vesselId, caseId])
   const [tab, setTab] = useState<CaseTab>('task'), [error, setError] = useState<unknown>(null), [busy, setBusy] = useState(false)
   const command = useCommandKey()
@@ -261,7 +265,7 @@ function CaseView({ c, vesselId, caseId, csrf, go }: { c: Copy; vesselId: string
     setBusy(true); setError(null)
     try { const next = await action(command.keyFor(JSON.stringify(payload))); command.done(); read.set(next); return true } catch (e) { setError(e); return false } finally { setBusy(false) }
   }
-  const tabs: CaseTab[] = ['task', 'packages', 'timeline', 'review']
+  const tabs: CaseTab[] = ['task', 'packages', 'intake', 'timeline', 'review', 'ai']
   return <section aria-labelledby="vdr-case-title" data-testid="vdr-case">
     {back}
     <h2 id="vdr-case-title">{v.eventNo} · {c.caseTitle}</h2>
@@ -271,6 +275,8 @@ function CaseView({ c, vesselId, caseId, csrf, go }: { c: Copy; vesselId: string
     <div role="tablist" aria-label={c.caseTitle} className="tab-row">{tabs.map(t => <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => setTab(t)}>{c['ct_' + t as 'ct_task']}</button>)}</div>
     {tab === 'task' ? <TaskPanel c={c} v={v} busy={busy || !csrf} run={run} vesselId={vesselId} csrf={csrf ?? ''}/>
       : tab === 'packages' ? <PackagePanel c={c} v={v} busy={busy || !csrf} run={run} vesselId={vesselId} csrf={csrf ?? ''}/>
+      : tab === 'intake' ? <IntakePanel c={c} v={v} csrf={csrf} reload={read.retry}/>
+      : tab === 'ai' ? <AiPanel c={c} v={v} vesselId={vesselId} csrf={csrf} language={language}/>
       : tab === 'timeline' ? <TimelinePanel c={c} v={v} busy={busy || !csrf} run={run} vesselId={vesselId} csrf={csrf ?? ''}/>
       : <ReviewPanel c={c} v={v} busy={busy || !csrf} run={run} vesselId={vesselId} csrf={csrf ?? ''}/>}
   </section>
@@ -398,7 +404,8 @@ function TimelinePanel({ c, v, busy, run, vesselId, csrf }: PanelProps) {
         <thead><tr><th scope="col">UTC</th><th scope="col">{c.sourceTime}</th><th scope="col">{c.source}</th><th scope="col">{c.value}</th><th scope="col">{c.quality}</th></tr></thead>
         <tbody>{shown.items.map((r, i) => <tr key={`${r.sourceId}-${r.channel}-${i}`} data-quality={r.quality}><td>{r.utc?.replace('T', ' ').slice(0, 19) ?? c.unknown}</td><td>{r.sourceTime ?? c.unknown}</td>
           <td>{r.kind === 'SAMPLE' ? word(c, 'ch_', r.channel) : word(c, 'es_', r.source)}</td>
-          <td>{r.value !== null ? `${r.value}${r.unit ? ' ' + r.unit : ''}` : r.text ?? c.empty}</td><td>{word(c, 'q_', r.quality)} · {word(c, 'tq_', r.timeQuality)}</td></tr>)}</tbody></table>}
+          <td>{r.value !== null ? `${r.value}${r.unit ? ' ' + r.unit : ''}` : r.text ?? c.empty}</td><td>{word(c, 'q_', r.quality)} · {word(c, 'tq_', r.timeQuality)}
+            {r.intake && <> · <Badge c={c} prefix="is_" value={r.intake}/></>}</td></tr>)}</tbody></table>}
       {shown.nextCursor && <Button type="button" variant="outline" onClick={() => void load(shown.nextCursor)}>{c.next}</Button>}
       {shown.unresolved.length > 0 && <section><h3>{c.unresolved}</h3><ul>{shown.unresolved.map((r, i) => <li key={i}>{r.kind === 'SAMPLE' ? word(c, 'ch_', r.channel) : word(c, 'es_', r.source)} · {r.sourceTime ?? c.unknown}</li>)}</ul></section>}
       {shown.summaries.length > 0 && <section><h3>{c.summaries}</h3><ul>{shown.summaries.map((r, i) => <li key={i}>{r.text} {r.value !== null && <>· {r.value} {r.unit}</>}</li>)}</ul></section>}
@@ -464,5 +471,177 @@ function ReviewPanel({ c, v, busy, run, vesselId, csrf }: PanelProps) {
         <p className="ir-note">{c.verifyNote}</p></>}
       <Button type="submit" disabled={busy || !decision.kind}>{c.save}</Button>
     </form>}
+  </section>
+}
+
+// ---- phases 2-3 (G22) -------------------------------------------------------------------------------------------------------------
+const reasonOk = (v: string) => v.trim().length >= 10
+const onOff = (c: Copy, v: boolean) => v ? c.on : c.off
+function Switches({ c, s }: { c: Copy; s: SettingContent }) {
+  return <ul className="ir-list">
+    <li>{c.sw_automaticIntake}: <strong>{onOff(c, s.automaticIntake)}</strong>{s.intakeConsentRef && <> · {c.intakeConsentRef}: <code>{s.intakeConsentRef}</code></>}</li>
+    <li>{c.sw_aiSummary}: <strong>{onOff(c, s.aiSummary)}</strong></li>
+    <li>{c.sw_aiObservationText}: <strong>{onOff(c, s.aiObservationText)}</strong></li>
+  </ul>
+}
+
+function SettingsView({ c, csrf }: { c: Copy; csrf: string | null }) {
+  const read = useRead<Settings>(readSettings, [])
+  const command = useCommandKey()
+  const [f, setF] = useState<SettingContent & { reason: string }>({ automaticIntake: false, aiSummary: false, aiObservationText: false, intakeConsentRef: null, reason: '' })
+  const [id, setId] = useState(() => crypto.randomUUID()), [why, setWhy] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState<unknown>(null)
+  if (!read.data) return read.error ? <ReadFailure c={c} error={read.error} retry={read.retry}/> : <StateMessage kind="loading" title={c.loading}/>
+  const s = read.data
+  const act = async (payload: unknown, action: (key: string) => Promise<SettingRevision>) => {
+    if (!csrf) return
+    setBusy(true); setError(null)
+    try { await action(command.keyFor(JSON.stringify(payload))); command.done(); setId(crypto.randomUUID()); setWhy(''); read.retry() } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+  const content: SettingContent = { automaticIntake: f.automaticIntake, aiSummary: f.aiSummary, aiObservationText: f.aiSummary && f.aiObservationText,
+    intakeConsentRef: f.automaticIntake ? opt(f.intakeConsentRef ?? '') : null }
+  const valid = reasonOk(f.reason) && (!content.automaticIntake || content.intakeConsentRef !== null)
+  const p = s.pending
+  const decide = (decision: 'APPROVE' | 'REJECT' | 'WITHDRAW') => p && act({ id: p.id, decision, why }, key => decideSetting(p.id, { expectedVersion: p.version, contentHash: p.hash, decision, reason: why.trim() }, csrf ?? '', key))
+  return <section aria-label={c.tab_settings} data-testid="vdr-settings">
+    <p className="ir-note">{c.settingsNote}</p>
+    {error != null && <p role="alert">{vdrFailureText(c, error)}</p>}
+    <h3>{c.effectiveNow}</h3>
+    <Switches c={c} s={s.effective}/>
+    {s.effective.aiSummary && s.aiBlocker && <p role="status" data-testid="vdr-ai-blocker">{c.aiBlocked}: {word(c, 'ab_', s.aiBlocker)}</p>}
+    <h3>{c.pendingRevision}</h3>
+    {!p ? <p>{c.noPending}</p> : <div data-testid="vdr-setting-pending">
+      <p><Badge c={c} prefix="ss_" value={p.state}/> · {p.proposedByMe ? c.proposedByMe : c.proposedByOther} · {p.proposalReason}</p>
+      {p.content && <Switches c={c} s={p.content}/>}
+      {p.approveBlockedReason && <p role="status">{word(c, 'err_', p.approveBlockedReason)}</p>}
+      {(p.canApprove || p.canReject || p.canWithdraw) && <div className="record-form">
+        <label>{c.decisionReason} <textarea value={why} onChange={e => setWhy(e.target.value)} maxLength={1000}/></label>
+        {p.canApprove && <Button type="button" disabled={busy || !csrf || !reasonOk(why)} onClick={() => void decide('APPROVE')}>{c.approve}</Button>}
+        {p.canReject && <Button type="button" variant="outline" disabled={busy || !csrf || !reasonOk(why)} onClick={() => void decide('REJECT')}>{c.reject}</Button>}
+        {p.canWithdraw && <Button type="button" variant="outline" disabled={busy || !csrf || !reasonOk(why)} onClick={() => void decide('WITHDRAW')}>{c.withdraw}</Button>}
+      </div>}
+    </div>}
+    {s.canPropose && !p && <form aria-label={c.proposeSetting} className="record-form" onSubmit={e => { e.preventDefault()
+      const body = { id, expectedApprovedVersion: s.approved?.version ?? null, content, reason: f.reason.trim() }
+      void act(body, key => proposeSetting(body, csrf ?? '', key)) }}>
+      <h3>{c.proposeSetting}</h3>
+      <label><input type="checkbox" checked={f.automaticIntake} onChange={e => setF({ ...f, automaticIntake: e.target.checked })}/> {c.sw_automaticIntake}</label>
+      {f.automaticIntake && <label>{c.intakeConsentRef} <input value={f.intakeConsentRef ?? ''} onChange={e => setF({ ...f, intakeConsentRef: e.target.value })} maxLength={200} required/></label>}
+      <label><input type="checkbox" checked={f.aiSummary} onChange={e => setF({ ...f, aiSummary: e.target.checked })}/> {c.sw_aiSummary}</label>
+      {f.aiSummary && <label><input type="checkbox" checked={f.aiObservationText} onChange={e => setF({ ...f, aiObservationText: e.target.checked })}/> {c.sw_aiObservationText}</label>}
+      <p className="ir-note">{c.minimiseNote}</p>
+      <label>{c.reason} <textarea value={f.reason} onChange={e => setF({ ...f, reason: e.target.value })} maxLength={1000} required/></label>
+      <Button type="submit" disabled={busy || !csrf || !valid}>{c.proposeSetting}</Button>
+    </form>}
+    <h3>{c.history}</h3>
+    {s.history.length === 0 ? <p>{c.none}</p> : <table className="data-table"><caption className="sr-only">{c.history}</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">{c.state}</th><th scope="col">{c.reason}</th><th scope="col">{c.decisionReason}</th></tr></thead>
+      <tbody>{s.history.map(r => <tr key={r.id}><td>{r.revision}</td><td><Badge c={c} prefix="ss_" value={r.state}/></td><td>{r.proposalReason}</td><td>{r.decisionReason ?? c.none}</td></tr>)}</tbody></table>}
+  </section>
+}
+
+function IntakeDecision({ c, i, csrf, done }: { c: Copy; i: Intake; csrf: string | null; done: () => void }) {
+  const command = useCommandKey()
+  const [note, setNote] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState<unknown>(null)
+  const act = async (decision: 'ACCEPT_FOR_REVIEW' | 'REJECT') => {
+    if (!csrf) return
+    const body = { expectedVersion: i.version, decision, note: opt(note) }
+    setBusy(true); setError(null)
+    try { await decideIntake(i.vesselId, i.id, body, csrf, command.keyFor(JSON.stringify({ id: i.id, ...body }))); command.done(); done() } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+  return <div className="record-form" data-testid="vdr-intake-decision">
+    <p className="ir-note">{c.intakeDecisionNote}</p>
+    {error != null && <p role="alert">{vdrFailureText(c, error)}</p>}
+    <label>{c.decisionNote} <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={1000}/></label>
+    <Button type="button" disabled={busy || !csrf} onClick={() => void act('ACCEPT_FOR_REVIEW')}>{c.acceptForReview}</Button>
+    <Button type="button" variant="outline" disabled={busy || !csrf || !reasonOk(note)} onClick={() => void act('REJECT')}>{c.rejectIntake}</Button>
+  </div>
+}
+
+function IntakeQueue({ c, language, csrf, go }: { c: Copy; language: Locale; csrf: string | null; go: (href: string) => void }) {
+  const read = useRead(readIntakes, [])
+  const [selected, setSelected] = useState<string | null>(null)
+  if (!read.data) return read.error ? <ReadFailure c={c} error={read.error} retry={read.retry}/> : <StateMessage kind="loading" title={c.loading}/>
+  const rows = read.data.items, chosen = rows.find(r => r.id === selected) ?? null
+  const columns: GridColumn<Intake>[] = [
+    { key: 'received', header: c.receivedAt, value: r => r.receivedAt, cell: r => r.receivedAt.replace('T', ' ').slice(0, 16), sortable: true },
+    { key: 'event', header: c.event, value: r => r.eventNo, sortable: true },
+    { key: 'vessel', header: c.vessel, value: r => r.vesselName, sortable: true, filter: occurring(rows, r => r.vesselName, v => v) },
+    { key: 'state', keep: true, header: c.state, value: r => r.state, text: r => word(c, 'is_', r.state), cell: r => <Badge c={c} prefix="is_" value={r.state}/>, sortable: true,
+      filter: occurring(rows, r => r.state, v => word(c, 'is_', v)) },
+    { key: 'error', header: c.intakeError, value: r => r.errorCode ?? '', cell: r => r.errorCode ? word(c, 'pe_', r.errorCode) : c.none },
+    { key: 'samples', header: c.samples, value: r => r.sampleCount, sortable: true },
+    { key: 'excluded', header: c.excluded, value: r => r.excludedCount, sortable: true },
+  ]
+  return <section aria-label={c.tab_intakes} data-testid="vdr-intakes">
+    <p className="ir-note">{read.data.automaticIntake ? c.intakeNote : c.intakeOff}</p>
+    <ListGrid id="vdr-intakes" label={c.tab_intakes} language={language} rows={rows} columns={columns} rowKey={r => r.id} rowLabel={r => `${r.eventNo} · ${r.vesselName}`} url exportName="vdr-intakes"
+      onOpen={r => setSelected(r.id)} openOnClick activeKey={selected ?? undefined} emptyText={<><strong>{c.noIntakes}</strong> {c.intakeOff}</>}/>
+    {chosen && <section aria-label={c.intakeDetail} data-testid="vdr-intake-detail">
+      <h3>{chosen.eventNo} · <Badge c={c} prefix="is_" value={chosen.state}/></h3>
+      <p><code title={chosen.sha256}>{chosen.sha256.slice(0, 12)}…</code> · {chosen.byteCount} B · {chosen.receivedByMe ? c.receivedByMe : c.receivedByOther}{chosen.decisionNote && <> · {chosen.decisionNote}</>}</p>
+      <a href={`${base}/${chosen.caseId}?vessel=${chosen.vesselId}`} onClick={e => { e.preventDefault(); go(`${base}/${chosen.caseId}?vessel=${chosen.vesselId}`) }}>{c.openCase}</a>
+      {chosen.canDecide && <IntakeDecision c={c} i={chosen} csrf={csrf} done={read.retry}/>}
+    </section>}
+  </section>
+}
+
+function IntakePanel({ c, v, csrf, reload }: { c: Copy; v: Case; csrf: string | null; reload: () => void }) {
+  const command = useCommandKey()
+  const [file, setFile] = useState<File | null>(null), [localRef, setLocalRef] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState<unknown>(null)
+  const [id, setId] = useState(() => crypto.randomUUID()), [sent, setSent] = useState<Intake | null>(null)
+  const send = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!csrf || !file || !v.device) return
+    setBusy(true); setError(null)
+    try {
+      const x = await readExport(file)
+      const body = { id, deviceId: v.device.id, sha256: x.sha256, sourceSha256: null, contentBase64: x.base64, localRef: localRef.trim() }
+      setSent(await sendIntake(v.vesselId, v.caseId, body, csrf, command.keyFor(JSON.stringify({ id, sha: x.sha256 }))))
+      command.done(); setId(crypto.randomUUID()); setFile(null); reload()
+    } catch (x) { setError(x) } finally { setBusy(false) }
+  }
+  return <section aria-label={c.ct_intake} data-testid="vdr-case-intake">
+    <p className="ir-note">{v.automaticIntake ? c.intakeNote : c.intakeOff}</p>
+    {error != null && <p role="alert">{vdrFailureText(c, error)}</p>}
+    {sent && <p role="status">{c.intakeSent}: <Badge c={c} prefix="is_" value={sent.state}/>{sent.errorCode && <> · {word(c, 'pe_', sent.errorCode)}</>}</p>}
+    {v.intakes.length === 0 ? <p>{c.noIntakes}</p> : <table className="data-table"><caption className="sr-only">{c.ct_intake}</caption>
+      <thead><tr><th scope="col">{c.receivedAt}</th><th scope="col">{c.state}</th><th scope="col">{c.samples}</th><th scope="col">{c.excluded}</th><th scope="col">{c.decisionNote}</th></tr></thead>
+      <tbody>{v.intakes.map(i => <tr key={i.id} data-state={i.state}><td>{i.receivedAt.replace('T', ' ').slice(0, 16)}</td>
+        <td><Badge c={c} prefix="is_" value={i.state}/>{i.errorCode && <> · {word(c, 'pe_', i.errorCode)}</>}</td><td>{i.sampleCount}</td><td>{i.excludedCount}</td><td>{i.decisionNote ?? c.none}</td></tr>)}</tbody></table>}
+    {v.intakes.filter(i => i.canDecide).map(i => <IntakeDecision key={i.id} c={c} i={i} csrf={csrf} done={reload}/>)}
+    {v.automaticIntake && v.rights.import && (v.device ? <form aria-label={c.intakeUpload} className="record-form" onSubmit={e => void send(e)}>
+      <h3>{c.intakeUpload}</h3>
+      <label>{c.exportFile} <input type="file" accept=".csv,text/csv" onChange={e => setFile(e.target.files?.[0] ?? null)} required/></label>
+      <label>{c.localRef} <input value={localRef} onChange={e => setLocalRef(e.target.value)} maxLength={300} required/></label>
+      <Button type="submit" disabled={busy || !csrf || !file || localRef.trim() === ''}>{c.intakeUpload}</Button>
+    </form> : <p role="status">{c.noDeviceForPackage}</p>)}
+  </section>
+}
+
+function AiPanel({ c, v, vesselId, csrf, language }: { c: Copy; v: Case; vesselId: string; csrf: string | null; language: Locale }) {
+  const [draft, setDraft] = useState<AiSummary | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState<unknown>(null)
+  const ask = async () => {
+    if (!csrf) return
+    setBusy(true); setError(null)
+    try { setDraft(await askAiSummary(vesselId, v.caseId, language, csrf)) } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+  return <section aria-label={c.ct_ai} data-testid="vdr-ai">
+    <p role="note" className="ir-note" data-testid="vdr-ai-label"><strong>{c.aiLabel}</strong></p>
+    <p className="ir-note">{v.aiSummary ? c.aiNote : c.aiOff}</p>
+    {error != null && <p role="alert">{vdrFailureText(c, error)}</p>}
+    {v.aiSummary && v.rights.readTimeline && <Button type="button" disabled={busy || !csrf} onClick={() => void ask()}>{c.aiAsk}</Button>}
+    {draft && draft.label === aiLabel && <article data-testid="vdr-ai-draft" data-status={draft.status}>
+      <p role="note"><strong>{c.aiLabel}</strong></p>
+      {draft.status === 'INCOMPLETE' && <p role="status" data-testid="vdr-ai-incomplete">{c.aiIncomplete}</p>}
+      {draft.status === 'BLOCKED' && <p role="status">{c.aiBlockedReply}</p>}
+      {draft.status === 'EMPTY' && <p role="status">{c.aiEmpty}</p>}
+      {draft.text && <div className="ir-prose" style={{ whiteSpace: 'pre-wrap' }}>{draft.text}</div>}
+      {draft.unreviewedIncluded && <p role="status">{c.aiUnreviewed}</p>}
+      <p className="ir-note">{c.aiRowsSent}: {draft.rowsSent} · {c.aiRowsWithheld}: {draft.rowsWithheld} · {draft.observationTextSent ? c.aiObservationSent : c.aiObservationNotSent}{draft.model && <> · {draft.model}</>}</p>
+      <h3>{c.aiCitations}</h3>
+      {draft.citations.length === 0 ? <p>{c.none}</p> : <ul>{draft.citations.map((x, i) => <li key={i}>{x.kind === 'SAMPLES' ? word(c, 'ch_', x.channel) : word(c, 'es_', x.source)}
+        {' · '}{x.fromUtc?.replace('T', ' ').slice(0, 19) ?? c.unknown}{x.toUtc && x.toUtc !== x.fromUtc && <> – {x.toUtc.replace('T', ' ').slice(0, 19)}</>}
+        {x.intake && <> · <Badge c={c} prefix="is_" value={x.intake}/></>}</li>)}</ul>}
+    </article>}
   </section>
 }

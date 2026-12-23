@@ -3,7 +3,16 @@
     "state": "AUTHORED_LOCALLY_VERIFIED_NOT_ACCEPTED",
     "branch": "feature/uxf-09-grid-finish",
     "report": "docs/phases/UXF-09-GRID-FINISH.md",
-    "verification": { "tsc": "PASS_EXIT_0", "eslint_changed": "PASS_EXIT_0", "vitest_full": "PASS_5575_OF_5575", "playwright": "DEFERRED", "independent_qa": "RUN_ON_576f314c_1_MAJOR_3_MINOR_FIXED", "qa_fix_targeted_vitest": "PASS_175_OF_175", "qa_fix_tsc": "PASS_EXIT_0", "qa_fix_eslint_changed": "PASS_EXIT_0" },
+    "verification": {
+      "tsc": "PASS_EXIT_0",
+      "eslint_changed": "PASS_EXIT_0",
+      "vitest_full": "PASS_5575_OF_5575",
+      "playwright": "DEFERRED",
+      "independent_qa": "RUN_ON_576f314c_1_MAJOR_3_MINOR_FIXED",
+      "qa_fix_targeted_vitest": "PASS_175_OF_175",
+      "qa_fix_tsc": "PASS_EXIT_0",
+      "qa_fix_eslint_changed": "PASS_EXIT_0"
+    },
     "accepted_tasks_added": 0,
     "accepted_story_points_added": 0
   },
@@ -19213,5 +19222,26 @@
       "per-type tiers in notifications (STCW-03)",
       "15 locales carry English text"
     ]
+  },
+  "vdr_phase23_20261223": {
+    "state": "AUTHORED_LOCALLY_VALIDATED_CI_PENDING_NOT_ACCEPTED",
+    "date": "2026-12-23",
+    "report": "docs/phases/VDR-PHASE23-20261223.md",
+    "source": "test-po/5 PS-VDR-AN-01 rev 1.0 G22; user approval 23.12.2026, expert verification pending",
+    "scope": "phase 2 read-only automatic intake and phase 3 AI draft summary behind a maker-checker company setting (default off)",
+    "verification": {
+      "backend_build": "PASS_0_ERRORS",
+      "domain_vdr_policy": "PASS_15_OF_15",
+      "api_postgres_vdr_automation": "PASS_4_OF_4_LOCAL",
+      "api_audit_contract_classes": "PASS_16_OF_16",
+      "endpoint_profile_registry": "PASS",
+      "s1_audit_contract_py": "PASS_7_OF_7",
+      "openapi_export": "PASS_1167_PATHS",
+      "frontend_typecheck": "PASS",
+      "frontend_vdr_vitest": "PASS_13_OF_13",
+      "help_coverage": "PASS_1028_OF_1028",
+      "required_ci": "PENDING",
+      "independent_qa": "PENDING"
+    }
   }
 }

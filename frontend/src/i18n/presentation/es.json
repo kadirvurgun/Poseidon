@@ -360,7 +360,12 @@
       "authority_not_current": "Actualmente no tiene el nombramiento de verificación de documentos indicado.",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "vdr_intake_disabled": "La recepción automática de VDR está desactivada para esta empresa. Solo se activa cuando una segunda persona aprueba el ajuste.",
+      "vdr_ai_disabled": "El resumen IA de VDR está desactivado para esta empresa. Solo se activa cuando una segunda persona aprueba el ajuste.",
+      "intake_duplicate": "Esta exportación ya se recibió para este dispositivo; el mismo paquete nunca se recibe dos veces.",
+      "intake_format_invalid": "La exportación no es un CSV derivado de POSEIDON legible (cabecera, columnas, valores o filas duplicadas).",
+      "intake_too_large": "La exportación supera el límite de la recepción automática."
     }
   },
   "code": {

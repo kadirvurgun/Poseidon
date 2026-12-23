@@ -360,7 +360,12 @@
       "authority_not_current": "У вас сейчас нет указанного назначения на проверку документов.",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "vdr_intake_disabled": "Автоматический приём VDR отключён для этой компании. Он открывается только после утверждения настройки вторым человеком.",
+      "vdr_ai_disabled": "ИИ-сводка VDR отключена для этой компании. Она открывается только после утверждения настройки вторым человеком.",
+      "intake_duplicate": "Этот экспорт уже получен для этого устройства; один и тот же пакет никогда не принимается дважды.",
+      "intake_format_invalid": "Экспорт не является читаемым производным CSV POSEIDON (заголовок, столбцы, значения или повторяющиеся строки).",
+      "intake_too_large": "Экспорт превышает лимит автоматического приёма."
     }
   },
   "code": {

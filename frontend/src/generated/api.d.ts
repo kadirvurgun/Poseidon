@@ -6583,6 +6583,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vdr/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The company's VDR automation setting (phase 2 intake, phase 3 AI summary): approved, pending and history. Off until a second person approves. */
+        get: operations["VdrSettingsRead"];
+        put?: never;
+        /** Propose the VDR automation switches with a reason (vdr.settings.draft). One open proposal per company; enables nothing until another person approves. */
+        post: operations["VdrSettingPropose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/settings/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** APPROVE or REJECT by a person other than the proposer (vdr.settings.approve; 403 separation_of_duties), or WITHDRAW by the proposer. */
+        post: operations["VdrSettingDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/intakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Automatic intake queue of the cases this reader may see. */
+        get: operations["VdrIntakeList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/intakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phase 2 read-only automatic intake of one onboard export (POSEIDON_DERIVED_CSV_1, base64). Digest check, clamd scan, once per device and digest. The result is AUTO_RECEIVED_UNREVIEWED or QUARANTINED. */
+        post: operations["VdrIntake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/intakes/{intakeId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A person other than the uploader accepts the automatic intake for review or rejects it with a reason. Acceptance is not verification. */
+        post: operations["VdrIntakeDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/ai-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phase 3 AI draft summary of the derived timeline with citations. Not a safety or accident assessment; changes no state; stored nowhere. */
+        post: operations["VdrAiSummary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/noon-reports": {
         parameters: {
             query?: never;
@@ -41600,6 +41703,12 @@ export interface components {
             tenancyMode?: string;
             organizationRequired?: boolean;
         };
+        SettingContent: {
+            automaticIntake: boolean;
+            aiSummary: boolean;
+            aiObservationText: boolean;
+            intakeConsentRef: null | string;
+        };
         SetupChecklistDto: {
             contractVersion: string;
             /** Format: date-time */
@@ -45825,6 +45934,37 @@ export interface components {
             result: string;
             reason: string;
         };
+        VdrAiCitationDto: {
+            /** Format: uuid */
+            sourceId: string;
+            kind: string;
+            source: string;
+            channel: null | string;
+            /** Format: date-time */
+            fromUtc: null | string;
+            /** Format: date-time */
+            toUtc: null | string;
+            intake: null | string;
+        };
+        VdrAiSummaryCommand: {
+            language: string;
+        };
+        VdrAiSummaryDto: {
+            status: string;
+            label: string;
+            provider: string;
+            model: null | string;
+            text: string;
+            citations: components["schemas"]["VdrAiCitationDto"][];
+            /** Format: int32 */
+            rowsSent: number;
+            /** Format: int32 */
+            rowsWithheld: number;
+            observationTextSent: boolean;
+            unreviewedIncluded: boolean;
+            /** Format: date-time */
+            answeredAt: string;
+        };
         VdrApplicabilityCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -45850,6 +45990,7 @@ export interface components {
             rights: components["schemas"]["VdrCaseRights"];
             automaticIntake: boolean;
             aiSummary: boolean;
+            intakes: components["schemas"]["VdrIntakeDto"][];
         };
         VdrCaseListDto: {
             items: components["schemas"]["VdrCaseRowDto"][];
@@ -46079,6 +46220,58 @@ export interface components {
             /** Format: int32 */
             missingCount: number;
         };
+        VdrIntakeCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deviceId: string;
+            sha256: string;
+            sourceSha256: null | string;
+            contentBase64: string;
+            localRef: string;
+        };
+        VdrIntakeDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            note: null | string;
+        };
+        VdrIntakeDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            caseId: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            eventNo: string;
+            state: string;
+            errorCode: null | string;
+            /** Format: uuid */
+            packageId: null | string;
+            /** Format: uuid */
+            copyId: null | string;
+            /** Format: int32 */
+            sampleCount: number;
+            /** Format: int32 */
+            excludedCount: number;
+            /** Format: int64 */
+            byteCount: number;
+            sha256: string;
+            /** Format: date-time */
+            receivedAt: string;
+            receivedByMe: boolean;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionNote: null | string;
+            /** Format: uint32 */
+            version: number;
+            canDecide: boolean;
+        };
+        VdrIntakeListDto: {
+            items: components["schemas"]["VdrIntakeDto"][];
+            automaticIntake: boolean;
+        };
         VdrLinkCommand: {
             /** Format: uuid */
             id: string;
@@ -46197,6 +46390,55 @@ export interface components {
             expectedVersion: number;
             /** Format: int32 */
             chunkCount: number;
+        };
+        VdrSettingDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            decision: string;
+            reason: string;
+        };
+        VdrSettingProposeCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedApprovedVersion: null | number;
+            content: components["schemas"]["SettingContent"];
+            reason: string;
+        };
+        VdrSettingRevisionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            content: null | components["schemas"]["SettingContent"];
+            hash: string;
+            proposalReason: string;
+            /** Format: date-time */
+            proposedAt: string;
+            proposedByMe: boolean;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            decidedByMe: boolean;
+            canApprove: boolean;
+            canReject: boolean;
+            canWithdraw: boolean;
+            approveBlockedReason: null | string;
+        };
+        VdrSettingsDto: {
+            effective: components["schemas"]["SettingContent"];
+            approved: null | components["schemas"]["VdrSettingRevisionDto"];
+            pending: null | components["schemas"]["VdrSettingRevisionDto"];
+            history: components["schemas"]["VdrSettingRevisionDto"][];
+            canPropose: boolean;
+            canApprove: boolean;
+            aiBlocker: null | string;
+            /** Format: int32 */
+            maxIntakeBytes: number;
         };
         VdrStatementCommand: {
             /** Format: uuid */
@@ -46347,6 +46589,7 @@ export interface components {
             /** Format: uuid */
             tugJobId: null | string;
             evidenceRef: null | string;
+            intake?: null | string;
         };
         VdrTimeRule: {
             /** Format: uuid */
@@ -64305,6 +64548,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VdrDashboardDto"];
+                };
+            };
+        };
+    };
+    VdrSettingsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrSettingsDto"];
+                };
+            };
+        };
+    };
+    VdrSettingPropose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrSettingProposeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrSettingRevisionDto"];
+                };
+            };
+        };
+    };
+    VdrSettingDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrSettingDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrSettingRevisionDto"];
+                };
+            };
+        };
+    };
+    VdrIntakeList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrIntakeListDto"];
+                };
+            };
+        };
+    };
+    VdrIntake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrIntakeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrIntakeDto"];
+                };
+            };
+        };
+    };
+    VdrIntakeDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                intakeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrIntakeDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrIntakeDto"];
+                };
+            };
+        };
+    };
+    VdrAiSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrAiSummaryCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrAiSummaryDto"];
                 };
             };
         };

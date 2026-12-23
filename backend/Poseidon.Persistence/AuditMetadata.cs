@@ -94,6 +94,8 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             OfflinePolicySetting => "Tenant",
             // UXF-02: tenant AI feature switches.
             TenantAiSetting => "Tenant",
+            // PS-VDR-AN-01 G22: the company's VDR automation setting (phases 2-3).
+            VdrSetting => "Tenant",
             InboxNotice { VesselId: null } => "Tenant",
             DueNoticeRule or DueNoticeEmission { VesselId: null } or NoticeDelivery or NoticeChannelPreference => "Tenant",
             // NP-07: a push device belongs to one person; its outbox row is a company delivery record like NoticeDelivery.
@@ -2214,7 +2216,9 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
         "WorkflowDefinitionPublish", "WorkflowDefinitionUnpublish", "WorkflowSettingCreate", "WorkflowSettingDraftSave", "WorkflowSettingSubmit", "WorkflowSettingDecide", "WorkflowSettingRevise", "WorkflowSettingRetire",
         "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign", "AppraisalTemplateCreate", "AppraisalTemplateSave", "AppraisalTemplateStep", "CrewAppraisalCreate", "CrewAppraisalSave", "CrewAppraisalStep", "CrewAppraisalTrainingPlan", "SmsReviewCreate", "SmsReviewSave", "SmsReviewStep", "EmissionFactorSetCreate", "EmissionFactorSetSave", "EmissionFactorSetStep", "EmissionReportCreate", "EmissionReportSave", "EmissionReportStep", "SmsReviewRecommendationStep", "SafetyRecordCreate", "SafetyRecordSave", "SafetyRecordStep", "TugWeatherCreate", "TugWeatherCorrect", "TugWeatherReview", "TugWeatherWithdraw", "TugWeatherWithdrawDecide",
         // PS-VDR-AN-01 phase 1 commands (VdrEndpoints).
-        "VdrApplicabilityAssess", "VdrCopyChunk", "VdrCopyCreate", "VdrCopySeal", "VdrDeviceSave", "VdrEntryRecord", "VdrPackageCheck", "VdrPackageRegister", "VdrReviewDecide", "VdrReviewSave", "VdrTaskOpen", "VdrTaskStatement", "VdrTestRecord", "VdrTestTaskOpen", "VdrTugLink"];
+        "VdrApplicabilityAssess", "VdrCopyChunk", "VdrCopyCreate", "VdrCopySeal", "VdrDeviceSave", "VdrEntryRecord", "VdrPackageCheck", "VdrPackageRegister", "VdrReviewDecide", "VdrReviewSave", "VdrTaskOpen", "VdrTaskStatement", "VdrTestRecord", "VdrTestTaskOpen", "VdrTugLink",
+        // PS-VDR-AN-01 phases 2-3 (23.12.2026): company setting, automatic intake and its human decision.
+        "VdrSettingPropose", "VdrSettingDecide", "VdrIntake", "VdrIntakeDecide"];
 
     // PLAN-1511-5201: closed HR audit summaries. Names, legal names, registration values, employee numbers,
     // source references and reasons are never copied into audit summaries.

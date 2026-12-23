@@ -360,7 +360,12 @@
       "authority_not_current": "您目前不具備所指定的證件核驗任命。",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "vdr_intake_disabled": "本公司的 VDR 自動接收已關閉。只有在第二人核准該設定後才會開啟。",
+      "vdr_ai_disabled": "本公司的 VDR AI 摘要已關閉。只有在第二人核准該設定後才會開啟。",
+      "intake_duplicate": "此匯出已為該裝置接收過；同一資料包絕不會被接收兩次。",
+      "intake_format_invalid": "該匯出不是可讀的 POSEIDON 衍生 CSV（表頭、欄、值或重複列）。",
+      "intake_too_large": "該匯出超過了自動接收的大小限制。"
     }
   },
   "code": {

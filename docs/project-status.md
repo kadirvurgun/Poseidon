@@ -1,5 +1,9 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## VDR-PHASE23-20261223 — VDR faz 2 (salt okunur otomatik alım) ve faz 3 (YZ taslak özeti); yerel doğrulandı, kabul edilmedi (23.12.2026)
+- Kullanıcı onayı 23.12.2026, uzman doğrulaması bekliyor. Şirket ayarı iki kişi kuralıyla açılır (varsayılan kapalı). Otomatik alım: özet kontrolü, ClamAV, aynı paket bir kez, "otomatik alındı, incelenmedi" ve insan kararı. YZ özeti: yalnız türetilmiş zaman çizelgesi, atıflı, etiketli, kesik yanıt EKSİK, ifade metni ve ses gönderilmez, içeriksiz denetim.
+- Yerel: build 0, domain 15/15, API PG 4/4 + denetim/sözleşme 16/16, tsc 0, VDR vitest 13/13. Ayrıntı ve CI/QA: `docs/phases/VDR-PHASE23-20261223.md`.
+
 ## UXF-09 — Kalan ekranlarda grid ve düğme düzeni; yerel alt paket, bağımsız QA bulguları düzeltildi (23.12.2026)
 - 19 ekran/ekran grubu ortak EntityGrid ve RecordFormActions düzenine geçti (çakışma merkezi, rol UAT, pilot kapısı, veri güven merkezi, içe aktarma geçmişi, çevrimdışı politika, kullanıcı yönetimi sunucu grid'i (CSV yok; QA kararı), kod listeleri, entegrasyon teslimatları, rapor sonuçları, İK eğitim açıkları, eğitim tipleri, şirket listeleri, şirketler, kimlik yönetimi sekmeleri, platform yönetimi, marka). Yerel: tsc 0, eslint 0, vitest 5575/5575. QA düzeltmeleri: kullanıcı listesi ve rapor sonucu tarayıcı CSV'si kaldırıldı, çakışma CSV'sinden kişi adı çıkarıldı, editableGroupsHint 14 dile çevrildi. Ayrıntı: `docs/phases/UXF-09-GRID-FINISH.md`.
 

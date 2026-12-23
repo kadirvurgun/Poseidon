@@ -360,7 +360,12 @@
       "authority_not_current": "لا تملك تعيين التحقق من الوثائق المذكور حاليًا.",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "vdr_intake_disabled": "الاستلام التلقائي لمسجل بيانات الرحلة متوقف لهذه الشركة. لا يُفتح إلا بعد موافقة شخص ثانٍ على الإعداد.",
+      "vdr_ai_disabled": "ملخص الذكاء الاصطناعي لمسجل بيانات الرحلة متوقف لهذه الشركة. لا يُفتح إلا بعد موافقة شخص ثانٍ على الإعداد.",
+      "intake_duplicate": "تم استلام هذا التصدير بالفعل لهذا الجهاز؛ لا تُستلم الحزمة نفسها مرتين أبدًا.",
+      "intake_format_invalid": "التصدير ليس ملف CSV مشتقًا مقروءًا من POSEIDON (الترويسة أو الأعمدة أو القيم أو صفوف مكررة).",
+      "intake_too_large": "التصدير أكبر من حد الاستلام التلقائي."
     }
   },
   "code": {

@@ -102,4 +102,20 @@ public sealed class VdrAuditBeforeAfterTests
         Proven(taskEntry, "VdrTestRecord", 1, 2);
         Proven(reviewEntry, "VdrReviewDecide", 2, 2);
     }
+
+    // PS-VDR-AN-01-G22 phases 2-3: the company setting carries its revision; an intake its review step.
+    [Fact]
+    public void A_vdr_setting_and_an_automatic_intake_carry_before_and_after()
+    {
+        using var db = Db();
+        Proven(db.Add(new VdrSetting { TenantId = Tenant, Id = Guid.NewGuid(), Revision = 3, ContentJson = "{}", Hash = new string('a', 64), ProposalReason = "FICTIONAL reason" }), "VdrSettingPropose", null, 3);
+        var setting = new VdrSetting { TenantId = Tenant, Id = Guid.NewGuid(), Revision = 4, ContentJson = "{}", Hash = new string('b', 64), ProposalReason = "FICTIONAL reason", Version = 2 };
+        var settingEntry = db.Attach(setting); setting.State = OfflinePolicySettingsPolicy.Approved; setting.DecidedBy = Guid.NewGuid(); setting.DecisionReason = "FICTIONAL decision";
+        Proven(db.Add(new VdrIntake { TenantId = Tenant, VesselId = Vessel, Id = Guid.NewGuid(), State = VdrPolicy.IntakeUnreviewed, Sha256 = new string('c', 64), DeclaredSha256 = new string('c', 64), LocalRef = "FICTIONAL-ref" }), "VdrIntake", null, 1);
+        var intake = new VdrIntake { TenantId = Tenant, VesselId = Vessel, Id = Guid.NewGuid(), State = VdrPolicy.IntakeUnreviewed, Sha256 = new string('d', 64), DeclaredSha256 = new string('d', 64), LocalRef = "FICTIONAL-ref", Version = 4 };
+        var intakeEntry = db.Attach(intake); intake.State = VdrPolicy.IntakeRejected; intake.DecidedBy = Guid.NewGuid(); intake.DecisionNote = "FICTIONAL note";
+        db.ChangeTracker.DetectChanges();
+        Proven(settingEntry, "VdrSettingDecide", 4, 4);
+        Proven(intakeEntry, "VdrIntakeDecide", 1, 3);
+    }
 }

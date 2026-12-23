@@ -78,15 +78,54 @@ public sealed record VdrTugLinkDto(Guid Id, Guid TugJobId, string? JobNumber, Gu
 public sealed record VdrReviewDto(Guid Id, long Revision, Guid? PreviousId, string State, Guid[] CopyIds, VdrTimeRule[] TimeRules, string[] Gaps, string Observations, string? Limitations,
     string Hash, uint Version, Guid AuthorId, DateTimeOffset CreatedAt, DateTimeOffset? SubmittedAt, Guid? ReviewerId, DateTimeOffset? DecidedAt, string? DecisionReason, bool Stale);
 public sealed record VdrCaseDto(Guid CaseId, Guid VesselId, string EventNo, string State, string? Category, bool Restricted, VdrDeviceDto? Device, VdrTaskDto[] Tasks,
-    VdrPackageDto[] Packages, VdrEntryDto[] Entries, VdrTugLinkDto[] TugLinks, VdrReviewDto[] Reviews, VdrCaseRights Rights, bool AutomaticIntake, bool AiSummary);
+    VdrPackageDto[] Packages, VdrEntryDto[] Entries, VdrTugLinkDto[] TugLinks, VdrReviewDto[] Reviews, VdrCaseRights Rights, bool AutomaticIntake, bool AiSummary, VdrIntakeDto[] Intakes);
 public sealed record VdrCaseRights(bool OpenTask, bool Report, bool Verify, bool ReviewException, bool Import, bool Draft, bool ReviewDecide, bool ReadTimeline);
 public sealed record VdrCaseRowDto(Guid CaseId, Guid VesselId, string VesselName, string EventNo, string State, string? Category, bool Restricted, string? TaskState, int Packages, string? ReviewState);
 public sealed record VdrCaseListDto(VdrCaseRowDto[] Items);
 
 public sealed record VdrTimelineRowDto(string Kind, Guid SourceId, string Source, string? Channel, DateTimeOffset? Utc, string? SourceTime, int? OffsetMinutes, string TimeQuality,
-    decimal? Value, string? Text, string? Unit, string Quality, Guid? TugJobId, string? EvidenceRef);
+    decimal? Value, string? Text, string? Unit, string Quality, Guid? TugJobId, string? EvidenceRef, string? Intake = null);
 public sealed record VdrTimelineDto(Guid CaseId, DateTimeOffset FromUtc, DateTimeOffset ToUtc, VdrTimelineRowDto[] Items, string? NextCursor, VdrTimelineRowDto[] Unresolved,
     VdrTimelineRowDto[] Summaries, bool ExactOrdering, string[] Gaps);
 public sealed record VdrDashboardDto(int AwaitingPreservation, int NotPreserved, int Verified, int NeedingPreservation, decimal? VerifiedRatio, int TestsDue, int TestsDateUnknown,
     int TransferProblems, int TechnicalReviews, DateTimeOffset AsOf, VdrDashboardTaskDto[] Waiting, VdrDashboardTaskDto[] Exceptions);
 public sealed record VdrDashboardTaskDto(Guid TaskId, Guid CaseId, Guid VesselId, string VesselName, string EventNo, string State, DateTimeOffset OpenedAt, Guid? AssigneeId);
+
+// ---- PS-VDR-AN-01 phases 2-3 (G22 setting, automatic intake, AI summary) ----
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record VdrSettingProposeCommand([property: JsonRequired] Guid Id, uint? ExpectedApprovedVersion, [property: JsonRequired] VdrPolicy.SettingContent Content, [property: JsonRequired] string Reason)
+{ public override string ToString() => nameof(VdrSettingProposeCommand); }
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record VdrSettingDecisionCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string ContentHash, [property: JsonRequired] string Decision, [property: JsonRequired] string Reason)
+{ public override string ToString() => nameof(VdrSettingDecisionCommand); }
+// The proposer and the decider are shown only as "me / another person".
+public sealed record VdrSettingRevisionDto(Guid Id, long Revision, uint Version, string State, VdrPolicy.SettingContent? Content, string Hash, string ProposalReason, DateTimeOffset ProposedAt,
+    bool ProposedByMe, DateTimeOffset? DecidedAt, string? DecisionReason, bool DecidedByMe, bool CanApprove, bool CanReject, bool CanWithdraw, string? ApproveBlockedReason);
+// Effective: what is switched on now (the approved content, or everything off). AiBlocker: the first thing other than this setting that keeps the
+// AI summary closed (Copilot not configured, provider not allowed, the company's assistant consent switch), or null.
+public sealed record VdrSettingsDto(VdrPolicy.SettingContent Effective, VdrSettingRevisionDto? Approved, VdrSettingRevisionDto? Pending, VdrSettingRevisionDto[] History,
+    bool CanPropose, bool CanApprove, string? AiBlocker, int MaxIntakeBytes);
+
+// Phase 2: the export travels as base64 inside the shared strict JSON transport. Sha256 is what the onboard agent computed; SourceSha256 what the
+// manufacturer tool reported, if anything. LocalRef: where the original stays on board.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record VdrIntakeCommand([property: JsonRequired] Guid Id, [property: JsonRequired] Guid DeviceId, [property: JsonRequired] string Sha256, string? SourceSha256,
+    [property: JsonRequired] string ContentBase64, [property: JsonRequired] string LocalRef)
+{ public override string ToString() => nameof(VdrIntakeCommand); }
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record VdrIntakeDecisionCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Decision, string? Note)
+{ public override string ToString() => nameof(VdrIntakeDecisionCommand); }
+public sealed record VdrIntakeDto(Guid Id, Guid CaseId, Guid VesselId, string VesselName, string EventNo, string State, string? ErrorCode, Guid? PackageId, Guid? CopyId, int SampleCount,
+    int ExcludedCount, long ByteCount, string Sha256, DateTimeOffset ReceivedAt, bool ReceivedByMe, DateTimeOffset? DecidedAt, string? DecisionNote, uint Version, bool CanDecide);
+public sealed record VdrIntakeListDto(VdrIntakeDto[] Items, bool AutomaticIntake);
+
+// Phase 3: Language is the reader's interface language; the draft is written in it.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record VdrAiSummaryCommand([property: JsonRequired] string Language)
+{ public override string ToString() => nameof(VdrAiSummaryCommand); }
+// A cited source: the derived rows of one channel of one copy, or one timeline entry. Nothing of the draft is stored.
+public sealed record VdrAiCitationDto(Guid SourceId, string Kind, string Source, string? Channel, DateTimeOffset? FromUtc, DateTimeOffset? ToUtc, string? Intake);
+// Status: CopilotChat.Statuses (INCOMPLETE when the length limit cut the draft). Label is always VdrPolicy.AiLabel. RowsWithheld: rows and texts not sent
+// (personal statements, unresolved times, observation text without the setting, rows past the limit).
+public sealed record VdrAiSummaryDto(string Status, string Label, string Provider, string? Model, string Text, VdrAiCitationDto[] Citations, int RowsSent, int RowsWithheld,
+    bool ObservationTextSent, bool UnreviewedIncluded, DateTimeOffset AnsweredAt);

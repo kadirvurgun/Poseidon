@@ -360,7 +360,12 @@
       "authority_not_current": "Sinulla ei ole nyt nimettyä asiakirjojen tarkastusnimitystä.",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "vdr_intake_disabled": "VDR:n automaattinen vastaanotto on pois päältä tässä yrityksessä. Se avautuu vasta, kun toinen henkilö hyväksyy asetuksen.",
+      "vdr_ai_disabled": "VDR:n tekoälytiivistelmä on pois päältä tässä yrityksessä. Se avautuu vasta, kun toinen henkilö hyväksyy asetuksen.",
+      "intake_duplicate": "Tämä vienti on jo vastaanotettu tälle laitteelle; samaa pakettia ei koskaan oteta vastaan kahdesti.",
+      "intake_format_invalid": "Vienti ei ole luettava POSEIDON-johdettu CSV (otsikko, sarakkeet, arvot tai toistuvat rivit).",
+      "intake_too_large": "Vienti on suurempi kuin automaattisen vastaanoton raja."
     }
   },
   "code": {

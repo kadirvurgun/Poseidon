@@ -16,7 +16,7 @@ public static partial class VdrEndpoints
     private static bool Writer(TrustedActor? a, string permission) => a?.HasWriteAttribution == true && Has(a, permission);
     private static bool AnyCaseRight(TrustedActor? a) => VdrPolicy.Permissions.Any(p => Has(a, p));
     /// <summary>Workspace destination predicate: any VDR right opens the page; every read still checks its own right.</summary>
-    internal static bool Readable(TrustedActor? a) => AnyCaseRight(a);
+    internal static bool Readable(TrustedActor? a) => AnyCaseRight(a) || Has(a, VdrPolicy.SettingDraftPermission) || Has(a, VdrPolicy.SettingApprovePermission);
 
     public static void MapVdr(this IEndpointRouteBuilder app)
     {
@@ -63,6 +63,8 @@ public static partial class VdrEndpoints
             .WithName("VdrReviewDecide").Accepts<VdrReviewDecisionCommand>("application/json").Produces<VdrCaseDto>();
         // E07
         g.MapGet("/dashboard", (HttpContext h, PoseidonDbContext db) => Dashboard(h, db)).WithName("VdrDashboardRead").Produces<VdrDashboardDto>();
+        // Phases 2-3 (G22 setting, automatic intake, AI summary).
+        MapVdrAutomation(g);
     }
 
     // The device of a vessel has one stable id derived from nothing the client sends: the receipt resource is the vessel route itself.
@@ -412,6 +414,9 @@ public static partial class VdrEndpoints
         // Only sealed copies of packages linked to this case can be cited; a correction names a cited copy.
         var linked = c.Db.VdrCaseLinks.Where(l => l.CaseId == c.RouteId && l.Kind == "PACKAGE").Select(l => l.TargetId);
         var sealedIds = await c.Db.VdrDerivedCopies.AsNoTracking().Where(k => k.VesselId == vessel && linked.Contains(k.PackageId) && k.State == "SEALED").Select(k => k.Id).ToArrayAsync(c.Ct);
+        // Phase 2: an automatic intake is citable only after a person accepted it for review (never while unreviewed, never when rejected).
+        var intakeStates = await IntakeStates(c.Db, sealedIds, c.Ct);
+        sealedIds = [.. sealedIds.Where(id => !intakeStates.TryGetValue(id, out var state) || state == VdrPolicy.IntakeReviewed)];
         if (x.CopyIds.Any(id => !sealedIds.Contains(id)) || x.TimeRules.Any(r => !x.CopyIds.Contains(r.CopyId))) return RiskOutcome.Fail(422, "source_not_citable");
         var row = await c.Db.VdrReviews.SingleOrDefaultAsync(r => r.Id == x.Id, c.Ct);
         if (row == null)

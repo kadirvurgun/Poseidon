@@ -360,7 +360,12 @@
       "authority_not_current": "Uvedené jmenování k ověřování dokladů nyní nemáte.",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "vdr_intake_disabled": "Automatický příjem VDR je pro tuto společnost vypnutý. Otevře se až po schválení nastavení druhou osobou.",
+      "vdr_ai_disabled": "Souhrn AI pro VDR je pro tuto společnost vypnutý. Otevře se až po schválení nastavení druhou osobou.",
+      "intake_duplicate": "Tento export již byl pro toto zařízení přijat; stejný balíček se nikdy nepřijímá dvakrát.",
+      "intake_format_invalid": "Export není čitelný odvozený CSV POSEIDON (záhlaví, sloupce, hodnoty nebo duplicitní řádky).",
+      "intake_too_large": "Export je větší než limit automatického příjmu."
     }
   },
   "code": {

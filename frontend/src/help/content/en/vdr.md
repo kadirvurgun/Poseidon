@@ -2,13 +2,13 @@
 key: vdr
 title: Voyage data recorder (VDR)
 roles: [Master, DPA, Chief Engineer, Technical Superintendent]
-permissions: [vdr.profile.read, vdr.profile.edit, vdr.applicability.assess, vdr.task.open, vdr.task.report, vdr.task.verify, vdr.package.import, vdr.timeline.read, vdr.finding.draft, vdr.dashboard.read, vdr.exception.review]
+permissions: [vdr.profile.read, vdr.profile.edit, vdr.applicability.assess, vdr.task.open, vdr.task.report, vdr.task.verify, vdr.package.import, vdr.timeline.read, vdr.finding.draft, vdr.dashboard.read, vdr.exception.review, vdr.settings.draft, vdr.settings.approve]
 related: [safety-events, confidential-reporting, action-plan]
 screenshots: []
 reviewed: false
 ---
 ## What this page is for
-You keep the device profile and the annual performance test of the bridge voyage data recorder (VDR or S-VDR). After an event you follow the preservation of the recording as a task, record the integrity of recording packages, build the event timeline and carry out the review. This is phase 1: automatic intake (phase 2) and AI summary (phase 3) are off.
+You keep the device profile and the annual performance test of the bridge voyage data recorder (VDR or S-VDR). After an event you follow the preservation of the recording as a task, record the integrity of recording packages, build the event timeline and carry out the review. Automatic intake (phase 2) and the AI summary (phase 3) are company settings; they stay off until one person proposes and another person approves them.
 
 ## Who uses it
 - **Master / officer of the watch:** opens the preservation task and reports that the recording was preserved, with method and evidence.
@@ -41,6 +41,12 @@ You keep the device profile and the annual performance test of the bridge voyage
 - Audio and image channels (radar, ECDIS) are never copied.
 - No value is invented: zero is zero, missing stays empty. A time without a zone is not placed on the UTC line.
 - A job summary has no time.
+- On the **Company setting** tab one person proposes a change with a reason (`vdr.settings.draft`) and another person approves or rejects it (`vdr.settings.approve`). The proposer cannot approve their own proposal. Automatic intake needs a share consent reference.
+- **Automatic intake** is read-only: nothing is written to the recorder. The onboard export (POSEIDON derived CSV) is sent from the **Automatic intake** tab of the event. The system computes the SHA-256 again, scans the file for viruses and takes the same package for the same device only once. A differing digest or a failed scan quarantines the intake. Audio and reference channels are never taken.
+- Every intake stays **"automatically received, not reviewed"** and is marked so on the timeline. A person other than the uploader accepts it for review or rejects it with a reason, from the **Automatic intake** queue or the event page. Acceptance is not verification; a rejected intake leaves the timeline. A review can cite only intakes accepted for review.
+- The **AI summary** uses only the derived timeline and entries, cites its rows and changes no state; it is stored nowhere. The screen always says "AI draft — not a safety or accident assessment, human review required". A draft cut at the length limit is shown as **INCOMPLETE**. The company assistant consent switch must be on as well.
+- Audio, crew names, master and witness statements are never sent to the model. Other observation text is sent only with a separate switch, with names, phone numbers and e-mail addresses removed. Request and response content is not written to logs.
+- These phases were opened with user approval (23.12.2026); expert verification is pending.
 
 ## If something goes wrong
 - **Separation of duties:** another authorised person must do this step.
