@@ -11261,7 +11261,11 @@
       "notice": "Notice",
       "severity": "Severity",
       "rule": "Notification rule",
-      "searchPlaceholder": "Search rule, source or state"
+      "searchPlaceholder": "Search rule, source or state",
+      "escalatedRole": "Toto oznámení bylo eskalováno na roli uvedenou v eskalačním pravidle společnosti.",
+      "escalatedPerson": "Toto oznámení bylo eskalováno na osobu uvedenou v eskalačním pravidle společnosti.",
+      "escalationTargetUnavailable": "Eskalační pravidlo společnosti je splatné, ale jeho cíl již není k dispozici (vyřazená role nebo neaktivní osoba). Nic nebylo eskalováno; opravte pravidlo v části Definice › Pravidla eskalace oznámení.",
+      "escalationIssueShort": "Cíl eskalace není k dispozici"
     },
     "CompanyGrid_copy": {
       "companies": "Companies",
@@ -15878,7 +15882,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Pravidla eskalace oznámení",
       "intro": "Který druh oznámení, od jaké závažnosti a po kolika minutách bez potvrzení se eskaluje komu: definice vaší společnosti.",
-      "engineNote": "Tato pravidla jsou definice: modul oznámení je zatím nečte a sám nic neeskaluje. Automatická eskalace funguje jen podle schválené serverové konfigurace provozovatele.",
+      "engineNote": "Modul oznámení uplatňuje platná pravidla pro oznámení o údržbě (údržba splatná, nutná kontrola, vše) na oznámení bez eskalační cesty v serverové konfiguraci provozovatele. Pokud cíl pravidla již není k dispozici, oznámení zůstane otevřené a uvede to. Pravidla pro oznámení o certifikátech, cvičeních, výcviku a MoC jsou zatím pouze definice.",
       "colName": "Název",
       "colSource": "Druh oznámení",
       "colSeverity": "Min. závažnost",

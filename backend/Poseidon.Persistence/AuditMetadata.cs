@@ -656,9 +656,20 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 episode.Revision, Fields(Field("Revision", entry.State == EntityState.Added ? null : Number((long)entry.Property("Revision").OriginalValue!), Number(episode.Revision)),
                     Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference")));
         if (entry.Entity is Notification notice)
-            return new(notice.VesselId, notice.Id, "Notification", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue,
-                notice.Revision, Fields(Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"),
-                    Field("Revision", entry.State == EntityState.Added ? null : Number((long)entry.Property("Revision").OriginalValue!), Number(notice.Revision))));
+        {
+            var added = entry.State == EntityState.Added;
+            // FINAL-CLEANUP-20261223: the state, the escalation target kind and the visible escalation issue before/after (closed codes, no ids).
+            static string? TargetKind(Guid? membership, Guid? role, Guid? rule) => rule == null ? null : membership != null ? "PERSON" : role != null ? "ROLE" : null;
+            string? Issue(string? value) => value == null ? null : Closed(value, Poseidon.Domain.NotificationEscalationRulePolicy.EscalationIssues);
+            return new(notice.VesselId, notice.Id, "Notification", added ? null : (long?)entry.Property("Revision").OriginalValue,
+                notice.Revision, Fields(Field("Binding", added ? null : "OwnerReference", "OwnerReference"),
+                    Field("Revision", added ? null : Number((long)entry.Property("Revision").OriginalValue!), Number(notice.Revision)),
+                    Field("State", added ? null : Closed((string)entry.Property("State").OriginalValue!, NotificationStorage.States), Closed(notice.State, NotificationStorage.States)),
+                    Field("EscalationTarget", added ? null : TargetKind((Guid?)entry.Property(nameof(Notification.EscalationMembershipId)).OriginalValue,
+                        (Guid?)entry.Property(nameof(Notification.EscalationRoleId)).OriginalValue, (Guid?)entry.Property(nameof(Notification.EscalationRuleId)).OriginalValue),
+                        TargetKind(notice.EscalationMembershipId, notice.EscalationRoleId, notice.EscalationRuleId)),
+                    Field("EscalationIssue", added ? null : Issue((string?)entry.Property(nameof(Notification.EscalationIssue)).OriginalValue), Issue(notice.EscalationIssue))));
+        }
         if (entry.Entity is NotificationEvent notificationEvent)
             return new(notificationEvent.VesselId, notificationEvent.NotificationId, "NotificationEvent", null, notificationEvent.Sequence,
                 Fields(Field("Revision", null, Number(notificationEvent.Sequence)), Field("Binding", null, "OwnerReference")));

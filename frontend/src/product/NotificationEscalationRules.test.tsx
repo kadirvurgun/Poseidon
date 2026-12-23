@@ -7,17 +7,17 @@ import { NotificationEscalationRules, draftProblems, escalationCopy } from './No
 import { decodeEscalationOptions, decodeEscalationRule, emptyEscalationDraft, escalationBody, escalationRulesPath } from './notification-escalation-rules-api'
 import { gridRow, rowMenu } from './list-grid.test-helper'
 
-// UXF-10 notification escalation rules: definitions only (engineReadsRules false). Synthetic values only; the server is mocked.
+// UXF-10 notification escalation rules; FINAL-CLEANUP-20261223: the engine reads in-force maintenance-family rules (engineReadsRules true). Synthetic values only; the server is mocked.
 const ruleId = '77777777-7777-4777-8777-777777777777', roleId = '88888888-8888-4888-8888-888888888888', person = '99999999-9999-4999-8999-999999999999'
 const at = '2026-12-23T08:00:00Z'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const rule = (patch: Record<string, unknown> = {}) => ({ id: ruleId, name: 'FICTIONAL overdue certificate to master', sourceKind: 'VESSEL_CERTIFICATE', minSeverity: 'WARNING',
   waitMinutes: 60, targetKind: 'ROLE', targetRoleId: roleId, targetMembershipId: null, targetCode: 'master', targetName: null, targetAvailable: true, active: false, notes: null,
   revision: 1, version: 3, provenance: 'Operator', createdAt: at, updatedAt: at, canManage: true, ...patch })
-const page = (patch: Record<string, unknown> = {}) => ({ items: [rule()], offset: 0, limit: 25, total: 1, canManage: true, engineReadsRules: false, ...patch })
+const page = (patch: Record<string, unknown> = {}) => ({ items: [rule()], offset: 0, limit: 25, total: 1, canManage: true, engineReadsRules: true, ...patch })
 const options = (patch: Record<string, unknown> = {}) => ({ sourceKinds: ['MAINTENANCE_DUE', 'MAINTENANCE_REVIEW_REQUIRED', 'VESSEL_CERTIFICATE', 'CREW_CERTIFICATE', 'DRILL',
   'TRAINING_PLAN_ITEM', 'TEMPORARY_MOC', 'ANY'], severities: ['INFO', 'WARNING', 'CRITICAL'], targetKinds: ['ROLE', 'PERSON'], minimumWaitMinutes: 5, maximumWaitMinutes: 43200,
-  roles: [{ id: roleId, code: 'master', name: null, system: true }], people: [{ membershipId: person, displayName: 'FICTIONAL Deniz Kaptan' }], canManage: true, engineReadsRules: false, ...patch })
+  roles: [{ id: roleId, code: 'master', name: null, system: true }], people: [{ membershipId: person, displayName: 'FICTIONAL Deniz Kaptan' }], canManage: true, engineReadsRules: true, ...patch })
 const session = { authenticated: true, canRead: true, csrfToken: 'synthetic-only' } as never
 
 const fetcher = vi.fn()
@@ -65,13 +65,13 @@ describe('escalation rule contract', () => {
 })
 
 describe('escalation rule grid and form', () => {
-  it('lists the rules on the grid and always says the engine does not read them', async () => {
+  it('lists the rules on the grid and says which notices the engine escalates from them', async () => {
     replies = { 'notification-escalation-rules?': () => json(page()) }
     render(<NotificationEscalationRules session={session} language="en"/>)
     const row = await gridRow('FICTIONAL overdue certificate to master')
     expect(row).toHaveTextContent('Vessel certificate')
     expect(row).toHaveTextContent('Inactive')
-    expect(screen.getByTestId('escalation-engine-note')).toHaveTextContent('the notification engine does not read them yet')
+    expect(screen.getByTestId('escalation-engine-note')).toHaveTextContent('The notification engine applies in-force rules for maintenance notices')
     expect(screen.getByRole('button', { name: 'New' })).toBeInTheDocument()
   })
 

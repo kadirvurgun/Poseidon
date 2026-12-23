@@ -31,7 +31,8 @@ Ilmoitukset-sivu listaa valitun aluksen tai hinaajan **sovelluksen sisäiset mä
 ## Mitä tilat tarkoittavat
 - **Avoin:** ilmoitus odottaa kuittausta.
 - **Kuitattu:** henkilö kirjasi nähneensä sen. Tämä ei tarkoita, että huolto olisi tehty tai todisteet todennettu.
-- **Eskaloitu:** ilmoitusta ei kuitattu ajoissa, ja se ohjattiin sääntönsä eskalaatioroolille.
+- **Eskaloitu:** ilmoitusta ei kuitattu ajoissa, ja se ohjattiin sääntönsä eskalaatioroolille. Yrityksen eskalointisääntö (Määritykset › Ilmoitusten eskalointisäännöt) voi myös ohjata ilmoituksen, jolla ei ole tällaista roolia, roolille tai henkilölle.
+- **Eskaloinnin kohde ei ole käytettävissä:** yrityksen eskalointisääntö on erääntynyt, mutta sen rooli tai henkilö ei ole enää käytettävissä. Mitään ei eskaloitu; ilmoitus pysyy **Avoimena**, kunnes sääntö korjataan tai poistetaan voimasta.
 - **Lähde muuttui / Lähde ei saatavilla:** perustetietue muuttui tai sitä ei voida vahvistaa. Kirjattu peruste säilytetään; tämä ei poista eikä aktivoi ilmoitusta uudelleen.
 - **Pakollinen reitti · ei voi vaimentaa:** asetukset eivät voi vaimentaa tätä ilmoitusta.
 - **Tuntematon (Määräpäivä):** lähteessä ei ole määräpäivää. Tämä ei tarkoita, ettei mitään erääntyisi.

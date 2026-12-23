@@ -11261,7 +11261,11 @@
       "notice": "Bildirim",
       "severity": "Önem",
       "rule": "Bildirim kuralı",
-      "searchPlaceholder": "Kural, kaynak veya durum ara"
+      "searchPlaceholder": "Kural, kaynak veya durum ara",
+      "escalatedRole": "Bu bildirim, bir şirket yükseltme kuralında belirtilen role yükseltildi.",
+      "escalatedPerson": "Bu bildirim, bir şirket yükseltme kuralında belirtilen kişiye yükseltildi.",
+      "escalationTargetUnavailable": "Bir şirket yükseltme kuralının bekleme süresi doldu ancak hedefi artık kullanılamıyor (kullanımdan kaldırılmış rol veya etkin olmayan kişi). Hiçbir yükseltme yapılmadı; kuralı Tanımlar › Bildirim yükseltme kuralları altında düzeltin.",
+      "escalationIssueShort": "Yükseltme hedefi kullanılamıyor"
     },
     "CompanyGrid_copy": {
       "companies": "Şirketler",
@@ -15878,7 +15882,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Bildirim yükseltme kuralları",
       "intro": "Hangi bildirim türü, hangi önem düzeyinden itibaren kaç dakika onaylanmazsa kime yükseltilmeli: şirketinizin tanımı.",
-      "engineNote": "Bu kurallar tanımdır: bildirim motoru şu an bunları okumaz ve kendiliğinden yükseltme yapmaz. Otomatik yükseltme yalnız işletmecinin onaylı sunucu yapılandırmasıyla çalışır.",
+      "engineNote": "Bildirim motoru, yürürlükteki bakım bildirimi kurallarını (bakım zamanı geldi, inceleme gerekli, tümü) işletmecinin sunucu yapılandırmasında yükseltme yolu olmayan bildirimlere uygular. Bir kuralın hedefi artık kullanılamıyorsa bildirim açık kalır ve bunu gösterir. Sertifika, tatbikat, eğitim ve MoC bildirimleri için kurallar şimdilik yalnız tanımdır.",
       "colName": "Ad",
       "colSource": "Bildirim türü",
       "colSeverity": "En düşük önem",

@@ -16590,7 +16590,17 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<DateTimeOffset?>("EscalateAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("EscalationIssue")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid?>("EscalationMembershipId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("EscalationRoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("EscalationRuleId")
                         .HasColumnType("uuid");
 
                     b.Property<bool>("Mandatory")
@@ -16654,6 +16664,9 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasKey("TenantId", "Id");
 
+                    b.HasIndex("TenantId", "VesselId", "EscalationMembershipId")
+                        .HasDatabaseName("IX_Notification_EscalationMembership");
+
                     b.HasIndex("TenantId", "VesselId", "PlanId", "PlanRevision")
                         .HasDatabaseName("IX_Notification_SourceRevision");
 
@@ -16663,6 +16676,8 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("Notifications", "engagement", t =>
                         {
+                            t.HasCheckConstraint("CK_Notification_Escalation", "(\"EscalationIssue\" IS NULL OR \"EscalationIssue\" = 'TargetUnavailable') AND (\"EscalationMembershipId\" IS NULL OR (\"EscalationRoleId\" IS NULL AND \"EscalationRuleId\" IS NOT NULL)) AND (\"EscalationIssue\" IS NULL OR \"EscalationRuleId\" IS NOT NULL)");
+
                             t.HasCheckConstraint("CK_Notification_State", "\"State\" IN ('Open','Acknowledged','Escalated','SourceChanged','SyntheticUnverified') AND \"Revision\" > 0 AND \"PlanRevision\" > 0 AND \"Severity\" IN ('Info','Warning','Critical','Unknown') AND (\"Severity\" <> 'Critical' OR \"Mandatory\")");
                         });
                 });

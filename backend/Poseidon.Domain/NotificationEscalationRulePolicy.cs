@@ -2,10 +2,12 @@ namespace Poseidon.Domain;
 
 // UXF-10 "Bildirim yükseltme kuralları" (UXF-07 rank 8; 13.05 #16 "Bildirim ve Eskalasyon Motoru"; 58.01 PL-035/PL-036). A tenant DEFINITION:
 // for which kind of notice, from which severity upwards, after how many minutes without an acknowledgement, to which role or person the
-// notice should be escalated, and whether the rule is in force. It is a company setting only: the running notification engine
-// (NotificationEngine / NotificationScheduler) still escalates from the operator-configured notification rules (Notifications:Rules,
-// EscalateAfterSeconds / EscalationRoleId) and does NOT read these rows. Nothing here sends a message, appoints a person to a safety role or
-// proves that anyone saw a notice; mandatory/critical routing of the engine is unchanged.
+// notice should be escalated, and whether the rule is in force. FINAL-CLEANUP-20261223: the notification engine (NotificationEngine, run by
+// the refresh command and the NotificationScheduler) reads the in-force rules for the maintenance notice families (EngineSourceKinds) and
+// escalates an unacknowledged Open notice that has NO operator escalation route (Notifications:Rules EscalateAfterSeconds/EscalationRoleId
+// still take precedence). A rule whose target is no longer available never escalates silently and never drops the notice silently: the
+// notice keeps its Open state and records EscalationIssue=TargetUnavailable. Nothing here sends an external message, appoints a person to a
+// safety role or proves that anyone saw a notice; mandatory/critical routing of the engine is unchanged.
 public sealed record EscalationRuleInput(string? Name, string? SourceKind, string? MinSeverity, int? WaitMinutes, string? TargetKind, Guid? TargetRoleId,
     Guid? TargetMembershipId, bool? Active, string? Notes);
 
@@ -29,6 +31,13 @@ public static class NotificationEscalationRulePolicy
     // Closed refusal codes (SecurityEventCodes).
     public const string DuplicateName = "duplicate_name", TargetUnavailable = "escalation_target_unavailable", RuleLimit = "record_limit_reached";
     public static readonly string[] AuditCodes = [DuplicateName, TargetUnavailable];
+
+    // Notice families the running notification engine evaluates (FINAL-CLEANUP-20261223). Due-notice families (certificates, drills, training,
+    // temporary MoC) are escalated by DueNoticeEngine from their own per-record escalation settings; rules for them stay definitions only.
+    public static readonly string[] EngineSourceKinds = [MaintenanceDue, MaintenanceReview, AnyKind];
+    public const string TargetUnavailableIssue = "TargetUnavailable";
+    public static readonly string[] EscalationIssues = [TargetUnavailableIssue];
+    public const string OutcomeNone = "None", OutcomeEscalate = "Escalate", OutcomeTargetUnavailable = "TargetUnavailable";
 
     public static bool IsSourceKind(string? v) => v != null && SourceKinds.Contains(v);
     public static bool IsSeverity(string? v) => v != null && Severities.Contains(v);
@@ -68,8 +77,37 @@ public static class NotificationEscalationRulePolicy
     /// <summary>The ordered severity rank (INFO &lt; WARNING &lt; CRITICAL).</summary>
     public static int Rank(string severity) => Array.IndexOf(Severities, severity);
 
-    /// <summary>Whether an in-force rule covers a notice of this kind and severity. Display/definition aid only: the engine does not call it.</summary>
+    /// <summary>Whether an in-force rule covers a notice of this kind and severity (used by the engine through Decide).</summary>
     public static bool Covers(string sourceKind, string minSeverity, bool active, string noticeKind, string noticeSeverity) =>
         active && IsSourceKind(sourceKind) && IsSeverity(minSeverity) && IsSeverity(noticeSeverity) &&
         (sourceKind == AnyKind || sourceKind == noticeKind) && Rank(noticeSeverity) >= Rank(minSeverity);
+
+    /// <summary>The rule family of an engine notice: maintenance Due / ReviewRequired; null for anything else (never guessed).</summary>
+    public static string? NoticeKind(string sourceState) => sourceState switch { "Due" => MaintenanceDue, "ReviewRequired" => MaintenanceReview, _ => null };
+
+    /// <summary>The rule severity of an engine notice severity; null for Unknown (an unknown severity matches no rule).</summary>
+    public static string? NoticeSeverity(string severity) => severity switch { "Info" => Info, "Warning" => Warning, "Critical" => Critical, _ => null };
+
+    /// <summary>Which in-force rule escalates an unacknowledged Open notice now. Only notices without an operator escalation route are
+    /// considered. Among the covering rules whose wait has elapsed (createdAt + waitMinutes &lt;= now) the shortest wait wins (then name, then id);
+    /// a rule whose target is unavailable is skipped for the next available one, and when every due rule's target is unavailable the outcome is
+    /// TargetUnavailable naming the first due rule, so the notice shows it instead of silently staying quiet.</summary>
+    public static EscalationDecision Decide(IEnumerable<EscalationRuleSnapshot> rules, string state, string sourceState, string severity,
+        bool operatorRoute, DateTimeOffset createdAt, DateTimeOffset now)
+    {
+        if (state != "Open" || operatorRoute || NoticeKind(sourceState) is not { } kind || NoticeSeverity(severity) is not { } rank) return new(OutcomeNone, null);
+        var due = rules.Where(r => EngineSourceKinds.Contains(r.SourceKind) && Covers(r.SourceKind, r.MinSeverity, r.Active, kind, rank) &&
+                r.WaitMinutes is >= MinimumWaitMinutes and <= MaximumWaitMinutes && createdAt.AddMinutes(r.WaitMinutes) <= now)
+            .OrderBy(r => r.WaitMinutes).ThenBy(r => r.Name, StringComparer.Ordinal).ThenBy(r => r.Id).ToArray();
+        if (due.Length == 0) return new(OutcomeNone, null);
+        var available = due.FirstOrDefault(r => r.TargetAvailable);
+        return available != null ? new(OutcomeEscalate, available.Id) : new(OutcomeTargetUnavailable, due[0].Id);
+    }
 }
+
+/// <summary>What the engine knows about one tenant rule at evaluation time. TargetAvailable: the ROLE target is a fixed system bundle or a
+/// published, not retired operator tenant role, or the PERSON target is an active membership of the tenant.</summary>
+public sealed record EscalationRuleSnapshot(Guid Id, string Name, string SourceKind, string MinSeverity, int WaitMinutes, bool Active, bool TargetAvailable);
+
+/// <summary>Outcome None | Escalate | TargetUnavailable and the rule it names.</summary>
+public sealed record EscalationDecision(string Outcome, Guid? RuleId);

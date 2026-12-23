@@ -11261,7 +11261,11 @@
       "notice": "Notice",
       "severity": "Severity",
       "rule": "Notification rule",
-      "searchPlaceholder": "Search rule, source or state"
+      "searchPlaceholder": "Search rule, source or state",
+      "escalatedRole": "Questa notifica è stata inoltrata al ruolo indicato in una regola di escalation aziendale.",
+      "escalatedPerson": "Questa notifica è stata inoltrata alla persona indicata in una regola di escalation aziendale.",
+      "escalationTargetUnavailable": "Una regola di escalation aziendale è scaduta, ma il suo destinatario non è più disponibile (ruolo ritirato o persona inattiva). Non è stato inoltrato nulla; correggi la regola in Definizioni › Regole di escalation delle notifiche.",
+      "escalationIssueShort": "Destinatario dell'escalation non disponibile"
     },
     "CompanyGrid_copy": {
       "companies": "Companies",
@@ -15878,7 +15882,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Regole di escalation delle notifiche",
       "intro": "Quale tipo di avviso, da quale gravità, non confermato da quanti minuti, viene inoltrato a chi: la definizione della vostra azienda.",
-      "engineNote": "Queste regole sono definizioni: il motore delle notifiche non le legge ancora e non esegue escalation da solo. L'escalation automatica funziona solo con la configurazione server approvata dell'operatore.",
+      "engineNote": "Il motore delle notifiche applica le regole in vigore per le notifiche di manutenzione (manutenzione scaduta, revisione richiesta, tutte) alle notifiche senza percorso di escalation nella configurazione server dell'operatore. Se il destinatario di una regola non è più disponibile, la notifica resta aperta e lo segnala. Le regole per notifiche di certificati, esercitazioni, formazione e MoC sono per ora solo definizioni.",
       "colName": "Nome",
       "colSource": "Tipo di avviso",
       "colSeverity": "Gravità minima",

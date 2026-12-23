@@ -2098,12 +2098,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Rule grid: q searches the name; active true|false|all; sourceKind; sort name|sourceKind|minSeverity|waitMinutes|active|updatedAt; dir asc|desc; offset/limit (1-100). engineReadsRules is false: the rules are definitions only. */
+        /** @description Rule grid: q searches the name; active true|false|all; sourceKind; sort name|sourceKind|minSeverity|waitMinutes|active|updatedAt; dir asc|desc; offset/limit (1-100). engineReadsRules is true: the engine applies in-force maintenance-family rules (other kinds stay definitions). */
         get: operations["ListNotificationEscalationRules"];
         put?: never;
         /**
          * CreateNotificationEscalationRule
-         * @description Create a rule (name unique in the tenant ⇒ 409 duplicate_name). Every field but notes is required; waitMinutes 5-43200; a ROLE target names a system bundle or a published tenant role, a PERSON target an active membership (otherwise 422 escalation_target_unavailable). Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). A definition only: the notification engine does not read these rules.
+         * @description Create a rule (name unique in the tenant ⇒ 409 duplicate_name). Every field but notes is required; waitMinutes 5-43200; a ROLE target names a system bundle or a published tenant role, a PERSON target an active membership (otherwise 422 escalation_target_unavailable). Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.
          */
         post: operations["CreateNotificationEscalationRule"];
         delete?: never;
@@ -2122,13 +2122,13 @@ export interface paths {
         get: operations["GetNotificationEscalationRule"];
         /**
          * UpdateNotificationEscalationRule
-         * @description Edit a rule, including switching it in or out of force (active). A synthetic example becomes the editor's own declaration. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). A definition only: the notification engine does not read these rules.
+         * @description Edit a rule, including switching it in or out of force (active). A synthetic example becomes the editor's own declaration. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.
          */
         put: operations["UpdateNotificationEscalationRule"];
         post?: never;
         /**
          * DeleteNotificationEscalationRule
-         * @description Delete a rule. No notice refers to a rule, so nothing else changes. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). A definition only: the notification engine does not read these rules.
+         * @description Delete a rule. Notices it already escalated keep its id as history; an open TargetUnavailable issue it caused is withdrawn at the next engine run. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.
          */
         delete: operations["DeleteNotificationEscalationRule"];
         options?: never;
@@ -34360,6 +34360,10 @@ export interface components {
             version: number;
             /** @default ConfiguredUnverified */
             provenance: string;
+            /** Format: uuid */
+            escalationRuleId?: null | string;
+            escalationTarget?: null | string;
+            escalationIssue?: null | string;
         };
         NotificationEscalationRuleCommand: {
             name: null | string;

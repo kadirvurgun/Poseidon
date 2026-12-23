@@ -11261,7 +11261,11 @@
       "notice": "Notice",
       "severity": "Severity",
       "rule": "Notification rule",
-      "searchPlaceholder": "Search rule, source or state"
+      "searchPlaceholder": "Search rule, source or state",
+      "escalatedRole": "Ez az értesítés a vállalati eszkalációs szabályban megnevezett szerepkörhöz került eszkalálásra.",
+      "escalatedPerson": "Ez az értesítés a vállalati eszkalációs szabályban megnevezett személyhez került eszkalálásra.",
+      "escalationTargetUnavailable": "Egy vállalati eszkalációs szabály esedékes, de a célja már nem érhető el (visszavont szerepkör vagy inaktív személy). Nem történt eszkaláció; javítsa a szabályt a Definíciók › Értesítési eszkalációs szabályok menüben.",
+      "escalationIssueShort": "Az eszkaláció célja nem érhető el"
     },
     "CompanyGrid_copy": {
       "companies": "Companies",
@@ -15878,7 +15882,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Értesítés-eszkalációs szabályok",
       "intro": "Melyik értesítéstípus, milyen súlyosságtól, hány perc nyugtázás nélkül kihez eszkalálódik: a vállalat saját meghatározása.",
-      "engineNote": "Ezek a szabályok meghatározások: az értesítési motor jelenleg nem olvassa őket, és magától semmit sem eszkalál. Az automatikus eszkaláció csak az üzemeltető jóváhagyott szerverkonfigurációjával működik.",
+      "engineNote": "Az értesítési motor a hatályos karbantartási értesítési szabályokat (esedékes karbantartás, felülvizsgálat szükséges, bármely) alkalmazza azokra az értesítésekre, amelyeknek nincs eszkalációs útvonala az üzemeltető szerverkonfigurációjában. Ha egy szabály célja már nem érhető el, az értesítés nyitva marad, és ezt jelzi. A tanúsítványokra, gyakorlatokra, képzésekre és MoC-re vonatkozó szabályok egyelőre csak definíciók.",
       "colName": "Név",
       "colSource": "Értesítéstípus",
       "colSeverity": "Min. súlyosság",

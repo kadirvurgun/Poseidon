@@ -11261,7 +11261,11 @@
       "notice": "Notice",
       "severity": "Severity",
       "rule": "Notification rule",
-      "searchPlaceholder": "Search rule, source or state"
+      "searchPlaceholder": "Search rule, source or state",
+      "escalatedRole": "此通知已升级至公司升级规则中指定的角色。",
+      "escalatedPerson": "此通知已升级至公司升级规则中指定的人员。",
+      "escalationTargetUnavailable": "公司升级规则已到期，但其目标已不可用（角色已停用或人员不活跃）。未进行任何升级；请在“定义 › 通知升级规则”中更正该规则。",
+      "escalationIssueShort": "升级目标不可用"
     },
     "CompanyGrid_copy": {
       "companies": "Companies",
@@ -15878,7 +15882,7 @@
     "Uxf10BeEscalationRules": {
       "title": "通知升级规则",
       "intro": "哪种通知、从哪个严重级别起、多少分钟未确认时升级给谁：贵公司的定义。",
-      "engineNote": "这些规则仅为定义：通知引擎目前不读取它们，也不会自行升级。自动升级只按运营方已批准的服务器配置运行。",
+      "engineNote": "通知引擎将现行的维护通知规则（维护到期、需要审查、全部）应用于在运营方服务器配置中没有升级路径的通知。如果规则的目标已不可用，通知将保持打开并显示此情况。证书、演习、培训和变更管理（MoC）通知的规则目前仅为定义。",
       "colName": "名称",
       "colSource": "通知类型",
       "colSeverity": "最低严重级别",

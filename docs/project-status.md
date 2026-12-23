@@ -11,6 +11,8 @@
 
 ## UAT-BUNDLE-20261223 — Birleşik paket UAT'ta: `uat-20261223-82e2228` (23.12.2026)
 - PR #83 birleşmesi `82e2228c` (#82, #77, #79 dahil) sunucuda derlenip elle deploy yoluyla yüklendi; 07:42:54Z `deploy ok`, yeni migration'lar uygulandı. Sağlık: api healthy, `/app` 200, `/api/v1/companies` ve 14 yeni rota oturumsuz 401, API günlüğünde hata yok. Copilot modeli `claude-sonnet-5-6`, API açıldı. Render: karar yetkileri yalnız admin-onay/onay'da, 8 pilot/uzman yetkisi hiçbir profilde yok. Dağıtımdır, sürüm kabulü değildir. Ayrıntı: `docs/phases/UAT-BUNDLE-20261223.md`.
+## FINAL-CLEANUP-20261223 — Bildirim yükseltme kuralları motora bağlandı, yardım başlığı, eski kod kataloğu çevirileri; yerel alt paket (23.12.2026)
+- Motor yürürlükteki bakım ailesi kurallarını okur: işletmeci yolu olmayan Açık bildirim bekleme süresi dolunca kuraldaki role/kişiye bir kez yükseltilir (denetimli, kiracıya kapalı); kullanılamayan hedef görünür "TargetUnavailable" olarak kaydedilir. "Mobil görevlerim" yardım başlığı menüyle aynı (17 dil). Eski kod kataloğunda EN kalan 98 anahtar 14 dile çevrildi + koruma testi. Bağımsız QA ACCEPT_WITH_FIXES, bulgular düzeltildi. Ayrıntı: `docs/phases/FINAL-CLEANUP-20261223.md`.
 
 ## UXF-10 — İş akışı panel formları, kalan gridler, nozzle form deseni, rol emekliye ayırma, bildirim yükseltme kuralları; yerel alt paket (23.12.2026)
 - Sertifika/gemi/mürettebat/römorkör panel formları RecordFormActions + useFormAttempt; CrewSelfService, RiskStarters, ConfidentialReporting ortak grid (CSV yok); nozzle formları CheckedForm; TenantRoleRetire ve bildirim yükseltme kuralı tanımları (motor okumaz). Bağımsız QA ACCEPT_WITH_FIXES, 7 minor düzeltildi. Ayrıntı: `docs/phases/UXF-10.md`.
