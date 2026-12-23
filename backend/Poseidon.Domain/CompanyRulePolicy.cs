@@ -51,9 +51,11 @@ public static class CompanyRulePolicy
         // NP-02 (60.02 paragraph 172-181): the weather limits per type of towage work and the greatest age of a record. The source names none, so the company sets them.
         TugWeather = "TUG_WEATHER_LIMITS",
         // QA NP-01/02 finding 5: the hours of rest the company works with, never looser than MLC A2.3 and STCW A-VIII/1 (CrewRestRulePolicy).
-        CrewRest = "CREW_REST_RULE";
+        CrewRest = "CREW_REST_RULE",
+        // NP-10 (55.01 paragraph:1178): how many failed scheduled runs in a row pause a report schedule (MinimumPresent, 1..20). Without an approved rule the product uses 5.
+        ReportSchedule = "REPORT_SCHEDULE_RULE";
     public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Cargo, Culture, Value, Copilot, Reporting, Ports, Suppliers,
-        CyberSeverity, CyberResponse, CyberClosure, CyberControls, CrewHandover, Certificates, Evidence, Drills, TugClosure, RecordCodes, LoadLineMethods, PtwWorkTypes, PtwGasLimits, IdeaMethod, RiskReview, CyberInventory, SmsReview, TugWeather, CrewRest];
+        CyberSeverity, CyberResponse, CyberClosure, CyberControls, CrewHandover, Certificates, Evidence, Drills, TugClosure, RecordCodes, LoadLineMethods, PtwWorkTypes, PtwGasLimits, IdeaMethod, RiskReview, CyberInventory, SmsReview, TugWeather, CrewRest, ReportSchedule];
     // Lists of the company: a code and a name per entry, no question and no answer.
     // 62.01 paragraph:340 and 2461-2467: a draft is compared only under an approved method; the source names its shape but no approved method, so the company lists the ones it approved.
     public static bool IsList(string kind) => kind is Ports or Suppliers or CyberControls or Certificates or Evidence or RecordCodes or LoadLineMethods or PtwWorkTypes;
@@ -121,7 +123,8 @@ public static class CompanyRulePolicy
     // Texts, definitions and list entries are no questions: nobody answers them, so none of them is required.
     private static bool Asked(string kind) => kind != Review && kind != Reporting && kind != CyberSeverity && kind != Drills && kind != PtwGasLimits && kind != IdeaMethod && kind != RiskReview && kind != CyberInventory && kind != SmsReview && kind != TugWeather && kind != CrewRest && !Measured(kind) && !IsList(kind);
     private static bool MayNotApply(string kind) => kind is Arrival or VoyageClosure or Cargo or CyberResponse or CyberClosure or CrewHandover or TugClosure;
-    private static bool Minimum(string kind, int value) => kind switch { Review or Value => value is >= 1 and <= ManagementReviewPolicy.MaxPeople, Culture => value is >= SafetyCulturePolicy.MinimumGroup and <= ManagementReviewPolicy.MaxPeople, _ => false };
+    private static bool Minimum(string kind, int value) => kind switch { Review or Value => value is >= 1 and <= ManagementReviewPolicy.MaxPeople, Culture => value is >= SafetyCulturePolicy.MinimumGroup and <= ManagementReviewPolicy.MaxPeople,
+        ReportSchedule => value is >= 1 and <= ReportDesignPolicy.MaxFailuresBeforePause, _ => false };
     private static bool Validity(string kind, int value) => value >= 5 && value <= (kind switch { Arrival or TugWeather => MaxValidityMinutes, Cargo or CyberResponse or CyberClosure or CrewHandover => MaxCargoValidityMinutes, _ => 0 });
     private static bool Aged(string kind) => Measured(kind) || kind == CyberControls;
     private static bool Objective(string kind, int? value) => value == null || kind == CyberControls && value is >= 1 and <= MaxObjectiveMinutes;
@@ -186,7 +189,7 @@ public static class CompanyRulePolicy
         if (kind is Arrival or Cargo or CyberResponse or CyberClosure or CrewHandover or TugWeather && c.ValidityMinutes == null) missing.Add("validity");
         if (kind == CyberControls && (c.RecoveryMinutes == null || c.DataLossMinutes == null)) missing.Add("objectives");
         if (kind == VoyageClosure && c.RequireDeparture == null) missing.Add("require_departure");
-        if ((kind == Review || Measured(kind)) && c.MinimumPresent == null) missing.Add("minimum_present");
+        if ((kind == Review || Measured(kind) || kind == ReportSchedule) && c.MinimumPresent == null) missing.Add("minimum_present");
         if (ApprovalsOf(kind).Length > 0 && (c.Mandates.Length == 0 || c.Mandates.Any(m => m.Role == null && m.PersonId == null || m.Approvals.Length == 0))) missing.Add("mandates");
         if (ApprovalsOf(kind).Any(a => c.Mandates.All(m => !m.Approvals.Contains(a)))) missing.Add("mandate_coverage");
         if (kind == Independence && (c.ChairMayApproveMinutes == null || c.ParticipantMayDecide == null || c.VerifierMayEvaluate == null)) missing.Add("independence_answers");

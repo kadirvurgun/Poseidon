@@ -364,7 +364,9 @@
       "defect_identity_missing": "Ein leerer Mangel kann nicht gespeichert werden: Geben Sie mindestens eine Angabe ein (zum Beispiel die Mangelnummer oder die Ausfallfolge).",
       "defect_no_duplicate": "Diese Mangelnummer wird auf diesem Schiff bereits verwendet; geben Sie eine andere Nummer ein.",
       "invalid_reason": "Die Begründung fehlt oder ist ungültig; geben Sie eine Begründung ein.",
-      "company_unavailable": "Das gewählte Unternehmen wurde nicht gefunden oder ist für Sie nicht verfügbar."
+      "company_unavailable": "Das gewählte Unternehmen wurde nicht gefunden oder ist für Sie nicht verfügbar.",
+      "already_signed": "Diese Rolle hat die aktuelle Revision des Nachweises bereits unterschrieben.",
+      "master_appointment_required": "Für die Unterschrift als Kapitän ist eine gültige Kapitänsernennung für dieses Schiff nötig."
     }
   },
   "code": {

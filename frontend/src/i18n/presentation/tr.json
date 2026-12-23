@@ -364,7 +364,9 @@
       "defect_identity_missing": "Boş arıza kaydedilemez: en az bir bilgi girin (örneğin arıza numarası veya arızanın sonucu).",
       "defect_no_duplicate": "Bu arıza numarası bu gemide zaten kullanılıyor; başka bir numara girin.",
       "invalid_reason": "Gerekçe eksik veya geçersiz; bir gerekçe yazın.",
-      "company_unavailable": "Seçilen şirket bulunamadı veya erişiminize açık değil."
+      "company_unavailable": "Seçilen şirket bulunamadı veya erişiminize açık değil.",
+      "already_signed": "Bu rol kaydın güncel revizyonunu zaten imzaladı.",
+      "master_appointment_required": "Bu gemide geçerli bir kaptan ataması olmadan kaptan olarak imzalanamaz."
     }
   },
   "code": {

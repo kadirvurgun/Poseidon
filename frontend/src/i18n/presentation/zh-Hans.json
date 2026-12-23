@@ -364,7 +364,9 @@
       "defect_identity_missing": "不能保存空的缺陷：请至少填写一项信息（例如缺陷编号或故障后果）。",
       "defect_no_duplicate": "此缺陷编号已在本船使用；请输入其他编号。",
       "invalid_reason": "缺少原因或原因无效；请填写原因。",
-      "company_unavailable": "未找到所选公司，或您无权访问。"
+      "company_unavailable": "未找到所选公司，或您无权访问。",
+      "already_signed": "该角色已签署此记录的当前修订。",
+      "master_appointment_required": "以船长身份签名需要在本船持有有效的船长任命。"
     }
   },
   "code": {

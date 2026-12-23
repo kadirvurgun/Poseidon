@@ -8,6 +8,7 @@ import { Facts, HrState, useHrData } from './hr-shared'
 import { classifications, crewPath, crewPlanningApi, planningCommand, type Ledger, type LedgerView, type RestRow, type Segment, type WorkRest } from './crew-planning-api'
 import { openField, useFormRules } from './form-rules'
 import { useLeaveGuard } from './use-leave-guard'
+import { RestMonthRecord, RestViolationList } from './CrewRestMonth'
 import { choices, History, hours, MemberHead, memberText, RecordState, say, showInstant, Steps, type Ctx, type PlanCopy } from './crew-planning-shared'
 
 // 58.04: work/rest records (watchkeeping) and the rolling-window totals (fatigue-intelligence). Only verified records count and
@@ -48,6 +49,8 @@ export function Watchkeeping({ ctx }: { ctx: Ctx }) {
         <RecordState t={t} state={l.state}/>{selected === l.id && <LedgerCard ctx={ctx} id={l.id} categories={data.workCategories}/>}</li> })}</ul>}
       {data.canWrite && data.rows.length > 0 && <LedgerForm ctx={ctx} view={null} categories={data.workCategories} people={data.rows.map(r => [r.member.assignmentId, memberText(t, r.member)])}/>}
     </section>
+    <RestMonthRecord ctx={ctx} people={data.rows.map(r => r.member)}/>
+    <RestViolationList ctx={ctx} people={data.rows.map(r => r.member)}/>
   </>
 }
 

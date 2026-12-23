@@ -6,7 +6,7 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, 
 export const ruleKinds = ['MOC_IMPACT_METHOD', 'ARRIVAL_CHECKLIST', 'VOYAGE_CLOSURE_RULE', 'GOVERNANCE_REVIEW_POLICY', 'GOVERNANCE_MANDATE_POLICY', 'GOVERNANCE_INDEPENDENCE_POLICY',
   'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE', 'CONFIDENTIAL_REPORTING_RULE', 'PORT_LIST', 'SUPPLIER_LIST',
   'CYBER_SEVERITY_SCALE', 'CYBER_RESPONSE_METHOD', 'CYBER_CLOSURE_RULE', 'CYBER_REQUIRED_CONTROLS', 'CREW_HANDOVER_RULE', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE', 'DRILL_INTERVAL_RULE', 'TUG_JOB_CLOSURE_RULE',
-  'RECORD_BOOK_CODES', 'LOADLINE_METHODS', 'PTW_WORK_TYPES', 'PTW_GAS_LIMITS', 'IDEA_EVALUATION_METHOD', 'RISK_REVIEW_INTERVAL', 'CYBER_INVENTORY_RULE', 'SMS_REVIEW_INTERVAL', 'TUG_WEATHER_LIMITS', 'CREW_REST_RULE'] as const
+  'RECORD_BOOK_CODES', 'LOADLINE_METHODS', 'PTW_WORK_TYPES', 'PTW_GAS_LIMITS', 'IDEA_EVALUATION_METHOD', 'RISK_REVIEW_INTERVAL', 'CYBER_INVENTORY_RULE', 'SMS_REVIEW_INTERVAL', 'TUG_WEATHER_LIMITS', 'CREW_REST_RULE', 'REPORT_SCHEDULE_RULE'] as const
 // IDEAS-RISK: the work types a review interval is set for (RiskPolicy.WorkTypes) and the one choice of the idea criteria.
 export const riskReviewAreas = ['MAINTENANCE', 'HOT_WORK', 'ENCLOSED_SPACE', 'BUNKERING', 'CARGO', 'NAVIGATION', 'TOWAGE', 'OTHER'] as const
 export const ideaCovered = ['ANONYMOUS_SUBMISSION'] as const
@@ -56,7 +56,7 @@ export const severityLevels = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const, re
 export const restorationAreas: readonly string[] = ['IMPACT', 'RESTORATION'], closingAreas: readonly string[] = ['MONITORING', 'PERSONAL_DATA', 'RETENTION']
 const closureAreas = ['IMPACT', 'RESTORATION', 'MONITORING', 'PERSONAL_DATA', 'RETENTION'] as const, controlAreas = ['CONTROL', 'ACCESS_REVIEW'] as const, vesselAreas = ['ALL_VESSELS', 'SHIPS', 'TUGS'] as const, crewSources = ['SUITABILITY', 'TRAVEL'] as const
 const cyberApprovals = ['CYBER_CONTAINMENT', 'CYBER_OT_AUTHORISATION', 'CYBER_NO_CONTAINMENT'] as const, closureApprovals = ['CYBER_RESTORATION', 'CYBER_CLOSURE'] as const
-type Choices = { areas?: readonly string[]; covered?: readonly string[]; inputs?: readonly string[]; approvals?: readonly string[]; validity?: number; minimum?: number; measured?: true; aged?: true; objectives?: true; control?: true; required?: true; notApplicable?: true; interval?: true; maxItems?: number }
+type Choices = { areas?: readonly string[]; covered?: readonly string[]; inputs?: readonly string[]; approvals?: readonly string[]; validity?: number; minimum?: number; measured?: true; aged?: true; objectives?: true; control?: true; required?: true; notApplicable?: true; interval?: true; maxItems?: number; maxMinimum?: number }
 // What each kind asks for. A list that is not named here stays empty for that kind.
 export const ruleShape: Record<RuleKind, Choices> = {
   MOC_IMPACT_METHOD: { areas: mocAreas, required: true }, ARRIVAL_CHECKLIST: { areas: arrivalAreas, covered: arrivalAreas, validity: 10080, required: true, notApplicable: true }, VOYAGE_CLOSURE_RULE: { required: true, notApplicable: true },
@@ -73,6 +73,8 @@ export const ruleShape: Record<RuleKind, Choices> = {
   SMS_REVIEW_INTERVAL: { interval: true, maxItems: 1 },
   CYBER_INVENTORY_RULE: { areas: inventoryAreas, covered: inventoryAllowed, interval: true, maxItems: 1 },
   TUG_WEATHER_LIMITS: { areas: weatherLimitAreas, validity: 10080 }, CREW_REST_RULE: { areas: restAreas },
+  // NP-10: failed scheduled runs in a row before a report schedule pauses (1..20; the product uses 5 without an approved rule).
+  REPORT_SCHEDULE_RULE: { minimum: 1, maxMinimum: 20 },
 }
 export const everyHolder = 'PERMISSION_HOLDER'
 export const checkAnswers = ['YES', 'NO', 'UNKNOWN', 'NOT_APPLICABLE'] as const

@@ -364,7 +364,9 @@
       "defect_identity_missing": "不能儲存空的缺陷：請至少填寫一項資訊（例如缺陷編號或故障後果）。",
       "defect_no_duplicate": "此缺陷編號已在本船使用；請輸入其他編號。",
       "invalid_reason": "缺少原因或原因無效；請填寫原因。",
-      "company_unavailable": "找不到所選公司，或您無權存取。"
+      "company_unavailable": "找不到所選公司，或您無權存取。",
+      "already_signed": "該角色已簽署此記錄的目前修訂。",
+      "master_appointment_required": "以船長身分簽名需要在本船持有有效的船長任命。"
     }
   },
   "code": {

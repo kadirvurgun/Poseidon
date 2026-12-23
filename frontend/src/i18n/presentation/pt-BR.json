@@ -364,7 +364,9 @@
       "defect_identity_missing": "Não é possível salvar um defeito vazio: informe pelo menos um dado (por exemplo, o número do defeito ou a consequência da falha).",
       "defect_no_duplicate": "Este número de defeito já é usado neste navio; informe outro número.",
       "invalid_reason": "O motivo está ausente ou é inválido; informe um motivo.",
-      "company_unavailable": "A empresa escolhida não foi encontrada ou não está disponível para você."
+      "company_unavailable": "A empresa escolhida não foi encontrada ou não está disponível para você.",
+      "already_signed": "Esta função já assinou a revisão atual do registro.",
+      "master_appointment_required": "Assinar como comandante exige uma nomeação de comandante vigente para este navio."
     }
   },
   "code": {

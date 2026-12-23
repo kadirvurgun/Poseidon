@@ -364,7 +364,9 @@
       "defect_identity_missing": "Non è possibile salvare un difetto vuoto: inserire almeno un dato (ad esempio il numero del difetto o la conseguenza del guasto).",
       "defect_no_duplicate": "Questo numero di difetto è già usato su questa nave; inserire un altro numero.",
       "invalid_reason": "Il motivo manca o non è valido; inserire un motivo.",
-      "company_unavailable": "La società scelta non è stata trovata o non è accessibile."
+      "company_unavailable": "La società scelta non è stata trovata o non è accessibile.",
+      "already_signed": "Questo ruolo ha già firmato la revisione corrente del registro.",
+      "master_appointment_required": "Per firmare come comandante serve una nomina di comandante valida per questa nave."
     }
   },
   "code": {

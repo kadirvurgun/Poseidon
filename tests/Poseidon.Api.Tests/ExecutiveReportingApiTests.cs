@@ -104,7 +104,9 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.DoesNotContain(library.Items, r => r.Id == StandardReports.SafetyActions); // No hse.safety_event.read.
         Assert.DoesNotContain(library.Vessels, v => seed.Vessels.Any(s => s.Id == v.Id && s.TenantId != SeedVessel.TenantId));
         await AssertCode(await client.GetAsync($"{ReportsPath}/STD-05", Ct), HttpStatusCode.Forbidden, "permission_denied");
-        await AssertCode(await client.GetAsync($"{ReportsPath}/STD-04", Ct), HttpStatusCode.Conflict, "report_dataset_not_active");
+        // NP-10: STD-04 reads the PMS module (no maintenance right here); STD-03 still has no owning dataset.
+        await AssertCode(await client.GetAsync($"{ReportsPath}/STD-04", Ct), HttpStatusCode.Forbidden, "permission_denied");
+        await AssertCode(await client.GetAsync($"{ReportsPath}/STD-03", Ct), HttpStatusCode.Conflict, "report_dataset_not_active");
         await AssertCode(await client.GetAsync($"{ReportsPath}/STD-99", Ct), HttpStatusCode.NotFound, "resource_not_found");
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);

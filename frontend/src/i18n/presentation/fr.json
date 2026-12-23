@@ -364,7 +364,9 @@
       "defect_identity_missing": "Une avarie vide ne peut pas être enregistrée : saisissez au moins une information (par exemple le numéro d'avarie ou la conséquence de la défaillance).",
       "defect_no_duplicate": "Ce numéro d'avarie est déjà utilisé sur ce navire ; saisissez un autre numéro.",
       "invalid_reason": "Le motif est manquant ou non valide ; saisissez un motif.",
-      "company_unavailable": "La société choisie est introuvable ou ne vous est pas accessible."
+      "company_unavailable": "La société choisie est introuvable ou ne vous est pas accessible.",
+      "already_signed": "Ce rôle a déjà signé la révision actuelle du relevé.",
+      "master_appointment_required": "Signer en tant que capitaine exige une nomination de capitaine en cours pour ce navire."
     }
   },
   "code": {

@@ -31,7 +31,7 @@ const values = (patch: Record<string, unknown> = {}) => ({ recordType: 'MOC', re
 const center = (patch: Record<string, unknown> = {}) => ({ sources: [{ id: 'STD-02', columns: ['vesselCode', 'expiryDate', 'dateState'], periodField: 'expiryDate' }],
   definitions: [{ id: report, name: 'FICTIONAL expiry', sourceReportId: 'STD-02', design: { columns: ['vesselCode', 'expiryDate'], vesselId: null, periodDays: 30, groupBy: null },
     sharedRoles: ['master'], mine: true, state: 'ACTIVE', revision: 1, version: 4, savedAt: at, sourceAvailable: true, schedule: null }],
-  vessels: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }], roles: ['master', 'dpa-hseq'], canShare: false, canExport: true, dueRuns: 2, delivery: 'IN_APP_ONLY', ...patch })
+  vessels: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }], roles: ['master', 'dpa-hseq'], canShare: false, canExport: true, dueRuns: 2, delivery: 'IN_APP_ONLY', emailAddressVerified: false, canResumeOthers: false, pausedSchedules: [], ...patch })
 const branding = (patch: Record<string, unknown> = {}) => ({ configured: false, displayName: null, shortName: null, palette: 'harbor', mode: 'system', revision: 0, version: null, savedAt: null,
   palettes: ['harbor', 'emerald', 'ocean', 'graphite'], modes: ['system', 'light', 'dark'], canEdit: true, logoState: 'NONE', logo: null,
   logoLimits: { types: ['image/png', 'image/jpeg'], maxBytes: 131072, minPixels: 16, maxWidth: 1024, maxHeight: 512, wideWidth: 240, wideHeight: 64, square: 64 }, ...patch })
@@ -348,7 +348,7 @@ describe('report center', () => {
     history.replaceState(null, '', '/app/scheduled-reports')
     let produced = false
     replies = { 'reporting/definitions': () => json(center()), 'reporting/inbox/due': () => { produced = true; return json({ items: [], dueRuns: 0, delivery: 'IN_APP_ONLY' }) },
-      'reporting/inbox': () => json({ items: [{ id: def, definitionId: report, definitionName: null, trigger: 'SCHEDULED', dueAt: at, producedAt: at, state: 'REFUSED', failureCode: 'report_source_unavailable', rowCount: 0 }], dueRuns: 2, delivery: 'IN_APP_ONLY' }) }
+      'reporting/inbox': () => json({ items: [{ id: def, definitionId: report, definitionName: null, trigger: 'SCHEDULED', dueAt: at, producedAt: at, state: 'REFUSED', failureCode: 'report_source_unavailable', rowCount: 0, deliveryState: null, deliveryFailureCode: null }], dueRuns: 2, delivery: 'IN_APP_ONLY' }) }
     render(<ReportCenterWorkspace/>)
     expect(await screen.findByText('E-mail delivery is off')).toBeInTheDocument()
     expect(screen.getByText('Report no longer visible')).toBeInTheDocument()
@@ -378,7 +378,7 @@ describe('UAT2 T20 ready reports', () => {
     history.replaceState(null, '', `/app/saved-reports?id=${report}`)
     replies = { 'reporting/definitions': () => json(center()), [`reporting/definitions/${report}/result`]: () => json({}, 503),
       [`reporting/definitions/${report}/runs`]: () => json({ run: { id: def, definitionId: report, definitionName: 'FICTIONAL expiry', trigger: 'MANUAL', dueAt: null, producedAt: at, state: 'READY',
-        failureCode: null, rowCount: 0 }, result: null }),
+        failureCode: null, rowCount: 0, deliveryState: null, deliveryFailureCode: null }, result: null }),
       'reporting/inbox': () => json({ items: [], dueRuns: 0, delivery: 'IN_APP_ONLY' }) }
     render(<ReportCenterWorkspace/>)
     const user = userEvent.setup()
@@ -580,5 +580,93 @@ describe('UXF-09 report result grid', () => {
     expect([...result.querySelectorAll('tbody tr[data-row-key]')].map(r => r.querySelector('td')!.textContent)).toEqual(['FIC-1', 'FIC-2', 'FIC-3'])
     await user.type(within(result).getByRole('searchbox'), 'FIC-3')
     expect(result.querySelectorAll('tbody tr[data-row-key]')).toHaveLength(1)
+  })
+})
+
+describe('NP-10 scheduled e-mail delivery and grouped chart', () => {
+  it('saves the e-mail switch with the schedule and names only the verified address as recipient', async () => {
+    history.replaceState(null, '', '/app/scheduled-reports')
+    let body: Record<string, unknown> | null = null
+    replies = { 'reporting/definitions': () => json(center({ delivery: 'EMAIL', emailAddressVerified: true })), 'reporting/inbox': () => json({ items: [], dueRuns: 0, delivery: 'EMAIL' }),
+      'reporting/definitions/schedules': (init?: RequestInit) => { body = JSON.parse(String(init?.body)); return json({}, 503) } }
+    render(<ReportCenterWorkspace/>)
+    expect(await screen.findByText('E-mail delivery is available')).toBeInTheDocument()
+    await openGridRow(report)
+    await userEvent.click(within(screen.getByTestId('report-schedule')).getByRole('button', { name: 'Edit' }))
+    const form = within(screen.getByTestId('report-schedule'))
+    expect(form.getByTestId('email-hint')).toHaveTextContent('Only your own verified sign-in e-mail receives it')
+    // No address can be typed: the only recipient is the owner's own verified sign-in e-mail.
+    expect(form.queryByRole('textbox', { name: /e-mail/i })).toBeNull()
+    await userEvent.click(form.getByRole('checkbox', { name: 'E-mail me when it is ready' }))
+    await userEvent.click(form.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(body).toMatchObject({ definitionId: report, emailDelivery: true }))
+  })
+
+  it('names why the server paused a schedule and lets the owner and an approver start it again with its version', async () => {
+    history.replaceState(null, '', '/app/scheduled-reports')
+    const own = '77777777-7777-4777-8777-777777777777', other = '88888888-8888-4888-8888-888888888888', otherDef = '99999999-9999-4999-8999-999999999999'
+    const schedule = { id: own, cadence: 'DAILY', minuteOfDay: 0, weekday: null, monthDay: null, active: false, nextRunAt: at, lastRunAt: at, revision: 3, version: 11, emailDelivery: true,
+      pausedReason: 'owner_email_unverified', pausedAt: at, consecutiveFailures: 0, retryAt: null }
+    const base = center({ definitions: [{ ...center().definitions[0], schedule }], canResumeOthers: true, pausedSchedules: [
+      { scheduleId: own, definitionId: report, definitionName: 'FICTIONAL expiry', ownerName: 'FICTIONAL Me', mine: true, pausedReason: 'owner_email_unverified', pausedAt: at, consecutiveFailures: 0, revision: 3, version: 11 },
+      { scheduleId: other, definitionId: otherDef, definitionName: 'FICTIONAL fleet list', ownerName: 'FICTIONAL Left', mine: false, pausedReason: 'repeated_failures', pausedAt: at, consecutiveFailures: 5, revision: 9, version: 21 }] })
+    const bodies: Array<[string, unknown]> = []
+    const resumed = (id: string) => (init?: RequestInit) => { bodies.push([id, JSON.parse(String(init?.body))]); return json({ ...schedule, id, active: true, pausedReason: null, pausedAt: null }) }
+    replies = { 'reporting/definitions': () => json(base), 'reporting/inbox': () => json({ items: [], dueRuns: 0, delivery: 'EMAIL' }),
+      [`reporting/definitions/schedules/${own}/resume`]: resumed(own), [`reporting/definitions/schedules/${other}/resume`]: resumed(other) }
+    render(<ReportCenterWorkspace/>)
+    expect(await screen.findByText('The owner has no verified e-mail')).toBeInTheDocument()
+    await openGridRow(report)
+    const panel = within(screen.getByTestId('report-schedule'))
+    expect(panel.getByTestId('pause-reason').getAttribute('data-reason')).toBe('owner_email_unverified')
+    await userEvent.click(panel.getByTestId('resume-own'))
+    await waitFor(() => expect(bodies).toContainEqual([own, { expectedVersion: 11 }]))
+    // Another person's paused schedule is listed only for an approver, with the owner and the reason; the own one is not listed twice.
+    expect(screen.getByText('Schedules the server paused')).toBeInTheDocument()
+    expect(document.querySelector(`tr[data-row-key="${own}"]`)).toBeNull()
+    await openGridRow(other)
+    await userEvent.click(within(screen.getByTestId('paused-schedule')).getByTestId('resume-other'))
+    await waitFor(() => expect(bodies).toContainEqual([other, { expectedVersion: 21 }]))
+  })
+
+  it('keeps the paused list away from a reader who may not start other schedules', async () => {
+    history.replaceState(null, '', '/app/scheduled-reports')
+    replies = { 'reporting/definitions': () => json(center({ canResumeOthers: false, pausedSchedules: [] })), 'reporting/inbox': () => json({ items: [], dueRuns: 0, delivery: 'IN_APP_ONLY' }) }
+    render(<ReportCenterWorkspace/>)
+    expect(await screen.findByText('E-mail delivery is off')).toBeInTheDocument()
+    expect(screen.queryByText('Schedules the server paused')).toBeNull()
+  })
+
+  it('shows the recorded delivery state of each ready report and why it was not sent', async () => {
+    history.replaceState(null, '', '/app/scheduled-reports')
+    const run = (id: string, deliveryState: string | null, deliveryFailureCode: string | null) => ({ id, definitionId: report, definitionName: 'FICTIONAL expiry', trigger: 'SCHEDULED',
+      dueAt: at, producedAt: at, state: 'READY', failureCode: null, rowCount: 3, deliveryState, deliveryFailureCode })
+    replies = { 'reporting/definitions': () => json(center({ emailAddressVerified: false })), 'reporting/inbox': () => json({ items: [
+      run('31c26eb5-cf16-4553-981d-1c275358c531', 'SENT', null), run('31c26eb5-cf16-4553-981d-1c275358c532', 'FAILED', 'address_unavailable'),
+      run('31c26eb5-cf16-4553-981d-1c275358c533', 'NOT_CONFIGURED', null), run('31c26eb5-cf16-4553-981d-1c275358c534', null, null)], dueRuns: 0, delivery: 'IN_APP_ONLY' }) }
+    render(<ReportCenterWorkspace/>)
+    await waitFor(() => expect(document.querySelectorAll('[data-testid=run-delivery]')).toHaveLength(3))
+    const states = [...document.querySelectorAll('[data-testid=run-delivery]')].map(e => e.getAttribute('data-state')).sort()
+    expect(states).toEqual(['FAILED', 'NOT_CONFIGURED', 'SENT'])
+    expect(screen.getByText(/no verified e-mail/)).toBeInTheDocument()
+    expect(screen.getByText('E-mail not configured')).toBeInTheDocument()
+  })
+
+  it('draws a grouped result as bars and keeps unknown and access-required groups as their own bars, never zero', async () => {
+    history.replaceState(null, '', `/app/saved-reports?id=${report}`)
+    replies = { 'reporting/definitions': () => json(center()), [`reporting/definitions/${report}/result`]: () => json({ definitionId: report, asOf: at, from: null, to: null,
+      columns: ['dueState', 'count'], grouped: true, total: 3, offset: 0, limit: 100, hasMore: false, basis: 'LIVE',
+      coverage: { vessels: 1, read: 1, notCollected: 0, unreadable: 0, partial: true },
+      rows: [{ cells: ['EXPIRED', '4'], withheld: [] }, { cells: [null, '2'], withheld: [] }, { cells: [null, '1'], withheld: ['dueState'] }] }) }
+    const user = userEvent.setup()
+    render(<ReportCenterWorkspace/>)
+    const chart = await screen.findByTestId('report-chart')
+    const bars = [...chart.querySelectorAll('.bar-list-row')]
+    expect(bars).toHaveLength(3)
+    expect(bars.map(b => b.querySelector('.bar-list-value')!.textContent)).toEqual(['4', '2', '1'])
+    expect(chart.querySelector('.bar-list-label [data-state=UNKNOWN]')).toBeInTheDocument()
+    expect(chart.querySelector('.bar-list-label [data-state=ACCESS_REQUIRED]')).toBeInTheDocument()
+    await user.click(within(chart).getByRole('radio', { name: /Table/ }))
+    expect(within(screen.getByTestId('report-chart')).getByTestId('report-result')).toBeInTheDocument()
   })
 })

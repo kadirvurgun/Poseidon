@@ -364,7 +364,9 @@
       "defect_identity_missing": "Prázdnu poruchu nemožno uložiť: zadajte aspoň jeden údaj (napríklad číslo poruchy alebo dôsledok poruchy).",
       "defect_no_duplicate": "Toto číslo poruchy sa na tejto lodi už používa; zadajte iné číslo.",
       "invalid_reason": "Dôvod chýba alebo je neplatný; zadajte dôvod.",
-      "company_unavailable": "Vybraná spoločnosť sa nenašla alebo vám nie je dostupná."
+      "company_unavailable": "Vybraná spoločnosť sa nenašla alebo vám nie je dostupná.",
+      "already_signed": "Táto rola už podpísala aktuálnu revíziu záznamu.",
+      "master_appointment_required": "Podpis ako kapitán vyžaduje platné vymenovanie za kapitána pre túto loď."
     }
   },
   "code": {

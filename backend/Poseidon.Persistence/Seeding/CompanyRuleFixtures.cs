@@ -126,6 +126,8 @@ public static class CompanyRuleFixtures
              new("LONGEST", "6", CrewRestRulePolicy.Longest, null, null), new("GAP", "14", CrewRestRulePolicy.Gap, null, null), new("RECORD_AGE", "12", CrewRestRulePolicy.RecordAge, null, null), new("SHORTEST", "1", CrewRestRulePolicy.Shortest, null, null),
              new("COUNT_METHOD", CrewRestRulePolicy.FromDuty, CrewRestRulePolicy.CountMethod, null, null), new("COUNT_REFERENCE", "FICTIONAL guidance of the flag state, for testing only", CrewRestRulePolicy.CountReference, null, null)] },
         CompanyRulePolicy.SmsReview => CompanyRuleContent.Empty with { Title = "FICTIONAL interval of the Master's review", Basis = Basis, Items = [new("REVIEW", "FICTIONAL review of the safety management system", null, null, null, IntervalDays: 365)] },
+        // NP-10: how many failed scheduled runs in a row pause a report schedule (the product default is 5 without an approved rule).
+        CompanyRulePolicy.ReportSchedule => CompanyRuleContent.Empty with { Title = "FICTIONAL pause rule of report schedules for testing", Basis = Basis, MinimumPresent = 5 },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

@@ -27921,6 +27921,310 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/vessels/{vessel}/crew/work-rest/months": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRestMonth",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "assignmentId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewRestMonthView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/violations": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRestViolations",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewRestViolationView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/violations/export": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "CSV copy of the vessel's breach list for one month, evaluated with the reader's rights. Every copy is audited.",
+        "operationId": "CrewRestViolationExport",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/ledgers/{id}/export": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "CSV or PDF copy of one monthly rest-hour record with its day checks and signatures. Every copy is audited.",
+        "operationId": "CrewRestRecordExport",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/ledgers/{id}/signatures": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRestSignature",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewRestSignCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/exceptions": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRestExceptionSave",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewRestExceptionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/exceptions/{id}/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRestExceptionDecide",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewRestExceptionDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/vessels/{vessel}/watch-handovers": {
       "get": {
         "tags": [
@@ -41138,6 +41442,49 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/reporting/definitions/schedules/{id}/resume": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Starts a schedule the server paused (invalid owner or repeated failures). The owner, or a person with config.approve for another person's schedule. The next occurrence is after now.",
+        "operationId": "ReportScheduleResume",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportScheduleResumeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportScheduleDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/reporting/definitions/{id}/result": {
       "get": {
         "tags": [
@@ -41316,7 +41663,7 @@
         "tags": [
           "Poseidon.Api"
         ],
-        "summary": "Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; e-mail delivery is not configured.",
+        "summary": "Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; the server also produces them on its own schedule. A run of an e-mailed schedule records its delivery state.",
         "operationId": "ReportDueRunsProduce",
         "requestBody": {
           "content": {
@@ -85155,6 +85502,457 @@
           }
         }
       },
+      "CrewRestExceptionCommand": {
+        "required": [
+          "id",
+          "expectedVersion",
+          "assignmentId",
+          "periodStart",
+          "periodEnd",
+          "basis",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrewRestExceptionDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrewRestExceptionDto": {
+        "required": [
+          "id",
+          "assignmentId",
+          "periodStart",
+          "periodEnd",
+          "basis",
+          "reason",
+          "state",
+          "requestedByYou",
+          "requestedAt",
+          "decidedAt",
+          "decisionReason",
+          "revision",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "requestedByYou": {
+            "type": "boolean"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decisionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        }
+      },
+      "CrewRestMonthView": {
+        "required": [
+          "vesselId",
+          "month",
+          "member",
+          "ledger",
+          "grid",
+          "days",
+          "contentRevision",
+          "signatures",
+          "exceptions",
+          "ruleState",
+          "ruleReason",
+          "assessedAt",
+          "canWrite",
+          "canVerify",
+          "canSignAsSeafarer",
+          "canSignAsMaster",
+          "aligned",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "month": {
+            "type": "string"
+          },
+          "member": {
+            "$ref": "#/components/schemas/CrewMemberLabel"
+          },
+          "ledger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DutyLedgerDto"
+              }
+            ]
+          },
+          "grid": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            }
+          },
+          "contentRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "signatures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRestSignatureDto"
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRestExceptionDto"
+            }
+          },
+          "ruleState": {
+            "type": "string"
+          },
+          "ruleReason": {
+            "type": "string"
+          },
+          "assessedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "canVerify": {
+            "type": "boolean"
+          },
+          "canSignAsSeafarer": {
+            "type": "boolean"
+          },
+          "canSignAsMaster": {
+            "type": "boolean"
+          },
+          "aligned": {
+            "type": "boolean"
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CrewRestSignatureDto": {
+        "required": [
+          "id",
+          "role",
+          "contentRevision",
+          "current",
+          "signerName",
+          "signerIsYou",
+          "signedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "contentRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "signerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signerIsYou": {
+            "type": "boolean"
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "authorityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "appointmentCurrent": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "CrewRestSignCommand": {
+        "required": [
+          "expectedVersion",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrewRestUnknownRow": {
+        "required": [
+          "member",
+          "unknownDays",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/CrewMemberLabel"
+          },
+          "unknownDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "CrewRestViolationRow": {
+        "required": [
+          "member",
+          "day",
+          "state",
+          "reason",
+          "excepted",
+          "exceptionId"
+        ],
+        "type": "object",
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/CrewMemberLabel"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "excepted": {
+            "type": "boolean"
+          },
+          "exceptionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "CrewRestViolationView": {
+        "required": [
+          "vesselId",
+          "month",
+          "rows",
+          "unknown",
+          "exceptions",
+          "ruleState",
+          "ruleReason",
+          "truncated",
+          "assessedAt",
+          "canRequestException",
+          "canDecideException",
+          "exceptionBases",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "month": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRestViolationRow"
+            }
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRestUnknownRow"
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRestExceptionDto"
+            }
+          },
+          "ruleState": {
+            "type": "string"
+          },
+          "ruleReason": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "assessedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canRequestException": {
+            "type": "boolean"
+          },
+          "canDecideException": {
+            "type": "boolean"
+          },
+          "exceptionBases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CrewRoleAssessmentReference": {
         "type": "object",
         "properties": {
@@ -90903,6 +91701,51 @@
             "type": "boolean"
           },
           "sourceVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "Day": {
+        "required": [
+          "date",
+          "workSeconds",
+          "restSeconds",
+          "unknownSeconds",
+          "restPeriods",
+          "longestRestSeconds",
+          "state",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "workSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "restSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unknownSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "restPeriods": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "longestRestSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
             "type": "string"
           }
         }
@@ -126478,6 +127321,62 @@
           }
         }
       },
+      "PausedScheduleDto": {
+        "required": [
+          "scheduleId",
+          "definitionId",
+          "definitionName",
+          "ownerName",
+          "mine",
+          "pausedReason",
+          "pausedAt",
+          "consecutiveFailures",
+          "revision",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "definitionName": {
+            "type": "string"
+          },
+          "ownerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "pausedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consecutiveFailures": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        }
+      },
       "PaymentCommand": {
         "required": [
           "expectedVersion",
@@ -140378,7 +141277,10 @@
           "canShare",
           "canExport",
           "dueRuns",
-          "delivery"
+          "delivery",
+          "emailAddressVerified",
+          "canResumeOthers",
+          "pausedSchedules"
         ],
         "type": "object",
         "properties": {
@@ -140418,6 +141320,18 @@
           },
           "delivery": {
             "type": "string"
+          },
+          "emailAddressVerified": {
+            "type": "boolean"
+          },
+          "canResumeOthers": {
+            "type": "boolean"
+          },
+          "pausedSchedules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PausedScheduleDto"
+            }
           }
         }
       },
@@ -140735,7 +141649,9 @@
           "producedAt",
           "state",
           "failureCode",
-          "rowCount"
+          "rowCount",
+          "deliveryState",
+          "deliveryFailureCode"
         ],
         "type": "object",
         "properties": {
@@ -140779,6 +141695,18 @@
           "rowCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "deliveryState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "deliveryFailureCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -140833,6 +141761,12 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "emailDelivery": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -140848,7 +141782,12 @@
           "nextRunAt",
           "lastRunAt",
           "revision",
-          "version"
+          "version",
+          "emailDelivery",
+          "pausedReason",
+          "pausedAt",
+          "consecutiveFailures",
+          "retryAt"
         ],
         "type": "object",
         "properties": {
@@ -140898,8 +141837,48 @@
           "version": {
             "type": "integer",
             "format": "uint32"
+          },
+          "emailDelivery": {
+            "type": "boolean"
+          },
+          "pausedReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pausedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "consecutiveFailures": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "retryAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
+      },
+      "ReportScheduleResumeCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
       },
       "ReportSourceDto": {
         "required": [
@@ -156619,7 +157598,10 @@
         "type": "object",
         "properties": {
           "vesselId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "sourceId": {

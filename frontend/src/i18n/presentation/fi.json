@@ -364,7 +364,9 @@
       "defect_identity_missing": "Tyhjää vikaa ei voi tallentaa: anna vähintään yksi tieto (esimerkiksi vian numero tai vian seuraus).",
       "defect_no_duplicate": "Tämä vian numero on jo käytössä tällä aluksella; anna toinen numero.",
       "invalid_reason": "Perustelu puuttuu tai on virheellinen; kirjoita perustelu.",
-      "company_unavailable": "Valittua yritystä ei löytynyt tai se ei ole käytettävissäsi."
+      "company_unavailable": "Valittua yritystä ei löytynyt tai se ei ole käytettävissäsi.",
+      "already_signed": "Tämä rooli on jo allekirjoittanut kirjauksen nykyisen version.",
+      "master_appointment_required": "Päällikkönä allekirjoittaminen edellyttää voimassa olevaa päällikkönimitystä tähän alukseen."
     }
   },
   "code": {

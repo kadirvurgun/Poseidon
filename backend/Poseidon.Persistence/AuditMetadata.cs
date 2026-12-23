@@ -94,7 +94,7 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             CyberAsset { VesselId: null } or CyberRevision { VesselId: null } => "Tenant",
             CommandReceipt r when r.Action is "CyberCompanyAssetSave" or "CyberCompanyAssetState" => "Tenant",
             CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
-            TenantDefinition or ReportDefinition or ReportSchedule or ReportRun or TenantBranding => "Tenant",
+            TenantDefinition or ReportDefinition or ReportSchedule or ReportRun or ReportRunDelivery or TenantBranding => "Tenant",
             // OFF-09: tenant offline policy setting revisions.
             OfflinePolicySetting => "Tenant",
             // UXF-02: tenant AI feature switches.
@@ -470,6 +470,16 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             return new(dutyRevision.VesselId,dutyRevision.LedgerId,"CrewDutyLedgerRevision",null,dutyRevision.Revision,Fields(
                 Field("State",null,Closed(dutyRevision.State,Poseidon.Domain.CrewWorkRestPolicy.States)),Field("Segments",null,null,"ValuesWithheld"),
                 Field("Reason",null,null,"ValuesWithheld"),Field("Binding",null,"DeclaredUnverified")));
+        if(entry.Entity is CrewRestSignature restSignature)
+            return new(restSignature.VesselId,restSignature.LedgerId,"CrewRestSignature",null,restSignature.ContentRevision,Fields(
+                Field("Role",null,Closed(restSignature.Role,Poseidon.Domain.CrewRestRecordPolicy.SignatureRoles)),Field("Signer",null,null,"ValuesWithheld"),
+                // NP-04: which Master appointment signed (a reference, no person data), so the audit shows the appointment even after it ended.
+                Field("Authority",null,restSignature.AuthorityId is {} authority?authority.ToString("D"):"None"),Field("Binding",null,"OwnerReference")));
+        if(entry.Entity is CrewRestException restException)
+            return new(restException.VesselId,restException.Id,"CrewRestException",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,restException.Revision,Fields(
+                Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CrewRestRecordPolicy.ExceptionStates),Closed(restException.State,Poseidon.Domain.CrewRestRecordPolicy.ExceptionStates)),
+                Field("Basis",null,Closed(restException.Basis,Poseidon.Domain.CrewRestRecordPolicy.ExceptionBases)),Field("Period",null,null,"ValuesWithheld"),
+                Field("Reason",null,null,"ValuesWithheld"),Field("Binding",null,"OwnerReference")));
         if(entry.Entity is CrewEmergencyDuty emergencyDuty)
             return new(emergencyDuty.VesselId,emergencyDuty.Id,"CrewEmergencyDuty",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,emergencyDuty.Revision,Fields(
                 Field("Status",entry.State==EntityState.Added?null:Closed((string)entry.Property("Status").OriginalValue!,Poseidon.Domain.EmergencyRolePolicy.Statuses),Closed(emergencyDuty.Status,Poseidon.Domain.EmergencyRolePolicy.Statuses)),
@@ -1414,7 +1424,13 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("Design", null, null, "ValuesWithheld"))),
             ReportSchedule r => new(null, r.DefinitionId, "ReportSchedule", Before(), r.Revision, Fields(
                 Field("Revision", Before() is { } b ? Number(b) : null, Number(r.Revision)), Field("Cadence", null, Closed(r.Cadence, Poseidon.Domain.ReportDesignPolicy.Cadences)),
-                Field("Active", null, r.Active ? "True" : "False"))),
+                Field("Active", null, r.Active ? "True" : "False"), Field("EmailDelivery", null, r.EmailDelivery ? "True" : "False"),
+                // NP-10: a pause by the server (or its end) is audited with its closed reason and the failure count.
+                Field("PausedReason", null, r.PausedReason == null ? "None" : Closed(r.PausedReason, Poseidon.Domain.ReportDesignPolicy.PauseReasons)), Field("ConsecutiveFailures", null, Number(r.ConsecutiveFailures)))),
+            // NP-10: the e-mail delivery of a run; the closed state and attempt count only. No address is stored, so none is copied.
+            ReportRunDelivery d => new(null, d.RunId, "ReportRunDelivery", Before(), d.Revision, Fields(
+                Field("Revision", Before() is { } b ? Number(b) : null, Number(d.Revision)), Field("State", BeforeState(Poseidon.Domain.ReportDesignPolicy.DeliveryStates), Closed(d.State, Poseidon.Domain.ReportDesignPolicy.DeliveryStates)),
+                Field("Attempts", null, Number(d.Attempts)), Field("Recipient", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             // A stored run is append-only and bound to its definition (the resource); a retention removal keeps that binding as its before side.
             ReportRun r => new(null, r.DefinitionId, "ReportRun", null, null, Fields(
                 Field("Trigger", null, Closed(r.Trigger, Poseidon.Domain.ReportDesignPolicy.Triggers)), Field("State", null, Closed(r.State, Poseidon.Domain.ReportDesignPolicy.RunStates)),
@@ -2228,7 +2244,7 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
         "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodUpdate", "RiskMethodPublish", "RiskStarterCopy", "CrewCredentialDraftCreate", "CrewCredentialDraftWithdraw", "CrewCredentialDraftReview", "CrewCorrectionRequestCreate", "CrewCorrectionRequestDecide", "InboxNoticeMarkRead", "DueNoticeRuleSave", "DueNoticeRuleDecide", "NoticePreferenceSave", "PushSubscriptionSave", "PushSubscriptionRevoke",
-        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "CompanyRuleDiscard", "TenantDefinitionSave", "OfflinePolicyPropose", "OfflinePolicyDecide", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "TenantLogoSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "PermitSimopsReview", "SimopsReviewCreate", "SimopsReviewUpdate", "SimopsReviewSubmit", "SimopsReviewDecide", "SimopsReviewRevise", "SimopsReviewWithdraw", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
+        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "CompanyRuleDiscard", "TenantDefinitionSave", "OfflinePolicyPropose", "OfflinePolicyDecide", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportScheduleResume", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "TenantLogoSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "PermitSimopsReview", "SimopsReviewCreate", "SimopsReviewUpdate", "SimopsReviewSubmit", "SimopsReviewDecide", "SimopsReviewRevise", "SimopsReviewWithdraw", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw", "RewardRubricCreate", "RewardRubricDraftSave", "RewardRubricCommand", "RewardCatalogCreate", "RewardCatalogDraftSave", "RewardCatalogCommand", "RewardProgramSettingsSave", "RewardReviewOpen", "RewardReviewCommand", "RewardLedgerReverse", "RewardAwardCreate", "RewardAwardCommand", "RewardAppealCreate", "RewardAppealCommand", "IdeaSave", "IdeaSubmit", "IdeaEvaluate", "IdeaBenefitRecord", "IdeaImplement", "IdeaWithdraw", "RiskReviewDecide",

@@ -12,7 +12,7 @@ export type ExecutiveDashboard = { asOf: string; vesselId: string | null; vessel
 export type StandardReport = { id: string; datasetState: 'ACTIVE' | 'DATASET_NOT_ACTIVE'; columns: string[]; filters: string[]; periodField: string | null
   defaultPeriodDays: number | null; ownerModule: string; source: string }
 export type ReportLibrary = { items: StandardReport[]; vessels: AnalyticsVessel[]; canExport: boolean }
-export type ReportRow = { vesselId: string; sourceId: string; cells: (string | null)[]; withheld: string[] }
+export type ReportRow = { vesselId: string | null; sourceId: string; cells: (string | null)[]; withheld: string[] }
 export type ReportCoverage = { vessels: number; read: number; notCollected: number; unreadable: number; partial: boolean }
 export type ReportResult = { contractVersion: 'standard-reports.v1'; reportId: string; asOf: string; vesselId: string | null; from: string | null; to: string | null
   columns: string[]; rows: ReportRow[]; total: number; offset: number; limit: number; hasMore: boolean; coverage: ReportCoverage; basis: string }
@@ -79,7 +79,8 @@ export function decodeReportLibrary(x: unknown): ReportLibrary {
 }
 
 function decodeRow(r: unknown, columns: string[]) {
-  if (!object(r) || !exact(r, ['vesselId', 'sourceId', 'cells', 'withheld']) || !isGuid(r.vesselId) || !isGuid(r.sourceId) || !Array.isArray(r.cells) || !names(r.withheld)) fail()
+  // NP-10: a row of no vessel (office training item, company management review) carries vesselId null.
+  if (!object(r) || !exact(r, ['vesselId', 'sourceId', 'cells', 'withheld']) || !(r.vesselId === null || isGuid(r.vesselId)) || !isGuid(r.sourceId) || !Array.isArray(r.cells) || !names(r.withheld)) fail()
   const cells = r.cells as unknown[]
   // A withheld column never carries a value.
   if (cells.length !== columns.length || !cells.every(cell => cell === null || typeof cell === 'string') ||

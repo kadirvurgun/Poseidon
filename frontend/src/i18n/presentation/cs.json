@@ -364,7 +364,9 @@
       "defect_identity_missing": "Prázdnou závadu nelze uložit: zadejte alespoň jeden údaj (například číslo závady nebo důsledek poruchy).",
       "defect_no_duplicate": "Toto číslo závady se na této lodi již používá; zadejte jiné číslo.",
       "invalid_reason": "Důvod chybí nebo je neplatný; zadejte důvod.",
-      "company_unavailable": "Vybraná společnost nebyla nalezena nebo vám není dostupná."
+      "company_unavailable": "Vybraná společnost nebyla nalezena nebo vám není dostupná.",
+      "already_signed": "Tato role již podepsala aktuální revizi záznamu.",
+      "master_appointment_required": "Podpis jako kapitán vyžaduje platné jmenování kapitánem pro tuto loď."
     }
   },
   "code": {

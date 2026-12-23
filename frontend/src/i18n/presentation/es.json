@@ -364,7 +364,9 @@
       "defect_identity_missing": "No se puede guardar un defecto vacío: introduzca al menos un dato (por ejemplo, el número de defecto o la consecuencia del fallo).",
       "defect_no_duplicate": "Este número de defecto ya se usa en este buque; introduzca otro número.",
       "invalid_reason": "Falta el motivo o no es válido; indique un motivo.",
-      "company_unavailable": "La empresa elegida no se encontró o no está disponible para usted."
+      "company_unavailable": "La empresa elegida no se encontró o no está disponible para usted.",
+      "already_signed": "Este rol ya ha firmado la revisión actual del registro.",
+      "master_appointment_required": "Firmar como capitán requiere un nombramiento de capitán vigente para este buque."
     }
   },
   "code": {
