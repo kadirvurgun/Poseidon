@@ -5920,7 +5920,8 @@
       "ruleApproved": "Le contrôle utilise la règle de repos approuvée de la compagnie. Sans registre complet et vérifié, le résultat reste inconnu.",
       "rr_masterAppointment": "La signature du capitaine n'est acceptée que d'une personne ayant une nomination de capitaine en cours pour ce navire ; elle est enregistrée avec cette nomination.",
       "rr_appointment": "nomination",
-      "rr_appointmentEnded": "la nomination a pris fin depuis ; la signature reste valable"
+      "rr_appointmentEnded": "la nomination n'est plus en cours ; la signature reste valable",
+      "rr_appointmentNotRecorded": "nomination non enregistrée"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Exigences avec leur source, édition, applicabilité, contrôle et vérification. La page ne contient aucun texte légal et ne rend aucun verdict de conformité.",

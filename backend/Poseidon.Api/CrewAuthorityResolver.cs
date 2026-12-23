@@ -53,11 +53,12 @@ internal static class CrewAuthorityResolver
         return grants.Where(g => g != null && Grant(g, grants, g.VesselId, scope, now) && roles.Contains(g.RoleId.ToString("D"))).ToArray();
     }
 
-    // NP-04 (MLC 2006 A2.3.12, the record is endorsed by the master): the current appointments with this duty for this vessel, under any crew
-    // scope. Every grant passes the same checks as Resolve for its own scope (human, write attribution, active role context, valid and unique).
-    private static readonly string[] Scopes = [CredentialVerification, CompetenceAssessment, SafeManningDecision];
+    // NP-04 (MLC 2006 A2.3.12, the record is endorsed by the master): the current command appointments with this duty for this vessel. Only the
+    // SafeManningDecision scope holds the vessel's command appointment; a Master duty given only to verify credentials or assess competence does not
+    // endorse rest records (QA NP-04 follow-up). Same checks as Resolve (human, write attribution, active role context, valid and unique grant).
+    internal const string CommandScope = SafeManningDecision;
     internal static CrewAuthority[] ResolveDuty(FederationSettings settings, TrustedActor? actor, Guid vessel, string duty, DateTimeOffset now) =>
-        [.. Scopes.SelectMany(s => Resolve(settings, actor, vessel, s, now)).Where(g => g.Duty == duty).DistinctBy(g => g.Id).OrderBy(g => g.Id)];
+        [.. Resolve(settings, actor, vessel, CommandScope, now).Where(g => g.Duty == duty).OrderBy(g => g.Id)];
     // Whether the appointment a signature names is still provisioned and valid now (it was valid when it signed; an ended one does not undo the signature).
     internal static bool StillValidDuty(FederationSettings settings, Guid tenant, Guid actorId, Guid authorityId, Guid roleId, string duty, Guid vessel, DateTimeOffset now)
     {
@@ -66,7 +67,8 @@ internal static class CrewAuthorityResolver
         var grants = members[0].CrewAuthorities ?? [];
         if (grants.Length > 256) return false;
         var matches = grants.Where(g => g != null && g.Id == authorityId).ToArray();
-        return matches.Length == 1 && matches[0].RoleId == roleId && matches[0].Duty == duty && Grant(matches[0], grants, vessel, matches[0].Scope, now);
+        return matches.Length == 1 && matches[0].RoleId == roleId && matches[0].Duty == duty && Grant(matches[0], grants, vessel, CommandScope, now) &&
+            (members[0].RoleReferences ?? []).Contains(roleId.ToString("D"), StringComparer.OrdinalIgnoreCase);
     }
 
     // A recorded act stays current only while its appointment is still provisioned and valid.

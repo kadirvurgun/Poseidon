@@ -55,6 +55,7 @@ Records the work and rest periods of the crew as they happened and has another p
 - One person cannot have two records for the same time, not even on another vessel.
 - Do not write health information or the reason for an illness.
 - Signatures are recorded in the system, but the flag may still require the paper or approved record on board. Your duty to keep it remains.
+- Only a person with a current Master appointment for this vessel can sign as master. The signature keeps the appointment it was given under; if the appointment ends later, the signature stays valid and the record says the appointment has ended.
 
 ## If something goes wrong
 - **Check the person and the times:** periods must be in order, must not overlap, and must lie inside the record and in the past.

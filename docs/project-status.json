@@ -19222,7 +19222,8 @@
     "base": "integration/po-uat2-20261207@82e2228c",
     "phase_reports": ["docs/phases/NP-04.md", "docs/phases/NP-10.md"],
     "independent_qa": {"NP-04": "REJECT then findings fixed", "NP-10": "ACCEPT, medium findings fixed"},
-    "open": ["STD-03 dataset inactive (no owned evidence-gap record)", "compensatory rest not tracked", "NP-10 low QA findings", "15 locales machine-written, need native review"],
+    "open": ["STD-03 dataset inactive (no owned evidence-gap record)", "compensatory rest not tracked", "15 locales machine-written, need native review", "UAT profiles need an operator-provisioned Master appointment to sign as master"],
+    "follow_up_20261223": {"NP-04": "master signature requires a current Master appointment (stored + audited)", "NP-10": "PAUSED with reason for invalid owner, backoff + pause after N failures (REPORT_SCHEDULE_RULE, default 5), resume route; STD-07 catalog name; STD-06/09 limit after period filter", "previous_ci": {"commit": "32ba665a", "run": 51339935087, "conclusion": "success"}},
     "as_of": "2026-12-23"
   }
 }

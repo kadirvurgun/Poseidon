@@ -5920,7 +5920,8 @@
       "ruleApproved": "A verificação usa a regra de descanso aprovada da empresa. Sem registro completo e verificado, o resultado fica desconhecido.",
       "rr_masterAppointment": "A assinatura do comandante só é aceita de uma pessoa com nomeação de comandante vigente para este navio; ela é registrada com essa nomeação.",
       "rr_appointment": "nomeação",
-      "rr_appointmentEnded": "a nomeação terminou depois; a assinatura continua válida"
+      "rr_appointmentEnded": "a nomeação não está mais vigente; a assinatura continua válida",
+      "rr_appointmentNotRecorded": "nomeação não registrada"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisitos com fonte, edição, aplicabilidade, controle e verificação. A página não contém texto legal nem emite parecer de conformidade.",

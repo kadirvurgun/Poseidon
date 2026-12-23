@@ -96,7 +96,8 @@ namespace Poseidon.Persistence.Migrations
                     IF NOT EXISTS (SELECT 1 FROM hr."PersonAccounts" p WHERE p."TenantId" = NEW."TenantId" AND p."AccountId" = NEW."ActorId" AND p."PersonId" = NEW."SignerPersonId"
                         AND p."State" = 'Active' AND p."ApprovedBy" IS NOT NULL) THEN RAISE EXCEPTION 'person_link_required_to_decide'; END IF;
                     -- NP-04: a master signature names the Master appointment it was given under; a seafarer signature names none.
-                    IF (NEW."Role" = 'MASTER') <> (NEW."AuthorityId" IS NOT NULL AND NEW."AuthorityRoleId" IS NOT NULL AND NEW."AuthorityHash" IS NOT NULL) THEN RAISE EXCEPTION 'master_appointment_required'; END IF;
+                    IF NEW."Role" = 'MASTER' AND (NEW."AuthorityId" IS NULL OR NEW."AuthorityRoleId" IS NULL OR NEW."AuthorityHash" IS NULL OR NEW."AuthorityHash" !~ '^[0-9A-Fa-f]{64}$')
+                       OR NEW."Role" <> 'MASTER' AND (NEW."AuthorityId" IS NOT NULL OR NEW."AuthorityRoleId" IS NOT NULL OR NEW."AuthorityHash" IS NOT NULL) THEN RAISE EXCEPTION 'master_appointment_required'; END IF;
                     RETURN NEW;
                 END $$;
                 """);

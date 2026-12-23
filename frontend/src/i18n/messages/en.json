@@ -5920,7 +5920,8 @@
       "ruleApproved": "The check uses the approved rest rule of the company. Without a complete verified record the result stays unknown.",
       "rr_masterAppointment": "The master signature is accepted only from a person with a current Master appointment for this vessel; the signature is recorded with that appointment.",
       "rr_appointment": "appointment",
-      "rr_appointmentEnded": "the appointment has ended since; the signature stays valid"
+      "rr_appointmentEnded": "the appointment is no longer current; the signature stays valid",
+      "rr_appointmentNotRecorded": "appointment not recorded"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requirement records with their source, edition, applicability, control and verification. The page holds no legal text and gives no compliance verdict.",

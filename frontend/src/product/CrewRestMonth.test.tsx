@@ -93,7 +93,7 @@ it('keeps a verified record read-only, shows earlier signatures as earlier and o
   const appointment = screen.getByTestId('signature-appointment')
   expect(appointment.getAttribute('data-current')).toBe('false')
   expect(appointment.textContent).toContain('7a1d2c3e')
-  expect(appointment.textContent).toContain('the appointment has ended since')
+  expect(appointment.textContent).toContain('the appointment is no longer current')
   expect(screen.queryByRole('button', { name: 'Sign as seafarer' })).toBeNull()
   expect(screen.getByRole('link', { name: 'Download PDF' }).getAttribute('href')).toBe(`/api/v1/vessels/${vessel}/crew/work-rest/ledgers/${ledgerId}/export?format=pdf`)
   await user.click(screen.getByRole('button', { name: 'Sign as master' }))

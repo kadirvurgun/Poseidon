@@ -5920,7 +5920,8 @@
       "ruleApproved": "Az ellenőrzés a vállalat jóváhagyott pihenőidő-szabályát használja. Teljes, ellenőrzött nyilvántartás nélkül az eredmény ismeretlen marad.",
       "rr_masterAppointment": "A parancsnoki aláírást csak olyan személytől fogadjuk el, akinek érvényes parancsnoki kinevezése van erre a hajóra; az aláírás ezzel a kinevezéssel együtt kerül rögzítésre.",
       "rr_appointment": "kinevezés",
-      "rr_appointmentEnded": "a kinevezés azóta megszűnt; az aláírás érvényes marad"
+      "rr_appointmentEnded": "a kinevezés már nem érvényes; az aláírás érvényes marad",
+      "rr_appointmentNotRecorded": "kinevezés nincs rögzítve"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Követelmények forrással, kiadással, alkalmazhatósággal, ellenőrzéssel és igazolással. Az oldal nem tartalmaz jogszabályszöveget, és nem mond megfelelőségi ítéletet.",

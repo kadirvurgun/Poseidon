@@ -5920,7 +5920,8 @@
       "ruleApproved": "Kontrola používa schválené pravidlo odpočinku spoločnosti. Bez úplného overeného záznamu zostáva výsledok neznámy.",
       "rr_masterAppointment": "Podpis kapitána sa prijíma len od osoby s platným vymenovaním za kapitána pre túto loď; podpis sa ukladá s týmto vymenovaním.",
       "rr_appointment": "vymenovanie",
-      "rr_appointmentEnded": "vymenovanie medzitým skončilo; podpis zostáva platný"
+      "rr_appointmentEnded": "vymenovanie už neplatí; podpis zostáva platný",
+      "rr_appointmentNotRecorded": "vymenovanie nezaznamenané"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Záznamy požiadaviek so zdrojom, vydaním, použiteľnosťou, kontrolou a overením. Stránka neobsahuje právny text ani verdikt o súlade.",

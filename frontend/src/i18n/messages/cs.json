@@ -5920,7 +5920,8 @@
       "ruleApproved": "Kontrola používá schválené pravidlo odpočinku společnosti. Bez úplného ověřeného záznamu zůstává výsledek neznámý.",
       "rr_masterAppointment": "Podpis kapitána se přijímá jen od osoby s platným jmenováním kapitánem pro tuto loď; podpis se ukládá s tímto jmenováním.",
       "rr_appointment": "jmenování",
-      "rr_appointmentEnded": "jmenování mezitím skončilo; podpis zůstává platný"
+      "rr_appointmentEnded": "jmenování již neplatí; podpis zůstává platný",
+      "rr_appointmentNotRecorded": "jmenování nezaznamenáno"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Záznamy požadavků se zdrojem, vydáním, použitelností, kontrolou a ověřením. Stránka neobsahuje právní text ani verdikt o shodě.",

@@ -223,7 +223,7 @@ public static class CrewRestRecordEndpoints
             var rows = days.Select((d, i) => (IReadOnlyList<string?>)[StandardReports.Date(d.Date), grid[i], Hours(d.WorkSeconds), Hours(d.RestSeconds), Hours(d.UnknownSeconds),
                 d.RestPeriods.ToString(CultureInfo.InvariantCulture), Hours(d.LongestRestSeconds), d.State, d.Reason]).ToList();
             rows.AddRange(signatures.Select(s => (IReadOnlyList<string?>)["SIGNATURE", s.Role, s.Current ? "CURRENT" : "EARLIER_REVISION", s.ContentRevision.ToString(CultureInfo.InvariantCulture),
-                s.SignerName ?? "ACCESS_REQUIRED", s.SignedAt.ToString("O", CultureInfo.InvariantCulture), "", "", ""]));
+                s.SignerName ?? "ACCESS_REQUIRED", s.SignedAt.ToString("O", CultureInfo.InvariantCulture), Appointment(s), "", ""]));
             var header = $"vessel={vesselName};person={name};month={monthText};state={ledger.State};revision={ledger.Revision};rule={(rule == null ? why : "APPROVED")}";
             var csv = StandardReports.Csv(["day", "cells_00_to_24_half_hours", "work_hours", "rest_hours", "unknown_hours", "rest_periods", "longest_rest_hours", "state", "reason"], rows);
             return Results.File(Encoding.UTF8.GetBytes(Bom + StandardReports.CsvCell(header) + "\r\n" + csv), "text/csv; charset=utf-8", $"rest-hours-{monthText}.csv");
@@ -245,14 +245,17 @@ public static class CrewRestRecordEndpoints
         foreach (var role in CrewRestRecordPolicy.SignatureRoles)
         {
             var s = signatures.FirstOrDefault(x => x.Current && x.Role == role);
-            Add(30, 9, false, role == CrewRestRecordPolicy.Seafarer ? "Seafarer:" : "Master or person authorized by the master:");
-            Add(230, 9, false, s == null ? "NOT SIGNED for the current revision" : $"{s.SignerName ?? "ACCESS_REQUIRED"} at {s.SignedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC, content revision {s.ContentRevision}" + (s.AuthorityId is { } appointment ? $", appointment {appointment.ToString("D")[..8]}" : "")); y -= 12;
+            Add(30, 9, false, role == CrewRestRecordPolicy.Seafarer ? "Seafarer:" : "Master (current Master appointment):");
+            Add(230, 9, false, s == null ? "NOT SIGNED for the current revision" : $"{s.SignerName ?? "ACCESS_REQUIRED"} at {s.SignedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC, content revision {s.ContentRevision}" + (s.Role == CrewRestRecordPolicy.Master ? ", " + Appointment(s) : "")); y -= 12;
         }
         Add(30, 7, false, $"Produced {now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC by POSEIDON. The seafarer is entitled to a copy of this record (MLC A2.3.12).");
         return Results.File(SimplePdf.Document([lines]), "application/pdf", $"rest-hours-{monthText}.pdf");
     }
 
     internal const string MasterDuty = "Master", MasterAppointmentRequired = "master_appointment_required";
+    // Export text of the appointment a master signature names; a master signature from before NP-04 follow-up names none (never shown as compliant).
+    private static string Appointment(CrewRestSignatureDto s) => s.Role != CrewRestRecordPolicy.Master ? "" : s.AuthorityId is { } id
+        ? $"appointment {id.ToString("D")[..8]}{(s.AppointmentCurrent == false ? " (no longer current)" : "")}" : "APPOINTMENT_NOT_RECORDED";
     private static CrewAuthority[] MasterAppointments(HttpContext h, TrustedActor? actor, Guid vessel) =>
         CrewAuthorityResolver.ResolveDuty(h.RequestServices.GetRequiredService<FederationSettings>(), actor, vessel, MasterDuty, Now(h));
 

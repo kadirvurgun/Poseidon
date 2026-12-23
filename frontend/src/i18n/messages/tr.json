@@ -5920,7 +5920,8 @@
       "ruleApproved": "Kontrol, şirketin onaylı dinlenme kuralını kullanır. Eksiksiz ve doğrulanmış kayıt yoksa sonuç bilinmiyor kalır.",
       "rr_masterAppointment": "Kaptan imzası yalnız bu gemide geçerli bir kaptan (Master) ataması olan kişiden kabul edilir; imza o atamayla birlikte kaydedilir.",
       "rr_appointment": "atama",
-      "rr_appointmentEnded": "atama sonradan sona erdi; imza geçerli kalır"
+      "rr_appointmentEnded": "atama artık geçerli değil; imza geçerli kalır",
+      "rr_appointmentNotRecorded": "atama kaydedilmemiş"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Gereksinim kayıtları; kaynağı, sürümü, uygulanabilirliği, kontrolü ve doğrulamasıyla birlikte. Sayfada mevzuat metni yoktur ve uyum hükmü verilmez.",

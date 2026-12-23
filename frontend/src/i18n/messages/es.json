@@ -5920,7 +5920,8 @@
       "ruleApproved": "La comprobación usa la regla de descanso aprobada de la compañía. Sin un registro completo y verificado, el resultado queda desconocido.",
       "rr_masterAppointment": "La firma del capitán solo se acepta de una persona con un nombramiento de capitán vigente para este buque; se registra con ese nombramiento.",
       "rr_appointment": "nombramiento",
-      "rr_appointmentEnded": "el nombramiento terminó después; la firma sigue siendo válida"
+      "rr_appointmentEnded": "el nombramiento ya no está vigente; la firma sigue siendo válida",
+      "rr_appointmentNotRecorded": "nombramiento no registrado"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisitos con su fuente, edición, aplicabilidad, control y verificación. La página no contiene texto legal ni emite un dictamen de cumplimiento.",

@@ -5920,7 +5920,8 @@
       "ruleApproved": "檢查使用公司核准的休息規則。沒有完整且已核實的記錄時，結果保持未知。",
       "rr_masterAppointment": "船長簽名只接受在本船持有有效船長任命的人員；簽名會連同該任命一起記錄。",
       "rr_appointment": "任命",
-      "rr_appointmentEnded": "該任命此後已結束；簽名仍然有效"
+      "rr_appointmentEnded": "該任命已不再有效；簽名仍然有效",
+      "rr_appointmentNotRecorded": "未記錄任命"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "要求記錄及其來源、版本、適用性、控制與驗證。本頁不含法規原文，也不作合規結論。",

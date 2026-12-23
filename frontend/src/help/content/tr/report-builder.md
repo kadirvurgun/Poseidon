@@ -34,6 +34,7 @@ Hazır raporları veri kaynağı olarak kullanıp kendi raporunuzu oluşturur, k
 - **Hazır:** çalıştırma kaydedildi; açıp sonucu görebilirsiniz.
 - **E-posta: Gönderiliyor / Gönderildi / Gönderilemedi / E-posta yapılandırılmamış:** hazır raporun e-posta bildiriminin kayıtlı durumu. Gönderilemediyse nedeni yanında yazar (örneğin doğrulanmış e-posta yok).
 - **Zamanlama sahibinin artık geçerli bir hesabı yok:** sahibin hesabı kapandığı için rapor veri içermeden reddedildi.
+- **Duraklatıldı (nedeni yazar):** sunucu zamanlamayı duraklattı; çünkü sahibinin etkin hesabı yok, veri kaynağı yetkisi kalmadı ya da e-posta gönderilirken doğrulanmış e-postası yok, veya rapor art arda birkaç kez üretilemedi (kaç kez olacağını şirket kuralı belirler; onaylı kural yoksa 5). Her hatadan sonra bir sonraki deneme daha geç yapılır. Sahibi **Yeniden başlat**'a basar (veya zamanlamayı açık olarak kaydeder); şirket kurallarını onaylayan bir kişi başkasının duraklatılan zamanlamasını **Sunucunun duraklattığı zamanlamalar** listesinden yeniden başlatabilir. Rapor yine sahibinin o anki yetkileriyle üretilir.
 - Grafikte **Bilinmiyor** ve **Erişim gerekli** grupları ayrı çubuktur; sıfır sayılmaz.
 
 ## Yapamazsınız / dikkat

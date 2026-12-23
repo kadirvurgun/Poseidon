@@ -52,7 +52,13 @@ public sealed partial class DirectoryWorkspaceTests
         saved = await Accepted(client, $"{path}/ledgers/{ledger.Id}/state", new CrewPlanningStateCommand(saved.Version, "VERIFY", null));
 
         // Without a current Master appointment (none, another duty or an ended one) the master cannot sign.
-        foreach (var lacking in new[] { Array.Empty<CrewAuthority>(), [CrewGrant(CrewAuthorityResolver.SafeManningDecision, "DPA")], [ended] })
+        // QA NP-04: also a Master appointment of another vessel, one that starts later, one for another role context, and a Master duty given only to
+        // verify credentials (not the vessel's command appointment).
+        var elsewhere = masterAppointment with { Id = Guid.NewGuid(), VesselId = Guid.NewGuid() };
+        var later = masterAppointment with { Id = Guid.NewGuid(), ValidFrom = DateTimeOffset.UtcNow.AddHours(1) };
+        var otherRole = masterAppointment with { Id = Guid.NewGuid(), RoleId = Guid.NewGuid() };
+        var verifierOnly = CrewGrant(CrewAuthorityResolver.CredentialVerification, "Master");
+        foreach (var lacking in new[] { Array.Empty<CrewAuthority>(), [CrewGrant(CrewAuthorityResolver.SafeManningDecision, "DPA")], [ended], [elsewhere], [later], [otherRole], [verifierOnly] })
         {
             await As(master, lacking);
             Assert.False((await Read<CrewRestMonthView>(client, $"{path}/months?assignmentId={SeedVessel.Id}&month={monthText}")).CanSignAsMaster);
@@ -87,9 +93,21 @@ public sealed partial class DirectoryWorkspaceTests
             var row = await db.CrewRestSignatures.AsNoTracking().SingleAsync(s => s.LedgerId == ledger.Id && s.Role == CrewRestRecordPolicy.Master, Ct);
             Assert.Equal((masterAppointment.Id, masterAppointment.RoleId), (row.AuthorityId, row.AuthorityRoleId)); Assert.Equal(64, row.AuthorityHash?.Length);
         }
-        // A master signature without its appointment is refused also below the application.
+        // A master signature without its appointment, and a seafarer signature with one, are refused also below the application (same row otherwise).
         await using (var raw = Db())
-            await Assert.ThrowsAsync<Npgsql.PostgresException>(() => raw.Database.ExecuteSqlAsync($"""INSERT INTO crew."RestSignatures" ("TenantId","Id","VesselId","LedgerId","ContentRevision","Role","ActorId","SignerPersonId","SignedAt") SELECT "TenantId",{Guid.NewGuid()},"VesselId","LedgerId","ContentRevision"+1000,'MASTER',"ActorId","SignerPersonId","SignedAt" FROM crew."RestSignatures" WHERE "LedgerId"={ledger.Id} AND "Role"='MASTER'""", Ct));
+        {
+            var masterRow = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => raw.Database.ExecuteSqlAsync($"""INSERT INTO crew."RestSignatures" ("TenantId","Id","VesselId","LedgerId","ContentRevision","Role","ActorId","SignerPersonId","SignedAt") SELECT "TenantId",{Guid.NewGuid()},"VesselId","LedgerId","ContentRevision"+1000,'MASTER',"ActorId","SignerPersonId","SignedAt" FROM crew."RestSignatures" WHERE "LedgerId"={ledger.Id} AND "Role"='MASTER'""", Ct));
+            Assert.Contains(CrewRestRecordEndpoints.MasterAppointmentRequired, masterRow.MessageText);
+            var seafarerRow = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => raw.Database.ExecuteSqlAsync($"""INSERT INTO crew."RestSignatures" ("TenantId","Id","VesselId","LedgerId","ContentRevision","Role","ActorId","SignerPersonId","SignedAt","AuthorityId") SELECT "TenantId",{Guid.NewGuid()},"VesselId","LedgerId","ContentRevision"+1000,'SEAFARER',"ActorId","SignerPersonId","SignedAt",{Guid.NewGuid()} FROM crew."RestSignatures" WHERE "LedgerId"={ledger.Id} AND "Role"='SEAFARER'""", Ct));
+            Assert.Contains(CrewRestRecordEndpoints.MasterAppointmentRequired, seafarerRow.MessageText);
+        }
+        // The audit row of the master signature names the appointment (id only); the seafarer's names none.
+        await using (var audit = Db())
+        {
+            var rows = await audit.AuditEvents.AsNoTracking().Where(e => e.EntityType == "CrewRestSignature" && e.ResourceId == ledger.Id).Select(e => e.ChangeSummary ?? "").ToArrayAsync(Ct);
+            Assert.Contains(rows, r => r.Contains(masterAppointment.Id.ToString("D"), StringComparison.Ordinal));
+            Assert.Equal(1, rows.Count(r => r.Contains(masterAppointment.Id.ToString("D"), StringComparison.Ordinal)));
+        }
 
         // Audited copies.
         using (var csv = await client.GetAsync($"/api/v1/{path}/ledgers/{ledger.Id}/export?format=csv", Ct))

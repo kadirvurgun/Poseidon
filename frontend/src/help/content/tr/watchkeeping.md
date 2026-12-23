@@ -55,6 +55,7 @@ Mürettebatın gerçekleşen çalışma ve dinlenme sürelerini kaydeder ve baş
 - Aynı kişi için aynı saatlerde iki kayıt olamaz, başka bir gemide bile.
 - Sağlık bilgisi veya hastalık nedeni yazmayın.
 - İmzalar sistemde kaydedilir; ancak bayrak devleti gemide kâğıt veya onaylı kayıt isteyebilir. Bu yükümlülüğünüz sürer.
+- Kaptan olarak yalnız bu gemide geçerli bir kaptan (Master) ataması olan kişi imzalayabilir. İmza, verildiği atamayla birlikte saklanır; atama sonradan biterse imza geçerli kalır ve kayıtta atamanın sona erdiği yazar.
 
 ## Sorun olursa
 - **Kişiyi ve saatleri kontrol edin:** dilimler sıralı, çakışmasız, kaydın içinde ve geçmişte olmalıdır.

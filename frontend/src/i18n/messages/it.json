@@ -5920,7 +5920,8 @@
       "ruleApproved": "Il controllo usa la regola di riposo approvata della compagnia. Senza un registro completo e verificato il risultato resta sconosciuto.",
       "rr_masterAppointment": "La firma del comandante è accettata solo da una persona con una nomina di comandante valida per questa nave; viene registrata con tale nomina.",
       "rr_appointment": "nomina",
-      "rr_appointmentEnded": "la nomina è terminata in seguito; la firma resta valida"
+      "rr_appointmentEnded": "la nomina non è più valida; la firma resta valida",
+      "rr_appointmentNotRecorded": "nomina non registrata"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisiti con fonte, edizione, applicabilità, controllo e verifica. La pagina non contiene testo di legge e non esprime un giudizio di conformità.",

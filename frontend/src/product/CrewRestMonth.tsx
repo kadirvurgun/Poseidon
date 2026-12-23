@@ -6,7 +6,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { HrState, useHrData } from './hr-shared'
-import { crewPath, gridSegments, monthDays, monthEndMs, monthStartIso, planningCommand, restRecordApi, type Member, type RestDay, type RestException } from './crew-planning-api'
+import { crewPath, gridSegments, monthDays, monthEndMs, monthStartIso, planningCommand, restRecordApi, type Member, type RestDay, type RestException, type RestSignature } from './crew-planning-api'
 import { choices, hours, memberText, RecordState, say, showInstant, Steps, type Ctx } from './crew-planning-shared'
 
 // NP-04 (MLC 2006 Standard A2.3, STCW Code A-VIII/1): the monthly record of hours of rest of one seafarer in half-hour cells, the checks of every day under the approved company
@@ -91,9 +91,9 @@ function MonthBody({ ctx, view }: { ctx: Ctx; view: NonNullable<Awaited<ReturnTy
     <section aria-label={t.rr_signatures}><h3>{t.rr_signatures}</h3><p>{t.rr_signNote}</p><p className="config-hint" data-testid="master-appointment-note">{t.rr_masterAppointment}</p>
       <ul className="hr-list">{(['SEAFARER', 'MASTER'] as const).map(role => { const s = view.signatures.find(x => x.current && x.role === role); return <li key={role} data-signature={role}>
         {say(t, 'rr_role_' + role)}: {s ? <>{s.signerName ?? t.otherPerson}{s.signerIsYou && <> ({t.you})</>} · {showInstant(language, s.signedAt, t)}
-          {s.authorityId && <span data-testid="signature-appointment" data-current={String(s.appointmentCurrent)}> · {t.rr_appointment} {s.authorityId.slice(0, 8)}{s.appointmentCurrent === false && <> ({t.rr_appointmentEnded})</>}</span>}</> : <span data-state="unsigned">{t.rr_notSigned}</span>}</li> })}
+          <Appointment s={s} t={t}/></> : <span data-state="unsigned">{t.rr_notSigned}</span>}</li> })}
         {view.signatures.filter(s => !s.current).map(s => <li key={s.id} data-state="earlier">{say(t, 'rr_role_' + s.role)} · {t.rr_earlier} {s.contentRevision} · {showInstant(language, s.signedAt, t)}
-          {s.authorityId && <span data-testid="signature-appointment" data-current={String(s.appointmentCurrent)}> · {t.rr_appointment} {s.authorityId.slice(0, 8)}{s.appointmentCurrent === false && <> ({t.rr_appointmentEnded})</>}</span>}</li>)}</ul>
+          <Appointment s={s} t={t}/></li>)}</ul>
       {view.canSignAsSeafarer && <Button type="button" disabled={disabled} onClick={() => sign('SEAFARER')}>{t.rr_signSeafarer}</Button>}{' '}
       {view.canSignAsMaster && <Button type="button" disabled={disabled} onClick={() => sign('MASTER')}>{t.rr_signMaster}</Button>}
     </section>
@@ -167,4 +167,11 @@ export function RestViolationList({ ctx, people }: { ctx: Ctx; people: Member[] 
       {data.canRequestException && people.length > 0 && <ExceptionForm key={reload} ctx={ctx} people={people} bases={data.exceptionBases}/>}
     </>}
   </section>
+}
+
+// NP-04: the Master appointment a master signature was given under; a master signature without one (made before the rule) says so, never shown as fine.
+function Appointment({ s, t }: { s: RestSignature; t: Ctx['t'] }) {
+  if (s.role !== 'MASTER') return null
+  if (!s.authorityId) return <span data-testid="signature-appointment" data-current="unrecorded"> · {t.rr_appointmentNotRecorded}</span>
+  return <span data-testid="signature-appointment" data-current={String(s.appointmentCurrent)}> · {t.rr_appointment} {s.authorityId.slice(0, 8)}{s.appointmentCurrent === false && <> ({t.rr_appointmentEnded})</>}</span>
 }

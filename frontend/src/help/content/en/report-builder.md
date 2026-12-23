@@ -34,6 +34,7 @@ It uses the standard reports as data sources to build, save, share with roles an
 - **Ready:** the run was saved; open it to see the result.
 - **E-mail: Sending / Sent / Not sent / E-mail not configured:** the recorded state of the ready report's e-mail notice. When not sent, the reason is shown beside it (for example no verified e-mail).
 - **The schedule owner no longer has a current account:** the owner's account was closed, so the run was refused without data.
+- **Paused (reason shown):** the server paused the schedule because its owner has no active account, lost the right to the data source or has no verified e-mail while e-mail is sent, or because it failed several times in a row (the company rule sets how many; 5 without an approved rule). After each failure the next try waits longer. The owner presses **Start again** (or saves the schedule switched on); a person who approves company rules can also start another person's paused schedule from **Schedules the server paused**. The report is still produced with the owner's current rights.
 - In the chart, **Unknown** and **Access required** groups are their own bars; they are not counted as zero.
 
 ## What you cannot do / caution
