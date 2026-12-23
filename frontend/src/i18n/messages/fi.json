@@ -15570,7 +15570,8 @@
       "state_NOT_CONNECTED": "Moduulia ei ole vielä yhdistetty",
       "state_READ_ONLY": "Kiinteä",
       "state_HIDDEN": "Arvo ei näy sinulle",
-      "state_DIRTY": "Ei vielä lähetetty"
+      "state_DIRTY": "Ei vielä lähetetty",
+      "notActiveYet": "Hyväksytty, ei vielä käytössä"
     },
     "PermissionModule_copy": {
       "ai": "Tekoäly",

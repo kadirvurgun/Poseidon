@@ -15570,7 +15570,8 @@
       "state_NOT_CONNECTED": "Modul noch nicht angebunden",
       "state_READ_ONLY": "Fest",
       "state_HIDDEN": "Wert für Sie nicht sichtbar",
-      "state_DIRTY": "Noch nicht gesendet"
+      "state_DIRTY": "Noch nicht gesendet",
+      "notActiveYet": "Genehmigt, noch nicht aktiv"
     },
     "PermissionModule_copy": {
       "ai": "KI",

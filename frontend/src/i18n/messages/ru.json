@@ -15570,7 +15570,8 @@
       "state_NOT_CONNECTED": "Модуль ещё не подключён",
       "state_READ_ONLY": "Фиксированное",
       "state_HIDDEN": "Значение вам недоступно",
-      "state_DIRTY": "Ещё не отправлено"
+      "state_DIRTY": "Ещё не отправлено",
+      "notActiveYet": "Утверждено, ещё не действует"
     },
     "PermissionModule_copy": {
       "ai": "ИИ",

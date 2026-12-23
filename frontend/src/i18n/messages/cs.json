@@ -15570,7 +15570,8 @@
       "state_NOT_CONNECTED": "Modul zatím není připojen",
       "state_READ_ONLY": "Pevné",
       "state_HIDDEN": "Hodnota pro vás není viditelná",
-      "state_DIRTY": "Zatím neodesláno"
+      "state_DIRTY": "Zatím neodesláno",
+      "notActiveYet": "Schváleno, zatím neaktivní"
     },
     "PermissionModule_copy": {
       "ai": "AI",

@@ -172,7 +172,9 @@ export function HelpCenter({ language, access, online, navigation, onNavigate }:
       {/* Only the count is announced, not the whole list on every keystroke. */}
       <p className="help-center-count" role="status">{shown ? t.resultCount.replace('{{count}}', String(shown)) : t.noResults}</p>
       <div id={`${id}-results`}>
-        {query.trim() || module ? groups.filter(group => query.trim() || group.key === module).map(group => <section key={group.key} className="help-center-group" aria-labelledby={`${id}-g-${group.key}`}>
+        {module && !query.trim() && !groups.some(group => group.key === module) ? <div className="help-center-group-head">
+          <Button variant="ghost" onClick={() => pickModule(null)}><ArrowLeft aria-hidden="true"/>{t.allModules}</Button></div>
+          : query.trim() || module ? groups.filter(group => query.trim() || group.key === module).map(group => <section key={group.key} className="help-center-group" aria-labelledby={`${id}-g-${group.key}`}>
           <div className="help-center-group-head">
             {!query.trim() && <Button variant="ghost" onClick={() => pickModule(null)}><ArrowLeft aria-hidden="true"/>{t.allModules}</Button>}
             <h3 id={query.trim() ? `${id}-g-${group.key}` : `${id}-module`}>{group.label}</h3>
@@ -196,7 +198,8 @@ export function HelpCenter({ language, access, online, navigation, onNavigate }:
     {access === 'allowed' && <section className="help-center-manual" aria-labelledby={`${id}-manual`}>
       <h2 id={`${id}-manual`}>{t.manualTitle}</h2>
       <p>{t.manualBody}</p>
-      {showDraft && !userManualReviewed && <p className="help-guide-draft" role="note" data-testid="help-center-manual-draft">{t.manualDraft}</p>}
+      {/* Every reader is told the manual is not expert-reviewed yet (PO6-B hides only the per-card "Draft" badge from non-administrators). */}
+      {!userManualReviewed && <p className="help-guide-draft" role="note" data-testid="help-center-manual-draft">{t.manualDraft}</p>}
       {userManualOtherLocale(language) && <p role="note">{t.manualOtherLocales}</p>}
       {online ? <ul className="help-center-manual-downloads">{userManualDownloads(language).map(item => <li key={item.locale}>
         <a href={item.url} download={item.fileName} type="application/pdf" hrefLang={item.locale} data-testid={`help-center-manual-${item.locale}`}>

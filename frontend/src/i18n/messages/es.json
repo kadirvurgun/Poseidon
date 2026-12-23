@@ -15570,7 +15570,8 @@
       "state_NOT_CONNECTED": "Módulo aún no conectado",
       "state_READ_ONLY": "Fijo",
       "state_HIDDEN": "Valor no visible para usted",
-      "state_DIRTY": "Aún no enviado"
+      "state_DIRTY": "Aún no enviado",
+      "notActiveYet": "Aprobado, aún no activo"
     },
     "PermissionModule_copy": {
       "ai": "IA",

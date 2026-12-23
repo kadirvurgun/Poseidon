@@ -50,12 +50,22 @@ describe('help center', () => {
     expect(within(list).getAllByRole('link').map(link => link.textContent)).toEqual(['Job board'])
     // The "Draft" badge is for administrators; this reader holds no administration page.
     expect(within(list).queryByText('Draft')).toBeNull()
+    // QA PO6-B: every reader is still told that the manual is not expert-reviewed.
+    expect(screen.getByTestId('help-center-manual-draft')).toHaveTextContent('has not been reviewed by an expert')
     await userEvent.click(within(list).getByRole('button', { name: 'All modules' }))
     expect(window.location.search).toBe('')
     expect(within(list).getByRole('list', { name: 'Modules' })).toBeVisible()
     // D2: listing guides issues no API request.
     expect(fetcher).not.toHaveBeenCalled()
   }, 20000) // the first test of the file loads the guide modules cold
+
+  it('offers the way back for a module address without granted guides', async () => {
+    mount({}, '/app/help?module=settings')
+    const list = await screen.findByRole('region', { name: 'Page guides' }, guideLoad)
+    await userEvent.click(await within(list).findByRole('button', { name: 'All modules' }, guideLoad))
+    expect(window.location.search).toBe('')
+    expect(within(list).getByRole('list', { name: 'Modules' })).toBeVisible()
+  })
 
   it('shows the draft badge of an unreviewed guide to an administrator only', async () => {
     mount({ navigation: ready([...granted, { key: 'user-admin', href: '/app/user-admin' }]) }, '/app/help?module=fleet')

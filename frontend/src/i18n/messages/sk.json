@@ -15570,7 +15570,8 @@
       "state_NOT_CONNECTED": "Modul ešte nie je pripojený",
       "state_READ_ONLY": "Pevné",
       "state_HIDDEN": "Hodnota pre vás nie je viditeľná",
-      "state_DIRTY": "Zatiaľ neodoslané"
+      "state_DIRTY": "Zatiaľ neodoslané",
+      "notActiveYet": "Schválené, zatiaľ neaktívne"
     },
     "PermissionModule_copy": {
       "ai": "AI",

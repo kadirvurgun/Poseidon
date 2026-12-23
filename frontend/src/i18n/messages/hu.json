@@ -15570,7 +15570,8 @@
       "state_NOT_CONNECTED": "A modul még nincs csatlakoztatva",
       "state_READ_ONLY": "Rögzített",
       "state_HIDDEN": "Az érték Ön számára nem látható",
-      "state_DIRTY": "Még nincs elküldve"
+      "state_DIRTY": "Még nincs elküldve",
+      "notActiveYet": "Jóváhagyva, még nem aktív"
     },
     "PermissionModule_copy": {
       "ai": "MI",

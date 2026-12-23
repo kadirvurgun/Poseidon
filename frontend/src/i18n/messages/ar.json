@@ -15570,7 +15570,8 @@
       "state_NOT_CONNECTED": "الوحدة غير متصلة بعد",
       "state_READ_ONLY": "ثابت",
       "state_HIDDEN": "القيمة غير مرئية لك",
-      "state_DIRTY": "لم يُرسل بعد"
+      "state_DIRTY": "لم يُرسل بعد",
+      "notActiveYet": "معتمد، غير مفعّل بعد"
     },
     "PermissionModule_copy": {
       "ai": "الذكاء الاصطناعي",

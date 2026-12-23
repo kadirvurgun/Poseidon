@@ -15570,7 +15570,8 @@
       "state_NOT_CONNECTED": "模块尚未接入",
       "state_READ_ONLY": "固定",
       "state_HIDDEN": "您无权查看此值",
-      "state_DIRTY": "尚未提交"
+      "state_DIRTY": "尚未提交",
+      "notActiveYet": "已批准，尚未生效"
     },
     "PermissionModule_copy": {
       "ai": "AI",

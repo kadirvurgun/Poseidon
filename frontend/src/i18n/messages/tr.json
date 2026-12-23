@@ -15570,7 +15570,8 @@
       "state_NOT_CONNECTED": "Modül henüz bağlı değil",
       "state_READ_ONLY": "Sabit",
       "state_HIDDEN": "Değeri görme yetkiniz yok",
-      "state_DIRTY": "Henüz gönderilmedi"
+      "state_DIRTY": "Henüz gönderilmedi",
+      "notActiveYet": "Onaylandı, henüz etkin değil"
     },
     "PermissionModule_copy": {
       "ai": "Yapay zekâ",

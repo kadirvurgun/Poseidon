@@ -163,7 +163,7 @@ it('PO6-B shows the real state of a value that is ambiguous, blocked or unknown 
   fetcher.mockImplementation(async (url: string) => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
-    if (url.endsWith('parameter-inventory')) return json(inventory([row({ effective: state('AMBIGUOUS') }), row({ ordinal: 149, key: rows, effective: state('BLOCKED') }), row({ ordinal: 150, key: cross, effective: state('UNKNOWN') })]))
+    if (url.endsWith('parameter-inventory')) return json(inventory([row({ effective: state('AMBIGUOUS') }), row({ ordinal: 149, key: rows, effective: state('BLOCKED') }), row({ ordinal: 150, key: cross, valueType: 'BOOLEAN', unit: null, minimum: null, maximum: null, sourceDefault: 'false', effective: state('UNKNOWN') })]))
     if (url.endsWith('parameter-definitions')) return json(definitions)
     return json(page([]))
   })
@@ -175,6 +175,10 @@ it('PO6-B shows the real state of a value that is ambiguous, blocked or unknown 
     expect(badge, key).toHaveAttribute('data-tone', 'warning')
     expect(badge.textContent, key).toBe('Değer belirlenemedi')
   }
+  // QA PO6-B: a switch has no empty position, so an unknown on/off value is not drawn as "Kapalı"; it opens in the detailed form.
+  const unknownSwitch = settings.querySelector(`[data-parameter="${cross}"]`) as HTMLElement
+  expect(within(unknownSwitch).queryByRole('switch')).toBeNull()
+  expect(within(unknownSwitch).getByRole('button', { name: 'Ayrıntılı düzenle' })).toBeEnabled()
 })
 
 it('PO6-B sends changed values for approval from one sticky bar, with the reason asked in that step', async () => {
@@ -206,6 +210,28 @@ it('PO6-B sends changed values for approval from one sticky bar, with the reason
   }
   expect(await within(settings).findByText(/Onaya gönderilen: 2/)).toBeVisible()
   expect(within(settings).queryByText('Değişiklik: 2')).toBeNull()
+})
+
+it('PO6-B keeps a change uncertain when the session cannot be read, and sends it on retry', async () => {
+  const user = userEvent.setup()
+  const base = fetcher.getMockImplementation()!
+  let sessionDown = false
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => sessionDown && url.endsWith('auth/session') ? json({}, 503) : base(url, init))
+  open()
+  const settings = await screen.findByTestId('parameter-settings')
+  const input = within(settings).getByLabelText(parameterName(rows, 'tr'))
+  await user.clear(input); await user.type(input, '20000')
+  const bar = within(settings).getByRole('region', { name: 'Gönderilmemiş değişiklikler' })
+  await user.click(within(bar).getByRole('button', { name: 'Onaya gönder' }))
+  await user.type(within(bar).getByLabelText('Değişiklik gerekçesi'), 'Synthetic export limit change')
+  sessionDown = true
+  await user.click(within(bar).getByRole('button', { name: 'Onaya gönder' }))
+  const row = settings.querySelector(`[data-parameter="${rows}"]`) as HTMLElement
+  expect(await within(row).findByText('Bu değişikliğin sonucu belirsiz. “Tekrar dene”yi kullanın.')).toHaveAttribute('data-outcome', 'uncertain')
+  expect(posts).toHaveLength(0)
+  sessionDown = false
+  await user.click(within(bar).getByRole('button', { name: /Tekrar dene|Onaya gönder/ }))
+  await waitFor(() => expect(posts).toHaveLength(1))
 })
 
 it('PO6-B keeps an out-of-range value on the row, names it and sends nothing', async () => {

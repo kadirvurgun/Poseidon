@@ -336,6 +336,9 @@ it('PO6-B: an approved company value reads "Changed"; the default in use never r
   open()
   const settings = await screen.findByTestId('parameter-settings')
   expect(settings.querySelector(`[data-parameter="${key}"] [data-setting-state]`)).toHaveTextContent('Changed')
+  // QA PO6-B: an approved company value is not yet allowed for positive use; the row says it is not active yet.
+  expect(settings.querySelector(`[data-parameter="${key}"] [data-state="not-active"]`)).toHaveTextContent('Approved, not yet active')
+  expect(settings.querySelector('[data-parameter="rpt.export.rows"] [data-state="not-active"]')).toBeNull()
   expect(settings.querySelector('[data-parameter="rpt.export.rows"] [data-setting-state]')).toHaveTextContent('Default')
   const pending = settings.querySelector('[data-parameter="rpt.preview.rows"]') as HTMLElement
   expect(pending.querySelector('[data-setting-state]')).toHaveTextContent('Awaiting approval')

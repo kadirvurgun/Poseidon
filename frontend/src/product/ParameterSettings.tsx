@@ -8,7 +8,7 @@ import { ApiError, session as readSession, type Session } from './api'
 import { EnterpriseSearchField } from './EnterprisePatterns'
 import { CurrentValue, editable, filterGrid, uxCopy, type GridQuery } from './ParameterGrid'
 import { parameterApi, parseInteger, reasonValid, sendParameter, type Definition, type Inventory, type InventoryItem, type ParameterValue } from './parameter-api'
-import { defaultApplicable, formatDefault, groupLabel, groupOf, parameterDescription, parameterName, parseDefault, unitLabel } from './parameter-catalog'
+import { formatDefault, groupLabel, groupOf, parameterDescription, parameterName, unitLabel } from './parameter-catalog'
 import { RiskBadge, When, type Copy } from './parameter-view'
 import type { AdminCommand } from './user-admin-api'
 
@@ -45,12 +45,13 @@ export function SettingBadge({ item, c }: { item: InventoryItem; c: SettingsCopy
 
 /** A row the list can change in place: a tenant-wide whole number or switch without selector, open for this person, nothing pending. */
 export const inlineEditable = (item: InventoryItem, inventory: Pick<Inventory, 'canDraft'>) => editable(item, inventory) && !item.pendingChangeId &&
-  item.allowedScopes.includes('TENANT') && item.requiredSelectors.length === 0 && (item.valueType === 'INTEGER' || item.valueType === 'BOOLEAN')
-/** The value the control opens with: the value in effect, else the default for a switch (it has no empty position), else empty. */
+  item.allowedScopes.includes('TENANT') && item.requiredSelectors.length === 0 &&
+  // A switch has no empty position: it is offered in place only for a value in effect, so an unset or unknown value never reads as on or off.
+  (item.valueType === 'INTEGER' || item.valueType === 'BOOLEAN' && item.effective?.status === 'RESOLVED' && typeof item.effective.value === 'boolean')
+/** The value the control opens with: the value in effect, else empty (a switch is in place only for a value in effect). */
 export function startValue(item: InventoryItem): string {
   const e = item.effective
   if (e?.status === 'RESOLVED' && (typeof e.value === 'number' || typeof e.value === 'boolean')) return String(e.value)
-  if (item.valueType === 'BOOLEAN' && defaultApplicable(item)) return String(parseDefault(item.sourceDefault))
   return ''
 }
 export function draftValue(item: InventoryItem, raw: string): ParameterValue {
@@ -151,7 +152,11 @@ export function ParameterSettings({ t, lang, inventory: initial, definitions, qu
         }
       }
     } catch (e) {
-      for (const { item } of changed) next[item.key] ??= { state: 'refused', code: e instanceof ApiError ? e.code : 'network' }
+      // The session read failed before any command: a definite refusal (identity changed) refuses the new rows; a network or server
+      // failure leaves them uncertain. A command already uncertain keeps its idempotency key either way.
+      const definite = e instanceof ApiError && e.status >= 400 && e.status < 500, code = e instanceof ApiError ? e.code : 'network'
+      for (const { item } of changed) { const previous = outcomes[item.key]
+        next[item.key] ??= previous?.state === 'uncertain' ? previous : definite ? { state: 'refused', code } : { state: 'uncertain', code, command: undefined } }
     }
     if (!mounted.current) return
     setOutcomes(next); setSentCount(sent)
@@ -244,7 +249,9 @@ function SettingRow({ item, inventory, c, u, t, lang, raw, outcome, disabled, on
       {outcome && outcome.state !== 'sent' && <small role="alert" className="parameter-setting__error" data-outcome={outcome.state}>
         {outcome.code === 'pending_change_exists' ? t.code_pending_change_exists : outcome.state === 'uncertain' ? c.rowUncertain : c.rowRefused}</small>}
     </div>
-    <div className="parameter-setting__state">{dirty ? <Badge tone="warning" data-setting-state="DIRTY">{c.state_DIRTY}</Badge> : <SettingBadge item={item} c={c}/>}</div>
+    <div className="parameter-setting__state">{dirty ? <Badge tone="warning" data-setting-state="DIRTY">{c.state_DIRTY}</Badge> : <SettingBadge item={item} c={c}/>}
+      {/* An approved company value is not yet allowed for positive (safety) use until its owner verifies it; the row says so. */}
+      {!dirty && settingState(item) === 'CHANGED' && item.effective?.positiveUseAllowed === false && <small data-state="not-active">{c.notActiveYet}</small>}</div>
     <details className="parameter-setting__technical">
       <summary>{c.technical}</summary>
       <dl className="parameter-facts">

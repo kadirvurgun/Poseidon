@@ -15570,7 +15570,8 @@
       "state_NOT_CONNECTED": "मॉड्यूल अभी तक कनेक्ट नहीं हुआ",
       "state_READ_ONLY": "निश्चित",
       "state_HIDDEN": "यह मान आपको दिखाई नहीं देता",
-      "state_DIRTY": "अभी तक नहीं भेजा गया"
+      "state_DIRTY": "अभी तक नहीं भेजा गया",
+      "notActiveYet": "स्वीकृत, अभी सक्रिय नहीं"
     },
     "PermissionModule_copy": {
       "ai": "AI",
