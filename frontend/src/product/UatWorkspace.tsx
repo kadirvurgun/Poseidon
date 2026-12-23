@@ -15,6 +15,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { EntityGrid, type GridColumn, type GridCommand } from '../components/patterns'
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
+import { scenarioText } from '../lib/seed-text'
 
 // S11 WP-D DEV-074 (ship) / DEV-094 (tug) role UAT records. Facilitators record participant outcomes and findings;
 // another human attests a run. The summary compares human evidence to the human-agreed threshold; it is never a UAT
@@ -130,7 +131,7 @@ export function UatWorkspace() {
   const roles = route.scope === 'SHIP' ? catalog?.shipRoles ?? [] : catalog?.tugRoles ?? []
   type ScenarioRow = { id: string; journey: string; passProof: string; attestedRuns: number; passPercent: number | null }
   const scenarioRows: ScenarioRow[] = scenarios.map(s => { const o = summary?.gate.scenarios.find(x => x.scenarioId === s.id)
-    return { id: s.id, journey: s.journey, passProof: s.passProof, attestedRuns: o?.attestedRuns ?? 0, passPercent: o?.passPercent ?? null } })
+    return { id: s.id, journey: scenarioText(s.id, 'journey', s.journey, lang), passProof: scenarioText(s.id, 'passProof', s.passProof, lang), attestedRuns: o?.attestedRuns ?? 0, passPercent: o?.passPercent ?? null } })
   const scenarioColumns: GridColumn<ScenarioRow>[] = [
     { key: 'scenario', header: t.scenario, value: s => `${s.id} ${s.journey}`, cell: s => <><SystemValue value={s.id}/> {s.journey}</>, sortable: true, keep: true },
     { key: 'proof', header: t.passProof, value: s => s.passProof },

@@ -22,6 +22,7 @@ import { TrainingTypeLink, TrainingTypeSelect, trainingTypeSelectCopy, useTraini
 import type { TrainingTypeRef } from './training-types-api'
 import './ideas-risk.css'
 import './hr-talent.css'
+import { crewRoleText } from '../lib/crew-role'
 
 // HR-PARTIAL-SCREENS-20261207 (PO UAT U-01): position-definitions, training-plan, crew-qualification-review and crew-hr-dashboard.
 // 53.01 paragraph:102 (training.plan / training.record / training.verify) and paragraph:849. The server decides who sees and who may act;
@@ -246,7 +247,7 @@ function PositionSide({ startEditing, t, language, data, position, me, busy, sen
         <tbody>{data.vesselPositions.map(p => {
           const linkedHere = p.definitionId === position.id, other = p.definitionId && !linkedHere ? data.items.find(x => x.id === p.definitionId)?.code ?? t.otherPosition : null
           const expectedVersion = p.revision > 0 ? p.version : null
-          return <tr key={p.crewPositionId}><td>{p.vesselName}</td><td>{p.code}{p.rank ? ` · ${p.rank}` : ''}</td><td>{linkedHere ? position.code : other ?? t.notLinked}</td>
+          return <tr key={p.crewPositionId}><td>{p.vesselName}</td><td>{crewRoleText(p.code, p.rank, language as Locale)}</td><td>{linkedHere ? position.code : other ?? t.notLinked}</td>
             <td>{writable && (linkedHere ? <Button size="sm" variant="outline" disabled={busy} onClick={() => send('POST', `position-links/${p.crewPositionId}`, { expectedVersion, definitionId: null })}>{t.unlink}</Button>
               : position.state === 'Active' && <Button size="sm" variant="outline" disabled={busy} onClick={() => send('POST', `position-links/${p.crewPositionId}`, { expectedVersion, definitionId: position.id })}>{t.link}</Button>)}</td></tr>
         })}</tbody></table>}
@@ -324,7 +325,7 @@ function Training({ t, language, data, route, me, go, busy, send }: ViewProps<Tr
             columns={[
               { key: 'person', header: t.person, value: g => personName(t, g.person), sortable: true, filter: { kind: 'text' }, keep: true },
               { key: 'requirement', header: t.requirement, value: g => g.reference, sortable: true, filter: { kind: 'text' } },
-              { key: 'position', header: t.crewPosition, value: g => g.positionCode ?? t.notRecorded, sortable: true },
+              { key: 'position', header: t.crewPosition, value: g => g.positionCode ? crewRoleText(g.positionCode, null, language as Locale) : t.notRecorded, sortable: true },
               { key: 'reason', header: t.gapReason, value: g => g.reason, text: g => word(t, 'gr_', g.reason), cell: g => <Status t={t} prefix="gr_" code={g.reason}/>, sortable: true },
             ]}
             commands={data.capabilities.trainingPlan ? [{ key: 'plan', kind: 'custom', selection: 'one', label: t.planGap, disabledReason: () => busy ? t.saving : null, run: ([g]) => setCreating(g) }] : []}/>)
@@ -436,7 +437,7 @@ function Reviews({ t, language, data, route, me, go, busy, send }: ViewProps<Qua
         onOpen={show} create={data.capabilities.qualificationWrite && { label: t.openReview, blocked: busy ? t.saving : null, run: () => setOpening(true) }}
         toolbar={<div className="list-toolbar" role="group" aria-label={t.filters}><StateFilter t={t} route={route} values={reviewStates} prefix="rst_" go={go}/></div>}
         panel={opening ? <DefinitionPanel title={t.openReview} stage="draft" onClose={() => setOpening(false)} language={language as Locale} testId="hr-review-new"><OpenReviewForm t={t} busy={busy} onCancel={() => setOpening(false)} send={(m, p, b) => { setOpening(false); send(m, p, b) }}/></DefinitionPanel> : null}
-        columns={[{ key: 'person', header: t.person, value: x => personName(t, x.person), sortable: true }, { key: 'subject', header: t.subject, value: x => x.subject, sortable: true }, { key: 'position', header: t.positionDefinition, value: x => x.positionCode, cell: x => x.positionCode ?? t.notRecorded, sortable: true },
+        columns={[{ key: 'person', header: t.person, value: x => personName(t, x.person), sortable: true }, { key: 'subject', header: t.subject, value: x => x.subject, sortable: true }, { key: 'position', header: t.positionDefinition, value: x => x.positionCode ? crewRoleText(x.positionCode, null, language as Locale) : null, cell: x => x.positionCode ? crewRoleText(x.positionCode, null, language as Locale) : t.notRecorded, sortable: true },
           { key: 'state', header: t.state, value: x => x.state, text: x => word(t, 'rst_', x.state), cell: x => <Status t={t} prefix="rst_" code={x.state}/>, sortable: true }, { key: 'openedAt', header: t.openedAt, value: x => x.openedAt, cell: x => showInstant(language, x.openedAt), sortable: true }]}
         commands={[{ key: 'decide', kind: 'custom', selection: 'one', label: t.decide, hidden: x => !x.allowedActions.includes('Decide'), run: ([x]) => show(x) }]}/>
       {data.truncated && <p className="ir-note">{t.listTruncated}</p>}
@@ -459,7 +460,7 @@ function ReviewSide({ t, language, review, me, busy, send }: { t: HrTalentCopy; 
   return <aside className="ir-panel ir-side" aria-labelledby="qr-side-title">
     <h2 id="qr-side-title">{personName(t, review.person)} · {review.subject}</h2>
     <p><Status t={t} prefix="rst_" code={review.state}/></p>
-    <Facts rows={[[t.positionDefinition, review.positionCode], [t.openedBy, who(t, review.openedBy, me)], [t.openedAt, showInstant(language, review.openedAt)]]}/>
+    <Facts rows={[[t.positionDefinition, review.positionCode && crewRoleText(review.positionCode, null, language as Locale)], [t.openedBy, who(t, review.openedBy, me)], [t.openedAt, showInstant(language, review.openedAt)]]}/>
     {review.allowedActions.includes('Decide') ? <ReviewDecisionForm t={t} review={review} busy={busy} send={send}/>
  : (review.state === 'Open' || review.state === 'NeedsInfo') && <p className="ir-note">{review.openedBy === me ? t.notYourDecision : t.noDecideRight}</p>}
     <h3>{t.decisions}</h3>

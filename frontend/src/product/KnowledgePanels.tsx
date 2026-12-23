@@ -10,6 +10,7 @@ import { ApiError, session as readSession } from './api'
 import { fill } from './AnalyticsShell'
 import type { RuleKind } from './company-rule-api'
 import { ruleCopyOf, RuleLine, rulesHref, ruleWord } from './CompanyRuleParts'
+import { seedText } from '../lib/seed-text'
 import { planningCopy, RecordState, say, showInstant } from './crew-planning-shared'
 import { EnterpriseField, RefreshButton } from './EnterprisePatterns'
 import { openField, useFormRules } from './form-rules'
@@ -60,7 +61,7 @@ function Pulse({ p }: { p: Panel }) {
   if (!x) return <HrState t={v} loading={data.loading} error={data.error} retry={p.refresh}/>
   const label = (name: string) => ruleWord(v.rules, 'ar_' + name), shown = (s: Snapshot, n: number | null, unit = '') => s.state === 'UNAVAILABLE' || n === null ? <span data-state="unavailable">{v.notAvailable}</span> : n.toLocaleString(language) + unit
   return <><p className="technical-note">{v.cultureNote}</p><Method p={p} kind="SAFETY_CULTURE_METHOD" rule={x.method?.rule ?? null}/>
-    {x.method && <><p className="technical-note">{v.rules.minimumGroup}: {x.method.minimumReporters}</p><ul>{x.method.rule.items.map(i => <li key={i.key}><strong>{label(i.area ?? '')}</strong>: <bdi>{i.text}</bdi></li>)}</ul></>}
+    {x.method && <><p className="technical-note">{v.rules.minimumGroup}: {x.method.minimumReporters}</p><ul>{x.method.rule.items.map(i => <li key={i.key}><strong>{label(i.area ?? '')}</strong>: <bdi>{seedText(i.text)}</bdi></li>)}</ul></>}
     {x.canRefresh && x.method && x.nextStart && x.nextEnd ? <p><Button type="button" disabled={p.disabled} onClick={() => void p.cmd.run(knowledgeCommand('safety-culture-pulse/refresh', { id: crypto.randomUUID(), ruleId: x.method!.rule.id }))}>
       {fill(v.calculate, { period: span(p.language, x.nextStart, x.nextEnd) })}</Button></p> : x.blocker === 'period_already_published' && <p className="technical-note">{v.noNext}</p>}
     {x.snapshots.length === 0 ? <p role="status" data-state="empty">{v.empty}</p> : <div className="technical-table"><table className="pms-table"><caption>{v.hiddenValues}</caption><thead><tr><th scope="col">{v.period}</th>

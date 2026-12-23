@@ -409,7 +409,9 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
 // PO 16.12.2026: a view that carries the name of its page IS the page. It is what the page row opens (whenever the caller may open it) and is
 // not listed a second time under that row.
 export const pageNamedViews: ReadonlySet<string> = new Set(['fleet-dashboard', 'voyage-live', 'tug-command', 'ptw-center', 'risk-assessment', 'emergency-readiness', 'crew',
-  'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration', 'suppliers', 'emissions', 'emission-factors'])
+  'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration', 'suppliers', 'emissions', 'emission-factors',
+  // PO6-C (PO UAT 23.12.2026): "Gemi çalışma alanı" opened a page titled "Gemim"; the vessel workspace view now carries the page name.
+  'my-vessel'])
 
 const placementOrder: Record<MenuPlacement, number> = { page: 0, tab: 1, filter: 2, role: 3, action: 4, topbar: 5, mobile: 6 }
 /** Every view, sheet rows first, then the extra destinations. */

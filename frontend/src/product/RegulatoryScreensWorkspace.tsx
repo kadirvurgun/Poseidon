@@ -14,6 +14,7 @@ import { ListGrid } from './ListGrid'
 import { ContextLine, firstSentence, shortNotice } from './ContextLine'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
+import { planTopic } from '../lib/seed-text'
 import { DiffColumns, MatrixLegend } from '../components/insights'
 
 // SCREENS-COMPLIANCE-1: the 13.05 compliance, code library and change screens over one server read. A code library is the
@@ -151,8 +152,8 @@ function CoverageTable({ rows, ...view }: View & { rows: Coverage[] }) {
       <thead><tr><th scope="col">{c.clause}</th><th scope="col">{c.planned}</th><th scope="col">{c.recorded}</th><th scope="col">{say(language, 'APPLICABILITY')}</th></tr></thead>
       <tbody>{rows.map(r => <tr key={r.family + (r.clause ?? '')} data-family={r.family}>
         <th scope="row">{familyText(c, r.family)} {r.clause ?? (r.family === 'OTHER' || r.family === 'UNDECLARED' ? '' : `· ${c.clauseUnknown}`)}</th>
-        <td>{!r.planned.length ? c.noPlan : r.planned.map(p => <details key={p.id}><summary>{p.id} · {p.topic}</summary>
-          <dl><dt>{c.planControl}</dt><dd>{p.control}</dd><dt>{c.planEvidence}</dt><dd>{p.evidence}</dd><dt>{c.planGate}</dt><dd>{p.gate}</dd></dl><p className="technical-note"><SystemValue value={p.locator}/></p></details>)}</td>
+        <td>{!r.planned.length ? c.noPlan : r.planned.map(p => <details key={p.id}><summary>{p.id} · {planTopic(p.id, p.topic, language)}</summary>
+          <dl><dt>{c.planControl}</dt><dd><bdi lang="en">{p.control}</bdi></dd><dt>{c.planEvidence}</dt><dd><bdi lang="en">{p.evidence}</bdi></dd><dt>{c.planGate}</dt><dd><bdi lang="en">{p.gate}</bdi></dd></dl><p className="technical-note"><SystemValue value={p.locator}/></p></details>)}</td>
         <td data-state={r.recorded ? 'VALUE' : 'UNKNOWN'}>{!r.recorded ? c.noneRecorded : <><strong>{r.recorded}</strong><ul className="technical-note">{r.lifecycle.map(x => <li key={x.key}>{lifecycleText(language, x.key)}: {x.count}</li>)}</ul></>}</td>
         <td data-state={r.applicability?.length ? 'VALUE' : 'UNKNOWN'}>{r.applicability === null ? stateText(view, view.data.assessment.state) : !r.applicability.length ? '—' :
           <ul className="technical-note">{[...r.applicability, ...r.binding ?? []].map(x => <li key={x.key}>{stateText(view, x.key)}: {x.count}</li>)}</ul>}</td>

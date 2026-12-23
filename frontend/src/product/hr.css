@@ -17,3 +17,11 @@
 .hr-tree { padding-inline-start: 1.25rem; display: grid; gap: 0.5rem; }
 /* The chosen view of the people pages: the outline button keeps its surface, so the chosen one needs its own readable colours. */
 .enterprise-shell.hr-workspace button[data-slot="button"][aria-current="page"] { background: color-mix(in srgb, var(--primary) 12%, var(--card)); border-color: var(--primary); color: var(--primary); }
+/* PO6-C (PO UAT 23.12.2026, environmental-ops): the "Add amount" button of a record book stretched to the height of the amount
+   rows of its grid row (82 px). The amounts are one column of rows and the button keeps its own height at the start. */
+.hr-form form > fieldset[data-field="amounts"]:not(.enterprise-form-grid) { grid-template-columns: minmax(0, 1fr); }
+.hr-form form > fieldset[data-field="amounts"]:not(.enterprise-form-grid) > [data-slot="button"] { align-self: start; justify-self: start; }
+/* PO6-C (PO UAT 23.12.2026, tenant-configuration/rules): the rule detail scrolled sideways because its single grid column took the
+   width of the longest item code. The column may shrink to the page and long codes and texts wrap. */
+.parameter-cards[data-testid="company-rule-detail"] { grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+.parameter-cards[data-testid="company-rule-detail"] :is(h3, h4, p, li, dd, bdi, code) { overflow-wrap: anywhere; min-inline-size: 0; }

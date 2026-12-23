@@ -27,6 +27,7 @@ import { tugFleetApi, type TugFleetVessel } from './tug-api';
 import { tugLabel } from './tug-labels';
 import { openField, useFormRules } from './form-rules';
 import { useLeaveGuard } from './use-leave-guard';
+import { JobNumber } from './TugJobNumber';
 
 // S10 WP-B screens: DEV-091 tug-operation-history (13.02 screen 185), DEV-092 tug-operations-offline (Tug Ops offline
 // queue) and DEV-119 tug-demo-journey. Server authority only: nothing here starts, releases, verifies or resolves on
@@ -106,7 +107,7 @@ function HistoryPanel({ vessel, job, t, offline, language }: { vessel: string; j
   const tugs = vessel ? names.directory?.tugs ?? [] : fleet, picked = items.find(i => i.jobId === open) ?? null;
   const columns: GridColumn<HistoryItem>[] = [
     { key: 'vessel', header: operationCopy(language).vessel, value: i => tugName(i.vesselId), sortable: true, filter: occurring(items, i => tugName(i.vesselId), v => v) },
-    { key: 'job', keep: true, header: t.job, value: i => [i.jobNumber, i.assistedVessel].filter(Boolean).join(' · '), sortable: true, cell: i => <span><strong>{i.jobNumber}</strong>{i.assistedVessel && <> · {i.assistedVessel}</>}</span> },
+    { key: 'job', keep: true, header: t.job, value: i => [i.jobNumber, i.assistedVessel].filter(Boolean).join(' · '), sortable: true, cell: i => <span><strong><JobNumber value={i.jobNumber}/></strong>{i.assistedVessel && <> · {i.assistedVessel}</>}</span> },
     { key: 'type', header: tugFleetCopy(language).jobType, value: i => i.jobType === null ? null : tugLabel(i.jobType, language), sortable: true },
     { key: 'at', header: t.when, value: i => i.at, sortable: true, cell: i => <DateTimeText value={i.at}/> },
     { key: 'outcome', keep: true, header: t.outcome, value: i => i.outcome, text: i => label(t, 'state_' + i.outcome), sortable: true, cell: i => <Tone state={i.outcome} t={t}/> },

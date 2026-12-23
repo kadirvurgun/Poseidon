@@ -29,6 +29,9 @@ import { useLeaveGuard } from './use-leave-guard';
 import { FieldError, RecordFacts, RecordForm, RecordFormActions, RecordFormSection, fieldErrorText, invalidProps, patternText, useFormAttempt, usePatternText, type FieldSize, type RecordFact } from '../components/patterns';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { TugJobGrid } from './TugFleet';
+import { tugJobStateLabel } from './TugJobLifecycle';
+import { tugJobStates, type TugJobState } from './tug-api';
+import { codeWord } from '../lib/code-label';
 import { DailyLogGrid, DrydockGrid } from './TugRecordGrids';
 import { RecordHead } from './OperationRecordView';
 import { safetyTugFleetApi, type DrydockRow, type LogRow } from './safety-tug-fleet-api';
@@ -233,8 +236,11 @@ type NewProps = PanelProps & { language: AppLocale; nav: RecordProps['nav']; can
 
 // ---- DEV-089 towage execution ----
 function JobPanel({ data, vessel, t, disabled, offline, run, open }: PanelProps & { data: JobView; open: (id: string) => void }) {
+  const [language] = useAppLanguage();
+  // PO6-C: the job state in the words of the tug job lifecycle ("Submitted" was printed raw).
+  const jobState = (tugJobStates as readonly string[]).includes(data.jobStatus) ? tugJobStateLabel(data.jobStatus as TugJobState, language) : codeWord(data.jobStatus, language);
   return <section aria-label={t.startGate}>
-    <p>{t.job}: <strong>{data.jobNumber}</strong> · {data.jobStatus}</p>
+    <p>{t.job}: <strong>{data.jobNumber}</strong> · <span data-state={data.jobStatus}>{jobState}</span></p>
     {data.tugs.length === 0 && <p role="status">{t.noAssignedTugs}</p>}
     {data.tugs.map(g => <StartGatePanel key={g.tugId} gate={g} job={data.jobId} vessel={vessel} t={t} disabled={disabled || offline} run={run} open={open}/>)}
   </section>;

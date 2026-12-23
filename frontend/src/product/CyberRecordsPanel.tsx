@@ -19,6 +19,7 @@ import { useOnline } from './UatWorkspace'
 import './hr.css'
 import { presentTitle } from '../lib/synthetic-text'
 import { SystemValue } from '../components/CodeLabel'
+import { seedText } from '../lib/seed-text'
 
 // SCREENS-CYBER (63.06): the records behind cyber-control, cyber-incident and the company inventory. Every value is a declaration of a
 // named account. Nothing here scans, isolates or releases a system, and no state has a "secure" colour. Every decision names the company rule it was made with.
@@ -179,7 +180,7 @@ function Controls({ ctx }: { ctx: View }) {
 function Required({ ctx, list }: { ctx: View; list: RequiredList | null }) {
   const c = ruleCopyOf(ctx.language)
   return list && <details><summary>{c.kind_CYBER_REQUIRED_CONTROLS}</summary><Facts items={[[c.recoveryMinutes, list.recoveryMinutes], [c.dataLossMinutes, list.dataLossMinutes], [c.oldest, list.periodMonths]]}/>
-      <ul>{list.rule.items.map(i => <li key={i.key}><SystemValue value={i.key}/> <bdi>{i.text}</bdi> · {ruleWord(c, 'ar_' + i.area)}</li>)}</ul></details>
+      <ul>{list.rule.items.map(i => <li key={i.key}><SystemValue value={i.key}/> <bdi>{seedText(i.text)}</bdi> · {ruleWord(c, 'ar_' + i.area)}</li>)}</ul></details>
 }
 // CYP-006: a restore test happens outside this product. One person declares its times and result, another person checks them.
 function RestoreTests({ ctx }: { ctx: View }) {
@@ -279,7 +280,7 @@ function CaseStepForm({ ctx, incident: x, list, action }: { ctx: View; incident:
     return <HrForm t={v} id={'triage-' + x.id} label={v.a_TRIAGE} submit={v.save} disabled={ctx.disabled} fields={[...(scale ? [pick(v, 'severity', severities, scale.id === x.severityRule?.id ? x.severity : 'UNASSESSED')] : []),
       { ...pick(v, 'safetyImpact', impacts, x.safetyImpact), hint: v.claimHint }, pick(v, 'privacyImpact', privacyImpacts, x.privacyImpact), reason(v)]}
       onSubmit={y => { const severity = y.severity ?? 'UNASSESSED'; decide({ ...y, severity, ruleId: severity === 'UNASSESSED' ? null : scale?.id ?? null }) }}>
-      <RuleLine rule={scale} kind="CYBER_SEVERITY_SCALE" language={ctx.language} go={ctx.go}/>{scale && <ul>{scale.items.map(i => <li key={i.key}>{word(v, i.area)}: <bdi>{i.text}</bdi></li>)}</ul>}</HrForm> }
+      <RuleLine rule={scale} kind="CYBER_SEVERITY_SCALE" language={ctx.language} go={ctx.go}/>{scale && <ul>{scale.items.map(i => <li key={i.key}>{word(v, i.area)}: <bdi>{seedText(i.text)}</bdi></li>)}</ul>}</HrForm> }
   if (action === 'RECORD_RESTORATION') return <RestorationForm ctx={ctx} incident={x} list={list}/>
   // Confirmed personal data stay confirmed; only a new assessment changes them.
   if (action === 'REQUEST_CLOSURE') return prepare(closingAreas, [pick(v, 'privacyImpact', x.privacyImpact === 'CONFIRMED' ? ['CONFIRMED'] : ['CONFIRMED', 'NONE_IDENTIFIED'], x.privacyImpact === 'CONFIRMED' || x.privacyImpact === 'NONE_IDENTIFIED' ? x.privacyImpact : null)])
