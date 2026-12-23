@@ -34,3 +34,9 @@ Branch `integration/uat-20261224` from `origin/integration/po-uat2-20261207` (c3
 - vitest full: 5953/5964 on the first run; 3 real failures fixed (permission texts, seed text, CSS test), the other 8 were 5 s timeouts under load and pass when run again. code-option-labels NONE test is timing sensitive (5.4 s).
 - API/Persistence PostgreSQL tests: DEFERRED to CI (Docker not touched).
 - Independent QA of the conflict resolutions: ACCEPT_WITH_FIXES; fixes applied (CSS test, plan topic fallback, duplicate import, ship-record bar problems). Open: audit sort note wording vs the PO6-D loaded window; duplicate company-rule overflow CSS (hr.css/parameter.css) and a dead PO6-C amounts fieldset rule.
+
+## Offline shell budget (integration/uat-20261224-final)
+- CI of PR #87 (runs 51430220308/51430242996), frontend-and-browser, "Build frontend and real API": `offline_shell_inventory_invalid` (frontend/scripts/offline-shell-build.ts). The merged offline manifest was 33,886,835 bytes (32.3 MiB, 38 entries) and the total limit was 32 MiB; no file was over 8 MiB.
+- Decision (coordinator): total budget raised to 40 MiB, per-file limit unchanged at 8 MiB. The 17 offline language catalogs stay precached, so a crew working offline keeps its own language; leaving the non-TR/EN catalogs out would break those users. The one-time install cost is accepted.
+- Follow-up: split the precache so that only the catalog of the user's selected language is precached.
+- Local: npm run build exit 0; offline-shell-build tests 35/35 (new assertions: 40 MiB passes, over 40 MiB refused); eslint 0.

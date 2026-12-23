@@ -3,7 +3,7 @@ import { webcrypto } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it, vi } from 'vitest'
-import { versionOfflineShell, type StaticArtifact } from './offline-shell-build'
+import { offlineShellTotalBudget, versionOfflineShell, type StaticArtifact } from './offline-shell-build'
 
 const template = readFileSync(fileURLToPath(import.meta.url).replace(/scripts[\\/]offline-shell-build\.test\.ts$/, 'public/offline-shell.js'), 'utf8')
 const fixtures: StaticArtifact[] = [
@@ -170,6 +170,11 @@ describe('public offline shell build and safe update lifecycle', () => {
     expect(() => source([fixtures[0]])).toThrow('offline_shell_inventory_invalid')
     expect(() => versionOfflineShell(template.replace("'__POSEIDON_STATIC_BUILD__'", "'bad'"), fixtures)).toThrow('offline_shell_template_invalid')
     expect(() => source([fixtures[0], { fileName: 'assets/large.js', bytes: new Uint8Array(8 * 1024 * 1024 + 1) }])).toThrow('offline_shell_inventory_invalid')
+    // UAT 24.12: 40 MiB in total so the 17 offline language catalogs stay precached; the per-file limit stays 8 MiB.
+    expect(offlineShellTotalBudget).toBe(40 * 1024 * 1024)
+    const chunk = (n: number) => ({ fileName: `assets/part-${n}.js`, bytes: new Uint8Array(7 * 1024 * 1024) })
+    expect(() => source([...fixtures, chunk(1), chunk(2), chunk(3), chunk(4), chunk(5)])).not.toThrow()
+    expect(() => source([...fixtures, chunk(1), chunk(2), chunk(3), chunk(4), chunk(5), chunk(6)])).toThrow('offline_shell_inventory_invalid')
   })
   it('precaches only integrity-checked public bytes without credentials or forcing current tabs', async () => {
     const h = harness(); await h.lifecycle('install')
