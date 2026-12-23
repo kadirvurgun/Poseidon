@@ -84,7 +84,7 @@ public sealed class CopilotPolicyTests
     }
 
     [Fact]
-    public void No_group_holds_health_crew_safety_report_or_security_records() => Assert.Equal(["DOCUMENTS", "CERTIFICATES", "MAINTENANCE", "VOYAGES", "CARGO", "LEARNING"], CopilotPolicy.Groups);
+    public void No_group_holds_health_crew_safety_report_or_security_records() => Assert.Equal(["DOCUMENTS", "CERTIFICATES", "MAINTENANCE", "VOYAGES", "CARGO", "LEARNING", "TASKS"], CopilotPolicy.Groups);
 
     // UAT5-COPILOT-MODEL: the model of the answer service.
     [Fact]

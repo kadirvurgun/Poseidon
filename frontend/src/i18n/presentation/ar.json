@@ -360,7 +360,9 @@
       "authority_not_current": "لا تملك تعيين التحقق من الوثائق المذكور حاليًا.",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "defect_identity_missing": "لا يمكن حفظ عطل فارغ: أدخل معلومة واحدة على الأقل (مثل رقم العطل أو عاقبة العطل).",
+      "defect_no_duplicate": "رقم العطل هذا مستخدم بالفعل على هذه السفينة؛ أدخل رقمًا آخر."
     }
   },
   "code": {

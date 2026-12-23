@@ -14,10 +14,12 @@ export type RiskStarter = { code: string; kind: typeof starterKinds[number]; ver
 export type RiskStarterCopy = { id: string; starterCode: string; starterVersion: string; targetKind: typeof starterKinds[number]; targetId: string; targetCode: string | null; targetRevision: number | null
   targetStatus: string | null; actorId: string; copiedAt: string }
 export type RiskStarterList = { items: RiskStarter[]; copies: RiskStarterCopy[]; canCopyMethods: boolean; canCopyTemplates: boolean; qualification: string }
-const starter0 = rec<RiskStarter>({ code: text, kind: one(starterKinds), version: text, title: text, workType: text, sourceNotes: arr(long, 20), likelihoods: int, severities: int, hazardCount: int,
+// PO6-A: a matrix starter has no work type; the server sends an empty text for it, a template always names one.
+const workType: Check<string> = (v): v is string => typeof v === 'string' && v.length <= 1024
+const starter0 = rec<RiskStarter>({ code: text, kind: one(starterKinds), version: text, title: text, workType, sourceNotes: arr(long, 20), likelihoods: int, severities: int, hazardCount: int,
   method: nul(content), template: nul(content) })
 // The preview is the content of its own kind, and every starter says it is a proposal.
-const starter: Check<RiskStarter> = (v): v is RiskStarter => starter0(v) && (v.kind === 'METHOD' ? v.method !== null && v.template === null : v.template !== null && v.method === null) && v.sourceNotes.length > 0
+const starter: Check<RiskStarter> = (v): v is RiskStarter => starter0(v) && (v.kind === 'METHOD' ? v.method !== null && v.template === null : v.template !== null && v.method === null && v.workType.length > 0) && v.sourceNotes.length > 0
 export const copyShape = rec<RiskStarterCopy>({ id: guid, starterCode: text, starterVersion: text, targetKind: one(starterKinds), targetId: guid, targetCode: nul(text), targetRevision: nul(int),
   targetStatus: nul(text), actorId: guid, copiedAt: time })
 const list0 = rec<RiskStarterList>({ items: arr(starter, 50), copies: arr(copyShape, 500), canCopyMethods: bool, canCopyTemplates: bool, qualification: text })

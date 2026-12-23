@@ -2506,7 +2506,9 @@
       "r_SEVERITY_POLICY_BLOCKING": "Şirket şiddet politikasına göre engeller",
       "r_SEVERITY_POLICY_REVIEW": "Şirket şiddet politikasına göre inceleme gerekir",
       "r_SEVERITY_POLICY_UNCONFIGURED": "Şiddet politikası yok – inceleme gerekir",
-      "r_CLOSURE_WAITING_SECOND_PERSON": "Olayı tek bir kişi kapattı; ikinci bir kişinin onaylaması gerekiyor"
+      "r_CLOSURE_WAITING_SECOND_PERSON": "Olayı tek bir kişi kapattı; ikinci bir kişinin onaylaması gerekiyor",
+      "steps": "Bu kayıtta yapabileceğiniz adımlar",
+      "workInvestigation": "İncelemeyi aç"
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Operasyon ve hazırlık",
@@ -6180,7 +6182,9 @@
       "code_port_not_in_list": "Bu liman, şirketin onaylı liman listesinde yok.",
       "code_sequence_already_used": "Bu seferin başka bir liman uğrağı bu sıra numarasını kullanıyor.",
       "code_record_limit_reached": "Bu sefer en yüksek liman uğrağı sayısına ulaştı.",
-      "f_terminal": "Terminal / konum beyanı"
+      "f_terminal": "Terminal / konum beyanı",
+      "noAssessRight": "Varış değerlendirmesi yapma yetkiniz yok. Seferler aşağıda yalnızca bilgi için listelenir.",
+      "noPlannedVoyage": "Listede değerlendirilebilecek planlanmış sefer yok. Taslak seferi önce sefer merkezinde planlayın."
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Yönetim gözden geçirmesini planlayın, toplantıyı kaydedin; planı ve tutanağı başka bir kişi onaylasın.",
@@ -8001,6 +8005,7 @@
       "ar_VOYAGES": "Seferler ve günlük raporlar",
       "ar_CARGO": "Yük dosyaları",
       "ar_LEARNING": "Yayımlanmış öğrenme kartları",
+      "ar_TASKS": "Bekleyen işler (inceleme ve onaylar)",
       "sv_ANTHROPIC": "Anthropic Claude (dış yapay zekâ hizmeti)",
       "sv_TEST_EXTRACT": "Yapay zekâsız test hizmeti"
     },
@@ -10891,7 +10896,8 @@
       "refused_person_unavailable": "Bu kişi seçilemez.",
       "refused_invalid_state": "Mevcut durumda yapılamaz.",
       "refused_permission_denied": "Rolünüz buna izin vermiyor.",
-      "refused_resource_not_found": "Kayıt yok veya size görünmüyor."
+      "refused_resource_not_found": "Kayıt yok veya size görünmüyor.",
+      "systemActor": "Sistem (kurulum verisi)"
     },
     "NoticeInbox_tsx_copy": {
       "title": "Bildirimler",
@@ -13154,6 +13160,7 @@
       "empty": "Bu soruyla eşleşen bir kayıt bulunamadı.",
       "emptyAi": "Asistan bu kez yanıt metni döndürmedi. Yeniden deneyin ya da farklı sözcüklerle sorun.",
       "general": "Genel bilgi: bu yanıt şirketinizin kayıtlarından hiçbirine dayanmıyor.",
+      "generalTag": "Genel bilgi",
       "limited": "Okuyabildiğiniz kayıtların yalnızca bir kısmına bakıldı.",
       "cancelled": "Durduruldu.",
       "retry": "Yeniden dene",

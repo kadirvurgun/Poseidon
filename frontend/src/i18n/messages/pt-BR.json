@@ -2506,7 +2506,9 @@
       "r_SEVERITY_POLICY_BLOCKING": "Blocks under the company severity policy",
       "r_SEVERITY_POLICY_REVIEW": "Review required by the company severity policy",
       "r_SEVERITY_POLICY_UNCONFIGURED": "No severity policy – review required",
-      "r_CLOSURE_WAITING_SECOND_PERSON": "Uma única pessoa encerrou o evento; uma segunda pessoa precisa confirmá-lo"
+      "r_CLOSURE_WAITING_SECOND_PERSON": "Uma única pessoa encerrou o evento; uma segunda pessoa precisa confirmá-lo",
+      "steps": "Etapas que você pode realizar neste relato",
+      "workInvestigation": "Abrir a investigação"
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Operações e prontidão",
@@ -6180,7 +6182,9 @@
       "code_port_not_in_list": "Este porto não está na lista de portos aprovada da empresa.",
       "code_sequence_already_used": "Outra escala desta viagem já tem este número de ordem.",
       "code_record_limit_reached": "Esta viagem já tem o número máximo de escalas.",
-      "f_terminal": "Declaração de terminal / localização"
+      "f_terminal": "Declaração de terminal / localização",
+      "noAssessRight": "Você não tem permissão para avaliar uma chegada. As viagens abaixo são listadas apenas para informação.",
+      "noPlannedVoyage": "Não há viagem planejada para avaliar na lista. Planeje primeiro a viagem em rascunho na central de viagens."
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Planeje uma análise crítica pela direção, registre a reunião e peça a outra pessoa que aprove o plano e a ata.",
@@ -8001,6 +8005,7 @@
       "ar_VOYAGES": "Viagens e relatórios diários",
       "ar_CARGO": "Processos de carga",
       "ar_LEARNING": "Cartões de aprendizado publicados",
+      "ar_TASKS": "Trabalhos pendentes (revisões e aprovações)",
       "sv_ANTHROPIC": "Claude da Anthropic (serviço externo de IA)",
       "sv_TEST_EXTRACT": "Serviço de teste sem IA"
     },
@@ -10891,7 +10896,8 @@
       "refused_person_unavailable": "This person cannot be chosen.",
       "refused_invalid_state": "Not possible in the current state.",
       "refused_permission_denied": "Your role does not allow this.",
-      "refused_resource_not_found": "The record does not exist or is not visible to you."
+      "refused_resource_not_found": "The record does not exist or is not visible to you.",
+      "systemActor": "Sistema (dados de configuração)"
     },
     "NoticeInbox_tsx_copy": {
       "title": "Notifications",
@@ -13154,6 +13160,7 @@
       "empty": "No record matches this question.",
       "emptyAi": "O assistente não retornou texto desta vez. Tente novamente ou pergunte com outras palavras.",
       "general": "Informação geral: esta resposta não cita nenhum registro da sua empresa.",
+      "generalTag": "Informação geral",
       "limited": "Only part of the readable records was looked at.",
       "cancelled": "Stopped.",
       "retry": "Try again",

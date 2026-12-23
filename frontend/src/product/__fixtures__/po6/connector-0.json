@@ -1,0 +1,68 @@
+{
+  "head": {
+    "id": "0e41f72e-9684-d455-36b4-24713ed3a346",
+    "company": {
+      "id": "20000000-0000-0000-0000-000000000001",
+      "code": "DEMO-OP",
+      "name": "Synthetic Operator A"
+    },
+    "code": "FICTIONAL-FILE-OUT",
+    "versionNo": 1,
+    "revision": 1,
+    "version": 1007,
+    "state": "DRAFT",
+    "contentHash": "64C9C73A52F9B6348D2955831749F6898C9B690271CE2FD85828997F1A7D01D0",
+    "approvedVersionNo": null,
+    "runtimeState": "NOT_CONFIGURED",
+    "healthState": "UNKNOWN",
+    "missing": [
+      "owner"
+    ],
+    "activationBlockers": [
+      "approved_version"
+    ],
+    "history": [
+      {
+        "revision": 1,
+        "versionNo": 1,
+        "state": "DRAFT",
+        "reasonCode": "SYNTHETIC_INCOMPLETE_DRAFT",
+        "reason": null,
+        "savedAt": "2026-12-23T13:57:15.039452+00:00",
+        "actorId": "00000000-0000-0000-0000-000000000000"
+      }
+    ],
+    "people": [],
+    "canEdit": true,
+    "canSubmit": false,
+    "canDecide": false,
+    "canRevise": false,
+    "canRetire": true,
+    "provenance": "SyntheticUnverified",
+    "savedAt": "2026-12-23T13:57:15.039452+00:00",
+    "sourceVersion": "63.02-rev3:s3-s7"
+  },
+  "content": {
+    "name": "KURGUSAL ekipman dışa aktarımı",
+    "connectorType": "OUTBOUND_COMMAND",
+    "direction": "OUTBOUND",
+    "protocol": "CONTROLLED_FILE",
+    "authType": "NONE",
+    "endpointPolicyCode": null,
+    "secretRef": null,
+    "domainCodes": [
+      "equipment"
+    ],
+    "schedule": {
+      "mode": "MANUAL",
+      "intervalSeconds": null
+    },
+    "criticality": "STANDARD",
+    "ownerId": null,
+    "notes": "KURGUSAL örnek. Bir sorumlu seçip kaydedin."
+  },
+  "endpoint": null,
+  "securityFields": "AVAILABLE",
+  "allowList": "NOT_CONFIGURED",
+  "otherVersions": []
+}

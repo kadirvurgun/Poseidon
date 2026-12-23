@@ -2506,7 +2506,9 @@
       "r_SEVERITY_POLICY_BLOCKING": "Blocks under the company severity policy",
       "r_SEVERITY_POLICY_REVIEW": "Review required by the company severity policy",
       "r_SEVERITY_POLICY_UNCONFIGURED": "No severity policy – review required",
-      "r_CLOSURE_WAITING_SECOND_PERSON": "One person closed the event alone; a second person must confirm it"
+      "r_CLOSURE_WAITING_SECOND_PERSON": "One person closed the event alone; a second person must confirm it",
+      "steps": "Steps you can take on this report",
+      "workInvestigation": "Open the investigation"
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Operations & readiness",
@@ -6180,7 +6182,9 @@
       "code_port_not_in_list": "This port is not in the approved port list of the company.",
       "code_sequence_already_used": "Another port call of this voyage already has this order number.",
       "code_record_limit_reached": "This voyage already has the largest number of port calls.",
-      "f_terminal": "Terminal / location declaration"
+      "f_terminal": "Terminal / location declaration",
+      "noAssessRight": "You do not have the right to assess an arrival. The voyages below are listed for information only.",
+      "noPlannedVoyage": "There is no planned voyage to assess in the list. Plan the draft voyage in the voyage centre first."
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Plan a management review, record the meeting, and have another person approve the plan and the minutes.",
@@ -8001,6 +8005,7 @@
       "ar_VOYAGES": "Voyages and daily reports",
       "ar_CARGO": "Cargo files",
       "ar_LEARNING": "Published learning cards",
+      "ar_TASKS": "Waiting work (reviews and approvals)",
       "sv_ANTHROPIC": "Claude from Anthropic (external AI service)",
       "sv_TEST_EXTRACT": "Test service without AI"
     },
@@ -10891,7 +10896,8 @@
       "refused_person_unavailable": "This person cannot be chosen.",
       "refused_invalid_state": "Not possible in the current state.",
       "refused_permission_denied": "Your role does not allow this.",
-      "refused_resource_not_found": "The record does not exist or is not visible to you."
+      "refused_resource_not_found": "The record does not exist or is not visible to you.",
+      "systemActor": "System (setup data)"
     },
     "NoticeInbox_tsx_copy": {
       "title": "Notifications",
@@ -13154,6 +13160,7 @@
       "empty": "No record matches this question.",
       "emptyAi": "The assistant returned no text this time. Try again or ask in other words.",
       "general": "General information: this reply quotes none of your company records.",
+      "generalTag": "General information",
       "limited": "Only part of the readable records was looked at.",
       "cancelled": "Stopped.",
       "retry": "Try again",

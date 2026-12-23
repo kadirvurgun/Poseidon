@@ -37,11 +37,17 @@ public sealed record CopilotChatReplyDto(string Status, string Provider, string?
 public static class CopilotEndpoints
 {
     private const string Read = "CopilotRead", Answer = "CopilotAnswer";
+    // PO6-A: the command center's task queues (declared before Lists, which reads it while the type initialises).
+    internal static readonly string[] Queue = ["tug_assignments_pending", "towage_plans_in_review", "deck_log_reviews", "port_sof_open", "engine_log_reviews", "service_reports_submitted",
+        "postponements_requested", "risk_reviews", "parameter_decisions_pending"];
     // No list with health data, personal crew data or safety reports. Security documents (ISPS) stand in the document list; Reader() takes them out.
     private static readonly (string Group, string Section)[] Lists =
     [
         (CopilotPolicy.Documents, "documents_effective"), (CopilotPolicy.Certificates, "certificate_register"), (CopilotPolicy.Certificates, "certificate_renewals_open"), (CopilotPolicy.Maintenance, "critical_overdue_jobs"),
-        (CopilotPolicy.Maintenance, "open_work_orders"), (CopilotPolicy.Voyages, "voyage"), (CopilotPolicy.Voyages, "noon_reports"), (CopilotPolicy.Voyages, "port_events"), (CopilotPolicy.Cargo, "cargo_cases")
+        (CopilotPolicy.Maintenance, "open_work_orders"), (CopilotPolicy.Voyages, "voyage"), (CopilotPolicy.Voyages, "noon_reports"), (CopilotPolicy.Voyages, "port_events"), (CopilotPolicy.Cargo, "cargo_cases"),
+        // PO6-A: the queues the command center counts, read with the same reader and the same rights, so the assistant sees the waiting work it shows.
+        // Safety event triage and investigations stay out (no safety reports leave the server).
+        .. Queue.Select(k => (CopilotPolicy.Tasks, k))
     ];
     // Records with ISPS content never leave the server, also when the asking person may read them.
     private static TrustedActor Reader(TrustedActor a) => a with { Permissions = [.. a.Permissions.Where(p => p != ControlledDocumentSecurityPolicy.IspsReadPermission)] };
@@ -85,7 +91,7 @@ public static class CopilotEndpoints
         if (!decision.Allowed) { RateLimitingRuntime.RetryAfter(h, decision); return await RiskCommands.Fail(h, Answer, 429, limit); }
 
         var (found, limited) = readable ? await Records(h, db, a, groups, scope, vesselId, ct) : (new List<CopilotPolicy.Record>(), true);
-        var records = CopilotPolicy.Rank(found, CopilotChat.Subject(turns)).Take(CopilotChat.MaxRecords).ToArray();
+        var records = CopilotChat.Pick(found, CopilotChat.Subject(turns));
         // Written before anything leaves the server, with closed codes only: never a turn, an answer or a record.
         await RiskCommands.Audit(h, Answer, "Attempted", rule?.Id);
         var model = s.Effective(content?.Model).Model;
@@ -220,14 +226,17 @@ public static class CopilotEndpoints
     private static CopilotPolicy.Record Of(string group, CommandRow r, Dictionary<Guid, string> vessels)
     {
         var title = string.Join(" - ", new[] { r.Reference, r.Title }.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct()); if (title.Length == 0) title = r.Kind;
-        List<string> lines = ["kind: " + r.Kind, "title: " + title, "state: " + r.State];
+        var w = CopilotPolicy.Plain;
+        List<string> lines = ["kind: " + w(r.Kind), "title: " + title, "state: " + w(r.State)];
+        if (group == CopilotPolicy.Tasks) lines.Insert(0, "list: " + TaskList);
         if (r.VesselId is { } v && vessels.TryGetValue(v, out var name)) lines.Add("vessel: " + name);
-        if (r.Severity != null) lines.Add("severity: " + r.Severity);
+        if (r.Severity != null) lines.Add("severity: " + w(r.Severity));
         if (r.DueDate is { } due) lines.Add("due date: " + due.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         if (r.At is { } at) lines.Add("recorded at: " + at.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC");
-        if (r.Reasons.Length > 0) lines.Add("reasons: " + string.Join(", ", r.Reasons));
-        lines.AddRange(r.Facts.Select(f => f.Key + ": " + f.Value));
+        if (r.Reasons.Length > 0) lines.Add("reasons: " + string.Join(", ", r.Reasons.Select(w)));
+        lines.AddRange(r.Facts.Select(f => f.Key.Replace('_', ' ') + ": " + w(f.Value)));
         return new(group, r.Kind, r.SourceId, r.VesselId, CopilotPolicy.Cut(title, 200), Short(string.Join('\n', lines)), r.At, r.Href!);
     }
+    internal const string TaskList = "work waiting for a person";
     private static string Short(string text) => CopilotPolicy.Cut(text, CopilotPolicy.MaxRecordText);
 }

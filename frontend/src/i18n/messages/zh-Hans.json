@@ -2506,7 +2506,9 @@
       "r_SEVERITY_POLICY_BLOCKING": "Blocks under the company severity policy",
       "r_SEVERITY_POLICY_REVIEW": "Review required by the company severity policy",
       "r_SEVERITY_POLICY_UNCONFIGURED": "No severity policy – review required",
-      "r_CLOSURE_WAITING_SECOND_PERSON": "事件由一人单独关闭，需要第二人确认"
+      "r_CLOSURE_WAITING_SECOND_PERSON": "事件由一人单独关闭，需要第二人确认",
+      "steps": "您可对此报告执行的步骤",
+      "workInvestigation": "打开调查"
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "运营与就绪",
@@ -6180,7 +6182,9 @@
       "code_port_not_in_list": "该港口不在公司批准的港口列表中。",
       "code_sequence_already_used": "本航次的另一个挂靠已使用此顺序号。",
       "code_record_limit_reached": "本航次的挂靠数量已达上限。",
-      "f_terminal": "码头 / 位置声明"
+      "f_terminal": "码头 / 位置声明",
+      "noAssessRight": "您无权进行到港评估。下列航次仅供参考。",
+      "noPlannedVoyage": "列表中没有可评估的已计划航次。请先在航次中心计划草稿航次。"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "计划管理评审，记录会议，并由另一人批准计划和会议纪要。",
@@ -8001,6 +8005,7 @@
       "ar_VOYAGES": "航次和日报",
       "ar_CARGO": "货物档案",
       "ar_LEARNING": "已发布的学习卡",
+      "ar_TASKS": "待处理工作（审查和批准）",
       "sv_ANTHROPIC": "Anthropic 的 Claude（外部 AI 服务）",
       "sv_TEST_EXTRACT": "不使用 AI 的测试服务"
     },
@@ -10891,7 +10896,8 @@
       "refused_person_unavailable": "This person cannot be chosen.",
       "refused_invalid_state": "Not possible in the current state.",
       "refused_permission_denied": "Your role does not allow this.",
-      "refused_resource_not_found": "The record does not exist or is not visible to you."
+      "refused_resource_not_found": "The record does not exist or is not visible to you.",
+      "systemActor": "系统（初始化数据）"
     },
     "NoticeInbox_tsx_copy": {
       "title": "Notifications",
@@ -13154,6 +13160,7 @@
       "empty": "No record matches this question.",
       "emptyAi": "助手这次没有返回文字。请重试，或换一种说法提问。",
       "general": "一般信息：此回复未引用贵公司的任何记录。",
+      "generalTag": "一般信息",
       "limited": "Only part of the readable records was looked at.",
       "cancelled": "Stopped.",
       "retry": "Try again",

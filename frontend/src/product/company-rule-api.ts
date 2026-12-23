@@ -48,7 +48,7 @@ const cargoPapers = ['DECLARATION', 'PACKING_CERTIFICATE', 'MANIFEST', 'STOWAGE_
 export const cultureMeasures = ['ORDINARY_OBSERVATION_SUBMISSIONS', 'PUBLISHED_LEARNING_CARDS', 'VERIFIED_LEARNING_FOLLOWUP_RATIO'] as const
 const cultureReports = ['OBSERVATION', 'NEAR_MISS'] as const
 export const valueMeasures = ['TASK_SUCCESS', 'EVIDENCE_SEARCH_TIME', 'DUPLICATE_ENTRY', 'EVIDENCE_COMPLETENESS', 'READINESS_ACCURACY', 'OFFLINE_SUCCESS', 'AI_CORRECTION', 'ADOPTION'] as const
-export const copilotGroups = ['DOCUMENTS', 'CERTIFICATES', 'MAINTENANCE', 'VOYAGES', 'CARGO', 'LEARNING'] as const, answerServices = ['ANTHROPIC', 'TEST_EXTRACT'] as const
+export const copilotGroups = ['DOCUMENTS', 'CERTIFICATES', 'MAINTENANCE', 'VOYAGES', 'CARGO', 'LEARNING', 'TASKS'] as const, answerServices = ['ANTHROPIC', 'TEST_EXTRACT'] as const
 export const reportingAreas = ['PRIVACY_NOTICE', 'REPORTING_PROCEDURE'] as const
 export const periods = [1, 3, 6, 12] as const
 // 63.06 CYP-006..012 and 52.01 §67: levels, steps and lists of the cyber rules, required certificates and the handover of a crew change.

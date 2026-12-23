@@ -241,9 +241,10 @@ it('shows a submitted investigation read only to its reporter and says who revie
     content: { scope: 'FICTIONAL scope', factors: [], rootCauses: [], barriers: [], uncertainties: [], evidence: [] }, hash: 'C'.repeat(64), approvedRevision: null, missing: [],
     authors: [otherAuthor], decisions: [], canEdit: false, canSubmit: false, canReview: false } })
   render(<SafetyEventsWorkspace/>)
-  expect(await screen.findByText(/This investigation is read only now/)).toBeTruthy()
+  // PO6-A: the view page reads the investigation; no form (and no step button: this reader may change nothing).
+  expect(await screen.findByText('FICTIONAL scope')).toBeTruthy()
   expect(screen.getByText(/neither reported the event nor wrote the investigation/)).toHaveTextContent('You reported this event')
-  expect((document.getElementById('si-scope') as HTMLTextAreaElement).closest('fieldset')!.disabled).toBe(true)
+  expect(document.getElementById('si-scope')).toBeNull(); expect(screen.queryByTestId('safety-steps')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
 })
 
@@ -297,7 +298,10 @@ it('holds the steps of the report while the investigation has unsaved edits', as
   detailBody = event({ state: 'INVESTIGATING', severity: 'HIGH', investigationRequired: 'YES', can: can({ investigate: true, createAction: true, close: true }), investigation: { revision: 2, version: 4, state: 'DRAFT',
     content: { scope: 'FICTIONAL scope', factors: [], rootCauses: [], barriers: [], uncertainties: [], evidence: [] }, hash: 'C'.repeat(64), approvedRevision: null, missing: [], authors: [actorId], decisions: [], canEdit: true, canSubmit: true, canReview: false } })
   render(<SafetyEventsWorkspace/>)
-  const user = userEvent.setup(), send = await screen.findByRole('button', { name: 'Submit for review' })
+  const user = userEvent.setup()
+  // PO6-A: the view page opens the investigation form from its step button.
+  await user.click(await screen.findByRole('button', { name: 'Open the investigation' }))
+  const send = await screen.findByRole('button', { name: 'Submit for review' })
   expect(send).not.toHaveAttribute('aria-disabled')
   await user.type(document.getElementById('si-scope')!, ' more')
   for (const step of [send]) { expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first'); await user.click(step) }

@@ -7299,6 +7299,10 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<long?>("AssetVersion")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("DefectNoKey")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.Property<string>("FieldsJson")
                         .IsRequired()
                         .HasColumnType("text");
@@ -7334,6 +7338,11 @@ namespace Poseidon.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "VesselId", "DefectNoKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Defect_Number")
+                        .HasFilter("\"DefectNoKey\" IS NOT NULL");
 
                     b.HasIndex("TenantId", "VesselId", "AssetId", "AssetRevision");
 

@@ -360,7 +360,9 @@
       "authority_not_current": "आपके पास अभी बताई गई दस्तावेज़ सत्यापन नियुक्ति नहीं है।",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "defect_identity_missing": "खाली दोष सहेजा नहीं जा सकता: कम से कम एक जानकारी दर्ज करें (जैसे दोष संख्या या विफलता का परिणाम)।",
+      "defect_no_duplicate": "यह दोष संख्या इस पोत पर पहले से उपयोग में है; कोई दूसरी संख्या दर्ज करें।"
     }
   },
   "code": {

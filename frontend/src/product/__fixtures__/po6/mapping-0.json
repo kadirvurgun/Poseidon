@@ -1,0 +1,296 @@
+{
+  "head": {
+    "id": "1ef4e6fe-471a-3671-4e5b-062d14d0f61d",
+    "company": {
+      "id": "20000000-0000-0000-0000-000000000001",
+      "code": "DEMO-OP",
+      "name": "Synthetic Operator A"
+    },
+    "code": "FICTIONAL-FEED-MAP",
+    "versionNo": 1,
+    "revision": 1,
+    "version": 1011,
+    "state": "DRAFT",
+    "contentHash": "30592850D126FB2F3729B88B4C772AC33C973719F9DB45932FD13A340ABA308C",
+    "approvedVersionNo": null,
+    "runtimeState": "NOT_CONFIGURED",
+    "healthState": "UNKNOWN",
+    "missing": [
+      "target_changed"
+    ],
+    "activationBlockers": [
+      "approved_version",
+      "approved_mapping"
+    ],
+    "history": [
+      {
+        "revision": 1,
+        "versionNo": 1,
+        "state": "DRAFT",
+        "reasonCode": "SYNTHETIC_INCOMPLETE_DRAFT",
+        "reason": null,
+        "savedAt": "2026-12-23T13:57:15.56768+00:00",
+        "actorId": "00000000-0000-0000-0000-000000000000"
+      }
+    ],
+    "people": [],
+    "canEdit": true,
+    "canSubmit": false,
+    "canDecide": false,
+    "canRevise": false,
+    "canRetire": true,
+    "provenance": "SyntheticUnverified",
+    "savedAt": "2026-12-23T13:57:15.56768+00:00",
+    "sourceVersion": "63.02-rev3:s3-s7"
+  },
+  "connector": {
+    "id": "83e64193-db60-b9ac-04cf-aad0a1960c2f",
+    "code": "FICTIONAL-FEED-IN",
+    "name": "KURGUSAL iş ortağı veri akışı",
+    "state": "DRAFT"
+  },
+  "content": {
+    "targetSchema": "equipment",
+    "sourceFields": [
+      {
+        "path": "/id",
+        "type": "STRING",
+        "stable": true
+      },
+      {
+        "path": "/number",
+        "type": "STRING",
+        "stable": false
+      },
+      {
+        "path": "/title",
+        "type": "STRING",
+        "stable": false
+      },
+      {
+        "path": "/kind",
+        "type": "STRING",
+        "stable": false
+      },
+      {
+        "path": "/maker",
+        "type": "STRING",
+        "stable": false
+      }
+    ],
+    "entries": [
+      {
+        "targetField": "record_key",
+        "sourcePaths": [
+          "/id"
+        ],
+        "literal": null,
+        "separator": null,
+        "steps": [
+          {
+            "op": "TRIM",
+            "mode": null,
+            "locale": null,
+            "format": null
+          }
+        ],
+        "defaultValue": null,
+        "errorPolicy": "REJECT_ROW",
+        "notes": null
+      },
+      {
+        "targetField": "code",
+        "sourcePaths": [
+          "/number"
+        ],
+        "literal": null,
+        "separator": null,
+        "steps": [
+          {
+            "op": "TRIM",
+            "mode": null,
+            "locale": null,
+            "format": null
+          }
+        ],
+        "defaultValue": null,
+        "errorPolicy": "REJECT_ROW",
+        "notes": null
+      },
+      {
+        "targetField": "name",
+        "sourcePaths": [
+          "/title"
+        ],
+        "literal": null,
+        "separator": null,
+        "steps": [
+          {
+            "op": "TRIM",
+            "mode": null,
+            "locale": null,
+            "format": null
+          }
+        ],
+        "defaultValue": null,
+        "errorPolicy": "REJECT_ROW",
+        "notes": null
+      },
+      {
+        "targetField": "level",
+        "sourcePaths": [
+          "/kind"
+        ],
+        "literal": null,
+        "separator": null,
+        "steps": [
+          {
+            "op": "TRIM",
+            "mode": null,
+            "locale": null,
+            "format": null
+          }
+        ],
+        "defaultValue": null,
+        "errorPolicy": "REJECT_ROW",
+        "notes": null
+      },
+      {
+        "targetField": "maker",
+        "sourcePaths": [
+          "/maker"
+        ],
+        "literal": null,
+        "separator": null,
+        "steps": [
+          {
+            "op": "TRIM",
+            "mode": null,
+            "locale": null,
+            "format": null
+          }
+        ],
+        "defaultValue": null,
+        "errorPolicy": "REJECT_ROW",
+        "notes": null
+      }
+    ],
+    "identityPaths": [
+      "/id"
+    ]
+  },
+  "target": {
+    "code": "equipment",
+    "templateVersion": "DEV-069-declaration-v3/equipment",
+    "fingerprint": "3EDF3E078C844B74C173BA14F149F36D0F107A37E6B1232BDBBA1DDDE15B79A3",
+    "fields": [
+      {
+        "key": "record_key",
+        "type": "STRING",
+        "required": true,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "base_version",
+        "type": "INT64",
+        "required": false,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "parent_ref",
+        "type": "STRING",
+        "required": false,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "code",
+        "type": "STRING",
+        "required": false,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "name",
+        "type": "STRING",
+        "required": false,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "level",
+        "type": "STRING",
+        "required": true,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "system_family",
+        "type": "STRING",
+        "required": false,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "equipment_type",
+        "type": "STRING",
+        "required": false,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "criticality",
+        "type": "STRING",
+        "required": false,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "maker",
+        "type": "STRING",
+        "required": false,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "model",
+        "type": "STRING",
+        "required": false,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "serial_number",
+        "type": "STRING",
+        "required": false,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "location",
+        "type": "STRING",
+        "required": false,
+        "writable": true,
+        "defaultable": true
+      },
+      {
+        "key": "commission_date",
+        "type": "DATE",
+        "required": false,
+        "writable": true,
+        "defaultable": false
+      },
+      {
+        "key": "notes",
+        "type": "STRING",
+        "required": false,
+        "writable": true,
+        "defaultable": true
+      }
+    ]
+  },
+  "canDryRun": true,
+  "otherVersions": []
+}

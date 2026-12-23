@@ -6,8 +6,13 @@ public static class CopilotPolicy
 {
     public const string ReadPermission = "ai.copilot.read";
     // No group has a list of health data, personal crew data or safety reports. DOCUMENTS can hold ISPS-restricted documents; the server takes them out for everybody.
-    public const string Documents = "DOCUMENTS", Certificates = "CERTIFICATES", Maintenance = "MAINTENANCE", Voyages = "VOYAGES", Cargo = "CARGO", Learning = "LEARNING";
-    public static readonly string[] Groups = [Documents, Certificates, Maintenance, Voyages, Cargo, Learning];
+    // PO6-A: TASKS are the work queues of the command center (reviews, approvals and requests waiting for a person) without safety reports.
+    public const string Documents = "DOCUMENTS", Certificates = "CERTIFICATES", Maintenance = "MAINTENANCE", Voyages = "VOYAGES", Cargo = "CARGO", Learning = "LEARNING", Tasks = "TASKS";
+    public static readonly string[] Groups = [Documents, Certificates, Maintenance, Voyages, Cargo, Learning, Tasks];
+    // PO6-A (PO UAT 23.12.2026): a closed code (REVIEW_REQUIRED, NOT_RECORDED) reaches the model as plain words, so a reply never shows the raw code.
+    // Only a whole upper-case code is changed; a reference, a title or free text stays as recorded. UNKNOWN stays "unknown".
+    private static readonly System.Text.RegularExpressions.Regex Code = new("^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    public static string Plain(string value) => Code.IsMatch(value) && value.Any(char.IsLetter) ? value.Replace('_', ' ').ToLowerInvariant() : value;
     public const string Anthropic = "ANTHROPIC", TestExtract = "TEST_EXTRACT";
     public static readonly string[] Providers = [Anthropic, TestExtract];
     // The current Claude 5 family: the catalogue of ANTHROPIC when the operator names none. TEST_EXTRACT is built in and has no model.
@@ -138,5 +143,13 @@ public static class CopilotChat
     // What the records are ranked with: the last question and the one before it, so that a short follow-up ("and the second one?") keeps its subject.
     public static string Subject(IReadOnlyList<Turn> turns) => string.Join('\n', turns.Where(t => t.Role == User).TakeLast(2).Select(t => t.Text));
     // A reply the length limit stopped before any text (the thinking of the model shares the limit) is INCOMPLETE, never EMPTY: EMPTY tells the person that no record matched.
+    // PO6-A: the waiting work (TASKS) always reaches the conversation, up to MaxTasks and newest first, so a question in any language about what waits
+    // for approval is not answered from other records only. The other records are ranked by the question as before.
+    public const int MaxTasks = 8;
+    public static CopilotPolicy.Record[] Pick(IReadOnlyCollection<CopilotPolicy.Record> found, string subject)
+    {
+        var tasks = found.Where(r => r.Group == CopilotPolicy.Tasks).OrderByDescending(r => r.RecordedAt).ThenBy(r => r.Id).Take(MaxTasks).ToArray();
+        return [.. CopilotPolicy.Rank(found.Where(r => r.Group != CopilotPolicy.Tasks), subject).Take(MaxRecords - tasks.Length), .. tasks];
+    }
     public static string Status(bool blocked, bool cut, string text) => blocked ? Blocked : cut ? Incomplete : text.Trim().Length == 0 ? Empty : Answer;
 }

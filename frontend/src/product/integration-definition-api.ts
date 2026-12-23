@@ -1,6 +1,7 @@
 import { ApiError, request } from './api'
 import { timestamp } from './date-validation'
 import { isGuid } from './identifiers'
+import { actor } from './hr-api'
 import type { Company, Person } from './management-review-api'
 
 // 63.02 §3-7 connector and mapping definitions. Closed wire decoding: a definition in use without an approved version and a healthy definition
@@ -70,7 +71,7 @@ export const shape = (fields: Fields) => (v: unknown) => !!v && typeof v === 'ob
 
 export const state = one(definitionStates), version = whole(1), company = shape({ id: guid, code: filled, name: filled }), person = shape({ id: guid, roles: list(filled) })
 const allowList = one(['CONFIGURED', 'NOT_CONFIGURED'])
-export const history = list(shape({ revision: version, versionNo: version, state, reasonCode: filled, reason: maybe(filled), savedAt: timestamp, actorId: guid }))
+export const history = list(shape({ revision: version, versionNo: version, state, reasonCode: filled, reason: maybe(filled), savedAt: timestamp, actorId: actor }))
 const head = shape({ id: guid, company, code: filled, versionNo: version, revision: version, version: whole(0), state, contentHash: filled, approvedVersionNo: maybe(version), runtimeState: one(runtimeStates), healthState: one(healthStates), missing: list(filled), activationBlockers: list(filled),
   history, people: list(person),
   canEdit: flag, canSubmit: flag, canDecide: flag, canRevise: flag, canRetire: flag, provenance: filled, savedAt: timestamp, sourceVersion: filled })

@@ -360,7 +360,9 @@
       "authority_not_current": "您目前不具備所指定的證件核驗任命。",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "defect_identity_missing": "不能儲存空的缺陷：請至少填寫一項資訊（例如缺陷編號或故障後果）。",
+      "defect_no_duplicate": "此缺陷編號已在本船使用；請輸入其他編號。"
     }
   },
   "code": {

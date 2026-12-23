@@ -75,6 +75,14 @@ public static class DefectPolicy
         error = ""; return true;
     }
 
+    // PO6-A (PO UAT 23.12.2026): POL-DEFAULT-01 keeps a declaration a draft while facts are missing, so no single field is required.
+    // A save that states nothing at all (every field Missing or Unknown and no asset) is no declaration of a defect and is refused.
+    public const string IdentityMissing = "defect_identity_missing", NumberTaken = "defect_no_duplicate";
+    public static bool States(IReadOnlyDictionary<string, DefectFact> fields, DefectAssetPin? asset) => asset != null || fields.Values.Any(f => f.State == "Known");
+    // The defect number of a vessel is unique: the comparison key is the trimmed, invariant upper-case number. No number, no key.
+    public static string? NumberKey(IReadOnlyDictionary<string, DefectFact> fields) =>
+        fields.TryGetValue("defect_no", out var number) && number.State == "Known" && !string.IsNullOrWhiteSpace(number.Value) ? number.Value.Trim().ToUpperInvariant() : null;
+
     public static bool TryInstant(string? value, out DateTimeOffset instant) => ShipOperationsPolicy.TryInstant(value, out instant);
 
     public static SortedDictionary<string, DefectFact> ReadFields(string json)

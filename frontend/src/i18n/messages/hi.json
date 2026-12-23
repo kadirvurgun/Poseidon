@@ -2506,7 +2506,9 @@
       "r_SEVERITY_POLICY_BLOCKING": "Blocks under the company severity policy",
       "r_SEVERITY_POLICY_REVIEW": "Review required by the company severity policy",
       "r_SEVERITY_POLICY_UNCONFIGURED": "No severity policy – review required",
-      "r_CLOSURE_WAITING_SECOND_PERSON": "एक व्यक्ति ने घटना अकेले बंद की; दूसरे व्यक्ति को इसकी पुष्टि करनी होगी"
+      "r_CLOSURE_WAITING_SECOND_PERSON": "एक व्यक्ति ने घटना अकेले बंद की; दूसरे व्यक्ति को इसकी पुष्टि करनी होगी",
+      "steps": "इस रिपोर्ट पर आप जो कदम उठा सकते हैं",
+      "workInvestigation": "जाँच खोलें"
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "संचालन और तत्परता",
@@ -6180,7 +6182,9 @@
       "code_port_not_in_list": "यह पोर्ट कंपनी की स्वीकृत पोर्ट सूची में नहीं है।",
       "code_sequence_already_used": "इस यात्रा के दूसरे पोर्ट कॉल में यही क्रम संख्या है।",
       "code_record_limit_reached": "इस यात्रा में पोर्ट कॉल की अधिकतम संख्या पूरी हो चुकी है।",
-      "f_terminal": "टर्मिनल / स्थान घोषणा"
+      "f_terminal": "टर्मिनल / स्थान घोषणा",
+      "noAssessRight": "आपको आगमन का आकलन करने का अधिकार नहीं है। नीचे दी गई यात्राएँ केवल जानकारी के लिए हैं।",
+      "noPlannedVoyage": "सूची में आकलन योग्य कोई नियोजित यात्रा नहीं है। पहले यात्रा केंद्र में मसौदा यात्रा की योजना बनाएँ।"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "प्रबंधन समीक्षा की योजना बनाएँ, बैठक दर्ज करें और योजना व कार्यवृत्त किसी दूसरे व्यक्ति से स्वीकृत कराएँ।",
@@ -8001,6 +8005,7 @@
       "ar_VOYAGES": "यात्राएँ और दैनिक रिपोर्टें",
       "ar_CARGO": "कार्गो फ़ाइलें",
       "ar_LEARNING": "प्रकाशित सीख कार्ड",
+      "ar_TASKS": "लंबित कार्य (समीक्षा और अनुमोदन)",
       "sv_ANTHROPIC": "Anthropic का Claude (बाहरी AI सेवा)",
       "sv_TEST_EXTRACT": "बिना AI की परीक्षण सेवा"
     },
@@ -10891,7 +10896,8 @@
       "refused_person_unavailable": "This person cannot be chosen.",
       "refused_invalid_state": "Not possible in the current state.",
       "refused_permission_denied": "Your role does not allow this.",
-      "refused_resource_not_found": "The record does not exist or is not visible to you."
+      "refused_resource_not_found": "The record does not exist or is not visible to you.",
+      "systemActor": "सिस्टम (सेटअप डेटा)"
     },
     "NoticeInbox_tsx_copy": {
       "title": "Notifications",
@@ -13154,6 +13160,7 @@
       "empty": "No record matches this question.",
       "emptyAi": "इस बार सहायक ने कोई पाठ नहीं लौटाया। फिर से प्रयास करें या दूसरे शब्दों में पूछें।",
       "general": "सामान्य जानकारी: यह उत्तर आपकी कंपनी के किसी भी रिकॉर्ड का हवाला नहीं देता।",
+      "generalTag": "सामान्य जानकारी",
       "limited": "Only part of the readable records was looked at.",
       "cancelled": "Stopped.",
       "retry": "Try again",

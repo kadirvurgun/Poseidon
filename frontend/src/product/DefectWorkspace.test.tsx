@@ -85,6 +85,14 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
         expect(window.location.search).toBe('?id=' + body.id + '&edit=1');
         expect(fetch.mock.calls.some(([url, init]) => url.startsWith('/api/v1/defects/' + body.id + '?vessel=') && !init?.method)).toBe(true);
     });
+    // PO6-A item 3 (PO UAT 23.12.2026): an empty defect was saved without a word. A draft stays incomplete, but states one fact.
+    it('refuses to save a declaration that states nothing and sends no command', async () => {
+        const { fetch } = transport(), user = await open();
+        await user.click(screen.getByRole('button', { name: 'New' }));
+        await user.click(await screen.findByRole('button', { name: 'Save draft' }));
+        expect(await screen.findByTestId('defect-identity-missing')).toHaveTextContent('An empty defect cannot be saved');
+        expect(writes(fetch)).toHaveLength(0);
+    });
     it('pins confirmed identity before readback503 and reopens the same record without a new POST', async () => {
         const { state, fetch } = transport();
         state.readStatus = 503;

@@ -360,7 +360,9 @@
       "authority_not_current": "У вас сейчас нет указанного назначения на проверку документов.",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "defect_identity_missing": "Пустую неисправность нельзя сохранить: укажите хотя бы одно сведение (например, номер неисправности или последствия отказа).",
+      "defect_no_duplicate": "Этот номер неисправности уже используется на этом судне; укажите другой номер."
     }
   },
   "code": {

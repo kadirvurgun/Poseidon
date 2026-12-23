@@ -1,0 +1,49 @@
+{
+  "voyage": {
+    "id": "963b155a-6e7d-298d-f1c1-09da17f5f9ac",
+    "state": "DRAFT",
+    "phase": "NOT_OBSERVED",
+    "revision": 1,
+    "version": 1124,
+    "content": {
+      "code": "KURGUSAL-SFR-001",
+      "fromPort": "Mersin (TRMER)",
+      "toPort": "Istanbul (TRIST)",
+      "plannedDepartureAt": "2026-12-15T06:00:00+00:00",
+      "plannedArrivalAt": "2026-12-18T06:00:00+00:00",
+      "notes": "KURGUSAL UAT seferi; gercek bir sefer degildir."
+    },
+    "actualDepartureAt": null,
+    "actualArrivalAt": null,
+    "missingFields": [],
+    "savedAt": "2026-12-23T13:57:29.582169+00:00",
+    "closedRevision": null
+  },
+  "history": [
+    {
+      "revision": 1,
+      "state": "DRAFT",
+      "action": "SAVE",
+      "reason": null,
+      "actorId": "00000000-0000-0000-0000-000000000000",
+      "actorIsYou": false,
+      "savedAt": "2026-12-23T13:57:29.582169+00:00",
+      "content": {
+        "code": "KURGUSAL-SFR-001",
+        "fromPort": "Mersin (TRMER)",
+        "toPort": "Istanbul (TRIST)",
+        "plannedDepartureAt": "2026-12-15T06:00:00+00:00",
+        "plannedArrivalAt": "2026-12-18T06:00:00+00:00",
+        "notes": "KURGUSAL UAT seferi; gercek bir sefer degildir."
+      },
+      "actualDepartureAt": null,
+      "actualArrivalAt": null
+    }
+  ],
+  "historyTruncated": false,
+  "canWrite": true,
+  "closures": [],
+  "canClose": false,
+  "portCalls": [],
+  "portList": null
+}

@@ -77,4 +77,17 @@ public sealed class DefectPolicyTests
         Assert.False(DefectPolicy.TryNormalize(new Dictionary<string, DefectFact> { ["restriction"] = new("Unknown", "hidden restriction") }, out _, out _));
         Assert.Throws<InvalidDataException>(() => DefectPolicy.ReadFields("{\"notes\":{\"state\":\"Missing\",\"value\":null},\"notes\":{\"state\":\"Known\",\"value\":\"shadow\"}}"));
     }
+
+    // PO6-A item 4 (PO UAT 23.12.2026): an incomplete draft stays allowed (POL-DEFAULT-01); a save that states nothing does not.
+    [Fact]
+    public void A_declaration_states_one_fact_and_the_defect_number_compares_trimmed_and_case_free()
+    {
+        Assert.False(DefectPolicy.States(Fields(), null));
+        Assert.False(DefectPolicy.States(Fields(("criticality", "Unknown", null), ("notes", "Missing", null)), null));
+        Assert.True(DefectPolicy.States(Fields(("notes", "Known", "FICTIONAL note")), null));
+        Assert.True(DefectPolicy.States(Fields(), new DefectAssetPin(Guid.NewGuid(), 1, 1, new string('A', 64))));
+        Assert.Equal("FICTIONAL-DEF-7", DefectPolicy.NumberKey(Fields(("defect_no", "Known", "  fictional-def-7 "))));
+        Assert.Null(DefectPolicy.NumberKey(Fields(("defect_no", "Unknown", null))));
+        Assert.Null(DefectPolicy.NumberKey(Fields()));
+    }
 }
