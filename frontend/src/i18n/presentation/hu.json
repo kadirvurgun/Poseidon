@@ -362,7 +362,9 @@
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
       "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
       "defect_identity_missing": "Üres hiba nem menthető: adjon meg legalább egy adatot (például a hiba számát vagy a meghibásodás következményét).",
-      "defect_no_duplicate": "Ez a hibaszám ezen a hajón már használatban van; adjon meg másik számot."
+      "defect_no_duplicate": "Ez a hibaszám ezen a hajón már használatban van; adjon meg másik számot.",
+      "invalid_reason": "Az indoklás hiányzik vagy érvénytelen; adjon meg indoklást.",
+      "company_unavailable": "A kiválasztott vállalat nem található, vagy nem érhető el Önnek."
     }
   },
   "code": {

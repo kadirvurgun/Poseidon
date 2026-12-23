@@ -362,7 +362,9 @@
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
       "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
       "defect_identity_missing": "No se puede guardar un defecto vacío: introduzca al menos un dato (por ejemplo, el número de defecto o la consecuencia del fallo).",
-      "defect_no_duplicate": "Este número de defecto ya se usa en este buque; introduzca otro número."
+      "defect_no_duplicate": "Este número de defecto ya se usa en este buque; introduzca otro número.",
+      "invalid_reason": "Falta el motivo o no es válido; indique un motivo.",
+      "company_unavailable": "La empresa elegida no se encontró o no está disponible para usted."
     }
   },
   "code": {

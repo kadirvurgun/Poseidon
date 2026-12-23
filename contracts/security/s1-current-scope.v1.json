@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 777,
-  "criticalRouteTemplates": 731,
-  "criticalOperations": 766,
+  "mutationRouteTemplates": 779,
+  "criticalRouteTemplates": 733,
+  "criticalOperations": 768,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "AppraisalTemplateCreate", "method": "POST", "routePattern": "/api/v1/appraisal-templates", "family": "CrewAppraisal", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AppraisalTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -4388,6 +4388,8 @@
     {"operationId": "InvoiceStep", "method": "POST", "routePattern": "/api/v1/finance/invoices/{id:guid}/steps", "family": "Finance", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "FinanceCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "PaymentRecord", "method": "POST", "routePattern": "/api/v1/finance/invoices/{id:guid}/payments", "family": "Finance", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "FinanceCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "SupplierPortalLinkIssue", "method": "POST", "routePattern": "/api/v1/finance/portal-links", "family": "Finance", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "SupplierPortalLinkCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    { "operationId": "ApiKeyIssue", "method": "POST", "routePattern": "/api/v1/integration/api-keys", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ApiKeyCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "ApiKeyRevoke", "method": "POST", "routePattern": "/api/v1/integration/api-keys/{id:guid}/revoke", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ApiKeyCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     {"operationId": "SupplierPortalLinkRevoke", "method": "POST", "routePattern": "/api/v1/finance/portal-links/{id:guid}/revoke", "family": "Finance", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "SupplierPortalLinkCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "SupplierPortalSubmissionDecide", "method": "POST", "routePattern": "/api/v1/finance/portal-submissions/{id:guid}/decision", "family": "Finance", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "SupplierPortalLinkCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "SupplierPortalView", "method": "POST", "routePattern": "/api/v1/supplier-portal/view", "family": "SupplierPortal", "scope": "Session", "kind": "SecurityObservation", "reasonCode": null, "denialAction": "SupplierPortal", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},

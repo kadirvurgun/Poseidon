@@ -82,6 +82,8 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             CommandReceipt r when EquipmentTypeReceiptActions.Contains(r.Action) => "Tenant",
             // UXF-05 integration profiles, their deliveries and their receipts (a delete receipt outlives its row).
             IntegrationProfile or IntegrationProfileDelivery => "Tenant",
+            // NP-08 public read API keys.
+            PublicApiKey => "Tenant",
             CommandReceipt r when IntegrationProfileReceiptActions.Contains(r.Action) => "Tenant",
             // UXF-10 notification escalation rules and their receipts (a delete receipt outlives its row).
             NotificationEscalationRule => "Tenant",
@@ -1596,6 +1598,10 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             FinanceEvent x => new(x.VesselId, x.Id, "FinanceEvent", null, x.Revision, Fields(Field("Action", null, Closed(x.Action, FinanceStorage.EventActions)), Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             FinanceSettingSet x => new(null, x.Id, "FinanceSettingSet", Before("Revision"), x.Revision, Fields(
                 Field("Revision", entry.State == EntityState.Added ? null : Number(x.Revision), Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.CompanyRulePolicy.States), Closed(x.State, Poseidon.Domain.CompanyRulePolicy.States)), Field("Content", null, null, "ValuesWithheld"))),
+            // NP-08: revision, state and scopes (closed codes) only; name, hash, hint and reason are withheld.
+            PublicApiKey x => new(null, x.Id, "PublicApiKey", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } wasKey ? Number(wasKey) : null, Number(x.Revision)), Field("State", entry.State == EntityState.Added ? null : "ACTIVE", x.RevokedAt == null ? "ACTIVE" : "REVOKED"),
+                Field("Scopes", null, string.Join(",", System.Text.Json.JsonSerializer.Deserialize<string[]>(x.ScopesJson)!.Select(s => Closed(s, Poseidon.Domain.PublicApiPolicy.Scopes)))), Field("Content", null, null, "ValuesWithheld"))),
             SupplierPortalLink x => new(null, x.Id, "SupplierPortalLink", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } wasLink ? Number(wasLink) : null, Number(x.Revision)), Field("State", null, x.RevokedAt == null ? "ACTIVE" : "REVOKED"), Field("Content", null, null, "ValuesWithheld"))),
             SupplierPortalSubmission x => new(x.VesselId, x.Id, "SupplierPortalSubmission", Before("Revision"), x.Revision, Fields(
@@ -1701,7 +1707,7 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             IntegrationProfile x => new(null, x.Id, "IntegrationProfile", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } was ? Number(was) : null, entry.State == EntityState.Deleted ? null : Number(x.Revision)),
                 Field("Status", BeforeState("Status", Poseidon.Domain.IntegrationProfilePolicy.Statuses), entry.State == EntityState.Deleted ? null : Closed(x.Status, Poseidon.Domain.IntegrationProfilePolicy.Statuses)),
-                Field("ConnectorType", null, Closed(x.ConnectorType, Poseidon.Domain.IntegrationProfilePolicy.ConnectorTypes)), Field("AuthType", null, Closed(x.AuthType, Poseidon.Domain.IntegrationProfilePolicy.AuthTypes)),
+                Field("ConnectorType", null, Closed(x.ConnectorType, Poseidon.Domain.IntegrationProfilePolicy.ConnectorTypes)), Field("ErpSystem", null, x.ErpSystem == null ? null : Closed(x.ErpSystem, Poseidon.Domain.ErpMappingTemplates.Codes)), Field("AuthType", null, Closed(x.AuthType, Poseidon.Domain.IntegrationProfilePolicy.AuthTypes)),
                 Field("LastTestOutcome", null, x.LastTestOutcome == null ? null : Closed(x.LastTestOutcome, Poseidon.Domain.IntegrationProfilePolicy.TestOk, Poseidon.Domain.IntegrationProfilePolicy.TestFailed)),
                 Field("Content", null, null, "ValuesWithheld"))),
             // UXF-10: closed codes, wait minutes, target kind and the in-force flag; name, notes and the target identifiers are never copied.
@@ -2227,7 +2233,7 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw", "RewardRubricCreate", "RewardRubricDraftSave", "RewardRubricCommand", "RewardCatalogCreate", "RewardCatalogDraftSave", "RewardCatalogCommand", "RewardProgramSettingsSave", "RewardReviewOpen", "RewardReviewCommand", "RewardLedgerReverse", "RewardAwardCreate", "RewardAwardCommand", "RewardAppealCreate", "RewardAppealCommand", "IdeaSave", "IdeaSubmit", "IdeaEvaluate", "IdeaBenefitRecord", "IdeaImplement", "IdeaWithdraw", "RiskReviewDecide",
         "SupplierSave", "SupplierStatus", "SupplierImport", "StockLocationSave", "StockLocationStatus", "StockLevelSave", "StockMovementPost", "SpareStockLink", "PurchaseRequisitionSave", "PurchaseRequisitionStep", "PurchaseRfqSave", "PurchaseRfqStep",
-        "FinanceSettingSave", "FinanceSettingDecide", "BudgetSave", "BudgetStep", "InvoiceSave", "InvoiceStep", "PaymentRecord", "SupplierPortalLinkIssue", "SupplierPortalLinkRevoke", "SupplierPortalSubmissionDecide",
+        "FinanceSettingSave", "FinanceSettingDecide", "BudgetSave", "BudgetStep", "InvoiceSave", "InvoiceStep", "PaymentRecord", "SupplierPortalLinkIssue", "SupplierPortalLinkRevoke", "SupplierPortalSubmissionDecide", "ApiKeyIssue", "ApiKeyRevoke",
         "WageScaleSave", "WageScaleStep", "PayrollStatementSave", "PayrollStatementStep", "ExpenseClaimSave", "ExpenseClaimStep", "AllotmentRequest", "AllotmentEnd", "AllotmentDecide",
         "PurchaseQuotationRecord", "PurchaseAwardRecord", "ExchangeRateRecord", "PurchaseOrderSave", "PurchaseOrderStep", "PurchaseOrderReceive", "PurchaseOrderTakeOver", "PurchaseLimitSave", "PurchaseLimitDecide",
         "WorkflowDefinitionCreate", "WorkflowDefinitionDraftSave", "WorkflowDefinitionSubmit", "WorkflowDefinitionDecide", "WorkflowDefinitionRevise", "WorkflowDefinitionRetire",

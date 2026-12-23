@@ -8,7 +8,7 @@ namespace Poseidon.Domain;
 // (IntegrationPolicy): a profile may point to an approved catalog connector (for example an ERP mapping of NP-08), but it is no approval of one.
 // A draft may be incomplete (POL-DEFAULT-01); switching it on lists what is missing and needs a successful connection test of the same revision.
 public sealed record IntegrationProfileInput(string? Name, Guid? CompanyId, string? ConnectorType, string? Direction, string? EndpointUrl, string? AuthType,
-    string? SecretId, string? SecretVersion, string[]? Events, string? Schedule, Guid? CatalogConnectorId, string? Notes)
+    string? SecretId, string? SecretVersion, string[]? Events, string? Schedule, Guid? CatalogConnectorId, string? Notes, string? ErpSystem = null)
 { public override string ToString() => nameof(IntegrationProfileInput); }
 
 public static partial class IntegrationProfilePolicy
@@ -100,6 +100,12 @@ public static partial class IntegrationProfilePolicy
         if (i.Schedule != null && !Schedules.Contains(i.Schedule)) Add("schedule", "invalid");
         if (i.CatalogConnectorId == Guid.Empty) Add("catalogConnectorId", "invalid");
         if (i.Notes is { Length: > 1000 }) Add("notes", "length"); else if (SecretText.Looks(i.Notes)) Add("notes", "secret_material_not_allowed");
+        // NP-08: the ERP mapping template a profile follows; only for the ERP connector type. A draft may leave it empty (named in Missing).
+        if (i.ErpSystem != null)
+        {
+            if (!ErpMappingTemplates.IsCode(i.ErpSystem)) Add("erpSystem", "invalid");
+            else if (i.ConnectorType != Erp) Add("erpSystem", "not_allowed");
+        }
         return e;
     }
 
@@ -112,9 +118,10 @@ public static partial class IntegrationProfilePolicy
     }
 
     // What a profile still needs before it is switched on. Never a default: an empty field stays empty and is named here.
-    public static string[] Missing(string connectorType, string direction, string? endpoint, string authType, string? secretId, string[] events, string? schedule)
+    public static string[] Missing(string connectorType, string direction, string? endpoint, string authType, string? secretId, string[] events, string? schedule, string? erpSystem = null)
     {
         var missing = new List<string>();
+        if (connectorType == Erp && erpSystem == null) missing.Add("erpSystem");
         if (endpoint == null) missing.Add("endpointUrl");
         if (authType != NoAuth && secretId == null) missing.Add("secret");
         if (schedule == null) missing.Add("schedule");

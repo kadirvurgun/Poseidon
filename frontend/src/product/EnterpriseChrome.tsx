@@ -291,6 +291,9 @@ const labels: Record<string, {
     'payroll-expenses': { tr: sourceText("tr", "pairs.m_a140000000000002"), en: sourceText("en", "pairs.m_a140000000000002"), icon: ClipboardList, group: 'operations' },
     'payroll-allotments': { tr: sourceText("tr", "pairs.m_a140000000000003"), en: sourceText("en", "pairs.m_a140000000000003"), icon: ClipboardList, group: 'operations' },
     'wage-scales': { tr: sourceText("tr", "pairs.m_a140000000000004"), en: sourceText("en", "pairs.m_a140000000000004"), icon: ClipboardList, group: 'workspace' },
+    // NP-08 API keys; NP-15 AIS positions and map.
+    'api-keys': { tr: sourceText("tr", "pairs.m_a080000000000001"), en: sourceText("en", "pairs.m_a080000000000001"), icon: Upload, group: 'workspace' },
+    'ais-map': { tr: sourceText("tr", "pairs.m_a150000000000001"), en: sourceText("en", "pairs.m_a150000000000001"), icon: Ship, group: 'operations' },
     // MD-03: company lists.
     'ports': { tr: sourceText("tr", "pairs.m_d3f1000000000006"), en: sourceText("en", "pairs.m_d3f1000000000006"), icon: Anchor, group: 'workspace' },
     'suppliers': { tr: sourceText("tr", "pairs.m_d3f1000000000007"), en: sourceText("en", "pairs.m_d3f1000000000007"), icon: Building2, group: 'workspace' },

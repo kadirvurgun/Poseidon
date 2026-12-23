@@ -19175,6 +19175,26 @@
     ],
     "as_of": "2026-12-21"
   },
+  "np_08_15_erp_api_ais_20261223": {
+    "status": "AUTHORED_LOCALLY_VALIDATED_CI_PENDING_NOT_ACCEPTED",
+    "accepted": false,
+    "accepted_story_points_added": 0,
+    "branch": "feature/np-08-15-20261223",
+    "phase_report": ["docs/phases/NP-08.md", "docs/phases/NP-15.md"],
+    "verification": {
+      "build": "PASS_0_ERRORS",
+      "domain_all": "PASS_3383_OF_3383",
+      "persistence_unit": "PASS_389_OF_389",
+      "api_unit_targeted": "PASS_29_OF_29",
+      "api_postgres_targeted": "PASS_5_OF_5",
+      "independent_qa": "ACCEPT_WITH_NOTES_C6CB8972_NOTES_FIXED",
+      "endpoint_profile_registry": "PASS_5_OF_5",
+      "tsc": "PASS",
+      "vitest_related": "PASS"
+    },
+    "deferred": ["full CI", "Playwright", "real ERP systems", "real AIS provider"],
+    "as_of": "2026-12-23"
+  },
   "np_14_payroll_20261221": {
     "status": "LOCAL_AUTHORED_DB_TESTS_DEFERRED_NOT_ACCEPTED",
     "accepted": false,

@@ -362,7 +362,9 @@
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
       "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
       "defect_identity_missing": "Пустую неисправность нельзя сохранить: укажите хотя бы одно сведение (например, номер неисправности или последствия отказа).",
-      "defect_no_duplicate": "Этот номер неисправности уже используется на этом судне; укажите другой номер."
+      "defect_no_duplicate": "Этот номер неисправности уже используется на этом судне; укажите другой номер.",
+      "invalid_reason": "Причина отсутствует или недопустима; укажите причину.",
+      "company_unavailable": "Выбранная компания не найдена или недоступна вам."
     }
   },
   "code": {

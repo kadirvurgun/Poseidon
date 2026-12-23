@@ -362,7 +362,9 @@
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
       "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
       "defect_identity_missing": "لا يمكن حفظ عطل فارغ: أدخل معلومة واحدة على الأقل (مثل رقم العطل أو عاقبة العطل).",
-      "defect_no_duplicate": "رقم العطل هذا مستخدم بالفعل على هذه السفينة؛ أدخل رقمًا آخر."
+      "defect_no_duplicate": "رقم العطل هذا مستخدم بالفعل على هذه السفينة؛ أدخل رقمًا آخر.",
+      "invalid_reason": "السبب مفقود أو غير صالح؛ أدخل سببًا.",
+      "company_unavailable": "لم يُعثر على الشركة المختارة أو أنها غير متاحة لك."
     }
   },
   "code": {

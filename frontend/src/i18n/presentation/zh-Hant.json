@@ -362,7 +362,9 @@
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
       "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
       "defect_identity_missing": "不能儲存空的缺陷：請至少填寫一項資訊（例如缺陷編號或故障後果）。",
-      "defect_no_duplicate": "此缺陷編號已在本船使用；請輸入其他編號。"
+      "defect_no_duplicate": "此缺陷編號已在本船使用；請輸入其他編號。",
+      "invalid_reason": "缺少原因或原因無效；請填寫原因。",
+      "company_unavailable": "找不到所選公司，或您無權存取。"
     }
   },
   "code": {

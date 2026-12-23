@@ -362,7 +362,9 @@
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
       "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
       "defect_identity_missing": "Prázdnu poruchu nemožno uložiť: zadajte aspoň jeden údaj (napríklad číslo poruchy alebo dôsledok poruchy).",
-      "defect_no_duplicate": "Toto číslo poruchy sa na tejto lodi už používa; zadajte iné číslo."
+      "defect_no_duplicate": "Toto číslo poruchy sa na tejto lodi už používa; zadajte iné číslo.",
+      "invalid_reason": "Dôvod chýba alebo je neplatný; zadajte dôvod.",
+      "company_unavailable": "Vybraná spoločnosť sa nenašla alebo vám nie je dostupná."
     }
   },
   "code": {

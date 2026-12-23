@@ -393,6 +393,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   // NP-13 finance and supplier portal.
   ['finance-invoices', 'finance', 'page'], ['finance-budgets', 'finance', 'tab'], ['supplier-portal-links', 'finance', 'tab'], ['finance-settings', 'finance-settings-page', 'page'],
   // NP-14 payroll and crew expenses.
+  // NP-08 read-only API keys beside the integration profiles; NP-15 AIS positions as a view of the fleet overview.
+  ['api-keys', 'integrations', 'tab'], ['ais-map', 'fleet-overview', 'tab'],
   ['payroll', 'payroll-page', 'page'], ['payroll-expenses', 'payroll-page', 'tab'], ['payroll-allotments', 'payroll-page', 'tab'], ['wage-scales', 'wage-scales-page', 'page'],
   // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.
   ['digital-assets', 'cyber', 'tab'],
