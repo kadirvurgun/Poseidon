@@ -103,4 +103,25 @@ public sealed class CrewRestRecordPolicyTests
         var xref = int.Parse(text[(text.LastIndexOf("startxref\n", StringComparison.Ordinal) + 10)..].Split('\n')[0]);
         Assert.StartsWith("xref", text[xref..]);
     }
+
+    [Fact]
+    public void The_first_days_use_the_verified_week_before_the_month_and_an_unverified_record_is_never_within_the_rule()
+    {
+        var days = Enumerable.Repeat(SixSix, 30).ToArray();
+        var june = CrewRestRecordPolicy.Segments(June, days, CrewRestRecordPolicy.MonthEnd(June));
+        var may = new DateOnly(2026, 5, 1);
+        var mayAll = CrewRestRecordPolicy.Segments(may, Enumerable.Repeat(SixSix, 31).ToArray(), CrewRestRecordPolicy.MonthEnd(may));
+        var crossing = new DutySegment(At(1, 0).AddHours(-1), At(1, 0).AddHours(1), CrewWorkRestPolicy.Rest);
+        Assert.Equal(At(1, 0), Assert.Single(CrewRestRecordPolicy.Before(June, [crossing])).EndUtc);
+        Assert.Empty(CrewRestRecordPolicy.Before(June, june));
+        var now = CrewRestRecordPolicy.MonthEnd(June).AddDays(1);
+        var alone = CrewRestRecordPolicy.Month(June, june, Rule, CrewRestRulePolicy.NoRule, now);
+        Assert.NotEqual(CrewWorkRestStates.Compliant, alone[0].State);
+        var withMay = CrewRestRecordPolicy.Month(June, [.. CrewRestRecordPolicy.Before(June, mayAll), .. june], Rule, CrewRestRulePolicy.NoRule, now);
+        Assert.Equal(CrewWorkRestStates.Compliant, withMay[0].State); Assert.Equal(alone[0].RestSeconds, withMay[0].RestSeconds);
+        var draft = CrewRestRecordPolicy.Provisional(withMay, verified: false);
+        Assert.DoesNotContain(draft, d => d.State == CrewWorkRestStates.Compliant);
+        Assert.Equal((CrewWorkRestStates.Unknown, CrewRestRecordPolicy.NotVerified), (draft[0].State, draft[0].Reason));
+        Assert.Equal(withMay, CrewRestRecordPolicy.Provisional(withMay, verified: true));
+    }
 }

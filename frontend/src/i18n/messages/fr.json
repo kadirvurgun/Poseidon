@@ -5566,6 +5566,7 @@
       "kind_OtherEquipment": "Autre équipement"
     },
     "CrewPlanning_tsx_copy": {
+      "rr_unaligned": "Ce relevé contient des heures qui ne tombent pas sur la demi-heure ou des cellules mêlant travail et repos. Un enregistrement depuis la grille les perdrait : modifiez-le avec le formulaire des périodes ci-dessus.",
       "rr_title": "Relevé mensuel des heures de repos",
       "rr_hint": "Chaque cellule représente une demi-heure (UTC). Choisissez un pinceau puis cliquez ou faites glisser sur les cellules. Une cellule vide n’est pas enregistrée et ne compte jamais comme repos.",
       "rr_person": "Marin",

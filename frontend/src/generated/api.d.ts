@@ -24821,6 +24821,7 @@ export interface components {
             canVerify: boolean;
             canSignAsSeafarer: boolean;
             canSignAsMaster: boolean;
+            aligned: boolean;
             qualifications: string[];
         };
         CrewRestSignatureDto: {

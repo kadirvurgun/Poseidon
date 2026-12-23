@@ -97,6 +97,18 @@ public static class CrewRestRecordPolicy
         return [.. result];
     }
 
+    // A record that nobody has verified yet can show a breach (never hidden) but never "within the rule": only verified hours are compliant.
+    public const string NotVerified = "WORK_REST_RECORD_NOT_VERIFIED";
+    public static Day[] Provisional(Day[] days, bool verified) =>
+        verified ? days : [.. days.Select(d => d.State == CrewWorkRestStates.Compliant ? d with { State = CrewWorkRestStates.Unknown, Reason = NotVerified } : d)];
+
+    // The verified hours before the month that the 24-hour and 7-day windows of the first days reach, cut at the start of the month.
+    public static DutySegment[] Before(DateOnly month, IEnumerable<DutySegment> verified)
+    {
+        var start = MonthStart(month);
+        return [.. verified.Where(s => s.StartUtc < start).Select(s => s.EndUtc > start ? s with { EndUtc = start } : s)];
+    }
+
     // The revision whose hours a signature is about: the last save. A state change (submit, verify) keeps the hours, a save after a reopening changes them.
     public static long? ContentRevision(IEnumerable<(long Revision, string Action)> history) =>
         history.Where(h => h.Action == "SAVE").Select(h => (long?)h.Revision).DefaultIfEmpty(null).Max();

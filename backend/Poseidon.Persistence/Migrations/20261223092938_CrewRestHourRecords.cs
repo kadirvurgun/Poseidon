@@ -116,7 +116,16 @@ namespace Poseidon.Persistence.Migrations
             migrationBuilder.Sql("""
                 CREATE FUNCTION crew.rest_exception_authority() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN
-                    IF OLD."DecidedBy" IS NOT NULL OR NEW."DecidedBy" IS NULL THEN RETURN NEW; END IF;
+                    -- A request starts undecided; a decision is made once and is then final.
+                    IF TG_OP = 'INSERT' THEN
+                        IF NEW."State" <> 'REQUESTED' OR NEW."DecidedBy" IS NOT NULL OR NEW."DecidedAt" IS NOT NULL OR NEW."DecisionReason" IS NOT NULL THEN RAISE EXCEPTION 'invalid_transition'; END IF;
+                        RETURN NEW;
+                    END IF;
+                    IF OLD."State" <> 'REQUESTED' THEN RAISE EXCEPTION 'invalid_transition'; END IF;
+                    IF NEW."DecidedBy" IS NULL THEN
+                        IF NEW."State" <> 'REQUESTED' THEN RAISE EXCEPTION 'invalid_transition'; END IF;
+                        RETURN NEW;
+                    END IF;
                     IF NEW."DecidedBy" = NEW."RequestedBy" THEN RAISE EXCEPTION 'separation_of_duties'; END IF;
                     IF NOT EXISTS (SELECT 1 FROM hr."PersonAccounts" p WHERE p."TenantId" = NEW."TenantId" AND p."AccountId" = NEW."DecidedBy" AND p."State" = 'Active' AND p."ApprovedBy" IS NOT NULL) THEN
                         RAISE EXCEPTION 'person_link_required_to_decide'; END IF;
@@ -127,7 +136,21 @@ namespace Poseidon.Persistence.Migrations
                         RAISE EXCEPTION 'separation_of_duties'; END IF;
                     RETURN NEW;
                 END $$;
-                CREATE TRIGGER "RestExceptions_Authority" BEFORE UPDATE ON crew."RestExceptions" FOR EACH ROW EXECUTE FUNCTION crew.rest_exception_authority();
+                CREATE TRIGGER "RestExceptions_Authority" BEFORE INSERT OR UPDATE ON crew."RestExceptions" FOR EACH ROW EXECUTE FUNCTION crew.rest_exception_authority();
+                """);
+            // NP-04: the seafarer signs only the own record and the master never the own record, also below the application.
+            migrationBuilder.Sql("""
+                CREATE FUNCTION crew.rest_signature_authority() RETURNS trigger LANGUAGE plpgsql AS $$
+                DECLARE subject uuid;
+                BEGIN
+                    SELECT l."PersonId" INTO subject FROM crew."DutyLedgers" l WHERE l."TenantId" = NEW."TenantId" AND l."Id" = NEW."LedgerId";
+                    IF subject IS NULL THEN RAISE EXCEPTION 'resource_not_found'; END IF;
+                    IF (NEW."Role" = 'SEAFARER') <> (NEW."SignerPersonId" = subject) THEN RAISE EXCEPTION 'separation_of_duties'; END IF;
+                    IF NOT EXISTS (SELECT 1 FROM hr."PersonAccounts" p WHERE p."TenantId" = NEW."TenantId" AND p."AccountId" = NEW."ActorId" AND p."PersonId" = NEW."SignerPersonId"
+                        AND p."State" = 'Active' AND p."ApprovedBy" IS NOT NULL) THEN RAISE EXCEPTION 'person_link_required_to_decide'; END IF;
+                    RETURN NEW;
+                END $$;
+                CREATE TRIGGER "RestSignatures_Authority" BEFORE INSERT ON crew."RestSignatures" FOR EACH ROW EXECUTE FUNCTION crew.rest_signature_authority();
                 """);
         }
 
@@ -139,6 +162,7 @@ namespace Poseidon.Persistence.Migrations
                 DO $$ BEGIN IF EXISTS (SELECT 1 FROM crew."RestSignatures") OR EXISTS (SELECT 1 FROM crew."RestExceptions")
                 THEN RAISE EXCEPTION 'rest_record_rollback_refused: rest signatures or exceptions exist; use a reviewed forward migration or a controlled restore' USING ERRCODE = '55000'; END IF; END $$;
                 DROP FUNCTION IF EXISTS crew.rest_exception_authority() CASCADE;
+                DROP FUNCTION IF EXISTS crew.rest_signature_authority() CASCADE;
                 """);
             migrationBuilder.DropTable(
                 name: "RestExceptions",

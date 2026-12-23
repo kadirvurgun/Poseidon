@@ -5566,6 +5566,7 @@
       "kind_OtherEquipment": "Altra attrezzatura"
     },
     "CrewPlanning_tsx_copy": {
+      "rr_unaligned": "Questo registro contiene orari non allineati alla mezz’ora o celle con lavoro e riposo. Salvare dalla griglia li perderebbe: modificarlo con il modulo dei periodi sopra.",
       "rr_title": "Registro mensile delle ore di riposo",
       "rr_hint": "Ogni cella è mezz’ora (UTC). Scegliere un pennello e fare clic o trascinare sulle celle. Una cella vuota non è registrata e non conta mai come riposo.",
       "rr_person": "Marittimo",

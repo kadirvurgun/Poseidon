@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import './crew-rest-month.css'
 import { SystemValue } from '../components/CodeLabel'
 import { DataTable } from '../components/patterns/DataTable'
@@ -40,9 +40,19 @@ export function RestMonthRecord({ ctx, people }: { ctx: Ctx; people: Member[] })
 
 function MonthBody({ ctx, view }: { ctx: Ctx; view: NonNullable<Awaited<ReturnType<typeof restRecordApi.month>>> }) {
   const { t, vessel, run, disabled, language } = ctx
-  const l = view.ledger, editable = view.canWrite && (!l || l.state === 'DRAFT' || l.state === 'RETURNED')
+  // Times off the half hour or mixed cells would be lost by a save from the grid: such a record is edited with the period form only.
+  const l = view.ledger, open = view.canWrite && (!l || l.state === 'DRAFT' || l.state === 'RETURNED'), gridSafe = view.aligned && !view.grid.some(row => row.includes('M')), editable = open && gridSafe
   const days = monthDays(view.month), [grid, setGrid] = useState<string[]>(() => view.grid.length === days ? view.grid : Array.from({ length: days }, () => 'U'.repeat(48)))
   const [brush, setBrush] = useState<typeof brushes[number]>('R'), painting = useRef(false), [id] = useState(() => l?.id ?? crypto.randomUUID())
+  // One tab stop for the whole grid; the arrow keys move between cells (roving tabindex).
+  const [focus, setFocus] = useState(0), table = useRef<HTMLTableElement>(null)
+  const move = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -48, ArrowDown: 48, Home: -(index % 48), End: 47 - index % 48 }[e.key]
+    if (step === undefined) return
+    const next = index + step; e.preventDefault()
+    if (next < 0 || next >= grid.length * 48) return
+    setFocus(next); table.current?.querySelector<HTMLButtonElement>(`[data-cell-index="${next}"]`)?.focus()
+  }
   useEffect(() => { const stop = () => { painting.current = false }; window.addEventListener('pointerup', stop); return () => window.removeEventListener('pointerup', stop) }, [])
   const paint = (d: number, c: number) => setGrid(g => g.map((row, i) => i === d && row[c] !== brush ? row.slice(0, c) + brush + row.slice(c + 1) : row))
   const copyPrevious = (d: number) => setGrid(g => g.map((row, i) => i === d && d > 0 ? g[d - 1] : row))
@@ -59,17 +69,20 @@ function MonthBody({ ctx, view }: { ctx: Ctx; view: NonNullable<Awaited<ReturnTy
   return <>
     <p data-state={view.ruleState === 'APPROVED' ? 'rule-approved' : 'rule-review'}>{view.ruleState === 'APPROVED' ? t.ruleApproved : t.rr_ruleReview} <SystemValue value={view.ruleReason}/></p>
     {l ? <p>{t.rr_record}: <RecordState t={t} state={l.state}/> · {t.rr_revision} {l.revision}{view.contentRevision !== null && <> · {t.rr_contentRevision} {view.contentRevision}</>}</p> : <p data-state="empty">{t.rr_noRecord}</p>}
-    {!editable && l && <p role="status">{t.rr_readOnly}</p>}
+    {!open && l && <p role="status">{t.rr_readOnly}</p>}
+    {open && !gridSafe && <p role="status" data-state="unaligned">{t.rr_unaligned}</p>}
     {editable && <div className="rest-month__brush" role="radiogroup" aria-label={t.rr_brush}>{t.rr_brush}: {brushes.map(b =>
       <label key={b}><input type="radio" name="rest-brush" checked={brush === b} onChange={() => setBrush(b)}/> <span className={'rest-cell ' + cellTone[b]} aria-hidden="true"/> {say(t, 'rr_cell_' + b)}</label>)}</div>}
-    <div className="rest-month__scroll"><table className="rest-grid" aria-label={t.rr_title}>
+    <div className="rest-month__scroll"><table ref={table} className="rest-grid" aria-label={t.rr_title}>
       <thead><tr><th scope="col">{t.rr_day}</th>{Array.from({ length: 24 }, (_, h) => <th key={h} scope="col" colSpan={2}>{String(h).padStart(2, '0')}</th>)}
         <th scope="col">{t.rr_rest}</th><th scope="col">{t.rr_work}</th><th scope="col">{t.rr_unknown}</th><th scope="col">{t.rr_periods}</th><th scope="col">{t.rr_longest}</th><th scope="col">{t.rr_result}</th>{editable && <th scope="col"/>}</tr></thead>
       <tbody>{grid.map((row, d) => { const server = view.days[d], sums = local(row); return <tr key={d} data-day={d + 1}>
         <th scope="row">{String(d + 1).padStart(2, '0')}</th>
         {[...row].map((cell, c) => <td key={c} className={'rest-cell ' + cellTone[cell]} data-cell={cell} title={`${String(Math.floor(c / 2)).padStart(2, '0')}:${c % 2 ? '30' : '00'} ${say(t, 'rr_cell_' + cell)}`}
           onPointerDown={editable ? e => { e.preventDefault(); painting.current = true; paint(d, c) } : undefined} onPointerEnter={editable ? () => { if (painting.current) paint(d, c) } : undefined}>
-          {editable ? <button type="button" className="rest-cell__button" aria-label={`${d + 1} ${String(Math.floor(c / 2)).padStart(2, '0')}:${c % 2 ? '30' : '00'} ${say(t, 'rr_cell_' + cell)}`} onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); paint(d, c) } }}/> : null}</td>)}
+          {editable ? <button type="button" className="rest-cell__button" data-cell-index={d * 48 + c} tabIndex={d * 48 + c === focus ? 0 : -1} onFocus={() => setFocus(d * 48 + c)}
+            aria-label={`${d + 1} ${String(Math.floor(c / 2)).padStart(2, '0')}:${c % 2 ? '30' : '00'} ${say(t, 'rr_cell_' + cell)}`}
+            onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); paint(d, c) } else move(e, d * 48 + c) }}/> : <span className="sr-only">{say(t, 'rr_cell_' + cell)}</span>}</td>)}
         <td>{hours(sums.R ?? 0, t)}</td><td>{hours(sums.W ?? 0, t)}</td><td>{hours((sums.U ?? 0) + (sums.M ?? 0), t)}</td><td>{server?.restPeriods ?? '–'}</td><td>{server ? hours(server.longestRestSeconds, t) : '–'}</td>
         <td><DayResult ctx={ctx} day={server}/></td>
         {editable && <td>{d > 0 && <Button type="button" variant="outline" size="sm" onClick={() => copyPrevious(d)}>{t.rr_copyPrevious}</Button>}</td>}</tr> })}</tbody></table></div>

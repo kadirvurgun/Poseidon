@@ -5566,6 +5566,7 @@
       "kind_OtherEquipment": "Iné vybavenie"
     },
     "CrewPlanning_tsx_copy": {
+      "rr_unaligned": "Tento záznam obsahuje časy mimo polhodiny alebo bunky s prácou aj odpočinkom. Uloženie z mriežky by ich stratilo; upravte ho formulárom úsekov vyššie.",
       "rr_title": "Mesačný záznam hodín odpočinku",
       "rr_hint": "Každá bunka je pol hodiny (UTC). Zvoľte štetec a kliknite alebo ťahajte cez bunky. Prázdna bunka nie je zaznamenaná a nikdy sa nepočíta ako odpočinok.",
       "rr_person": "Námorník",

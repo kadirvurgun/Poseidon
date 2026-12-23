@@ -5566,6 +5566,7 @@
       "kind_OtherEquipment": "Muu varuste"
     },
     "CrewPlanning_tsx_copy": {
+      "rr_unaligned": "Tässä kirjauksessa on aikoja, jotka eivät osu puolelle tunnille, tai soluja, joissa on sekä työtä että lepoa. Ruudukosta tallentaminen hävittäisi ne, joten muokkaa kirjausta yllä olevalla jaksolomakkeella.",
       "rr_title": "Lepoaikojen kuukausikirjanpito",
       "rr_hint": "Jokainen solu on puoli tuntia (UTC). Valitse sivellin ja napsauta tai vedä solujen yli. Tyhjä solu ei ole kirjattu eikä koskaan laske lepona.",
       "rr_person": "Merenkulkija",

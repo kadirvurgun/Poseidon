@@ -1943,6 +1943,8 @@ public sealed class PoseidonDbContext(
         if (changes.Any(e => e.Entity is CrewRestException && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
             new[] { "VesselId", "AssignmentId", "PersonId", "PeriodStart", "PeriodEnd", "Basis", "Reason", "RequestedBy", "RequestedAt" }.Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("A rest exception keeps its request; only its decision is recorded.");
+        if (changes.Any(e => e.Entity is CrewRestException && e.State == EntityState.Modified && !Equals(e.Property("State").OriginalValue, "REQUESTED")))
+            throw new InvalidOperationException("A decided rest exception is final.");
         if (changes.Any(e => e.Entity is CompetenceDefinitionRevision or CrewDutyLedgerRevision or CrewRotationPlanRevision && e.State != EntityState.Added))
             throw new InvalidOperationException("Competence definition, duty ledger and rotation plan revisions are append-only.");
         if (changes.Any(e => e.Entity is CompetenceDefinition or CrewDutyLedger or CrewEmergencyDuty or CrewRotationPlan && (e.State == EntityState.Deleted ||

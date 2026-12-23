@@ -49,7 +49,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(CrewRestRecordPolicy.Days(month), view.Days.Length);
         // No approved company rule in this test: every day is UNKNOWN, never compliant.
         Assert.All(view.Days, d => Assert.Equal((CrewWorkRestStates.Unknown, CrewRestRulePolicy.NoRule), (d.State, d.Reason)));
-        Assert.Equal(12 * 3600, view.Days[0].RestSeconds); Assert.Equal("REVIEW", view.RuleState);
+        Assert.Equal(12 * 3600, view.Days[0].RestSeconds); Assert.Equal("REVIEW", view.RuleState); Assert.True(view.Aligned);
 
         // Master signs; the seafarer cannot sign as master, and the master cannot sign as the seafarer.
         var signed = await Accepted(client, $"{path}/ledgers/{ledger.Id}/signatures", new CrewRestSignCommand(saved.Version, CrewRestRecordPolicy.Master));
@@ -105,6 +105,12 @@ public sealed partial class DirectoryWorkspaceTests
         {
             var rows = await audit.AuditEvents.Where(e => e.EntityType == "CrewRestException" && e.ResourceId == exception.Id).ToArrayAsync(Ct);
             Assert.Contains(rows, e => e.BeforeRevision == null && e.AfterRevision == 1); Assert.Contains(rows, e => e.BeforeRevision == 1 && e.AfterRevision == 2);
+        }
+        // A decision is final and a request never starts decided, also below the application.
+        await using (var raw = Db())
+        {
+            await Assert.ThrowsAsync<Npgsql.PostgresException>(() => raw.Database.ExecuteSqlAsync($"""UPDATE crew."RestExceptions" SET "State"='REQUESTED', "DecidedBy"=NULL, "DecidedAt"=NULL, "DecisionReason"=NULL WHERE "Id"={exception.Id}""", Ct));
+            await Assert.ThrowsAsync<Npgsql.PostgresException>(() => raw.Database.ExecuteSqlAsync($"""UPDATE crew."RestExceptions" SET "DecisionReason"='FICTIONAL rewrite' WHERE "Id"={exception.Id}""", Ct));
         }
 
         // The breach list counts only verified records; without an approved rule nothing is a breach and nothing is compliant: the days are UNKNOWN.

@@ -5566,6 +5566,7 @@
       "kind_OtherEquipment": "Other equipment"
     },
     "CrewPlanning_tsx_copy": {
+      "rr_unaligned": "This record has times that are not on the half hour or cells with both work and rest. Saving from the grid would lose them, so edit it with the period form above.",
       "rr_title": "Monthly record of hours of rest",
       "rr_hint": "Each cell is half an hour (UTC). Choose a brush and click or drag over the cells. An empty cell is not recorded and never counts as rest.",
       "rr_person": "Seafarer",

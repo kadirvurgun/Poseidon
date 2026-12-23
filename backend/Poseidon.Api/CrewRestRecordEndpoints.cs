@@ -15,7 +15,7 @@ public sealed record CrewRestExceptionDto(Guid Id, Guid AssignmentId, DateTimeOf
     DateTimeOffset RequestedAt, DateTimeOffset? DecidedAt, string? DecisionReason, long Revision, uint Version);
 public sealed record CrewRestMonthView(Guid VesselId, string Month, CrewMemberLabel Member, DutyLedgerDto? Ledger, string[] Grid, CrewRestRecordPolicy.Day[] Days, long? ContentRevision,
     CrewRestSignatureDto[] Signatures, CrewRestExceptionDto[] Exceptions, string RuleState, string RuleReason, DateTimeOffset AssessedAt, bool CanWrite, bool CanVerify, bool CanSignAsSeafarer,
-    bool CanSignAsMaster, string[] Qualifications);
+    bool CanSignAsMaster, bool Aligned, string[] Qualifications);
 public sealed record CrewRestViolationRow(CrewMemberLabel Member, DateOnly Day, string State, string Reason, bool Excepted, Guid? ExceptionId);
 public sealed record CrewRestUnknownRow(CrewMemberLabel Member, int UnknownDays, string Reason);
 public sealed record CrewRestViolationView(Guid VesselId, string Month, CrewRestViolationRow[] Rows, CrewRestUnknownRow[] Unknown, CrewRestExceptionDto[] Exceptions, string RuleState, string RuleReason,
@@ -105,6 +105,16 @@ public static class CrewRestRecordEndpoints
         return [.. rows.Select(s => new CrewRestSignatureDto(s.Id, s.Role, s.ContentRevision, s.ContentRevision == content, names.GetValueOrDefault(s.ActorId), s.ActorId == actor.Id, s.SignedAt))];
     }
 
+    // Days of one record: the windows of the first days reach the verified hours of the week before (on every vessel the reader can see); an unverified record is never "within the rule".
+    private static async Task<CrewRestRecordPolicy.Day[]> Judge(PoseidonDbContext db, TrustedActor actor, Guid person, DateOnly month, Loaded loaded, CrewRestRule? rule, string why, DateTimeOffset now, CancellationToken ct)
+    {
+        var start = CrewRestRecordPolicy.MonthStart(month); var own = loaded.Ledger?.Id ?? Guid.Empty;
+        var visible = actor.Scope(db.Vessels.AsNoTracking()).Select(v => v.Id);
+        var verified = (await CrewWorkRestEndpoints.Verified(db, db.CrewDutyLedgers.AsNoTracking().Where(l => visible.Contains(l.VesselId) && l.Id != own), [person], start, start, ct)).GetValueOrDefault(person) ?? [];
+        var days = CrewRestRecordPolicy.Month(month, [.. CrewRestRecordPolicy.Before(month, verified), .. loaded.Segments], rule, why, now);
+        return CrewRestRecordPolicy.Provisional(days, loaded.Ledger?.State == CrewWorkRestPolicy.Verified);
+    }
+
     private static async Task<IResult> MonthView(Guid vessel, HttpContext h, PoseidonDbContext db)
     {
         var ct = h.RequestAborted; var actor = Actor(h);
@@ -117,7 +127,7 @@ public static class CrewRestRecordEndpoints
         if (crew.Members.FirstOrDefault(m => m.AssignmentId == assignmentId) is not { } member) return await Fail(h, ReadAction, 404, "resource_not_found");
         var loaded = await Load(db, vessel, assignmentId, month, ct);
         var (rule, why) = await LedgerCrewWorkRestSource.Rule(db, ct);
-        var days = CrewRestRecordPolicy.Month(month, loaded.Segments, rule, why, now);
+        var days = await Judge(db, actor!, member.PersonId, month, loaded, rule, why, now, ct);
         var content = CrewRestRecordPolicy.ContentRevision(loaded.History.Select(x => (x.Revision, x.Action)));
         var signatures = loaded.Ledger == null ? [] : await Signatures(h, db, actor!, loaded.Ledger.Id, content, ct);
         var from = CrewRestRecordPolicy.MonthStart(month); var to = CrewRestRecordPolicy.MonthEnd(month);
@@ -131,7 +141,8 @@ public static class CrewRestRecordEndpoints
         await Audit(h, ReadAction, "Success", vessel);
         return Results.Ok(new CrewRestMonthView(vessel, month.ToString("yyyy-MM", CultureInfo.InvariantCulture), member, loaded.Ledger == null ? null : Dto(loaded.Ledger),
             CrewRestRecordPolicy.Grid(month, loaded.Segments), days, content, signatures, [.. exceptions.Select(e => Dto(e, actor.Id))], rule == null ? "REVIEW" : "APPROVED",
-            rule == null ? why : CrewRestRulePolicy.Compliant, now, Writes(actor, vessel), Verifies(actor) && human, seafarer, master, Notes));
+            rule == null ? why : CrewRestRulePolicy.Compliant, now, Writes(actor, vessel), Verifies(actor) && human, seafarer, master,
+            loaded.Ledger == null || CrewRestRecordPolicy.MonthRecord(loaded.Ledger.CoverageStart, loaded.Ledger.CoverageEnd, loaded.Segments), Notes));
     }
 
     private static async Task<IResult> Violations(Guid vessel, HttpContext h, PoseidonDbContext db, bool export)
@@ -149,7 +160,8 @@ public static class CrewRestRecordEndpoints
         var visible = actor!.Scope(db.Vessels.AsNoTracking()).Select(v => v.Id);
         var segments = await CrewWorkRestEndpoints.Verified(db, db.CrewDutyLedgers.AsNoTracking().Where(l => visible.Contains(l.VesselId)), people, from, to, ct);
         var (rule, why) = await LedgerCrewWorkRestSource.Rule(db, ct);
-        var exceptions = await db.CrewRestExceptions.AsNoTracking().Where(e => e.VesselId == vessel && e.PeriodStart < to && e.PeriodEnd > from).OrderBy(e => e.PeriodStart).Take(500).ToArrayAsync(ct);
+        var exceptions = await db.CrewRestExceptions.AsNoTracking().Where(e => e.VesselId == vessel && e.PeriodStart < to && e.PeriodEnd > from).OrderBy(e => e.PeriodStart).Take(501).ToArrayAsync(ct);
+        var cut = exceptions.Length > 500; if (cut) exceptions = exceptions[..500];
         var rows = new List<CrewRestViolationRow>(); var unknown = new List<CrewRestUnknownRow>();
         foreach (var m in crew.Members)
         {
@@ -166,14 +178,14 @@ public static class CrewRestRecordEndpoints
         }
         var human = CertificateRenewalEndpoints.Human(h, actor);
         var view = new CrewRestViolationView(vessel, month.ToString("yyyy-MM", CultureInfo.InvariantCulture), [.. rows.OrderBy(r => r.Day).ThenBy(r => r.Member.AssignmentId)], [.. unknown],
-            [.. exceptions.Select(e => Dto(e, actor.Id))], rule == null ? "REVIEW" : "APPROVED", rule == null ? why : CrewRestRulePolicy.Compliant, crew.Truncated, now, Writes(actor, vessel),
+            [.. exceptions.Select(e => Dto(e, actor.Id))], rule == null ? "REVIEW" : "APPROVED", rule == null ? why : CrewRestRulePolicy.Compliant, crew.Truncated || cut, now, Writes(actor, vessel),
             Verifies(actor) && human, CrewRestRecordPolicy.ExceptionBases, Notes);
         await Audit(h, action, "Success", vessel);
         if (!export) return Results.Ok(view);
         static string Name(CrewMemberLabel m) => m.DisplayName ?? "ACCESS_REQUIRED";
         var csv = StandardReports.Csv(["day", "person", "position", "state", "reason", "exception"],
             view.Rows.Select(r => (IReadOnlyList<string?>)[StandardReports.Date(r.Day), Name(r.Member), r.Member.PositionCode, r.State, r.Reason, r.ExceptionId?.ToString()])
-            .Concat(view.Unknown.Select(u => (IReadOnlyList<string?>)[null, Name(u.Member), u.Member.PositionCode, CrewWorkRestStates.Unknown, u.Reason + " x" + u.UnknownDays.ToString(CultureInfo.InvariantCulture), null])));
+            .Concat(view.Unknown.Select(u => (IReadOnlyList<string?>)["", Name(u.Member), u.Member.PositionCode, CrewWorkRestStates.Unknown, u.Reason + " x" + u.UnknownDays.ToString(CultureInfo.InvariantCulture), null])));
         return Results.File(Encoding.UTF8.GetBytes(Bom + csv), "text/csv; charset=utf-8", $"rest-breaches-{view.Month}.csv");
     }
 
@@ -193,7 +205,7 @@ public static class CrewRestRecordEndpoints
         var window = new CrewEligibilityWindow(month, new DateOnly(month.Year, month.Month, CrewRestRecordPolicy.Days(month)));
         var member = (await CrewPlanningEndpoints.Members(h, db, actor!, vessel, window, ct)).Members.FirstOrDefault(m => m.AssignmentId == ledger.AssignmentId);
         var (rule, why) = await LedgerCrewWorkRestSource.Rule(db, ct);
-        var days = CrewRestRecordPolicy.Month(month, loaded.Segments, rule, why, now); var grid = CrewRestRecordPolicy.Grid(month, loaded.Segments);
+        var days = await Judge(db, actor!, ledger.PersonId, month, loaded, rule, why, now, ct); var grid = CrewRestRecordPolicy.Grid(month, loaded.Segments);
         var content = CrewRestRecordPolicy.ContentRevision(loaded.History.Select(x => (x.Revision, x.Action)));
         var signatures = await Signatures(h, db, actor!, id, content, ct);
         var vesselName = await db.Vessels.AsNoTracking().Where(v => v.Id == vessel).Select(v => v.Name).SingleOrDefaultAsync(ct);
@@ -204,7 +216,7 @@ public static class CrewRestRecordEndpoints
             var rows = days.Select((d, i) => (IReadOnlyList<string?>)[StandardReports.Date(d.Date), grid[i], Hours(d.WorkSeconds), Hours(d.RestSeconds), Hours(d.UnknownSeconds),
                 d.RestPeriods.ToString(CultureInfo.InvariantCulture), Hours(d.LongestRestSeconds), d.State, d.Reason]).ToList();
             rows.AddRange(signatures.Select(s => (IReadOnlyList<string?>)["SIGNATURE", s.Role, s.Current ? "CURRENT" : "EARLIER_REVISION", s.ContentRevision.ToString(CultureInfo.InvariantCulture),
-                s.SignerName ?? "ACCESS_REQUIRED", s.SignedAt.ToString("O", CultureInfo.InvariantCulture), null, null, null]));
+                s.SignerName ?? "ACCESS_REQUIRED", s.SignedAt.ToString("O", CultureInfo.InvariantCulture), "", "", ""]));
             var header = $"vessel={vesselName};person={name};month={monthText};state={ledger.State};revision={ledger.Revision};rule={(rule == null ? why : "APPROVED")}";
             var csv = StandardReports.Csv(["day", "cells_00_to_24_half_hours", "work_hours", "rest_hours", "unknown_hours", "rest_periods", "longest_rest_hours", "state", "reason"], rows);
             return Results.File(Encoding.UTF8.GetBytes(Bom + StandardReports.CsvCell(header) + "\r\n" + csv), "text/csv; charset=utf-8", $"rest-hours-{monthText}.csv");
@@ -265,6 +277,9 @@ public static class CrewRestRecordEndpoints
                 var ct = h.RequestAborted;
                 var owner = await db.CrewAssignments.AsNoTracking().SingleOrDefaultAsync(a => a.VesselId == vessel && a.Id == command.AssignmentId, ct);
                 if (owner == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
+                // Same one-day tolerance as the duty ledger: assignment dates are calendar dates without a recorded time zone.
+                if (owner.From is { } first && DateOnly.FromDateTime(command.PeriodStart.UtcDateTime) < first.AddDays(-1) ||
+                    owner.To is { } last && DateOnly.FromDateTime(command.PeriodEnd.UtcDateTime) > last.AddDays(1)) return new(await Fail(h, WriteAction, 400, "period_outside_assignment"));
                 if (await db.CrewRestExceptions.AnyAsync(e => e.Id == command.Id, ct)) return new(await Fail(h, WriteAction, 409, "version_conflict"));
                 var row = new CrewRestException { TenantId = actor.TenantId, Id = command.Id, VesselId = vessel, AssignmentId = owner.Id, PersonId = owner.PersonId,
                     PeriodStart = command.PeriodStart, PeriodEnd = command.PeriodEnd, Basis = command.Basis, Reason = command.Reason.Trim(), RequestedBy = actor.Id, RequestedAt = Now(h) };

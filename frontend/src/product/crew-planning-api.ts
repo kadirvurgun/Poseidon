@@ -177,9 +177,9 @@ export type RestException = { id: string; assignmentId: string; periodStart: str
 const restException = rec<RestException>({ id: guid, assignmentId: guid, periodStart: time, periodEnd: time, basis: text, reason: long, state: one(restExceptionStates), requestedByYou: bool,
   requestedAt: time, decidedAt: nul(time), decisionReason: nul(long), revision: int, version: int })
 export type RestMonth = { vesselId: string; month: string; member: Member; ledger: Ledger | null; grid: string[]; days: RestDay[]; contentRevision: number | null; signatures: RestSignature[]
-  exceptions: RestException[]; ruleState: 'REVIEW' | 'APPROVED'; ruleReason: string; assessedAt: string; canWrite: boolean; canVerify: boolean; canSignAsSeafarer: boolean; canSignAsMaster: boolean; qualifications: string[] }
+  exceptions: RestException[]; ruleState: 'REVIEW' | 'APPROVED'; ruleReason: string; assessedAt: string; canWrite: boolean; canVerify: boolean; canSignAsSeafarer: boolean; canSignAsMaster: boolean; aligned: boolean; qualifications: string[] }
 const restMonth0 = rec<RestMonth>({ vesselId: guid, month: text, member, ledger: nul(ledger), grid: arr(gridRow, 31), days: arr(restDay, 31), contentRevision: nul(int), signatures: arr(restSignature, 50),
-  exceptions: arr(restException, 100), ruleState: one(['REVIEW', 'APPROVED']), ruleReason: text, assessedAt: time, canWrite: bool, canVerify: bool, canSignAsSeafarer: bool, canSignAsMaster: bool, qualifications: list })
+  exceptions: arr(restException, 100), ruleState: one(['REVIEW', 'APPROVED']), ruleReason: text, assessedAt: time, canWrite: bool, canVerify: bool, canSignAsSeafarer: bool, canSignAsMaster: bool, aligned: bool, qualifications: list })
 // A compliant day needs an approved rule; without one every listed day stays unknown.
 const restMonthConsistent = (v: RestMonth) => v.ruleState === 'APPROVED' || v.days.every(d => d.state === 'UNKNOWN')
 export type RestViolationRow = { member: Member; day: string; state: 'BREACH' | 'EXCEPTED_A2_3_14'; reason: string; excepted: boolean; exceptionId: string | null }

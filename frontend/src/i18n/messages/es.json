@@ -5566,6 +5566,7 @@
       "kind_OtherEquipment": "Otro equipo"
     },
     "CrewPlanning_tsx_copy": {
+      "rr_unaligned": "Este registro tiene horas que no caen en la media hora o celdas con trabajo y descanso. Guardar desde la cuadrícula las perdería; edítelo con el formulario de periodos de arriba.",
       "rr_title": "Registro mensual de horas de descanso",
       "rr_hint": "Cada celda es media hora (UTC). Elija un pincel y haga clic o arrastre sobre las celdas. Una celda vacía no está registrada y nunca cuenta como descanso.",
       "rr_person": "Marino",

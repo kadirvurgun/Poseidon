@@ -5566,6 +5566,7 @@
       "kind_OtherEquipment": "Andere Ausrüstung"
     },
     "CrewPlanning_tsx_copy": {
+      "rr_unaligned": "Dieser Nachweis enthält Zeiten, die nicht auf der halben Stunde liegen, oder Zellen mit Arbeit und Ruhe. Beim Speichern aus dem Raster gingen sie verloren; bearbeiten Sie ihn daher mit dem Abschnittsformular oben.",
       "rr_title": "Monatlicher Nachweis der Ruhezeiten",
       "rr_hint": "Jede Zelle ist eine halbe Stunde (UTC). Wählen Sie einen Pinsel und klicken oder ziehen Sie über die Zellen. Eine leere Zelle ist nicht erfasst und zählt nie als Ruhe.",
       "rr_person": "Seemann",

@@ -5566,6 +5566,7 @@
       "kind_OtherEquipment": "Egyéb felszerelés"
     },
     "CrewPlanning_tsx_copy": {
+      "rr_unaligned": "Ez a nyilvántartás nem félórára eső időpontokat vagy munkát és pihenőt is tartalmazó cellákat tartalmaz. A rácsból mentve ezek elvesznének, ezért a fenti szakaszűrlappal szerkessze.",
       "rr_title": "A pihenőidő havi nyilvántartása",
       "rr_hint": "Minden cella fél óra (UTC). Válasszon ecsetet, és kattintson vagy húzza át a cellákat. Az üres cella nincs rögzítve, és soha nem számít pihenőnek.",
       "rr_person": "Tengerész",

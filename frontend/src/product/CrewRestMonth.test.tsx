@@ -16,7 +16,7 @@ const day = (n: number, patch: object = {}) => ({ date: `2026-11-${String(n).pad
 const ledger = (state = 'DRAFT') => ({ id: ledgerId, assignmentId: assignment, coverageStart: '2026-11-01T00:00:00Z', coverageEnd: '2026-12-01T00:00:00Z', state, revision: 3, version: 9 })
 const monthView = (patch: object = {}) => ({ vesselId: vessel, month: '2026-11', member, ledger: ledger(), grid: Array.from({ length: 30 }, () => six), days: Array.from({ length: 30 }, (_, i) => day(i + 1)),
   contentRevision: 3, signatures: [], exceptions: [], ruleState: 'APPROVED', ruleReason: 'COMPANY_RULE_APPROVED', assessedAt: '2026-12-01T08:00:00Z', canWrite: true, canVerify: false,
-  canSignAsSeafarer: false, canSignAsMaster: false, qualifications: [], ...patch })
+  canSignAsSeafarer: false, canSignAsMaster: false, aligned: true, qualifications: [], ...patch })
 const exception = (patch: object = {}) => ({ id: exId, assignmentId: assignment, periodStart: '2026-11-10T00:00:00Z', periodEnd: '2026-11-11T00:00:00Z', basis: 'SHIP_SAFETY', reason: 'FICTIONAL drill',
   state: 'REQUESTED', requestedByYou: false, requestedAt: '2026-11-11T08:00:00Z', decidedAt: null, decisionReason: null, revision: 1, version: 4, ...patch })
 const violations = (patch: object = {}) => ({ vesselId: vessel, month: '2026-11', rows: [{ member, day: '2026-11-10', state: 'BREACH', reason: 'REST_24H_BELOW_MINIMUM', excepted: false, exceptionId: null }],
@@ -65,6 +65,18 @@ it('saves the painted month as segments of the draft with its version', async ()
   expect(payload.coverageEnd).toBe('2026-12-01T00:00:00Z')
   expect(payload.segments[0]).toMatchObject({ startUtc: '2026-11-01T00:00:00Z', endUtc: '2026-11-01T00:30:00Z', classification: 'WORK' })
   expect(screen.getAllByText('Within the rule').length).toBeGreaterThan(0)
+}, 20000)
+
+it('offers no grid save for a record with times off the half hour or mixed cells, so nothing is lost', async () => {
+  body = monthView({ aligned: false })
+  const first = render(<RestMonthRecord ctx={ctx()} people={[member] as never}/>)
+  expect(await screen.findByText(/Saving from the grid would lose them/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Save month as draft' })).toBeNull()
+  first.unmount()
+  body = monthView({ grid: [six.slice(0, 47) + 'M', ...Array.from({ length: 29 }, () => six)] })
+  render(<RestMonthRecord ctx={ctx()} people={[member] as never}/>)
+  expect(await screen.findByText(/Saving from the grid would lose them/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Save month as draft' })).toBeNull()
 }, 20000)
 
 it('keeps a verified record read-only, shows earlier signatures as earlier and offers the master signature only when allowed', async () => {

@@ -5566,6 +5566,7 @@
       "kind_OtherEquipment": "Diğer ekipman"
     },
     "CrewPlanning_tsx_copy": {
+      "rr_unaligned": "Bu kayıtta yarım saate denk gelmeyen saatler veya hem çalışma hem dinlenme içeren hücreler var. Izgaradan kaydetmek bunları kaybettirir; kaydı yukarıdaki zaman dilimi formuyla düzenleyin.",
       "rr_title": "Aylık dinlenme saatleri kaydı",
       "rr_hint": "Her hücre yarım saattir (UTC). Bir fırça seçip hücrelere tıklayın veya üzerlerinde sürükleyin. Boş hücre kaydedilmemiştir ve asla dinlenme sayılmaz.",
       "rr_person": "Denizci",

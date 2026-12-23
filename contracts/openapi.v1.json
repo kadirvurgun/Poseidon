@@ -85038,6 +85038,7 @@
           "canVerify",
           "canSignAsSeafarer",
           "canSignAsMaster",
+          "aligned",
           "qualifications"
         ],
         "type": "object",
@@ -85113,6 +85114,9 @@
             "type": "boolean"
           },
           "canSignAsMaster": {
+            "type": "boolean"
+          },
+          "aligned": {
             "type": "boolean"
           },
           "qualifications": {

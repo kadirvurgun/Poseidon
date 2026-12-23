@@ -8,7 +8,8 @@
 .rest-cell { min-width: 10px; width: 10px; height: 20px; padding: 0 !important; cursor: default; user-select: none; display: inline-block; }
 td.rest-cell { display: table-cell; }
 .rest-cell--rest { background: color-mix(in oklab, var(--primary) 55%, transparent); }
-.rest-cell--work { background: color-mix(in oklab, var(--destructive) 45%, transparent); }
+/* Work is striped and rest is solid, so the two never differ by colour alone (WCAG 1.4.1). */
+.rest-cell--work { background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--destructive) 60%, transparent) 0 2px, color-mix(in oklab, var(--destructive) 25%, transparent) 2px 4px); }
 .rest-cell--mixed { background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--primary) 55%, transparent) 0 3px, color-mix(in oklab, var(--destructive) 45%, transparent) 3px 6px); }
 .rest-cell--unknown { background: repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in oklab, var(--muted-foreground) 25%, transparent) 3px 5px); }
 .rest-cell__button { display: block; width: 100%; height: 100%; border: 0; background: transparent; cursor: pointer; }

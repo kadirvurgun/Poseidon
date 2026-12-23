@@ -5566,6 +5566,7 @@
       "kind_OtherEquipment": "Outro equipamento"
     },
     "CrewPlanning_tsx_copy": {
+      "rr_unaligned": "Este registro tem horários fora da meia hora ou células com trabalho e descanso. Salvar pela grade os perderia; edite-o com o formulário de períodos acima.",
       "rr_title": "Registro mensal das horas de descanso",
       "rr_hint": "Cada célula é meia hora (UTC). Escolha um pincel e clique ou arraste sobre as células. Uma célula vazia não está registrada e nunca conta como descanso.",
       "rr_person": "Marítimo",
