@@ -12,7 +12,7 @@ export type ExecutiveDashboard = { asOf: string; vesselId: string | null; vessel
 export type StandardReport = { id: string; datasetState: 'ACTIVE' | 'DATASET_NOT_ACTIVE'; columns: string[]; filters: string[]; periodField: string | null
   defaultPeriodDays: number | null; ownerModule: string; source: string }
 export type ReportLibrary = { items: StandardReport[]; vessels: AnalyticsVessel[]; canExport: boolean }
-export type ReportRow = { vesselId: string; sourceId: string; cells: (string | null)[]; withheld: string[] }
+export type ReportRow = { vesselId: string | null; sourceId: string; cells: (string | null)[]; withheld: string[] }
 export type ReportCoverage = { vessels: number; read: number; notCollected: number; unreadable: number; partial: boolean }
 export type ReportResult = { contractVersion: 'standard-reports.v1'; reportId: string; asOf: string; vesselId: string | null; from: string | null; to: string | null
   columns: string[]; rows: ReportRow[]; total: number; offset: number; limit: number; hasMore: boolean; coverage: ReportCoverage; basis: string }

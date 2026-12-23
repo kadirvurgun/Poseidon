@@ -228,7 +228,8 @@ public static class ReportDesignEndpoints
                 db.ReportRuns.Add(run = new() { TenantId = s.TenantId, Id = Guid.NewGuid(), DefinitionId = d.Id, ScheduleId = s.Id, DueAt = s.NextRunAt, RequestedBy = s.OwnerId, ProducedAt = now,
                     Trigger = ReportDesignPolicy.Scheduled, State = ReportDesignPolicy.Refused, FailureCode = ReportDesignPolicy.OwnerUnavailable });
             else run = await Evaluate(h, db, owner, d, Guid.NewGuid(), s.Id, s.NextRunAt, now, ct);
-            if (s.EmailDelivery)
+            // QA NP-10: a run refused because the owner has no current account sends nothing, not even the report name.
+            if (s.EmailDelivery && run.FailureCode != ReportDesignPolicy.OwnerUnavailable)
                 db.ReportRunDeliveries.Add(new() { TenantId = s.TenantId, Id = Guid.NewGuid(), RunId = run.Id, OwnerId = s.OwnerId, CreatedAt = now,
                     State = email ? ReportDesignPolicy.DeliveryPending : ReportDesignPolicy.DeliveryNotConfigured, NextAttemptAt = email ? now : null, CompletedAt = email ? null : now });
         }

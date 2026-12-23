@@ -156,6 +156,7 @@ public sealed partial class DirectoryWorkspaceTests
         await worker.RunOnceAsync(Ct);
         var orphan = (await ScheduledRuns(schedule)).Last();
         Assert.Equal((ReportDesignPolicy.Refused, ReportDesignPolicy.OwnerUnavailable, owner), (orphan.State, orphan.FailureCode, orphan.RequestedBy));
+        Assert.Null(await DeliveryOf(orphan.Id));
         Assert.Empty(mail.Sent);
     }
 

@@ -72,6 +72,8 @@ it('reads closed routes and builds source links', () => {
   expect(defaultPeriod(decodeReportLibrary(reports()).items[0], new Date('2026-12-04T23:00:00Z'))).toEqual({ from: '2026-12-04', to: '2027-01-03' })
   expect(indicatorHref('tug.jobs.open', tug)).toBe(`/app/tug-job-board?vessel=${tug}`)
   expect(rowHref('STD-05', { vesselId: ship, sourceId: source, cells: [], withheld: [] })).toBe(`/app/safety-events?vessel=${ship}&event=${source}`)
+  // NP-10: an office training item or a management review has no vessel and no page to open.
+  expect(rowHref('STD-07', { vesselId: null, sourceId: source, cells: [], withheld: [] })).toBeNull()
 })
 
 it('dashboard shows a partial count as a lower bound and missing data as unknown without a bar', async () => {
