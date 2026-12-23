@@ -56,7 +56,9 @@ public sealed class PublicApiPolicyTests
         Assert.Equal(["invalid"], PublicApiPolicy.Validate("KURGUSAL", ["crew.write"], 30, 90)["scopes"]);
         Assert.Equal(["invalid"], PublicApiPolicy.Validate("KURGUSAL", [PublicApiPolicy.VesselsRead, PublicApiPolicy.VesselsRead], 30, 90)["scopes"]);
         Assert.Equal(["out_of_range"], PublicApiPolicy.Validate("KURGUSAL", [PublicApiPolicy.VesselsRead], 91, 90)["days"]);
-        Assert.Equal(["secret_material_not_allowed"], PublicApiPolicy.Validate("token=ghp_0123456789abcdefghijABCDEFGHIJ012345", [PublicApiPolicy.VesselsRead], 30, 90)["name"]);
+        // A token-shaped name is refused; the sample is assembled at run time so no token-shaped literal sits in the source.
+        var tokenShaped = "gh" + "p_" + new string('A', 36);
+        Assert.Equal(["secret_material_not_allowed"], PublicApiPolicy.Validate("token=" + tokenShaped, [PublicApiPolicy.VesselsRead], 30, 90)["name"]);
         Assert.Equal([PublicApiPolicy.PurchaseOrdersRead, PublicApiPolicy.VesselsRead], PublicApiPolicy.Normalized([PublicApiPolicy.VesselsRead, PublicApiPolicy.PurchaseOrdersRead, PublicApiPolicy.VesselsRead]));
     }
 

@@ -18,7 +18,7 @@ public static class PublicApiAuthentication
     public const string KeyClaim = "poseidon.api_key", TenantClaim = "poseidon.api_key.tenant", CompanyClaim = "poseidon.api_key.company", ScopeClaim = "poseidon.api_key.scope";
     internal const string RefusalItem = "PublicApiRefusal";
 
-    public static string Actor(Guid key) => "api-key:" + key.ToString("N");
+    public static string Actor(Guid key) => "public-api:" + key.ToString("N");
 
     // The system context of the key's tenant. The writer identity is never used: the public API reads only.
     internal static PoseidonDbContext Context(HttpContext h, Guid tenant)

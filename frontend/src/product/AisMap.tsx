@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import './AisMap.css'
 import type { AisPosition, AisStatus } from './ais-api'
 
 // NP-15: the map of AIS observations, loaded as its own chunk (React.lazy) so Leaflet is not part of the start bundle. Leaflet 1.9.4 (BSD-2-Clause).
@@ -39,13 +40,13 @@ export default function AisMap({ items, map: settings, label, describe }: AisMap
       map.attributionControl.setPrefix(false)
       L.tileLayer(settings.tileUrlTemplate!, { attribution: escapeHtml(settings.attribution ?? ''), maxZoom: settings.maxZoom }).addTo(map)
     }
-    else for (const line of graticule(15)) L.polyline(line, { color: '#94a3b8', weight: 1, opacity: 0.6, interactive: false }).addTo(map)
+    else for (const line of graticule(15)) L.polyline(line, { className: 'ais-map__graticule', weight: 1, opacity: 0.6, interactive: false }).addTo(map)
     const points: L.LatLngTuple[] = []
     for (const item of items) {
       if (item.latitude === null || item.longitude === null) continue
       const at: L.LatLngTuple = [item.latitude, item.longitude]
       points.push(at)
-      L.circleMarker(at, { radius: 7, color: '#0f4c81', weight: 2, fillColor: '#38bdf8', fillOpacity: 0.85 }).bindTooltip(textElement(describe(item))).addTo(map)
+      L.circleMarker(at, { radius: 7, className: 'ais-map__marker', weight: 2, fillOpacity: 0.85 }).bindTooltip(textElement(describe(item))).addTo(map)
     }
     if (points.length === 1) map.setView(points[0], Math.min(8, settings.maxZoom))
     else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [24, 24], maxZoom: Math.min(8, settings.maxZoom) })
