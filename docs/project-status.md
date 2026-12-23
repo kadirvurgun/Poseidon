@@ -1,5 +1,8 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## I18N-REST-20261224 — 14 dilde kalan İngilizce arayüz metinleri; yerel alt paket (24.12.2026)
+- Bileşen kopyaları, menü/sayfa etiketleri (`pairs.m_*`) ve hata kodu mesajları (`problem.codes.*`) dahil EN ile aynı kalan ~2.600 benzersiz metin/dil 14 dile çevrildi; dört katalog için EN-kopyası koruma testi + yorumlu izin listesi. Yerel: python 6/6, vitest 6004/6004, tsc 0, build 0 (32,84/40 MiB). Bağımsız QA 13 PASS + ar 1 major, tüm bulgular düzeltildi. Kabul değildir. Ayrıntı: `docs/phases/I18N-REST-20261224.md`.
+
 ## UAT-BUNDLE-20261224 — integration wave 2 (23.12.2026)
 - `integration/uat-20261224`: PO6 A–D, UI align, UXF-10, NP-04/08/10/15, VDR phases 2–3 and the crew 40P01 fix merged into one bundle; conflicts resolved keeping both sides, OpenAPI exported again. Local: build 0, Domain 3442/3442, EF model clean, tsc/eslint 0, vitest green after fixes (timeouts only). Independent QA ACCEPT_WITH_FIXES, fixes applied. Integration package, not accepted. Details: `docs/phases/UAT-BUNDLE-20261224.md`.
 

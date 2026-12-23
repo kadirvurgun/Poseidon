@@ -7,7 +7,7 @@ DWT ...), short unit tokens (d, h, min, m, kn ...) and explicitly allow-listed k
 English variants (en-GB) are excluded because identical text is expected there.
 
 Usage: py scripts/i18n_untranslated.py [--locale de] [--prefix copies.SafetyEvents_tsx_copy]
-                                       [--keys] [--max N]
+                                       [--keys] [--max N] [--all-catalogs]
 Exit code 1 when --max is given and any reported locale exceeds N untranslated values.
 No network or model calls.
 """
@@ -84,6 +84,50 @@ def report(messages: Path = MESSAGES, locales: list[str] | None = None, prefix: 
     return result
 
 
+# I18N-REST-20261224: the same check over every frontend catalog, with a commented allow-list of values that are
+# correctly identical to English in a locale (loan words, brand names, codes). The repository test fails on any other
+# non-English value that equals en.json.
+I18N = ROOT / 'frontend' / 'src' / 'i18n'
+CATALOGS = ('messages', 'labels', 'common', 'presentation')
+ALLOWLIST = Path(__file__).resolve().parent / 'i18n_same_as_english.txt'
+
+
+def load_allowlist(path: Path = ALLOWLIST) -> dict[str, frozenset[str]]:
+    """Parse '<locale>|<English value>' lines; '*' means every locale, '#' starts a comment line."""
+    allowed: dict[str, set[str]] = {}
+    if not path.exists():
+        return {}
+    for raw in path.read_text(encoding='utf-8').splitlines():
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        locale, sep, value = line.partition('|')
+        if not sep or not value.strip():
+            raise ValueError(f'invalid allow-list line: {raw!r}')
+        allowed.setdefault(locale.strip(), set()).add(value.strip())
+    return {locale: frozenset(values) for locale, values in allowed.items()}
+
+
+def violations(root: Path = I18N, allowlist: dict[str, frozenset[str]] | None = None,
+               catalogs: tuple[str, ...] = CATALOGS) -> dict[str, dict[str, list[str]]]:
+    """locale -> catalog -> keys whose value is a verbatim English copy outside the allow-list."""
+    allowed = load_allowlist() if allowlist is None else allowlist
+    everywhere = allowed.get('*', frozenset())
+    out: dict[str, dict[str, list[str]]] = {}
+    for catalog in catalogs:
+        directory = root / catalog
+        source = load(directory / f'{SOURCE_LOCALE}.json')
+        for path in sorted(directory.glob('*.json')):
+            locale = path.stem
+            if locale in EXCLUDED_LOCALES:
+                continue
+            permitted = everywhere | allowed.get(locale, frozenset())
+            keys = [k for k in untranslated(source, load(path)) if source[k] not in permitted]
+            if keys:
+                out.setdefault(locale, {})[catalog] = keys
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--messages', type=Path, default=MESSAGES)
@@ -91,7 +135,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--prefix', default='')
     parser.add_argument('--keys', action='store_true', help='include untranslated key names')
     parser.add_argument('--max', type=int, default=None, help='fail when a locale exceeds this count')
+    parser.add_argument('--all-catalogs', action='store_true',
+                        help='list English copies in every catalog outside the allow-list; exit 1 when any')
     args = parser.parse_args(argv)
+    if args.all_catalogs:
+        found = violations()
+        json.dump({locale: {c: len(k) for c, k in cats.items()} for locale, cats in found.items()}, sys.stdout, indent=2)
+        sys.stdout.write('\n')
+        return 1 if found else 0
     data = report(args.messages, args.locales, args.prefix, args.keys)
     json.dump(data, sys.stdout, ensure_ascii=False, indent=2)
     sys.stdout.write('\n')
