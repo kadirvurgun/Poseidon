@@ -1776,8 +1776,9 @@ public sealed class PoseidonDbContext(
                 (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1))))
             throw new InvalidOperationException("Notification episode ownership is immutable.");
         if (changes.Any(e => e.Entity is Notification && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
-            (e.Properties.Any(p => p.IsModified && p.Metadata.Name is not "State" and not "Revision") ||
-                (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1))))
+            (e.Properties.Any(p => p.IsModified && p.Metadata.Name is not "State" and not "Revision" and not nameof(Notification.EscalationRoleId) and
+                not nameof(Notification.EscalationRuleId) and not nameof(Notification.EscalationMembershipId) and not nameof(Notification.EscalationIssue)) ||
+                (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1 || !NotificationEscalationChangeAllowed(e)))))
             throw new InvalidOperationException("Notification source and routing are immutable.");
         if (changes.Any(e => e.Entity is NotificationPreference && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
             (e.Properties.Any(p => p.IsModified && p.Metadata.Name is not ("MutedAdvisory" or "QuietStart" or "QuietEnd" or "QuietZoneId" or "Revision")) ||
@@ -2109,5 +2110,19 @@ public sealed class PoseidonDbContext(
         }
         AuditEvents.AddRange(events);
         return events;
+    }
+
+    // FINAL-CLEANUP-20261223 (mirrors engagement.guard_notification): the escalation target of a notice changes only when a tenant rule escalates
+    // an Open notice that had no route (Open -> Escalated, rule id set, no operator EscalateAt); the rule id and the visible issue change only on
+    // an Open notice. Every other routing column stays immutable.
+    private static bool NotificationEscalationChangeAllowed(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry e)
+    {
+        bool Changed(string name) => !Equals(e.Property(name).OriginalValue, e.Property(name).CurrentValue);
+        var before = (string)e.Property(nameof(Notification.State)).OriginalValue!; var after = (string)e.Property(nameof(Notification.State)).CurrentValue!;
+        if ((Changed(nameof(Notification.EscalationRoleId)) || Changed(nameof(Notification.EscalationMembershipId))) &&
+            !(before == "Open" && after == "Escalated" && e.Property(nameof(Notification.EscalationRuleId)).CurrentValue != null &&
+              e.Property(nameof(Notification.EscalationRoleId)).OriginalValue == null && e.Property(nameof(Notification.EscalationMembershipId)).OriginalValue == null &&
+              e.Property(nameof(Notification.EscalateAt)).OriginalValue == null)) return false;
+        return !(Changed(nameof(Notification.EscalationRuleId)) || Changed(nameof(Notification.EscalationIssue))) || before == "Open";
     }
 }

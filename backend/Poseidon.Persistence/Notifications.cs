@@ -21,6 +21,12 @@ public sealed class Notification : ITenantEntity
     public Guid? EscalationRoleId { get; set; }
     public DateOnly? DueDate { get; set; }
     public DateTimeOffset? EscalateAt { get; set; }
+    // FINAL-CLEANUP-20261223: the tenant NotificationEscalationRule that escalated this notice (or whose target is unavailable). No FK: a
+    // deleted rule leaves its id as history. A PERSON target is recorded as the membership id; a ROLE target in EscalationRoleId.
+    public Guid? EscalationRuleId { get; set; }
+    public Guid? EscalationMembershipId { get; set; }
+    // Visible escalation problem (NotificationEscalationRulePolicy.EscalationIssues) or null. Never a delivery proof.
+    public string? EscalationIssue { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string State { get; set; } = "Open";
     public long Revision { get; set; } = 1;
@@ -98,12 +104,20 @@ public sealed class NotificationEpisode : ITenantEntity
 internal static class NotificationStorage
 {
     internal const string StateConstraint = "\"State\" IN ('Open','Acknowledged','Escalated','SourceChanged','SyntheticUnverified') AND \"Revision\" > 0 AND \"PlanRevision\" > 0 AND \"Severity\" IN ('Info','Warning','Critical','Unknown') AND (\"Severity\" <> 'Critical' OR \"Mandatory\")";
+    internal static readonly string[] States = ["Open", "Acknowledged", "Escalated", "SourceChanged", "SyntheticUnverified"];
+    // A person target and a role target are exclusive; an issue or a person target always names the rule it comes from.
+    internal const string EscalationConstraint = "(\"EscalationIssue\" IS NULL OR \"EscalationIssue\" = 'TargetUnavailable') AND " +
+        "(\"EscalationMembershipId\" IS NULL OR (\"EscalationRoleId\" IS NULL AND \"EscalationRuleId\" IS NOT NULL)) AND " +
+        "(\"EscalationIssue\" IS NULL OR \"EscalationRuleId\" IS NOT NULL)";
     internal const string ReceiptConstraint = "(\"Action\" = 'Acknowledge' AND \"NotificationId\" IS NOT NULL AND \"ResourceId\" = \"NotificationId\" AND \"PreferenceActorId\" IS NULL) OR (\"Action\" = 'Preference' AND \"NotificationId\" IS NULL AND \"PreferenceActorId\" IS NOT NULL AND \"PreferenceActorId\" = \"ActorId\" AND \"ResourceId\" = \"ActorId\")";
     internal const string QuietHoursConstraint = "(\"QuietStart\" IS NULL AND \"QuietEnd\" IS NULL AND \"QuietZoneId\" IS NULL) OR (\"QuietStart\" IS NOT NULL AND \"QuietEnd\" IS NOT NULL AND \"QuietZoneId\" IS NOT NULL AND \"QuietStart\" <> \"QuietEnd\")";
     internal static void Configure(ModelBuilder model)
     {
         model.Entity<Notification>(b => {
-            b.ToTable("Notifications", "engagement", t => t.HasCheckConstraint("CK_Notification_State", StateConstraint));
+            b.ToTable("Notifications", "engagement", t => {
+                t.HasCheckConstraint("CK_Notification_State", StateConstraint);
+                t.HasCheckConstraint("CK_Notification_Escalation", EscalationConstraint);
+            });
             b.HasKey(n => new { n.TenantId, n.Id }); b.HasAlternateKey(n => new { n.TenantId, n.VesselId, n.Id });
             b.HasOne<MaintenancePlanRevision>().WithMany().HasForeignKey(n => new { n.TenantId, n.VesselId, n.PlanId, n.PlanRevision })
                 .HasPrincipalKey(p => new { p.TenantId, p.VesselId, p.PlanId, p.Revision }).HasConstraintName("FK_Notification_SourceRevision").OnDelete(DeleteBehavior.Restrict);
@@ -112,7 +126,8 @@ internal static class NotificationStorage
             b.Property(n => n.RuleKey).HasMaxLength(64); b.Property(n => n.PolicyVersion).HasMaxLength(80);
             b.Property(n => n.PolicyDigest).HasMaxLength(64); b.Property(n => n.Severity).HasMaxLength(16);
             b.Property(n => n.SourceContextHash).HasMaxLength(64);
-            b.Property(n => n.SourceState).HasMaxLength(24); b.Property(n => n.State).HasMaxLength(24);
+            b.Property(n => n.SourceState).HasMaxLength(24); b.Property(n => n.State).HasMaxLength(24); b.Property(n => n.EscalationIssue).HasMaxLength(24);
+            b.HasIndex(n => new { n.TenantId, n.VesselId, n.EscalationMembershipId }).HasDatabaseName("IX_Notification_EscalationMembership");
             b.Property(n => n.Version).IsRowVersion();
         });
         model.Entity<NotificationEvent>(b => {

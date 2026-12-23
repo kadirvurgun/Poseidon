@@ -197,7 +197,7 @@ public sealed partial class DirectoryWorkspaceTests
         await EscalationActor(host, c, ["notification.read"]);
         await AssertCode(await Send(c, EscalationRoute, EscalationRule("FICTIONAL maintenance escalation", chief)), HttpStatusCode.Forbidden, "permission_denied");
         var readOnly = (await c.GetFromJsonAsync<NotificationEscalationRuleOptionsDto>("/api/v1/notification-escalation-rules/options", Ct))!;
-        Assert.False(readOnly.CanManage); Assert.Empty(readOnly.People); Assert.False(readOnly.EngineReadsRules);
+        Assert.False(readOnly.CanManage); Assert.Empty(readOnly.People); Assert.True(readOnly.EngineReadsRules); // FINAL-CLEANUP-20261223: the engine reads in-force maintenance-family rules
 
         await EscalationActor(host, c, ["notification.read", "notification.manage"]);
         var options = (await c.GetFromJsonAsync<NotificationEscalationRuleOptionsDto>("/api/v1/notification-escalation-rules/options", Ct))!;
@@ -211,7 +211,7 @@ public sealed partial class DirectoryWorkspaceTests
         await AssertCode(await Send(c, EscalationRoute, EscalationRule("FICTIONAL too short", chief, minutes: 1)), HttpStatusCode.BadRequest, "validation_failed");
 
         var page = (await c.GetFromJsonAsync<NotificationEscalationRulePageDto>($"/api/v1/{EscalationRoute}?q=maintenance&active=true&sort=waitMinutes", Ct))!;
-        Assert.Contains(page.Items, r => r.Id == created.Id); Assert.False(page.EngineReadsRules);
+        Assert.Contains(page.Items, r => r.Id == created.Id); Assert.True(page.EngineReadsRules);
 
         // QA-UXF-10: minSeverity sorts by severity rank (INFO < WARNING < CRITICAL), not by the text of the code.
         foreach (var (name, severity) in new[] { ("FICTIONAL sort critical", NotificationEscalationRulePolicy.Critical), ("FICTIONAL sort info", NotificationEscalationRulePolicy.Info) })
