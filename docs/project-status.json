@@ -12,8 +12,8 @@
       "new_tests": "PASS",
       "browser_measurement": "DEFERRED",
       "vitest_full": "DEFERRED",
-      "ci": "PENDING",
-      "independent_qa": "PENDING"
+      "ci": "PASS_51369273762_ON_13a10624_7_OF_7",
+      "independent_qa": "ACCEPT_WITH_NOTES_ON_e7e21429_MINOR_FINDINGS_FIXED_IN_13a10624"
     },
     "accepted_tasks_added": 0,
     "accepted_story_points_added": 0
