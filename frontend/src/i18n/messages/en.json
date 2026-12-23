@@ -6980,7 +6980,8 @@
       "re_exportLarge": "There are too many records for one export.",
       "fileInvalid": "Choose a JSON or XLSX file with at most 180 KB. Nothing was sent.",
       "re_ownRun": "You wrote the definition, started the run or put the schedule in use. Another person must do this step.",
-      "rs_REJECTED": "Rejected, no data was taken over or sent"
+      "rs_REJECTED": "Rejected, no data was taken over or sent",
+      "systemActor": "System (setup data)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Written recommendations for one ship: who looks at each one, until when, and how it ended. Following up approves nothing and starts no work.",

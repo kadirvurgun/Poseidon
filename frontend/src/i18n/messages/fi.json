@@ -6980,7 +6980,8 @@
       "re_exportLarge": "Tietueita on liikaa yhteen vientiin.",
       "fileInvalid": "Valitse enintään 180 KB:n JSON- tai XLSX-tiedosto. Mitään ei lähetetty.",
       "re_ownRun": "Kirjoitit määrittelyn, käynnistit ajon tai otit aikataulun käyttöön. Toisen henkilön on tehtävä tämä vaihe.",
-      "rs_REJECTED": "Hylätty, tietoja ei otettu käyttöön eikä lähetetty"
+      "rs_REJECTED": "Hylätty, tietoja ei otettu käyttöön eikä lähetetty",
+      "systemActor": "Järjestelmä (asennustiedot)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Yhden aluksen kirjalliset suositukset: kuka niitä hoitaa, mihin mennessä ja miten ne päättyivät. Seuranta ei hyväksy mitään eikä aloita työtä.",

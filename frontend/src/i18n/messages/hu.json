@@ -6980,7 +6980,8 @@
       "re_exportLarge": "Túl sok a rekord egy exportáláshoz.",
       "fileInvalid": "Válasszon legfeljebb 180 KB méretű JSON- vagy XLSX-fájlt. Semmi sem lett elküldve.",
       "re_ownRun": "Ön írta a meghatározást, indította a futást vagy helyezte használatba az ütemezést. Ezt a lépést más személynek kell elvégeznie.",
-      "rs_REJECTED": "Elutasítva, adat nem lett átvéve vagy elküldve"
+      "rs_REJECTED": "Elutasítva, adat nem lett átvéve vagy elküldve",
+      "systemActor": "Rendszer (telepítési adatok)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Egy hajó írásos ajánlásai: ki foglalkozik velük, meddig, és hogyan zárultak. A nyomon követés semmit nem hagy jóvá, és nem indít munkát.",

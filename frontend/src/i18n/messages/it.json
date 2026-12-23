@@ -6980,7 +6980,8 @@
       "re_exportLarge": "Ci sono troppi record per un’esportazione.",
       "fileInvalid": "Scelga un file JSON o XLSX di al massimo 180 KB. Non è stato inviato nulla.",
       "re_ownRun": "Hai scritto la definizione, avviato l’esecuzione o messo in uso la pianificazione. Questo passaggio spetta a un’altra persona.",
-      "rs_REJECTED": "Rifiutato, nessun dato acquisito o inviato"
+      "rs_REJECTED": "Rifiutato, nessun dato acquisito o inviato",
+      "systemActor": "Sistema (dati di configurazione)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Raccomandazioni scritte per una nave: chi se ne occupa, entro quando e come si sono concluse. Il seguito non approva nulla e non avvia alcun lavoro.",

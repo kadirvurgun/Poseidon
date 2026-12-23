@@ -6980,7 +6980,8 @@
       "re_exportLarge": "Es sind zu viele Datensätze für einen Export.",
       "fileInvalid": "Wählen Sie eine JSON- oder XLSX-Datei mit höchstens 180 KB. Es wurde nichts gesendet.",
       "re_ownRun": "Sie haben die Definition geschrieben, den Lauf gestartet oder den Zeitplan in Betrieb genommen. Diesen Schritt muss eine andere Person ausführen.",
-      "rs_REJECTED": "Abgelehnt, keine Daten übernommen oder gesendet"
+      "rs_REJECTED": "Abgelehnt, keine Daten übernommen oder gesendet",
+      "systemActor": "System (Einrichtungsdaten)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Schriftliche Empfehlungen für ein Schiff: wer sich darum kümmert, bis wann und wie sie ausgingen. Die Nachverfolgung genehmigt nichts und startet keine Arbeit.",

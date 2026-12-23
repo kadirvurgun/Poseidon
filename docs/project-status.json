@@ -3,7 +3,7 @@
     "state": "AUTHORED_LOCALLY_VERIFIED_NOT_ACCEPTED",
     "branch": "fix/po6-a-blockers-20261223",
     "report": "docs/phases/PO6-A-20261223.md",
-    "verification": { "tsc": "PASS_EXIT_0", "eslint_changed": "PASS_EXIT_0", "vitest_targeted": "PASS_260_OF_260", "domain_targeted": "PASS_53_OF_53", "api_defect_pg": "PASS_31_AFTER_1_TEST_FIX", "api_copilot": "PASS_33_OF_33", "browser_visual": "DEFERRED", "independent_qa": "PENDING", "ci": "PENDING" },
+    "verification": { "tsc": "PASS_EXIT_0", "eslint_changed": "PASS_EXIT_0", "vitest_targeted": "PASS_260_OF_260", "domain_targeted": "PASS_53_OF_53", "api_defect_pg": "PASS_31_AFTER_1_TEST_FIX", "api_copilot": "PASS_33_OF_33", "browser_visual": "DEFERRED", "independent_qa": "RUN_ON_3857a17f_0_BLOCKER_2_MAJOR_FIXED", "ci": "PENDING" },
     "accepted_tasks_added": 0,
     "accepted_story_points_added": 0
   },

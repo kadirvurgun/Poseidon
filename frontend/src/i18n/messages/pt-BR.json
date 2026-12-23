@@ -6980,7 +6980,8 @@
       "re_exportLarge": "Há registros demais para uma exportação.",
       "fileInvalid": "Escolha um arquivo JSON ou XLSX de no máximo 180 KB. Nada foi enviado.",
       "re_ownRun": "Você escreveu a definição, iniciou a execução ou colocou a programação em uso. Outra pessoa precisa fazer esta etapa.",
-      "rs_REJECTED": "Rejeitado, nenhum dado foi aceito ou enviado"
+      "rs_REJECTED": "Rejeitado, nenhum dado foi aceito ou enviado",
+      "systemActor": "Sistema (dados de configuração)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Recomendações escritas para um navio: quem cuida de cada uma, até quando e como terminou. O acompanhamento não aprova nada e não inicia nenhum trabalho.",

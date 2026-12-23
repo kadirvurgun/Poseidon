@@ -327,9 +327,13 @@ export function EventDetail({ t, vessel, event, busy, run, back, at }: { t: Copy
   // Every step below acts on the saved report and reads it again, so none of them runs over unsaved edits of this page.
   const [inquiry, setInquiry] = useState(false), unsaved = editing && dirty || inquiry, saved = useSavedSteps(unsaved);
   // PO6-A: `Görüntüle` opens the record read only. A decision step (triage, identity, investigation) opens its form only when asked for.
-  const viewOnly = !!at && at.mode === 'view', [panel, setPanel] = useState<'triage' | 'identity' | 'investigation' | null>(null);
+  const viewOnly = !!at && at.mode === 'view', [panel, setPanelState] = useState<'triage' | 'identity' | 'investigation' | null>(null);
+  // A step form opened once stays mounted (only hidden) when its button is pressed again, so typed but unsaved text is never lost.
+  const [opened, setOpened] = useState<readonly string[]>([]);
+  const toggle = (p: 'triage' | 'identity' | 'investigation') => { setPanelState(cur => cur === p ? null : p); setOpened(o => o.includes(p) ? o : [...o, p]); };
   const inv = event.investigation, investigable = inv ? inv.canEdit || inv.canSubmit || inv.canReview : event.can.investigate;
-  const shown = (p: 'triage' | 'identity' | 'investigation') => !viewOnly || panel === p;
+  const shown = (p: 'triage' | 'identity' | 'investigation') => !viewOnly || panel === p || opened.includes(p);
+  const hidden = (p: 'triage' | 'identity' | 'investigation') => viewOnly && panel !== p;
   return <article aria-label={event.eventNo} data-state={event.state}>{guard}
     {at ? <RecordHead language={lang} nav={at} title={event.eventNo} badges={<Tone value={event.state} t={t} prefix="s_"/>} edit={event.can.edit && !editing ? () => at.open('edit') : null}
       remove={event.can.withdraw && at.mode !== 'remove' ? { label: t.withdraw, run: () => at.open('remove') } : null}
@@ -373,16 +377,16 @@ export function EventDetail({ t, vessel, event, busy, run, back, at }: { t: Copy
     ] }]}/>}
     <SafetyEventEvidence vessel={vessel} event={event} people={people} disabled={busy}/>
     {viewOnly && (event.can.triage || event.can.readIdentity || investigable) && <div role="group" aria-label={t.steps} className="record-steps" data-testid="safety-steps">
-      {event.can.triage && <Button type="button" variant={panel === 'triage' ? 'default' : 'outline'} size="sm" aria-pressed={panel === 'triage'} onClick={() => setPanel(p => p === 'triage' ? null : 'triage')}>{t.triageHeading}</Button>}
-      {investigable && <Button type="button" variant={panel === 'investigation' ? 'default' : 'outline'} size="sm" aria-pressed={panel === 'investigation'} onClick={() => setPanel(p => p === 'investigation' ? null : 'investigation')}>{inv ? t.workInvestigation : t.openInvestigation}</Button>}
-      {event.can.readIdentity && <Button type="button" variant={panel === 'identity' ? 'default' : 'outline'} size="sm" aria-pressed={panel === 'identity'} onClick={() => setPanel(p => p === 'identity' ? null : 'identity')}>{t.identityHeading}</Button>}
+      {event.can.triage && <Button type="button" variant={panel === 'triage' ? 'default' : 'outline'} size="sm" aria-pressed={panel === 'triage'} onClick={() => toggle('triage')}>{t.triageHeading}</Button>}
+      {investigable && <Button type="button" variant={panel === 'investigation' ? 'default' : 'outline'} size="sm" aria-pressed={panel === 'investigation'} onClick={() => toggle('investigation')}>{inv ? t.workInvestigation : t.openInvestigation}</Button>}
+      {event.can.readIdentity && <Button type="button" variant={panel === 'identity' ? 'default' : 'outline'} size="sm" aria-pressed={panel === 'identity'} onClick={() => toggle('identity')}>{t.identityHeading}</Button>}
     </div>}
-    {event.can.triage && shown('triage') && <TriagePanel t={t} vessel={vessel} event={event} busy={busy} run={run} unsaved={unsaved}/>}
+    {event.can.triage && shown('triage') && <div hidden={hidden('triage')}><TriagePanel t={t} vessel={vessel} event={event} busy={busy} run={run} unsaved={unsaved}/></div>}
     {event.triages.length > 0 && <section className="safety-card" aria-label={t.triageHistory}><h3>{t.triageHistory}</h3><ul>{event.triages.map(x => <li key={x.id}>{label(t, 'td_' + x.decision)}
       {x.severity && <> · <Tone value={x.severity} t={t} prefix="sev_"/></>} · {x.reason} · {personText(x.actorId, people, lang)} · <DateTimeText value={x.decidedAt}/></li>)}</ul></section>}
-    {event.can.readIdentity && shown('identity') && <IdentityPanel t={t} vessel={vessel} event={event} busy={busy} run={run}/>}
-    {(inv || event.can.investigate) && (shown('investigation') ? <InvestigationPanel t={t} vessel={vessel} event={event} people={people} busy={busy} run={run} onUnsaved={setInquiry}/>
-      : inv && <InvestigationSummary t={t} event={event} people={people}/>)}
+    {event.can.readIdentity && shown('identity') && <div hidden={hidden('identity')}><IdentityPanel t={t} vessel={vessel} event={event} busy={busy} run={run}/></div>}
+    {(inv || event.can.investigate) && shown('investigation') && <div hidden={hidden('investigation')}><InvestigationPanel t={t} vessel={vessel} event={event} people={people} busy={busy} run={run} onUnsaved={setInquiry}/></div>}
+    {inv && hidden('investigation') && <InvestigationSummary t={t} event={event} people={people}/>}
     {(event.actions.length > 0 || event.can.createAction) && <ActionsPanel t={t} vessel={vessel} event={event} people={people} busy={busy} run={run} unsaved={unsaved}/>}
     {['TRIAGED', 'ACTION_TRACKING'].includes(event.state) && <ClosurePanel t={t} vessel={vessel} event={event} busy={busy} run={run} unsaved={unsaved}/>}
     <MessagesPanel t={t} vessel={vessel} event={event} busy={busy} run={run} unsaved={unsaved}/>
@@ -433,6 +437,7 @@ function InvestigationSummary({ t, event, people }: { t: Copy; event: SafetyEven
     ] }]}/>
     <p><small>{x.writtenBy}: {inv.authors.map(a => personText(a, people, lang)).join(' · ')}</small></p>
     {inv.missing.length > 0 && <p role="note">{t.draftIncomplete}: {inv.missing.map(m => label(t, 'f_' + m)).join(', ')}</p>}
+    {inv.decisions.length > 0 && <ul aria-label={t.reviewHeading}>{inv.decisions.map(d => <li key={d.id}>{label(t, 'rd_' + d.decision)} · {d.reason} · {personText(d.actorId, people, lang)} · <DateTimeText value={d.decidedAt}/></li>)}</ul>}
     {inv.state === 'SUBMITTED' && !inv.canReview && <p role="note" data-state="review-by-other">{t.reviewByOther}{event.reporter.isCurrentActor && <> {t.reviewNotReporter}</>}</p>}
   </section>;
 }

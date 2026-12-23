@@ -79,9 +79,11 @@ public static class DefectPolicy
     // A save that states nothing at all (every field Missing or Unknown and no asset) is no declaration of a defect and is refused.
     public const string IdentityMissing = "defect_identity_missing", NumberTaken = "defect_no_duplicate";
     public static bool States(IReadOnlyDictionary<string, DefectFact> fields, DefectAssetPin? asset) => asset != null || fields.Values.Any(f => f.State == "Known");
-    // The defect number of a vessel is unique: the comparison key is the trimmed, invariant upper-case number. No number, no key.
+    // The defect number of a vessel is unique: the comparison key is the trimmed number with ASCII letters in upper case. No number, no key.
+    // Only a-z is folded, the same as translate() in the migration backfill, so the key never depends on a culture or a database locale.
     public static string? NumberKey(IReadOnlyDictionary<string, DefectFact> fields) =>
-        fields.TryGetValue("defect_no", out var number) && number.State == "Known" && !string.IsNullOrWhiteSpace(number.Value) ? number.Value.Trim().ToUpperInvariant() : null;
+        fields.TryGetValue("defect_no", out var number) && number.State == "Known" && !string.IsNullOrWhiteSpace(number.Value)
+            ? string.Concat(number.Value.Trim().Select(c => c is >= 'a' and <= 'z' ? (char)(c - 32) : c)) : null;
 
     public static bool TryInstant(string? value, out DateTimeOffset instant) => ShipOperationsPolicy.TryInstant(value, out instant);
 

@@ -6980,7 +6980,8 @@
       "re_exportLarge": "Na jeden export je záznamov priveľa.",
       "fileInvalid": "Vyberte súbor JSON alebo XLSX s veľkosťou najviac 180 KB. Nič sa neodoslalo.",
       "re_ownRun": "Napísali ste definíciu, spustili beh alebo uviedli plán do prevádzky. Tento krok musí vykonať iná osoba.",
-      "rs_REJECTED": "Zamietnuté, žiadne údaje sa neprevzali ani neodoslali"
+      "rs_REJECTED": "Zamietnuté, žiadne údaje sa neprevzali ani neodoslali",
+      "systemActor": "Systém (inštalačné údaje)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Písomné odporúčania pre jednu loď: kto sa im venuje, dokedy a ako sa skončili. Sledovanie nič neschvaľuje a nespúšťa žiadnu prácu.",

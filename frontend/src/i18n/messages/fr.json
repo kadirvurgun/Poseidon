@@ -6980,7 +6980,8 @@
       "re_exportLarge": "Il y a trop d’enregistrements pour une exportation.",
       "fileInvalid": "Choisissez un fichier JSON ou XLSX de 180 KB au maximum. Rien n’a été envoyé.",
       "re_ownRun": "Vous avez rédigé la définition, lancé l’exécution ou mis la planification en service. Une autre personne doit faire cette étape.",
-      "rs_REJECTED": "Refusé, aucune donnée reprise ou envoyée"
+      "rs_REJECTED": "Refusé, aucune donnée reprise ou envoyée",
+      "systemActor": "Système (données d’installation)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Recommandations écrites pour un navire : qui s'en occupe, jusqu'à quand et comment elles se sont terminées. Le suivi n'approuve rien et ne lance aucun travail.",

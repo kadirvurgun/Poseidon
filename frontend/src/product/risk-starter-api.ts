@@ -19,7 +19,7 @@ const workType: Check<string> = (v): v is string => typeof v === 'string' && v.l
 const starter0 = rec<RiskStarter>({ code: text, kind: one(starterKinds), version: text, title: text, workType, sourceNotes: arr(long, 20), likelihoods: int, severities: int, hazardCount: int,
   method: nul(content), template: nul(content) })
 // The preview is the content of its own kind, and every starter says it is a proposal.
-const starter: Check<RiskStarter> = (v): v is RiskStarter => starter0(v) && (v.kind === 'METHOD' ? v.method !== null && v.template === null : v.template !== null && v.method === null && v.workType.length > 0) && v.sourceNotes.length > 0
+const starter: Check<RiskStarter> = (v): v is RiskStarter => starter0(v) && (v.kind === 'METHOD' ? v.method !== null && v.template === null : v.template !== null && v.method === null && v.workType.trim() !== '') && v.sourceNotes.length > 0
 export const copyShape = rec<RiskStarterCopy>({ id: guid, starterCode: text, starterVersion: text, targetKind: one(starterKinds), targetId: guid, targetCode: nul(text), targetRevision: nul(int),
   targetStatus: nul(text), actorId: guid, copiedAt: time })
 const list0 = rec<RiskStarterList>({ items: arr(starter, 50), copies: arr(copyShape, 500), canCopyMethods: bool, canCopyTemplates: bool, qualification: text })

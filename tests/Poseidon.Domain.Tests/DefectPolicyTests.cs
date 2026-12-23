@@ -89,5 +89,6 @@ public sealed class DefectPolicyTests
         Assert.Equal("FICTIONAL-DEF-7", DefectPolicy.NumberKey(Fields(("defect_no", "Known", "  fictional-def-7 "))));
         Assert.Null(DefectPolicy.NumberKey(Fields(("defect_no", "Unknown", null))));
         Assert.Null(DefectPolicy.NumberKey(Fields()));
+        Assert.Equal("ARıZA-Ş1", DefectPolicy.NumberKey(Fields(("defect_no", "Known", "arıza-Ş1"))));
     }
 }

@@ -19,7 +19,7 @@ namespace Poseidon.Persistence.Migrations
                 nullable: true);
 
             // PO6-A (PO UAT 23.12.2026): the derived comparison key of the declared defect number (DefectPolicy.NumberKey: trimmed,
-            // upper case). Existing copies of one number on one vessel are kept unchanged: only the first declared (revision 1 saved
+            // ASCII letters upper case; translate() folds exactly a-z, independent of the database locale). Existing copies of one number on one vessel are kept unchanged: only the first declared (revision 1 saved
             // first) receives the key, the others keep a null key, and their next save must choose another number (409
             // defect_no_duplicate). No declared field, revision, actor or hash changes; the key is a derived index column, so this
             // controlled backfill writes no business content and needs no user attribution.
@@ -39,8 +39,8 @@ namespace Poseidon.Persistence.Migrations
             migrationBuilder.Sql("""
                 UPDATE technical."Defects" AS d SET "DefectNoKey" = k.number
                 FROM (
-                    SELECT x."TenantId", x."Id", upper(btrim(x."FieldsJson"::jsonb -> 'defect_no' ->> 'value')) AS number,
-                        row_number() OVER (PARTITION BY x."TenantId", x."VesselId", upper(btrim(x."FieldsJson"::jsonb -> 'defect_no' ->> 'value'))
+                    SELECT x."TenantId", x."Id", translate(regexp_replace(x."FieldsJson"::jsonb -> 'defect_no' ->> 'value', '^[[:space:]]+|[[:space:]]+$', '', 'g'), 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') AS number,
+                        row_number() OVER (PARTITION BY x."TenantId", x."VesselId", translate(regexp_replace(x."FieldsJson"::jsonb -> 'defect_no' ->> 'value', '^[[:space:]]+|[[:space:]]+$', '', 'g'), 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')
                             ORDER BY (SELECT r."SavedAt" FROM technical."DefectRevisions" AS r WHERE r."TenantId" = x."TenantId" AND r."DefectId" = x."Id" AND r."Revision" = 1) NULLS LAST, x."Id") AS n
                     FROM technical."Defects" AS x
                     WHERE x."FieldsJson"::jsonb -> 'defect_no' ->> 'state' = 'Known'

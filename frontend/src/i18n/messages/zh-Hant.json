@@ -6980,7 +6980,8 @@
       "re_exportLarge": "記錄過多，無法一次匯出。",
       "fileInvalid": "請選擇不超過 180 KB 的 JSON 或 XLSX 檔案。未送出任何內容。",
       "re_ownRun": "您編寫了定義、啟動了執行或啟用了排程。此步驟必須由另一人完成。",
-      "rs_REJECTED": "已拒絕，未接收或送出任何資料"
+      "rs_REJECTED": "已拒絕，未接收或送出任何資料",
+      "systemActor": "系統（初始化資料）"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "一艘船的書面建議：由誰跟進、截止到何時、結果如何。跟進不核准任何事項，也不啟動任何工作。",

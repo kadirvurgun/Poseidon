@@ -1,8 +1,6 @@
 /* UXF-01 Copilot conversation. Tokens only (theme/hardcoded-colors guard). */
 .copilot-drawer {
-  /* PO6-A (PO UAT 23.12.2026): below the top bar (z-index 35), so the person menu, the notices and the other top-bar panels open over the
-     assistant instead of under it. The panel starts under the bar, so it never covers the bar itself. A phone shows it full screen (below). */
-  position: fixed; z-index: 34; top: var(--shell-sticky-offset, 0px); right: 0; bottom: 0; width: min(420px, 100vw);
+  position: fixed; z-index: 55; top: var(--shell-sticky-offset, 0px); right: 0; bottom: 0; width: min(420px, 100vw);
   display: flex; background: var(--background); color: var(--foreground); border-left: 1px solid var(--border);
   box-shadow: -8px 0 24px color-mix(in oklch, var(--foreground) 12%, transparent);
   animation: copilot-slide-in 180ms ease-out;
@@ -10,7 +8,10 @@
 @keyframes copilot-slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 /* A wide screen keeps the page usable beside the panel. */
 @media (min-width: 1100px) { html[data-copilot-open] .product-shell { padding-right: min(420px, 100vw); } }
-@media (max-width: 767px) { .copilot-drawer { z-index: 55; top: 0; width: 100vw; border-left: 0; } }
+@media (max-width: 767px) { .copilot-drawer { top: 0; width: 100vw; border-left: 0; } }
+/* PO6-A (PO UAT 23.12.2026): the person menu, the notices and the other top-bar panels opened under the assistant. While the top bar is in use
+   (focus inside it, or the person menu open) it comes above the panel; the panel starts under the bar, so the bar never covers it otherwise. */
+@media (min-width: 768px) { html[data-copilot-open] .enterprise-shell .enterprise-topbar.app-topbar:is(:focus-within, :has(.user-menu[data-open])) { z-index: 56; } }
 @media (prefers-reduced-motion: reduce) { .copilot-drawer { animation: none; } }
 
 .copilot-chat { display: flex; flex-direction: column; gap: 8px; min-height: 0; width: 100%; padding: 12px; }

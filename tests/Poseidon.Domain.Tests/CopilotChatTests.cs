@@ -75,7 +75,7 @@ public sealed class CopilotChatTests
         var picked = CopilotChat.Pick([.. documents, .. tasks], "onay bekleyen işler neler?");
         Assert.Equal(CopilotChat.MaxRecords, picked.Length);
         Assert.Equal(CopilotChat.MaxTasks, picked.Count(r => r.Group == CopilotPolicy.Tasks));
-        Assert.Contains(tasks[9], picked); Assert.DoesNotContain(tasks[0], picked);
+        Assert.Contains(tasks[0], picked); Assert.DoesNotContain(tasks[9], picked);
         Assert.Equal(CopilotChat.MaxRecords, CopilotChat.Pick(documents, "manual").Length);
 
         Assert.Equal("review required", CopilotPolicy.Plain("REVIEW_REQUIRED"));
@@ -84,5 +84,7 @@ public sealed class CopilotChatTests
         Assert.Equal("FICTIONAL-SFR-001", CopilotPolicy.Plain("FICTIONAL-SFR-001"));
         Assert.Equal("Engine room fan", CopilotPolicy.Plain("Engine room fan"));
         Assert.Equal("2026", CopilotPolicy.Plain("2026"));
+        Assert.Equal("SOLAS", CopilotPolicy.Plain("SOLAS", closed: false));
+        Assert.Equal("main engine", CopilotPolicy.Plain("MAIN_ENGINE", closed: false));
     }
 }

@@ -226,7 +226,7 @@ public static class CopilotEndpoints
     private static CopilotPolicy.Record Of(string group, CommandRow r, Dictionary<Guid, string> vessels)
     {
         var title = string.Join(" - ", new[] { r.Reference, r.Title }.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct()); if (title.Length == 0) title = r.Kind;
-        var w = CopilotPolicy.Plain;
+        Func<string, string> w = s => CopilotPolicy.Plain(s);
         List<string> lines = ["kind: " + w(r.Kind), "title: " + title, "state: " + w(r.State)];
         if (group == CopilotPolicy.Tasks) lines.Insert(0, "list: " + TaskList);
         if (r.VesselId is { } v && vessels.TryGetValue(v, out var name)) lines.Add("vessel: " + name);
@@ -234,7 +234,7 @@ public static class CopilotEndpoints
         if (r.DueDate is { } due) lines.Add("due date: " + due.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         if (r.At is { } at) lines.Add("recorded at: " + at.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC");
         if (r.Reasons.Length > 0) lines.Add("reasons: " + string.Join(", ", r.Reasons.Select(w)));
-        lines.AddRange(r.Facts.Select(f => f.Key.Replace('_', ' ') + ": " + w(f.Value)));
+        lines.AddRange(r.Facts.Select(f => f.Key.Replace('_', ' ') + ": " + CopilotPolicy.Plain(f.Value, closed: false)));
         return new(group, r.Kind, r.SourceId, r.VesselId, CopilotPolicy.Cut(title, 200), Short(string.Join('\n', lines)), r.At, r.Href!);
     }
     internal const string TaskList = "work waiting for a person";

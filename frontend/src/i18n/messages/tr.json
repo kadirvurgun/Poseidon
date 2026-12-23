@@ -6980,7 +6980,8 @@
       "re_exportLarge": "Tek bir dışa aktarma için çok fazla kayıt var.",
       "fileInvalid": "En çok 180 KB büyüklüğünde bir JSON veya XLSX dosyası seçin. Hiçbir şey gönderilmedi.",
       "re_ownRun": "Tanımı siz yazdınız, çalışmayı siz başlattınız veya zamanlamayı siz devreye aldınız. Bu adımı başka bir kişi yapmalıdır.",
-      "rs_REJECTED": "Reddedildi, veri alınmadı veya gönderilmedi"
+      "rs_REJECTED": "Reddedildi, veri alınmadı veya gönderilmedi",
+      "systemActor": "Sistem (kurulum verisi)"
     },
     "FollowUp_tsx_copy": {
       "noticeRec": "Bir geminin yazılı önerileri: her biriyle kim ilgileniyor, ne zamana kadar ve nasıl sonuçlandı. Takip etmek hiçbir şeyi onaylamaz ve iş başlatmaz.",
