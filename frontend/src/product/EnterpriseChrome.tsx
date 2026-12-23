@@ -39,6 +39,7 @@ import './enterprise.css';
 import './design-shell.css';
 import './enterprise-rail.css';
 import './app-shell.css';
+import './control-alignment.css';
 const labels: Record<string, {
     tr: string;
     en: string;

@@ -84,7 +84,11 @@ it('dashboard shows a partial count as a lower bound and missing data as unknown
   const [known, unknown] = within(breakdown).getAllByRole('listitem')
   expect(known.querySelector('.analytics-track > span')).not.toBeNull()
   expect(unknown).toHaveTextContent('No data (no record in this module)'); expect(unknown.querySelector('.analytics-track > span')).toBeNull()
-  await userEvent.click(within(tiles[1] as HTMLElement).getByRole('button', { name: 'Show by vessel' }))
+  // UI-ALIGN-20261223: coverage and the card action sit together in the card foot; the action is a button, not an inline link.
+  const action = within(tiles[1] as HTMLElement).getByRole('button', { name: 'Show by vessel' })
+  expect(action.closest('.analytics-tile-foot')).not.toBeNull()
+  expect(action).toHaveAttribute('data-variant', 'outline')
+  await userEvent.click(action)
   expect(within(screen.getByTestId('dashboard-breakdown')).getAllByRole('listitem')).toHaveLength(1)
   // Tug jobs do not apply to the ship: neither zero nor unknown.
   expect(within(screen.getByRole('table')).getByRole('row', { name: /FIC-1/ })).toHaveTextContent('Not in scope')
