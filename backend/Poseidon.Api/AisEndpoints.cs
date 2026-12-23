@@ -20,7 +20,7 @@ public sealed class AisMapSettings
     public int MaxZoom { get; set; } = 12;
 }
 
-public sealed class AisSettings
+public sealed partial class AisSettings
 {
     public const string HttpJson = "HttpJson";
     public string? Provider { get; set; }
@@ -35,10 +35,48 @@ public sealed class AisSettings
         if (!string.IsNullOrEmpty(Provider) && Provider != HttpJson) throw new InvalidOperationException("Ais:Provider must be empty or HttpJson.");
         if (Configured && (BaseUrl == null || !Uri.TryCreate(BaseUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Query)))
             throw new InvalidOperationException("Ais:BaseUrl must be an https address without user or query.");
+        // NP-15 QA: no loopback, link-local or private literal address (a misconfiguration would point the server at itself or its network).
+        if (Configured && Internal(new Uri(BaseUrl!))) throw new InvalidOperationException("Ais:BaseUrl must not be a loopback, link-local or private address.");
         if (TimeoutSeconds is < 1 or > 30) throw new InvalidOperationException("Ais:TimeoutSeconds must be between 1 and 30.");
         if (Map.MaxZoom is < 1 or > 19) throw new InvalidOperationException("Ais:Map:MaxZoom must be between 1 and 19.");
         if (Map.TilesEnabled && (Map.TileUrlTemplate is not { Length: > 0 and <= 300 } t || !t.StartsWith("https://", StringComparison.Ordinal) || !t.Contains("{z}") || !t.Contains("{x}") || !t.Contains("{y}") || string.IsNullOrWhiteSpace(Map.Attribution)))
             throw new InvalidOperationException("Ais:Map:TilesEnabled needs an https TileUrlTemplate with {z}/{x}/{y} and an Attribution.");
+    }
+}
+
+public sealed partial class AisSettings
+{
+    internal static bool Internal(Uri uri)
+    {
+        if (uri.IsLoopback || uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || uri.Host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)) return true;
+        if (!System.Net.IPAddress.TryParse(uri.Host.Trim('[', ']'), out var ip)) return false;
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        if (System.Net.IPAddress.IsLoopback(ip) || ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || ip.IsIPv6UniqueLocal || ip.Equals(System.Net.IPAddress.Any) || ip.Equals(System.Net.IPAddress.IPv6Any)) return true;
+        var b = ip.GetAddressBytes();
+        return b.Length == 4 && (b[0] == 10 || b[0] == 127 || b[0] == 0 || b[0] == 169 && b[1] == 254 || b[0] == 172 && b[1] >= 16 && b[1] <= 31 || b[0] == 192 && b[1] == 168 || b[0] == 100 && b[1] >= 64 && b[1] <= 127);
+    }
+}
+
+// NP-15 QA: page loads must not spend the paid provider quota. The same MMSI set is answered from memory for 60 s (positions are the provider's
+// public broadcast data, not tenant data); at most 256 sets are kept. Only OK answers are kept, so a failure is retried on the next request.
+public sealed class CachingAisProvider(IAisProvider inner, TimeProvider time) : IAisProvider
+{
+    public static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(60);
+    private const int MaxEntries = 256;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTimeOffset At, AisFetchResult Result)> cache = new(StringComparer.Ordinal);
+    public string? Name => inner.Name;
+    public string State => inner.State;
+    public async Task<AisFetchResult> FetchAsync(IReadOnlyList<string> mmsi, CancellationToken ct)
+    {
+        var key = string.Join(",", mmsi.Order(StringComparer.Ordinal)); var now = time.GetUtcNow();
+        if (cache.TryGetValue(key, out var hit) && now - hit.At < Lifetime) return hit.Result;
+        var result = await inner.FetchAsync(mmsi, ct);
+        if (result.State == AisPolicy.Ok)
+        {
+            if (cache.Count >= MaxEntries) foreach (var old in cache.Where(e => now - e.Value.At >= Lifetime).Select(e => e.Key).ToArray()) cache.TryRemove(old, out _);
+            if (cache.Count < MaxEntries) cache[key] = (now, result);
+        }
+        return result;
     }
 }
 

@@ -142,7 +142,7 @@
         "LIST_LIMITS_NOT_REGISTERED_PER_PROFILE",
         "API_KEY_BEARER_NOT_OAUTH2_CLIENT_CREDENTIALS"
       ],
-      "summary": "NP-08 read-only public API for company systems (ERP/BI). GET only under /api/v1/public/, authenticated ONLY by the PoseidonApiKey scheme through the PublicApiRead policy ('Authorization: Bearer psk.<tenant>.<secret>'); never the cookie session, never anonymous. The key names its tenant, optionally one company, read scopes and an end date; only the SHA-256 hash of its secret is stored; revocation is immediate. Per-network and per-key rate limits (429 request_limit); every request security-audited with the key as attributed actor; unknown/expired/revoked keys get one neutral 401 api_key_invalid; a missing scope is 403 scope_denied. Every response no-store."
+      "summary": "NP-08 read-only public API for company systems (ERP/BI). GET only under /api/v1/public/, authenticated ONLY by the PoseidonApiKey scheme through the PublicApiRead policy ('Authorization: Bearer psk.<tenant>.<secret>'); never the cookie session, never anonymous. The key names its tenant, optionally one company, read scopes and an end date; only the SHA-256 hash of its secret is stored; revocation is immediate. Per-network and per-key rate limits (429 request_limit, audited once per window and network/key); every other request, with or without a key, security-audited (the key as attributed actor when known); a key never grants more than its issuer may read tenant-wide; unknown/expired/revoked keys get one neutral 401 api_key_invalid; a missing scope is 403 scope_denied. Every response no-store."
     },
     {
       "profileId": "NATIVE-COMMAND-1",

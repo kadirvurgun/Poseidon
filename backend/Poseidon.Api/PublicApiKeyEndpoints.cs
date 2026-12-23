@@ -60,6 +60,12 @@ public static class PublicApiKeyEndpoints
     }
 
     internal static bool Reads(TrustedActor? a) => IntegrationProfileEndpoints.CanRead(a);
+    internal static bool MayGrant(TrustedActor a, string scope) => a.CanRead && (a.TenantWideRead || a.TenantWideManage) && scope switch
+    {
+        PublicApiPolicy.VesselsRead => true,
+        PublicApiPolicy.PurchaseOrdersRead => a.Permissions.Contains(PurchasePolicy.ReadPermission) && a.Permissions.Contains(PurchasePolicy.PricePermission),
+        _ => false,
+    };
     internal static bool Manages(HttpContext h, TrustedActor a) => a.HasWriteAttribution && IntegrationProfileEndpoints.CanManage(h, a);
     // With an active company in the session only that company's keys (and the tenant-wide keys it cannot see into) are shown: company keys only.
     private static IQueryable<PublicApiKey> Visible(PoseidonDbContext db, TrustedActor a) =>
@@ -117,6 +123,9 @@ public static class PublicApiKeyEndpoints
         var errors = PublicApiPolicy.Validate(cmd.Name, cmd.Scopes, cmd.Days, settings.MaxKeyDays);
         if (cmd.Id == Guid.Empty) errors["id"] = ["required"];
         if (errors.Count > 0) return (RiskOutcome.Invalid(errors), null);
+        // NP-08 QA: a key never reads more than its issuer may read tenant-wide (vessels: directory read; orders with prices: purchase read + price read).
+        if (PublicApiPolicy.Normalized(cmd.Scopes).Any(s => !MayGrant(c.Actor, s)))
+            return (RiskOutcome.Invalid(new() { ["scopes"] = ["not_permitted"] }, 403, "permission_denied"), null);
         // A session bound to one company issues keys of that company only.
         var company = cmd.CompanyId ?? c.Actor.ActiveCompanyId;
         if (company is { } wanted && (c.Actor.ActiveCompanyId is { } active && active != wanted || !await c.Db.Companies.AnyAsync(x => x.Id == wanted, c.Ct)))

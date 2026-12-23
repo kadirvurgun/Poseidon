@@ -64,6 +64,38 @@ public sealed class AisProviderTests
         Assert.Equal(AisPolicy.Ok, (await new HttpJsonAisProvider(Settings(), new Handler(_ => throw new InvalidOperationException("not called")), _ => Fictional).FetchAsync([], ct)).State);
     }
 
+    [Theory]
+    [InlineData("https://localhost/ais")]
+    [InlineData("https://127.0.0.1/ais")]
+    [InlineData("https://10.1.2.3/ais")]
+    [InlineData("https://192.168.0.10/ais")]
+    [InlineData("https://169.254.169.254/latest")]
+    [InlineData("https://[::1]/ais")]
+    [InlineData("https://[fd00::1]/ais")]
+    public void The_provider_address_may_not_point_inside(string address) =>
+        Assert.Throws<InvalidOperationException>(() => new AisSettings { Provider = AisSettings.HttpJson, BaseUrl = address, SecretReference = "POSEIDON_AIS_TOKEN" }.Validate());
+
+    private sealed class Clock(DateTimeOffset now) : TimeProvider { public DateTimeOffset Now { get; set; } = now; public override DateTimeOffset GetUtcNow() => Now; }
+    private sealed class Counting(string state) : IAisProvider
+    {
+        public int Calls { get; private set; }
+        public string? Name => AisSettings.HttpJson; public string State => AisPolicy.Configured;
+        public Task<AisFetchResult> FetchAsync(IReadOnlyList<string> mmsi, CancellationToken ct) { Calls++; return Task.FromResult(new AisFetchResult(state, [])); }
+    }
+
+    [Fact]
+    public async Task The_same_vessels_are_answered_from_memory_for_a_minute_and_failures_are_not_kept()
+    {
+        var ct = TestContext.Current.CancellationToken; var clock = new Clock(T0); var inner = new Counting(AisPolicy.Ok); var cached = new CachingAisProvider(inner, clock);
+        await cached.FetchAsync(["271000002", "271000001"], ct); await cached.FetchAsync(["271000001", "271000002"], ct);
+        Assert.Equal(1, inner.Calls);
+        clock.Now = T0.Add(CachingAisProvider.Lifetime); await cached.FetchAsync(["271000001", "271000002"], ct);
+        Assert.Equal(2, inner.Calls);
+        var failing = new Counting(AisPolicy.Unavailable); var cachedFailing = new CachingAisProvider(failing, clock);
+        await cachedFailing.FetchAsync(["271000001"], ct); await cachedFailing.FetchAsync(["271000001"], ct);
+        Assert.Equal(2, failing.Calls);
+    }
+
     [Fact]
     public void Settings_refuse_plain_http_unknown_providers_and_tiles_without_attribution_and_tiles_are_off_by_default()
     {

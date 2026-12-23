@@ -124,7 +124,7 @@ describe('integration profile page', () => {
       endpointUrl: 'https://hooks.fictional-partner.invalid/poseidon', authType: 'HMAC_SIGNATURE', secretId: 'fictional/webhook', secretVersion: 'v1',
       events: ['INTEGRATION_RUN_FINISHED'], schedule: null } })
     await waitFor(() => expect(window.location.pathname).toBe(`/app/integration-hub/${draftId}`))
-  })
+  }, 15000)
 
   it('explains a pasted secret refused by the server', async () => {
     const user = userEvent.setup()

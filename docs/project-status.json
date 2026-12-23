@@ -19137,14 +19137,16 @@
     "phase_report": ["docs/phases/NP-08.md", "docs/phases/NP-15.md"],
     "verification": {
       "build": "PASS_0_ERRORS",
-      "domain_targeted": "PASS_37_OF_37",
-      "api_unit_targeted": "PASS_7_OF_7",
-      "api_postgres_targeted": "PASS_4_OF_4",
+      "domain_all": "PASS_3383_OF_3383",
+      "persistence_unit": "PASS_389_OF_389",
+      "api_unit_targeted": "PASS_29_OF_29",
+      "api_postgres_targeted": "PASS_5_OF_5",
+      "independent_qa": "ACCEPT_WITH_NOTES_C6CB8972_NOTES_FIXED",
       "endpoint_profile_registry": "PASS_5_OF_5",
       "tsc": "PASS",
       "vitest_related": "PASS"
     },
-    "deferred": ["full CI", "independent QA", "Playwright", "real ERP systems", "real AIS provider"],
+    "deferred": ["full CI", "Playwright", "real ERP systems", "real AIS provider"],
     "as_of": "2026-12-23"
   },
   "np_14_payroll_20261221": {

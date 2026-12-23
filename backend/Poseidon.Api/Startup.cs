@@ -58,7 +58,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddSingleton<PublicApiLimiter>();
         var ais = configuration.GetSection("Ais").Get<AisSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new(); ais.Validate();
         services.AddSingleton(ais);
-        services.AddSingleton<IAisProvider>(_ => ais.Configured ? new HttpJsonAisProvider(ais, new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) }) : new NotConfiguredAisProvider());
+        services.AddSingleton<IAisProvider>(sp => ais.Configured ? new CachingAisProvider(new HttpJsonAisProvider(ais, new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) }), sp.GetRequiredService<TimeProvider>()) : new NotConfiguredAisProvider());
         services.AddSingleton(configuration.GetSection("Notifications").Get<NotificationSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddScoped<NotificationEngine>();
         services.AddSingleton(configuration.GetSection("DailyOffline").Get<DailyOfflineSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());

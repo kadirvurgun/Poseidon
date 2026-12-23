@@ -18,20 +18,34 @@ const graticule = (step: number) => {
   return lines
 }
 
+export function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+}
+
+function textElement(text: string): HTMLElement {
+  const span = document.createElement('span')
+  span.textContent = text
+  return span
+}
+
 export default function AisMap({ items, map: settings, label, describe }: AisMapProps) {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!host.current) return
     const tiles = settings.tilesEnabled && settings.tileUrlTemplate !== null
     const map = L.map(host.current, { attributionControl: tiles, maxZoom: settings.maxZoom, minZoom: 1, worldCopyJump: true, maxBounds: [[-90, -540], [90, 540]] })
-    if (tiles) L.tileLayer(settings.tileUrlTemplate!, { attribution: settings.attribution ?? '', maxZoom: settings.maxZoom }).addTo(map)
+    // Leaflet writes attribution and tooltip strings as HTML; operator and vessel text goes in as text only.
+    if (tiles) {
+      map.attributionControl.setPrefix(false)
+      L.tileLayer(settings.tileUrlTemplate!, { attribution: escapeHtml(settings.attribution ?? ''), maxZoom: settings.maxZoom }).addTo(map)
+    }
     else for (const line of graticule(15)) L.polyline(line, { color: '#94a3b8', weight: 1, opacity: 0.6, interactive: false }).addTo(map)
     const points: L.LatLngTuple[] = []
     for (const item of items) {
       if (item.latitude === null || item.longitude === null) continue
       const at: L.LatLngTuple = [item.latitude, item.longitude]
       points.push(at)
-      L.circleMarker(at, { radius: 7, color: '#0f4c81', weight: 2, fillColor: '#38bdf8', fillOpacity: 0.85 }).bindTooltip(describe(item)).addTo(map)
+      L.circleMarker(at, { radius: 7, color: '#0f4c81', weight: 2, fillColor: '#38bdf8', fillOpacity: 0.85 }).bindTooltip(textElement(describe(item))).addTo(map)
     }
     if (points.length === 1) map.setView(points[0], Math.min(8, settings.maxZoom))
     else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [24, 24], maxZoom: Math.min(8, settings.maxZoom) })

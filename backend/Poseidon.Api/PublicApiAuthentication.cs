@@ -57,7 +57,6 @@ public sealed class PublicApiKeyAuthenticationHandler(IOptionsMonitor<Authentica
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var header = Request.Headers.Authorization;
-        if (header.Count == 0) return AuthenticateResult.NoResult();
         var services = Context.RequestServices; var ct = Context.RequestAborted;
         var audit = services.GetRequiredService<SecurityAudit>(); var limits = services.GetRequiredService<PublicApiLimiter>();
         async Task<AuthenticateResult> Limited(RateLimitDecision decision, Guid? tenant, Guid? key)
@@ -71,6 +70,7 @@ public sealed class PublicApiKeyAuthenticationHandler(IOptionsMonitor<Authentica
         }
         var network = await limits.NetworkAsync(LoginRateLimiter.Network(Context.Connection.RemoteIpAddress), ct);
         if (!network.Allowed) return await Limited(network, null, null);
+        // A request without a key is refused and audited like a wrong key (this scheme runs only for the /api/v1/public policy).
         if (header.Count != 1 || !PublicApiPolicy.TryParse(PublicApiPolicy.Bearer(header[0]), out var tenant, out var secret))
         {
             Context.Items[PublicApiAuthentication.RefusalItem] = PublicApiPolicy.KeyInvalid;

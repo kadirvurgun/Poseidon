@@ -6,7 +6,7 @@ import { menuPlace } from './menu-v2'
 // NP-15: AIS konumu ve harita. Leaflet is mocked (jsdom has no layout); mocked API only, synthetic ids, FICTIONAL vessels and MMSI-like numbers.
 const leaflet = vi.hoisted(() => {
   const added = (..._args: unknown[]) => ({ addTo: vi.fn(), _args })
-  const map = { setView: vi.fn(), fitBounds: vi.fn(), remove: vi.fn() }
+  const map = { setView: vi.fn(), fitBounds: vi.fn(), remove: vi.fn(), attributionControl: { setPrefix: vi.fn() } }
   return { map, api: { map: vi.fn<(...args: unknown[]) => typeof map>(() => map), tileLayer: vi.fn(added), polyline: vi.fn(added),
     circleMarker: vi.fn<(...args: unknown[]) => { bindTooltip: () => unknown }>(() => ({ bindTooltip: vi.fn(() => added()) })), latLngBounds: vi.fn<(...args: unknown[]) => object>(() => ({})) } }
 })
@@ -14,6 +14,7 @@ vi.mock('leaflet', () => ({ default: leaflet.api }))
 vi.mock('leaflet/dist/leaflet.css', () => ({}))
 
 import { AisMapWorkspace } from './AisMapWorkspace'
+import { escapeHtml } from './AisMap'
 import { decodeAisPositions, decodeAisStatus } from './ais-api'
 
 const ship = '22222222-2222-4222-8222-222222222201', other = '22222222-2222-4222-8222-222222222202'
@@ -105,6 +106,8 @@ describe('AIS map page', () => {
     await screen.findByTestId('ais-map-canvas')
     await waitFor(() => expect(leaflet.api.tileLayer).toHaveBeenCalledTimes(1))
     expect(leaflet.api.tileLayer.mock.calls[0][0]).toBe(template)
+    // Leaflet writes the attribution as HTML: the operator text goes in escaped.
+    expect(escapeHtml('<img src=x onerror=alert(1)> & "Kurgusal"')).toBe('&lt;img src=x onerror=alert(1)&gt; &amp; &quot;Kurgusal&quot;')
     expect(leaflet.api.polyline).not.toHaveBeenCalled()
   })
 
