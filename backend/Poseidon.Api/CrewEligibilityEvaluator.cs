@@ -81,12 +81,25 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
         // NP-02 safety QA8, finding 1: a credential verification or a competence sign-off counts only when the verifier and every declarer or recorder are distinct
         // persons resolved by approved links (PersonAccounts.Counter, the reader form of the step), and the verifier is not the crew member it is about; an unattributed
         // declaration or an unlinked account is UNKNOWN and never counts. A negative statement asks more of the reader and stays current as before.
-        // STCW-01: person credentials are read as facts (PersonCredentialFacts); their verifier is checked when the decision is written (declarers never decide).
+        // STCW-01 merge (UAT 23.12): person credentials are read as facts (PersonCredentialFacts). QA8 applies to them as well: a Verified document counts only while
+        // its latest verifier and every declarer of the record (each revision writer, the creator and the submitter) are distinct persons resolved by approved links
+        // and the verifier is not the holder; otherwise the verification is not current. Account ids of person credentials are text; one that is no id is unattributed.
+        static Guid? Account(string? id) => Guid.TryParse(id, out var g) ? g : null;
+        var verifiedIds = credentials.Where(c => c.AssertionCurrent).Select(c => c.Id).ToArray();
+        var verifiers = (await db.PersonCredentialVerifications.AsNoTracking().Where(v => verifiedIds.Contains(v.CredentialId)).Select(v => new { v.CredentialId, v.Sequence, v.ActorId }).ToArrayAsync(ct))
+            .GroupBy(v => v.CredentialId).ToDictionary(g => g.Key, g => Account(g.OrderByDescending(v => v.Sequence).First().ActorId));
+        var credentialDeclarers = (await db.PersonCredentialRevisions.AsNoTracking().Where(r => verifiedIds.Contains(r.CredentialId) && r.Action != "Verify")
+                .Select(r => new { r.CredentialId, Actor = r.ActorId }).ToArrayAsync(ct))
+            .Concat((await db.PersonCredentials.AsNoTracking().Where(c => verifiedIds.Contains(c.Id)).Select(c => new { c.Id, c.CreatedBy, c.SubmittedBy }).ToArrayAsync(ct))
+                .SelectMany(c => new[] { new { CredentialId = c.Id, Actor = c.CreatedBy }, new { CredentialId = c.Id, Actor = c.SubmittedBy ?? c.CreatedBy } }))
+            .ToLookup(r => r.CredentialId, r => Account(r.Actor));
         var recorders = (await CrewComplianceEndpoints.Recorders(db, recordIds, ct)).ToLookup(r => r.Record, r => (Guid?)r.Actor);
-        Guid[] deciders = [.. signOffs.Values.Select(s => s.ActorId)];
-        var counts = await PersonAccounts.Counter(db, [.. deciders.Select(d => (Guid?)d), .. records.Select(r => (Guid?)r.ActorId), .. recorders.SelectMany(g => g)], ct);
+        Guid[] deciders = [.. signOffs.Values.Select(s => s.ActorId), .. verifiers.Values.OfType<Guid>()];
+        var counts = await PersonAccounts.Counter(db, [.. deciders.Select(d => (Guid?)d), .. credentialDeclarers.SelectMany(g => g), .. records.Select(r => (Guid?)r.ActorId), .. recorders.SelectMany(g => g)], ct);
         var persons = await PersonAccounts.PersonsOf(db, deciders, ct);
         bool Counts(Guid decider, Guid subject, IEnumerable<Guid?> involved) => counts(decider, involved) && !persons[decider].Contains(subject);
+        credentials = [.. credentials.Select(c => !c.AssertionCurrent || verifiers.GetValueOrDefault(c.Id) is { } verifier && Counts(verifier, assignment.PersonId, credentialDeclarers[c.Id])
+            ? c : c with { AssertionCurrent = false })];
         var rest = await workRest.ReadAsync(vessel, assignment.Id, window, ct);
         var vesselType = await VesselTypes(vessel, ct);
         var inputs = new CrewEligibilityInputs(assignment.Id, assignment.PositionId, presence.State, window, assignment.From, assignment.To,

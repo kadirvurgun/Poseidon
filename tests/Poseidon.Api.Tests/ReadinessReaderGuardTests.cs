@@ -55,8 +55,10 @@ public sealed class ReadinessReaderGuardTests
         ["EvaluationQualifications"] = (Approved, "see RegulatoryQualificationHeads"),
         // ---- Evidence: can only fulfil a demand, and only verified by another person
         ["Credentials"] = (Evidence, "another person verified exactly this revision, compared by person; never the holder, with any account; an edit or a missing certificate is a gap"),
-        ["CrewCredentialAssertions"] = (Evidence, "append-only; counts while the appointment of the verifier lasts"),
-        ["CredentialRevisions"] = (Evidence, "append-only declarers of a credential; QA8: a verification counts only when the verifier and every declarer are distinct resolved persons"),
+        // STCW-01/02 (merged 23.12.2026): documents belong to the person; QA8 is applied in CrewEligibilityEvaluator to the person credential as well.
+        ["PersonCredentials"] = (Evidence, "a person's document counts only Verified on its current revision, and only while the latest verifier and every declarer (revision writers, creator, submitter) are distinct persons resolved by approved links and the verifier is not the holder; drafts, cancelled and superseded records are no evidence"),
+        ["PersonCredentialRevisions"] = (Evidence, "append-only; the declarers of a person credential"), ["PersonCredentialVerifications"] = (Evidence, "append-only; the latest decision names the verifier"),
+        ["CredentialTypes"] = (Approved, "STCW-02: the endorsement need counts only from a published (Active) document type, which its writer cannot publish; without a published type the need stays unknown"),
         ["CrewCompetenceRecords"] = (Evidence, "another person signed exactly this revision off, compared by person; never the person it is about, ended links count"), ["CrewCompetenceSignOffs"] = (Evidence, "append-only; the latest counts"),
         ["CrewDutyLedgers"] = (Evidence, "hours count only verified by a person who wrote none of them, compared by person; a missing record is unknown"), ["CrewDutyLedgerRevisions"] = (Evidence, "append-only; the writers of the record"),
         ["SafetyRecords"] = (Evidence, "muster lists and drills count only approved or reviewed by another person; removed findings stay a question"), ["SafetyRecordRevisions"] = (Evidence, "append-only; earlier findings are compared"),
@@ -105,7 +107,7 @@ public sealed class ReadinessReaderGuardTests
         "TugWeatherReader.cs", "TugWeatherEndpoints.cs", "TowageCommon.cs", "CrewEligibilityEvaluator.cs", "CrewWorkRestEndpoints.cs", "EmergencyReadinessReader.cs", "MaintenanceCurrentReader.cs", "MeasurementPointEndpoints.cs", "MaintenanceObservationEndpoints.cs",
         "MaintenancePostponementEndpoints.cs", "PmsCommandCenterEndpoints.cs", "PmsCommandCenterSources.cs", "CriticalSpareEndpoints.cs", "StockEndpoints.cs", "DefectLifecycleEndpoints.cs", "SafetyEventReader.cs", "CompanyRuleEndpoints.cs", "DataTrustEndpoints.cs",
         "CertificateReader.cs", "CertificateAssertions.cs", "QualifiedOwningDocumentReader.cs", "QualifiedRoleCriteriaReader.cs", "QualifiedControlContext.cs", "ReadinessEasing.cs", "TenantDefinitionEndpoints.cs",
-        "ComplianceInputContext.cs", "CrewEligibilityObservation.cs", "CurrentRegulatoryContext.cs", "OperationEquipmentCommands.cs", "OperationEquipmentContext.cs", "TugOperationalConflicts.cs", "TugPlanningEvidence.cs"];
+        "ComplianceInputContext.cs", "CrewEligibilityObservation.cs", "CurrentRegulatoryContext.cs", "OperationEquipmentCommands.cs", "OperationEquipmentContext.cs", "TugOperationalConflicts.cs", "TugPlanningEvidence.cs", "PersonCredentialFacts.cs"];
     // What the files above name besides themselves, and why nothing is read there that decides. Each name is a class of the API; its file is not followed.
     private static readonly Dictionary<string, string> Elsewhere = new(StringComparer.Ordinal)
     {
