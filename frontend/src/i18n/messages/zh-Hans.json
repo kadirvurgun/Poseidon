@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "船舶的职位规则目前不允许此职位。",
       "sr_PERIOD_TOO_LONG": "期间超出检查覆盖范围（366 天）。",
       "sr_WORK_REST": "已记录违反休息时间的情况。",
-      "ruleApproved": "检查使用公司批准的休息规则。没有完整且已核实的记录时，结果保持未知。"
+      "ruleApproved": "检查使用公司批准的休息规则。没有完整且已核实的记录时，结果保持未知。",
+      "rr_masterAppointment": "船长签名只接受在本船持有有效船长任命的人员；签名会连同该任命一起记录。",
+      "rr_appointment": "任命",
+      "rr_appointmentEnded": "该任命此后已结束；签名仍然有效"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "要求记录及其来源、版本、适用性、控制和验证。本页不含法规原文，也不作合规结论。",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "请选择 24 小时如何计算，并填写船旗国指南，各一次。",
       "ar_REST_SHORTEST_PERIOD_HOURS": "计为休息的最短时段（小时）",
       "mi_shortest_period": "请填写一次计为休息的最短时段，1 至 6 小时。",
-      "restShortestHint": "还请填写计为休息的最短时段，1 至 6 小时。MLC 2006 标准 A2.3 规定短暂休息不算休息时间，但没有给出时长：该数字由贵公司选择，不是引用的法定值。更短的时段在所有检查中都计为工作。船旗国指引也适用于此选择。"
+      "restShortestHint": "还请填写计为休息的最短时段，1 至 6 小时。MLC 2006 标准 A2.3 规定短暂休息不算休息时间，但没有给出时长：该数字由贵公司选择，不是引用的法定值。更短的时段在所有检查中都计为工作。船旗国指引也适用于此选择。",
+      "kind_REPORT_SCHEDULE_RULE": "报告计划暂停规则",
+      "pauseAfter": "暂停前的连续失败次数",
+      "pauseHint": "计划报告连续失败达到此次数时会暂停；由所有者或获授权人员重新启动。没有已批准的规则时使用 5。"
     },
     "HrRule_tsx_copy": {
       "settings": "设置",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "无已验证邮箱",
       "deliveryErr_rejected": "被邮件服务器拒绝",
       "deliveryErr_exhausted": "重试次数已用完",
-      "err_owner_unavailable": "计划所有者已没有有效账户"
+      "err_owner_unavailable": "计划所有者已没有有效账户",
+      "resume": "重新启动",
+      "resumed": "计划已重新启动；下一次运行在现在之后。",
+      "pausedBecause": "暂停原因",
+      "failuresInRow": "连续失败",
+      "retryAt": "下次尝试 {date}",
+      "pausedSchedules": "服务器暂停的计划",
+      "pausedSchedulesHint": "所有者已无效或连续失败的计划。重新启动后，报告仍按所有者当前的权限生成。",
+      "pausedAt": "暂停时间",
+      "pause_owner_unavailable": "所有者没有有效账户",
+      "pause_owner_permission_lost": "所有者失去了数据源权限",
+      "pause_owner_email_unverified": "所有者没有已验证的电子邮箱",
+      "pause_repeated_failures": "连续失败"
     },
     "DesignCards_tsx_copy": {
       "myWork": "我的待办",

@@ -73,41 +73,54 @@ public static partial class StandardReportEndpoints
 
     // STD-06. Credentials of current assignments (not ended before today). No person name, number or issuer: the report names the certificate type,
     // the dates and the module's own verification state. A missing expiry is REVIEW_REQUIRED and stays listed whatever the period.
+    // QA NP-10 (low finding 3): the row limit applies to the rows of the chosen period. The database narrows to a superset (the due date is the expiry
+    // or the endorsement expiry, so one of them is in the period, or the due date is unknown); the exact period check runs on the streamed rows.
     private static async Task<Loaded> Crew(DatasetInput x)
     {
-        var byId = x.Vessels.ToDictionary(v => v.Id); Guid[] ids = [.. byId.Keys]; var today = x.Today;
-        var found = await x.Db.Credentials.AsNoTracking().Where(c => ids.Contains(c.VesselId))
+        var byId = x.Vessels.ToDictionary(v => v.Id); Guid[] ids = [.. byId.Keys]; var today = x.Today; DateOnly? from = x.From, to = x.To;
+        var current = x.Db.Credentials.AsNoTracking().Where(c => ids.Contains(c.VesselId))
             .Join(x.Db.CrewAssignments.AsNoTracking(), c => new { Id = c.AssignmentId, c.VesselId, c.PersonId }, a => new { a.Id, a.VesselId, a.PersonId },
                 (c, a) => new { c.Id, c.VesselId, a.From, a.To, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, c.VerificationState })
-            .Where(r => r.To == null || r.To >= today)
-            .OrderBy(r => r.ExpiryDate == null).ThenBy(r => r.ExpiryDate).ThenBy(r => r.Id).Take(StandardReports.MaxRows * 2 + 1).ToArrayAsync(x.Ct);
-        var present = found.Select(r => r.VesselId).Distinct().Count();
-        var rows = found.Where(r => StandardReports.InPeriod(DueNoticePolicy.CrewDue(r.ExpiryDate, r.EndorsementRequired, r.EndorsementExpiry).Due, x.From, x.To)).Select(r =>
+            .Where(r => r.To == null || r.To >= today);
+        var present = await current.Select(r => r.VesselId).Distinct().CountAsync(x.Ct);
+        var coverage = Coverage(x.Vessels.Length, present, 0);
+        var period = from == null && to == null ? current : current.Where(r => r.ExpiryDate == null || (from == null || r.ExpiryDate >= from) && (to == null || r.ExpiryDate <= to) ||
+            r.EndorsementRequired == true && (r.EndorsementExpiry == null || (from == null || r.EndorsementExpiry >= from) && (to == null || r.EndorsementExpiry <= to)));
+        var rows = new List<StandardReportRowDto>();
+        await foreach (var r in period.OrderBy(r => r.ExpiryDate == null).ThenBy(r => r.ExpiryDate).ThenBy(r => r.Id).AsAsyncEnumerable().WithCancellation(x.Ct))
         {
-            var v = byId[r.VesselId]; var due = DueNoticePolicy.CrewDue(r.ExpiryDate, r.EndorsementRequired, r.EndorsementExpiry).Due;
-            return new StandardReportRowDto(v.Id, r.Id, [v.Code, v.Name, r.From is { } f ? StandardReports.Date(f) : null, r.To is { } t ? StandardReports.Date(t) : null,
+            var due = DueNoticePolicy.CrewDue(r.ExpiryDate, r.EndorsementRequired, r.EndorsementExpiry).Due;
+            if (!StandardReports.InPeriod(due, x.From, x.To)) continue;
+            var v = byId[r.VesselId];
+            rows.Add(new StandardReportRowDto(v.Id, r.Id, [v.Code, v.Name, r.From is { } f ? StandardReports.Date(f) : null, r.To is { } t ? StandardReports.Date(t) : null,
                 string.IsNullOrWhiteSpace(r.CertificateTypeReference) ? null : r.CertificateTypeReference, r.ExpiryDate is { } e ? StandardReports.Date(e) : null,
                 r.EndorsementRequired == true ? r.EndorsementExpiry is { } ee ? StandardReports.Date(ee) : null : r.EndorsementRequired == false ? "NOT_REQUIRED" : null,
-                StandardReports.DateBand(due, today), StandardReports.Code(r.VerificationState)], []);
-        }).ToList();
-        return found.Length > StandardReports.MaxRows * 2 ? new([], Coverage(x.Vessels.Length, present, 0), true) : Bounded(rows, Coverage(x.Vessels.Length, present, 0));
+                StandardReports.DateBand(due, today), StandardReports.Code(r.VerificationState)], []));
+            if (rows.Count > StandardReports.MaxRows) return new([], coverage, true);
+        }
+        return Bounded(rows, coverage);
     }
 
     // STD-07. Training plan items of the company (tenant-wide HR readers only, like the training plan screen). An office item has no vessel: it is
     // listed as SHORE when no vessel is chosen. No person is named; completion and verification are separate columns.
+    // QA NP-10 (low finding 2): the training column is the name of the company's training type catalog entry, never the free-text title of the
+    // plan item (a title can name a person). An item without a catalog type shows UNKNOWN (null); its requirement code stays in its own column.
     private static async Task<Loaded> Training(DatasetInput x)
     {
-        var byId = x.Vessels.ToDictionary(v => v.Id); Guid[] ids = [.. byId.Keys]; var office = x.Vessel == null;
-        var items = await x.Db.HrTrainingPlanItems.AsNoTracking().Where(i => i.State != HrTrainingPlanPolicy.Cancelled && (i.VesselId == null ? office : ids.Contains(i.VesselId.Value)))
-            .OrderBy(i => i.DueDate == null).ThenBy(i => i.DueDate).ThenBy(i => i.Id).Take(StandardReports.MaxRows * 2 + 1)
-            .Select(i => new { i.Id, i.VesselId, i.Title, i.RequirementCode, i.DueDate, i.PlannedDate, i.State, i.CompletedOn, i.VerificationState }).ToArrayAsync(x.Ct);
-        var present = items.Where(i => i.VesselId != null).Select(i => i.VesselId).Distinct().Count();
+        var byId = x.Vessels.ToDictionary(v => v.Id); Guid[] ids = [.. byId.Keys]; var office = x.Vessel == null; DateOnly? from = x.From, to = x.To;
+        var kept = x.Db.HrTrainingPlanItems.AsNoTracking().Where(i => i.State != HrTrainingPlanPolicy.Cancelled && (i.VesselId == null ? office : ids.Contains(i.VesselId.Value)));
+        var present = await kept.Where(i => i.VesselId != null).Select(i => i.VesselId).Distinct().CountAsync(x.Ct);
+        // The period is applied before the row limit (an item without a due date stays listed, as StandardReports.InPeriod).
+        var items = await kept.Where(i => i.DueDate == null || (from == null || i.DueDate >= from) && (to == null || i.DueDate <= to))
+            .OrderBy(i => i.DueDate == null).ThenBy(i => i.DueDate).ThenBy(i => i.Id).Take(StandardReports.MaxRows + 1)
+            .Select(i => new { i.Id, i.VesselId, Training = x.Db.TrainingTypes.Where(t => t.Id == i.TrainingTypeId).Select(t => t.Name).FirstOrDefault(), i.RequirementCode, i.DueDate, i.PlannedDate, i.State,
+                i.CompletedOn, i.VerificationState }).ToArrayAsync(x.Ct);
         var coverage = Coverage(x.Vessels.Length, present, 0);
-        if (items.Length > StandardReports.MaxRows * 2) return new([], coverage, true);
-        var rows = items.Where(i => StandardReports.InPeriod(i.DueDate, x.From, x.To)).Select(i =>
+        if (items.Length > StandardReports.MaxRows) return new([], coverage, true);
+        var rows = items.Select(i =>
         {
             var v = i.VesselId is { } id ? byId[id] : null;
-            return new StandardReportRowDto(v?.Id, i.Id, [v?.Code ?? StandardReports.Shore, v?.Name, i.Title, i.RequirementCode, i.DueDate is { } d ? StandardReports.Date(d) : null,
+            return new StandardReportRowDto(v?.Id, i.Id, [v?.Code ?? StandardReports.Shore, v?.Name, i.Training, i.RequirementCode, i.DueDate is { } d ? StandardReports.Date(d) : null,
                 i.PlannedDate is { } p ? StandardReports.Date(p) : null, StandardReports.Code(i.State), i.CompletedOn is { } c ? StandardReports.Date(c) : null,
                 StandardReports.Code(i.VerificationState), StandardReports.Code(HrTrainingPlanPolicy.TimelinessOf(i.State, i.DueDate, x.Today))], []);
         }).ToList();
@@ -139,17 +152,17 @@ public static partial class StandardReportEndpoints
 
     // STD-09. Operational downtime records that were not cancelled, with the declared facts as their owner stated them. The duration is the
     // recorded interval (start to end); the declared minutes stay a separate column. A record whose text cannot be read makes its vessel unreadable.
+    // QA NP-10 (low finding 3): the start time lives in the declared facts, so the records are streamed and the row limit counts only the rows of the period.
     private static async Task<Loaded> Downtimes(DatasetInput x)
     {
         var byId = x.Vessels.ToDictionary(v => v.Id); Guid[] ids = [.. byId.Keys];
-        var found = await x.Db.Downtimes.AsNoTracking().Kept(x.Db).Where(d => ids.Contains(d.VesselId))
-            .OrderBy(d => d.Id).Take(StandardReports.MaxRows + 1).Select(d => new { d.Id, d.VesselId, d.FieldsJson, d.ClosureState }).ToArrayAsync(x.Ct);
-        var bad = new HashSet<Guid>(); var rows = new List<StandardReportRowDto>();
-        if (found.Length > StandardReports.MaxRows) return new([], Coverage(x.Vessels.Length, found.Select(d => d.VesselId).Distinct().Count(), 0), true);
+        var bad = new HashSet<Guid>(); var seen = new HashSet<Guid>(); var rows = new List<StandardReportRowDto>();
         static string? Known(IReadOnlyDictionary<string, DowntimeFact> f, string key) => f.TryGetValue(key, out var v) && v is { State: "Known", Value: { } s } ? s : null;
         static DateTimeOffset? At(string? text) => text != null && DowntimePolicy.TryInstant(text, out var at) ? at : null;
-        foreach (var d in found)
+        await foreach (var d in x.Db.Downtimes.AsNoTracking().Kept(x.Db).Where(d => ids.Contains(d.VesselId)).OrderBy(d => d.Id)
+            .Select(d => new { d.Id, d.VesselId, d.FieldsJson, d.ClosureState }).AsAsyncEnumerable().WithCancellation(x.Ct))
         {
+            seen.Add(d.VesselId);
             SortedDictionary<string, DowntimeFact> fields;
             try { fields = DowntimePolicy.ReadFields(d.VesselId, d.FieldsJson); }
             catch (InvalidDataException) { bad.Add(d.VesselId); continue; }
@@ -159,8 +172,9 @@ public static partial class StandardReportEndpoints
             rows.Add(new(v.Id, d.Id, [v.Code, v.Name, StandardReports.Code(Known(fields, "downtime_type")), start is { } a ? StandardReports.Instant(a) : null, end is { } b ? StandardReports.Instant(b) : null,
                 Known(fields, "duration_minutes"), interval.State == "KNOWN" ? StandardReports.Number(long.Parse(interval.ElapsedTicks!, System.Globalization.CultureInfo.InvariantCulture) / TimeSpan.TicksPerMinute) : null,
                 Known(fields, "loss_of_hire_flag"), d.ClosureState is ShipOperationsLifecycle.Open or ShipOperationsLifecycle.Verified or ShipOperationsLifecycle.Closed ? d.ClosureState : null], []));
+            if (rows.Count > StandardReports.MaxRows) return new([], Coverage(x.Vessels.Length, seen.Count(v => !bad.Contains(v)), bad.Count), true);
         }
-        var readVessels = found.Select(d => d.VesselId).Where(v => !bad.Contains(v)).Distinct().Count();
+        var readVessels = seen.Count(v => !bad.Contains(v));
         rows.Sort((l, r) => (l.Cells[3] == null).CompareTo(r.Cells[3] == null) is var n and not 0 ? n : string.CompareOrdinal(r.Cells[3], l.Cells[3]) is var c and not 0 ? c : l.SourceId.CompareTo(r.SourceId));
         return Bounded(rows, Coverage(x.Vessels.Length, readVessels, bad.Count));
     }

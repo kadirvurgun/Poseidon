@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 776,
-  "criticalRouteTemplates": 730,
-  "criticalOperations": 765,
+  "mutationRouteTemplates": 777,
+  "criticalRouteTemplates": 731,
+  "criticalOperations": 766,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "AppraisalTemplateCreate", "method": "POST", "routePattern": "/api/v1/appraisal-templates", "family": "CrewAppraisal", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AppraisalTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -4223,6 +4223,7 @@
     { "operationId": "ReportDefinitionSave", "method": "POST", "routePattern": "/api/v1/reporting/definitions", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ReportDefinitionCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "ReportDefinitionArchive", "method": "POST", "routePattern": "/api/v1/reporting/definitions/{id:guid}/archive", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ReportDefinitionCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "ReportScheduleSave", "method": "POST", "routePattern": "/api/v1/reporting/definitions/schedules", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ReportDefinitionCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "ReportScheduleResume", "method": "POST", "routePattern": "/api/v1/reporting/definitions/schedules/{id:guid}/resume", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ReportDefinitionCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "ReportRunCreate", "method": "POST", "routePattern": "/api/v1/reporting/definitions/{id:guid}/runs", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ReportDefinitionCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "ReportDueRunsProduce", "method": "POST", "routePattern": "/api/v1/reporting/inbox/due", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ReportDefinitionCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "TenantBrandingSave", "method": "POST", "routePattern": "/api/v1/tenant-branding", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "TenantBrandingCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },

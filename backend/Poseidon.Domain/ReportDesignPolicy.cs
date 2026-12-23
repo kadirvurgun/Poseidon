@@ -82,6 +82,25 @@ public static class ReportDesignPolicy
         throw new ArgumentOutOfRangeException(nameof(cadence));
     }
 
+    // NP-10 (55.01 paragraph:1178 "geçersiz sahipte PAUSED"): a schedule whose owner is no longer valid stops itself with the reason recorded;
+    // the owner (or a holder of config.approve) starts it again. A schedule that keeps failing waits longer each time (5 min, 10, 20 ... at most
+    // 24 h) and pauses after N consecutive failures; N is the company's REPORT_SCHEDULE_RULE (MinimumPresent), 5 when no rule is approved.
+    public const string PausedOwnerUnavailable = "owner_unavailable", PausedOwnerPermission = "owner_permission_lost", PausedOwnerEmail = "owner_email_unverified",
+        PausedRepeatedFailures = "repeated_failures";
+    public static readonly string[] PauseReasons = [PausedOwnerUnavailable, PausedOwnerPermission, PausedOwnerEmail, PausedRepeatedFailures];
+    public const int DefaultFailuresBeforePause = 5, MaxFailuresBeforePause = 20;
+    public const string ResumePermission = CompanyRulePolicy.ApprovePermission;
+    // The wait after the given consecutive failure (1-based): 5 minutes doubled each time, never more than a day.
+    public static TimeSpan Backoff(int failures) => TimeSpan.FromMinutes(Math.Min(24 * 60, 5d * Math.Pow(2, Math.Clamp(failures, 1, 30) - 1)));
+    // The company value when it is in range, otherwise the default (a rule that cannot be read never makes the limit looser or zero).
+    public static int FailuresBeforePause(int? companyValue) => companyValue is >= 1 and <= MaxFailuresBeforePause ? companyValue.Value : DefaultFailuresBeforePause;
+    // One more failure: the new count, when the next attempt may run, and whether the schedule pauses now.
+    public static (int Failures, DateTimeOffset RetryAt, bool Pause) AfterFailure(int failures, int limit, DateTimeOffset now)
+    {
+        var next = Math.Max(0, failures) + 1;
+        return (next, now + Backoff(next), next >= Math.Max(1, limit));
+    }
+
     // Rows grouped by one column: the group value (UNKNOWN stays its own group, never merged into a value) and its row count.
     public static (string?[] Group, int Count)[] Group(IEnumerable<string?[]> rows, int column) =>
         [.. rows.GroupBy(r => r[column]).OrderBy(g => g.Key == null).ThenBy(g => g.Key, StringComparer.Ordinal).Select(g => (new[] { g.Key }, g.Count()))];

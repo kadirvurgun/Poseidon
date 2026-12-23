@@ -213,7 +213,7 @@ public static class SecurityEventCodes
         "source_owner_required", "source_reference_required", "tracked_issue_required", "unsupported_approval_claim", "campaign_closed", "open_items_remain", "no_open_items", "open_item_untracked",
         // S9 WP-C DEV-062 / DEV-114.
         "speech_capability_unavailable", "speech_input_invalid", "speech_attestation_invalid", "voice_draft_incomplete",
-        "document_download_restricted", "controlled_document_download_policy", "acknowledgement_revision_stale", "already_acknowledged", "already_signed",
+        "document_download_restricted", "controlled_document_download_policy", "acknowledgement_revision_stale", "already_acknowledged", "already_signed", "master_appointment_required",
         "content_access_required", "isps_classification_required",
         // S10 WP-A DEV-064 / DEV-065 / DEV-113.
         "not_applicable_vessel_type", "mapping_invalid", "mapping_unavailable", "import_rows_invalid", "import_pending_exists", "import_decision_incomplete",

@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "Pravidla pozic plavidla tuto pozici nyní nepovolují.",
       "sr_PERIOD_TOO_LONG": "Období je delší, než pokrývá kontrola (366 dní).",
       "sr_WORK_REST": "Je zaznamenáno porušení doby odpočinku.",
-      "ruleApproved": "Kontrola používá schválené pravidlo odpočinku společnosti. Bez úplného ověřeného záznamu zůstává výsledek neznámý."
+      "ruleApproved": "Kontrola používá schválené pravidlo odpočinku společnosti. Bez úplného ověřeného záznamu zůstává výsledek neznámý.",
+      "rr_masterAppointment": "Podpis kapitána se přijímá jen od osoby s platným jmenováním kapitánem pro tuto loď; podpis se ukládá s tímto jmenováním.",
+      "rr_appointment": "jmenování",
+      "rr_appointmentEnded": "jmenování mezitím skončilo; podpis zůstává platný"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Záznamy požadavků se zdrojem, vydáním, použitelností, kontrolou a ověřením. Stránka neobsahuje právní text ani verdikt o shodě.",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "Zvolte, jak se počítá 24 hodin, a zadejte pokyn vlajky, každé jednou.",
       "ar_REST_SHORTEST_PERIOD_HOURS": "Nejkratší doba, která se počítá jako odpočinek (hodiny)",
       "mi_shortest_period": "Zadejte jednou nejkratší dobu, která se počítá jako odpočinek, od 1 do 6 hodin.",
-      "restShortestHint": "Zadejte také nejkratší dobu, která se počítá jako odpočinek, od 1 do 6 hodin. Norma A2.3 MLC 2006 říká, že krátké přestávky nejsou odpočinek, ale délku neuvádí: číslo je volbou vaší společnosti, ne citovanou zákonnou hodnotou. Každá kratší doba se ve všech kontrolách počítá jako práce. Pokyny státu vlajky se týkají i této volby."
+      "restShortestHint": "Zadejte také nejkratší dobu, která se počítá jako odpočinek, od 1 do 6 hodin. Norma A2.3 MLC 2006 říká, že krátké přestávky nejsou odpočinek, ale délku neuvádí: číslo je volbou vaší společnosti, ne citovanou zákonnou hodnotou. Každá kratší doba se ve všech kontrolách počítá jako práce. Pokyny státu vlajky se týkají i této volby.",
+      "kind_REPORT_SCHEDULE_RULE": "Pravidlo pozastavení plánů přehledů",
+      "pauseAfter": "Chyby po sobě před pozastavením",
+      "pauseHint": "Plánovaný přehled, který tolikrát po sobě selže, se pozastaví; vlastník nebo oprávněná osoba jej znovu spustí. Bez schváleného pravidla platí 5."
     },
     "HrRule_tsx_copy": {
       "settings": "Nastavení",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "žádný ověřený e-mail",
       "deliveryErr_rejected": "odmítnuto poštovním serverem",
       "deliveryErr_exhausted": "pokusy vyčerpány",
-      "err_owner_unavailable": "Vlastník plánu již nemá platný účet"
+      "err_owner_unavailable": "Vlastník plánu již nemá platný účet",
+      "resume": "Znovu spustit",
+      "resumed": "Plán byl znovu spuštěn; další běh je až po současném okamžiku.",
+      "pausedBecause": "Pozastaveno, protože",
+      "failuresInRow": "Chyby po sobě",
+      "retryAt": "další pokus {date}",
+      "pausedSchedules": "Plány pozastavené serverem",
+      "pausedSchedulesHint": "Plány, jejichž vlastník již není platný nebo které opakovaně selhávaly. Znovu spuštěný přehled se stále vytváří s aktuálními právy vlastníka.",
+      "pausedAt": "Pozastaveno",
+      "pause_owner_unavailable": "Vlastník nemá aktivní účet",
+      "pause_owner_permission_lost": "Vlastník ztratil právo ke zdroji",
+      "pause_owner_email_unverified": "Vlastník nemá ověřený e-mail",
+      "pause_repeated_failures": "Opakovaná selhání"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Moje úkoly",

@@ -31,7 +31,7 @@ const values = (patch: Record<string, unknown> = {}) => ({ recordType: 'MOC', re
 const center = (patch: Record<string, unknown> = {}) => ({ sources: [{ id: 'STD-02', columns: ['vesselCode', 'expiryDate', 'dateState'], periodField: 'expiryDate' }],
   definitions: [{ id: report, name: 'FICTIONAL expiry', sourceReportId: 'STD-02', design: { columns: ['vesselCode', 'expiryDate'], vesselId: null, periodDays: 30, groupBy: null },
     sharedRoles: ['master'], mine: true, state: 'ACTIVE', revision: 1, version: 4, savedAt: at, sourceAvailable: true, schedule: null }],
-  vessels: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }], roles: ['master', 'dpa-hseq'], canShare: false, canExport: true, dueRuns: 2, delivery: 'IN_APP_ONLY', emailAddressVerified: false, ...patch })
+  vessels: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }], roles: ['master', 'dpa-hseq'], canShare: false, canExport: true, dueRuns: 2, delivery: 'IN_APP_ONLY', emailAddressVerified: false, canResumeOthers: false, pausedSchedules: [], ...patch })
 const branding = (patch: Record<string, unknown> = {}) => ({ configured: false, displayName: null, shortName: null, palette: 'harbor', mode: 'system', revision: 0, version: null, savedAt: null,
   palettes: ['harbor', 'emerald', 'ocean', 'graphite'], modes: ['system', 'light', 'dark'], canEdit: true, logoState: 'NONE', logo: null,
   logoLimits: { types: ['image/png', 'image/jpeg'], maxBytes: 131072, minPixels: 16, maxWidth: 1024, maxHeight: 512, wideWidth: 240, wideHeight: 64, square: 64 }, ...patch })
@@ -600,6 +600,41 @@ describe('NP-10 scheduled e-mail delivery and grouped chart', () => {
     await userEvent.click(form.getByRole('checkbox', { name: 'E-mail me when it is ready' }))
     await userEvent.click(form.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(body).toMatchObject({ definitionId: report, emailDelivery: true }))
+  })
+
+  it('names why the server paused a schedule and lets the owner and an approver start it again with its version', async () => {
+    history.replaceState(null, '', '/app/scheduled-reports')
+    const own = '77777777-7777-4777-8777-777777777777', other = '88888888-8888-4888-8888-888888888888', otherDef = '99999999-9999-4999-8999-999999999999'
+    const schedule = { id: own, cadence: 'DAILY', minuteOfDay: 0, weekday: null, monthDay: null, active: false, nextRunAt: at, lastRunAt: at, revision: 3, version: 11, emailDelivery: true,
+      pausedReason: 'owner_email_unverified', pausedAt: at, consecutiveFailures: 0, retryAt: null }
+    const base = center({ definitions: [{ ...center().definitions[0], schedule }], canResumeOthers: true, pausedSchedules: [
+      { scheduleId: own, definitionId: report, definitionName: 'FICTIONAL expiry', ownerName: 'FICTIONAL Me', mine: true, pausedReason: 'owner_email_unverified', pausedAt: at, consecutiveFailures: 0, revision: 3, version: 11 },
+      { scheduleId: other, definitionId: otherDef, definitionName: 'FICTIONAL fleet list', ownerName: 'FICTIONAL Left', mine: false, pausedReason: 'repeated_failures', pausedAt: at, consecutiveFailures: 5, revision: 9, version: 21 }] })
+    const bodies: Array<[string, unknown]> = []
+    const resumed = (id: string) => (init?: RequestInit) => { bodies.push([id, JSON.parse(String(init?.body))]); return json({ ...schedule, id, active: true, pausedReason: null, pausedAt: null }) }
+    replies = { 'reporting/definitions': () => json(base), 'reporting/inbox': () => json({ items: [], dueRuns: 0, delivery: 'EMAIL' }),
+      [`reporting/definitions/schedules/${own}/resume`]: resumed(own), [`reporting/definitions/schedules/${other}/resume`]: resumed(other) }
+    render(<ReportCenterWorkspace/>)
+    expect(await screen.findByText('The owner has no verified e-mail')).toBeInTheDocument()
+    await openGridRow(report)
+    const panel = within(screen.getByTestId('report-schedule'))
+    expect(panel.getByTestId('pause-reason').getAttribute('data-reason')).toBe('owner_email_unverified')
+    await userEvent.click(panel.getByTestId('resume-own'))
+    await waitFor(() => expect(bodies).toContainEqual([own, { expectedVersion: 11 }]))
+    // Another person's paused schedule is listed only for an approver, with the owner and the reason; the own one is not listed twice.
+    expect(screen.getByText('Schedules the server paused')).toBeInTheDocument()
+    expect(document.querySelector(`tr[data-row-key="${own}"]`)).toBeNull()
+    await openGridRow(other)
+    await userEvent.click(within(screen.getByTestId('paused-schedule')).getByTestId('resume-other'))
+    await waitFor(() => expect(bodies).toContainEqual([other, { expectedVersion: 21 }]))
+  })
+
+  it('keeps the paused list away from a reader who may not start other schedules', async () => {
+    history.replaceState(null, '', '/app/scheduled-reports')
+    replies = { 'reporting/definitions': () => json(center({ canResumeOthers: false, pausedSchedules: [] })), 'reporting/inbox': () => json({ items: [], dueRuns: 0, delivery: 'IN_APP_ONLY' }) }
+    render(<ReportCenterWorkspace/>)
+    expect(await screen.findByText('E-mail delivery is off')).toBeInTheDocument()
+    expect(screen.queryByText('Schedules the server paused')).toBeNull()
   })
 
   it('shows the recorded delivery state of each ready report and why it was not sent', async () => {

@@ -82,12 +82,18 @@ it('offers no grid save for a record with times off the half hour or mixed cells
 it('keeps a verified record read-only, shows earlier signatures as earlier and offers the master signature only when allowed', async () => {
   const user = userEvent.setup(), run = vi.fn(async () => undefined)
   body = monthView({ ledger: ledger('VERIFIED'), canSignAsMaster: true, signatures: [
-    { id: exId, role: 'SEAFARER', contentRevision: 3, current: true, signerName: 'FICTIONAL Seafarer', signerIsYou: false, signedAt: '2026-12-01T09:00:00Z' },
-    { id: ledgerId, role: 'MASTER', contentRevision: 1, current: false, signerName: null, signerIsYou: false, signedAt: '2026-11-20T09:00:00Z' }] })
+    { id: exId, role: 'SEAFARER', contentRevision: 3, current: true, signerName: 'FICTIONAL Seafarer', signerIsYou: false, signedAt: '2026-12-01T09:00:00Z', authorityId: null, appointmentCurrent: null },
+    { id: ledgerId, role: 'MASTER', contentRevision: 1, current: false, signerName: null, signerIsYou: false, signedAt: '2026-11-20T09:00:00Z', authorityId: '7a1d2c3e-0000-4000-8000-00000000a001', appointmentCurrent: false }] })
   render(<RestMonthRecord ctx={ctx(run)} people={[member] as never}/>)
   expect(await screen.findByText(/This record is submitted or verified/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Save month as draft' })).toBeNull()
   expect(screen.getByText('Not signed for the current revision')).toBeTruthy()
+  // NP-04: the master signs only under a current Master appointment; an earlier master signature names its appointment, which has ended since.
+  expect(screen.getByTestId('master-appointment-note').textContent).toContain('current Master appointment')
+  const appointment = screen.getByTestId('signature-appointment')
+  expect(appointment.getAttribute('data-current')).toBe('false')
+  expect(appointment.textContent).toContain('7a1d2c3e')
+  expect(appointment.textContent).toContain('the appointment has ended since')
   expect(screen.queryByRole('button', { name: 'Sign as seafarer' })).toBeNull()
   expect(screen.getByRole('link', { name: 'Download PDF' }).getAttribute('href')).toBe(`/api/v1/vessels/${vessel}/crew/work-rest/ledgers/${ledgerId}/export?format=pdf`)
   await user.click(screen.getByRole('button', { name: 'Sign as master' }))

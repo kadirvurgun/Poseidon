@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "La règle des postes du navire n'autorise pas ce poste actuellement.",
       "sr_PERIOD_TOO_LONG": "La période dépasse ce que couvre la vérification (366 jours).",
       "sr_WORK_REST": "Un manquement aux heures de repos est enregistré.",
-      "ruleApproved": "Le contrôle utilise la règle de repos approuvée de la compagnie. Sans registre complet et vérifié, le résultat reste inconnu."
+      "ruleApproved": "Le contrôle utilise la règle de repos approuvée de la compagnie. Sans registre complet et vérifié, le résultat reste inconnu.",
+      "rr_masterAppointment": "La signature du capitaine n'est acceptée que d'une personne ayant une nomination de capitaine en cours pour ce navire ; elle est enregistrée avec cette nomination.",
+      "rr_appointment": "nomination",
+      "rr_appointmentEnded": "la nomination a pris fin depuis ; la signature reste valable"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Exigences avec leur source, édition, applicabilité, contrôle et vérification. La page ne contient aucun texte légal et ne rend aucun verdict de conformité.",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "Choisissez comment les 24 heures sont comptées et saisissez la consigne du pavillon, une fois chacune.",
       "ar_REST_SHORTEST_PERIOD_HOURS": "Durée la plus courte comptée comme repos (heures)",
       "mi_shortest_period": "Saisissez une seule fois la durée la plus courte comptée comme repos, de 1 à 6 heures.",
-      "restShortestHint": "Saisissez aussi la durée la plus courte comptée comme repos, de 1 à 6 heures. La norme A2.3 de la MLC 2006 dit que les courtes pauses ne sont pas du repos, mais ne donne pas de durée : ce nombre est le choix de votre compagnie, pas une valeur légale citée. Toute durée plus courte compte comme travail dans tous les contrôles. Les directives du pavillon couvrent aussi ce choix."
+      "restShortestHint": "Saisissez aussi la durée la plus courte comptée comme repos, de 1 à 6 heures. La norme A2.3 de la MLC 2006 dit que les courtes pauses ne sont pas du repos, mais ne donne pas de durée : ce nombre est le choix de votre compagnie, pas une valeur légale citée. Toute durée plus courte compte comme travail dans tous les contrôles. Les directives du pavillon couvrent aussi ce choix.",
+      "kind_REPORT_SCHEDULE_RULE": "Règle de suspension des planifications de rapports",
+      "pauseAfter": "Échecs consécutifs avant suspension",
+      "pauseHint": "Un rapport planifié qui échoue autant de fois de suite est suspendu ; son propriétaire ou une personne autorisée le relance. Sans règle approuvée, 5 est utilisé."
     },
     "HrRule_tsx_copy": {
       "settings": "Paramètres",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "aucun e-mail vérifié",
       "deliveryErr_rejected": "refusé par le serveur de messagerie",
       "deliveryErr_exhausted": "tentatives épuisées",
-      "err_owner_unavailable": "Le propriétaire de la planification n’a plus de compte actif"
+      "err_owner_unavailable": "Le propriétaire de la planification n’a plus de compte actif",
+      "resume": "Relancer",
+      "resumed": "La planification a été relancée ; la prochaine exécution est postérieure à maintenant.",
+      "pausedBecause": "Suspendu car",
+      "failuresInRow": "Échecs consécutifs",
+      "retryAt": "prochaine tentative {date}",
+      "pausedSchedules": "Planifications suspendues par le serveur",
+      "pausedSchedulesHint": "Planifications dont le propriétaire n'est plus valide ou qui échouaient à répétition. Un rapport relancé est toujours produit avec les droits actuels de son propriétaire.",
+      "pausedAt": "Suspendu le",
+      "pause_owner_unavailable": "Le propriétaire n'a pas de compte actif",
+      "pause_owner_permission_lost": "Le propriétaire a perdu le droit sur la source",
+      "pause_owner_email_unverified": "Le propriétaire n'a pas d'adresse e-mail vérifiée",
+      "pause_repeated_failures": "Échecs répétés"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Mes tâches",

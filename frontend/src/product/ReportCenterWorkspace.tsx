@@ -7,7 +7,7 @@ import type { Locale } from '../i18n'
 import { analyticsCopy } from './AnalyticsShell'
 import { ApiError } from './api'
 import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns'
-import { configApi, cadences, minuteToTime, timeToMinute, type Cadence, type ReportCenter, type ReportDefinition, type ReportDesign, type ReportInbox, type ReportResult } from './config-reports-api'
+import { configApi, cadences, minuteToTime, timeToMinute, type Cadence, type PausedSchedule, type ReportCenter, type ReportDefinition, type ReportDesign, type ReportInbox, type ReportResult } from './config-reports-api'
 import { ConfigShell, configCopy, day, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 import { isGuid } from './identifiers'
 import { DefinitionGrid, DefinitionPanel, EntityGrid, RecordFormActions, defaultGridQuery, patternText, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
@@ -240,7 +240,15 @@ function Scheduled({ center, inbox, view }: { center: ReportCenter; inbox: Repor
   const [schedule, setSchedule] = useState<string | null>(null), [editing, setEditing] = useState(false), chosen = mine.find(d => d.id === schedule) ?? null
   const openSchedule = (id: string, edit: boolean) => { setEditing(edit); setSchedule(id) }, edit = patternText('entity.command.edit', undefined, language)
   const schedules: GridCommand<ReportDefinition>[] = [{ key: 'edit', kind: 'edit', disabledReason: () => view.offline ? t.offline : null, run: picked => openSchedule(picked[0].id, true) }]
-  const next = (d: ReportDefinition) => d.schedule ? d.schedule.active ? when(d.schedule.nextRunAt, language) : t.paused : t.notScheduled
+  // NP-10: a schedule the server paused says why (invalid owner or repeated failures); one the owner switched off says "paused".
+  const next = (d: ReportDefinition) => d.schedule ? d.schedule.active ? when(d.schedule.nextRunAt, language) : d.schedule.pausedReason ? word(t, 'pause_', d.schedule.pausedReason) : t.paused : t.notScheduled
+  const resume = async (scheduleId: string, version: number) => {
+    if (!user.csrfToken) return
+    setBusy(true); setMessage(null)
+    try { await configApi.resumeSchedule(scheduleId, version, user.csrfToken, crypto.randomUUID()); setMessage(t.resumed); view.reload() } catch (error) { setMessage(failureText(t, error)) } finally { setBusy(false) }
+  }
+  const [pausedOpen, setPausedOpen] = useState<string | null>(null), others = center.canResumeOthers ? center.pausedSchedules.filter(p => !p.mine) : []
+  const pausedRow = others.find(p => p.scheduleId === pausedOpen) ?? null
   const run = open && inbox.items.find(r => r.id === open.id)
   const show = async (runId: string) => {
     try { const detail = await configApi.run(runId, new AbortController().signal); setOpen({ id: runId, result: detail.result, code: detail.run.failureCode }) }
@@ -255,12 +263,28 @@ function Scheduled({ center, inbox, view }: { center: ReportCenter; inbox: Repor
         commands={schedules} exportName="rapor-zamanlamalari" empty={mine.length ? undefined : t.noOwnReports}
         columns={[{ key: 'cadence', header: t.cadence, cell: d => d.schedule ? word(t, 'cadence_', d.schedule.cadence) : '—' }, { key: 'time', header: t.timeUtc, cell: d => d.schedule ? minuteToTime(d.schedule.minuteOfDay) : '—' }, { key: 'next', header: t.nextRun, cell: next }]}
         panel={chosen && <DefinitionPanel title={chosen.name} eyebrow={t.schedules} onClose={() => setSchedule(null)} language={language} testId="report-schedule"
-          actions={!editing ? <Button variant="outline" disabled={view.offline} onClick={() => setEditing(true)}>{edit}</Button> : undefined}>
+          actions={!editing ? <>{chosen.schedule?.pausedReason && <Button disabled={busy || view.offline} data-testid="resume-own" onClick={() => void resume(chosen.schedule!.id, chosen.schedule!.version)}>{t.resume}</Button>}
+            <Button variant="outline" disabled={view.offline} onClick={() => setEditing(true)}>{edit}</Button></> : undefined}>
           {editing ? <ScheduleForm key={`${chosen.id}:${chosen.schedule?.version ?? 0}`} definition={chosen} center={center} view={view} onCancel={() => setEditing(false)} onSaved={() => setEditing(false)}/>
             : <dl className="config-facts"><dt>{t.cadence}</dt><dd>{chosen.schedule ? word(t, 'cadence_', chosen.schedule.cadence) : t.notScheduled}</dd>{chosen.schedule && <><dt>{t.timeUtc}</dt><dd>{minuteToTime(chosen.schedule.minuteOfDay)}</dd><dt>{t.nextRun}</dt><dd>{next(chosen)}</dd>
-              <dt>{t.emailDelivery}</dt><dd>{chosen.schedule.emailDelivery ? t.emailOn : t.emailOff}</dd></>}</dl>}
+              <dt>{t.emailDelivery}</dt><dd>{chosen.schedule.emailDelivery ? t.emailOn : t.emailOff}</dd>
+              {chosen.schedule.pausedReason && <><dt>{t.pausedBecause}</dt><dd data-testid="pause-reason" data-reason={chosen.schedule.pausedReason}>{word(t, 'pause_', chosen.schedule.pausedReason)} ({when(chosen.schedule.pausedAt, language)})</dd></>}
+              {chosen.schedule.consecutiveFailures > 0 && <><dt>{t.failuresInRow}</dt><dd>{chosen.schedule.consecutiveFailures}{chosen.schedule.retryAt && <> · {fill(t.retryAt, { date: when(chosen.schedule.retryAt, language)! })}</>}</dd></>}</>}</dl>}
         </DefinitionPanel>}/>
     </section>
+    {others.length > 0 && <section className="config-panel" aria-labelledby="paused-title">
+      <h2 id="paused-title">{t.pausedSchedules}</h2>
+      <p className="config-hint">{t.pausedSchedulesHint}</p>
+      <DefinitionGrid id="paused-schedules" label={t.pausedSchedules} language={language} rows={others} rowKey={(p: PausedSchedule) => p.scheduleId} rowTitle={p => p.definitionName} titleHeader={t.reportName}
+        selected={pausedOpen} onSelect={key => setPausedOpen(key)} exportName="duraklatilan-zamanlamalar"
+        columns={[{ key: 'owner', header: t.owner, cell: p => p.ownerName ?? '—' }, { key: 'reason', header: t.pausedBecause, cell: p => <Badge tone="warning">{word(t, 'pause_', p.pausedReason)}</Badge> },
+          { key: 'at', header: t.pausedAt, value: p => p.pausedAt, cell: p => when(p.pausedAt, language) }]}
+        panel={pausedRow && <DefinitionPanel title={pausedRow.definitionName} eyebrow={t.pausedSchedules} onClose={() => setPausedOpen(null)} language={language} testId="paused-schedule"
+          actions={<Button disabled={busy || view.offline} data-testid="resume-other" onClick={() => void resume(pausedRow.scheduleId, pausedRow.version)}>{t.resume}</Button>}>
+          <dl className="config-facts"><dt>{t.owner}</dt><dd>{pausedRow.ownerName ?? '—'}</dd><dt>{t.pausedBecause}</dt><dd>{word(t, 'pause_', pausedRow.pausedReason)}</dd>
+            <dt>{t.pausedAt}</dt><dd>{when(pausedRow.pausedAt, language)}</dd>{pausedRow.consecutiveFailures > 0 && <><dt>{t.failuresInRow}</dt><dd>{pausedRow.consecutiveFailures}</dd></>}</dl>
+        </DefinitionPanel>}/>
+    </section>}
     <section className="config-panel" aria-labelledby="inbox-title">
       <h2 id="inbox-title">{t.readyBox}</h2>
       {message && <p role="status">{message}</p>}

@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "Aluksen tehtäväkäytäntö ei nyt salli tätä tehtävää.",
       "sr_PERIOD_TOO_LONG": "Jakso on pidempi kuin tarkistus kattaa (366 päivää).",
       "sr_WORK_REST": "Lepoaikojen rikkominen on kirjattu.",
-      "ruleApproved": "Tarkistus käyttää yhtiön hyväksyttyä leposääntöä. Ilman täydellistä vahvistettua kirjausta tulos jää tuntemattomaksi."
+      "ruleApproved": "Tarkistus käyttää yhtiön hyväksyttyä leposääntöä. Ilman täydellistä vahvistettua kirjausta tulos jää tuntemattomaksi.",
+      "rr_masterAppointment": "Päällikön allekirjoitus hyväksytään vain henkilöltä, jolla on voimassa oleva päällikkönimitys tähän alukseen; allekirjoitus tallennetaan nimityksen kanssa.",
+      "rr_appointment": "nimitys",
+      "rr_appointmentEnded": "nimitys on sittemmin päättynyt; allekirjoitus pysyy voimassa"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Vaatimukset lähteineen, painoksineen, sovellettavuuksineen, kontrolleineen ja varmennuksineen. Sivulla ei ole säädöstekstiä eikä vaatimustenmukaisuuspäätöstä.",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "Valitse, miten 24 tuntia lasketaan, ja kirjoita lippuvaltion ohje, kumpikin kerran.",
       "ar_REST_SHORTEST_PERIOD_HOURS": "Lyhin lepoajaksi laskettava aika (tuntia)",
       "mi_shortest_period": "Anna lyhin lepoajaksi laskettava aika kerran, 1–6 tuntia.",
-      "restShortestHint": "Anna myös lyhin lepoajaksi laskettava aika, 1–6 tuntia. MLC 2006 -normi A2.3 sanoo, että lyhyet tauot eivät ole lepoa, mutta ei anna kestoa: luku on yhtiösi valinta, ei lainattu lakisääteinen arvo. Jokainen lyhyempi aika lasketaan työksi kaikissa tarkastuksissa. Lippuvaltion ohje koskee myös tätä valintaa."
+      "restShortestHint": "Anna myös lyhin lepoajaksi laskettava aika, 1–6 tuntia. MLC 2006 -normi A2.3 sanoo, että lyhyet tauot eivät ole lepoa, mutta ei anna kestoa: luku on yhtiösi valinta, ei lainattu lakisääteinen arvo. Jokainen lyhyempi aika lasketaan työksi kaikissa tarkastuksissa. Lippuvaltion ohje koskee myös tätä valintaa.",
+      "kind_REPORT_SCHEDULE_RULE": "Raporttiajastusten keskeytyssääntö",
+      "pauseAfter": "Peräkkäiset virheet ennen keskeytystä",
+      "pauseHint": "Ajastettu raportti, joka epäonnistuu näin monta kertaa peräkkäin, keskeytetään; omistaja tai valtuutettu henkilö käynnistää sen uudelleen. Ilman hyväksyttyä sääntöä käytetään arvoa 5."
     },
     "HrRule_tsx_copy": {
       "settings": "Asetukset",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "ei vahvistettua sähköpostia",
       "deliveryErr_rejected": "sähköpostipalvelin hylkäsi",
       "deliveryErr_exhausted": "uusintayritykset loppuivat",
-      "err_owner_unavailable": "Ajastuksen omistajalla ei ole enää voimassa olevaa tiliä"
+      "err_owner_unavailable": "Ajastuksen omistajalla ei ole enää voimassa olevaa tiliä",
+      "resume": "Käynnistä uudelleen",
+      "resumed": "Ajastus käynnistettiin uudelleen; seuraava ajo on nykyhetken jälkeen.",
+      "pausedBecause": "Keskeytetty, koska",
+      "failuresInRow": "Peräkkäiset virheet",
+      "retryAt": "seuraava yritys {date}",
+      "pausedSchedules": "Palvelimen keskeyttämät ajastukset",
+      "pausedSchedulesHint": "Ajastukset, joiden omistaja ei ole enää voimassa tai jotka epäonnistuivat toistuvasti. Uudelleen käynnistetty raportti tuotetaan edelleen omistajan nykyisillä oikeuksilla.",
+      "pausedAt": "Keskeytetty",
+      "pause_owner_unavailable": "Omistajalla ei ole aktiivista tiliä",
+      "pause_owner_permission_lost": "Omistaja menetti lähteen oikeuden",
+      "pause_owner_email_unverified": "Omistajalla ei ole vahvistettua sähköpostia",
+      "pause_repeated_failures": "Toistuvat virheet"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Omat tehtävät",

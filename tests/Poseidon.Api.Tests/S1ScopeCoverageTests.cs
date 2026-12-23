@@ -147,9 +147,10 @@ public sealed partial class DirectoryWorkspaceTests
         // STCW-01 adds 9: person credential create/update/submit/renew/cancel/verify, file stage/upload (8 critical) and the file access
         // observation. STCW-02 adds 4 critical: document type create/update/status and the candidate load.
         // NP-04 adds 3 crew rest-record writes (signature of a monthly record, A2.3.14 exception request and its second-person decision).
-        Assert.Equal(776, observed.Count);
-        Assert.Equal(730, observed.Count(x => x.IsCritical));
-        Assert.Equal(765, S1SecurityContract.CriticalOperationIds.Count);
+        // NP-10 adds 1: the start of a schedule the server paused (owner, or config.approve for another person's schedule).
+        Assert.Equal(777, observed.Count);
+        Assert.Equal(731, observed.Count(x => x.IsCritical));
+        Assert.Equal(766, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(46, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

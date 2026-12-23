@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "The position policy of the vessel does not allow this position now.",
       "sr_PERIOD_TOO_LONG": "The period is longer than the check covers (366 days).",
       "sr_WORK_REST": "A breach of the rest hours is recorded.",
-      "ruleApproved": "The check uses the approved rest rule of the company. Without a complete verified record the result stays unknown."
+      "ruleApproved": "The check uses the approved rest rule of the company. Without a complete verified record the result stays unknown.",
+      "rr_masterAppointment": "The master signature is accepted only from a person with a current Master appointment for this vessel; the signature is recorded with that appointment.",
+      "rr_appointment": "appointment",
+      "rr_appointmentEnded": "the appointment has ended since; the signature stays valid"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requirement records with their source, edition, applicability, control and verification. The page holds no legal text and gives no compliance verdict.",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "Choose how the 24 hours are counted and enter the flag guidance, each once.",
       "ar_REST_SHORTEST_PERIOD_HOURS": "Shortest period that counts as rest (hours)",
       "mi_shortest_period": "Enter the shortest period that counts as rest once, from 1 to 6 hours.",
-      "restShortestHint": "Also enter the shortest period that counts as rest, from 1 to 6 hours. MLC 2006 Standard A2.3 says that short breaks are not rest but gives no length: the number is your company's choice, not a quoted legal value. Every shorter period counts as work in all checks. The flag guidance covers this choice too."
+      "restShortestHint": "Also enter the shortest period that counts as rest, from 1 to 6 hours. MLC 2006 Standard A2.3 says that short breaks are not rest but gives no length: the number is your company's choice, not a quoted legal value. Every shorter period counts as work in all checks. The flag guidance covers this choice too.",
+      "kind_REPORT_SCHEDULE_RULE": "Report schedule pause rule",
+      "pauseAfter": "Failures in a row before pausing",
+      "pauseHint": "A scheduled report that fails this many times in a row pauses; its owner or an authorised person starts it again. Without an approved rule, 5 is used."
     },
     "HrRule_tsx_copy": {
       "settings": "Settings",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "no verified e-mail",
       "deliveryErr_rejected": "rejected by the mail server",
       "deliveryErr_exhausted": "retries used up",
-      "err_owner_unavailable": "The schedule owner no longer has a current account"
+      "err_owner_unavailable": "The schedule owner no longer has a current account",
+      "resume": "Start again",
+      "resumed": "The schedule was started again; the next run is after now.",
+      "pausedBecause": "Paused because",
+      "failuresInRow": "Failures in a row",
+      "retryAt": "next attempt {date}",
+      "pausedSchedules": "Schedules the server paused",
+      "pausedSchedulesHint": "Schedules whose owner is no longer valid or that kept failing. A schedule started again is still produced with its owner's current rights.",
+      "pausedAt": "Paused at",
+      "pause_owner_unavailable": "The owner has no active account",
+      "pause_owner_permission_lost": "The owner lost the source right",
+      "pause_owner_email_unverified": "The owner has no verified e-mail",
+      "pause_repeated_failures": "Repeated failures"
     },
     "DesignCards_tsx_copy": {
       "myWork": "My work",

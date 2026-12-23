@@ -88,10 +88,12 @@ function MonthBody({ ctx, view }: { ctx: Ctx; view: NonNullable<Awaited<ReturnTy
         {editable && <td>{d > 0 && <Button type="button" variant="outline" size="sm" onClick={() => copyPrevious(d)}>{t.rr_copyPrevious}</Button>}</td>}</tr> })}</tbody></table></div>
     {editable && <EnterpriseActions layout="form" aria-label={t.rr_title}><Button type="button" disabled={disabled} onClick={save}>{t.rr_save}</Button></EnterpriseActions>}
     {l && <Steps ctx={ctx} id={l.id} path={crewPath(vessel, `work-rest/ledgers/${l.id}/state`)} version={l.version} actions={actions}/>}
-    <section aria-label={t.rr_signatures}><h3>{t.rr_signatures}</h3><p>{t.rr_signNote}</p>
+    <section aria-label={t.rr_signatures}><h3>{t.rr_signatures}</h3><p>{t.rr_signNote}</p><p className="config-hint" data-testid="master-appointment-note">{t.rr_masterAppointment}</p>
       <ul className="hr-list">{(['SEAFARER', 'MASTER'] as const).map(role => { const s = view.signatures.find(x => x.current && x.role === role); return <li key={role} data-signature={role}>
-        {say(t, 'rr_role_' + role)}: {s ? <>{s.signerName ?? t.otherPerson}{s.signerIsYou && <> ({t.you})</>} · {showInstant(language, s.signedAt, t)}</> : <span data-state="unsigned">{t.rr_notSigned}</span>}</li> })}
-        {view.signatures.filter(s => !s.current).map(s => <li key={s.id} data-state="earlier">{say(t, 'rr_role_' + s.role)} · {t.rr_earlier} {s.contentRevision} · {showInstant(language, s.signedAt, t)}</li>)}</ul>
+        {say(t, 'rr_role_' + role)}: {s ? <>{s.signerName ?? t.otherPerson}{s.signerIsYou && <> ({t.you})</>} · {showInstant(language, s.signedAt, t)}
+          {s.authorityId && <span data-testid="signature-appointment" data-current={String(s.appointmentCurrent)}> · {t.rr_appointment} {s.authorityId.slice(0, 8)}{s.appointmentCurrent === false && <> ({t.rr_appointmentEnded})</>}</span>}</> : <span data-state="unsigned">{t.rr_notSigned}</span>}</li> })}
+        {view.signatures.filter(s => !s.current).map(s => <li key={s.id} data-state="earlier">{say(t, 'rr_role_' + s.role)} · {t.rr_earlier} {s.contentRevision} · {showInstant(language, s.signedAt, t)}
+          {s.authorityId && <span data-testid="signature-appointment" data-current={String(s.appointmentCurrent)}> · {t.rr_appointment} {s.authorityId.slice(0, 8)}{s.appointmentCurrent === false && <> ({t.rr_appointmentEnded})</>}</span>}</li>)}</ul>
       {view.canSignAsSeafarer && <Button type="button" disabled={disabled} onClick={() => sign('SEAFARER')}>{t.rr_signSeafarer}</Button>}{' '}
       {view.canSignAsMaster && <Button type="button" disabled={disabled} onClick={() => sign('MASTER')}>{t.rr_signMaster}</Button>}
     </section>

@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "A política de cargos da embarcação não permite este cargo agora.",
       "sr_PERIOD_TOO_LONG": "O período é mais longo do que a verificação cobre (366 dias).",
       "sr_WORK_REST": "Há registro de descumprimento das horas de descanso.",
-      "ruleApproved": "A verificação usa a regra de descanso aprovada da empresa. Sem registro completo e verificado, o resultado fica desconhecido."
+      "ruleApproved": "A verificação usa a regra de descanso aprovada da empresa. Sem registro completo e verificado, o resultado fica desconhecido.",
+      "rr_masterAppointment": "A assinatura do comandante só é aceita de uma pessoa com nomeação de comandante vigente para este navio; ela é registrada com essa nomeação.",
+      "rr_appointment": "nomeação",
+      "rr_appointmentEnded": "a nomeação terminou depois; a assinatura continua válida"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisitos com fonte, edição, aplicabilidade, controle e verificação. A página não contém texto legal nem emite parecer de conformidade.",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "Escolha como as 24 horas são contadas e informe a orientação da bandeira, uma vez cada.",
       "ar_REST_SHORTEST_PERIOD_HOURS": "Menor período que conta como descanso (horas)",
       "mi_shortest_period": "Informe uma única vez o menor período que conta como descanso, de 1 a 6 horas.",
-      "restShortestHint": "Informe também o menor período que conta como descanso, de 1 a 6 horas. A norma A2.3 da MLC 2006 diz que pausas curtas não são descanso, mas não dá uma duração: o número é uma escolha da sua empresa, não um valor legal citado. Todo período menor conta como trabalho em todas as verificações. A orientação da bandeira também cobre esta escolha."
+      "restShortestHint": "Informe também o menor período que conta como descanso, de 1 a 6 horas. A norma A2.3 da MLC 2006 diz que pausas curtas não são descanso, mas não dá uma duração: o número é uma escolha da sua empresa, não um valor legal citado. Todo período menor conta como trabalho em todas as verificações. A orientação da bandeira também cobre esta escolha.",
+      "kind_REPORT_SCHEDULE_RULE": "Regra de pausa de agendamentos de relatórios",
+      "pauseAfter": "Falhas consecutivas antes de pausar",
+      "pauseHint": "Um relatório agendado que falha esse número de vezes seguidas é pausado; o proprietário ou uma pessoa autorizada o retoma. Sem regra aprovada, usa-se 5."
     },
     "HrRule_tsx_copy": {
       "settings": "Configurações",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "sem e-mail verificado",
       "deliveryErr_rejected": "rejeitado pelo servidor de e-mail",
       "deliveryErr_exhausted": "tentativas esgotadas",
-      "err_owner_unavailable": "O proprietário do agendamento não tem mais uma conta ativa"
+      "err_owner_unavailable": "O proprietário do agendamento não tem mais uma conta ativa",
+      "resume": "Retomar",
+      "resumed": "O agendamento foi retomado; a próxima execução é depois de agora.",
+      "pausedBecause": "Pausado porque",
+      "failuresInRow": "Falhas consecutivas",
+      "retryAt": "próxima tentativa {date}",
+      "pausedSchedules": "Agendamentos pausados pelo servidor",
+      "pausedSchedulesHint": "Agendamentos cujo proprietário não é mais válido ou que falhavam repetidamente. Um relatório retomado continua sendo gerado com as permissões atuais do proprietário.",
+      "pausedAt": "Pausado em",
+      "pause_owner_unavailable": "O proprietário não tem conta ativa",
+      "pause_owner_permission_lost": "O proprietário perdeu a permissão da fonte",
+      "pause_owner_email_unverified": "O proprietário não tem e-mail verificado",
+      "pause_repeated_failures": "Falhas repetidas"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Minhas tarefas",

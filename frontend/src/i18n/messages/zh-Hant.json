@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "船舶的職位規則目前不允許此職位。",
       "sr_PERIOD_TOO_LONG": "期間超出檢查涵蓋範圍（366 天）。",
       "sr_WORK_REST": "已記錄違反休息時間的情況。",
-      "ruleApproved": "檢查使用公司核准的休息規則。沒有完整且已核實的記錄時，結果保持未知。"
+      "ruleApproved": "檢查使用公司核准的休息規則。沒有完整且已核實的記錄時，結果保持未知。",
+      "rr_masterAppointment": "船長簽名只接受在本船持有有效船長任命的人員；簽名會連同該任命一起記錄。",
+      "rr_appointment": "任命",
+      "rr_appointmentEnded": "該任命此後已結束；簽名仍然有效"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "要求記錄及其來源、版本、適用性、控制與驗證。本頁不含法規原文，也不作合規結論。",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "請選擇 24 小時如何計算，並填寫船旗國指引，各一次。",
       "ar_REST_SHORTEST_PERIOD_HOURS": "計為休息的最短時段（小時）",
       "mi_shortest_period": "請填寫一次計為休息的最短時段，1 至 6 小時。",
-      "restShortestHint": "也請填寫計為休息的最短時段，1 至 6 小時。MLC 2006 標準 A2.3 規定短暫休息不算休息時間，但沒有給出時長：該數字由貴公司選擇，不是引用的法定值。更短的時段在所有檢查中都計為工作。船旗國指引也適用於此選擇。"
+      "restShortestHint": "也請填寫計為休息的最短時段，1 至 6 小時。MLC 2006 標準 A2.3 規定短暫休息不算休息時間，但沒有給出時長：該數字由貴公司選擇，不是引用的法定值。更短的時段在所有檢查中都計為工作。船旗國指引也適用於此選擇。",
+      "kind_REPORT_SCHEDULE_RULE": "報告排程暫停規則",
+      "pauseAfter": "暫停前的連續失敗次數",
+      "pauseHint": "排程報告連續失敗達到此次數時會暫停；由擁有者或獲授權人員重新啟動。沒有已核准的規則時使用 5。"
     },
     "HrRule_tsx_copy": {
       "settings": "設定",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "無已驗證信箱",
       "deliveryErr_rejected": "被郵件伺服器拒絕",
       "deliveryErr_exhausted": "重試次數已用完",
-      "err_owner_unavailable": "排程擁有者已沒有有效帳戶"
+      "err_owner_unavailable": "排程擁有者已沒有有效帳戶",
+      "resume": "重新啟動",
+      "resumed": "排程已重新啟動；下一次執行在現在之後。",
+      "pausedBecause": "暫停原因",
+      "failuresInRow": "連續失敗",
+      "retryAt": "下次嘗試 {date}",
+      "pausedSchedules": "伺服器暫停的排程",
+      "pausedSchedulesHint": "擁有者已無效或連續失敗的排程。重新啟動後，報告仍依擁有者目前的權限產生。",
+      "pausedAt": "暫停時間",
+      "pause_owner_unavailable": "擁有者沒有有效帳戶",
+      "pause_owner_permission_lost": "擁有者失去了資料來源權限",
+      "pause_owner_email_unverified": "擁有者沒有已驗證的電子郵件",
+      "pause_repeated_failures": "連續失敗"
     },
     "DesignCards_tsx_copy": {
       "myWork": "我的待辦",

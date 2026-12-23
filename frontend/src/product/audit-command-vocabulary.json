@@ -244,6 +244,7 @@
     "ReportDefinitionSave": "PREPARATION_COMMAND",
     "ReportDefinitionArchive": "PREPARATION_COMMAND",
     "ReportScheduleSave": "PREPARATION_COMMAND",
+    "ReportScheduleResume": "PREPARATION_COMMAND",
     "ReportRunCreate": "PREPARATION_COMMAND",
     "ReportDueRunsProduce": "PREPARATION_COMMAND",
     "TenantBrandingSave": "PREPARATION_COMMAND",

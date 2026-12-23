@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "Geminin pozisyon politikası bu pozisyona şu anda izin vermiyor.",
       "sr_PERIOD_TOO_LONG": "Dönem, kontrolün kapsadığı süreden (366 gün) uzun.",
       "sr_WORK_REST": "Dinlenme saatlerinin ihlali kayıtlı.",
-      "ruleApproved": "Kontrol, şirketin onaylı dinlenme kuralını kullanır. Eksiksiz ve doğrulanmış kayıt yoksa sonuç bilinmiyor kalır."
+      "ruleApproved": "Kontrol, şirketin onaylı dinlenme kuralını kullanır. Eksiksiz ve doğrulanmış kayıt yoksa sonuç bilinmiyor kalır.",
+      "rr_masterAppointment": "Kaptan imzası yalnız bu gemide geçerli bir kaptan (Master) ataması olan kişiden kabul edilir; imza o atamayla birlikte kaydedilir.",
+      "rr_appointment": "atama",
+      "rr_appointmentEnded": "atama sonradan sona erdi; imza geçerli kalır"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Gereksinim kayıtları; kaynağı, sürümü, uygulanabilirliği, kontrolü ve doğrulamasıyla birlikte. Sayfada mevzuat metni yoktur ve uyum hükmü verilmez.",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "24 saatin nasıl sayıldığını seçin ve bayrak rehberini yazın; her birini bir kez.",
       "ar_REST_SHORTEST_PERIOD_HOURS": "Dinlenme sayılan en kısa süre (saat)",
       "mi_shortest_period": "Dinlenme sayılan en kısa süreyi bir kez girin; 1 ile 6 saat arasında olmalı.",
-      "restShortestHint": "Dinlenme sayılan en kısa süreyi de girin: 1 ile 6 saat arası. MLC 2006 Standart A2.3 kısa molaların dinlenme olmadığını söyler, ama süre vermez: bu sayı şirketinizin seçimidir, mevzuattan alıntı değildir. Daha kısa her süre bütün kontrollerde çalışma sayılır. Bayrak rehberi bu seçimi de kapsar."
+      "restShortestHint": "Dinlenme sayılan en kısa süreyi de girin: 1 ile 6 saat arası. MLC 2006 Standart A2.3 kısa molaların dinlenme olmadığını söyler, ama süre vermez: bu sayı şirketinizin seçimidir, mevzuattan alıntı değildir. Daha kısa her süre bütün kontrollerde çalışma sayılır. Bayrak rehberi bu seçimi de kapsar.",
+      "kind_REPORT_SCHEDULE_RULE": "Rapor zamanlaması duraklatma kuralı",
+      "pauseAfter": "Duraklatmadan önce art arda hata sayısı",
+      "pauseHint": "Zamanlanmış bir rapor bu kadar kez üst üste üretilemezse zamanlama duraklar; sahibi veya yetkili bir kişi yeniden başlatır. Onaylı kural yoksa 5 kullanılır."
     },
     "HrRule_tsx_copy": {
       "settings": "Ayarlar",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "doğrulanmış e-posta yok",
       "deliveryErr_rejected": "posta sunucusu reddetti",
       "deliveryErr_exhausted": "yeniden denemeler tükendi",
-      "err_owner_unavailable": "Zamanlama sahibinin artık geçerli bir hesabı yok"
+      "err_owner_unavailable": "Zamanlama sahibinin artık geçerli bir hesabı yok",
+      "resume": "Yeniden başlat",
+      "resumed": "Zamanlama yeniden başlatıldı; sonraki çalışma şu andan sonradır.",
+      "pausedBecause": "Duraklatma nedeni",
+      "failuresInRow": "Art arda hata",
+      "retryAt": "sonraki deneme {date}",
+      "pausedSchedules": "Sunucunun duraklattığı zamanlamalar",
+      "pausedSchedulesHint": "Sahibi artık geçerli olmayan veya art arda hata veren zamanlamalar. Yeniden başlatılan rapor yine sahibinin güncel yetkisiyle üretilir.",
+      "pausedAt": "Duraklatıldığı zaman",
+      "pause_owner_unavailable": "Sahibin etkin hesabı yok",
+      "pause_owner_permission_lost": "Sahibin kaynak yetkisi kalmadı",
+      "pause_owner_email_unverified": "Sahibin doğrulanmış e-postası yok",
+      "pause_repeated_failures": "Art arda hatalar"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Yapılacaklarım",

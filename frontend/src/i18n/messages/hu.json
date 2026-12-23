@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "A hajó beosztási szabálya most nem engedi ezt a beosztást.",
       "sr_PERIOD_TOO_LONG": "Az időszak hosszabb, mint amit az ellenőrzés lefed (366 nap).",
       "sr_WORK_REST": "A pihenőidő megsértése rögzítve van.",
-      "ruleApproved": "Az ellenőrzés a vállalat jóváhagyott pihenőidő-szabályát használja. Teljes, ellenőrzött nyilvántartás nélkül az eredmény ismeretlen marad."
+      "ruleApproved": "Az ellenőrzés a vállalat jóváhagyott pihenőidő-szabályát használja. Teljes, ellenőrzött nyilvántartás nélkül az eredmény ismeretlen marad.",
+      "rr_masterAppointment": "A parancsnoki aláírást csak olyan személytől fogadjuk el, akinek érvényes parancsnoki kinevezése van erre a hajóra; az aláírás ezzel a kinevezéssel együtt kerül rögzítésre.",
+      "rr_appointment": "kinevezés",
+      "rr_appointmentEnded": "a kinevezés azóta megszűnt; az aláírás érvényes marad"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Követelmények forrással, kiadással, alkalmazhatósággal, ellenőrzéssel és igazolással. Az oldal nem tartalmaz jogszabályszöveget, és nem mond megfelelőségi ítéletet.",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "Válassza ki, hogyan számoljuk a 24 órát, és írja be a lobogó útmutatóját, mindkettőt egyszer.",
       "ar_REST_SHORTEST_PERIOD_HOURS": "A pihenőnek számító legrövidebb idő (óra)",
       "mi_shortest_period": "Adja meg egyszer a pihenőnek számító legrövidebb időt, 1 és 6 óra között.",
-      "restShortestHint": "Adja meg a pihenőnek számító legrövidebb időt is, 1 és 6 óra között. Az MLC 2006 A2.3 szabvány szerint a rövid szünet nem pihenő, de időtartamot nem ad: a szám a vállalat választása, nem idézett jogszabályi érték. Minden rövidebb idő minden ellenőrzésben munkának számít. A lobogó szerinti állam útmutatója erre a választásra is vonatkozik."
+      "restShortestHint": "Adja meg a pihenőnek számító legrövidebb időt is, 1 és 6 óra között. Az MLC 2006 A2.3 szabvány szerint a rövid szünet nem pihenő, de időtartamot nem ad: a szám a vállalat választása, nem idézett jogszabályi érték. Minden rövidebb idő minden ellenőrzésben munkának számít. A lobogó szerinti állam útmutatója erre a választásra is vonatkozik.",
+      "kind_REPORT_SCHEDULE_RULE": "Jelentésütemezések szüneteltetési szabálya",
+      "pauseAfter": "Egymást követő hibák a szüneteltetés előtt",
+      "pauseHint": "Az ütemezett jelentés, amely ennyiszer egymás után hibázik, szünetel; a tulajdonosa vagy egy jogosult személy újraindítja. Jóváhagyott szabály nélkül 5 az érték."
     },
     "HrRule_tsx_copy": {
       "settings": "Beállítások",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "nincs ellenőrzött e-mail",
       "deliveryErr_rejected": "a levelezőszerver elutasította",
       "deliveryErr_exhausted": "az újrapróbálkozások elfogytak",
-      "err_owner_unavailable": "Az ütemezés tulajdonosának már nincs érvényes fiókja"
+      "err_owner_unavailable": "Az ütemezés tulajdonosának már nincs érvényes fiókja",
+      "resume": "Újraindítás",
+      "resumed": "Az ütemezés újraindult; a következő futás a mostani időpont után lesz.",
+      "pausedBecause": "Szüneteltetés oka",
+      "failuresInRow": "Egymást követő hibák",
+      "retryAt": "következő próbálkozás {date}",
+      "pausedSchedules": "A szerver által szüneteltetett ütemezések",
+      "pausedSchedulesHint": "Ütemezések, amelyek tulajdonosa már nem érvényes, vagy amelyek ismételten hibáztak. Az újraindított jelentés továbbra is a tulajdonos aktuális jogosultságaival készül.",
+      "pausedAt": "Szüneteltetve",
+      "pause_owner_unavailable": "A tulajdonosnak nincs aktív fiókja",
+      "pause_owner_permission_lost": "A tulajdonos elvesztette a forrásra vonatkozó jogát",
+      "pause_owner_email_unverified": "A tulajdonosnak nincs megerősített e-mail-címe",
+      "pause_repeated_failures": "Ismétlődő hibák"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Teendőim",

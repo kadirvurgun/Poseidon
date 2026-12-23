@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "Die Positionsregel des Schiffs lässt diese Position derzeit nicht zu.",
       "sr_PERIOD_TOO_LONG": "Der Zeitraum ist länger als die Prüfung abdeckt (366 Tage).",
       "sr_WORK_REST": "Ein Verstoß gegen die Ruhezeiten ist erfasst.",
-      "ruleApproved": "Die Prüfung nutzt die genehmigte Ruhezeitregel des Unternehmens. Ohne vollständigen geprüften Nachweis bleibt das Ergebnis unbekannt."
+      "ruleApproved": "Die Prüfung nutzt die genehmigte Ruhezeitregel des Unternehmens. Ohne vollständigen geprüften Nachweis bleibt das Ergebnis unbekannt.",
+      "rr_masterAppointment": "Die Unterschrift des Kapitäns wird nur von einer Person mit einer gültigen Kapitänsernennung für dieses Schiff angenommen; sie wird mit dieser Ernennung gespeichert.",
+      "rr_appointment": "Ernennung",
+      "rr_appointmentEnded": "die Ernennung ist inzwischen beendet; die Unterschrift bleibt gültig"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Anforderungen mit Quelle, Ausgabe, Anwendbarkeit, Kontrolle und Verifizierung. Die Seite enthält keinen Gesetzestext und kein Compliance-Urteil.",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "Wählen Sie, wie die 24 Stunden gezählt werden, und tragen Sie die Vorgabe der Flagge ein, jeweils einmal.",
       "ar_REST_SHORTEST_PERIOD_HOURS": "Kürzeste Zeit, die als Ruhe zählt (Stunden)",
       "mi_shortest_period": "Geben Sie die kürzeste Zeit, die als Ruhe zählt, einmal ein, von 1 bis 6 Stunden.",
-      "restShortestHint": "Geben Sie auch die kürzeste Zeit ein, die als Ruhe zählt, von 1 bis 6 Stunden. MLC 2006 Norm A2.3 sagt, dass kurze Pausen keine Ruhezeit sind, nennt aber keine Länge: Die Zahl ist die Wahl Ihres Unternehmens, kein zitierter gesetzlicher Wert. Jede kürzere Zeit zählt in allen Prüfungen als Arbeit. Die Vorgabe der Flagge gilt auch für diese Wahl."
+      "restShortestHint": "Geben Sie auch die kürzeste Zeit ein, die als Ruhe zählt, von 1 bis 6 Stunden. MLC 2006 Norm A2.3 sagt, dass kurze Pausen keine Ruhezeit sind, nennt aber keine Länge: Die Zahl ist die Wahl Ihres Unternehmens, kein zitierter gesetzlicher Wert. Jede kürzere Zeit zählt in allen Prüfungen als Arbeit. Die Vorgabe der Flagge gilt auch für diese Wahl.",
+      "kind_REPORT_SCHEDULE_RULE": "Pausenregel für Berichtszeitpläne",
+      "pauseAfter": "Fehler in Folge vor der Pause",
+      "pauseHint": "Ein geplanter Bericht, der so oft in Folge fehlschlägt, wird pausiert; sein Besitzer oder eine berechtigte Person startet ihn wieder. Ohne genehmigte Regel gilt 5."
     },
     "HrRule_tsx_copy": {
       "settings": "Einstellungen",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "keine bestätigte E-Mail",
       "deliveryErr_rejected": "vom Mailserver abgelehnt",
       "deliveryErr_exhausted": "Wiederholungen ausgeschöpft",
-      "err_owner_unavailable": "Der Eigentümer des Zeitplans hat kein aktuelles Konto mehr"
+      "err_owner_unavailable": "Der Eigentümer des Zeitplans hat kein aktuelles Konto mehr",
+      "resume": "Wieder starten",
+      "resumed": "Der Zeitplan wurde wieder gestartet; der nächste Lauf liegt nach jetzt.",
+      "pausedBecause": "Pausiert, weil",
+      "failuresInRow": "Fehler in Folge",
+      "retryAt": "nächster Versuch {date}",
+      "pausedSchedules": "Vom Server pausierte Zeitpläne",
+      "pausedSchedulesHint": "Zeitpläne, deren Besitzer nicht mehr gültig ist oder die wiederholt fehlschlugen. Ein wieder gestarteter Bericht wird weiterhin mit den aktuellen Rechten des Besitzers erstellt.",
+      "pausedAt": "Pausiert am",
+      "pause_owner_unavailable": "Der Besitzer hat kein aktives Konto",
+      "pause_owner_permission_lost": "Der Besitzer hat das Recht auf die Quelle verloren",
+      "pause_owner_email_unverified": "Der Besitzer hat keine bestätigte E-Mail-Adresse",
+      "pause_repeated_failures": "Wiederholte Fehler"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Meine Aufgaben",

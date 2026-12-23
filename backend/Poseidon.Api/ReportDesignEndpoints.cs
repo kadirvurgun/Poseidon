@@ -20,16 +20,24 @@ public sealed record ReportScheduleCommand([property: JsonRequired] Guid Id, [pr
     [property: JsonRequired] int MinuteOfDay, int? Weekday, int? MonthDay, [property: JsonRequired] bool Active, bool? EmailDelivery = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ReportRunCommand([property: JsonRequired] Guid Id);
+// NP-10: starts a schedule the server paused (the owner, or a holder of config.approve for another person's schedule).
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ReportScheduleResumeCommand([property: JsonRequired] uint ExpectedVersion);
 
 public sealed record ReportSourceDto(string Id, string[] Columns, string? PeriodField);
+// NP-10: PausedReason/PausedAt when the server paused the schedule (owner_unavailable, owner_permission_lost, owner_email_unverified, repeated_failures);
+// ConsecutiveFailures and RetryAt show a schedule that keeps failing and when it is tried again.
 public sealed record ReportScheduleDto(Guid Id, string Cadence, int MinuteOfDay, int? Weekday, int? MonthDay, bool Active, DateTimeOffset NextRunAt, DateTimeOffset? LastRunAt, long Revision, uint Version,
-    bool EmailDelivery);
+    bool EmailDelivery, string? PausedReason, DateTimeOffset? PausedAt, int ConsecutiveFailures, DateTimeOffset? RetryAt);
+// A paused schedule of the company, shown to a holder of config.approve who may start it again. The report name and the owner's display name only.
+public sealed record PausedScheduleDto(Guid ScheduleId, Guid DefinitionId, string DefinitionName, string? OwnerName, bool Mine, string PausedReason, DateTimeOffset PausedAt,
+    int ConsecutiveFailures, long Revision, uint Version);
 public sealed record ReportDefinitionDto(Guid Id, string Name, string SourceReportId, ReportDesign Design, string[] SharedRoles, bool Mine, string State, long Revision, uint Version,
     DateTimeOffset SavedAt, bool SourceAvailable, ReportScheduleDto? Schedule);
 // Delivery: EMAIL when this server can send e-mail, IN_APP_ONLY otherwise. EmailAddressVerified: the reader has a verified sign-in e-mail (the only
 // address a scheduled report can be sent to); the address itself is never returned.
 public sealed record ReportCenterDto(ReportSourceDto[] Sources, ReportDefinitionDto[] Definitions, DashboardVesselDto[] Vessels, string[] Roles, bool CanShare, bool CanExport,
-    int DueRuns, string Delivery, bool EmailAddressVerified);
+    int DueRuns, string Delivery, bool EmailAddressVerified, bool CanResumeOthers, PausedScheduleDto[] PausedSchedules);
 public sealed record ReportDesignRowDto(string?[] Cells, string[] Withheld);
 public sealed record ReportDesignResultDto(Guid DefinitionId, DateTimeOffset AsOf, DateOnly? From, DateOnly? To, string[] Columns, bool Grouped, ReportDesignRowDto[] Rows, int Total,
     int Offset, int Limit, bool HasMore, StandardReportCoverageDto Coverage, string Basis);
@@ -59,6 +67,8 @@ public static class ReportDesignEndpoints
     internal static bool CanUse(TrustedActor? a) => a?.CanRead == true;
     private static bool CanWrite(TrustedActor? a) => CanUse(a) && a!.HasWriteAttribution;
     private static bool CanShare(TrustedActor? a) => CanWrite(a) && ParameterEndpoints.Can(a, ReportDesignPolicy.SharePermission);
+    // NP-10: a person may start another person's paused schedule with config.approve; never a service account.
+    private static bool CanResumeOthers(HttpContext h, TrustedActor? a) => CanWrite(a) && ParameterEndpoints.Can(a, ReportDesignPolicy.ResumePermission) && HumanMembership.Is(h, a!);
     internal static string[] RoleCodes(TrustedActor a)
     {
         var ids = (a.RoleContext ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => Guid.TryParse(x, out var id) ? id : Guid.Empty).ToHashSet();
@@ -80,6 +90,10 @@ public static class ReportDesignEndpoints
         g.MapPost("/schedules", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<ReportScheduleCommand>(h, db, "ReportScheduleSave", Command, false, null, null, (a, _) => CanWrite(a),
                 c => c.DefinitionId, Schedule, FreshDefinition))
             .WithName("ReportScheduleSave").Accepts<ReportScheduleCommand>("application/json").Produces<ReportDefinitionDto>();
+        g.MapPost("/schedules/{id:guid}/resume", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<ReportScheduleResumeCommand>(h, db, "ReportScheduleResume", Command, false, id, null,
+                (a, _) => CanWrite(a), _ => id, c => Resume(c, h), (db2, a, _, sid, ct) => FreshSchedule(h, db2, a, sid, ct)))
+            .WithName("ReportScheduleResume").Accepts<ReportScheduleResumeCommand>("application/json").Produces<ReportScheduleDto>()
+            .WithSummary("Starts a schedule the server paused (invalid owner or repeated failures). The owner, or a person with config.approve for another person's schedule. The next occurrence is after now.");
         // Query values are declared for OpenAPI only; the handlers parse the raw query exactly.
         g.MapGet("/{id:guid}/result", (Guid id, HttpContext h, PoseidonDbContext db, [FromQuery] string? offset) => Result(id, h, db))
             .WithName("ReportDefinitionResult").Produces<ReportDesignResultDto>().Produces(422);
@@ -161,11 +175,51 @@ public static class ReportDesignEndpoints
         }
         else row.Revision++;
         row.Cadence = cmd.Cadence; row.MinuteOfDay = cmd.MinuteOfDay; row.Weekday = cmd.Weekday; row.MonthDay = cmd.MonthDay; row.Active = cmd.Active; row.SavedAt = c.Now;
+        // NP-10: the owner switching a paused schedule on again starts it afresh (the pause and the failure count end; audited with the schedule).
+        if (cmd.Active) Unpause(row);
         // NP-10: an older client that does not send the switch keeps the stored choice.
         row.EmailDelivery = cmd.EmailDelivery ?? row.EmailDelivery;
         row.NextRunAt = ReportDesignPolicy.Next(cmd.Cadence, cmd.MinuteOfDay, cmd.Weekday, cmd.MonthDay, c.Now);
         await c.Db.SaveChangesAsync(c.Ct);
         return RiskOutcome.Ok(definition.Id, definition.Revision);
+    }
+
+    internal static void Pause(ReportSchedule s, string reason, DateTimeOffset now) { s.Active = false; s.PausedReason = reason; s.PausedAt = now; s.RetryAt = null; }
+    private static void Unpause(ReportSchedule s) { s.PausedReason = null; s.PausedAt = null; s.ConsecutiveFailures = 0; s.RetryAt = null; }
+    // The company's REPORT_SCHEDULE_RULE (approved, MinimumPresent) or the product default 5. A rule that cannot be read does not loosen the limit.
+    internal static async Task<int> FailuresBeforePause(PoseidonDbContext db, CancellationToken ct)
+    {
+        int? value = null;
+        if (await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.ReportSchedule, ct) is { } rule)
+            try { value = CompanyRuleEndpoints.Content(rule).MinimumPresent; } catch (Exception e) when (e is JsonException or InvalidDataException) { value = null; }
+        return ReportDesignPolicy.FailuresBeforePause(value);
+    }
+
+    private static async Task<RiskOutcome> Resume(RiskContext<ReportScheduleResumeCommand> c, HttpContext h)
+    {
+        var row = await c.Db.ReportSchedules.SingleOrDefaultAsync(s => s.Id == c.RouteId, c.Ct);
+        // Another person's schedule is not even named to someone who may not start it.
+        if (row == null || row.OwnerId != c.Actor.Id && !CanResumeOthers(h, c.Actor)) return RiskOutcome.Fail(404, "resource_not_found");
+        if (row.Version != c.Command.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
+        if (row.PausedReason == null || row.Active) return RiskOutcome.Fail(409, "invalid_state");
+        if (!await c.Db.ReportDefinitions.AnyAsync(d => d.Id == row.DefinitionId && d.State == ReportDesignPolicy.Active, c.Ct)) return RiskOutcome.Fail(409, "invalid_state");
+        Unpause(row); row.Active = true; row.Revision++; row.SavedAt = c.Now;
+        // Missed occurrences are not back-filled: the next one is after now.
+        row.NextRunAt = ReportDesignPolicy.Next(row.Cadence, row.MinuteOfDay, row.Weekday, row.MonthDay, c.Now);
+        await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(row.Id, row.Revision);
+    }
+    private static async Task<object?> FreshSchedule(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid id, CancellationToken ct) =>
+        await db.ReportSchedules.AsNoTracking().SingleOrDefaultAsync(s => s.Id == id, ct) is { } s && (s.OwnerId == a.Id || CanResumeOthers(h, a)) ? ScheduleDto(s) : null;
+    private static async Task<PausedScheduleDto[]> Paused(HttpContext h, PoseidonDbContext db, TrustedActor a, CancellationToken ct)
+    {
+        var others = CanResumeOthers(h, a);
+        var rows = await db.ReportSchedules.AsNoTracking().Where(s => s.PausedReason != null && (others || s.OwnerId == a.Id))
+            .Join(db.ReportDefinitions.AsNoTracking(), s => s.DefinitionId, d => d.Id, (s, d) => new { s, d.Name, d.State })
+            .Where(x => x.State == ReportDesignPolicy.Active).OrderByDescending(x => x.s.PausedAt).ThenBy(x => x.s.Id).Take(100).ToArrayAsync(ct);
+        var names = await CrewComplianceEndpoints.AccountNames(h, db, a, rows.Select(x => x.s.OwnerId).Distinct(), ct);
+        return [.. rows.Select(x => new PausedScheduleDto(x.s.Id, x.s.DefinitionId, x.Name, names.GetValueOrDefault(x.s.OwnerId), x.s.OwnerId == a.Id, x.s.PausedReason!, x.s.PausedAt!.Value,
+            x.s.ConsecutiveFailures, x.s.Revision, x.s.Version))];
     }
 
     // One evaluation of a visible definition into the requester's box. A refusal is stored too: the box says why nothing was produced.
@@ -218,22 +272,45 @@ public static class ReportDesignEndpoints
     // NP-10: one due occurrence of a schedule, shared by the owner's request and the server's schedule (ReportScheduleWorker). The owner is the
     // person as the server knows them NOW (null: no current account): no stored rights. Missed occurrences are not back-filled: one run for the
     // due occurrence, then the next one after now. A second producer of the same occurrence finds its run (or hits the unique index) and adds none.
+    // NP-10 (55.01 paragraph:1178): an owner who is no longer valid pauses the schedule with the reason (no current account, the source right is gone,
+    // or e-mail is asked while the server sends e-mail and the owner has no verified address). A refused run for any other reason counts as a failure;
+    // N failures in a row (company rule, default 5) pause it too. A ready run ends the count. Every change goes through the audited SaveChanges path.
     internal static async Task<ReportRun?> ProduceOccurrence(HttpContext h, PoseidonDbContext db, TrustedActor? owner, ReportSchedule s, DateTimeOffset now, bool email, CancellationToken ct)
     {
-        ReportRun? run = null;
+        ReportRun? run = null; string? pause = null;
         if (!await db.ReportRuns.AnyAsync(r => r.ScheduleId == s.Id && r.DueAt == s.NextRunAt, ct))
         {
             var d = await db.ReportDefinitions.AsNoTracking().SingleAsync(x => x.Id == s.DefinitionId, ct);
             if (owner == null || owner.Id != s.OwnerId)
+            {
                 db.ReportRuns.Add(run = new() { TenantId = s.TenantId, Id = Guid.NewGuid(), DefinitionId = d.Id, ScheduleId = s.Id, DueAt = s.NextRunAt, RequestedBy = s.OwnerId, ProducedAt = now,
                     Trigger = ReportDesignPolicy.Scheduled, State = ReportDesignPolicy.Refused, FailureCode = ReportDesignPolicy.OwnerUnavailable });
-            else run = await Evaluate(h, db, owner, d, Guid.NewGuid(), s.Id, s.NextRunAt, now, ct);
+                pause = ReportDesignPolicy.PausedOwnerUnavailable;
+            }
+            else
+            {
+                run = await Evaluate(h, db, owner, d, Guid.NewGuid(), s.Id, s.NextRunAt, now, ct);
+                if (run.State == ReportDesignPolicy.Refused && StandardReports.Find(d.SourceReportId) is { DatasetState: StandardReports.Active } source && !StandardReportEndpoints.Readable(source, owner))
+                    pause = ReportDesignPolicy.PausedOwnerPermission;
+                else if (s.EmailDelivery && email && await OwnerAddress(db, s.OwnerId, ct) == null) pause = ReportDesignPolicy.PausedOwnerEmail;
+            }
+            if (pause == null)
+            {
+                if (run.State == ReportDesignPolicy.Ready) s.ConsecutiveFailures = 0;
+                else
+                {
+                    var (failures, _, stop) = ReportDesignPolicy.AfterFailure(s.ConsecutiveFailures, await FailuresBeforePause(db, ct), now);
+                    s.ConsecutiveFailures = failures; if (stop) pause = ReportDesignPolicy.PausedRepeatedFailures;
+                }
+            }
+            s.RetryAt = null;
             // QA NP-10: a run refused because the owner has no current account sends nothing, not even the report name.
             if (s.EmailDelivery && run.FailureCode != ReportDesignPolicy.OwnerUnavailable)
                 db.ReportRunDeliveries.Add(new() { TenantId = s.TenantId, Id = Guid.NewGuid(), RunId = run.Id, OwnerId = s.OwnerId, CreatedAt = now,
                     State = email ? ReportDesignPolicy.DeliveryPending : ReportDesignPolicy.DeliveryNotConfigured, NextAttemptAt = email ? now : null, CompletedAt = email ? null : now });
         }
         s.LastRunAt = now; s.NextRunAt = ReportDesignPolicy.Next(s.Cadence, s.MinuteOfDay, s.Weekday, s.MonthDay, now); s.Revision++; s.SavedAt = now;
+        if (pause != null) Pause(s, pause, now);
         return run;
     }
 
@@ -274,7 +351,8 @@ public static class ReportDesignEndpoints
         if (!CanUse(a) || db.TenantId != a!.TenantId) return (null, await RiskCommands.Fail(h, action, 403, "permission_denied"));
         return (a, null);
     }
-    private static ReportScheduleDto ScheduleDto(ReportSchedule s) => new(s.Id, s.Cadence, s.MinuteOfDay, s.Weekday, s.MonthDay, s.Active, s.NextRunAt, s.LastRunAt, s.Revision, s.Version, s.EmailDelivery);
+    private static ReportScheduleDto ScheduleDto(ReportSchedule s) => new(s.Id, s.Cadence, s.MinuteOfDay, s.Weekday, s.MonthDay, s.Active, s.NextRunAt, s.LastRunAt, s.Revision, s.Version, s.EmailDelivery,
+        s.PausedReason, s.PausedAt, s.ConsecutiveFailures, s.RetryAt);
     private static ReportDefinitionDto Dto(TrustedActor a, ReportDefinition d, ReportSchedule? s) => new(d.Id, d.Name, d.SourceReportId, Design(d),
         d.OwnerId == a.Id ? Shared(d) : [], d.OwnerId == a.Id, d.State, d.Revision, d.Version, d.SavedAt,
         StandardReports.Find(d.SourceReportId) is { DatasetState: StandardReports.Active } r && StandardReportEndpoints.Readable(r, a), d.OwnerId == a.Id && s != null ? ScheduleDto(s) : null);
@@ -301,7 +379,8 @@ public static class ReportDesignEndpoints
             .Select(v => new DashboardVesselDto(v.Id, v.Code, v.Name, v.Kind.ToString())).ToArray();
         await RiskCommands.Audit(h, Read, "Success");
         return Results.Json(new ReportCenterDto(sources, [.. visible.Select(d => Dto(a, d, schedules.GetValueOrDefault(d.Id)))], vessels, MembershipRoleBundles.Codes,
-            CanShare(a), StandardReportEndpoints.CanExport(a), await DueCount(db, a, RiskCommands.Now(h), ct), Delivery(h), await OwnerAddress(db, a.Id, ct) != null), Json);
+            CanShare(a), StandardReportEndpoints.CanExport(a), await DueCount(db, a, RiskCommands.Now(h), ct), Delivery(h), await OwnerAddress(db, a.Id, ct) != null,
+            CanResumeOthers(h, a), await Paused(h, db, a, ct)), Json);
     }
 
     private static async Task<IResult> Result(Guid id, HttpContext h, PoseidonDbContext db)

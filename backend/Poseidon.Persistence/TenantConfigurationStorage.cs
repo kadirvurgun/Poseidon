@@ -90,6 +90,12 @@ public sealed class ReportSchedule : ITenantEntity
     public DateTimeOffset? LastRunAt { get; set; }
     // NP-10: an e-mail to the owner's own verified address after each scheduled run (no other address can be named).
     public bool EmailDelivery { get; set; }
+    // NP-10 (55.01 paragraph:1178): why the server paused the schedule (ReportDesignPolicy.PauseReasons) and when; a paused schedule is not active.
+    public string? PausedReason { get; set; }
+    public DateTimeOffset? PausedAt { get; set; }
+    // Failed occurrences in a row (an error, or a refused run that was not the owner's) and the earliest next attempt after an error.
+    public int ConsecutiveFailures { get; set; }
+    public DateTimeOffset? RetryAt { get; set; }
     public long Revision { get; set; } = 1;
     public DateTimeOffset SavedAt { get; set; }
     public uint Version { get; set; }
@@ -205,7 +211,9 @@ internal static class TenantConfigurationStorage
             b.ToTable("ReportSchedules", ParameterStorage.Schema, t => t.HasCheckConstraint("CK_ReportSchedule_Shape",
                 $"\"Revision\">0 AND \"Cadence\" IN ({In(ReportDesignPolicy.Cadences)}) AND \"MinuteOfDay\" BETWEEN 0 AND 1439 AND " +
                 "(\"Cadence\"='WEEKLY')=(\"Weekday\" IS NOT NULL) AND (\"Weekday\" IS NULL OR \"Weekday\" BETWEEN 1 AND 7) AND " +
-                "(\"Cadence\"='MONTHLY')=(\"MonthDay\" IS NOT NULL) AND (\"MonthDay\" IS NULL OR \"MonthDay\" BETWEEN 1 AND 28)"));
+                "(\"Cadence\"='MONTHLY')=(\"MonthDay\" IS NOT NULL) AND (\"MonthDay\" IS NULL OR \"MonthDay\" BETWEEN 1 AND 28) AND " +
+                $"\"ConsecutiveFailures\">=0 AND (\"PausedReason\" IS NULL)=(\"PausedAt\" IS NULL) AND (\"PausedReason\" IS NULL OR (NOT \"Active\" AND \"PausedReason\" IN ({In(ReportDesignPolicy.PauseReasons)})))"));
+            b.Property(r => r.PausedReason).HasMaxLength(32);
             b.HasKey(r => new { r.TenantId, r.Id }); b.Property(r => r.Version).IsRowVersion();
             b.HasOne<ReportDefinition>().WithMany().HasForeignKey(r => new { r.TenantId, r.DefinitionId }).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(r => new { r.TenantId, r.OwnerId, r.Active, r.NextRunAt });

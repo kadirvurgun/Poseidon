@@ -47,7 +47,7 @@ public sealed class ReportScheduleWorker(IConfiguration configuration, IHostEnvi
             await using (var scan = Open(Guid.Empty))
             {
                 if (scan == null) return new(0, 0, 0, 0);
-                due = await scan.ReportSchedules.IgnoreQueryFilters().AsNoTracking().Where(s => s.Active && s.NextRunAt <= now).Select(s => s.TenantId)
+                due = await scan.ReportSchedules.IgnoreQueryFilters().AsNoTracking().Where(s => s.Active && s.NextRunAt <= now && (s.RetryAt == null || s.RetryAt <= now)).Select(s => s.TenantId)
                     .Union(scan.ReportRunDeliveries.IgnoreQueryFilters().AsNoTracking().Where(d => d.State == ReportDesignPolicy.DeliveryPending && d.NextAttemptAt <= now).Select(d => d.TenantId))
                     .ToArrayAsync(ct);
             }
@@ -74,7 +74,7 @@ public sealed class ReportScheduleWorker(IConfiguration configuration, IHostEnvi
     {
         await using var db = Open(tenant); if (db == null) return new(0, 0, 0, 0);
         var now = time.GetUtcNow();
-        var ids = await db.ReportSchedules.AsNoTracking().Where(s => s.Active && s.NextRunAt <= now).OrderBy(s => s.NextRunAt).ThenBy(s => s.Id).Select(s => s.Id).Take(SchedulesPerTenant).ToArrayAsync(ct);
+        var ids = await db.ReportSchedules.AsNoTracking().Where(s => s.Active && s.NextRunAt <= now && (s.RetryAt == null || s.RetryAt <= now)).OrderBy(s => s.NextRunAt).ThenBy(s => s.Id).Select(s => s.Id).Take(SchedulesPerTenant).ToArrayAsync(ct);
         if (ids.Length == 0) return new(0, 0, 0, 0);
         // The owner as the server knows them now; a stored right is never used.
         var owners = (await NoticePeople.Load(people, db, ct)).ToDictionary(p => p.Actor.Id);
@@ -93,7 +93,7 @@ public sealed class ReportScheduleWorker(IConfiguration configuration, IHostEnvi
                 await using (var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct))
                 {
                     var s = await db.ReportSchedules.SingleOrDefaultAsync(x => x.Id == id, ct);
-                    if (s == null || !s.Active || s.NextRunAt > now) continue;
+                    if (s == null || !s.Active || s.NextRunAt > now || s.RetryAt > now) continue;
                     owner = s.OwnerId;
                     var run = await ReportDesignEndpoints.ProduceOccurrence(h, db, owners.GetValueOrDefault(s.OwnerId)?.Actor, s, now, email, ct);
                     await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
@@ -104,9 +104,34 @@ public sealed class ReportScheduleWorker(IConfiguration configuration, IHostEnvi
             }
             // Another instance or the owner produced the same occurrence first: the next check sees the moved schedule.
             catch (Exception e) when (PostgresFailure.IsWriteConflict(e)) { db.ChangeTracker.Clear(); }
-            catch (Exception e) when (Isolated(e, ct)) { db.ChangeTracker.Clear(); errored++; logger.LogWarning("Report schedule {ScheduleId} could not be produced ({ExceptionType}).", id, e.GetType().Name); }
+            catch (Exception e) when (Isolated(e, ct))
+            {
+                db.ChangeTracker.Clear(); errored++; logger.LogWarning("Report schedule {ScheduleId} could not be produced ({ExceptionType}).", id, e.GetType().Name);
+                await RecordFailureAsync(db, id, ct);
+            }
         }
         return new(produced, 0, 0, errored);
+    }
+
+    // QA NP-10 (low finding 1): a schedule whose evaluation keeps failing is not retried on every poll. Each error waits longer (ReportDesignPolicy.Backoff)
+    // and after N errors or refusals in a row (company rule, default 5) the schedule pauses as repeated_failures. Audited as the system actor.
+    internal async Task RecordFailureAsync(PoseidonDbContext db, Guid id, CancellationToken ct)
+    {
+        try
+        {
+            db.ChangeTracker.Clear();
+            var now = time.GetUtcNow();
+            var s = await db.ReportSchedules.SingleOrDefaultAsync(x => x.Id == id, ct);
+            if (s == null || !s.Active) return;
+            var (failures, retry, stop) = ReportDesignPolicy.AfterFailure(s.ConsecutiveFailures, await ReportDesignEndpoints.FailuresBeforePause(db, ct), now);
+            s.ConsecutiveFailures = failures; s.RetryAt = retry; s.Revision++; s.SavedAt = now;
+            if (stop) ReportDesignEndpoints.Pause(s, ReportDesignPolicy.PausedRepeatedFailures, now);
+            await db.SaveChangesAsync(ct);
+            if (stop) logger.LogInformation("Report schedule {ScheduleId} is paused ({Reason}).", id, ReportDesignPolicy.PausedRepeatedFailures);
+        }
+        // Another producer changed the schedule meanwhile: the next check sees it again.
+        catch (Exception e) when (e is DbUpdateConcurrencyException || PostgresFailure.IsWriteConflict(e)) { db.ChangeTracker.Clear(); }
+        catch (Exception e) when (Isolated(e, ct)) { db.ChangeTracker.Clear(); logger.LogWarning("The failure of report schedule {ScheduleId} could not be recorded ({ExceptionType}).", id, e.GetType().Name); }
     }
 
     internal async Task<ReportScheduleRunResult> DeliverTenantAsync(Guid tenant, CancellationToken ct)

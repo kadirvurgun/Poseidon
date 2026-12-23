@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "Pravidlá pozícií plavidla túto pozíciu teraz nepovoľujú.",
       "sr_PERIOD_TOO_LONG": "Obdobie je dlhšie, ako pokrýva kontrola (366 dní).",
       "sr_WORK_REST": "Je zaznamenané porušenie času odpočinku.",
-      "ruleApproved": "Kontrola používa schválené pravidlo odpočinku spoločnosti. Bez úplného overeného záznamu zostáva výsledok neznámy."
+      "ruleApproved": "Kontrola používa schválené pravidlo odpočinku spoločnosti. Bez úplného overeného záznamu zostáva výsledok neznámy.",
+      "rr_masterAppointment": "Podpis kapitána sa prijíma len od osoby s platným vymenovaním za kapitána pre túto loď; podpis sa ukladá s týmto vymenovaním.",
+      "rr_appointment": "vymenovanie",
+      "rr_appointmentEnded": "vymenovanie medzitým skončilo; podpis zostáva platný"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Záznamy požiadaviek so zdrojom, vydaním, použiteľnosťou, kontrolou a overením. Stránka neobsahuje právny text ani verdikt o súlade.",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "Zvoľte, ako sa počíta 24 hodín, a zadajte pokyn vlajky, každé raz.",
       "ar_REST_SHORTEST_PERIOD_HOURS": "Najkratší čas, ktorý sa počíta ako odpočinok (hodiny)",
       "mi_shortest_period": "Zadajte raz najkratší čas, ktorý sa počíta ako odpočinok, od 1 do 6 hodín.",
-      "restShortestHint": "Zadajte aj najkratší čas, ktorý sa počíta ako odpočinok, od 1 do 6 hodín. Norma A2.3 MLC 2006 hovorí, že krátke prestávky nie sú odpočinok, ale dĺžku neuvádza: číslo je voľbou vašej spoločnosti, nie citovanou zákonnou hodnotou. Každý kratší čas sa vo všetkých kontrolách počíta ako práca. Usmernenie štátu vlajky sa týka aj tejto voľby."
+      "restShortestHint": "Zadajte aj najkratší čas, ktorý sa počíta ako odpočinok, od 1 do 6 hodín. Norma A2.3 MLC 2006 hovorí, že krátke prestávky nie sú odpočinok, ale dĺžku neuvádza: číslo je voľbou vašej spoločnosti, nie citovanou zákonnou hodnotou. Každý kratší čas sa vo všetkých kontrolách počíta ako práca. Usmernenie štátu vlajky sa týka aj tejto voľby.",
+      "kind_REPORT_SCHEDULE_RULE": "Pravidlo pozastavenia plánov prehľadov",
+      "pauseAfter": "Chyby po sebe pred pozastavením",
+      "pauseHint": "Plánovaný prehľad, ktorý toľkokrát po sebe zlyhá, sa pozastaví; vlastník alebo oprávnená osoba ho znova spustí. Bez schváleného pravidla platí 5."
     },
     "HrRule_tsx_copy": {
       "settings": "Nastavenia",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "žiadny overený e-mail",
       "deliveryErr_rejected": "odmietnuté poštovým serverom",
       "deliveryErr_exhausted": "pokusy vyčerpané",
-      "err_owner_unavailable": "Vlastník plánu už nemá platný účet"
+      "err_owner_unavailable": "Vlastník plánu už nemá platný účet",
+      "resume": "Znova spustiť",
+      "resumed": "Plán bol znova spustený; ďalší beh je až po súčasnom okamihu.",
+      "pausedBecause": "Pozastavené, pretože",
+      "failuresInRow": "Chyby po sebe",
+      "retryAt": "ďalší pokus {date}",
+      "pausedSchedules": "Plány pozastavené serverom",
+      "pausedSchedulesHint": "Plány, ktorých vlastník už nie je platný alebo ktoré opakovane zlyhávali. Znova spustený prehľad sa stále vytvára s aktuálnymi právami vlastníka.",
+      "pausedAt": "Pozastavené",
+      "pause_owner_unavailable": "Vlastník nemá aktívny účet",
+      "pause_owner_permission_lost": "Vlastník stratil právo k zdroju",
+      "pause_owner_email_unverified": "Vlastník nemá overený e-mail",
+      "pause_repeated_failures": "Opakované zlyhania"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Moje úlohy",

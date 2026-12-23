@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "La política de puestos del buque no permite este puesto ahora.",
       "sr_PERIOD_TOO_LONG": "El periodo es más largo de lo que cubre la comprobación (366 días).",
       "sr_WORK_REST": "Hay registrado un incumplimiento de las horas de descanso.",
-      "ruleApproved": "La comprobación usa la regla de descanso aprobada de la compañía. Sin un registro completo y verificado, el resultado queda desconocido."
+      "ruleApproved": "La comprobación usa la regla de descanso aprobada de la compañía. Sin un registro completo y verificado, el resultado queda desconocido.",
+      "rr_masterAppointment": "La firma del capitán solo se acepta de una persona con un nombramiento de capitán vigente para este buque; se registra con ese nombramiento.",
+      "rr_appointment": "nombramiento",
+      "rr_appointmentEnded": "el nombramiento terminó después; la firma sigue siendo válida"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisitos con su fuente, edición, aplicabilidad, control y verificación. La página no contiene texto legal ni emite un dictamen de cumplimiento.",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "Elija cómo se cuentan las 24 horas e introduzca la guía del pabellón, una vez cada una.",
       "ar_REST_SHORTEST_PERIOD_HOURS": "Período más corto que cuenta como descanso (horas)",
       "mi_shortest_period": "Introduzca una sola vez el período más corto que cuenta como descanso, de 1 a 6 horas.",
-      "restShortestHint": "Introduzca también el período más corto que cuenta como descanso, de 1 a 6 horas. La norma A2.3 del MLC 2006 dice que las pausas breves no son descanso, pero no da una duración: el número es una elección de su empresa, no un valor legal citado. Todo período más corto cuenta como trabajo en todos los controles. La orientación del Estado de bandera también cubre esta elección."
+      "restShortestHint": "Introduzca también el período más corto que cuenta como descanso, de 1 a 6 horas. La norma A2.3 del MLC 2006 dice que las pausas breves no son descanso, pero no da una duración: el número es una elección de su empresa, no un valor legal citado. Todo período más corto cuenta como trabajo en todos los controles. La orientación del Estado de bandera también cubre esta elección.",
+      "kind_REPORT_SCHEDULE_RULE": "Regla de pausa de programaciones de informes",
+      "pauseAfter": "Fallos consecutivos antes de pausar",
+      "pauseHint": "Un informe programado que falla esta cantidad de veces seguidas se pausa; su propietario o una persona autorizada lo reanuda. Sin una regla aprobada se usa 5."
     },
     "HrRule_tsx_copy": {
       "settings": "Configuración",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "sin correo verificado",
       "deliveryErr_rejected": "rechazado por el servidor de correo",
       "deliveryErr_exhausted": "reintentos agotados",
-      "err_owner_unavailable": "El propietario de la programación ya no tiene una cuenta vigente"
+      "err_owner_unavailable": "El propietario de la programación ya no tiene una cuenta vigente",
+      "resume": "Reanudar",
+      "resumed": "La programación se reanudó; la próxima ejecución es posterior a ahora.",
+      "pausedBecause": "Pausado porque",
+      "failuresInRow": "Fallos consecutivos",
+      "retryAt": "próximo intento {date}",
+      "pausedSchedules": "Programaciones pausadas por el servidor",
+      "pausedSchedulesHint": "Programaciones cuyo propietario ya no es válido o que fallaban repetidamente. Un informe reanudado se sigue generando con los permisos actuales de su propietario.",
+      "pausedAt": "Pausado el",
+      "pause_owner_unavailable": "El propietario no tiene una cuenta activa",
+      "pause_owner_permission_lost": "El propietario perdió el permiso sobre la fuente",
+      "pause_owner_email_unverified": "El propietario no tiene un correo verificado",
+      "pause_repeated_failures": "Fallos repetidos"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Mis tareas",

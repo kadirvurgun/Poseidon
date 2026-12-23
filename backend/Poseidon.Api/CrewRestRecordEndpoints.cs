@@ -10,7 +10,10 @@ using static Poseidon.Api.CrewComplianceEndpoints;
 
 namespace Poseidon.Api;
 
-public sealed record CrewRestSignatureDto(Guid Id, string Role, long ContentRevision, bool Current, string? SignerName, bool SignerIsYou, DateTimeOffset SignedAt);
+// NP-04: a MASTER signature names the appointment it was given under (AuthorityId) and whether that appointment is still valid now (AppointmentCurrent);
+// an appointment that ended later does not undo the signature. Both are null for a seafarer signature.
+public sealed record CrewRestSignatureDto(Guid Id, string Role, long ContentRevision, bool Current, string? SignerName, bool SignerIsYou, DateTimeOffset SignedAt,
+    Guid? AuthorityId = null, bool? AppointmentCurrent = null);
 public sealed record CrewRestExceptionDto(Guid Id, Guid AssignmentId, DateTimeOffset PeriodStart, DateTimeOffset PeriodEnd, string Basis, string Reason, string State, bool RequestedByYou,
     DateTimeOffset RequestedAt, DateTimeOffset? DecidedAt, string? DecisionReason, long Revision, uint Version);
 public sealed record CrewRestMonthView(Guid VesselId, string Month, CrewMemberLabel Member, DutyLedgerDto? Ledger, string[] Grid, CrewRestRecordPolicy.Day[] Days, long? ContentRevision,
@@ -102,7 +105,9 @@ public static class CrewRestRecordEndpoints
     {
         var rows = await db.CrewRestSignatures.AsNoTracking().Where(s => s.LedgerId == ledger).OrderByDescending(s => s.ContentRevision).ThenBy(s => s.Role).Take(50).ToArrayAsync(ct);
         var names = await AccountNames(h, db, actor, rows.Select(s => s.ActorId), ct);
-        return [.. rows.Select(s => new CrewRestSignatureDto(s.Id, s.Role, s.ContentRevision, s.ContentRevision == content, names.GetValueOrDefault(s.ActorId), s.ActorId == actor.Id, s.SignedAt))];
+        var settings = h.RequestServices.GetRequiredService<FederationSettings>(); var now = Now(h);
+        return [.. rows.Select(s => new CrewRestSignatureDto(s.Id, s.Role, s.ContentRevision, s.ContentRevision == content, names.GetValueOrDefault(s.ActorId), s.ActorId == actor.Id, s.SignedAt,
+            s.AuthorityId, s.AuthorityId is { } authority && s.AuthorityRoleId is { } role ? CrewAuthorityResolver.StillValidDuty(settings, s.TenantId, s.ActorId, authority, role, MasterDuty, s.VesselId, now) : null))];
     }
 
     // Days of one record: the windows of the first days reach the verified hours of the week before (on every vessel the reader can see); an unverified record is never "within the rule".
@@ -137,7 +142,9 @@ public static class CrewRestRecordEndpoints
         var state = loaded.Ledger?.State;
         bool Open(string role) => state != null && content != null && CrewRestRecordPolicy.SignRefusal(role, state) == null && !signatures.Any(s => s.Current && s.Role == role);
         var seafarer = Signs(actor) && human && mine.Length == 1 && mine[0] == member.PersonId && Open(CrewRestRecordPolicy.Seafarer);
-        var master = Verifies(actor) && human && mine.Length == 1 && mine[0] != member.PersonId && Open(CrewRestRecordPolicy.Master);
+        // NP-04: the master signs only with a current Master appointment for this vessel (server-provisioned, CrewAuthorityResolver).
+        var master = Verifies(actor) && human && mine.Length == 1 && mine[0] != member.PersonId && Open(CrewRestRecordPolicy.Master) &&
+            MasterAppointments(h, actor, vessel).Length > 0;
         await Audit(h, ReadAction, "Success", vessel);
         return Results.Ok(new CrewRestMonthView(vessel, month.ToString("yyyy-MM", CultureInfo.InvariantCulture), member, loaded.Ledger == null ? null : Dto(loaded.Ledger),
             CrewRestRecordPolicy.Grid(month, loaded.Segments), days, content, signatures, [.. exceptions.Select(e => Dto(e, actor.Id))], rule == null ? "REVIEW" : "APPROVED",
@@ -239,11 +246,15 @@ public static class CrewRestRecordEndpoints
         {
             var s = signatures.FirstOrDefault(x => x.Current && x.Role == role);
             Add(30, 9, false, role == CrewRestRecordPolicy.Seafarer ? "Seafarer:" : "Master or person authorized by the master:");
-            Add(230, 9, false, s == null ? "NOT SIGNED for the current revision" : $"{s.SignerName ?? "ACCESS_REQUIRED"} at {s.SignedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC, content revision {s.ContentRevision}"); y -= 12;
+            Add(230, 9, false, s == null ? "NOT SIGNED for the current revision" : $"{s.SignerName ?? "ACCESS_REQUIRED"} at {s.SignedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC, content revision {s.ContentRevision}" + (s.AuthorityId is { } appointment ? $", appointment {appointment.ToString("D")[..8]}" : "")); y -= 12;
         }
         Add(30, 7, false, $"Produced {now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC by POSEIDON. The seafarer is entitled to a copy of this record (MLC A2.3.12).");
         return Results.File(SimplePdf.Document([lines]), "application/pdf", $"rest-hours-{monthText}.pdf");
     }
+
+    internal const string MasterDuty = "Master", MasterAppointmentRequired = "master_appointment_required";
+    private static CrewAuthority[] MasterAppointments(HttpContext h, TrustedActor? actor, Guid vessel) =>
+        CrewAuthorityResolver.ResolveDuty(h.RequestServices.GetRequiredService<FederationSettings>(), actor, vessel, MasterDuty, Now(h));
 
     private static Task<IResult> Sign(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) =>
         Command<CrewRestSignCommand>(h, db, WriteAction, "CrewRestSignature", vessel, Signs, new { id },
@@ -252,6 +263,8 @@ public static class CrewRestRecordEndpoints
                 var ct = h.RequestAborted;
                 if (!CertificateRenewalEndpoints.Human(h, actor)) return new(await Fail(h, WriteAction, 403, "human_actor_required"));
                 if (command.Role == CrewRestRecordPolicy.Master && !Verifies(actor)) return new(await Fail(h, WriteAction, 403, "permission_denied"));
+                // NP-04 (MLC A2.3.12): only a person with a current Master appointment for this vessel endorses the record as master. The appointment it was
+                // given under is recorded with the signature (and its audit row), so it stays visible after the appointment ends.
                 var ledger = await db.CrewDutyLedgers.SingleOrDefaultAsync(l => l.VesselId == vessel && l.Id == id, ct);
                 if (ledger == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
                 if (ledger.Version != command.ExpectedVersion) return new(await Fail(h, WriteAction, 409, "version_conflict"));
@@ -260,11 +273,14 @@ public static class CrewRestRecordEndpoints
                 // The seafarer signs only the own record; the master never signs the own record. Both need an approved, active link to exactly one person.
                 if (mine.Length != 1) return new(await Fail(h, WriteAction, 409, PersonAccounts.LinkRequired));
                 if (command.Role == CrewRestRecordPolicy.Seafarer ? mine[0] != ledger.PersonId : mine[0] == ledger.PersonId) return new(await Fail(h, WriteAction, 403, "separation_of_duties"));
+                var appointment = command.Role == CrewRestRecordPolicy.Master ? MasterAppointments(h, actor, vessel).FirstOrDefault() : null;
+                if (command.Role == CrewRestRecordPolicy.Master && appointment == null) return new(await Fail(h, WriteAction, 403, MasterAppointmentRequired));
                 var history = await db.CrewDutyLedgerRevisions.AsNoTracking().Where(r => r.LedgerId == id).Select(r => new { r.Revision, r.Action }).ToArrayAsync(ct);
                 if (CrewRestRecordPolicy.ContentRevision(history.Select(r => (r.Revision, r.Action))) is not { } content) return new(await Fail(h, WriteAction, 400, "required_fields_missing"));
                 if (await db.CrewRestSignatures.AnyAsync(s => s.LedgerId == id && s.ContentRevision == content && s.Role == command.Role, ct)) return new(await Fail(h, WriteAction, 409, "already_signed"));
                 var signature = new CrewRestSignature { TenantId = actor.TenantId, Id = Guid.NewGuid(), VesselId = vessel, LedgerId = id, ContentRevision = content, Role = command.Role,
-                    ActorId = actor.Id, SignerPersonId = mine[0], SignedAt = Now(h) };
+                    ActorId = actor.Id, SignerPersonId = mine[0], SignedAt = Now(h),
+                    AuthorityId = appointment?.Id, AuthorityRoleId = appointment?.RoleId, AuthorityHash = appointment == null ? null : CrewAuthorityResolver.Hash(appointment, actor) };
                 db.CrewRestSignatures.Add(signature);
                 await db.SaveChangesAsync(ct);
                 return new(null, signature.Id, content, 0);

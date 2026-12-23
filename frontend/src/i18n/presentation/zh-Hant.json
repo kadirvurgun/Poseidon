@@ -361,7 +361,8 @@
       "authority_not_current": "您目前不具備所指定的證件核驗任命。",
       "credential_type_code_duplicate": "Another draft or published document type already uses this code.",
       "credential_type_not_editable": "Only a draft document type can be edited; retire a published type and publish a new one.",
-      "credential_type_candidates_loaded": "All candidate document types are already in the catalog."
+      "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
+      "master_appointment_required": "以船長身分簽名需要在本船持有有效的船長任命。"
     }
   },
   "code": {

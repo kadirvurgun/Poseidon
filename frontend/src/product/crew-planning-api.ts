@@ -170,8 +170,11 @@ const verdictStates = ['COMPLIANT', 'NON_COMPLIANT', 'UNKNOWN'] as const
 const gridRow: Check<string> = (v): v is string => typeof v === 'string' && /^[WRUM]{48}$/.test(v)
 export type RestDay = { date: string; workSeconds: number; restSeconds: number; unknownSeconds: number; restPeriods: number; longestRestSeconds: number; state: typeof verdictStates[number]; reason: string }
 const restDay = rec<RestDay>({ date, workSeconds: int, restSeconds: int, unknownSeconds: int, restPeriods: int, longestRestSeconds: int, state: one(verdictStates), reason: text })
-export type RestSignature = { id: string; role: typeof restSignatureRoles[number]; contentRevision: number; current: boolean; signerName: string | null; signerIsYou: boolean; signedAt: string }
-const restSignature = rec<RestSignature>({ id: guid, role: one(restSignatureRoles), contentRevision: int, current: bool, signerName: nul(text), signerIsYou: bool, signedAt: time })
+// NP-04: a master signature names the Master appointment it was given under and whether that appointment is still valid; both null for the seafarer.
+export type RestSignature = { id: string; role: typeof restSignatureRoles[number]; contentRevision: number; current: boolean; signerName: string | null; signerIsYou: boolean; signedAt: string
+  authorityId: string | null; appointmentCurrent: boolean | null }
+const restSignature = rec<RestSignature>({ id: guid, role: one(restSignatureRoles), contentRevision: int, current: bool, signerName: nul(text), signerIsYou: bool, signedAt: time,
+  authorityId: nul(guid), appointmentCurrent: nul(bool) })
 export type RestException = { id: string; assignmentId: string; periodStart: string; periodEnd: string; basis: string; reason: string; state: typeof restExceptionStates[number]; requestedByYou: boolean
   requestedAt: string; decidedAt: string | null; decisionReason: string | null; revision: number; version: number }
 const restException = rec<RestException>({ id: guid, assignmentId: guid, periodStart: time, periodEnd: time, basis: text, reason: long, state: one(restExceptionStates), requestedByYou: bool,

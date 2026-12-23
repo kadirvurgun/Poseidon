@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Poseidon.Persistence;
@@ -28,7 +29,13 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task Monthly_rest_record_is_signed_by_the_seafarer_and_the_master_and_an_edit_opens_a_new_revision()
     {
         await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host); Guid seafarer = Guid.NewGuid(), master = Guid.NewGuid(), office = Guid.NewGuid();
-        async Task As(Guid actor) { CrewPlanningActor(host.Services, actor, CrewPlanningAll); await Token(client); }
+        // NP-04: the crew appointments of the actor are server-provisioned on the membership; only a current Master appointment for this vessel signs as master.
+        async Task As(Guid actor, params CrewAuthority[] appointments) {
+            CrewPlanningActor(host.Services, actor, CrewPlanningAll); var settings = host.Services.GetRequiredService<FederationSettings>();
+            settings.Memberships[0] = settings.Memberships[0] with { CrewAuthorities = appointments }; await Token(client);
+        }
+        var masterAppointment = CrewGrant(CrewAuthorityResolver.SafeManningDecision, "Master");
+        var ended = masterAppointment with { ValidFrom = DateTimeOffset.UtcNow.AddDays(-3), ValidUntil = DateTimeOffset.UtcNow.AddMinutes(-1) };
         await LinkToSeedPerson(seafarer);
         var today = DateOnly.FromDateTime(DateTime.UtcNow); var month = new DateOnly(today.Year, today.Month, 1).AddMonths(-1); var monthText = month.ToString("yyyy-MM");
         var start = CrewRestRecordPolicy.MonthStart(month); var end = CrewRestRecordPolicy.MonthEnd(month); var path = CrewBase + "/work-rest";
@@ -40,10 +47,18 @@ public sealed partial class DirectoryWorkspaceTests
         await As(seafarer);
         var saved = await Accepted(client, path + "/ledgers", ledger);
         saved = await Accepted(client, $"{path}/ledgers/{ledger.Id}/state", new CrewPlanningStateCommand(saved.Version, "SUBMIT", null));
-        await As(master);
+        await As(master, masterAppointment);
         Assert.Contains("invalid_transition", await Refused(client, $"{path}/ledgers/{ledger.Id}/signatures", new CrewRestSignCommand(saved.Version, CrewRestRecordPolicy.Master), HttpStatusCode.Conflict));
         saved = await Accepted(client, $"{path}/ledgers/{ledger.Id}/state", new CrewPlanningStateCommand(saved.Version, "VERIFY", null));
 
+        // Without a current Master appointment (none, another duty or an ended one) the master cannot sign.
+        foreach (var lacking in new[] { Array.Empty<CrewAuthority>(), [CrewGrant(CrewAuthorityResolver.SafeManningDecision, "DPA")], [ended] })
+        {
+            await As(master, lacking);
+            Assert.False((await Read<CrewRestMonthView>(client, $"{path}/months?assignmentId={SeedVessel.Id}&month={monthText}")).CanSignAsMaster);
+            Assert.Contains(CrewRestRecordEndpoints.MasterAppointmentRequired, await Refused(client, $"{path}/ledgers/{ledger.Id}/signatures", new CrewRestSignCommand(saved.Version, CrewRestRecordPolicy.Master), HttpStatusCode.Forbidden));
+        }
+        await As(master, masterAppointment);
         var view = await Read<CrewRestMonthView>(client, $"{path}/months?assignmentId={SeedVessel.Id}&month={monthText}");
         Assert.Equal(grid, view.Grid); Assert.Equal(1, view.ContentRevision); Assert.True(view.CanSignAsMaster); Assert.False(view.CanSignAsSeafarer);
         Assert.Equal(CrewRestRecordPolicy.Days(month), view.Days.Length);
@@ -53,6 +68,8 @@ public sealed partial class DirectoryWorkspaceTests
 
         // Master signs; the seafarer cannot sign as master, and the master cannot sign as the seafarer.
         var signed = await Accepted(client, $"{path}/ledgers/{ledger.Id}/signatures", new CrewRestSignCommand(saved.Version, CrewRestRecordPolicy.Master));
+        Assert.Contains((await Read<CrewRestMonthView>(client, $"{path}/months?assignmentId={SeedVessel.Id}&month={monthText}")).Signatures,
+            s => s.Role == CrewRestRecordPolicy.Master && s.Current && s.AuthorityId == masterAppointment.Id && s.AppointmentCurrent == true);
         Assert.Contains("already_signed", await Refused(client, $"{path}/ledgers/{ledger.Id}/signatures", new CrewRestSignCommand(saved.Version, CrewRestRecordPolicy.Master), HttpStatusCode.Conflict));
         Assert.Contains("separation_of_duties", await Refused(client, $"{path}/ledgers/{ledger.Id}/signatures", new CrewRestSignCommand(saved.Version, CrewRestRecordPolicy.Seafarer), HttpStatusCode.Forbidden));
         await As(seafarer);
@@ -61,6 +78,18 @@ public sealed partial class DirectoryWorkspaceTests
         await Accepted(client, $"{path}/ledgers/{ledger.Id}/signatures", new CrewRestSignCommand(saved.Version, CrewRestRecordPolicy.Seafarer));
         view = await Read<CrewRestMonthView>(client, $"{path}/months?assignmentId={SeedVessel.Id}&month={monthText}");
         Assert.Equal(2, view.Signatures.Count(s => s.Current)); Assert.False(view.CanSignAsSeafarer);
+        // The master signature names its appointment; the seafarer signature has none.
+        // (AppointmentCurrent is judged on the signer's server-provisioned appointments; this test host holds one membership, now the seafarer's.)
+        Assert.Contains(view.Signatures, s => s.Role == CrewRestRecordPolicy.Master && s.AuthorityId == masterAppointment.Id);
+        Assert.Contains(view.Signatures, s => s.Role == CrewRestRecordPolicy.Seafarer && s.AuthorityId == null && s.AppointmentCurrent == null);
+        await using (var db = Db())
+        {
+            var row = await db.CrewRestSignatures.AsNoTracking().SingleAsync(s => s.LedgerId == ledger.Id && s.Role == CrewRestRecordPolicy.Master, Ct);
+            Assert.Equal((masterAppointment.Id, masterAppointment.RoleId), (row.AuthorityId, row.AuthorityRoleId)); Assert.Equal(64, row.AuthorityHash?.Length);
+        }
+        // A master signature without its appointment is refused also below the application.
+        await using (var raw = Db())
+            await Assert.ThrowsAsync<Npgsql.PostgresException>(() => raw.Database.ExecuteSqlAsync($"""INSERT INTO crew."RestSignatures" ("TenantId","Id","VesselId","LedgerId","ContentRevision","Role","ActorId","SignerPersonId","SignedAt") SELECT "TenantId",{Guid.NewGuid()},"VesselId","LedgerId","ContentRevision"+1000,'MASTER',"ActorId","SignerPersonId","SignedAt" FROM crew."RestSignatures" WHERE "LedgerId"={ledger.Id} AND "Role"='MASTER'""", Ct));
 
         // Audited copies.
         using (var csv = await client.GetAsync($"/api/v1/{path}/ledgers/{ledger.Id}/export?format=csv", Ct))
@@ -98,7 +127,10 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("separation_of_duties", await Refused(client, $"{path}/exceptions/{exception.Id}/decision", new CrewRestExceptionDecisionCommand(requested.Version, CrewRestRecordPolicy.Approve, null), HttpStatusCode.Forbidden));
         await As(seafarer);
         Assert.Contains("separation_of_duties", await Refused(client, $"{path}/exceptions/{exception.Id}/decision", new CrewRestExceptionDecisionCommand(requested.Version, CrewRestRecordPolicy.Approve, null), HttpStatusCode.Forbidden));
-        await As(master);
+        // The appointment has ended since: the old master signature stays (history), and the view says the appointment is no longer current.
+        await As(master, ended);
+        Assert.Contains((await Read<CrewRestMonthView>(client, $"{path}/months?assignmentId={SeedVessel.Id}&month={monthText}")).Signatures,
+            s => s.Role == CrewRestRecordPolicy.Master && s.AuthorityId == masterAppointment.Id && s.AppointmentCurrent == false);
         var decided = await Accepted(client, $"{path}/exceptions/{exception.Id}/decision", new CrewRestExceptionDecisionCommand(requested.Version, CrewRestRecordPolicy.Approve, "FICTIONAL confirmed from the deck log"));
         Assert.Contains("invalid_transition", await Refused(client, $"{path}/exceptions/{exception.Id}/decision", new CrewRestExceptionDecisionCommand(decided.Version, CrewRestRecordPolicy.Reject, "FICTIONAL"), HttpStatusCode.Conflict));
         await using (var audit = Db())

@@ -40890,6 +40890,49 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/reporting/definitions/schedules/{id}/resume": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Starts a schedule the server paused (invalid owner or repeated failures). The owner, or a person with config.approve for another person's schedule. The next occurrence is after now.",
+        "operationId": "ReportScheduleResume",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportScheduleResumeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportScheduleDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/reporting/definitions/{id}/result": {
       "get": {
         "tags": [
@@ -85165,6 +85208,19 @@
           "signedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "authorityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "appointmentCurrent": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -126338,6 +126394,62 @@
           }
         }
       },
+      "PausedScheduleDto": {
+        "required": [
+          "scheduleId",
+          "definitionId",
+          "definitionName",
+          "ownerName",
+          "mine",
+          "pausedReason",
+          "pausedAt",
+          "consecutiveFailures",
+          "revision",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "definitionName": {
+            "type": "string"
+          },
+          "ownerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "pausedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consecutiveFailures": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        }
+      },
       "PaymentCommand": {
         "required": [
           "expectedVersion",
@@ -140239,7 +140351,9 @@
           "canExport",
           "dueRuns",
           "delivery",
-          "emailAddressVerified"
+          "emailAddressVerified",
+          "canResumeOthers",
+          "pausedSchedules"
         ],
         "type": "object",
         "properties": {
@@ -140282,6 +140396,15 @@
           },
           "emailAddressVerified": {
             "type": "boolean"
+          },
+          "canResumeOthers": {
+            "type": "boolean"
+          },
+          "pausedSchedules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PausedScheduleDto"
+            }
           }
         }
       },
@@ -140733,7 +140856,11 @@
           "lastRunAt",
           "revision",
           "version",
-          "emailDelivery"
+          "emailDelivery",
+          "pausedReason",
+          "pausedAt",
+          "consecutiveFailures",
+          "retryAt"
         ],
         "type": "object",
         "properties": {
@@ -140786,8 +140913,45 @@
           },
           "emailDelivery": {
             "type": "boolean"
+          },
+          "pausedReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pausedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "consecutiveFailures": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "retryAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
+      },
+      "ReportScheduleResumeCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
       },
       "ReportSourceDto": {
         "required": [

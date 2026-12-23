@@ -13861,6 +13861,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reporting/definitions/schedules/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts a schedule the server paused (invalid owner or repeated failures). The owner, or a person with config.approve for another person's schedule. The next occurrence is after now. */
+        post: operations["ReportScheduleResume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reporting/definitions/{id}/result": {
         parameters: {
             query?: never;
@@ -24835,6 +24852,9 @@ export interface components {
             signerIsYou: boolean;
             /** Format: date-time */
             signedAt: string;
+            /** Format: uuid */
+            authorityId?: null | string;
+            appointmentCurrent?: null | boolean;
         };
         CrewRestSignCommand: {
             /** Format: uint32 */
@@ -35030,6 +35050,24 @@ export interface components {
             password: null | string;
             org?: null | string;
         };
+        PausedScheduleDto: {
+            /** Format: uuid */
+            scheduleId: string;
+            /** Format: uuid */
+            definitionId: string;
+            definitionName: string;
+            ownerName: null | string;
+            mine: boolean;
+            pausedReason: string;
+            /** Format: date-time */
+            pausedAt: string;
+            /** Format: int32 */
+            consecutiveFailures: number;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+        };
         PaymentCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -38549,6 +38587,8 @@ export interface components {
             dueRuns: number;
             delivery: string;
             emailAddressVerified: boolean;
+            canResumeOthers: boolean;
+            pausedSchedules: components["schemas"]["PausedScheduleDto"][];
         };
         ReportDefinitionCommand: {
             /** Format: uuid */
@@ -38681,6 +38721,17 @@ export interface components {
             /** Format: uint32 */
             version: number;
             emailDelivery: boolean;
+            pausedReason: null | string;
+            /** Format: date-time */
+            pausedAt: null | string;
+            /** Format: int32 */
+            consecutiveFailures: number;
+            /** Format: date-time */
+            retryAt: null | string;
+        };
+        ReportScheduleResumeCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
         };
         ReportSourceDto: {
             id: string;
@@ -78461,6 +78512,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportDefinitionDto"];
+                };
+            };
+        };
+    };
+    ReportScheduleResume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportScheduleResumeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportScheduleDto"];
                 };
             };
         };

@@ -85,6 +85,11 @@ public sealed class CrewRestSignature : ITenantEntity
     public Guid ActorId { get; set; }
     // The person the signing account is linked to (approved HR link) at the moment of signing.
     public Guid SignerPersonId { get; set; }
+    // MASTER only (MLC A2.3.12): the appointment of the signer at the moment of signing, a current Master appointment for this vessel
+    // (CrewAuthorityResolver, server-provisioned). A later end of the appointment leaves the signature as it was; the reference shows which appointment signed.
+    public Guid? AuthorityId { get; set; }
+    public Guid? AuthorityRoleId { get; set; }
+    public string? AuthorityHash { get; set; }
     public DateTimeOffset SignedAt { get; set; }
 }
 
@@ -248,7 +253,7 @@ internal static class CrewPlanningStorage
             b.HasIndex(x => new { x.TenantId, x.LedgerId, x.ContentRevision, x.Role }).IsUnique();
             b.HasOne<CrewDutyLedger>().WithMany().HasForeignKey(x => new { x.TenantId, x.LedgerId, x.VesselId })
                 .HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
-            b.Property(x => x.Role).HasMaxLength(16);
+            b.Property(x => x.Role).HasMaxLength(16); b.Property(x => x.AuthorityHash).HasMaxLength(64);
         });
         model.Entity<CrewRestException>(b => {
             b.ToTable("RestExceptions", "crew", t => t.HasCheckConstraint("CK_CrewRestException_Values", In("State", CrewRestRecordPolicy.ExceptionStates) + " AND " + In("Basis", CrewRestRecordPolicy.ExceptionBases) +

@@ -5917,7 +5917,10 @@
       "code_field_policy_denied": "La regola delle posizioni della nave non consente ora questa posizione.",
       "sr_PERIOD_TOO_LONG": "Il periodo è più lungo di quanto copre la verifica (366 giorni).",
       "sr_WORK_REST": "È registrata una violazione delle ore di riposo.",
-      "ruleApproved": "Il controllo usa la regola di riposo approvata della compagnia. Senza un registro completo e verificato il risultato resta sconosciuto."
+      "ruleApproved": "Il controllo usa la regola di riposo approvata della compagnia. Senza un registro completo e verificato il risultato resta sconosciuto.",
+      "rr_masterAppointment": "La firma del comandante è accettata solo da una persona con una nomina di comandante valida per questa nave; viene registrata con tale nomina.",
+      "rr_appointment": "nomina",
+      "rr_appointmentEnded": "la nomina è terminata in seguito; la firma resta valida"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisiti con fonte, edizione, applicabilità, controllo e verifica. La pagina non contiene testo di legge e non esprime un giudizio di conformità.",
@@ -7939,7 +7942,10 @@
       "mi_count_method": "Scelga come si contano le 24 ore e inserisca l'indicazione della bandiera, una volta ciascuna.",
       "ar_REST_SHORTEST_PERIOD_HOURS": "Periodo più breve che conta come riposo (ore)",
       "mi_shortest_period": "Inserisci una sola volta il periodo più breve che conta come riposo, da 1 a 6 ore.",
-      "restShortestHint": "Inserisci anche il periodo più breve che conta come riposo, da 1 a 6 ore. La norma A2.3 della MLC 2006 dice che le brevi pause non sono riposo, ma non indica una durata: il numero è una scelta della compagnia, non un valore di legge citato. Ogni periodo più breve conta come lavoro in tutti i controlli. Le indicazioni della bandiera riguardano anche questa scelta."
+      "restShortestHint": "Inserisci anche il periodo più breve che conta come riposo, da 1 a 6 ore. La norma A2.3 della MLC 2006 dice che le brevi pause non sono riposo, ma non indica una durata: il numero è una scelta della compagnia, non un valore di legge citato. Ogni periodo più breve conta come lavoro in tutti i controlli. Le indicazioni della bandiera riguardano anche questa scelta.",
+      "kind_REPORT_SCHEDULE_RULE": "Regola di pausa delle pianificazioni dei report",
+      "pauseAfter": "Errori consecutivi prima della pausa",
+      "pauseHint": "Un report pianificato che fallisce questo numero di volte di seguito va in pausa; il proprietario o una persona autorizzata lo riavvia. Senza una regola approvata si usa 5."
     },
     "HrRule_tsx_copy": {
       "settings": "Impostazioni",
@@ -10258,7 +10264,19 @@
       "deliveryErr_address_unavailable": "nessuna e-mail verificata",
       "deliveryErr_rejected": "rifiutato dal server di posta",
       "deliveryErr_exhausted": "tentativi esauriti",
-      "err_owner_unavailable": "Il proprietario della pianificazione non ha più un account attivo"
+      "err_owner_unavailable": "Il proprietario della pianificazione non ha più un account attivo",
+      "resume": "Riavvia",
+      "resumed": "La pianificazione è stata riavviata; la prossima esecuzione è successiva ad adesso.",
+      "pausedBecause": "In pausa perché",
+      "failuresInRow": "Errori consecutivi",
+      "retryAt": "prossimo tentativo {date}",
+      "pausedSchedules": "Pianificazioni messe in pausa dal server",
+      "pausedSchedulesHint": "Pianificazioni il cui proprietario non è più valido o che fallivano ripetutamente. Un report riavviato viene sempre prodotto con i diritti attuali del proprietario.",
+      "pausedAt": "In pausa dal",
+      "pause_owner_unavailable": "Il proprietario non ha un account attivo",
+      "pause_owner_permission_lost": "Il proprietario ha perso il diritto sulla fonte",
+      "pause_owner_email_unverified": "Il proprietario non ha un'e-mail verificata",
+      "pause_repeated_failures": "Errori ripetuti"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Le mie attività",
