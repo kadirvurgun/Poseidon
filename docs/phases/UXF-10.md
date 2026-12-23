@@ -26,6 +26,7 @@ Kaynak: kullanıcı 23.12.2026 ("ekranlarda hâlâ grid ve buton düzeni olmayan
 - **Bildirim yükseltme kuralları** (`NotificationEscalationRule`; List/Options/Get/Create/Update/Delete): kiracı filtresi, CSRF, Idempotency-Key, sürüm kontrolü, hedef doğrulama
   (sistem rolü, yayınlanmış emekli olmayan rol veya aktif kişi; kişi id ile doğrulanır). Yönetim yetkisi olmayan okuyucu kişi hedefinin adını/id'sini görmez; kişi sütunu CSV'ye çıkmaz.
   Sentetik seed: kiracı başına 2 pasif FICTIONAL kural. Ekran: Ayarlar › Tanımlar › Bildirim yükseltme kuralları (`/app/notification-escalation`), ortak grid + RecordForm.
+  **Güncelleme (FINAL-CLEANUP-20261223):** motor artık bakım ailesi kurallarını okur; ayrıntı `docs/phases/FINAL-CLEANUP-20261223.md`. Eski sınır metni:
   **Sınır:** bildirim motoru bu kuralları OKUMAZ (yanıtlarda `engineReadsRules=false`, sayfa bunu yazar); otomatik yükseltme işletmecinin onaylı `Notifications:Rules`
   yapılandırmasından sürer. Motor bağı ayrı, insan onaylı bir iş olmalı.
 - Migration `20261223092849_Uxf10RoleRetireAndEscalationRules`; S1 777/731/766 (+4 kritik); endpoint-profile, OpenAPI, `generate:api` güncel.

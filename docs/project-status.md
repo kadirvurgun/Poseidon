@@ -1,5 +1,8 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## FINAL-CLEANUP-20261223 — Bildirim yükseltme kuralları motora bağlandı, yardım başlığı, eski kod kataloğu çevirileri; yerel alt paket (23.12.2026)
+- Motor yürürlükteki bakım ailesi kurallarını okur: işletmeci yolu olmayan Açık bildirim bekleme süresi dolunca kuraldaki role/kişiye bir kez yükseltilir (denetimli, kiracıya kapalı); kullanılamayan hedef görünür "TargetUnavailable" olarak kaydedilir. "Mobil görevlerim" yardım başlığı menüyle aynı (17 dil). Eski kod kataloğunda EN kalan 98 anahtar 14 dile çevrildi + koruma testi. Bağımsız QA ACCEPT_WITH_FIXES, bulgular düzeltildi. Ayrıntı: `docs/phases/FINAL-CLEANUP-20261223.md`.
+
 ## UXF-10 — İş akışı panel formları, kalan gridler, nozzle form deseni, rol emekliye ayırma, bildirim yükseltme kuralları; yerel alt paket (23.12.2026)
 - Sertifika/gemi/mürettebat/römorkör panel formları RecordFormActions + useFormAttempt; CrewSelfService, RiskStarters, ConfidentialReporting ortak grid (CSV yok); nozzle formları CheckedForm; TenantRoleRetire ve bildirim yükseltme kuralı tanımları (motor okumaz). Bağımsız QA ACCEPT_WITH_FIXES, 7 minor düzeltildi. Ayrıntı: `docs/phases/UXF-10.md`.
 
