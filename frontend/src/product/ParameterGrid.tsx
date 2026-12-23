@@ -8,6 +8,7 @@ import { EnterpriseField, EnterprisePagination, EnterpriseSearchField, Enterpris
 import { inventoryStatuses, type Inventory, type InventoryItem } from './parameter-api'
 import { defaultApplicable, formatDefault, formatValue, groupLabel, groupOf, groupOptions, parameterDescription, parameterName, unitLabel } from './parameter-catalog'
 import { RiskBadge, word, type Copy } from './parameter-view'
+import { TechnicalDetails } from '../components/TechnicalDetails'
 
 // UXF-03 (PO UAT 21.12.2026): the parameter list is a grid. The module group is chosen in a combobox at the top; every row
 // shows the business name (technical key small), a plain description, the current value, the default, the unit and the last
@@ -124,13 +125,13 @@ export function ParameterGrid({ t, lang, inventory, query, move, selected, compa
 }
 
 /** Plain-language header of the detail panel: name, description, group, current and default value; the key is secondary. */
-export function ParameterSummary({ item, t, lang, move }: { item: InventoryItem; t: Copy; lang: AppLocale; move: Move }) {
+export function ParameterSummary({ item, t, lang, move, heading = true }: { item: InventoryItem; t: Copy; lang: AppLocale; move: Move; heading?: boolean }) {
   const u = uxCopy[lang], description = parameterDescription(item.key, lang)
   const typeWord = item.valueType === 'INTEGER' || item.valueType === 'BOOLEAN' || item.valueType === 'REVISION_REF' || item.valueType === 'ENUM' ? word(u as unknown as Copy, 'type_' + item.valueType) : u.type_other
   const why = item.status === 'OWNER_SCREEN' ? u.whyNotEditable_OWNER_SCREEN : item.status === 'NOT_IMPLEMENTED' ? u.whyNotEditable_NOT_IMPLEMENTED : !item.writable ? u.whyNotEditable_READ_ONLY : null
   return <section aria-label={u.summary} className="parameter-summary" data-summary={item.key}>
-    <h2>{parameterName(item.key, lang)} {item.risk && <RiskBadge t={t} risk={item.risk}/>}</h2>
-    <p className="definition-grid__meta"><span>{u.technicalKey}: </span><bdi dir="ltr">{item.key}</bdi></p>
+    {/* PO6-B: the drawer already carries the name; the key is support detail under "Technical details". */}
+    {heading ? <h2>{parameterName(item.key, lang)} {item.risk && <RiskBadge t={t} risk={item.risk}/>}</h2> : item.risk && <p><RiskBadge t={t} risk={item.risk}/></p>}
     {description && <p data-description="true">{description}</p>}
     <dl className="parameter-facts">
       <div><dt>{u.group}</dt><dd>{groupLabel(groupOf(item), lang)}</dd></div>
@@ -142,5 +143,6 @@ export function ParameterSummary({ item, t, lang, move }: { item: InventoryItem;
     </dl>
     {item.risk === 'SAFETY' && item.sourceDefault !== null && item.writable && <p role="note" data-state="safety-default">{u.safetyDefaultNote}</p>}
     {why && <p role="note" data-state="why-not-editable">{u.readOnlyNote} {why}</p>}
+    <TechnicalDetails language={lang}>{u.technicalKey}: <bdi dir="ltr"><code>{item.key}</code></bdi></TechnicalDetails>
   </section>
 }

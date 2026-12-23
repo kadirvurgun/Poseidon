@@ -45,6 +45,12 @@ public static partial class ParameterEndpoints
         _ => null
     };
 
+    // PO6-B (PO UAT 23.12.2026, "Okunamayan tanım sayısı: 1"): account.invite_hours is in the UXF-03 tenant settings registry, but
+    // the invitation lifetime is still read from the user administration record (MembershipInvitationEndpoints, USER-ADMIN-03).
+    // A registered key with an owner screen was sent as IMPLEMENTED + managedAt, which the client contract rejects (managedAt
+    // only with OWNER_SCREEN), so the definition was set aside as unreadable. The value has one owner: its own screen.
+    private static readonly HashSet<string> OwnedByScreen = new(StringComparer.Ordinal) { "account.invite_hours" };
+
     private static void MapScreens(RouteGroupBuilder g)
     {
         g.MapGet("/parameter-inventory", InventoryList).WithName("ListParameterInventory").Produces<ParameterInventoryDto>()
@@ -73,8 +79,8 @@ public static partial class ParameterEndpoints
             .ToDictionaryAsync(r => r.Key, StringComparer.Ordinal, ct);
         foreach (var row in Inventory.Value)
         {
-            var registered = ParameterRegistry.Find(row.Key);
             var managed = ManagedAt(row.Key, actor);
+            var registered = OwnedByScreen.Contains(row.Key) ? null : ParameterRegistry.Find(row.Key);
             var state = registered == null ? managed != null ? "OWNER_SCREEN" : "NOT_IMPLEMENTED" : "NOT_AUTHORIZED";
             ParameterEffectiveSummaryDto? effective = null;
             if (registered != null && canResolve)

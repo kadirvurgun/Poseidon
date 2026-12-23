@@ -273,7 +273,8 @@ public static partial class ParameterEndpoints
         var now = ParameterValuePolicy.Micro(http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow());
         if (command!.ExpectedVersion == null || command.DefinitionVersion == null) return await Fail(http, "ParameterCommand", 400, "invalid_request");
         var definition = ParameterRegistry.Find(command.Key);
-        if (definition == null) return await Fail(http, "ParameterCommand", 404, "resource_not_found");
+        // PO6-B: a value owned by its own screen (account.invite_hours) is never proposed through the generic registry.
+        if (definition == null || OwnedByScreen.Contains(definition.Key)) return await Fail(http, "ParameterCommand", 404, "resource_not_found");
         var (proposal, errors) = ParameterValuePolicy.Propose(definition, command.DefinitionVersion.Value, command.ScopeKind, command.Applicability,
             command.ValueMode, command.Value, command.EffectiveFrom, command.EffectiveTo, command.Reason, now);
         // An exact retry is judged at its original acceptance instant, so an elapsed effectiveFrom

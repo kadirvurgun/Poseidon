@@ -72,6 +72,20 @@ it('sets one broken definition aside for review instead of failing the whole pag
   expect(decoded.items.every(i => i.managedAt === null || /^\/app\//.test(i.managedAt))).toBe(true)
 })
 
+// PO6-B (PO UAT 23.12.2026, "Okunamayan tanım sayısı: 1"): account.invite_hours joined the registered tenant settings (UXF-03) while
+// its owner screen (user administration) stayed. The server then sent IMPLEMENTED together with managedAt, a combination the client
+// contract rejects, and the definition was set aside. The server now keeps the value with its one owner (OWNER_SCREEN).
+it('reproduces the one unreadable definition of the UAT and reads every definition with the corrected projection', () => {
+  const registered = { writable: true, state: 'EVALUATED', effective: unconfigured(['NO_APPROVED_VALUE_AT_SCOPE', 'APPROVED_PRODUCT_DEFAULT']) }
+  const before = serverPayload()
+  before.items = before.items.map(i => i.key === 'account.invite_hours' ? { ...i, status: 'IMPLEMENTED', writable: registered.writable, effectiveState: registered.state,
+    effective: { ...registered.effective, status: 'RESOLVED', value: 24, sourceScope: 'GLOBAL', fallbackUsed: true } as never } : i)
+  expect(decodeInventory(before).unreadable).toEqual(['account.invite_hours'])
+  const after = decodeInventory(serverPayload())
+  expect(after.unreadable).toEqual([])
+  expect(after.items.find(i => i.key === 'account.invite_hours')).toMatchObject({ status: 'OWNER_SCREEN', writable: false, managedAt: '/app/user-admin' })
+})
+
 it('still refuses a payload in which nothing is readable or keys repeat', () => {
   const payload = serverPayload()
   expect(() => decodeInventory({ ...payload, items: payload.items.map(i => ({ ...i, status: 'SOMETHING_ELSE' })) })).toThrow()
