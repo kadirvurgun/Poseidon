@@ -15,6 +15,17 @@ public static class ReportColumnLabels
         ["certificateNumber"] = ("Certificate number", "Sertifika numarası"), ["issueDate"] = ("Issue date", "Düzenleme tarihi"), ["expiryDate"] = ("Expiry date", "Bitiş tarihi"),
         ["dateState"] = ("Date state", "Tarih durumu"), ["verification"] = ("Verification", "Doğrulama"), ["eventNo"] = ("Event number", "Olay numarası"),
         ["action"] = ("Action", "Aksiyon"), ["actionKind"] = ("Action kind", "Aksiyon türü"), ["dueDate"] = ("Due date", "Termin tarihi"), ["dueState"] = ("Due state", "Termin durumu"),
+        // NP-10 standard report columns.
+        ["job"] = ("Job", "İş"), ["dueMeter"] = ("Due meter reading", "Termin sayaç değeri"), ["criticality"] = ("Criticality", "Kritiklik"),
+        ["postponement"] = ("Postponement", "Erteleme"), ["observation"] = ("Meter observation", "Sayaç gözlemi"), ["assignmentFrom"] = ("Assignment start", "Görev başlangıcı"),
+        ["assignmentTo"] = ("Assignment end", "Görev bitişi"), ["endorsementExpiry"] = ("Endorsement expiry", "Onay belgesi bitişi"), ["training"] = ("Training", "Eğitim"),
+        ["requirement"] = ("Requirement", "Gereklilik"), ["plannedDate"] = ("Planned date", "Planlanan tarih"), ["state"] = ("State", "Durum"),
+        ["completedOn"] = ("Completed on", "Tamamlanma tarihi"), ["jobNumber"] = ("Job number", "İş numarası"), ["jobType"] = ("Job type", "İş türü"),
+        ["startedAt"] = ("Start", "Başlangıç"), ["endedAt"] = ("End", "Bitiş"), ["durationMinutes"] = ("Duration (min)", "Süre (dk)"),
+        ["downtimeType"] = ("Downtime type", "Duruş türü"), ["declaredMinutes"] = ("Declared duration (min)", "Beyan edilen süre (dk)"), ["lossOfHire"] = ("Loss of hire", "Kira kaybı"),
+        ["closureState"] = ("Closure state", "Kapanış durumu"), ["reviewNo"] = ("Review number", "Gözden geçirme numarası"), ["kind"] = ("Kind", "Tür"),
+        ["periodFrom"] = ("Period start", "Dönem başlangıcı"), ["periodTo"] = ("Period end", "Dönem bitişi"), ["meetings"] = ("Meetings", "Toplantılar"),
+        ["decisions"] = ("Decisions", "Kararlar"), ["commitments"] = ("Commitments", "Taahhütler"),
         ["count"] = ("Number of records", "Kayıt sayısı"),
     };
     public static IReadOnlyCollection<string> Known => [.. Labels.Keys];

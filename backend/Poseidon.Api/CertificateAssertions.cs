@@ -39,8 +39,9 @@ public static class CertificateAssertions
     private static string Hash(CertificateAssertionAuthority g,TrustedActor actor)=>RegisterStorage.Hash(Snapshot(g,actor));
     private static string BindingHash(CertificateAssertionAuthority g,Guid actor,Guid tenant)=>RegisterStorage.Hash(JsonSerializer.Serialize(new{
         actor,tenant,g.Id,g.VesselId,g.CertificateId,g.RoleId,g.Duty,g.SourceVersion,g.AssignmentReference},CertificateReader.Json));
-    internal static bool AssertionAuthorityCurrent(HttpContext h,CertificateVerificationDto verification,Guid vessel) {
-        var members=h.RequestServices.GetRequiredService<FederationSettings>().People(CertificateEndpoints.Actor(h)?.TenantId??Guid.Empty).Where(m=>m.ActorId==verification.ActorId).Take(2).ToArray();
+    // NP-10: tenant is the trusted actor's tenant when the caller already holds it (a scheduled report runs without a signed-in request).
+    internal static bool AssertionAuthorityCurrent(HttpContext h,CertificateVerificationDto verification,Guid vessel,Guid? tenant=null) {
+        var members=h.RequestServices.GetRequiredService<FederationSettings>().People(tenant??CertificateEndpoints.Actor(h)?.TenantId??Guid.Empty).Where(m=>m.ActorId==verification.ActorId).Take(2).ToArray();
         if(members.Length!=1 || members[0].ActorKind!="Human")return false;
         var member=members[0];var roles=ActorResolver.TrustedRoleContext(member.RoleReferences);var now=CertificateEndpoints.Now(h);
         var configured=member.CertificateAssertionAuthorities??[];if(configured.Length>256)return false;
@@ -71,7 +72,7 @@ public static class CertificateAssertions
         return records.Select(row=> {
             var e=assertions.SingleOrDefault(e=>e.CertificateId==row.Id && e.CertificateRevision==row.Revision && e.CertificateVersion==row.Version);
             if(e==null || row.Scope!="Vessel" || row.Content.Document is not{} file || e.FileId!=file.Id || e.FileRevision!=file.Revision || e.Checksum!=file.Checksum)return row;
-            var dto=Dto(e,false);var current=row.CurrentRevision && heads.Any(head=>head.CertificateId==row.Id && head.Revision==e.Revision) && AssertionAuthorityCurrent(h,dto,row.VesselId) && (e.State!="Verified" || counts(e.ActorId,writers[row.Id]));
+            var dto=Dto(e,false);var current=row.CurrentRevision && heads.Any(head=>head.CertificateId==row.Id && head.Revision==e.Revision) && AssertionAuthorityCurrent(h,dto,row.VesselId,actor.TenantId) && (e.State!="Verified" || counts(e.ActorId,writers[row.Id]));
             return row with{Verification=dto with{Current=current,Blockers=current?["LEGAL_TRANSITION_SOURCE_UNAVAILABLE"]:["RECORDED_ASSERTION_NOT_CURRENT","LEGAL_TRANSITION_SOURCE_UNAVAILABLE"]}};
         }).ToArray();
     }

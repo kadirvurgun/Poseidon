@@ -11,7 +11,8 @@ namespace Poseidon.Api;
 public sealed record StandardReportDto(string Id, string DatasetState, string[] Columns, string[] Filters, string? PeriodField, int? DefaultPeriodDays, string OwnerModule, string Source);
 public sealed record StandardReportListDto(string ContractVersion, StandardReportDto[] Items, DashboardVesselDto[] Vessels, bool CanExport);
 // A null cell is UNKNOWN (not recorded). A column named in Withheld exists but current access hides it.
-public sealed record StandardReportRowDto(Guid VesselId, Guid SourceId, string?[] Cells, string[] Withheld);
+// VesselId null: a row of no vessel (an office training item, a company management review).
+public sealed record StandardReportRowDto(Guid? VesselId, Guid SourceId, string?[] Cells, string[] Withheld);
 // Vessels in scope = Read + NotCollected (no record in the dataset) + Unreadable. Partial: at least one read vessel also
 // holds records the actor may not see (existence only).
 public sealed record StandardReportCoverageDto(int Vessels, int Read, int NotCollected, int Unreadable, bool Partial);
@@ -19,8 +20,8 @@ public sealed record StandardReportResultDto(string ContractVersion, string Repo
     StandardReportRowDto[] Rows, int Total, int Offset, int Limit, bool HasMore, StandardReportCoverageDto Coverage, string Basis);
 
 // SCREENS-REPORTS, 55.01 RPT 01/04 and paragraph:1184-1185: read-only library of the fixed standard reports, one table view
-// per active report and its CSV copy. The designer, stored runs, schedules, XLSX and PDF of 55.01 are not implemented.
-public static class StandardReportEndpoints
+// per active report and its CSV copy. NP-10: STD-04/06/07/08/09/10 read their owning modules (StandardReportDatasets.cs).
+public static partial class StandardReportEndpoints
 {
     public const string ContractVersion = "standard-reports.v1", Basis = "DECLARED_UNVERIFIED";
     private const string ReadAction = "StandardReportRead", ExportAction = "StandardReportExport";
@@ -52,7 +53,7 @@ public static class StandardReportEndpoints
         if (h.Request.Query.Count != 0) return await MetricEndpoints.Fail(h, ReadAction, 400, "invalid_query");
         var actor = MetricEndpoints.Actor(h);
         if (actor?.CanRead != true) return await MetricEndpoints.Fail(h, ReadAction, 403, "permission_denied");
-        var items = StandardReports.All.Where(r => StandardReports.Permits(r, actor.Permissions))
+        var items = StandardReports.All.Where(r => Readable(r, actor))
             .Select(r => new StandardReportDto(r.Id, r.DatasetState, r.Columns, r.Filters, r.PeriodField, r.DefaultPeriodDays, r.OwnerModule, r.Source)).ToArray();
         // Vessel filter options: only vessels of the current scope, bounded like every report population.
         var vessels = (await MetricEndpoints.Vessels(actor.Scope(db.Vessels.AsNoTracking()), h.RequestAborted)).Take(MetricRegistry.MaxSourceVessels)
@@ -88,7 +89,7 @@ public static class StandardReportEndpoints
         var report = StandardReports.Find(reportId);
         if (report == null) return await MetricEndpoints.Fail(h, action, 404, "resource_not_found");
         var actor = MetricEndpoints.Actor(h);
-        if (actor?.CanRead != true || !StandardReports.Permits(report, actor.Permissions) || export && !CanExport(actor))
+        if (actor?.CanRead != true || !Readable(report, actor) || export && !CanExport(actor))
             return await MetricEndpoints.Fail(h, action, 403, "permission_denied");
         if (report.DatasetState != StandardReports.Active) return await MetricEndpoints.Fail(h, action, 409, "report_dataset_not_active");
         if (Parse(h, report, export) is not { } query) return await MetricEndpoints.Fail(h, action, 400, "invalid_query");
@@ -136,7 +137,10 @@ public static class StandardReportEndpoints
             if (vessels.Length > MetricRegistry.MaxSourceVessels) loaded = new([], new(vessels.Length, 0, 0, 0, false), true);
             else if (report.Id == StandardReports.CertificateDates) loaded = await Certificates(h, db, actor, reader, vessels, query, today, ct);
             else if (report.Id == StandardReports.SafetyActions) loaded = await Actions(reader, vessels, query, today);
-            else loaded = await Fleet(db, actor, vessels, ct);
+            else if (report.Id == StandardReports.FleetInventory) loaded = await Fleet(db, actor, vessels, ct);
+            // NP-10: the owning module's own reading gate is checked again here (a saved or scheduled report reaches this without the list).
+            else if (!Readable(report, actor)) return new(null, asOf, 403, "permission_denied");
+            else loaded = await Dataset(report.Id, new(h, db, actor, vessels, query.Vessel, query.From, query.To, today, asOf, ct));
         }
         finally
         {

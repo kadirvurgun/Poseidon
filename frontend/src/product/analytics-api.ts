@@ -79,7 +79,8 @@ export function decodeReportLibrary(x: unknown): ReportLibrary {
 }
 
 function decodeRow(r: unknown, columns: string[]) {
-  if (!object(r) || !exact(r, ['vesselId', 'sourceId', 'cells', 'withheld']) || !isGuid(r.vesselId) || !isGuid(r.sourceId) || !Array.isArray(r.cells) || !names(r.withheld)) fail()
+  // NP-10: a row of no vessel (office training item, company management review) carries vesselId null.
+  if (!object(r) || !exact(r, ['vesselId', 'sourceId', 'cells', 'withheld']) || !(r.vesselId === null || isGuid(r.vesselId)) || !isGuid(r.sourceId) || !Array.isArray(r.cells) || !names(r.withheld)) fail()
   const cells = r.cells as unknown[]
   // A withheld column never carries a value.
   if (cells.length !== columns.length || !cells.every(cell => cell === null || typeof cell === 'string') ||

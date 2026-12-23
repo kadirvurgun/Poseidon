@@ -17,31 +17,42 @@ public sealed record ReportDefinitionCommand([property: JsonRequired] Guid Id, u
 public sealed record ReportArchiveCommand([property: JsonRequired] uint ExpectedVersion);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ReportScheduleCommand([property: JsonRequired] Guid Id, [property: JsonRequired] Guid DefinitionId, uint? ExpectedVersion, [property: JsonRequired] string Cadence,
-    [property: JsonRequired] int MinuteOfDay, int? Weekday, int? MonthDay, [property: JsonRequired] bool Active);
+    [property: JsonRequired] int MinuteOfDay, int? Weekday, int? MonthDay, [property: JsonRequired] bool Active, bool? EmailDelivery = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ReportRunCommand([property: JsonRequired] Guid Id);
 
 public sealed record ReportSourceDto(string Id, string[] Columns, string? PeriodField);
-public sealed record ReportScheduleDto(Guid Id, string Cadence, int MinuteOfDay, int? Weekday, int? MonthDay, bool Active, DateTimeOffset NextRunAt, DateTimeOffset? LastRunAt, long Revision, uint Version);
+public sealed record ReportScheduleDto(Guid Id, string Cadence, int MinuteOfDay, int? Weekday, int? MonthDay, bool Active, DateTimeOffset NextRunAt, DateTimeOffset? LastRunAt, long Revision, uint Version,
+    bool EmailDelivery);
 public sealed record ReportDefinitionDto(Guid Id, string Name, string SourceReportId, ReportDesign Design, string[] SharedRoles, bool Mine, string State, long Revision, uint Version,
     DateTimeOffset SavedAt, bool SourceAvailable, ReportScheduleDto? Schedule);
+// Delivery: EMAIL when this server can send e-mail, IN_APP_ONLY otherwise. EmailAddressVerified: the reader has a verified sign-in e-mail (the only
+// address a scheduled report can be sent to); the address itself is never returned.
 public sealed record ReportCenterDto(ReportSourceDto[] Sources, ReportDefinitionDto[] Definitions, DashboardVesselDto[] Vessels, string[] Roles, bool CanShare, bool CanExport,
-    int DueRuns, string Delivery);
+    int DueRuns, string Delivery, bool EmailAddressVerified);
 public sealed record ReportDesignRowDto(string?[] Cells, string[] Withheld);
 public sealed record ReportDesignResultDto(Guid DefinitionId, DateTimeOffset AsOf, DateOnly? From, DateOnly? To, string[] Columns, bool Grouped, ReportDesignRowDto[] Rows, int Total,
     int Offset, int Limit, bool HasMore, StandardReportCoverageDto Coverage, string Basis);
-public sealed record ReportRunDto(Guid Id, Guid DefinitionId, string? DefinitionName, string Trigger, DateTimeOffset? DueAt, DateTimeOffset ProducedAt, string State, string? FailureCode, int RowCount);
+// DeliveryState null: no e-mail was asked for this run; otherwise PENDING, SENT, FAILED (DeliveryFailureCode) or NOT_CONFIGURED.
+public sealed record ReportRunDto(Guid Id, Guid DefinitionId, string? DefinitionName, string Trigger, DateTimeOffset? DueAt, DateTimeOffset ProducedAt, string State, string? FailureCode, int RowCount,
+    string? DeliveryState, string? DeliveryFailureCode);
 public sealed record ReportInboxDto(ReportRunDto[] Items, int DueRuns, string Delivery);
 public sealed record ReportRunDetailDto(ReportRunDto Run, ReportDesignResultDto? Result);
 
 // v6 report-builder / saved-reports / scheduled-reports (Raporlar design: "Rapor yalnız kişinin görme yetkisi olan kayıtları içerir; paylaşılan
 // raporda da her alıcı kendi yetkisi kadarını görür"). Data sources are the active standard reports the reader may read; every evaluation goes
-// through StandardReportEndpoints.Evaluate with the reader's own scope. E-mail delivery is not configured: a schedule fills the owner's in-app
-// "ready reports" box, and only when the owner asks for the due runs (no background job runs a report with stored rights).
+// through StandardReportEndpoints.Evaluate with the reader's own scope. NP-10: a schedule fills the owner's in-app "ready reports" box on the server's
+// own schedule (ReportScheduleWorker, the owner's CURRENT rights; no stored rights) or when the owner asks for the due runs, and optionally e-mails
+// the owner's own verified address (report name, time, row count and a link; no rows).
 public static class ReportDesignEndpoints
 {
     private const string Read = "ReportDefinitionRead", Command = "ReportDefinitionCommand", Export = "ReportDefinitionExport";
-    public const string Delivery = "IN_APP_ONLY";
+    internal static bool EmailConfigured(IServiceProvider services) => services.GetServices<INoticeChannel>().SingleOrDefault(c => c.Code == DueNoticePolicy.Email) is { Configured: true };
+    private static string Delivery(HttpContext h) => EmailConfigured(h.RequestServices) ? ReportDesignPolicy.DeliveryEmail : ReportDesignPolicy.DeliveryInAppOnly;
+    // The reader's verified sign-in e-mail of an active account (the same rule as the reminder e-mail): the only address a report goes to.
+    internal static async Task<string?> OwnerAddress(PoseidonDbContext db, Guid owner, CancellationToken ct) =>
+        await db.LocalCredentials.AsNoTracking().Where(c => c.AccountId == owner && c.Status == "Active" && c.EmailVerifiedAt != null).Select(c => c.Email).SingleOrDefaultAsync(ct) is { } email &&
+        InvitationDeliveryPolicy.ValidEmail(email) ? email : null;
     private static readonly JsonSerializerOptions Json = RiskCommands.Json;
     private sealed record Stored(string[] Columns, bool Grouped, ReportDesignRowDto[] Rows, StandardReportCoverageDto Coverage, DateTimeOffset AsOf, DateOnly? From, DateOnly? To);
 
@@ -82,9 +93,9 @@ public static class ReportDesignEndpoints
         inbox.MapGet("", (HttpContext h, PoseidonDbContext db) => Inbox(h, db)).WithName("ReportInboxRead").Produces<ReportInboxDto>();
         inbox.MapGet("/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => RunDetail(id, h, db)).WithName("ReportRunRead").Produces<ReportRunDetailDto>();
         inbox.MapPost("/due", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<ReportRunCommand>(h, db, "ReportDueRunsProduce", Command, false, null, null, (a, _) => CanWrite(a),
-                c => c.Id, c => ProduceDue(c, h), async (db2, a, _, _, ct) => await InboxDto(db2, a, RiskCommands.Now(h), ct)))
+                c => c.Id, c => ProduceDue(c, h), async (db2, a, _, _, ct) => await InboxDto(db2, a, RiskCommands.Now(h), Delivery(h), ct)))
             .WithName("ReportDueRunsProduce").Accepts<ReportRunCommand>("application/json").Produces<ReportInboxDto>()
-            .WithSummary("Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; e-mail delivery is not configured.");
+            .WithSummary("Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; the server also produces them on its own schedule. A run of an e-mailed schedule records its delivery state.");
     }
 
     // ---- Commands --------------------------------------------------------------------------------------------------------
@@ -94,7 +105,7 @@ public static class ReportDesignEndpoints
         if (cmd.Id == Guid.Empty) return RiskOutcome.Fail(400, "invalid_request");
         if (ReportDesignPolicy.Errors(cmd.Name, cmd.Design, source, cmd.SharedRoles, MembershipRoleBundles.Codes) is { Count: > 0 } errors) return RiskOutcome.Invalid(errors);
         // A source the author cannot read is refused like a missing one: the author would not see what the report shows.
-        if (!StandardReports.Permits(source!, c.Actor.Permissions)) return RiskOutcome.Invalid(new() { ["sourceReportId"] = ["report_source_unavailable"] }, 422, "report_source_unavailable");
+        if (!StandardReportEndpoints.Readable(source!, c.Actor)) return RiskOutcome.Invalid(new() { ["sourceReportId"] = ["report_source_unavailable"] }, 422, "report_source_unavailable");
         if (cmd.Design.VesselId is { } vessel && !await RiskCommands.Vessels(c.Db, c.Actor, vessel).AnyAsync(c.Ct)) return RiskOutcome.Invalid(new() { ["design.vesselId"] = ["unknown_code"] });
         var row = await c.Db.ReportDefinitions.SingleOrDefaultAsync(d => d.Id == cmd.Id, c.Ct);
         if (row == null ? cmd.ExpectedVersion != null : row.OwnerId != c.Actor.Id ? true : row.Version != cmd.ExpectedVersion)
@@ -150,6 +161,8 @@ public static class ReportDesignEndpoints
         }
         else row.Revision++;
         row.Cadence = cmd.Cadence; row.MinuteOfDay = cmd.MinuteOfDay; row.Weekday = cmd.Weekday; row.MonthDay = cmd.MonthDay; row.Active = cmd.Active; row.SavedAt = c.Now;
+        // NP-10: an older client that does not send the switch keeps the stored choice.
+        row.EmailDelivery = cmd.EmailDelivery ?? row.EmailDelivery;
         row.NextRunAt = ReportDesignPolicy.Next(cmd.Cadence, cmd.MinuteOfDay, cmd.Weekday, cmd.MonthDay, c.Now);
         await c.Db.SaveChangesAsync(c.Ct);
         return RiskOutcome.Ok(definition.Id, definition.Revision);
@@ -167,10 +180,13 @@ public static class ReportDesignEndpoints
         db.ReportRuns.Add(run);
         return run;
     }
-    // Keeps the newest runs of one person; older stored copies are removed through the audited path.
-    private static async Task Retain(PoseidonDbContext db, Guid owner, CancellationToken ct)
+    // Keeps the newest runs of one person; older stored copies (and their delivery rows) are removed through the audited path.
+    internal static async Task Retain(PoseidonDbContext db, Guid owner, CancellationToken ct)
     {
         var old = await db.ReportRuns.Where(r => r.RequestedBy == owner).OrderByDescending(r => r.ProducedAt).ThenByDescending(r => r.Id).Skip(ReportDesignPolicy.KeptRunsPerOwner).ToArrayAsync(ct);
+        if (old.Length == 0) return;
+        var ids = old.Select(r => r.Id).ToArray();
+        db.ReportRunDeliveries.RemoveRange(await db.ReportRunDeliveries.Where(d => ids.Contains(d.RunId)).ToArrayAsync(ct));
         db.ReportRuns.RemoveRange(old);
         await db.SaveChangesAsync(ct);
     }
@@ -192,16 +208,32 @@ public static class ReportDesignEndpoints
         if (c.Command.Id == Guid.Empty) return RiskOutcome.Fail(400, "invalid_request");
         var due = await c.Db.ReportSchedules.Where(s => s.OwnerId == c.Actor.Id && s.Active && s.NextRunAt <= c.Now).OrderBy(s => s.NextRunAt).ThenBy(s => s.Id)
             .Take(ReportDesignPolicy.MaxDueRunsPerRequest).ToArrayAsync(c.Ct);
-        foreach (var s in due)
-        {
-            var d = await c.Db.ReportDefinitions.AsNoTracking().SingleAsync(x => x.Id == s.DefinitionId, c.Ct);
-            // Missed occurrences are not back-filled: one run for the due occurrence, then the next one after now.
-            await Evaluate(h, c.Db, c.Actor, d, Guid.NewGuid(), s.Id, s.NextRunAt, c.Now, c.Ct);
-            s.LastRunAt = c.Now; s.NextRunAt = ReportDesignPolicy.Next(s.Cadence, s.MinuteOfDay, s.Weekday, s.MonthDay, c.Now); s.Revision++; s.SavedAt = c.Now;
-        }
+        var email = EmailConfigured(h.RequestServices);
+        foreach (var s in due) await ProduceOccurrence(h, c.Db, c.Actor, s, c.Now, email, c.Ct);
         await c.Db.SaveChangesAsync(c.Ct);
         await Retain(c.Db, c.Actor.Id, c.Ct);
         return RiskOutcome.Ok(c.Command.Id, Math.Max(1, due.Length));
+    }
+
+    // NP-10: one due occurrence of a schedule, shared by the owner's request and the server's schedule (ReportScheduleWorker). The owner is the
+    // person as the server knows them NOW (null: no current account): no stored rights. Missed occurrences are not back-filled: one run for the
+    // due occurrence, then the next one after now. A second producer of the same occurrence finds its run (or hits the unique index) and adds none.
+    internal static async Task<ReportRun?> ProduceOccurrence(HttpContext h, PoseidonDbContext db, TrustedActor? owner, ReportSchedule s, DateTimeOffset now, bool email, CancellationToken ct)
+    {
+        ReportRun? run = null;
+        if (!await db.ReportRuns.AnyAsync(r => r.ScheduleId == s.Id && r.DueAt == s.NextRunAt, ct))
+        {
+            var d = await db.ReportDefinitions.AsNoTracking().SingleAsync(x => x.Id == s.DefinitionId, ct);
+            if (owner == null || owner.Id != s.OwnerId)
+                db.ReportRuns.Add(run = new() { TenantId = s.TenantId, Id = Guid.NewGuid(), DefinitionId = d.Id, ScheduleId = s.Id, DueAt = s.NextRunAt, RequestedBy = s.OwnerId, ProducedAt = now,
+                    Trigger = ReportDesignPolicy.Scheduled, State = ReportDesignPolicy.Refused, FailureCode = ReportDesignPolicy.OwnerUnavailable });
+            else run = await Evaluate(h, db, owner, d, Guid.NewGuid(), s.Id, s.NextRunAt, now, ct);
+            if (s.EmailDelivery)
+                db.ReportRunDeliveries.Add(new() { TenantId = s.TenantId, Id = Guid.NewGuid(), RunId = run.Id, OwnerId = s.OwnerId, CreatedAt = now,
+                    State = email ? ReportDesignPolicy.DeliveryPending : ReportDesignPolicy.DeliveryNotConfigured, NextAttemptAt = email ? now : null, CompletedAt = email ? null : now });
+        }
+        s.LastRunAt = now; s.NextRunAt = ReportDesignPolicy.Next(s.Cadence, s.MinuteOfDay, s.Weekday, s.MonthDay, now); s.Revision++; s.SavedAt = now;
+        return run;
     }
 
     // ---- Evaluation ------------------------------------------------------------------------------------------------------
@@ -209,7 +241,7 @@ public static class ReportDesignEndpoints
     {
         if (d.State != ReportDesignPolicy.Active) return (null, "invalid_state");
         var report = StandardReports.Find(d.SourceReportId);
-        if (report == null || report.DatasetState != StandardReports.Active || !StandardReports.Permits(report, a.Permissions)) return (null, "report_source_unavailable");
+        if (report == null || report.DatasetState != StandardReports.Active || !StandardReportEndpoints.Readable(report, a)) return (null, "report_source_unavailable");
         var design = Design(d);
         DateOnly? from = null, to = null;
         if (design.PeriodDays is { } days && report.PeriodField != null)
@@ -241,10 +273,10 @@ public static class ReportDesignEndpoints
         if (!CanUse(a) || db.TenantId != a!.TenantId) return (null, await RiskCommands.Fail(h, action, 403, "permission_denied"));
         return (a, null);
     }
-    private static ReportScheduleDto ScheduleDto(ReportSchedule s) => new(s.Id, s.Cadence, s.MinuteOfDay, s.Weekday, s.MonthDay, s.Active, s.NextRunAt, s.LastRunAt, s.Revision, s.Version);
+    private static ReportScheduleDto ScheduleDto(ReportSchedule s) => new(s.Id, s.Cadence, s.MinuteOfDay, s.Weekday, s.MonthDay, s.Active, s.NextRunAt, s.LastRunAt, s.Revision, s.Version, s.EmailDelivery);
     private static ReportDefinitionDto Dto(TrustedActor a, ReportDefinition d, ReportSchedule? s) => new(d.Id, d.Name, d.SourceReportId, Design(d),
         d.OwnerId == a.Id ? Shared(d) : [], d.OwnerId == a.Id, d.State, d.Revision, d.Version, d.SavedAt,
-        StandardReports.Find(d.SourceReportId) is { DatasetState: StandardReports.Active } r && StandardReports.Permits(r, a.Permissions), d.OwnerId == a.Id && s != null ? ScheduleDto(s) : null);
+        StandardReports.Find(d.SourceReportId) is { DatasetState: StandardReports.Active } r && StandardReportEndpoints.Readable(r, a), d.OwnerId == a.Id && s != null ? ScheduleDto(s) : null);
     private static async Task<object?> FreshDefinition(PoseidonDbContext db, TrustedActor a, Guid? _, Guid id, CancellationToken ct)
     {
         var d = await db.ReportDefinitions.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
@@ -258,7 +290,7 @@ public static class ReportDesignEndpoints
     {
         var (a, failure) = await Gate(h, db, Read); if (failure != null) return failure;
         var ct = h.RequestAborted; var roles = RoleCodes(a!);
-        var sources = StandardReports.All.Where(r => r.DatasetState == StandardReports.Active && StandardReports.Permits(r, a!.Permissions))
+        var sources = StandardReports.All.Where(r => r.DatasetState == StandardReports.Active && StandardReportEndpoints.Readable(r, a!))
             .Select(r => new ReportSourceDto(r.Id, r.Columns, r.PeriodField)).ToArray();
         var candidates = await db.ReportDefinitions.AsNoTracking().Where(d => d.OwnerId == a!.Id || d.State == ReportDesignPolicy.Active && d.SharedRolesJson != "[]")
             .OrderBy(d => d.State).ThenBy(d => d.Name).Take(500).ToArrayAsync(ct);
@@ -268,7 +300,7 @@ public static class ReportDesignEndpoints
             .Select(v => new DashboardVesselDto(v.Id, v.Code, v.Name, v.Kind.ToString())).ToArray();
         await RiskCommands.Audit(h, Read, "Success");
         return Results.Json(new ReportCenterDto(sources, [.. visible.Select(d => Dto(a, d, schedules.GetValueOrDefault(d.Id)))], vessels, MembershipRoleBundles.Codes,
-            CanShare(a), StandardReportEndpoints.CanExport(a), await DueCount(db, a, RiskCommands.Now(h), ct), Delivery), Json);
+            CanShare(a), StandardReportEndpoints.CanExport(a), await DueCount(db, a, RiskCommands.Now(h), ct), Delivery(h), await OwnerAddress(db, a.Id, ct) != null), Json);
     }
 
     private static async Task<IResult> Result(Guid id, HttpContext h, PoseidonDbContext db)
@@ -311,21 +343,23 @@ public static class ReportDesignEndpoints
         return [.. columns.Select(c => ImportWorkbook.SafeCell(ReportColumnLabels.Label(c, language))!)];
     }
 
-    private static ReportRunDto RunDto(ReportRun r, string? name) => new(r.Id, r.DefinitionId, name, r.Trigger, r.DueAt, r.ProducedAt, r.State, r.FailureCode, r.RowCount);
-    private static async Task<ReportInboxDto> InboxDto(PoseidonDbContext db, TrustedActor a, DateTimeOffset now, CancellationToken ct)
+    private static ReportRunDto RunDto(ReportRun r, string? name, ReportRunDelivery? d) =>
+        new(r.Id, r.DefinitionId, name, r.Trigger, r.DueAt, r.ProducedAt, r.State, r.FailureCode, r.RowCount, d?.State, d?.FailureCode);
+    private static async Task<ReportInboxDto> InboxDto(PoseidonDbContext db, TrustedActor a, DateTimeOffset now, string delivery, CancellationToken ct)
     {
         var runs = await db.ReportRuns.AsNoTracking().Where(r => r.RequestedBy == a.Id).OrderByDescending(r => r.ProducedAt).ThenByDescending(r => r.Id).Take(ReportDesignPolicy.KeptRunsPerOwner)
             .Select(r => new { r.Id, r.DefinitionId, r.ScheduleId, r.Trigger, r.DueAt, r.ProducedAt, r.State, r.FailureCode, r.RowCount }).ToArrayAsync(ct);
-        var ids = runs.Select(r => r.DefinitionId).Distinct().ToArray();
+        var ids = runs.Select(r => r.DefinitionId).Distinct().ToArray(); var runIds = runs.Select(r => r.Id).ToArray();
         // A definition that is no longer visible keeps its stored run, but not its name.
         var names = (await db.ReportDefinitions.AsNoTracking().Where(d => ids.Contains(d.Id)).ToArrayAsync(ct)).Where(d => Visible(a, d)).ToDictionary(d => d.Id, d => d.Name);
-        return new([.. runs.Select(r => new ReportRunDto(r.Id, r.DefinitionId, names.GetValueOrDefault(r.DefinitionId), r.Trigger, r.DueAt, r.ProducedAt, r.State, r.FailureCode, r.RowCount))],
-            await DueCount(db, a, now, ct), Delivery);
+        var deliveries = await db.ReportRunDeliveries.AsNoTracking().Where(d => runIds.Contains(d.RunId)).ToDictionaryAsync(d => d.RunId, ct);
+        return new([.. runs.Select(r => new ReportRunDto(r.Id, r.DefinitionId, names.GetValueOrDefault(r.DefinitionId), r.Trigger, r.DueAt, r.ProducedAt, r.State, r.FailureCode, r.RowCount,
+            deliveries.GetValueOrDefault(r.Id)?.State, deliveries.GetValueOrDefault(r.Id)?.FailureCode))], await DueCount(db, a, now, ct), delivery);
     }
     private static async Task<IResult> Inbox(HttpContext h, PoseidonDbContext db)
     {
         var (a, failure) = await Gate(h, db, Read); if (failure != null) return failure;
-        var dto = await InboxDto(db, a!, RiskCommands.Now(h), h.RequestAborted);
+        var dto = await InboxDto(db, a!, RiskCommands.Now(h), Delivery(h), h.RequestAborted);
         await RiskCommands.Audit(h, Read, "Success");
         return Results.Json(dto, Json);
     }
@@ -335,7 +369,8 @@ public static class ReportDesignEndpoints
         if (r == null) return null;
         var d = await db.ReportDefinitions.AsNoTracking().SingleOrDefaultAsync(x => x.Id == r.DefinitionId, ct);
         var stored = r.State == ReportDesignPolicy.Ready ? JsonSerializer.Deserialize<Stored>(r.ResultJson, Json) : null;
-        return new ReportRunDetailDto(RunDto(r, d != null && Visible(a, d) ? d.Name : null), stored == null ? null : new ReportDesignResultDto(r.DefinitionId, stored.AsOf, stored.From, stored.To, stored.Columns, stored.Grouped, stored.Rows, stored.Rows.Length, 0, stored.Rows.Length,
+        var delivery = await db.ReportRunDeliveries.AsNoTracking().SingleOrDefaultAsync(x => x.RunId == r.Id, ct);
+        return new ReportRunDetailDto(RunDto(r, d != null && Visible(a, d) ? d.Name : null, delivery), stored == null ? null : new ReportDesignResultDto(r.DefinitionId, stored.AsOf, stored.From, stored.To, stored.Columns, stored.Grouped, stored.Rows, stored.Rows.Length, 0, stored.Rows.Length,
             false, stored.Coverage, StandardReportEndpoints.Basis));
     }
     private static async Task<IResult> RunDetail(Guid id, HttpContext h, PoseidonDbContext db)

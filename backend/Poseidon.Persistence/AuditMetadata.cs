@@ -89,7 +89,7 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             CyberAsset { VesselId: null } or CyberRevision { VesselId: null } => "Tenant",
             CommandReceipt r when r.Action is "CyberCompanyAssetSave" or "CyberCompanyAssetState" => "Tenant",
             CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
-            TenantDefinition or ReportDefinition or ReportSchedule or ReportRun or TenantBranding => "Tenant",
+            TenantDefinition or ReportDefinition or ReportSchedule or ReportRun or ReportRunDelivery or TenantBranding => "Tenant",
             // OFF-09: tenant offline policy setting revisions.
             OfflinePolicySetting => "Tenant",
             // UXF-02: tenant AI feature switches.
@@ -1403,7 +1403,11 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("Design", null, null, "ValuesWithheld"))),
             ReportSchedule r => new(null, r.DefinitionId, "ReportSchedule", Before(), r.Revision, Fields(
                 Field("Revision", Before() is { } b ? Number(b) : null, Number(r.Revision)), Field("Cadence", null, Closed(r.Cadence, Poseidon.Domain.ReportDesignPolicy.Cadences)),
-                Field("Active", null, r.Active ? "True" : "False"))),
+                Field("Active", null, r.Active ? "True" : "False"), Field("EmailDelivery", null, r.EmailDelivery ? "True" : "False"))),
+            // NP-10: the e-mail delivery of a run; the closed state and attempt count only. No address is stored, so none is copied.
+            ReportRunDelivery d => new(null, d.RunId, "ReportRunDelivery", Before(), d.Revision, Fields(
+                Field("Revision", Before() is { } b ? Number(b) : null, Number(d.Revision)), Field("State", BeforeState(Poseidon.Domain.ReportDesignPolicy.DeliveryStates), Closed(d.State, Poseidon.Domain.ReportDesignPolicy.DeliveryStates)),
+                Field("Attempts", null, Number(d.Attempts)), Field("Recipient", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             // A stored run is append-only and bound to its definition (the resource); a retention removal keeps that binding as its before side.
             ReportRun r => new(null, r.DefinitionId, "ReportRun", null, null, Fields(
                 Field("Trigger", null, Closed(r.Trigger, Poseidon.Domain.ReportDesignPolicy.Triggers)), Field("State", null, Closed(r.State, Poseidon.Domain.ReportDesignPolicy.RunStates)),

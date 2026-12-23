@@ -37,18 +37,23 @@ export type DynamicValues = { recordType: string; recordId: string; vesselId: st
 
 export type ReportDesign = { columns: string[]; vesselId: string | null; periodDays: number | null; groupBy: string | null }
 export type ReportSchedule = { id: string; cadence: Cadence; minuteOfDay: number; weekday: number | null; monthDay: number | null; active: boolean; nextRunAt: string
-  lastRunAt: string | null; revision: number; version: number }
+  lastRunAt: string | null; revision: number; version: number; emailDelivery: boolean }
+// NP-10: EMAIL = this server sends the report e-mail; IN_APP_ONLY = only the ready-reports box is filled.
+export const deliveries = ['EMAIL', 'IN_APP_ONLY'] as const
+export type Delivery = typeof deliveries[number]
+export const deliveryStates = ['PENDING', 'SENT', 'FAILED', 'NOT_CONFIGURED'] as const
+export type DeliveryState = typeof deliveryStates[number]
 export type ReportDefinition = { id: string; name: string; sourceReportId: string; design: ReportDesign; sharedRoles: string[]; mine: boolean; state: 'ACTIVE' | 'ARCHIVED'
   revision: number; version: number; savedAt: string; sourceAvailable: boolean; schedule: ReportSchedule | null }
 export type ReportSource = { id: string; columns: string[]; periodField: string | null }
 export type ReportCenter = { sources: ReportSource[]; definitions: ReportDefinition[]; vessels: { id: string; code: string; name: string; kind: string }[]; roles: string[]
-  canShare: boolean; canExport: boolean; dueRuns: number; delivery: 'IN_APP_ONLY' }
+  canShare: boolean; canExport: boolean; dueRuns: number; delivery: Delivery; emailAddressVerified: boolean }
 export type ReportRow = { cells: (string | null)[]; withheld: string[] }
 export type ReportResult = { definitionId: string; asOf: string; from: string | null; to: string | null; columns: string[]; grouped: boolean; rows: ReportRow[]; total: number
   offset: number; limit: number; hasMore: boolean; coverage: { vessels: number; read: number; notCollected: number; unreadable: number; partial: boolean }; basis: string }
 export type ReportRun = { id: string; definitionId: string; definitionName: string | null; trigger: 'MANUAL' | 'SCHEDULED'; dueAt: string | null; producedAt: string
-  state: 'READY' | 'REFUSED'; failureCode: string | null; rowCount: number }
-export type ReportInbox = { items: ReportRun[]; dueRuns: number; delivery: 'IN_APP_ONLY' }
+  state: 'READY' | 'REFUSED'; failureCode: string | null; rowCount: number; deliveryState: DeliveryState | null; deliveryFailureCode: string | null }
+export type ReportInbox = { items: ReportRun[]; dueRuns: number; delivery: Delivery }
 export type Branding = { configured: boolean; displayName: string | null; shortName: string | null; palette: typeof palettes[number]; mode: typeof modes[number]; revision: number
   version: number | null; savedAt: string | null; palettes: string[]; modes: string[]; canEdit: boolean; logoState: 'NONE' | 'PRESENT'; logo: TenantLogo | null; logoLimits: LogoLimits }
 // UXF-04: the tenant logo (served by the API, typed by its own bytes) and the limits the server checks.
@@ -143,7 +148,7 @@ function attributeValues(v: unknown): Record<string, { type: string; value: stri
 function schedule(v: unknown): ReportSchedule {
   if (!has(v, ['id', 'cadence', 'minuteOfDay', 'weekday', 'monthDay', 'active', 'nextRunAt', 'lastRunAt', 'revision', 'version']) || !isGuid(v.id) || !oneOf(v.cadence, cadences) ||
     !int(v.minuteOfDay) || !(v.weekday === null || int(v.weekday, 1)) || !(v.monthDay === null || int(v.monthDay, 1)) || !bool(v.active) || !time(v.nextRunAt) || !ntime(v.lastRunAt) ||
-    !int(v.revision, 1) || !int(v.version)) fail()
+    !int(v.revision, 1) || !int(v.version) || !bool(v.emailDelivery)) fail()
   return v as unknown as ReportSchedule
 }
 export function decodeReportDefinition(v: unknown): ReportDefinition {
@@ -156,11 +161,12 @@ export function decodeReportDefinition(v: unknown): ReportDefinition {
     sharedRoles: strings(v.sharedRoles, 9), schedule: v.schedule === null ? null : schedule(v.schedule) }
 }
 export function decodeCenter(v: unknown): ReportCenter {
-  if (!has(v, ['sources', 'definitions', 'vessels', 'roles', 'canShare', 'canExport', 'dueRuns', 'delivery']) || !bool(v.canShare) || !bool(v.canExport) || !int(v.dueRuns) || v.delivery !== 'IN_APP_ONLY') fail()
+  if (!has(v, ['sources', 'definitions', 'vessels', 'roles', 'canShare', 'canExport', 'dueRuns', 'delivery', 'emailAddressVerified']) || !bool(v.canShare) || !bool(v.canExport) || !int(v.dueRuns) ||
+    !oneOf(v.delivery, deliveries) || !bool(v.emailAddressVerified)) fail()
   return { sources: list(v.sources, s => { if (!has(s, ['id', 'columns', 'periodField']) || !str(s.id, 16) || !nstr(s.periodField, 40)) fail(); return { id: s.id, columns: strings(s.columns, 40), periodField: s.periodField as string | null } }, 20),
     definitions: list(v.definitions, decodeReportDefinition, 500),
     vessels: list(v.vessels, x => { if (!has(x, ['id', 'code', 'name', 'kind']) || !isGuid(x.id) || !str(x.code, 200) || !str(x.name, 400) || !str(x.kind, 10)) fail(); return x as unknown as ReportCenter['vessels'][number] }, 1000),
-    roles: strings(v.roles, 20), canShare: v.canShare, canExport: v.canExport, dueRuns: v.dueRuns, delivery: 'IN_APP_ONLY' }
+    roles: strings(v.roles, 20), canShare: v.canShare, canExport: v.canExport, dueRuns: v.dueRuns, delivery: v.delivery, emailAddressVerified: v.emailAddressVerified }
 }
 export function decodeResult(v: unknown): ReportResult {
   if (!has(v, ['definitionId', 'asOf', 'from', 'to', 'columns', 'grouped', 'rows', 'total', 'offset', 'limit', 'hasMore', 'coverage', 'basis']) || !isGuid(v.definitionId) || !time(v.asOf) ||
@@ -174,12 +180,13 @@ export function decodeResult(v: unknown): ReportResult {
 function run(v: unknown): ReportRun {
   if (!has(v, ['id', 'definitionId', 'definitionName', 'trigger', 'dueAt', 'producedAt', 'state', 'failureCode', 'rowCount']) || !isGuid(v.id) || !isGuid(v.definitionId) ||
     !nstr(v.definitionName, 200) || !oneOf(v.trigger, ['MANUAL', 'SCHEDULED'] as const) || !ntime(v.dueAt) || !time(v.producedAt) || !oneOf(v.state, ['READY', 'REFUSED'] as const) ||
-    !nstr(v.failureCode, 64) || !int(v.rowCount) || (v.state === 'REFUSED') !== (v.failureCode !== null)) fail()
+    !nstr(v.failureCode, 64) || !int(v.rowCount) || (v.state === 'REFUSED') !== (v.failureCode !== null) ||
+    !(v.deliveryState === null || oneOf(v.deliveryState, deliveryStates)) || !nstr(v.deliveryFailureCode, 64) || v.deliveryState === null && v.deliveryFailureCode !== null) fail()
   return v as unknown as ReportRun
 }
 export function decodeInbox(v: unknown): ReportInbox {
-  if (!has(v, ['items', 'dueRuns', 'delivery']) || !int(v.dueRuns) || v.delivery !== 'IN_APP_ONLY') fail()
-  return { items: list(v.items, run, 50), dueRuns: v.dueRuns, delivery: 'IN_APP_ONLY' }
+  if (!has(v, ['items', 'dueRuns', 'delivery']) || !int(v.dueRuns) || !oneOf(v.delivery, deliveries)) fail()
+  return { items: list(v.items, run, 50), dueRuns: v.dueRuns, delivery: v.delivery }
 }
 export function decodeRunDetail(v: unknown): { run: ReportRun; result: ReportResult | null } {
   if (!has(v, ['run', 'result'])) fail()
@@ -237,7 +244,8 @@ export const configApi = {
   saveReport: (body: { id: string; expectedVersion: number | null; name: string; sourceReportId: string; design: ReportDesign; sharedRoles: string[] }, csrf: string, key: string) =>
     command('reporting/definitions', 'POST', body, csrf, key, decodeReportDefinition),
   archiveReport: (id: string, expectedVersion: number, csrf: string, key: string) => command(`reporting/definitions/${guid(id)}/archive`, 'POST', { expectedVersion }, csrf, key, decodeReportDefinition),
-  saveSchedule: (body: { id: string; definitionId: string; expectedVersion: number | null; cadence: Cadence; minuteOfDay: number; weekday: number | null; monthDay: number | null; active: boolean },
+  saveSchedule: (body: { id: string; definitionId: string; expectedVersion: number | null; cadence: Cadence; minuteOfDay: number; weekday: number | null; monthDay: number | null; active: boolean
+    emailDelivery: boolean },
     csrf: string, key: string) => command('reporting/definitions/schedules', 'POST', body, csrf, key, decodeReportDefinition),
   produce: (id: string, csrf: string, key: string) => command(`reporting/definitions/${guid(id)}/runs`, 'POST', { id: crypto.randomUUID() }, csrf, key, decodeRunDetail),
   produceDue: (csrf: string, key: string) => command('reporting/inbox/due', 'POST', { id: crypto.randomUUID() }, csrf, key, decodeInbox),
