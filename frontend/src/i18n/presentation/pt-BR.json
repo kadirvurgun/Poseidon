@@ -347,7 +347,14 @@
       "expense_not_approved": "Só podem ser reembolsados pedidos de despesa aprovados deste marítimo neste navio.",
       "expense_already_settled": "Este pedido de despesa já foi reembolsado com outro demonstrativo mensal.",
       "receipt_required": "Adicione pelo menos um comprovante antes de enviar o pedido para aprovação.",
-      "receipt_unavailable": "Um recibo não foi enviado para esta solicitação de despesa ou o envio não foi concluído."
+      "receipt_unavailable": "Um recibo não foi enviado para esta solicitação de despesa ou o envio não foi concluído.",
+      "task_open": "Já existe uma tarefa de preservação aberta para este evento.",
+      "test_task_open": "Já existe uma tarefa de teste aberta.",
+      "package_conflict": "Este resumo está registrado para outro equipamento.",
+      "review_open": "Já existe uma revisão aberta.",
+      "chunk_conflict": "Esta parte já foi enviada com outro conteúdo.",
+      "copy_exists": "Já existe uma cópia com esta revisão de mapeamento.",
+      "copy_sealed": "A cópia está selada e não pode mudar."
     }
   },
   "code": {

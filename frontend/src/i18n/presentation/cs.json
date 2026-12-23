@@ -347,7 +347,14 @@
       "expense_not_approved": "Proplatit lze jen schválené žádosti tohoto námořníka na této lodi.",
       "expense_already_settled": "Tato žádost už byla proplacena s jiným měsíčním vyúčtováním.",
       "receipt_required": "Před odesláním žádosti ke schválení přidejte alespoň jeden doklad.",
-      "receipt_unavailable": "Jedna z účtenek nebyla nahrána k této žádosti o proplacení výdajů nebo její nahrání není dokončeno."
+      "receipt_unavailable": "Jedna z účtenek nebyla nahrána k této žádosti o proplacení výdajů nebo její nahrání není dokončeno.",
+      "task_open": "Pro tuto událost už existuje otevřený úkol uchování.",
+      "test_task_open": "Otevřený úkol zkoušky už existuje.",
+      "package_conflict": "Tento otisk je registrován pro jiné zařízení.",
+      "review_open": "Otevřené posouzení už existuje.",
+      "chunk_conflict": "Tato část již byla odeslána s jiným obsahem.",
+      "copy_exists": "Kopie s touto revizí mapování již existuje.",
+      "copy_sealed": "Kopie je zapečetěna a nelze ji změnit."
     }
   },
   "code": {

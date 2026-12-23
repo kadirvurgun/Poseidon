@@ -735,7 +735,22 @@
     "AllotmentRequest": "PREPARATION_COMMAND",
     "AllotmentEnd": "PREPARATION_COMMAND",
     "StageExpenseReceipt": "FILE_TRANSPORT",
-    "UploadExpenseReceipt": "FILE_TRANSPORT"
+    "UploadExpenseReceipt": "FILE_TRANSPORT",
+    "VdrDeviceSave": "PREPARATION_COMMAND",
+    "VdrApplicabilityAssess": "REGULATORY_WORKFLOW",
+    "VdrTestTaskOpen": "PREPARATION_COMMAND",
+    "VdrTestRecord": "PREPARATION_COMMAND",
+    "VdrTaskOpen": "PREPARATION_COMMAND",
+    "VdrTaskStatement": "HUMAN_REVIEW_WORKFLOW",
+    "VdrPackageRegister": "FILE_TRANSPORT",
+    "VdrPackageCheck": "HUMAN_REVIEW_WORKFLOW",
+    "VdrCopyCreate": "FILE_TRANSPORT",
+    "VdrCopyChunk": "FILE_TRANSPORT",
+    "VdrCopySeal": "FILE_TRANSPORT",
+    "VdrEntryRecord": "PREPARATION_COMMAND",
+    "VdrTugLink": "PREPARATION_COMMAND",
+    "VdrReviewSave": "PREPARATION_COMMAND",
+    "VdrReviewDecide": "HUMAN_REVIEW_WORKFLOW"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",

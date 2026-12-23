@@ -20,6 +20,15 @@ seeded.** Each row has its first SAVE revision; writes go through the audited ad
 deterministic id and vessel code; operator edits are kept. Unit test of the guard (`RetiredVesselGuardTests`) was executed; the
 real-PostgreSQL API tests `DigitalAssetInventoryTests` are AUTHORED, execution DEFERRED (CI).
 
+## PS-VDR-AN-01 — VDR profiles (`vdr.Devices`), opt-in
+
+`VdrFixtures` is loaded only with `--demo-fixtures`, after the digital inventory. Per synthetic vessel it adds one FICTIONAL, incomplete
+VDR profile and its first SAVE revision: a ship declares `VDR` with a FICTIONAL maker and model (`KURGUSAL VR-1`) and six channels
+marked `UNVERIFIED`; a tug declares `UNKNOWN` with an explanation. **No serial number, installation date, file profile, annual test,
+certificate, preservation task, package, sample, statement or review is seeded; applicability stays `REVIEW_REQUIRED` (a CHECK
+constraint forbids anything else on a synthetic row).** Add-missing by vessel; operator edits are kept. Real-PostgreSQL API tests
+`VdrApiTests` are AUTHORED, execution DEFERRED (CI).
+
 ## MD-03 — tenant training type catalog (`core.TrainingTypes`), opt-in
 
 `TrainingTypeFixtures` is loaded only with `--demo-fixtures`, after the MD-04 part catalog fixtures. Per seeded tenant it adds three

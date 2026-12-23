@@ -151,6 +151,7 @@ describe('one visible place for every view (DESIGN-04)', () => {
     }
     expect(sidebarChildren(pages.get('management-review-page')!)).toEqual([])
     expect(visibleViewGroup(pages.get('management-review-page')!, 'management-review')).toMatchObject({ kind: 'chips', views: [{}, {}, {}] }) // NP-11 adds the Master's review.
+    // One menu per (language, missing view): quadratic in the view count; ~3.5 s alone, so the default 5 s fails under parallel load.
   }, 30_000)
   it('groups only views of one page, each once, and shows the dashboards and the inbox as one sidebar row each', () => {
     const members = menuViewGroups.flatMap(group => group.keys.map(key => [key, group.page]))

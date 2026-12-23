@@ -233,6 +233,8 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "membership.manage", "membership.security.suspend", "reporting.run.export",
         // UAT5-ACCESS: tenant role drafting and the independent four-eyes publication (54.02 Rev4 paragraph 167-169).
         "role.draft", "role.publish",
+        // PS-VDR-AN-01 G17: VDR profile, preservation task, package import, timeline, finding draft, verification, DPA figures and exception review.
+        "vdr.profile.read", "vdr.profile.edit", "vdr.applicability.assess", "vdr.task.open", "vdr.task.report", "vdr.task.verify", "vdr.package.import", "vdr.timeline.read", "vdr.finding.draft", "vdr.dashboard.read", "vdr.exception.review",
         // IDENTITY-LOCAL-01: built-in identity administration. identity.policy.approve and identity.impersonate are never bundled.
         "identity.account.read", "identity.account.manage", "identity.session.manage", "identity.policy.read", "identity.policy.manage",
         "identity.policy.approve", "identity.provider.manage", "identity.impersonate", "identity.group.read", "identity.group.manage",

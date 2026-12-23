@@ -347,7 +347,14 @@
       "expense_not_approved": "Nur freigegebene Auslagenanträge dieser Seeleute auf diesem Schiff können erstattet werden.",
       "expense_already_settled": "Dieser Auslagenantrag wurde bereits mit einer anderen Monatsabrechnung erstattet.",
       "receipt_required": "Fügen Sie mindestens einen Beleg hinzu, bevor Sie den Antrag zur Freigabe senden.",
-      "receipt_unavailable": "Ein Beleg wurde nicht zu dieser Spesenabrechnung hochgeladen oder sein Upload ist nicht abgeschlossen."
+      "receipt_unavailable": "Ein Beleg wurde nicht zu dieser Spesenabrechnung hochgeladen oder sein Upload ist nicht abgeschlossen.",
+      "task_open": "Für dieses Ereignis gibt es bereits eine offene Sicherungsaufgabe.",
+      "test_task_open": "Es gibt bereits eine offene Prüfaufgabe.",
+      "package_conflict": "Dieser Digest ist für ein anderes Gerät registriert.",
+      "review_open": "Es gibt bereits eine offene Überprüfung.",
+      "chunk_conflict": "Dieser Teil wurde bereits mit anderem Inhalt gesendet.",
+      "copy_exists": "Eine Kopie mit dieser Zuordnungsversion existiert bereits.",
+      "copy_sealed": "Die Kopie ist versiegelt und kann nicht geändert werden."
     }
   },
   "code": {

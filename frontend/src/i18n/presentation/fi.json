@@ -347,7 +347,14 @@
       "expense_not_approved": "Vain tämän merenkulkijan hyväksytyt kulukorvaushakemukset tällä aluksella voidaan korvata.",
       "expense_already_settled": "Tämä kulukorvaushakemus on jo korvattu toisella kuukausilaskelmalla.",
       "receipt_required": "Lisää vähintään yksi kuitti ennen kuin lähetät hakemuksen hyväksyntään.",
-      "receipt_unavailable": "Jotakin kuittia ei ole ladattu tähän kulukorvaushakemukseen tai sen lataus on kesken."
+      "receipt_unavailable": "Jotakin kuittia ei ole ladattu tähän kulukorvaushakemukseen tai sen lataus on kesken.",
+      "task_open": "Tälle tapahtumalle on jo avoin säilytystehtävä.",
+      "test_task_open": "Avoin testitehtävä on jo olemassa.",
+      "package_conflict": "Tämä tiiviste on rekisteröity toiselle laitteelle.",
+      "review_open": "Avoin tarkastelu on jo olemassa.",
+      "chunk_conflict": "Tämä osa on jo lähetetty eri sisällöllä.",
+      "copy_exists": "Tällä vastaavuusversiolla on jo kopio.",
+      "copy_sealed": "Kopio on sinetöity eikä sitä voi muuttaa."
     }
   },
   "code": {

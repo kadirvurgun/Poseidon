@@ -390,6 +390,20 @@ public sealed class PoseidonDbContext(
     public DbSet<TowageReceipt> TowageReceipts => Set<TowageReceipt>();
     // S9 WP-B (DEV-060/061): safety events, identity vault, investigation, actions and offline capture.
     public DbSet<SafetyEvent> SafetyEvents => Set<SafetyEvent>();
+    // PS-VDR-AN-01 VDR integration and manoeuvre review.
+    public DbSet<VdrDevice> VdrDevices => Set<VdrDevice>();
+    public DbSet<VdrDeviceRevision> VdrDeviceRevisions => Set<VdrDeviceRevision>();
+    public DbSet<VdrTestTask> VdrTestTasks => Set<VdrTestTask>();
+    public DbSet<VdrAnnualTest> VdrAnnualTests => Set<VdrAnnualTest>();
+    public DbSet<VdrPreservationTask> VdrPreservationTasks => Set<VdrPreservationTask>();
+    public DbSet<VdrTaskStatement> VdrTaskStatements => Set<VdrTaskStatement>();
+    public DbSet<VdrSourcePackage> VdrSourcePackages => Set<VdrSourcePackage>();
+    public DbSet<VdrCaseLink> VdrCaseLinks => Set<VdrCaseLink>();
+    public DbSet<VdrDerivedCopy> VdrDerivedCopies => Set<VdrDerivedCopy>();
+    public DbSet<VdrCopyChunk> VdrCopyChunks => Set<VdrCopyChunk>();
+    public DbSet<VdrTimelineSample> VdrTimelineSamples => Set<VdrTimelineSample>();
+    public DbSet<VdrTimelineEntry> VdrTimelineEntries => Set<VdrTimelineEntry>();
+    public DbSet<VdrReview> VdrReviews => Set<VdrReview>();
     public DbSet<SafetyEventRevision> SafetyEventRevisions => Set<SafetyEventRevision>();
     public DbSet<SafetyEventIdentity> SafetyEventIdentities => Set<SafetyEventIdentity>();
     public DbSet<SafetyEventIdentityAccess> SafetyEventIdentityAccesses => Set<SafetyEventIdentityAccess>();
@@ -829,6 +843,20 @@ public sealed class PoseidonDbContext(
         model.Entity<TowageReceipt>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         // S9 WP-B (DEV-060/061): safety events.
         SafetyEventStorage.Configure(model);
+        VdrStorage.Configure(model);
+        model.Entity<VdrDevice>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrDeviceRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrTestTask>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrAnnualTest>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrPreservationTask>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrTaskStatement>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrSourcePackage>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrCaseLink>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrDerivedCopy>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrCopyChunk>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrTimelineSample>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrTimelineEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrReview>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         SafetyEventFileStorage.Configure(model);
         SafetyRecordStorage.Configure(model);
         SmsReviewStorage.Configure(model);
@@ -1589,6 +1617,7 @@ public sealed class PoseidonDbContext(
         InboxNoticeStorage.Guard(changes);
         DueNoticeStorage.Guard(changes);
         WebPushStorage.Guard(changes);
+        VdrStorage.Guard(changes);
         if (changes.Any(e => e.Entity is RateLimitCounter))
             throw new InvalidOperationException("Rate-limit counters are technical state outside the audited business write path.");
         if(changes.Any(e=>e.Entity is VesselCertificateRevision or CertificateRenewalRevision or CertificateAssertionEvent or CertificateCommandReceipt or CertificateSupersession && e.State!=EntityState.Added))

@@ -162,6 +162,7 @@ internal static class WorkspaceDestinationLabels
         ["cyber-incident"] = ["Siber olaylar", "Cyber incidents"],
         ["cyber-control"] = ["Siber kontroller", "Cyber controls"],
         ["digital-assets"] = ["Dijital altyapı envanteri", "Digital infrastructure inventory"],
+        ["vdr"] = ["Seyir kayıtları (VDR)", "Voyage data recorder (VDR)"],
         ["cyber-resilience"] = ["Siber dayanıklılık", "Cyber resilience"],
         ["cyber-readiness"] = ["Siber hazırlık", "Cyber readiness"],
         ["cyber-readiness-dashboard"] = ["Filo siber hazırlığı", "Fleet cyber readiness"],

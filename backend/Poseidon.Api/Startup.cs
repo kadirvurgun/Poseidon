@@ -328,6 +328,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapInboxNotices(); // UAT4-NOTIFY own in-app notices (58.01 PL-S08)
             endpoints.MapWebPush(); // NP-07 own web push devices
             endpoints.MapDueNotices(); // NP-03 reminder rules, delivery status and own channel preferences
+            endpoints.MapVdr(); // PS-VDR-AN-01 VDR preservation, package integrity, manoeuvre timeline and review (Phase 1)
             endpoints.MapDailyOperations();
             endpoints.MapCertificates();
             endpoints.MapCertificateRenewals();

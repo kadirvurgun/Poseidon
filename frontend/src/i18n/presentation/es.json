@@ -347,7 +347,14 @@
       "expense_not_approved": "Solo pueden reembolsarse solicitudes de gastos aprobadas de este marino en este buque.",
       "expense_already_settled": "Esta solicitud de gastos ya se reembolsó con otra liquidación mensual.",
       "receipt_required": "Añada al menos un justificante antes de enviar la solicitud a aprobación.",
-      "receipt_unavailable": "Un recibo no se subió a esta solicitud de gastos o su carga no ha terminado."
+      "receipt_unavailable": "Un recibo no se subió a esta solicitud de gastos o su carga no ha terminado.",
+      "task_open": "Ya hay una tarea de conservación abierta para este suceso.",
+      "test_task_open": "Ya hay una tarea de prueba abierta.",
+      "package_conflict": "Esta huella está registrada para otro equipo.",
+      "review_open": "Ya hay una revisión abierta.",
+      "chunk_conflict": "Este fragmento ya se envió con otro contenido.",
+      "copy_exists": "Ya existe una copia con esta revisión de asignación.",
+      "copy_sealed": "La copia está sellada y no puede cambiar."
     }
   },
   "code": {

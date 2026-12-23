@@ -347,7 +347,14 @@
       "expense_not_approved": "Preplatiť možno len schválené žiadosti tohto námorníka na tejto lodi.",
       "expense_already_settled": "Táto žiadosť už bola preplatená s iným mesačným vyúčtovaním.",
       "receipt_required": "Pred odoslaním žiadosti na schválenie pridajte aspoň jeden doklad.",
-      "receipt_unavailable": "Jeden z dokladov nebol nahraný k tejto žiadosti o preplatenie výdavkov alebo jeho nahrávanie nie je dokončené."
+      "receipt_unavailable": "Jeden z dokladov nebol nahraný k tejto žiadosti o preplatenie výdavkov alebo jeho nahrávanie nie je dokončené.",
+      "task_open": "Pre túto udalosť už existuje otvorená úloha uchovania.",
+      "test_task_open": "Otvorená úloha skúšky už existuje.",
+      "package_conflict": "Tento odtlačok je registrovaný pre iné zariadenie.",
+      "review_open": "Otvorené posúdenie už existuje.",
+      "chunk_conflict": "Táto časť už bola odoslaná s iným obsahom.",
+      "copy_exists": "Kópia s touto revíziou mapovania už existuje.",
+      "copy_sealed": "Kópia je zapečatená a nedá sa zmeniť."
     }
   },
   "code": {

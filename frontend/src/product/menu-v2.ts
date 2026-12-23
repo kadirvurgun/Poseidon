@@ -359,6 +359,8 @@ const sheetRows: [key: string, page: string, placement: MenuPlacement, formerNam
 const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['action-plan', 'safety-reports', 'tab'],
   ['tug-weather', 'tug-prep', 'tab'],
+  // PS-VDR-AN-01: voyage data recorder (device profiles, preservation of an event's recording) is a view of Olaylar ve bildirimler.
+  ['vdr', 'safety-reports', 'tab'],
   // UAT5 design 004 "Emniyet kayıtları": the cross-type list is a view of Emniyet genel bakış ("kayıtlı emniyet durumu").
   ['safety-register', 'safety-overview', 'tab'],
   ['risk-register', 'risk', 'tab'], ['risk-periodic-review', 'risk', 'tab'], ['risk-control-matrix', 'risk', 'tab'],

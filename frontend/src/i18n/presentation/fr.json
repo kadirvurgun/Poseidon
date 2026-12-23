@@ -347,7 +347,14 @@
       "expense_not_approved": "Seules les notes de frais approuvées de ce marin sur ce navire peuvent être remboursées.",
       "expense_already_settled": "Cette note de frais a déjà été remboursée avec un autre décompte mensuel.",
       "receipt_required": "Ajoutez au moins un justificatif avant d'envoyer la demande pour approbation.",
-      "receipt_unavailable": "Un justificatif n’a pas été téléversé pour cette note de frais, ou son téléversement n’est pas terminé."
+      "receipt_unavailable": "Un justificatif n’a pas été téléversé pour cette note de frais, ou son téléversement n’est pas terminé.",
+      "task_open": "Une tâche de préservation est déjà ouverte pour cet événement.",
+      "test_task_open": "Une tâche d'essai est déjà ouverte.",
+      "package_conflict": "Cette empreinte est enregistrée pour un autre appareil.",
+      "review_open": "Une revue est déjà ouverte.",
+      "chunk_conflict": "Ce fragment a déjà été envoyé avec un autre contenu.",
+      "copy_exists": "Une copie avec cette révision de correspondance existe déjà.",
+      "copy_sealed": "La copie est scellée et ne peut pas changer."
     }
   },
   "code": {

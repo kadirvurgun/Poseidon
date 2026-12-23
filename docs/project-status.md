@@ -5,6 +5,15 @@
 
 
 
+## VDR-PHASE1-20261221 — Köprüüstü seyir veri kaydedicisi (VDR) faz 1; CI yeşil ve bağımsız QA ACCEPT (22.12.2026)
+- PO talebi (test-po/5, PS-VDR-AN-01): cihaz profili ve yıllık test, olay sonrası koruma görevi (görev ayrılığı), paket özeti/karantina, türetilmiş zaman çizelgesi, inceleme ve DPA panosu; `/app/vdr`, 17 dil. Faz 2/3 kapalı; ham paket ve ses POSEIDON'a gelmez.
+- Yerel sonuçlar: Domain 2877/2877, API birim 853/853, Persistence 360/360; hedefli vitest 1028/1028; tsc ve lint temiz.
+- İlk CI (50689153394) kırmızıydı:
+  - PG senaryoları 500 döndü, çünkü VDR işlemleri denetimin kapalı listesinde (`RiskOperations`) yoktu.
+  - Yardım sayfası ve 409 cümleleri eksikti.
+  - Hepsi düzeltildi ve bir koruma testi eklendi.
+- Bağımsız QA ilk turda REJECT verdi; bulgular düzeltildi. Son durum: CI 50785591723 (3d929984) 6/6 yeşil, bağımsız QA ACCEPT. PR #79'un tabanı 23.12.2026'da `integration/po-uat2-20261207` yapıldı ve dal bu tabanla birleştirildi; yeni CI bekliyor. Ayrıntı: `docs/phases/VDR-PHASE1-20261221.md`.
+
 ## PRODUCT-UX-DESIGN-07 — Karar formları ortak düzende, "önce taslağı kaydedin" kalan ekranlarda; PR #80 birleştirildi `4d09e3d8`, QA ACCEPT WITH NOTES, UAT `uat-20261216-cf0458f` (21.12.2026)
 - Pilot, UAT, İK, parametre ve mürettebat uyum karar formları ortak düzende; MOC, SOF, içe aktarma ve kontrol kanıtında kaydedilmiş sürüm adımları kaydedilmemiş değişiklikte bekler; DESIGN-06 QA notları L1–L3 kapandı. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-07.md`. Açık sorun (önceden var): `VoyageRecordsPanel.test.tsx:209` geri dönüş yarışı.
 

@@ -114,6 +114,8 @@ public static class DemoFixtureCommand
         await DigitalAssetFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // NP-03: one FICTIONAL incomplete reminder rule draft per source and tenant; nothing approved, raised or sent (DueNoticeFixtures).
         await DueNoticeFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // PS-VDR-AN-01: one FICTIONAL incomplete VDR profile per vessel, applicability REVIEW_REQUIRED; no test, task, package or review (VdrFixtures).
+        await VdrFixtures.AddMissingAsync(db, seed.Vessels, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

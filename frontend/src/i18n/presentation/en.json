@@ -347,7 +347,14 @@
       "expense_not_approved": "Only approved expense claims of this seafarer on this vessel can be paid back.",
       "expense_already_settled": "This expense claim has already been paid back with another monthly account.",
       "receipt_required": "Add at least one receipt before sending the claim for approval.",
-      "receipt_unavailable": "A receipt was not uploaded to this expense claim, or its upload is not complete."
+      "receipt_unavailable": "A receipt was not uploaded to this expense claim, or its upload is not complete.",
+      "task_open": "There is already an open preservation task for this event.",
+      "test_task_open": "There is already an open test task.",
+      "package_conflict": "This digest is registered for another device.",
+      "review_open": "There is already an open review.",
+      "chunk_conflict": "This chunk was already sent with other content.",
+      "copy_exists": "A copy with this mapping revision already exists.",
+      "copy_sealed": "The copy is sealed and cannot change."
     }
   },
   "code": {

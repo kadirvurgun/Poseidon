@@ -143,9 +143,10 @@ public sealed partial class DirectoryWorkspaceTests
         // NP-07 adds 2: the own web push device registration and its removal.
         // NP-14 adds 9 payroll writes (wage scale save/step, monthly account save/step, expense claim save/step, allotment decision, and the
         // seafarer's own allotment request/end), and QA NP-14 the private receipt upload of an expense claim (stage and bytes; the access is an observation).
-        Assert.Equal(745, observed.Count);
-        Assert.Equal(700, observed.Count(x => x.IsCritical));
-        Assert.Equal(735, S1SecurityContract.CriticalOperationIds.Count);
+        // PS-VDR-AN-01 adds 15: device save, applicability, test task, test, preservation task, statement, package, package check, copy, chunk, seal, entry, tug link, review save and decision.
+        Assert.Equal(760, observed.Count);
+        Assert.Equal(715, observed.Count(x => x.IsCritical));
+        Assert.Equal(750, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(45, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

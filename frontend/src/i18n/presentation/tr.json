@@ -347,7 +347,14 @@
       "expense_not_approved": "Yalnızca bu gemicinin bu gemideki onaylı masraf talepleri geri ödenebilir.",
       "expense_already_settled": "Bu masraf talebi başka bir aylık hesapla zaten geri ödendi.",
       "receipt_required": "Talebi onaya göndermeden önce en az bir fiş ekleyin.",
-      "receipt_unavailable": "Fişlerden biri bu masraf talebine yüklenmemiş ya da yüklemesi tamamlanmamış."
+      "receipt_unavailable": "Fişlerden biri bu masraf talebine yüklenmemiş ya da yüklemesi tamamlanmamış.",
+      "task_open": "Bu olay için açık bir koruma görevi zaten var.",
+      "test_task_open": "Açık bir test görevi zaten var.",
+      "package_conflict": "Bu özet başka bir cihaza kayıtlı.",
+      "review_open": "Açık bir inceleme zaten var.",
+      "chunk_conflict": "Bu parça farklı içerikle zaten gönderildi.",
+      "copy_exists": "Bu eşleme sürümüyle bir kopya zaten var.",
+      "copy_sealed": "Kopya mühürlendi; değiştirilemez."
     }
   },
   "code": {

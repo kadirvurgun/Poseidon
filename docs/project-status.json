@@ -5950,7 +5950,8 @@
     "docs/phases/POLISH-BUNDLE-20261121.md",
     "docs/phases/USER-ADMIN-01.md",
     "docs/phases/USER-GUIDE-01-UG1.md",
-    "docs/phases/LAB-FOLLOWUPS-20261123.md"
+    "docs/phases/LAB-FOLLOWUPS-20261123.md",
+    "docs/phases/VDR-PHASE1-20261221.md"
   ],
   "active_source": "docs/sources/active.json",
   "current_package": {
@@ -19139,5 +19140,25 @@
       "independent QA",
       "Playwright"
     ]
+  },
+  "vdr_phase1_20261221": {
+    "state": "AUTHORED_LOCALLY_VALIDATED_CI_PENDING_NOT_ACCEPTED",
+    "date": "2026-12-21",
+    "report": "docs/phases/VDR-PHASE1-20261221.md",
+    "source": "test-po/5 PS-VDR-AN-01 rev 1.0 + POSEIDON_VDR_Pilot_Tasarimi (2).pdf",
+    "scope": "phase 1 only; phase 2 automatic intake and phase 3 AI summary disabled",
+    "verification": {
+      "backend_build": "PASS_0_ERRORS",
+      "domain_vdr_policy": "PASS_11_OF_11",
+      "openapi_export": "PASS_1015_PATHS",
+      "frontend_typecheck_lint": "PASS",
+      "postgres_vdr_api": "CI_50742939586_INTEGRATION_AND_CRITICAL_WRITE_COVERAGE_PASS",
+      "independent_qa": "ACCEPT_3D929984_TWO_MINOR_NOTES",
+      "required_ci": "PASS_50785591723_3D929984",
+      "api_unit": "PASS_853_OF_853",
+      "domain_all": "PASS_2877_OF_2877",
+      "persistence_unit": "PASS_360_OF_360",
+      "frontend_targeted_vitest": "PASS_1028_OF_1028"
+    }
   }
 }

@@ -347,7 +347,14 @@
       "expense_not_approved": "Csak ennek a tengerésznek ezen a hajón jóváhagyott költségigénylései téríthetők meg.",
       "expense_already_settled": "Ezt a költségigénylést már egy másik havi elszámolással megtérítették.",
       "receipt_required": "Adjon hozzá legalább egy bizonylatot, mielőtt jóváhagyásra küldi az igénylést.",
-      "receipt_unavailable": "Az egyik nyugtát nem ehhez a költségtérítési igényhez töltötték fel, vagy a feltöltése nem fejeződött be."
+      "receipt_unavailable": "Az egyik nyugtát nem ehhez a költségtérítési igényhez töltötték fel, vagy a feltöltése nem fejeződött be.",
+      "task_open": "Ehhez az eseményhez már van nyitott megőrzési feladat.",
+      "test_task_open": "Már van nyitott vizsgálati feladat.",
+      "package_conflict": "Ez a lenyomat egy másik eszközhöz van regisztrálva.",
+      "review_open": "Már van nyitott felülvizsgálat.",
+      "chunk_conflict": "Ezt a részt már más tartalommal elküldték.",
+      "copy_exists": "Ezzel a leképezési változattal már létezik másolat.",
+      "copy_sealed": "A másolat le van zárva, nem módosítható."
     }
   },
   "code": {

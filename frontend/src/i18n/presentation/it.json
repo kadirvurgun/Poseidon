@@ -347,7 +347,14 @@
       "expense_not_approved": "Si possono rimborsare solo note spese approvate di questo marittimo su questa nave.",
       "expense_already_settled": "Questa nota spese è già stata rimborsata con un altro prospetto mensile.",
       "receipt_required": "Aggiungete almeno una ricevuta prima di inviare la richiesta per approvazione.",
-      "receipt_unavailable": "Una ricevuta non è stata caricata per questa nota spese oppure il caricamento non è completo."
+      "receipt_unavailable": "Una ricevuta non è stata caricata per questa nota spese oppure il caricamento non è completo.",
+      "task_open": "Esiste già un'attività di conservazione aperta per questo evento.",
+      "test_task_open": "Esiste già un'attività di prova aperta.",
+      "package_conflict": "Questa impronta è registrata per un altro dispositivo.",
+      "review_open": "Esiste già una revisione aperta.",
+      "chunk_conflict": "Questa parte è già stata inviata con un altro contenuto.",
+      "copy_exists": "Esiste già una copia con questa revisione di mappatura.",
+      "copy_sealed": "La copia è sigillata e non può cambiare."
     }
   },
   "code": {

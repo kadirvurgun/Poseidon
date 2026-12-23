@@ -52,7 +52,7 @@ public static partial class TenantRolePolicy
         ("operations.", "operations"), ("daily.", "operations"), ("departure.", "operations"), ("cargo.", "operations"), ("emergency.", "operations"),
         ("env.", "operations"), ("voice.", "operations"),
         ("hse.ptw.", "safety-permit"), ("hse.simops.", "safety-permit"), ("hse.high_risk_work.", "safety-permit"),
-        ("hse.", "safety-risk"), ("incident.", "safety-risk"),
+        ("hse.", "safety-risk"), ("incident.", "safety-risk"), ("vdr.", "safety-risk"),
         ("equipment.", "technical"), ("maintenance.", "technical"), ("workorder.", "technical"), ("defect.", "technical"), ("service.", "technical"),
         ("spare.", "technical"), ("requisition.", "technical"), ("purchase.", "technical"), ("supplier.", "technical"), ("stock.", "technical"), ("finance.", "technical"), ("drydock.", "technical"), ("cyber.", "technical"),
         ("crew.", "personnel"), ("hr.", "personnel"), ("payroll.", "personnel"), ("training.", "personnel"), ("competence.", "personnel"),

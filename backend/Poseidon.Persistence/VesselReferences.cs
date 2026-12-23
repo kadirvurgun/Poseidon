@@ -37,6 +37,7 @@ public static class VesselReferences
         Because("Names the shift assignment this one was made from.", "OriginId", typeof(HrShiftAssignment));
         Because("Names the first revision of the definition.", "RootId", typeof(RewardDefinition));
         Because("Names the integration run whose finished event was delivered; delivery history of an outbound profile, never a vessel.", "SourceId", typeof(IntegrationProfileDelivery));
+        Because("Names the VDR source package (PACKAGE) or the tug job (TUG_JOB) linked to the event; never a vessel.", "TargetId", typeof(VdrCaseLink));
         return all;
     }
     // Suffixes that can mean a vessel: a craft by another word, or a reference whose target depends on a kind.

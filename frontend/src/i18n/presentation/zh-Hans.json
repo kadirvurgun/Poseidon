@@ -347,7 +347,14 @@
       "expense_not_approved": "只能报销该船员在本船已批准的费用申请。",
       "expense_already_settled": "该费用申请已随另一份月度工资单报销。",
       "receipt_required": "提交审批前请至少添加一张收据。",
-      "receipt_unavailable": "有一张收据未上传到此费用报销单，或其上传尚未完成。"
+      "receipt_unavailable": "有一张收据未上传到此费用报销单，或其上传尚未完成。",
+      "task_open": "此事件已有未完成的保全任务。",
+      "test_task_open": "已有未完成的测试任务。",
+      "package_conflict": "此摘要已登记到另一台设备。",
+      "review_open": "已有未完成的复核。",
+      "chunk_conflict": "此分块已以不同内容发送过。",
+      "copy_exists": "此映射版本的副本已存在。",
+      "copy_sealed": "副本已封存，无法更改。"
     }
   },
   "code": {
