@@ -6,7 +6,7 @@ namespace Poseidon.Domain;
 // PS-VDR-AN-01 rev 1.0 (test-po/5, 21.12.2026) Phase 1: VDR device profile and annual test (E01, G01-G02), record preservation task (E02, G03-G04),
 // package receipt and integrity (E03, G05-G06), manoeuvre timeline (E04, G07-G10), evidence review (E05, G11-G12), source status (E06, G13-G14)
 // and the DPA figures (E07, G15). POSEIDON never sends a command to the device, never preserves a recording by itself, never uploads the raw
-// package and never decides blame, applicability or a legal period. Automatic intake (Phase 2) and AI summaries (Phase 3) are switched off.
+// package and never decides blame, applicability or a legal period. Automatic intake (Phase 2) and AI summaries (Phase 3) are company settings.
 public static partial class VdrPolicy
 {
     public const string SourceVersion = "PS-VDR-AN-01/1.0";
@@ -191,8 +191,8 @@ public static partial class VdrPolicy
     public static decimal? VerifiedRatio(int verified, int needed) => needed == 0 ? null : Math.Round(100m * verified / needed, 1, MidpointRounding.AwayFromZero);
 
     // ---- settings (G22) -----------------------------------------------------------------------------------------------------
-    // Phase 2 automatic intake and Phase 3 AI summary are separate switches; both are off in this build and no request can turn them on.
-    public const bool AutomaticIntakeEnabled = false, AiSummaryEnabled = false;
+    // Phase 2 automatic intake and Phase 3 AI summary are separate company switches (VdrPolicy.Automation.cs, VdrSetting): off until a
+    // proposal of one person is approved by another.
 
     // ---- permissions (G17, 54.02 register) ----------------------------------------------------------------------------------
     public const string ProfileRead = "vdr.profile.read", ProfileEdit = "vdr.profile.edit", ApplicabilityAssess = "vdr.applicability.assess",

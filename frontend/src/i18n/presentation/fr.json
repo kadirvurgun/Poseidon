@@ -366,7 +366,13 @@
       "invalid_reason": "Le motif est manquant ou non valide ; saisissez un motif.",
       "company_unavailable": "La société choisie est introuvable ou ne vous est pas accessible.",
       "already_signed": "Ce rôle a déjà signé la révision actuelle du relevé.",
-      "master_appointment_required": "Signer en tant que capitaine exige une nomination de capitaine en cours pour ce navire."
+      "master_appointment_required": "Signer en tant que capitaine exige une nomination de capitaine en cours pour ce navire.",
+      "vdr_intake_disabled": "La réception automatique VDR est désactivée pour cette société. Elle ne s'ouvre qu'après l'approbation du paramètre par une seconde personne.",
+      "vdr_ai_disabled": "Le résumé IA VDR est désactivé pour cette société. Il ne s'ouvre qu'après l'approbation du paramètre par une seconde personne.",
+      "intake_duplicate": "Cet export a déjà été reçu pour cet appareil ; le même paquet n'est jamais reçu deux fois.",
+      "intake_format_invalid": "L'export n'est pas un CSV dérivé POSEIDON lisible (en-tête, colonnes, valeurs ou lignes en double).",
+      "intake_too_large": "L'export dépasse la limite de la réception automatique.",
+      "intake_not_reviewed": "Ce paquet provient d'une réception automatique que personne n'a acceptée pour examen ; il ne peut pas être copié."
     }
   },
   "code": {

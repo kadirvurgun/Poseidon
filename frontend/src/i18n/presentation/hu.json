@@ -366,7 +366,13 @@
       "invalid_reason": "Az indoklás hiányzik vagy érvénytelen; adjon meg indoklást.",
       "company_unavailable": "A kiválasztott vállalat nem található, vagy nem érhető el Önnek.",
       "already_signed": "Ez a szerepkör már aláírta a nyilvántartás aktuális változatát.",
-      "master_appointment_required": "A parancsnokként történő aláíráshoz érvényes parancsnoki kinevezés szükséges erre a hajóra."
+      "master_appointment_required": "A parancsnokként történő aláíráshoz érvényes parancsnoki kinevezés szükséges erre a hajóra.",
+      "vdr_intake_disabled": "Az automatikus VDR-átvétel ki van kapcsolva ennél a vállalatnál. Csak akkor nyílik meg, ha egy második személy jóváhagyja a beállítást.",
+      "vdr_ai_disabled": "A VDR MI-összefoglaló ki van kapcsolva ennél a vállalatnál. Csak akkor nyílik meg, ha egy második személy jóváhagyja a beállítást.",
+      "intake_duplicate": "Ezt az exportot ehhez az eszközhöz már átvették; ugyanazt a csomagot soha nem veszik át kétszer.",
+      "intake_format_invalid": "Az export nem olvasható POSEIDON származtatott CSV (fejléc, oszlopok, értékek vagy ismétlődő sorok).",
+      "intake_too_large": "Az export nagyobb az automatikus átvétel korlátjánál.",
+      "intake_not_reviewed": "Ez a csomag olyan automatikus átvételből származik, amelyet senki sem fogadott el felülvizsgálatra; nem másolható."
     }
   },
   "code": {

@@ -366,7 +366,13 @@
       "invalid_reason": "Die Begründung fehlt oder ist ungültig; geben Sie eine Begründung ein.",
       "company_unavailable": "Das gewählte Unternehmen wurde nicht gefunden oder ist für Sie nicht verfügbar.",
       "already_signed": "Diese Rolle hat die aktuelle Revision des Nachweises bereits unterschrieben.",
-      "master_appointment_required": "Für die Unterschrift als Kapitän ist eine gültige Kapitänsernennung für dieses Schiff nötig."
+      "master_appointment_required": "Für die Unterschrift als Kapitän ist eine gültige Kapitänsernennung für dieses Schiff nötig.",
+      "vdr_intake_disabled": "Die automatische VDR-Übernahme ist für dieses Unternehmen aus. Sie wird erst geöffnet, wenn eine zweite Person die Einstellung genehmigt.",
+      "vdr_ai_disabled": "Die KI-Zusammenfassung für VDR ist für dieses Unternehmen aus. Sie wird erst geöffnet, wenn eine zweite Person die Einstellung genehmigt.",
+      "intake_duplicate": "Dieser Export wurde für dieses Gerät bereits übernommen; dasselbe Paket wird nie zweimal übernommen.",
+      "intake_format_invalid": "Der Export ist keine lesbare abgeleitete POSEIDON-CSV (Kopfzeile, Spalten, Werte oder doppelte Zeilen).",
+      "intake_too_large": "Der Export ist größer als die Grenze der automatischen Übernahme.",
+      "intake_not_reviewed": "Dieses Paket stammt aus einer automatischen Übernahme, die niemand zur Prüfung angenommen hat; es kann nicht kopiert werden."
     }
   },
   "code": {

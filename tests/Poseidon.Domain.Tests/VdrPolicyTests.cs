@@ -136,6 +136,73 @@ public sealed class VdrPolicyTests
         Assert.Null(VdrPolicy.TestRefusal(today, today, VdrPolicy.TestPassed, "Org", null, null, null));
         Assert.Equal(VdrPolicy.CertificateMissing, VdrPolicy.CertificateState(null, null));
         Assert.Equal(VdrPolicy.CertificateDeclared, VdrPolicy.CertificateState("C-1", "EV-1"));
-        Assert.False(VdrPolicy.AutomaticIntakeEnabled); Assert.False(VdrPolicy.AiSummaryEnabled);
+        // Phases 2-3 are company settings; the default (no approved setting) has both off.
+        Assert.False(VdrPolicy.SettingDefault.AutomaticIntake); Assert.False(VdrPolicy.SettingDefault.AiSummary);
+    }
+
+    // ---- phases 2-3 (G22, opened by the product owner 23.12.2026) --------------------------------------------------------------
+    [Fact]
+    [Trait("Requirement", "PS-VDR-AN-01-G22")]
+    public void Setting_needs_a_share_consent_for_intake_and_observation_text_only_with_the_summary()
+    {
+        Assert.Empty(VdrPolicy.SettingErrors(VdrPolicy.SettingDefault));
+        Assert.Equal(["share_consent_required"], VdrPolicy.SettingErrors(new(true, false, false, null))["intakeConsentRef"]);
+        Assert.Empty(VdrPolicy.SettingErrors(new(true, true, true, "FICTIONAL-CONSENT-1")));
+        Assert.Equal(["invalid_request"], VdrPolicy.SettingErrors(new(false, true, false, "FICTIONAL-CONSENT-1"))["intakeConsentRef"]);
+        Assert.Equal(["invalid_request"], VdrPolicy.SettingErrors(new(false, false, true, null))["aiObservationText"]);
+        Assert.Equal(["invalid_reference"], VdrPolicy.SettingErrors(new(true, false, false, " padded "))["intakeConsentRef"]);
+        var id = Guid.NewGuid();
+        Assert.NotEqual(VdrPolicy.SettingHash(id, 1, new(true, false, false, "A")), VdrPolicy.SettingHash(id, 1, new(true, true, false, "A")));
+    }
+
+    [Fact]
+    [Trait("Requirement", "PS-VDR-AN-01-G22")]
+    public void Intake_csv_is_strict_and_never_keeps_audio_or_reference_rows()
+    {
+        static byte[] B(string s) => System.Text.Encoding.UTF8.GetBytes(s);
+        var ok = VdrPolicy.ParseIntake(B(VdrPolicy.IntakeHeader + "\nSOG,1,2026-12-15T10:14:18Z,0,,kn,MEASURED\r\nBRIDGE_AUDIO,2,2026-12-15T10:14:18Z,,FICTIONAL words,,MEASURED\nRADAR_IMAGE,3,2026-12-15T10:14:18Z,,,,MEASURED\nHEADING,4,2026-12-15T13:14:18,,,deg,MISSING\n"));
+        Assert.NotNull(ok);
+        Assert.Equal(["SOG", "HEADING"], ok.Value.Rows.Select(r => r.Channel));
+        Assert.Equal(0m, ok.Value.Rows[0].Value); Assert.Null(ok.Value.Rows[1].Value);
+        Assert.Equal((2, true), (ok.Value.Excluded, ok.Value.HadAudio));
+        Assert.DoesNotContain(ok.Value.Rows, r => r.Text != null && r.Text.Contains("FICTIONAL"));
+        Assert.Null(VdrPolicy.ParseIntake(B("channel,seq\nSOG,1")));                                                  // wrong header
+        Assert.Null(VdrPolicy.ParseIntake(B(VdrPolicy.IntakeHeader + "\nSOG,1,2026-12-15T10:14:18Z,abc,,kn,MEASURED"))); // not a number
+        Assert.Null(VdrPolicy.ParseIntake(B(VdrPolicy.IntakeHeader + "\nSOG,1,2026-12-15T10:14:18Z,1,,kn,GOOD")));      // closed quality
+        Assert.Null(VdrPolicy.ParseIntake(B(VdrPolicy.IntakeHeader + "\nSOG,1,t,1,,kn,MEASURED\nSOG,1,t,2,,kn,MEASURED"))); // duplicate key
+        Assert.Null(VdrPolicy.ParseIntake([0xFF, 0xFE, 0x00]));                                                     // not UTF-8
+        Assert.Equal(64, VdrPolicy.Sha256Of(B("x")).Length);
+    }
+
+    [Fact]
+    [Trait("Requirement", "PS-VDR-AN-01-G22")]
+    public void Intake_is_decided_once_by_someone_other_than_the_uploader()
+    {
+        Guid uploader = Guid.NewGuid(), reviewer = Guid.NewGuid();
+        Assert.Equal("separation_of_duties", VdrPolicy.IntakeDecisionRefusal(VdrPolicy.IntakeUnreviewed, VdrPolicy.IntakeAccept, uploader, uploader, null));
+        Assert.Null(VdrPolicy.IntakeDecisionRefusal(VdrPolicy.IntakeUnreviewed, VdrPolicy.IntakeAccept, reviewer, uploader, null));
+        Assert.Equal("invalid_request", VdrPolicy.IntakeDecisionRefusal(VdrPolicy.IntakeUnreviewed, VdrPolicy.IntakeReject, reviewer, uploader, null));
+        Assert.Null(VdrPolicy.IntakeDecisionRefusal(VdrPolicy.IntakeUnreviewed, VdrPolicy.IntakeReject, reviewer, uploader, "FICTIONAL wrong vessel export"));
+        Assert.Equal("invalid_state", VdrPolicy.IntakeDecisionRefusal(VdrPolicy.IntakeQuarantined, VdrPolicy.IntakeAccept, reviewer, uploader, null));
+        Assert.Equal("invalid_state", VdrPolicy.IntakeDecisionRefusal(VdrPolicy.IntakeReviewed, VdrPolicy.IntakeReject, reviewer, uploader, "FICTIONAL second decision"));
+        Assert.Equal("invalid_request", VdrPolicy.IntakeDecisionRefusal(VdrPolicy.IntakeUnreviewed, "VERIFY", reviewer, uploader, null));
+    }
+
+    [Fact]
+    [Trait("Requirement", "PS-VDR-AN-01-G22")]
+    public void Ai_text_is_minimised_before_it_leaves_and_statements_are_personal()
+    {
+        var text = VdrPolicy.Redact("Called Ahmet Yilmaz on +90 532 000 00 00, mail fictional@example.test, line parted");
+        Assert.DoesNotContain("Ahmet", text); Assert.DoesNotContain("532", text); Assert.DoesNotContain("example.test", text);
+        Assert.Contains("line parted", text);
+        // QA VDR-PHASE23: upper-case names and a rank followed by a name are removed too.
+        var logged = VdrPolicy.Redact("AHMET YILMAZ on deck, C/O Veli called, Bosun ali ready, kaptan Mehmet ordered, towline parted");
+        Assert.DoesNotContain("AHMET", logged); Assert.DoesNotContain("Veli", logged); Assert.DoesNotContain("ali", logged); Assert.DoesNotContain("Mehmet", logged);
+        Assert.Contains("towline parted", logged);
+        Assert.DoesNotContain("Yilmaz", VdrPolicy.Redact("C/O Ahmet Yilmaz on the bridge"));
+        Assert.Equal("STEERING GEAR FAILURE", VdrPolicy.Redact("STEERING GEAR FAILURE", upperRuns: false));
+        Assert.True(VdrPolicy.PersonalStatement(VdrPolicy.MasterStatement)); Assert.True(VdrPolicy.PersonalStatement(VdrPolicy.WitnessStatement));
+        Assert.False(VdrPolicy.PersonalStatement(VdrPolicy.TugLog));
+        Assert.Equal("AI_DRAFT_NOT_A_SAFETY_ASSESSMENT", VdrPolicy.AiLabel);
     }
 }

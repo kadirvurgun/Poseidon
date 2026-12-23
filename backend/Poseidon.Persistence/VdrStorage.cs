@@ -522,6 +522,16 @@ internal sealed partial record AuditMetadata
                 Field("Source", null, Closed(x.Source, VdrPolicy.EntrySources)), Field("TimeQuality", null, Closed(x.TimeQuality, VdrPolicy.TimeQualities)), Field("Observation", null, null, "ValuesWithheld"))),
             VdrReview r => new(r.VesselId, r.Id, "VdrReview", Before("Revision"), r.Revision, Fields(
                 Field("State", BeforeState("State", VdrPolicy.ReviewStates), Closed(r.State, VdrPolicy.ReviewStates)), Field("Content", null, null, "RevisionReference"))),
+            // G22 phases 2-3 setting: tenant configuration; the switches are closed values, the consent reference and reasons are withheld.
+            VdrSetting s => new(null, s.Id, "VdrSetting", entry.State == EntityState.Added ? null : s.Revision, s.Revision, Fields(
+                Field("Revision", null, Number(s.Revision)),
+                Field("State", BeforeState("State", OfflinePolicySettingsPolicy.States), Closed(s.State, OfflinePolicySettingsPolicy.States)),
+                Field("ContentJson", null, null, "RevisionReference"), Field("Reason", null, null, "ValuesWithheld"))),
+            // Phase 2 intake: lifecycle step as before/after evidence; digests, onboard location and the decision note are withheld.
+            VdrIntake i => new(i.VesselId, i.Id, "VdrIntake", BeforeStep("State", VdrPolicy.IntakeStates), Step(i.State, VdrPolicy.IntakeStates), Fields(
+                Field("State", BeforeState("State", VdrPolicy.IntakeStates), Closed(i.State, VdrPolicy.IntakeStates)),
+                Field("ErrorCode", null, i.ErrorCode == null ? null : Closed(i.ErrorCode, VdrPolicy.IntakeErrors)), Field("SampleCount", null, Number(i.SampleCount)),
+                Field("ExcludedCount", null, Number(i.ExcludedCount)), Field("Digest", null, null, "ValuesWithheld"), Field("LocalRef", null, null, "ValuesWithheld"))),
             _ => null
         };
     }

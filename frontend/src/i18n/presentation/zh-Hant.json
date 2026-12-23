@@ -366,7 +366,13 @@
       "invalid_reason": "缺少原因或原因無效；請填寫原因。",
       "company_unavailable": "找不到所選公司，或您無權存取。",
       "already_signed": "該角色已簽署此記錄的目前修訂。",
-      "master_appointment_required": "以船長身分簽名需要在本船持有有效的船長任命。"
+      "master_appointment_required": "以船長身分簽名需要在本船持有有效的船長任命。",
+      "vdr_intake_disabled": "本公司的 VDR 自動接收已關閉。只有在第二人核准該設定後才會開啟。",
+      "vdr_ai_disabled": "本公司的 VDR AI 摘要已關閉。只有在第二人核准該設定後才會開啟。",
+      "intake_duplicate": "此匯出已為該裝置接收過；同一資料包絕不會被接收兩次。",
+      "intake_format_invalid": "該匯出不是可讀的 POSEIDON 衍生 CSV（表頭、欄、值或重複列）。",
+      "intake_too_large": "該匯出超過了自動接收的大小限制。",
+      "intake_not_reviewed": "此資料包來自無人接受審查的自動接收，不能複製。"
     }
   },
   "code": {

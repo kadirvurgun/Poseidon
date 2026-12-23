@@ -62,9 +62,9 @@ const copy = rec<Copy>({ id: guid, packageId: guid, mappingRevision: text, chann
   unmappedCount: int, contentHash: nul(text), version: int, createdAt: time, sealedAt: nul(time) })
 export type Package = { id: string; deviceId: string; sha256: string; sourceSha256: string | null; hashBasis: string; byteCount: number; contentClass: string; format: string
   sourceVersion: string | null; rangeFrom: string | null; rangeTo: string | null; scanResult: string; state: typeof packageStates[number]; errorCode: string | null; onboardOnly: boolean
-  receivedBy: string; receivedAt: string; copies: Copy[] }
+  receivedBy: string; receivedAt: string; copies: Copy[]; intake: string | null }
 const pkg = rec<Package>({ id: guid, deviceId: guid, sha256: text, sourceSha256: nul(text), hashBasis: text, byteCount: int, contentClass: text, format: text, sourceVersion: nul(text),
-  rangeFrom: nul(text), rangeTo: nul(text), scanResult: text, state: one(packageStates), errorCode: nul(text), onboardOnly: bool, receivedBy: guid, receivedAt: time, copies: arr(copy, 50) })
+  rangeFrom: nul(text), rangeTo: nul(text), scanResult: text, state: one(packageStates), errorCode: nul(text), onboardOnly: bool, receivedBy: guid, receivedAt: time, copies: arr(copy, 50), intake: nul(text) })
 export type Entry = { id: string; source: string; tugJobId: string | null; sourceTime: string | null; utc: string | null; timeQuality: string; observation: string; value: number | null
   unit: string | null; evidenceRef: string | null; actorId: string; savedAt: string }
 const entry = rec<Entry>({ id: guid, source: one(entrySources), tugJobId: nul(guid), sourceTime: nul(text), utc: nul(time), timeQuality: one(timeQualities), observation: any, value: nul(num),
@@ -78,20 +78,28 @@ export type Review = { id: string; revision: number; previousId: string | null; 
   decisionReason: string | null; stale: boolean }
 const review = rec<Review>({ id: guid, revision: int, previousId: nul(guid), state: one(reviewStates), copyIds: arr(guid, 50), timeRules: arr(timeRule, 50), gaps: arr(any, 100), observations: any,
   limitations: nul(any), hash: text, version: int, authorId: guid, createdAt: time, submittedAt: nul(time), reviewerId: nul(guid), decidedAt: nul(time), decisionReason: nul(any), stale: bool })
+// Phases 2-3 (G22): an automatic intake of an onboard export and its human decision. Acceptance for review is not verification.
+export const intakeStates = ['AUTO_RECEIVED_UNREVIEWED', 'HUMAN_REVIEWED', 'REJECTED', 'QUARANTINED'] as const
+export type Intake = { id: string; caseId: string; vesselId: string; vesselName: string; eventNo: string; state: typeof intakeStates[number]; errorCode: string | null; packageId: string | null
+  copyId: string | null; sampleCount: number; excludedCount: number; byteCount: number; sha256: string; receivedAt: string; receivedByMe: boolean; decidedAt: string | null
+  decisionNote: string | null; version: number; canDecide: boolean }
+const intake = rec<Intake>({ id: guid, caseId: guid, vesselId: guid, vesselName: text, eventNo: text, state: one(intakeStates), errorCode: nul(text), packageId: nul(guid), copyId: nul(guid),
+  sampleCount: int, excludedCount: int, byteCount: int, sha256: text, receivedAt: time, receivedByMe: bool, decidedAt: nul(time), decisionNote: nul(any), version: int, canDecide: bool })
+const intakeList = rec<{ items: Intake[]; automaticIntake: boolean }>({ items: arr(intake, 500), automaticIntake: bool })
 export type Rights = { openTask: boolean; report: boolean; verify: boolean; reviewException: boolean; import: boolean; draft: boolean; reviewDecide: boolean; readTimeline: boolean }
 const rights = rec<Rights>({ openTask: bool, report: bool, verify: bool, reviewException: bool, import: bool, draft: bool, reviewDecide: bool, readTimeline: bool })
 export type Case = { caseId: string; vesselId: string; eventNo: string; state: string; category: string | null; restricted: boolean; device: Device | null; tasks: Task[]; packages: Package[]
-  entries: Entry[]; tugLinks: TugLink[]; reviews: Review[]; rights: Rights; automaticIntake: false; aiSummary: false }
+  entries: Entry[]; tugLinks: TugLink[]; reviews: Review[]; rights: Rights; automaticIntake: boolean; aiSummary: boolean; intakes: Intake[] }
 const case0 = rec<Case>({ caseId: guid, vesselId: guid, eventNo: text, state: text, category: nul(text), restricted: bool, device: nul(device), tasks: arr(task, 50), packages: arr(pkg, 100),
-  entries: arr(entry, 2000), tugLinks: arr(tugLink, 50), reviews: arr(review, 50), rights, automaticIntake: (v): v is false => v === false, aiSummary: (v): v is false => v === false })
+  entries: arr(entry, 2000), tugLinks: arr(tugLink, 50), reviews: arr(review, 50), rights, automaticIntake: bool, aiSummary: bool, intakes: arr(intake, 200) })
 export type CaseRow = { caseId: string; vesselId: string; vesselName: string; eventNo: string; state: string; category: string | null; restricted: boolean; taskState: string | null
   packages: number; reviewState: string | null }
 const caseRow = rec<CaseRow>({ caseId: guid, vesselId: guid, vesselName: text, eventNo: text, state: text, category: nul(text), restricted: bool, taskState: nul(text), packages: int, reviewState: nul(text) })
 const caseList = rec<{ items: CaseRow[] }>({ items: arr(caseRow, 1000) })
 export type TimelineRow = { kind: 'SAMPLE' | 'ENTRY'; sourceId: string; source: string; channel: string | null; utc: string | null; sourceTime: string | null; offsetMinutes: number | null
-  timeQuality: string; value: number | null; text: string | null; unit: string | null; quality: string; tugJobId: string | null; evidenceRef: string | null }
+  timeQuality: string; value: number | null; text: string | null; unit: string | null; quality: string; tugJobId: string | null; evidenceRef: string | null; intake: typeof intakeStates[number] | null }
 const timelineRow = rec<TimelineRow>({ kind: one(['SAMPLE', 'ENTRY']), sourceId: guid, source: text, channel: nul(text), utc: nul(time), sourceTime: nul(text), offsetMinutes: nul(long),
-  timeQuality: text, value: nul(num), text: nul(any), unit: nul(text), quality: text, tugJobId: nul(guid), evidenceRef: nul(text) })
+  timeQuality: text, value: nul(num), text: nul(any), unit: nul(text), quality: text, tugJobId: nul(guid), evidenceRef: nul(text), intake: nul(one(intakeStates)) })
 export type Timeline = { caseId: string; fromUtc: string; toUtc: string; items: TimelineRow[]; nextCursor: string | null; unresolved: TimelineRow[]; summaries: TimelineRow[]; exactOrdering: boolean; gaps: string[] }
 const timeline = rec<Timeline>({ caseId: guid, fromUtc: time, toUtc: time, items: arr(timelineRow, 100), nextCursor: nul(text), unresolved: arr(timelineRow, 500), summaries: arr(timelineRow, 500),
   exactOrdering: bool, gaps: arr(text, 50) })
@@ -149,3 +157,52 @@ export const decideReview = (vesselId: string, reviewId: string, body: { expecte
 export const isSha256 = (v: string) => /^[0-9a-fA-F]{64}$/.test(v.trim())
 /** A source time names its zone (Z or ±hh:mm); a time without a zone is accepted but never placed on the UTC line. */
 export const hasZone = (v: string) => /(Z|[+-]\d{2}:\d{2})$/.test(v.trim())
+
+// ---- PS-VDR-AN-01 phases 2-3 (G22, opened by the product owner 23.12.2026; expert verification pending) ----
+export type SettingContent = { automaticIntake: boolean; aiSummary: boolean; aiObservationText: boolean; intakeConsentRef: string | null }
+const settingContent = rec<SettingContent>({ automaticIntake: bool, aiSummary: bool, aiObservationText: bool, intakeConsentRef: nul(text) })
+export const settingStates = ['PROPOSED', 'APPROVED', 'SUPERSEDED', 'REJECTED', 'WITHDRAWN'] as const
+export type SettingRevision = { id: string; revision: number; version: number; state: typeof settingStates[number]; content: SettingContent | null; hash: string; proposalReason: string
+  proposedAt: string; proposedByMe: boolean; decidedAt: string | null; decisionReason: string | null; decidedByMe: boolean; canApprove: boolean; canReject: boolean; canWithdraw: boolean
+  approveBlockedReason: string | null }
+const settingRevision = rec<SettingRevision>({ id: guid, revision: int, version: int, state: one(settingStates), content: nul(settingContent), hash: text, proposalReason: any, proposedAt: time,
+  proposedByMe: bool, decidedAt: nul(time), decisionReason: nul(any), decidedByMe: bool, canApprove: bool, canReject: bool, canWithdraw: bool, approveBlockedReason: nul(text) })
+export type Settings = { effective: SettingContent; approved: SettingRevision | null; pending: SettingRevision | null; history: SettingRevision[]; canPropose: boolean; canApprove: boolean
+  aiBlocker: string | null; maxIntakeBytes: number }
+const settings0 = rec<Settings>({ effective: settingContent, approved: nul(settingRevision), pending: nul(settingRevision), history: arr(settingRevision, 20), canPropose: bool, canApprove: bool,
+  aiBlocker: nul(text), maxIntakeBytes: int })
+export const aiStatuses = ['ANSWER', 'INCOMPLETE', 'BLOCKED', 'EMPTY'] as const
+export const aiLabel = 'AI_DRAFT_NOT_A_SAFETY_ASSESSMENT'
+export type AiCitation = { sourceId: string; kind: 'SAMPLES' | 'ENTRY'; source: string; channel: string | null; fromUtc: string | null; toUtc: string | null; intake: string | null }
+const aiCitation = rec<AiCitation>({ sourceId: guid, kind: one(['SAMPLES', 'ENTRY']), source: text, channel: nul(text), fromUtc: nul(time), toUtc: nul(time), intake: nul(text) })
+export type AiSummary = { status: typeof aiStatuses[number]; label: typeof aiLabel; provider: string; model: string | null; text: string; citations: AiCitation[]; rowsSent: number
+  rowsWithheld: number; observationTextSent: boolean; unreviewedIncluded: boolean; partial: boolean; incompleteReason: 'CUT' | 'UNCITED' | null; answeredAt: string }
+const aiSummary0 = rec<AiSummary>({ status: one(aiStatuses), label: (v): v is typeof aiLabel => v === aiLabel, provider: text, model: nul(text), text: (v): v is string => typeof v === 'string' && v.length <= 40000,
+  citations: arr(aiCitation, 40), rowsSent: int, rowsWithheld: int, observationTextSent: bool, unreviewedIncluded: bool, partial: bool, incompleteReason: nul(one(['CUT', 'UNCITED'])), answeredAt: time })
+
+const postPlain = async <T,>(check: Check<T>, path: string, body: unknown, csrf: string, key: string | null) =>
+  decodeHr(check, await request<unknown>(path, new AbortController().signal, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, ...(key ? { 'Idempotency-Key': key } : {}) }, body: JSON.stringify(body) }))
+export const readSettings = async (signal: AbortSignal) => decodeHr(settings0, await request<unknown>('vdr/settings', signal))
+export const proposeSetting = (body: { id: string; expectedApprovedVersion: number | null; content: SettingContent; reason: string }, csrf: string, key: string) =>
+  postPlain(settingRevision, 'vdr/settings', body, csrf, key)
+export const decideSetting = (id: string, body: { expectedVersion: number; contentHash: string; decision: 'APPROVE' | 'REJECT' | 'WITHDRAW'; reason: string }, csrf: string, key: string) =>
+  postPlain(settingRevision, `vdr/settings/${encodeURIComponent(id)}/decision`, body, csrf, key)
+export const readIntakes = async (signal: AbortSignal) => decodeHr(intakeList, await request<unknown>('vdr/intakes', signal))
+export type IntakeCommand = { id: string; deviceId: string; sha256: string; sourceSha256: string | null; contentBase64: string; localRef: string }
+export const sendIntake = (vesselId: string, caseId: string, body: IntakeCommand, csrf: string, key: string) =>
+  post(intake, `cases/${encodeURIComponent(caseId)}/intakes`, vesselId, body, csrf, key)
+export const decideIntake = (vesselId: string, intakeId: string, body: { expectedVersion: number; decision: 'ACCEPT_FOR_REVIEW' | 'REJECT'; note: string | null }, csrf: string, key: string) =>
+  post(intake, `intakes/${encodeURIComponent(intakeId)}/decision`, vesselId, body, csrf, key)
+/** Phase 3: a draft only. Nothing is stored and nothing changes state; the label is checked on arrival. */
+export const askAiSummary = (vesselId: string, caseId: string, language: string, csrf: string) =>
+  postPlain(aiSummary0, `vdr/cases/${encodeURIComponent(caseId)}/ai-summary?${q(vesselId)}`, { language }, csrf, null)
+
+/** The onboard export as base64 with its SHA-256 computed here; the server computes it again and quarantines a difference. */
+export async function readExport(file: Blob): Promise<{ base64: string; sha256: string; bytes: number }> {
+  const buffer = new Uint8Array(await file.arrayBuffer())
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))
+  let binary = ''
+  for (let i = 0; i < buffer.length; i += 0x8000) binary += String.fromCharCode(...buffer.subarray(i, i + 0x8000))
+  return { base64: btoa(binary), sha256: Array.from(digest, b => b.toString(16).padStart(2, '0')).join(''), bytes: buffer.length }
+}

@@ -149,6 +149,9 @@ public static partial class VdrEndpoints
         var tugs = await db.Vessels.AsNoTracking().Where(v => tugIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Name, ct);
         var reviews = await db.VdrReviews.AsNoTracking().Where(r => r.CaseId == caseId).OrderBy(r => r.Revision).ToArrayAsync(ct);
         var copyHashes = copies.ToDictionary(k => k.Id, k => k.ContentHash);
+        var (_, setting) = await CurrentSetting(db, ct);
+        var packageIdList = packages.Select(p => p.Id).ToArray();
+        var packageIntakes = await db.VdrIntakes.AsNoTracking().Where(i => i.PackageId != null && packageIdList.Contains(i.PackageId.Value)).ToDictionaryAsync(i => i.PackageId!.Value, i => i.State, ct);
         var rights = new VdrCaseRights(Writer(a, VdrPolicy.TaskOpen), Writer(a, VdrPolicy.TaskReport), Writer(a, VdrPolicy.TaskVerify), Writer(a, VdrPolicy.ExceptionReviewPermission),
             Writer(a, VdrPolicy.PackageImport), Writer(a, VdrPolicy.FindingDraft), Writer(a, VdrPolicy.TaskVerify) && SafetyEventAccess.Reviewer(a) && CertificateRenewalEndpoints.Human(h, a),
             Has(a, VdrPolicy.TimelineRead));
@@ -159,11 +162,12 @@ public static partial class VdrEndpoints
                 [.. statements[t.Id].Select(s => new VdrStatementDto(s.Id, s.Seq, s.Kind, s.FromState, s.ToState, s.OccurredAtSource, s.OccurredAtUtc, s.Method, s.EvidenceRef, s.Reason, s.AlternativeSource, s.ActorId, s.SavedAt))],
                 AllowedStatements(a, t)))],
             [.. packages.Select(p => new VdrPackageDto(p.Id, p.DeviceId, p.Sha256, p.SourceSha256, p.HashBasis, p.ByteCount, p.ContentClass, p.Format, p.SourceVersion, p.RangeFrom, p.RangeTo, p.ScanResult,
-                p.State, p.ErrorCode, p.ContentClass != VdrPolicy.NoAudio, p.ReceivedBy, p.ReceivedAt, [.. copies.Where(k => k.PackageId == p.Id).Select(CopyDto)]))],
+                p.State, p.ErrorCode, p.ContentClass != VdrPolicy.NoAudio, p.ReceivedBy, p.ReceivedAt, [.. copies.Where(k => k.PackageId == p.Id).Select(CopyDto)], packageIntakes.GetValueOrDefault(p.Id)))],
             [.. entries.Select(x => new VdrEntryDto(x.Id, x.Source, x.TugJobId, x.SourceTime, x.Utc, x.TimeQuality, x.Observation, x.ValueNumber, x.Unit, x.EvidenceRef, x.ActorId, x.SavedAt))],
             [.. links.Where(l => l.Kind == "TUG_JOB").Select(l => new VdrTugLinkDto(l.Id, l.TargetId, jobs.GetValueOrDefault(l.TargetId)?.JobNumber,
                 jobs.GetValueOrDefault(l.TargetId)?.VesselId, jobs.GetValueOrDefault(l.TargetId) is { } j ? tugs.GetValueOrDefault(j.VesselId) : null, l.Reason, l.LinkedAt))],
-            [.. reviews.Select(r => ReviewDto(r, copyHashes))], rights, VdrPolicy.AutomaticIntakeEnabled, VdrPolicy.AiSummaryEnabled);
+            [.. reviews.Select(r => ReviewDto(r, copyHashes))], rights, setting.AutomaticIntake, setting.AiSummary,
+            await CaseIntakes(h, db, a, e, await db.Vessels.AsNoTracking().Where(v => v.Id == vessel).Select(v => v.Name).SingleAsync(ct), ct));
     }
     // Stale: a cited copy is no longer what the review saw (it cannot change once sealed, so this only flags a copy that became unreadable).
     private static VdrReviewDto ReviewDto(VdrReview r, Dictionary<Guid, string?> hashes)
@@ -210,7 +214,10 @@ public static partial class VdrEndpoints
             q.ContainsKey("cursor") && !TryCursor(q["cursor"].ToString(), out offset)) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
         if (await CaseOf(db, a!, vessel, caseId, ct) == null) return await RiskCommands.Fail(h, Read, 404, "resource_not_found", caseId);
         var packageIds = db.VdrCaseLinks.Where(l => l.CaseId == caseId && l.Kind == "PACKAGE").Select(l => l.TargetId);
-        var copyIds = await db.VdrDerivedCopies.AsNoTracking().Where(k => k.VesselId == vessel && packageIds.Contains(k.PackageId) && k.State == "SEALED").Select(k => k.Id).ToArrayAsync(ct);
+        var sealedIds = await db.VdrDerivedCopies.AsNoTracking().Where(k => k.VesselId == vessel && packageIds.Contains(k.PackageId) && k.State == "SEALED").Select(k => k.Id).ToArrayAsync(ct);
+        // Phase 2: a rejected automatic intake is out of the timeline; an unreviewed one is in it with its mark.
+        var intakes = await IntakeStates(db, sealedIds, ct);
+        var copyIds = sealedIds.Where(id => intakes.GetValueOrDefault(id) != VdrPolicy.IntakeRejected).ToArray();
         var samples = db.VdrTimelineSamples.AsNoTracking().Where(s => copyIds.Contains(s.CopyId) && s.Utc != null && s.Utc >= from && s.Utc < to);
         var entries = await db.VdrTimelineEntries.AsNoTracking().Where(x => x.CaseId == caseId).ToArrayAsync(ct);
         var onAxis = entries.Where(x => x.Utc != null && x.Utc >= from && x.Utc < to).Select(EntryRow).ToArray();
@@ -219,12 +226,12 @@ public static partial class VdrEndpoints
         // One total order in the database (UTC, channel, copy, sequence); the merge keeps that order (its position) so a page boundary never
         // drops or repeats a sample of the same second.
         var taken = await samples.OrderBy(s => s.Utc).ThenBy(s => s.Channel).ThenBy(s => s.CopyId).ThenBy(s => s.Seq).Take(offset + limit + onAxis.Length).ToArrayAsync(ct);
-        var merged = taken.Select((s, i) => (Row: new VdrTimelineRowDto("SAMPLE", s.CopyId, "VDR", s.Channel, s.Utc, s.SourceTime, s.OffsetMinutes, VdrPolicy.Exact, s.ValueNumber, s.ValueText, s.Unit, s.Quality, null, null), Order: i))
+        var merged = taken.Select((s, i) => (Row: new VdrTimelineRowDto("SAMPLE", s.CopyId, "VDR", s.Channel, s.Utc, s.SourceTime, s.OffsetMinutes, VdrPolicy.Exact, s.ValueNumber, s.ValueText, s.Unit, s.Quality, null, null, intakes.GetValueOrDefault(s.CopyId)), Order: i))
             .Concat(onAxis.Select((r, i) => (Row: r, Order: i))).OrderBy(x => x.Row.Utc).ThenBy(x => x.Row.Kind == "SAMPLE" ? 1 : 0).ThenBy(x => x.Order).Select(x => x.Row).ToArray();
         var page = merged.Skip(offset).Take(limit).ToArray();
         var total = sampleCount + onAxis.Length; var next = offset + page.Length < total ? Cursor(offset + page.Length) : null;
         var unresolved = (await db.VdrTimelineSamples.AsNoTracking().Where(s => copyIds.Contains(s.CopyId) && s.Utc == null).OrderBy(s => s.CopyId).ThenBy(s => s.Seq).Take(MaxPage).ToArrayAsync(ct))
-            .Select(s => new VdrTimelineRowDto("SAMPLE", s.CopyId, "VDR", s.Channel, null, s.SourceTime, null, VdrPolicy.TimeUnknown, s.ValueNumber, s.ValueText, s.Unit, s.Quality, null, null)).ToArray();
+            .Select(s => new VdrTimelineRowDto("SAMPLE", s.CopyId, "VDR", s.Channel, null, s.SourceTime, null, VdrPolicy.TimeUnknown, s.ValueNumber, s.ValueText, s.Unit, s.Quality, null, null, intakes.GetValueOrDefault(s.CopyId))).ToArray();
         var gaps = await Gaps(db, copyIds, from, to, ct);
         await RiskCommands.Audit(h, Read, "Success", caseId);
         return Results.Json(new VdrTimelineDto(caseId, from, to, page, next,

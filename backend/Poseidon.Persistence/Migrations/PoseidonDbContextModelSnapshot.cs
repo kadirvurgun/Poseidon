@@ -31189,6 +31189,113 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.VdrIntake", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("ByteCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CopyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("DeclaredSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int>("ExcludedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LocalRef")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("PackageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ReceivedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SampleCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SettingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("PK_VdrIntakes");
+
+                    b.HasIndex("TenantId", "CopyId")
+                        .HasDatabaseName("IX_VdrIntake_Copy");
+
+                    b.HasIndex("TenantId", "SettingId");
+
+                    b.HasIndex("TenantId", "DeviceId", "Sha256")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VdrIntake_Digest")
+                        .HasFilter("\"State\" <> 'QUARANTINED'");
+
+                    b.HasIndex("TenantId", "VesselId", "CaseId");
+
+                    b.HasIndex("TenantId", "VesselId", "DeviceId");
+
+                    b.HasIndex("TenantId", "VesselId", "State")
+                        .HasDatabaseName("IX_VdrIntake_State");
+
+                    b.ToTable("Intakes", "vdr", t =>
+                        {
+                            t.HasCheckConstraint("CK_VdrIntake_Shape", "\"State\" IN ('AUTO_RECEIVED_UNREVIEWED','HUMAN_REVIEWED','REJECTED','QUARANTINED') AND length(\"Sha256\")=64 AND length(\"DeclaredSha256\")=64 AND \"ByteCount\">0 AND \"ByteCount\"<=184320 AND \"SampleCount\">=0 AND \"ExcludedCount\">=0 AND (\"State\"='QUARANTINED')=(\"PackageId\" IS NULL) AND (\"PackageId\" IS NULL)=(\"CopyId\" IS NULL) AND (\"State\"='QUARANTINED')=(\"ErrorCode\" IS NOT NULL) AND (\"ErrorCode\" IS NULL OR \"ErrorCode\" IN ('HASH_MISMATCH','SCAN_FAILED')) AND (\"State\" IN ('HUMAN_REVIEWED','REJECTED'))=(\"DecidedBy\" IS NOT NULL) AND (\"DecidedBy\" IS NULL)=(\"DecidedAt\" IS NULL) AND (\"DecidedBy\" IS NULL OR \"DecidedBy\"<>\"ReceivedBy\") AND (\"State\"<>'REJECTED' OR \"DecisionNote\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.VdrPreservationTask", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -31365,6 +31472,79 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("Reviews", "vdr", t =>
                         {
                             t.HasCheckConstraint("CK_VdrReview_Shape", "\"Revision\">0 AND \"State\" IN ('DRAFT','SUBMITTED','VERIFIED','RETURNED') AND length(\"Observations\")>0 AND length(\"Hash\")=64 AND (\"State\"='DRAFT')=(\"SubmittedAt\" IS NULL) AND (\"State\" IN ('VERIFIED','RETURNED'))=(\"ReviewerId\" IS NOT NULL) AND (\"ReviewerId\" IS NULL)=(\"DecidedAt\" IS NULL) AND (\"ReviewerId\" IS NULL)=(\"DecisionReason\" IS NULL) AND (\"ReviewerId\" IS NULL OR \"ReviewerId\"<>\"AuthorId\") AND (\"Revision\"=1)=(\"PreviousId\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.VdrSetting", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ProposalReason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("ProposedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ProposedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("SupersededAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("PK_VdrSettings");
+
+                    b.HasIndex("TenantId", "Revision")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VdrSetting_Revision");
+
+                    b.HasIndex("TenantId", "State")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VdrSetting_OneOpen")
+                        .HasFilter("\"State\" IN ('PROPOSED','APPROVED')");
+
+                    b.ToTable("Settings", "vdr", t =>
+                        {
+                            t.HasCheckConstraint("CK_VdrSetting_State", "\"Revision\">0 AND \"State\" IN ('PROPOSED','APPROVED','SUPERSEDED','REJECTED','WITHDRAWN') AND (\"DecidedBy\" IS NULL)=(\"DecidedAt\" IS NULL) AND (\"DecidedBy\" IS NULL)=(\"DecisionReason\" IS NULL) AND (\"State\"='PROPOSED')=(\"DecidedBy\" IS NULL) AND (\"State\"='SUPERSEDED')=(\"SupersededAt\" IS NOT NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED','REJECTED') OR \"DecidedBy\"<>\"ProposedBy\") AND (\"State\"<>'WITHDRAWN' OR \"DecidedBy\"=\"ProposedBy\") AND \"ProposedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid");
                         });
                 });
 
@@ -41127,6 +41307,32 @@ namespace Poseidon.Persistence.Migrations
                         .HasConstraintName("FK_VdrDeviceRevision_Device");
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.VdrIntake", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.VdrSetting", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SettingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_VdrIntake_Setting");
+
+                    b.HasOne("Poseidon.Persistence.SafetyEvent", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "CaseId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_VdrIntake_Case");
+
+                    b.HasOne("Poseidon.Persistence.VdrDevice", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "DeviceId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_VdrIntake_Device");
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.VdrPreservationTask", b =>
                 {
                     b.HasOne("Poseidon.Persistence.SafetyEvent", null)
@@ -41147,6 +41353,16 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_VdrReview_Case");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.VdrSetting", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_VdrSetting_Tenant");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.VdrSourcePackage", b =>

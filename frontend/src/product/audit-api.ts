@@ -164,6 +164,8 @@ const auditCapabilities = new Set([
   'sync.policy.read', 'sync.policy.draft', 'sync.policy.approve',
   // PS-VDR-AN-01: voyage data recorder device profile, preservation task, packages, timeline, review and dashboard.
   'vdr.profile.read', 'vdr.profile.edit', 'vdr.applicability.assess', 'vdr.task.open', 'vdr.task.report', 'vdr.task.verify', 'vdr.package.import', 'vdr.timeline.read', 'vdr.finding.draft', 'vdr.dashboard.read', 'vdr.exception.review',
+  // PS-VDR-AN-01 G22 phases 2-3: automation setting proposal and second-person approval.
+  'vdr.settings.draft', 'vdr.settings.approve',
 ])
 /** Closed server permission vocabulary (read-only view for tests and diagnostics). */
 export const knownAuditCapabilities: ReadonlySet<string> = auditCapabilities

@@ -150,10 +150,11 @@ public sealed partial class DirectoryWorkspaceTests
         // NP-08 adds 2 critical: read-only API key issue and revocation (the /api/v1/public reads are GET only).
         // NP-04 adds 3 crew rest-record writes (signature of a monthly record, A2.3.14 exception request and its second-person decision).
         // NP-10 adds 1: the start of a schedule the server paused (owner, or config.approve for another person's schedule).
-        Assert.Equal(783, observed.Count);
-        Assert.Equal(737, observed.Count(x => x.IsCritical));
-        Assert.Equal(772, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(46, observed.Count(x => !x.IsCritical));
+        // VDR phases 2-3 add 5: setting propose and decision, automatic intake and its decision (4 critical) and the AI draft summary (observation).
+        Assert.Equal(788, observed.Count);
+        Assert.Equal(741, observed.Count(x => x.IsCritical));
+        Assert.Equal(776, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(47, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).
         var anonymous = S1AnonymousIdentityOperations(host.Services);
