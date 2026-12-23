@@ -1173,7 +1173,14 @@
       "declared": "Declared records · not a decision",
       "details": "Details"
     },
-    "viewOptions": "View options"
+    "viewOptions": "View options",
+    "form": {
+      "save": "Save",
+      "saveDraft": "Save draft",
+      "cancel": "Cancel",
+      "actions": "Form actions",
+      "saving": "Saving…"
+    }
   },
   "person": {
     "unnamed": "Person without a recorded name",

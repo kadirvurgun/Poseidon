@@ -1173,7 +1173,14 @@
       "declared": "Dati dichiarati · non sono una decisione",
       "details": "Dettagli"
     },
-    "viewOptions": "Opzioni di visualizzazione"
+    "viewOptions": "Opzioni di visualizzazione",
+    "form": {
+      "save": "Salva",
+      "saveDraft": "Salva bozza",
+      "cancel": "Annulla",
+      "actions": "Azioni del modulo",
+      "saving": "Salvataggio…"
+    }
   },
   "person": {
     "unnamed": "Persona senza nome registrato",

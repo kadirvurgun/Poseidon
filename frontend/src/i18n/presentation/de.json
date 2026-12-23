@@ -1173,7 +1173,14 @@
       "declared": "Erklärte Einträge · keine Entscheidung",
       "details": "Einzelheiten"
     },
-    "viewOptions": "Ansichtsoptionen"
+    "viewOptions": "Ansichtsoptionen",
+    "form": {
+      "save": "Speichern",
+      "saveDraft": "Entwurf speichern",
+      "cancel": "Abbrechen",
+      "actions": "Formularaktionen",
+      "saving": "Wird gespeichert…"
+    }
   },
   "person": {
     "unnamed": "Person ohne erfassten Namen",

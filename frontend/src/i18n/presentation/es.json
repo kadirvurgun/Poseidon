@@ -1173,7 +1173,14 @@
       "declared": "Registros declarados · no son una decisión",
       "details": "Detalles"
     },
-    "viewOptions": "Opciones de vista"
+    "viewOptions": "Opciones de vista",
+    "form": {
+      "save": "Guardar",
+      "saveDraft": "Guardar borrador",
+      "cancel": "Cancelar",
+      "actions": "Acciones del formulario",
+      "saving": "Guardando…"
+    }
   },
   "person": {
     "unnamed": "Persona sin nombre registrado",

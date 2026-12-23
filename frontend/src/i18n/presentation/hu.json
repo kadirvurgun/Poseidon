@@ -1173,7 +1173,14 @@
       "declared": "Bejelentett adatok · nem döntés",
       "details": "Részletek"
     },
-    "viewOptions": "Nézetbeállítások"
+    "viewOptions": "Nézetbeállítások",
+    "form": {
+      "save": "Mentés",
+      "saveDraft": "Piszkozat mentése",
+      "cancel": "Mégse",
+      "actions": "Űrlapműveletek",
+      "saving": "Mentés folyamatban…"
+    }
   },
   "person": {
     "unnamed": "Rögzített név nélküli személy",

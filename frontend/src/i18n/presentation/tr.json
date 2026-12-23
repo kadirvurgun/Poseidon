@@ -1173,7 +1173,14 @@
       "declared": "Beyan edilen kayıtlar · karar yerine geçmez",
       "details": "Ayrıntı"
     },
-    "viewOptions": "Görünüm seçenekleri"
+    "viewOptions": "Görünüm seçenekleri",
+    "form": {
+      "save": "Kaydet",
+      "saveDraft": "Taslağı kaydet",
+      "cancel": "Vazgeç",
+      "actions": "Form işlemleri",
+      "saving": "Kaydediliyor…"
+    }
   },
   "person": {
     "unnamed": "Adı tanımsız kişi",

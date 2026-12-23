@@ -1173,7 +1173,14 @@
       "declared": "Ilmoitetut tiedot · eivät ole päätös",
       "details": "Tiedot"
     },
-    "viewOptions": "Näkymäasetukset"
+    "viewOptions": "Näkymäasetukset",
+    "form": {
+      "save": "Tallenna",
+      "saveDraft": "Tallenna luonnos",
+      "cancel": "Peruuta",
+      "actions": "Lomakkeen toiminnot",
+      "saving": "Tallennetaan…"
+    }
   },
   "person": {
     "unnamed": "Henkilö ilman kirjattua nimeä",

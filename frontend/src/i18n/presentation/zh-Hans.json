@@ -1173,7 +1173,14 @@
       "declared": "申报记录 · 不构成决定",
       "details": "详情"
     },
-    "viewOptions": "视图选项"
+    "viewOptions": "视图选项",
+    "form": {
+      "save": "保存",
+      "saveDraft": "保存草稿",
+      "cancel": "取消",
+      "actions": "表单操作",
+      "saving": "正在保存…"
+    }
   },
   "person": {
     "unnamed": "未登记姓名的人员",

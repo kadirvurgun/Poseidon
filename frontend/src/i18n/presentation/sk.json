@@ -1173,7 +1173,14 @@
       "declared": "Deklarované záznamy · nie sú rozhodnutím",
       "details": "Podrobnosti"
     },
-    "viewOptions": "Možnosti zobrazenia"
+    "viewOptions": "Možnosti zobrazenia",
+    "form": {
+      "save": "Uložiť",
+      "saveDraft": "Uložiť koncept",
+      "cancel": "Zrušiť",
+      "actions": "Akcie formulára",
+      "saving": "Ukladá sa…"
+    }
   },
   "person": {
     "unnamed": "Osoba bez zaznamenaného mena",

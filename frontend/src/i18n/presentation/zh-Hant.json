@@ -1173,7 +1173,14 @@
       "declared": "申報紀錄 · 不構成決定",
       "details": "詳細資料"
     },
-    "viewOptions": "檢視選項"
+    "viewOptions": "檢視選項",
+    "form": {
+      "save": "儲存",
+      "saveDraft": "儲存草稿",
+      "cancel": "取消",
+      "actions": "表單操作",
+      "saving": "正在儲存…"
+    }
   },
   "person": {
     "unnamed": "未登記姓名的人員",

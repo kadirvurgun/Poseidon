@@ -1,6 +1,6 @@
 // DESIGN-D2-20261206: shared record patterns (KayitListe, KayitForm, Durumlar, EkranKaliplari).
 export { DataTable, DataTableBulkBar, type FilterChip, type SavedViewOption } from './DataTable'
-export { RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, useFailureCount, useFormAttempt, fixFieldsText, FieldError, fieldErrorItems, fieldErrorText, invalidProps,
+export { RecordForm, RecordFormActions, FormActionBar, RecordFormSection, RecordSummaryPanel, useFailureCount, useFormAttempt, fixFieldsText, FieldError, fieldErrorItems, fieldErrorText, invalidProps,
   type CheckItem, type FieldErrors, type RecordFormProblem, type StatusTone } from './RecordForm'
 export { RecordFacts, type FieldSize, type RecordFact, type RecordFactGroup } from './RecordFacts'
 export { StepProgress, linearSteps, type ProgressStep, type StepState } from './StepProgress'

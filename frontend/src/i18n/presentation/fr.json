@@ -1173,7 +1173,14 @@
       "declared": "Données déclarées · ne valent pas décision",
       "details": "Détails"
     },
-    "viewOptions": "Options d'affichage"
+    "viewOptions": "Options d'affichage",
+    "form": {
+      "save": "Enregistrer",
+      "saveDraft": "Enregistrer le brouillon",
+      "cancel": "Annuler",
+      "actions": "Actions du formulaire",
+      "saving": "Enregistrement…"
+    }
   },
   "person": {
     "unnamed": "Personne sans nom enregistré",
